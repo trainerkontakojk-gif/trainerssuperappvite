@@ -4,6 +4,10 @@ Every commit that changes the repository adds one entry here, in the same commit
 
 Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scope): summary` bullet per commit. Entries before 2026-10-17 were backfilled from `git log` and carry the short commit hash.
 
+## 2026-11-29
+
+- docs(sidak): record the QADATA call duration m.ss rule, the Hermes nested-list KET/SEB parser fix, and the L2611065015 insert plus 43-row duration backfill in the heatmap time plan
+
 ## 2026-11-27
 
 - fix(web): keep public filters, sign-in, and module previews usable on mobile
