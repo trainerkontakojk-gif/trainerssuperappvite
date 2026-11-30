@@ -73,12 +73,18 @@ const AUTHENTICATED_ONLY_BY_DESIGN = [
 // crash or side effect. Owners: KETIK session/review/history/assignment
 // (ketik-*-api), scenario attachment backfill, practice quota/limits, monitoring
 // Riwayat, profiler account link, end-all-logins, Telefun OpenAI scoring
-// retirement, Telefun permanent scoring failure and the SIDAK dashboard summary
-// refresh; ketik-session, practice-quota, telefun-scoring-queue and
-// qa-dashboard-summary-lockdown specs also assert the denial themselves. Exact signatures only: any other revoked
-// function still fails D5.1, and an entry that stops being revoked-from-both
-// must be removed here.
+// retirement, Telefun permanent scoring failure, the SIDAK dashboard summary
+// refresh, the AI model and thinking-level policy writes (Monitoring -> Model)
+// and the SIDAK qa_temuan year version; ketik-session, practice-quota,
+// telefun-scoring-queue, qa-dashboard-summary-lockdown and
+// sidak-temuan-row-cache specs also assert the denial themselves. Exact
+// signatures only: any other revoked function still fails D5.1, and an entry
+// that stops being revoked-from-both must be removed here.
 const SERVICE_ROLE_ONLY_BY_DESIGN = [
+  "public.ai_model_policy_reset(text,text,uuid)",
+  "public.ai_model_policy_set(text,text,uuid)",
+  "public.ai_thinking_policy_reset(text,text,uuid)",
+  "public.ai_thinking_policy_set(text,text,text,uuid)",
   "public.append_ketik_session_message(uuid,uuid,uuid,integer,text)",
   "public.assign_ketik_configuration(uuid,uuid,text,text,uuid,jsonb)",
   "public.can_access_ketik_review(uuid,uuid)",
@@ -91,6 +97,7 @@ const SERVICE_ROLE_ONLY_BY_DESIGN = [
   "public.fail_ketik_session_turn(uuid,uuid,uuid,uuid)",
   "public.fail_telefun_scoring_permanently(uuid,text,text)",
   "public.finish_ketik_session(uuid,uuid)",
+  "public.get_qa_temuan_year_version(integer)",
   "public.ketik_history_page(uuid,integer,text,text,timestamp with time zone,uuid)",
   "public.link_profiler_peserta_account(uuid,uuid)",
   "public.monitoring_sessions_page(text,text,timestamp with time zone,timestamp with time zone,text,uuid[],integer,integer)",

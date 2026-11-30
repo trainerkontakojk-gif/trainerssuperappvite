@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-11-30
 
+- test(db): add the AI model and thinking-level policy RPCs and the SIDAK qa_temuan year-version RPC to the exposed-function guard's service-role-only allowlist so db-guard-real-backend passes again
 - docs(db): record that the SIDAK dashboard summary lockdown migration is applied to production, with the readback
 - fix(db): close direct client access to the SIDAK dashboard summary caches and their refresh function so signed-in users can no longer read or wipe them
 - docs(db): record that the activity_logs lockdown migration is applied to production, with the readback
