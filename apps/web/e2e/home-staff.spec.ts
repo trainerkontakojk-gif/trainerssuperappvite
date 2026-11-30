@@ -143,6 +143,7 @@ const ATTENTION_ITEMS = [
     kind: "agents_below_target",
     count: 12,
     scope: "all",
+    period: { year: 2026, month: 9 },
     worstAgents: [
       { agentId: "a-1", nama: "Rina Kusuma", score: 81.4 },
       { agentId: "a-2", nama: "Dimas Prakoso", score: 84 },
@@ -322,7 +323,8 @@ test.describe("Beranda staff", () => {
     );
     await expect(
       rows.nth(1).getByRole("link", { name: /Lihat 12 agen/ }),
-    ).toHaveAttribute("href", "/sidak/agents?status=below");
+    ).toHaveAttribute("href", "/sidak/agents?status=below&tahun=2026&bulan=9");
+    await expect(rows.nth(1)).toContainText("September 2026");
 
     await expect(rows.nth(2)).toContainText(
       "Periode QA Oktober 2026 belum dibuat",

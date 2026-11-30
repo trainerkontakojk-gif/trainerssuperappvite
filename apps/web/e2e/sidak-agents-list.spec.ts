@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { getSidakCalendarMonth } from "@trainers/types";
 import {
   expectHermetic,
   openHermeticShell,
@@ -39,6 +40,25 @@ const AGENTS = [
   agent("a-5", "Eko Prasetyo", 99),
 ];
 
+const PERIOD = {
+  year: getSidakCalendarMonth().year,
+  month: 9,
+  latestMonth: 9,
+  recordedAgents: 4,
+};
+
+function auditEntry(entry: ReturnType<typeof agent>) {
+  return {
+    ...entry,
+    hasAuditRecord: entry.avgScore !== null,
+    hasAuditHistory: entry.avgScore !== null,
+    lastAuditMonth: null,
+    previousAuditScore: null,
+    trendMonth: null,
+    findingsCount: entry.avgScore !== null ? 1 : null,
+  };
+}
+
 const MOCKS: readonly ApiMock[] = [
   {
     method: "GET",
@@ -50,7 +70,11 @@ const MOCKS: readonly ApiMock[] = [
     path: "/api/v1/sidak/agents",
     body: {
       success: true,
-      data: { agents: AGENTS, batches: ["batch alpha"] },
+      data: {
+        agents: AGENTS.map(auditEntry),
+        batches: ["batch alpha"],
+        period: PERIOD,
+      },
     },
   },
 ];
@@ -81,6 +105,205 @@ const cardNames = (page: Page) =>
 test.describe("Daftar agen SIDAK (hermetic)", () => {
   test.beforeAll(async () => {
     await assertLocalDevOnlyTarget();
+  });
+
+  test("periode acuan membedakan audit bersih, skor historis, dan catatan kosong", async ({
+    page,
+  }) => {
+    const clean = {
+      ...auditEntry(agent("clean", "Dewi Anggraini", 100)),
+      periodMonth: 11,
+      findingsCount: 0,
+    };
+    const scored = {
+      ...auditEntry(agent("scored", "Bayu Saputra", 88)),
+      periodMonth: 11,
+      trend: "down",
+      trendValue: -4,
+      trendMonth: 9,
+    };
+    const older = {
+      ...auditEntry(agent("older", "Eko Prasetyo", null)),
+      hasAuditHistory: true,
+      lastAuditMonth: 9,
+      previousAuditScore: { month: 9, score: 99 },
+    };
+    const newer = {
+      ...auditEntry(agent("newer", "Andi Wijaya", null)),
+      hasAuditHistory: true,
+      lastAuditMonth: 10,
+      previousAuditScore: { month: 10, score: 72.4 },
+    };
+    const unscored = {
+      ...auditEntry(agent("unscored", "Fani Putri", null)),
+      hasAuditRecord: true,
+      hasAuditHistory: true,
+      findingsCount: 2,
+      periodMonth: 11,
+    };
+    const never = auditEntry(agent("never", "Citra Lestari", null));
+    const agents = [clean, scored, older, newer, unscored, never];
+    const period = {
+      year: 2025,
+      month: 11,
+      latestMonth: 11,
+      recordedAgents: 3,
+    };
+    const dec = agents.map((entry) => ({
+      ...entry,
+      avgScore: null,
+      atRisk: false,
+      hasAuditRecord: false,
+      lastAuditMonth: entry.periodMonth ?? entry.lastAuditMonth,
+      previousAuditScore:
+        entry.avgScore !== null
+          ? { month: 11, score: entry.avgScore }
+          : entry.previousAuditScore,
+      periodMonth: null,
+      findingsCount: null,
+      trend: "none",
+      trendValue: null,
+      trendMonth: null,
+    }));
+    const audit = await openHermeticShell(page, {
+      path: "/sidak/agents?tahun=2025",
+      apiMocks: [
+        {
+          method: "GET",
+          path: /\/api\/v1\/sidak\/agents\?.*\bmonth=12(?:&|$)/,
+          body: {
+            success: true,
+            data: {
+              agents: dec,
+              batches: [],
+              period: { ...period, month: 12, recordedAgents: 0 },
+            },
+          },
+        },
+        {
+          method: "GET",
+          path: "/api/v1/sidak/agents",
+          body: { success: true, data: { agents, batches: [], period } },
+        },
+        MOCKS[0]!,
+      ],
+    });
+    await waitForMockedApi(audit, ["/sidak/agents"]);
+    const card = (name: string) =>
+      page.getByRole("link", { name: `Lihat detail audit ${name}` });
+    await expect(
+      page.getByText(/November 2025.*3 dari 6 agen punya catatan audit/),
+    ).toBeVisible();
+    expect(audit.mockedApi).toContainEqual(
+      expect.stringMatching(/\bmonth=latest(?:&|$)/),
+    );
+    await expect(card("Dewi Anggraini")).toHaveAttribute(
+      "href",
+      "/sidak/agents/clean",
+    );
+    await expect(card("Dewi Anggraini")).toContainText("Tim: Tim Andi");
+    await expect(card("Dewi Anggraini")).toContainText("Batch: Batch Alpha");
+    await expect(card("Dewi Anggraini")).toContainText(/100[.,]0?%|100%/);
+    await expect(card("Dewi Anggraini")).toContainText("Bersih · 0 temuan");
+    await expect(card("Bayu Saputra")).toContainText(/vs Sep/);
+    await expect(card("Eko Prasetyo")).toContainText(
+      "Belum ada catatan audit November",
+    );
+    await expect(card("Eko Prasetyo")).toContainText(/Terakhir.*Sep.*99/);
+    await expect(card("Citra Lestari")).toContainText(
+      "Belum ada catatan audit 2025",
+    );
+    await expect(card("Citra Lestari")).not.toContainText(/Stabil|poin vs/);
+    await expect(card("Fani Putri")).toContainText("Skor belum tersedia");
+    expect((await cardNames(page)).slice(0, 2)).toEqual([
+      "Bayu Saputra",
+      "Dewi Anggraini",
+    ]);
+    await page.getByRole("button", { name: "Skor tertinggi" }).click();
+    expect((await cardNames(page)).slice(0, 2)).toEqual([
+      "Dewi Anggraini",
+      "Bayu Saputra",
+    ]);
+
+    await pickSelect(page, "Status", "Belum ada catatan audit November");
+    expect(await cardNames(page)).toEqual([
+      "Citra Lestari",
+      "Eko Prasetyo",
+      "Andi Wijaya",
+    ]);
+    await page.getByRole("button", { name: "Nama A–Z" }).click();
+    expect(await cardNames(page)).toEqual([
+      "Andi Wijaya",
+      "Citra Lestari",
+      "Eko Prasetyo",
+    ]);
+    await pickSelect(page, "Periode acuan", "Desember");
+    await expect(
+      page.getByText(/Desember 2025.*0 dari 6 agen punya catatan audit/),
+    ).toBeVisible();
+    await expect(card("Dewi Anggraini")).toContainText(
+      "Belum ada catatan audit Desember",
+    );
+    await expect(card("Dewi Anggraini")).toContainText(/Terakhir.*Nov.*100/);
+    await expect(card("Dewi Anggraini")).not.toContainText("Bersih");
+    expectHermetic(audit);
+  });
+
+  test("respons lama bisa dicoba lagi; daftar memuat enam agen yang tersisa", async ({
+    page,
+  }) => {
+    const agents = Array.from({ length: 30 }, (_, index) =>
+      auditEntry(
+        agent(
+          `paged-${index}`,
+          `Agen ${String(index + 1).padStart(2, "0")}`,
+          96,
+        ),
+      ),
+    );
+    let allowPeriodResponse = false;
+    const audit = await openHermeticShell(page, {
+      path: "/sidak/agents",
+      apiMocks: [
+        MOCKS[0]!,
+        {
+          method: "GET",
+          path: "/api/v1/sidak/agents",
+          body: {
+            success: true,
+            data: {
+              agents,
+              batches: ["batch alpha"],
+              period: { ...PERIOD, recordedAgents: agents.length },
+            },
+          },
+        },
+      ],
+      beforeNavigate: async (page) => {
+        await page.route(/\/api\/v1\/sidak\/agents\?/, async (route) => {
+          if (allowPeriodResponse) return route.fallback();
+          await route.fulfill({
+            json: { success: true, data: { agents: [], batches: [] } },
+          });
+        });
+      },
+    });
+    await expect(page.getByText("Gagal memuat daftar agen")).toBeVisible();
+    allowPeriodResponse = true;
+    await page.getByRole("button", { name: "Coba lagi" }).click();
+    const batch = selectTrigger(page, "Batch");
+    await expect(batch).toHaveCount(1);
+    await expect(batch).toContainText("Semua batch");
+    const links = page
+      .getByRole("region", { name: "Daftar agen" })
+      .getByRole("link");
+    await expect(links).toHaveCount(24);
+    await page.getByRole("button", { name: "Muat 6 agen lagi" }).click();
+    await expect(links).toHaveCount(30);
+    await expect(
+      page.getByRole("button", { name: /Muat \d+ agen lagi/ }),
+    ).toHaveCount(0);
+    expectHermetic(audit);
   });
 
   test("urutan bawaan skor terendah dulu; bisa tertinggi dulu dan Nama A–Z", async ({
@@ -125,7 +348,7 @@ test.describe("Daftar agen SIDAK (hermetic)", () => {
     expectHermetic(audit);
   });
 
-  test("filter Status menyaring per status skor, termasuk Belum diaudit", async ({
+  test("filter Status menyaring per status skor dan catatan audit kosong", async ({
     page,
   }) => {
     const audit = await open(page);
@@ -139,7 +362,7 @@ test.describe("Daftar agen SIDAK (hermetic)", () => {
     await pickSelect(page, "Status", "Memenuhi target");
     expect(await cardNames(page)).toEqual(["Dewi Anggraini", "Eko Prasetyo"]);
 
-    await pickSelect(page, "Status", "Belum diaudit");
+    await pickSelect(page, "Status", "Belum ada catatan audit September");
     expect(await cardNames(page)).toEqual(["Citra Lestari"]);
 
     await page.getByRole("button", { name: "Reset filter" }).first().click();
@@ -201,7 +424,7 @@ test.describe("Daftar agen SIDAK (hermetic)", () => {
     expectHermetic(audit);
   });
 
-  test("di desktop, Cari, Batch, Status, dan agen tambahan satu baris", async ({
+  test("di desktop, Cari, Batch, Periode acuan, Status, dan agen tambahan satu baris", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -210,6 +433,7 @@ test.describe("Daftar agen SIDAK (hermetic)", () => {
       [
         page.getByRole("searchbox", { name: /Cari agen/ }),
         selectTrigger(page, "Batch"),
+        selectTrigger(page, "Periode acuan"),
         selectTrigger(page, "Status"),
         page.getByRole("button", { name: /agen tambahan/ }),
       ].map(async (locator) => {

@@ -178,16 +178,9 @@ Dialog pengaturan KETIK, PDKT, dan Telefun mengikuti satu pola visual dan respon
 - Pastikan backdrop dan dialog berada di atas navigasi bawah yang fixed; navigasi bawah tidak
   boleh menutupi isi dialog atau footer.
 
-### Ringkasan SIDAK (`/sidak`)
+### Masuk SIDAK (`/sidak`)
 
-Beranda modul menjawab "apa yang perlu ditindaklanjuti", bukan menu pemasaran. Analisis lengkap tetap di Dashboard.
-
-- **Kepala:** `SidakPageHeader` dengan `h1 "SIDAK"`, satu kalimat fungsi, baris cakupan, lalu satu aksi utama sesuai peran (admin/trainer `Input temuan`, leader `Lihat agen saya`) dan tautan kecil yang tersaring capability (Laporan, Jadwal shifting, Parameter QA).
-- **Kondisi periode terbaru:** satu strip empat angka dari `periodMetrics` (`GET /sidak/dashboard`): rata-rata skor agen + status, agen diaudit, temuan, tiket bertemuan, masing-masing dengan kalimat perubahan dari periode sebelumnya. Grid 2×2 di ponsel.
-- **Perlu tindak lanjut:** agen `atRisk` dari `GET /sidak/agents` (definisi sama dengan item Beranda "agen di bawah target"), skor terendah dulu, maksimal 8 baris lalu tautan ke Agen. Beranda tidak memicu forecast; arah per agen ditautkan ke Forecast.
-- **Parameter teratas:** tiga teratas Pareto dengan jumlah dan porsi; batang memakai `bg-module-sidak`.
-- **Halaman SIDAK:** daftar berbaris per kelompok kerja (Audit, Analisis, Agen, Laporan) dari `SIDAK_CHILDREN` (`group`, `description`) lewat `buildNavModel`, jadi sidebar dan beranda tidak punya daftar terpisah.
-- Tiap bagian punya state memuat / kosong / gagal sendiri; saat gagal tidak ada angka yang tampil, hanya pesan + `Coba lagi`. Turunan angka ada di `utils/sidakHomeSummary.ts` (murni).
+Rute mengalihkan ke `/sidak/dashboard` setelah pengecekan akses dan membawa cakupan aktif.
 
 ### Kepala halaman dan cakupan (SIDAK)
 

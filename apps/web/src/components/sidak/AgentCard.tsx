@@ -1,22 +1,15 @@
 import { Link } from "@tanstack/react-router";
-import {
-  ChevronRight,
-  CircleAlert,
-  CircleCheck,
-  Clock3,
-  Minus,
-  TrendingDown,
-  TrendingUp,
-} from "lucide-react";
-import type { AgentDirectoryEntry } from "@trainers/types";
+import { ChevronRight, Minus, TrendingDown, TrendingUp } from "lucide-react";
+import type { AgentDirectoryPeriodEntry } from "@trainers/types";
 import { cn } from "cn";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { titleize } from "../../lib/humanize";
 import {
-  humanizeRiskStatus,
-  humanizeTrend,
-  titleize,
-} from "../../lib/humanize";
-import { SIDAK_SCORE_TEXT, sidakScoreTone } from "../../utils/sidakScoreStatus";
+  SIDAK_SCORE_TEXT,
+  sidakScoreLabel,
+  sidakScoreTone,
+} from "../../utils/sidakScoreStatus";
+import { MONTHS } from "./sidak-input.constants";
 
 const MONTHS_SHORT = [
   "Jan",
@@ -33,88 +26,33 @@ const MONTHS_SHORT = [
   "Des",
 ];
 
-function scoreColor(score: number | null): string {
-  if (score === null) return "text-muted-foreground";
-  return SIDAK_SCORE_TEXT[sidakScoreTone(score)];
-}
-
-type RiskKey = "atRisk" | "compliant" | "none";
-
-const RISK_STATUS_CLASSES: Record<RiskKey, string> = {
-  atRisk: "text-rose-700 dark:text-rose-400",
-  compliant: "text-emerald-700 dark:text-emerald-400",
-  none: "text-muted-foreground",
-};
-
-const RISK_STATUS_ICONS: Record<RiskKey, typeof CircleCheck> = {
-  atRisk: CircleAlert,
-  compliant: CircleCheck,
-  none: Clock3,
-};
-
-interface TrendIconResult {
-  icon: typeof TrendingUp;
-  label: string;
-  className: string;
-}
-
-function trendIcon(
-  trend: AgentDirectoryEntry["trend"],
-  trendValue: number | null,
-): TrendIconResult {
-  if (trend === "up" && trendValue !== null)
-    return {
-      icon: TrendingUp,
-      label: `${humanizeTrend("up")} ${trendValue.toFixed(1)}%`,
-      className: "text-emerald-700 dark:text-emerald-400",
-    };
-  if (trend === "down" && trendValue !== null)
-    return {
-      icon: TrendingDown,
-      label: `${humanizeTrend("down")} ${trendValue.toFixed(1)}%`,
-      className: "text-rose-700 dark:text-rose-400",
-    };
-  if (trend === "same")
-    return {
-      icon: Minus,
-      label: humanizeTrend("same"),
-      className: "text-muted-foreground",
-    };
-  return {
-    icon: Minus,
-    label: humanizeTrend("none"),
-    className: "text-muted-foreground",
-  };
-}
+const SCORE = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 2 });
 
 interface AgentCardProps {
-  agent: AgentDirectoryEntry;
-  index?: number;
+  agent: AgentDirectoryPeriodEntry;
+  month: number;
+  yearLabel: string;
 }
 
-export default function AgentCard({ agent }: AgentCardProps) {
-  const hasAuditScore = agent.avgScore !== null;
-  const trend = trendIcon(
-    hasAuditScore ? agent.trend : "none",
-    hasAuditScore ? agent.trendValue : null,
-  );
-  const TrendIcon = trend.icon;
-  const riskKey: RiskKey = hasAuditScore
-    ? agent.atRisk
-      ? "atRisk"
-      : "compliant"
-    : "none";
-  const StatusIcon = RISK_STATUS_ICONS[riskKey];
-  const scoreValueClass = hasAuditScore
-    ? "text-xl font-bold leading-6 tabular-nums"
-    : "text-base font-semibold leading-5";
+export default function AgentCard({ agent, month, yearLabel }: AgentCardProps) {
   const agentName = titleize(agent.nama);
+  const score = agent.avgScore;
+  const historical = agent.previousAuditScore;
+  const trendMonth = agent.trendMonth;
+  const delta = agent.trendValue;
+  const TrendIcon =
+    delta === null || delta === 0
+      ? Minus
+      : delta > 0
+        ? TrendingUp
+        : TrendingDown;
+  const auditLabel = agent.hasAuditHistory ? MONTHS[month - 1] : yearLabel;
 
   return (
     <Link
       to="/sidak/agents/$id"
       params={{ id: agent.id }}
-      aria-label={`Lihat detail audit ${titleize(agent.nama)}`}
+      aria-label={`Lihat detail audit ${agentName}`}
       className="group flex h-full cursor-pointer flex-col rounded-xl border border-border bg-surface p-4 transition-colors hover:border-primary/50 hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset"
     >
       <div className="flex min-w-0 items-start justify-between gap-3">
@@ -153,56 +91,62 @@ export default function AgentCard({ agent }: AgentCardProps) {
         />
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-4 border-t border-border pt-3">
-        <div className="min-w-0">
-          <p className="text-xs font-semibold text-muted-foreground">
-            Skor audit
-          </p>
-          <p
-            className={cn("mt-1", scoreValueClass, scoreColor(agent.avgScore))}
-          >
-            {agent.avgScore !== null
-              ? `${agent.avgScore.toFixed(1)}%`
-              : "Belum diaudit"}
-          </p>
-          {agent.avgScore !== null && agent.periodMonth ? (
-            <p className="mt-2 text-xs font-medium text-muted-foreground">
-              Periode: {MONTHS_SHORT[agent.periodMonth - 1]}
+      <div className="mt-4 border-t border-border pt-3">
+        {score === null ? (
+          <>
+            <p className="text-sm font-semibold text-muted-foreground">
+              {agent.hasAuditRecord
+                ? "Skor belum tersedia"
+                : `Belum ada catatan audit ${auditLabel}`}
             </p>
-          ) : null}
-        </div>
-
-        <div className="min-w-0 space-y-3">
-          <div>
-            <p className="text-xs font-semibold text-muted-foreground">
-              Status audit
-            </p>
-            <div
-              className={cn(
-                "mt-1 flex items-center gap-1.5 text-sm font-semibold",
-                RISK_STATUS_CLASSES[riskKey],
-              )}
-            >
-              <StatusIcon aria-hidden="true" className="size-4 shrink-0" />
-              <span className="break-words">{humanizeRiskStatus(riskKey)}</span>
+            {historical ? (
+              <p className="mt-1 text-xs text-muted-foreground">
+                Terakhir {MONTHS_SHORT[historical.month - 1]} ·{" "}
+                {SCORE.format(historical.score)}%
+              </p>
+            ) : null}
+          </>
+        ) : (
+          <div className="grid grid-cols-2 gap-4">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-muted-foreground">
+                Skor audit
+              </p>
+              <p
+                className={cn(
+                  "mt-1 text-xl font-bold leading-6 tabular-nums",
+                  SIDAK_SCORE_TEXT[sidakScoreTone(score)],
+                )}
+              >
+                {SCORE.format(score)}%
+              </p>
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-muted-foreground">
+                Status audit
+              </p>
+              <p
+                className={cn(
+                  "mt-1 break-words text-sm font-semibold",
+                  SIDAK_SCORE_TEXT[sidakScoreTone(score)],
+                )}
+              >
+                {agent.findingsCount === 0 && score === 100
+                  ? "Bersih · 0 temuan"
+                  : sidakScoreLabel(score)}
+              </p>
+              {delta !== null && trendMonth !== null ? (
+                <p className="mt-2 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+                  <TrendIcon aria-hidden="true" className="size-4 shrink-0" />
+                  <span>
+                    {delta > 0 ? "+" : ""}
+                    {SCORE.format(delta)} poin vs {MONTHS_SHORT[trendMonth - 1]}
+                  </span>
+                </p>
+              ) : null}
             </div>
           </div>
-
-          <div>
-            <p className="text-xs font-semibold text-muted-foreground">
-              Perubahan
-            </p>
-            <div
-              className={cn(
-                "mt-1 flex min-w-0 items-center gap-1.5 text-sm font-medium",
-                trend.className,
-              )}
-            >
-              <TrendIcon aria-hidden="true" className="size-4 shrink-0" />
-              <span className="min-w-0 break-words">{trend.label}</span>
-            </div>
-          </div>
-        </div>
+        )}
       </div>
     </Link>
   );

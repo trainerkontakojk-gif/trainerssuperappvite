@@ -40,17 +40,18 @@ export async function getHomeAttention(
   if (can(actor.role, "sidak.read")) {
     sources.push({
       kind: "agents_below_target",
-      // Definisi dan scope yang sama dengan `GET /sidak/agents`.
+      // Periode acuan dan scope yang sama dengan daftar agen.
       load: async () => {
         const [accessibleIds, filterScope] = await Promise.all([
           sidakService.getAccessibleAgentIds(actor.id, actor.role),
           sidakService.getAccessibleSidakFilters(actor.id, actor.role),
         ]);
-        const { agents } = await sidakService.getAgentDirectorySummary(
+        const { agents, period } = await sidakService.getAgentDirectorySummary(
           current.year,
           accessibleIds ?? undefined,
           false,
           filterScope?.allowedServices ?? undefined,
+          "latest",
         );
         const atRisk = agents.filter(
           (agent) => agent.atRisk && agent.avgScore !== null,
@@ -60,7 +61,8 @@ export async function getHomeAttention(
         const worstAgents = [...atRisk]
           .sort(
             (a, b) =>
-              a.avgScore! - b.avgScore! || a.nama.localeCompare(b.nama, "id"),
+              a.avgScore! - b.avgScore! ||
+              a.nama.localeCompare(b.nama, "id", { sensitivity: "base" }),
           )
           .slice(0, 3)
           .map((agent) => ({
@@ -72,6 +74,7 @@ export async function getHomeAttention(
           kind: "agents_below_target",
           count: atRisk.length,
           scope: accessibleIds === null ? "all" : "team",
+          period: { year: period.year, month: period.month },
           worstAgents,
         };
       },

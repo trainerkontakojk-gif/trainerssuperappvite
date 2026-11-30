@@ -1,4 +1,7 @@
-import type { AgentDirectoryEntry } from "@trainers/types";
+import type {
+  AgentDirectoryEntry,
+  AgentDirectoryPeriodEntry,
+} from "@trainers/types";
 import {
   validateSidakScopeSearch,
   type SidakScopeSearch,
@@ -25,14 +28,15 @@ export const AGENT_STATUS_OPTIONS: {
   { value: "warn", label: "Mendekati target" },
   { value: "ok", label: "Memenuhi target" },
   { value: "below", label: "Di bawah target 95" },
-  { value: "unaudited", label: "Belum diaudit" },
+  { value: "unaudited", label: "Belum ada catatan audit" },
 ];
 
 /** Status satu agen dengan ambang yang sama seperti skor di kartunya. */
 export function agentStatus(
-  agent: AgentDirectoryEntry,
-): Exclude<AgentStatusFilter, "below"> {
-  return agent.avgScore === null ? "unaudited" : sidakScoreTone(agent.avgScore);
+  agent: AgentDirectoryPeriodEntry,
+): Exclude<AgentStatusFilter, "below" | "all"> | null {
+  if (!agent.hasAuditRecord) return "unaudited";
+  return agent.avgScore === null ? null : sidakScoreTone(agent.avgScore);
 }
 
 export function isBelowTarget(agent: AgentDirectoryEntry): boolean {
@@ -41,7 +45,7 @@ export function isBelowTarget(agent: AgentDirectoryEntry): boolean {
 
 /** Apakah agen lolos filter status; `below` memakai target, bukan tone. */
 export function matchesStatusFilter(
-  agent: AgentDirectoryEntry,
+  agent: AgentDirectoryPeriodEntry,
   filter: AgentStatusFilter,
 ): boolean {
   if (filter === "all") return true;
@@ -52,6 +56,7 @@ export function matchesStatusFilter(
 /** Query `/sidak/agents`: cakupan bersama SIDAK + filter status awal. */
 export type SidakAgentsSearch = SidakScopeSearch & {
   status?: AgentStatusFilter;
+  bulan?: number;
 };
 
 /**
@@ -71,6 +76,9 @@ export function validateSidakAgentsSearch(
   return {
     ...scope,
     status: status?.value === "all" ? undefined : status?.value,
+    bulan: /^(?:[1-9]|1[0-2])$/.test(String(search.bulan))
+      ? Number(search.bulan)
+      : undefined,
   };
 }
 
@@ -79,10 +87,17 @@ const byName = (a: AgentDirectoryEntry, b: AgentDirectoryEntry) =>
 
 /** Agen tanpa skor selalu di akhir urutan skor; seri diurutkan menurut nama. */
 export function sortAgents(
-  agents: AgentDirectoryEntry[],
+  agents: AgentDirectoryPeriodEntry[],
   sort: AgentSort,
-): AgentDirectoryEntry[] {
+  status: AgentStatusFilter,
+): AgentDirectoryPeriodEntry[] {
   if (sort === "name") return [...agents].sort(byName);
+  if (status === "unaudited") {
+    return [...agents].sort(
+      (a, b) =>
+        (a.lastAuditMonth ?? 0) - (b.lastAuditMonth ?? 0) || byName(a, b),
+    );
+  }
   const direction = sort === "score-asc" ? 1 : -1;
   return [...agents].sort((a, b) => {
     if (a.avgScore === null || b.avgScore === null) {

@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import type { Hono } from "hono";
 import { tnaApiRequest } from "./helpers/tnaApi";
 import {
+  createAdmin,
   createUserWithJwt,
   installLoopbackFetchGuard,
   readLoopbackEnv,
@@ -35,6 +36,9 @@ let trainer: Awaited<ReturnType<typeof createUserWithJwt>>;
 let leader: Awaited<ReturnType<typeof createUserWithJwt>>;
 let directoryScans = 0;
 let periodId: string;
+let cleanPeriodId: string;
+let outsidePeriodId: string;
+let versionId: string;
 let yearId: string;
 let groupId: string;
 let requestId: string;
@@ -199,7 +203,21 @@ test.afterAll(async () => {
   runSql(env, `DELETE FROM profiler_folders WHERE name=${q(folderName)};`);
   if (yearId) runSql(env, `DELETE FROM profiler_years WHERE id=${q(yearId)};`);
   if (periodId) runSql(env, `DELETE FROM qa_periods WHERE id=${q(periodId)};`);
+  if (cleanPeriodId)
+    runSql(env, `DELETE FROM qa_periods WHERE id=${q(cleanPeriodId)};`);
+  if (versionId)
+    runSql(
+      env,
+      `DELETE FROM qa_service_rule_indicators WHERE rule_version_id=${q(versionId)}; DELETE FROM qa_service_rule_versions WHERE id=${q(versionId)};`,
+    );
+  if (outsidePeriodId)
+    runSql(env, `DELETE FROM qa_periods WHERE id=${q(outsidePeriodId)};`);
   runSql(env, `DELETE FROM qa_indicators WHERE id=${q(apiIndicator)};`);
+  for (const user of [trainer, leader]) {
+    if (!user) continue;
+    const { error } = await createAdmin(env).auth.admin.deleteUser(user.userId);
+    expect(error).toBeNull();
+  }
 });
 
 test("repeated reads reuse one scan and keep each caller's scope", async () => {
@@ -268,4 +286,97 @@ test("peserta updated through the API show on the next read", async () => {
   const nama = `Dircache A renamed ${ns}`;
   await send("PUT", `/profiler/peserta/${a}`, { nama });
   expect(byId(await directory(trainer.token), a).nama).toBe(nama);
+});
+
+test("directory month respects caller scope and distinguishes a clean audit from no record", async () => {
+  cleanPeriodId = sqlOne(
+    env,
+    `INSERT INTO qa_periods (month,year) VALUES (9,${YEAR}) RETURNING id;`,
+  );
+  outsidePeriodId = sqlOne(
+    env,
+    `INSERT INTO qa_periods (month,year) VALUES (11,${YEAR}) RETURNING id;`,
+  );
+  versionId = sqlOne(
+    env,
+    `INSERT INTO qa_service_rule_versions (service_type,effective_period_id,status,critical_weight,non_critical_weight,scoring_mode,version_number)
+     VALUES ('chat',${q(outsidePeriodId)},'published',0,1,'no_category',
+       (SELECT COALESCE(MAX(version_number),0)+1 FROM qa_service_rule_versions WHERE service_type='chat')) RETURNING id;`,
+  );
+  const snapshotIndicator = sqlOne(
+    env,
+    `INSERT INTO qa_service_rule_indicators (rule_version_id,legacy_indicator_id,service_type,name,category,bobot)
+     VALUES (${q(versionId)},${q(apiIndicator)},'chat',${q(`dircache-snapshot-${ns}`)},'none',1) RETURNING id;`,
+  );
+  runSql(
+    env,
+    `INSERT INTO qa_temuan (peserta_id,period_id,indicator_id,rule_indicator_id,rule_version_id,service_type,no_tiket,is_phantom_padding,nilai,tahun) VALUES
+     (${q(peserta[1]!)},${q(cleanPeriodId)},${q(indicatorIds[0]!)},NULL,NULL,'chat',${q(`e2e-dircache-${ns}-clean`)},true,3,${YEAR}),
+     (${q(peserta[2]!)},${q(outsidePeriodId)},${q(indicatorIds[0]!)},${q(snapshotIndicator)},${q(versionId)},'chat',${q(`e2e-dircache-${ns}-outside`)},false,0,${YEAR});`,
+  );
+  // Fixtures written outside the application are visible on a cold read.
+  await import("./helpers/resetSidakReferenceCache").then((module) =>
+    module.resetSidakReferenceCache(),
+  );
+
+  async function month(token: string, selection: string) {
+    const response = await tnaApiRequest(
+      app,
+      `http://localhost/api/v1/sidak/agents?year=${YEAR}&month=${selection}`,
+      { method: "GET", headers: { Authorization: `Bearer ${token}` } },
+    );
+    expect(response.status).toBe(200);
+    return (await response.json()).data;
+  }
+
+  const unscoped = await month(trainer.token, "latest");
+  expect(unscoped.period).toMatchObject({
+    year: YEAR,
+    month: 11,
+    latestMonth: 11,
+    recordedAgents: 1,
+  });
+  expect(byId(unscoped.agents, peserta[2]!)).toMatchObject({
+    avgScore: 80,
+    hasAuditRecord: true,
+    findingsCount: 1,
+  });
+  expect(
+    byId(await directory(trainer.token), peserta[2]!).avgScore,
+  ).toBeGreaterThan(80);
+  const scoped = await month(leader.token, "latest");
+  const january = await month(leader.token, "1");
+  const januaryAgent = byId(january.agents, peserta[0]!);
+  expect(januaryAgent.atRisk).toBe(true);
+  expect(scoped.period).toMatchObject({
+    year: YEAR,
+    month: 9,
+    latestMonth: 9,
+    recordedAgents: 1,
+  });
+  expect(scoped.agents).toHaveLength(2);
+  expect(byId(scoped.agents, peserta[0]!)).toMatchObject({
+    avgScore: null,
+    hasAuditRecord: false,
+    hasAuditHistory: true,
+    atRisk: false,
+    previousAuditScore: { month: 1, score: januaryAgent.avgScore },
+  });
+  expect(byId(scoped.agents, peserta[1]!)).toMatchObject({
+    avgScore: 100,
+    hasAuditRecord: true,
+    findingsCount: 0,
+  });
+
+  const earlier = await month(leader.token, "2");
+  expect(earlier.period).toMatchObject({
+    month: 2,
+    latestMonth: 9,
+    recordedAgents: 0,
+  });
+  expect(byId(earlier.agents, peserta[1]!)).toMatchObject({
+    avgScore: null,
+    hasAuditRecord: false,
+    previousAuditScore: { month: 1, score: 100 },
+  });
 });

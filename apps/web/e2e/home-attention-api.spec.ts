@@ -106,10 +106,13 @@ async function attention(token: string) {
 
 /** Oracle: hitungan `atRisk` dari direktori agen untuk identitas yang sama. */
 async function directoryAtRisk(token: string, year: number) {
-  const response = await get(`/sidak/agents?year=${year}`, token);
+  const response = await get(`/sidak/agents?year=${year}&month=latest`, token);
   expect(response.status).toBe(200);
   const { data } = await response.json();
-  return (data.agents as DirectoryAgent[]).filter((a) => a.atRisk);
+  return {
+    atRisk: (data.agents as DirectoryAgent[]).filter((a) => a.atRisk),
+    period: { year: Number(data.period.year), month: Number(data.period.month) },
+  };
 }
 
 /**
@@ -120,7 +123,7 @@ function worstOf(atRisk: DirectoryAgent[], max = 3) {
   return atRisk
     .filter((agent) => agent.avgScore !== null)
     .sort(
-      (a, b) => a.avgScore! - b.avgScore! || a.nama.localeCompare(b.nama, "id"),
+      (a, b) => a.avgScore! - b.avgScore! || a.nama.localeCompare(b.nama, "id", { sensitivity: "base" }),
     )
     .slice(0, max)
     .map((agent) => ({
@@ -170,16 +173,16 @@ test.beforeAll(async () => {
   if (indicatorIds.length === 0)
     throw new Error("Butuh ≥1 indikator chat aktif di Supabase lokal.");
 
-  // Periode tahun berjalan selain bulan ini, supaya status "periode bulan ini
-  // belum dibuat" tidak berubah karena fixture.
+  // Seed at the latest allowed period so the agents are part of the shared
+  // directory month. Reuse an existing period when possible.
   const existing = runSql(
     env,
-    `SELECT id FROM qa_periods WHERE year=${year} AND month<>${month} ORDER BY month LIMIT 1;`,
+    `SELECT id FROM qa_periods WHERE year=${year} AND month<=${month} ORDER BY month DESC LIMIT 1;`,
   );
   if (existing) {
     created.periodId = existing;
   } else {
-    const fixtureMonth = month === 1 ? 2 : 1;
+    const fixtureMonth = month === 1 ? 1 : month - 1;
     created.periodId = sqlOne(
       env,
       `INSERT INTO qa_periods (month, year) VALUES (${fixtureMonth}, ${year}) RETURNING id;`,
@@ -327,7 +330,7 @@ test("trainer: item mengikuti sumber aslinya", async () => {
   });
 
   // Agen di bawah target: definisi direktori agen, seluruh fixture ikut.
-  const atRisk = await directoryAtRisk(trainer.token, year);
+  const { atRisk, period } = await directoryAtRisk(trainer.token, year);
   expect(atRisk.map((a) => a.id)).toEqual(
     expect.arrayContaining(created.pesertaIds),
   );
@@ -336,6 +339,7 @@ test("trainer: item mengikuti sumber aslinya", async () => {
     kind: "agents_below_target",
     count: atRisk.length,
     scope: "all",
+    period,
     worstAgents: expectedWorst,
   });
   // Tiga agen terendah saja, urut skor naik, semuanya memang di bawah target.
@@ -409,7 +413,7 @@ test("leader: hanya agen di scope timnya, tanpa item admin/konfigurasi", async (
   const data = await attention(leader.token);
   expect(data.partial).toBe(false);
   // Sama dengan direktori agen leader, yang hanya berisi agen dalam tim.
-  const atRisk = await directoryAtRisk(leader.token, year);
+  const { atRisk, period } = await directoryAtRisk(leader.token, year);
   expect(atRisk.map((a) => a.id)).toHaveLength(4);
   expect(atRisk.map((a) => a.id)).toEqual(
     expect.arrayContaining(created.pesertaIds.slice(0, 4)),
@@ -421,6 +425,7 @@ test("leader: hanya agen di scope timnya, tanpa item admin/konfigurasi", async (
       kind: "agents_below_target",
       count: 4,
       scope: "team",
+      period,
       worstAgents: expectedWorst,
     },
   ]);

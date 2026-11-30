@@ -2,7 +2,10 @@ import { useState, useEffect, useCallback, useRef } from "react";
 
 const API_BASE = (import.meta as any).env?.VITE_API_URL || "/api/v1";
 
-export async function fetchApi<T>(path: string, options?: RequestInit): Promise<T> {
+export async function fetchApi<T>(
+  path: string,
+  options?: RequestInit,
+): Promise<T> {
   const token = localStorage.getItem("auth_token");
   const res = await fetch(`${API_BASE}${path}`, {
     ...options,
@@ -36,29 +39,32 @@ export async function fetchApi<T>(path: string, options?: RequestInit): Promise<
 }
 
 export function useApi<T>(path: string | null) {
-  const [data, setData] = useState<T | null>(null);
+  const [result, setResult] = useState<{ path: string; data: T } | null>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<{
+    path: string;
+    message: string;
+  } | null>(null);
   const requestGenerationRef = useRef(0);
 
   const refetch = useCallback(async () => {
     const requestGeneration = ++requestGenerationRef.current;
     if (!path) {
-      setData(null);
-      setError(null);
+      setResult(null);
+      setFailure(null);
       setLoading(false);
       return;
     }
     setLoading(true);
-    setError(null);
+    setFailure(null);
     try {
-      const result = await fetchApi<T>(path);
+      const data = await fetchApi<T>(path);
       if (requestGeneration === requestGenerationRef.current) {
-        setData(result);
+        setResult({ path, data });
       }
     } catch (e: any) {
       if (requestGeneration === requestGenerationRef.current) {
-        setError(e.message);
+        setFailure({ path, message: e.message });
       }
     } finally {
       if (requestGeneration === requestGenerationRef.current) {
@@ -74,5 +80,12 @@ export function useApi<T>(path: string | null) {
     };
   }, [refetch]);
 
-  return { data, loading, error, refetch };
+  return {
+    data: result ? result.data : null,
+    dataPath: result?.path ?? null,
+    loading,
+    error: failure?.message ?? null,
+    errorPath: failure?.path ?? null,
+    refetch,
+  };
 }

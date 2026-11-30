@@ -1,8 +1,11 @@
 import { useState, useEffect, useMemo } from "react";
-import { useSearch } from "@tanstack/react-router";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useApi } from "../../hooks/useApi";
 import { Eye, EyeOff, RotateCcw, Search } from "lucide-react";
-import type { AgentDirectoryResponse } from "@trainers/types";
+import {
+  getSidakCalendarMonth,
+  type AgentDirectoryPeriodResponse,
+} from "@trainers/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -11,6 +14,10 @@ import QaStatePanel from "../../components/sidak/QaStatePanel";
 import { titleize } from "../../lib/humanize";
 import { FilterSelect } from "../../components/sidak/FilterSelect";
 import { SidakPageHeader } from "../../components/sidak/SidakPageHeader";
+import {
+  MONTHS,
+  periodLabel,
+} from "../../components/sidak/sidak-input.constants";
 import { useSidakScope } from "../../hooks/useSidakScope";
 import {
   AGENT_SORT_OPTIONS,
@@ -67,6 +74,7 @@ export default function SidakAgentsPage() {
   // Tautan dari Beranda membawa `?status=below`; URL hanya menentukan state
   // awal, perubahan filter setelah itu tidak menulis ulang alamat.
   const routeSearch = useSearch({ from: "/sidak/agents" });
+  const navigate = useNavigate({ from: "/sidak/agents" });
   const [status, setStatus] = useState<AgentStatusFilter>(
     routeSearch.status ?? "all",
   );
@@ -75,20 +83,31 @@ export default function SidakAgentsPage() {
   const [showAll, setShowAll] = useState(false);
   // Tahun mengikuti cakupan bersama SIDAK; layanan/tim tidak dipakai di sini
   // karena skor tiap agen dihitung dari layanan timnya sendiri.
-  const { scope } = useSidakScope();
-  const year = scope.tahun;
-
-  const { data, loading, error, refetch } = useApi<AgentDirectoryResponse>(
-    `/sidak/agents?year=${year}&show_all=${showAll}`,
-  );
-
-  function setPage(_n: number) {
-    setVisibleCount(INITIAL_VISIBLE);
-  }
+  const { explicit } = useSidakScope();
+  const current = getSidakCalendarMonth();
+  const year = explicit.tahun ?? current.year;
+  const maxMonth = year === current.year ? current.month : 12;
+  const month =
+    routeSearch.bulan && routeSearch.bulan <= maxMonth
+      ? routeSearch.bulan
+      : "latest";
+  const path = `/sidak/agents?year=${year}&show_all=${showAll}&month=${month}`;
+  const {
+    data: result,
+    dataPath,
+    loading,
+    error,
+    errorPath,
+    refetch,
+  } = useApi<AgentDirectoryPeriodResponse>(path);
+  const data = dataPath === path ? result : null;
+  const period = data?.period;
+  const failed = errorPath === path && Boolean(error);
+  const monthName = period ? MONTHS[period.month - 1] : undefined;
 
   useEffect(() => {
-    setPage(1);
-  }, [search, selectedBatch, status, sort, showAll]);
+    setVisibleCount(INITIAL_VISIBLE);
+  }, [search, selectedBatch, status, sort, path]);
 
   const filtered = useMemo(() => {
     const agents = data?.agents ?? [];
@@ -106,7 +125,7 @@ export default function SidakAgentsPage() {
       if (!matchesStatusFilter(a, status)) return false;
       return true;
     });
-    return sortAgents(matches, sort);
+    return sortAgents(matches, sort, status);
   }, [data?.agents, search, selectedBatch, status, sort]);
   const belowTarget = useMemo(
     () => (data?.agents ?? []).filter(isBelowTarget).length,
@@ -142,14 +161,23 @@ export default function SidakAgentsPage() {
           title="Agen"
           description="Cari agen, lalu buka skor, temuan, dan bahan coaching-nya."
           scope={
-            <p className="text-sm text-fg2">
-              <span className="text-foreground">Tahun {year}</span> · skor dari
-              periode audit terakhir tiap agen, di layanan timnya
+            <p className="text-sm text-fg2" aria-live="polite">
+              {period ? (
+                <>
+                  <span className="text-foreground">{periodLabel(period)}</span>
+                  {month === "latest" && period.latestMonth !== null
+                    ? " · Audit terbaru"
+                    : ""}
+                  {` · ${period.recordedAgents} dari ${totalAgents} agen punya catatan audit`}
+                </>
+              ) : (
+                `Tahun ${year}`
+              )}
             </p>
           }
         />
 
-        {error && !data ? (
+        {!loading && !period && (failed || data) ? (
           <QaStatePanel
             type="error"
             title="Gagal memuat daftar agen"
@@ -202,7 +230,7 @@ export default function SidakAgentsPage() {
                     <FilterSelect
                       id="sidak-batch-filter"
                       label="Batch"
-                      className="flex min-w-0 flex-col gap-1.5 lg:w-52"
+                      className="flex min-w-0 flex-col gap-1.5 lg:w-40"
                       value={selectedBatch ?? ALL_BATCHES}
                       onValueChange={(value) => {
                         setSelectedBatch(value === ALL_BATCHES ? null : value);
@@ -218,14 +246,39 @@ export default function SidakAgentsPage() {
                     />
                   ) : null}
                   <FilterSelect
+                    id="sidak-agent-month"
+                    label="Periode acuan"
+                    className="flex min-w-0 flex-col gap-1.5 lg:w-44"
+                    value={String(month)}
+                    onValueChange={(value) => {
+                      void navigate({
+                        search: (previous) => ({
+                          ...previous,
+                          bulan: value === "latest" ? undefined : Number(value),
+                        }),
+                      });
+                    }}
+                    items={[
+                      { value: "latest", label: "Audit terbaru" },
+                      ...MONTHS.slice(0, maxMonth).map((label, index) => ({
+                        value: String(index + 1),
+                        label,
+                      })),
+                    ]}
+                  />
+                  <FilterSelect
                     id="sidak-status-filter"
                     label="Status"
-                    className="flex min-w-0 flex-col gap-1.5 lg:w-52"
+                    className="flex min-w-0 flex-col gap-1.5 lg:w-60"
                     value={status}
                     onValueChange={(value) =>
                       setStatus(value as AgentStatusFilter)
                     }
-                    items={AGENT_STATUS_OPTIONS}
+                    items={AGENT_STATUS_OPTIONS.map((option) =>
+                      option.value === "unaudited" && monthName
+                        ? { ...option, label: `${option.label} ${monthName}` }
+                        : option,
+                    )}
                   />
                 </div>
 
@@ -318,7 +371,7 @@ export default function SidakAgentsPage() {
               ) : null}
             </section>
 
-            {loading ? (
+            {loading || !period ? (
               <div
                 className={AGENT_GRID_CLASS}
                 role="status"
@@ -365,7 +418,14 @@ export default function SidakAgentsPage() {
               <>
                 <section className={AGENT_GRID_CLASS} aria-label="Daftar agen">
                   {visible.map((agent) => (
-                    <AgentCard key={agent.id} agent={agent} />
+                    <AgentCard
+                      key={agent.id}
+                      agent={agent}
+                      month={period.month}
+                      yearLabel={
+                        year === current.year ? "tahun ini" : String(year)
+                      }
+                    />
                   ))}
                 </section>
                 {hasMore ? (

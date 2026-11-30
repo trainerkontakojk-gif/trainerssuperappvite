@@ -6,7 +6,7 @@ import { ScopeUnavailableError } from "../../services/access/scope";
 import { Hono } from "hono";
 import { z } from "zod";
 import { User } from "@supabase/supabase-js";
-import { can, normalizeRole, serviceTypeSchema } from "@trainers/types";
+import { can, getSidakCalendarMonth, normalizeRole, serviceTypeSchema } from "@trainers/types";
 import { requireCapability } from "../../middleware/role";
 import * as sidakService from "../../services/sidak-service";
 import { listEfekTrainingForAgent } from "../../services/efek/training";
@@ -41,20 +41,44 @@ function isSelfAgent(role: string | undefined): boolean {
 sidakDashboard.get("/agents", requireCapability("sidak.read"), async (c) => {
   const user = c.get("user");
   const profile = c.get("profile");
-  const year = c.req.query("year")
-    ? parseInt(c.req.query("year")!)
-    : new Date().getFullYear();
+  const current = getSidakCalendarMonth();
+  const yearQuery = c.req.query("year");
+  const monthQuery = c.req.query("month");
+  const year = yearQuery ? parseInt(yearQuery, 10) : current.year;
+  const month = monthQuery === "latest" ? monthQuery : Number(monthQuery);
+  const maxMonth = year === current.year ? current.month : 12;
+  if (
+    monthQuery !== undefined &&
+    ((yearQuery !== undefined && !/^\d{4}$/.test(yearQuery)) ||
+      (month !== "latest" &&
+        (!/^(?:[1-9]|1[0-2])$/.test(monthQuery) || month > maxMonth)))
+  ) {
+    return c.json(
+      {
+        success: false,
+        error: {
+          code: "VALIDATION_ERROR",
+          message: "Periode daftar agen tidak valid.",
+        },
+      },
+      400,
+    );
+  }
   const showAll = c.req.query("show_all") === "true";
   const [accessibleIds, filterScope] = await Promise.all([
     sidakService.getAccessibleAgentIds(user.id, profile?.role ?? ""),
     resolveSidakFilterScope(c),
   ]);
-  const result = await sidakService.getAgentDirectorySummary(
+  const directoryArgs = [
     year,
     accessibleIds ?? undefined,
     showAll,
     filterScope?.allowedServices ?? undefined,
-  );
+  ] as const;
+  const result =
+    monthQuery === undefined
+      ? await sidakService.getAgentDirectorySummary(...directoryArgs)
+      : await sidakService.getAgentDirectorySummary(...directoryArgs, month);
   return c.json({ success: true, data: result });
 });
 

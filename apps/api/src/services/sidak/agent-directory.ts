@@ -24,23 +24,29 @@ import {
   resolveServiceTypeFromTeam,
 } from "../../lib/scoring";
 import {
+  createPeriodScoringLoaders,
   getAllServiceWeights,
   loadPeriodScoringContext,
   normalizePeriodScoringRows,
   mergeServiceWeights,
+  type PeriodScoringContext,
 } from "./period-scoring-context";
 import type {
   AgentDetailData,
   AgentDirectoryEntry,
+  AgentDirectoryPeriodEntry,
+  AgentDirectoryPeriodResponse,
+  AgentDirectoryResponse,
   AgentComparisonTable,
   AgentComparisonScope,
   AgentComparisonRow,
   ServiceType,
   AgentPeriodSummary,
+  QAIndicator,
   ServiceWeight,
 } from "@trainers/types";
-import { formatQAIndicatorName } from "@trainers/types";
-import type { DashboardTemuanRow } from "./dashboard-types";
+import { formatQAIndicatorName, getSidakCalendarMonth } from "@trainers/types";
+import { toDashboardScoreRows, type DashboardTemuanRow } from "./dashboard-types";
 
 const SERVICE_LABELS: Record<ServiceType, string> = {
   call: "Call",
@@ -126,13 +132,27 @@ export async function getAgents(params: {
   return data;
 }
 
+type DirectoryAudit = {
+  year: number;
+  month: number;
+  service: string;
+  score: number | null;
+  legacyScore: number | null;
+  findingsCount: number;
+};
+
+type DirectoryRecord = {
+  agent: AgentDirectoryEntry;
+  audits: DirectoryAudit[];
+};
+
+type AuditMonth = number | "latest";
+
 /**
- * Unscoped directory per year and service set: every peserta, excluded ones
- * included. Each entry is scored on its own temuan only, so filtering by
- * access scope and exclusion after the cache gives the same result as
- * filtering before scoring. Access scope itself is never cached.
+ * Compact scores by agent, month and service. The caller's access scope and
+ * the choice of a shared month are applied after reading the cache.
  */
-const directoryCache = createTtlCache<string, AgentDirectoryEntry[]>();
+const directoryCache = createTtlCache<string, DirectoryRecord[]>();
 
 /**
  * Call after any write to `qa_temuan` or `profiler_peserta`: clears the
@@ -143,213 +163,327 @@ export function invalidateSidakTemuanCaches(): void {
   directoryCache.invalidate();
 }
 
-export async function getAgentDirectorySummary(
-  year: number = new Date().getFullYear(),
+export function getAgentDirectorySummary(
+  year: number,
+  agentIds: string[] | undefined,
+  includeExcluded: boolean | undefined,
+  allowedServiceTypes: ServiceType[] | undefined,
+  auditMonth: AuditMonth,
+): Promise<AgentDirectoryPeriodResponse>;
+export function getAgentDirectorySummary(
+  year?: number,
   agentIds?: string[],
   includeExcluded?: boolean,
   allowedServiceTypes?: ServiceType[],
-): Promise<{ agents: AgentDirectoryEntry[]; batches: string[] }> {
-  const services =
-    allowedServiceTypes && allowedServiceTypes.length > 0
-      ? [...allowedServiceTypes].sort()
-      : undefined;
+): Promise<AgentDirectoryResponse>;
+export async function getAgentDirectorySummary(
+  year = new Date().getFullYear(),
+  agentIds?: string[],
+  includeExcluded?: boolean,
+  allowedServiceTypes?: ServiceType[],
+  auditMonth?: AuditMonth,
+): Promise<AgentDirectoryResponse | AgentDirectoryPeriodResponse> {
+  const services = allowedServiceTypes?.length
+    ? [...allowedServiceTypes].sort()
+    : undefined;
   const all = await directoryCache.get(
     `${year}|${services?.join(",") ?? "*"}`,
     () => buildAgentDirectory(year, services),
   );
 
-  let agents = all;
-  if (agentIds) {
-    const idSet = new Set(agentIds);
-    agents = agents.filter((agent) => idSet.has(agent.id));
-  }
-  if (!includeExcluded) {
-    agents = agents.filter(
-      (agent) => !isAgentExcluded(agent.tim, agent.batch_name, agent.jabatan),
-    );
-  }
+  const idSet = agentIds && new Set(agentIds);
+  const records = all.filter(
+    ({ agent }) =>
+      (!idSet || idSet.has(agent.id)) &&
+      (includeExcluded ||
+        !isAgentExcluded(agent.tim, agent.batch_name, agent.jabatan)),
+  );
   const batches = [
-    ...new Set(agents.map((agent) => agent.batch_name).filter(Boolean)),
-  ] as string[];
-  return { agents, batches };
+    ...new Set(records.map(({ agent }) => agent.batch).filter(Boolean)),
+  ];
+
+  if (auditMonth === undefined) {
+    return { agents: records.map(projectLegacyDirectoryEntry), batches };
+  }
+  return projectDirectoryPeriod(records, batches, year, auditMonth);
 }
 
-const DIRECTORY_COLUMNS = [
-  "peserta_id",
-  "indicator_id",
-  "nilai",
-  "no_tiket",
-  "service_type",
-  "period_id",
-  "created_at",
-  "is_phantom_padding",
-] as const;
+function applyDirectoryScore(
+  agent: AgentDirectoryEntry,
+  audit: DirectoryAudit | undefined,
+  score: number | null,
+  comparison: number | null,
+): AgentDirectoryEntry {
+  if (score === null) return agent;
+  const avgScore = Math.round(score * 100) / 100;
+  const trendValue =
+    comparison === null ? null : Math.round((score - comparison) * 100) / 100;
+  return {
+    ...agent,
+    avgScore,
+    atRisk: avgScore < 95,
+    periodMonth: audit?.month ?? null,
+    trendValue,
+    trend:
+      trendValue === null
+        ? "none"
+        : trendValue > 0
+          ? "up"
+          : trendValue < 0
+            ? "down"
+            : "same",
+  };
+}
 
-/**
- * The directory's former query on the shared year rows: allowed services
- * only, newest first (`created_at` desc, then `id` desc), its own columns.
- * Timestamps share one format and offset, so they compare as strings.
- */
-function directoryRows(
-  rows: CachedTemuanRow[],
-  allowedServiceTypes?: ServiceType[],
-): any[] {
-  const allowed =
-    allowedServiceTypes && allowedServiceTypes.length > 0
-      ? new Set<string>(allowedServiceTypes)
-      : null;
-  const desc = (a = "", b = "") => (a < b ? 1 : a > b ? -1 : 0);
-  return rows
-    .filter(
-      (row) =>
-        !allowed || (row.service_type != null && allowed.has(row.service_type)),
-    )
-    .sort((a, b) => desc(a.created_at, b.created_at) || desc(a.id, b.id))
-    .map((row) =>
-      Object.fromEntries(
-        DIRECTORY_COLUMNS.map((column) => [column, row[column]]),
-      ),
+function projectLegacyDirectoryEntry({
+  agent,
+  audits,
+}: DirectoryRecord): AgentDirectoryEntry {
+  const latest = audits[0];
+  const comparison = audits
+    .slice(1)
+    .find((audit) => audit.service === latest?.service);
+  return applyDirectoryScore(
+    agent,
+    latest,
+    latest?.legacyScore ?? null,
+    comparison?.legacyScore ?? null,
+  );
+}
+
+function projectDirectoryPeriod(
+  records: DirectoryRecord[],
+  batches: string[],
+  year: number,
+  selection: AuditMonth,
+): AgentDirectoryPeriodResponse {
+  const current = getSidakCalendarMonth();
+  const maxMonth = year === current.year ? current.month : 12;
+  const scoped = records.map(({ agent, audits }) => ({
+    agent,
+    audits: audits.filter(
+      (audit) => audit.year === year && audit.month <= maxMonth,
+    ),
+  }));
+  const latestMonth =
+    scoped.reduce(
+      (latest, { audits }) => Math.max(latest, audits[0]?.month ?? 0),
+      0,
+    ) || null;
+  const month = selection === "latest" ? (latestMonth ?? maxMonth) : selection;
+  const agents = scoped.map(({ agent, audits }): AgentDirectoryPeriodEntry => {
+    const audit = audits.find((entry) => entry.month === month);
+    const earlier = audits.filter((entry) => entry.month < month);
+    const comparison =
+      audit && earlier.find((entry) => entry.service === audit.service);
+    const previousScore = !audit
+      ? earlier.find((entry) => entry.score !== null)
+      : undefined;
+    const scored = applyDirectoryScore(
+      agent,
+      audit,
+      audit?.score ?? null,
+      comparison?.score ?? null,
     );
+    return {
+      ...scored,
+      periodMonth: audit?.month ?? null,
+      hasAuditRecord: Boolean(audit),
+      hasAuditHistory: audits.length > 0,
+      lastAuditMonth: earlier[0]?.month ?? null,
+      previousAuditScore:
+        previousScore?.score != null
+          ? {
+              month: previousScore.month,
+              score: Math.round(previousScore.score * 100) / 100,
+            }
+          : null,
+      trendMonth:
+        scored.trendValue === null ? null : (comparison?.month ?? null),
+      findingsCount: audit?.findingsCount ?? null,
+    };
+  });
+
+  return {
+    agents,
+    batches,
+    period: {
+      year,
+      month,
+      latestMonth,
+      recordedAgents: agents.filter((agent) => agent.hasAuditRecord).length,
+    },
+  };
+}
+
+type DirectoryAuditRows = {
+  periodId: string;
+  year: number;
+  month: number;
+  service: string;
+  rows: CachedTemuanRow[];
+};
+
+function calculateDirectoryScore(
+  rows: Parameters<typeof calculateQAScoreFromTemuan>[1],
+  indicators: QAIndicator[],
+  weight: ServiceWeight,
+): number | null {
+  if (indicators.length === 0) return null;
+  try {
+    const { finalScore } = calculateQAScoreFromTemuan(indicators, rows, weight);
+    return Number.isFinite(finalScore) ? finalScore : null;
+  } catch {
+    return null;
+  }
 }
 
 async function buildAgentDirectory(
   year: number,
   allowedServiceTypes?: ServiceType[],
-): Promise<AgentDirectoryEntry[]> {
-  const svcsToLoad =
-    allowedServiceTypes && allowedServiceTypes.length > 0
-      ? allowedServiceTypes
-      : VALID_SERVICE_TYPES;
-
-  // Independent reads, started together: each is at least one round trip.
-  const [agents, allTemuan, periods, indicatorLists] = await Promise.all([
-    fetchAllPages<any>({
-      build: ({ from, to }) =>
-        supabaseAdmin
-          .from("profiler_peserta")
-          .select("id, nama, tim, batch_name, foto_url, jabatan")
-          .order("nama")
-          .order("id", { ascending: true })
-          .range(from, to),
-    }),
-    getYearTemuanRows(year).then((rows) =>
-      directoryRows(rows, allowedServiceTypes),
-    ),
-    getPeriods(),
-    Promise.all(svcsToLoad.map((st) => getIndicators(st))),
-  ]);
-
-  const periodsMap = new Map(periods.map((p) => [p.id, p]));
-
-  const temuanByAgent = new Map<string, any[]>();
-  for (const t of allTemuan) {
-    if (!temuanByAgent.has(t.peserta_id)) temuanByAgent.set(t.peserta_id, []);
-    temuanByAgent.get(t.peserta_id)!.push(t);
-  }
-
-  const indicatorCache = new Map<string, any[]>(
-    svcsToLoad.map((st, index) => [st, indicatorLists[index]!]),
+): Promise<DirectoryRecord[]> {
+  const services = allowedServiceTypes ?? VALID_SERVICE_TYPES;
+  const [profiles, allTemuan, periods, indicatorLists, weights] =
+    await Promise.all([
+      fetchAllPages<{
+        id: string;
+        nama: string;
+        tim: string | null;
+        batch_name: string | null;
+        foto_url: string | null;
+        jabatan: string | null;
+      }>({
+        build: ({ from, to }) =>
+          supabaseAdmin
+            .from("profiler_peserta")
+            .select("id, nama, tim, batch_name, foto_url, jabatan")
+            .order("nama")
+            .order("id", { ascending: true })
+            .range(from, to),
+      }),
+      getYearTemuanRows(year),
+      getPeriods(),
+      Promise.all(services.map((service) => getIndicators(service))),
+      getAllServiceWeights(),
+    ]);
+  const periodsById = new Map(periods.map((period) => [period.id, period]));
+  const indicatorsByService = new Map(
+    services.map((service, index) => [service, indicatorLists[index]!]),
   );
+  const primaryServiceByAgent = new Map(
+    profiles.map(({ id, tim }) => [id, resolveServiceTypeFromTeam(tim ?? "")]),
+  );
+  const rowsByAgent = new Map<string, Map<string, DirectoryAuditRows>>();
+  const allowed = allowedServiceTypes && new Set<string>(allowedServiceTypes);
+  const scoringLoaders = createPeriodScoringLoaders(periods);
+  const fallbackWeights = weights.error
+    ? null
+    : mergeServiceWeights(DEFAULT_SERVICE_WEIGHTS, weights.data ?? []);
+  const scoringContexts = new Map<
+    string,
+    Promise<PeriodScoringContext | null>
+  >();
 
-  const entries: AgentDirectoryEntry[] = agents.map((a: any) => ({
-    id: a.id,
-    nama: a.nama,
-    tim: a.tim ?? "",
-    batch: a.batch_name ?? "",
-    batch_name: a.batch_name ?? "",
-    foto_url: a.foto_url,
-    jabatan: a.jabatan,
-    avgScore: null,
-    trend: "none" as const,
-    trendValue: null,
-    atRisk: false,
-    periodMonth: null,
-  }));
+  const descending = (a = "", b = "") => (a < b ? 1 : a > b ? -1 : 0);
+  allTemuan.sort(
+    (a, b) => descending(a.created_at, b.created_at) || descending(a.id, b.id),
+  );
+  for (const row of allTemuan) {
+    const period = periodsById.get(row.period_id);
+    const primary = primaryServiceByAgent.get(row.peserta_id);
+    if (
+      !period ||
+      !primary ||
+      (allowed && !allowed.has(row.service_type ?? ""))
+    )
+      continue;
 
-  for (const agent of entries) {
-    const agentTemuan = temuanByAgent.get(agent.id) || [];
-    if (agentTemuan.length === 0) continue;
+    const service = (row.service_type || primary).toLowerCase();
+    let auditGroups = rowsByAgent.get(row.peserta_id);
+    if (!auditGroups) {
+      auditGroups = new Map();
+      rowsByAgent.set(row.peserta_id, auditGroups);
+    }
+    const key = `${period.id}:${service}`;
+    const group = auditGroups.get(key);
+    if (group) group.rows.push(row);
+    else
+      auditGroups.set(key, {
+        periodId: period.id,
+        year: period.year,
+        month: period.month,
+        service,
+        rows: [row],
+      });
 
-    try {
-      const pSvcMap = new Map<string, any[]>();
-      for (const t of agentTemuan) {
-        if (!periodsMap.has(t.period_id)) continue;
-        const period = periodsMap.get(t.period_id)!;
-        const activeService = (
-          t.service_type || resolveServiceTypeFromTeam(agent.tim)
-        ).toLowerCase();
-        const key = `${period.year}-${String(period.month).padStart(2, "0")}-${activeService}`;
-        if (!pSvcMap.has(key)) pSvcMap.set(key, []);
-        pSvcMap.get(key)!.push(t);
-      }
-
-      const sortedKeys = [...pSvcMap.keys()].sort((a, b) => b.localeCompare(a));
-      const latestPeriodPrefix = sortedKeys[0]?.slice(0, 7);
-      const primaryService = resolveServiceTypeFromTeam(agent.tim);
-      const latestKey =
-        sortedKeys.find(
-          (key) =>
-            latestPeriodPrefix &&
-            key.startsWith(latestPeriodPrefix) &&
-            key.endsWith(`-${primaryService}`),
-        ) ?? sortedKeys[0];
-      if (!latestKey) continue;
-
-      const latestTemuan = pSvcMap.get(latestKey)!;
-      const activeService = (
-        latestTemuan[0]?.service_type || resolveServiceTypeFromTeam(agent.tim)
-      ).toLowerCase();
-      const st = isServiceType(activeService)
-        ? (activeService as ServiceType)
-        : ("call" as ServiceType);
-
-      const indicators = indicatorCache.get(st) || [];
-      if (indicators.length === 0) continue;
-
-      const weight =
-        DEFAULT_SERVICE_WEIGHTS[st] || DEFAULT_SERVICE_WEIGHTS.call;
-
-      const score = calculateQAScoreFromTemuan(
-        indicators,
-        latestTemuan,
-        weight,
+    if (fallbackWeights && !scoringContexts.has(key)) {
+      const scoringService = isServiceType(service) ? service : "call";
+      scoringContexts.set(
+        key,
+        loadPeriodScoringContext(
+          scoringService,
+          period.id,
+          indicatorsByService.get(scoringService) ?? [],
+          fallbackWeights[scoringService],
+          scoringLoaders,
+        ).catch(() => null),
       );
-
-      const roundedScore = Math.round(score.finalScore * 100) / 100;
-      agent.avgScore = roundedScore;
-      agent.atRisk = roundedScore < 95;
-
-      const latestPeriodId = latestTemuan[0]?.period_id;
-      const latestPeriod = latestPeriodId
-        ? periodsMap.get(latestPeriodId)
-        : null;
-      if (latestPeriod) {
-        agent.periodMonth = latestPeriod.month;
-      }
-
-      const prevKey = sortedKeys.find(
-        (k) => k !== latestKey && k.endsWith(`-${st}`),
-      );
-      if (prevKey && prevKey !== latestKey) {
-        const prevTemuan = pSvcMap.get(prevKey)!;
-        const prevIndicators = indicatorCache.get(st) || [];
-        const prevScore = calculateQAScoreFromTemuan(
-          prevIndicators,
-          prevTemuan,
-          weight,
-        );
-
-        agent.trendValue =
-          Math.round((score.finalScore - prevScore.finalScore) * 100) / 100;
-        agent.trend =
-          agent.trendValue > 0 ? "up" : agent.trendValue < 0 ? "down" : "same";
-      }
-    } catch (_e) {
-      // leave defaults for agents that fail scoring
     }
   }
+  const contexts = new Map(
+    await Promise.all(
+      [...scoringContexts].map(
+        async ([key, context]) => [key, await context] as const,
+      ),
+    ),
+  );
 
-  return entries;
+  return profiles.map((profile): DirectoryRecord => {
+    const primary = primaryServiceByAgent.get(profile.id);
+    const audits = [...(rowsByAgent.get(profile.id)?.values() ?? [])]
+      .map(({ rows, service, periodId, ...period }): DirectoryAudit => {
+        const scoringService = isServiceType(service) ? service : "call";
+        const context = contexts.get(`${periodId}:${service}`);
+        return {
+          ...period,
+          service,
+          score: context
+            ? calculateDirectoryScore(
+                normalizePeriodScoringRows(getScoreRows(rows), context),
+                context.indicators,
+                context.weight,
+              )
+            : null,
+          legacyScore: calculateDirectoryScore(
+            toDashboardScoreRows(rows),
+            indicatorsByService.get(scoringService) ?? [],
+            DEFAULT_SERVICE_WEIGHTS[scoringService],
+          ),
+          findingsCount: rows.filter(
+            (row) => row.is_phantom_padding !== true && row.is_countable,
+          ).length,
+        };
+      })
+      .sort(
+        (a, b) =>
+          b.year - a.year ||
+          b.month - a.month ||
+          Number(b.service === primary) - Number(a.service === primary) ||
+          b.service.localeCompare(a.service),
+      );
+    const agent: AgentDirectoryEntry = {
+      ...profile,
+      tim: profile.tim ?? "",
+      batch: profile.batch_name ?? "",
+      batch_name: profile.batch_name ?? "",
+      avgScore: null,
+      trend: "none",
+      trendValue: null,
+      atRisk: false,
+      periodMonth: null,
+    };
+    return { agent, audits };
+  });
 }
 
 export async function getAgentDetail(

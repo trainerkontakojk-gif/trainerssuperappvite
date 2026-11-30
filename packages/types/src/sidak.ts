@@ -585,6 +585,25 @@ export interface AgentDirectoryResponse {
   batches: string[];
 }
 
+export interface AgentDirectoryPeriodEntry extends AgentDirectoryEntry {
+  hasAuditRecord: boolean;
+  hasAuditHistory: boolean;
+  lastAuditMonth: number | null;
+  previousAuditScore: { month: number; score: number } | null;
+  trendMonth: number | null;
+  findingsCount: number | null;
+}
+
+export interface AgentDirectoryPeriodResponse extends AgentDirectoryResponse {
+  agents: AgentDirectoryPeriodEntry[];
+  period: {
+    year: number;
+    month: number;
+    latestMonth: number | null;
+    recordedAgents: number;
+  };
+}
+
 export interface AgentPeriodSummary {
   id: string;
   month: number;

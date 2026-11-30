@@ -31,7 +31,7 @@ type Copy = {
   cta: string;
   href: string;
   /** Query tambahan pada tautan CTA (mis. filter status daftar agen). */
-  search?: Record<string, string>;
+  search?: Record<string, string | number>;
 };
 
 /** Pengingat, bukan tindakan: tanpa angka dan tidak ikut "hal menunggu". */
@@ -69,13 +69,23 @@ const COPY: Record<HomeAttentionKind, (item: HomeAttentionItem) => Copy> = {
   }),
   agents_below_target: (item) => ({
     title: "Agen di bawah target skor 95",
-    meta: `${item.scope === "team" ? "Tim Anda" : "Semua layanan"} · periode audit terakhir tiap agen`,
+    meta: `${item.scope === "team" ? "Tim Anda" : "Semua layanan"} · ${
+      item.period
+        ? MONTH.format(Date.UTC(item.period.year, item.period.month - 1))
+        : "Periode audit terbaru"
+    }`,
     module: "SIDAK",
     moduleColor: "var(--module-sidak)",
     cta: `Lihat ${item.count} agen`,
     href: "/sidak/agents",
     // Daftar agen membuka filter "Di bawah target 95" yang sama.
-    search: { status: "below" },
+    search: {
+      status: "below",
+      ...(item.period && {
+        tahun: item.period.year,
+        bulan: item.period.month,
+      }),
+    },
   }),
   qa_period_missing: (item) => ({
     title: item.period
