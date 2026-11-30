@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-11-30
 
+- fix(db): drop the open read_all policy on SIDAK findings, Profiler participants and folders and restore read_admin_trainer so only admins and trainers can read them directly
 - docs(db): bring the D5.1 snapshot note in the architecture doc up to the 41-signature service-role-only allowlist and name the module specs that also assert the denial
 - test(db): add the AI model and thinking-level policy RPCs and the SIDAK qa_temuan year-version RPC to the exposed-function guard's service-role-only allowlist so db-guard-real-backend passes again
 - docs(db): record that the SIDAK dashboard summary lockdown migration is applied to production, with the readback

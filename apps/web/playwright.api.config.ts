@@ -219,6 +219,10 @@ export default defineConfig({
       testMatch: "qa-dashboard-summary-lockdown-api.spec.ts",
     },
     {
+      name: "sidak-profiler-read-lockdown-real-backend",
+      testMatch: "sidak-profiler-read-lockdown-api.spec.ts",
+    },
+    {
       name: "access-groups-view-guard-real-backend",
       testMatch: "access-groups-view-guard-api.spec.ts",
     },
