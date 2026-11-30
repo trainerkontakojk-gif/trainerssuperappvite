@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-11-30
 
+- fix(db): close direct client access to activity_logs so signed-in users can no longer read, change or delete other users' activity logs
 - feat(sidak): compare agent scores by audit month and show agents without audit records
 - fix(sidak): start the heatmap Sore time group at 15:00 so 14:00–14:59 counts as Siang
 
