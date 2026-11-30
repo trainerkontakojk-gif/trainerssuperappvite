@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-11-30
 
+- docs(db): record that the SIDAK dashboard summary lockdown migration is applied to production, with the readback
 - fix(db): close direct client access to the SIDAK dashboard summary caches and their refresh function so signed-in users can no longer read or wipe them
 - docs(db): record that the activity_logs lockdown migration is applied to production, with the readback
 - fix(db): close direct client access to activity_logs so signed-in users can no longer read, change or delete other users' activity logs
