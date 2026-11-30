@@ -26,4 +26,4 @@ Setelah perubahan ini:
 - [x] Tulis migration, rollback, dan baris README rollback.
 - [x] GREEN di atas drift (6/6; migration dijalankan dua kali tanpa error). Rollback mengembalikan ACL `authenticated=ar` plus policy `004`, dan spec kembali RED (4 gagal). Replay bersih menerapkan migration, lalu spec 6/6, `prod-parity-triggers-real-backend` 9/9, dan `user-controls-real-backend` 10/10.
 - [x] Review thermo-nuclear, gate root, changelog, commit, push.
-- [ ] Fajar menerapkan migration ke prod dan menjalankan kueri verifikasi.
+- [x] Fajar menerapkan migration ke prod 2026-11-30 (`supabase db push --linked`; dry-run hanya berisi migration ini). Readback prod sesudahnya: 0 policy, ACL `{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}`, `authenticated` dan `anon` tanpa SELECT, versi migration terakhir `20261130120000`.
