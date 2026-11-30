@@ -215,6 +215,10 @@ export default defineConfig({
       testMatch: "activity-logs-lockdown-api.spec.ts",
     },
     {
+      name: "qa-dashboard-summary-lockdown-real-backend",
+      testMatch: "qa-dashboard-summary-lockdown-api.spec.ts",
+    },
+    {
       name: "access-groups-view-guard-real-backend",
       testMatch: "access-groups-view-guard-api.spec.ts",
     },

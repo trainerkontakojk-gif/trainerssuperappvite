@@ -73,9 +73,9 @@ const AUTHENTICATED_ONLY_BY_DESIGN = [
 // crash or side effect. Owners: KETIK session/review/history/assignment
 // (ketik-*-api), scenario attachment backfill, practice quota/limits, monitoring
 // Riwayat, profiler account link, end-all-logins, Telefun OpenAI scoring
-// retirement and Telefun permanent scoring failure; ketik-session,
-// practice-quota and telefun-scoring-queue specs also assert the denial
-// themselves. Exact signatures only: any other revoked
+// retirement, Telefun permanent scoring failure and the SIDAK dashboard summary
+// refresh; ketik-session, practice-quota, telefun-scoring-queue and
+// qa-dashboard-summary-lockdown specs also assert the denial themselves. Exact signatures only: any other revoked
 // function still fails D5.1, and an entry that stops being revoked-from-both
 // must be removed here.
 const SERVICE_ROLE_ONLY_BY_DESIGN = [
@@ -98,6 +98,7 @@ const SERVICE_ROLE_ONLY_BY_DESIGN = [
   "public.practice_today_summary()",
   "public.publish_ketik_session_turn(uuid,uuid,uuid,uuid,jsonb,boolean)",
   "public.read_ketik_review(uuid,uuid)",
+  "public.refresh_qa_dashboard_summary_for_period(uuid,text)",
   "public.refund_practice_quota(uuid,text,text)",
   "public.resolve_practice_limit(uuid,text,date)",
   "public.retire_telefun_openai_scoring(uuid,text,jsonb)",
