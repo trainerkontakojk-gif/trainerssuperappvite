@@ -161,6 +161,8 @@ test("Agent profiles show the correct view per service and never mix hourly matr
     section.getByRole("heading", { name: "Jam interaksi dimulai" }),
   ).toBeVisible();
   await expect(matrix).toBeVisible();
+  await expect(section.getByText("11:00–14:59", { exact: true })).toBeVisible();
+  await expect(section.getByText("15:00–16:59", { exact: true })).toBeVisible();
   await expect(section.getByText(/50%/)).toBeVisible();
   await expect(
     section.getByText(/bukan tingkat kesalahan per jam/),

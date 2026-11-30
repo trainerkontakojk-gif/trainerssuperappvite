@@ -74,9 +74,11 @@ Dasar: profil read-only kolom H Jan–Nov 2026 dari cache XLSX Hermes (`qa-sync-
 | Kategori                | Rentang (WIB)               | Porsi saat profiling |
 | ----------------------- | --------------------------- | -------------------- |
 | Pagi                    | 07:00–10:59                 | ±51%                 |
-| Siang                   | 11:00–13:59                 | ±25%                 |
-| Sore                    | 14:00–16:59                 | ±20%                 |
+| Siang                   | 11:00–14:59                 | ±25%*                |
+| Sore                    | 15:00–16:59                 | ±20%*                |
 | Di luar jam operasional | 00:00–06:59 dan 17:00–23:59 | ±3%                  |
+
+\* Porsi diukur saat siang masih 11:00–13:59 dan sore 14:00–16:59. Revisi 30 November (keputusan Fajar): sore dimulai 15:00, jadi jam 14 masuk siang.
 
 **Durasi call — profil awal 25 November** (n = 1.379; median 8m51s, p25 6m07s, p75 12m19s, p90 17m10s). Angka awal ini tidak berhasil direproduksi pada verifikasi Fase 7.
 
@@ -327,7 +329,7 @@ Railway auto-deploy API saat push ke `main`, jadi migration prod harus masuk **s
 ### Fase 3 — API time-profile
 
 - [x] RED: `sidak-heatmap-time-profile-api.spec.ts`:
-  - Batas bucket: 06:59 luar, 07:00 pagi, 10:59 pagi, 11:00 siang, 13:59 siang, 14:00 sore, 16:59 sore, 17:00 luar.
+  - Batas bucket: 06:59 luar, 07:00 pagi, 10:59 pagi, 11:00 siang, 14:59 siang, 15:00 sore, 16:59 sore, 17:00 luar (batas siang/sore digeser dari 13:59/14:00 pada 30 November).
   - Batas durasi awal: 59 detik singkat + review, 299 singkat, 300 sedang, 899 sedang, 900 panjang. Lihat revisi 27 November untuk ambang sekarang.
   - `service_type` kosong → `hours = null`, `hoursByService` per layanan; data pencatatan + chat di jam yang sama tidak pernah dijumlah ke satu sel; `hoursByService` tidak memuat email/CSO/BKO.
   - `hours.label` sama dengan `SIDAK_TIME_SOURCE`.

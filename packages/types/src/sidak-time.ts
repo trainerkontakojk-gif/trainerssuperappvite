@@ -54,8 +54,8 @@ export const SIDAK_TIME_SOURCE: Record<ServiceType, SidakTimeSource> = {
 
 export const SIDAK_JAM_BUCKETS = {
   pagi: { label: "Pagi", range: "07:00–10:59", from: 7 * 60, to: 11 * 60 },
-  siang: { label: "Siang", range: "11:00–13:59", from: 11 * 60, to: 14 * 60 },
-  sore: { label: "Sore", range: "14:00–16:59", from: 14 * 60, to: 17 * 60 },
+  siang: { label: "Siang", range: "11:00–14:59", from: 11 * 60, to: 15 * 60 },
+  sore: { label: "Sore", range: "15:00–16:59", from: 15 * 60, to: 17 * 60 },
   luar: { label: "Di luar jam", range: "00:00–06:59 dan 17:00–23:59" },
 } as const;
 
