@@ -8,8 +8,9 @@
 -- grants): no migration ever created it. No data loss. After this rollback
 -- `profiles` has no INSERT policy anywhere, prod included (the forward
 -- migration dropped prod's own insert policies), so the web signup insert
--- gets 42501 and shows the signup error even though handle_new_user already
--- created the profile.
+-- of builds before 20261201110000 gets 42501 and shows the signup error even
+-- though handle_new_user already created the profile; later builds do not
+-- insert.
 
 DROP POLICY IF EXISTS "Users can insert own pending profile" ON public.profiles;
 

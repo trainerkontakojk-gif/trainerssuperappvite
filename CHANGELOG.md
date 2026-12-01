@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-01
 
+- fix(auth): store the role a person picks when requesting access (agent, leader, or trainer) on their pending profile through the signup trigger instead of always agent, stop the web client from writing profiles, and drop the now-unused profiles self-insert policy
 - fix(db): stop anyone with the anon key from listing Profiler photos, stop users from rewriting their own profile email or reading every profile as a leader, codify the signup self-insert policy, and remove anon access to prod-only functions and tables
 
 ## 2026-11-30

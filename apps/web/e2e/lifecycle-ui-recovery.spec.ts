@@ -64,7 +64,7 @@ test("closed login cannot navigate after its delayed response", async ({
   expectHermetic(audit);
 });
 
-test("closing registration still provisions the account profile without late navigation", async ({
+test("closing registration leaves the profile to the auth trigger without late navigation", async ({
   page,
 }) => {
   const audit = await openHermeticShell(page, { path: "/?auth=register" });
@@ -75,21 +75,25 @@ test("closing registration still provisions the account profile without late nav
     const { supabase } = await import(
       /* @vite-ignore */ `${location.origin}/src/lib/supabase.ts`
     );
-    (window as any).profileWrites = 0;
-    supabase.auth.signUp = () =>
-      new Promise((resolve) => {
-        (window as any).finishSignup = () =>
+    const w = window as any;
+    w.profileWrites = 0;
+    supabase.auth.signUp = (credentials: unknown) => {
+      w.signupCredentials = credentials;
+      w.signup = new Promise((resolve) => {
+        w.finishSignup = () =>
           resolve({
             error: null,
             data: { user: { id: "local-created-user" }, session: null },
           });
       });
+      return w.signup;
+    };
     const from = supabase.from.bind(supabase);
     supabase.from = ((table: string) =>
       table === "profiles"
         ? {
             insert: async () => {
-              (window as any).profileWrites++;
+              w.profileWrites++;
               return { error: null };
             },
           }
@@ -97,6 +101,7 @@ test("closing registration still provisions the account profile without late nav
   });
   await page.locator('input[name="email"]').fill("registration@local.test");
   await page.locator('input[name="password"]').fill("synthetic-test-value");
+  await page.locator('select[name="role"]').selectOption("trainer");
   await page.getByRole("button", { name: "Ajukan akses", exact: true }).click();
   await expect
     .poll(() => page.evaluate(() => typeof (window as any).finishSignup))
@@ -105,10 +110,21 @@ test("closing registration still provisions the account profile without late nav
   await expect(
     page.getByRole("heading", { name: "Minta Akses Baru" }),
   ).toHaveCount(0);
-  await page.evaluate(() => (window as any).finishSignup());
-  await expect
-    .poll(() => page.evaluate(() => (window as any).profileWrites))
-    .toBe(1);
+  // The form handler awaited `signup` first, so its continuation, where a
+  // client profile write would start, has run before this await returns.
+  const settled = await page.evaluate(async () => {
+    const w = window as any;
+    w.finishSignup();
+    await w.signup;
+    return {
+      profileWrites: w.profileWrites,
+      metadata: w.signupCredentials.options?.data,
+    };
+  });
+  expect(settled).toEqual({
+    profileWrites: 0,
+    metadata: { requested_role: "trainer" },
+  });
   await expect(page).toHaveURL(/\/$/);
   expectHermetic(audit);
 });

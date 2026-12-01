@@ -227,6 +227,10 @@ export default defineConfig({
       testMatch: "profiles-photo-function-lockdown-api.spec.ts",
     },
     {
+      name: "auth-signup-requested-role-real-backend",
+      testMatch: "auth-signup-requested-role-api.spec.ts",
+    },
+    {
       name: "access-groups-view-guard-real-backend",
       testMatch: "access-groups-view-guard-api.spec.ts",
     },

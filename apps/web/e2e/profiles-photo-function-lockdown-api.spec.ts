@@ -30,11 +30,11 @@ import { tnaApiRequest } from "./helpers/tnaApi";
  *   trainer dari repo; anon, agent, leader, dan trainer tidak melihat objek
  *   lewat RLS `storage.objects`; trainer tetap bisa mengunggah, leader tidak
  *   bisa menulis atau menghapus;
- * - `profiles` tepat empat policy repo plus insert pending sendiri;
- *   `authenticated` hanya boleh UPDATE `full_name`; leader/agent hanya
- *   membaca profil sendiri; insert sendiri sebagai pending dengan role
- *   agent/leader/trainer mencapai `23505` (signup `AuthModal`), selain itu
- *   `42501`;
+ * - `profiles` tepat empat policy repo, tanpa policy INSERT: sejak
+ *   `20261201110000` profil signup hanya dibuat trigger `handle_new_user`
+ *   (lihat `auth-signup-requested-role.spec.ts`), jadi setiap insert langsung
+ *   `42501`; `authenticated` hanya boleh UPDATE `full_name`; leader/agent
+ *   hanya membaca profil sendiri;
  * - fungsi/tabel prod-only yang ada tidak terbuka untuk `anon`
  *   (`publish_rule_version` juga tidak untuk `authenticated`). Di replay
  *   bersih objek ini tidak ada; RED-nya dibuktikan di DB lokal yang diberi
@@ -220,7 +220,7 @@ test("trainer tetap bisa mengunggah lewat policy repo, leader tidak bisa mengung
   expect(remaining).toBe("1");
 });
 
-test("policy profiles tepat empat policy repo plus insert pending sendiri, dan UPDATE hanya full_name", () => {
+test("policy profiles tepat empat policy repo tanpa INSERT, dan UPDATE hanya full_name", () => {
   const catalog = JSON.parse(
     runSql(
       env,
@@ -240,7 +240,6 @@ test("policy profiles tepat empat policy repo plus insert pending sendiri, dan U
     updateColumns: string[];
   };
   expect(catalog.policies.sort()).toEqual([
-    ["Users can insert own pending profile", "INSERT"],
     ["profiles_select_admin", "SELECT"],
     ["profiles_select_own", "SELECT"],
     ["profiles_update_admin", "UPDATE"],
@@ -294,19 +293,16 @@ test("leader dan agent hanya membaca profil sendiri; trainer dan admin membaca s
   }
 });
 
-test("self-insert profiles: pending sendiri sebagai agent, leader, atau trainer mencapai 23505, selain itu 42501", async () => {
+test("self-insert profiles: setiap insert langsung ditolak 42501, profil signup dibuat trigger", async () => {
   const who = people.agent;
   const db = asUser(who.token);
   const insert = (row: Record<string, unknown>) =>
     db.from("profiles").insert([{ email: who.email, ...row }]);
 
-  // Tiga role yang ditawarkan form signup AuthModal.
-  for (const role of ["agent", "leader", "trainer"] as const) {
-    const signup = await insert({ id: who.userId, role, status: "pending" });
-    expect(signup.error?.code, role).toBe("23505");
-  }
-
   for (const [label, row] of [
+    ["agent", { id: who.userId, role: "agent", status: "pending" }],
+    ["leader", { id: who.userId, role: "leader", status: "pending" }],
+    ["trainer", { id: who.userId, role: "trainer", status: "pending" }],
     ["role admin", { id: who.userId, role: "admin", status: "pending" }],
     ["status active", { id: who.userId, role: "agent", status: "active" }],
     ["id lain", { id: randomUUID(), role: "agent", status: "pending" }],

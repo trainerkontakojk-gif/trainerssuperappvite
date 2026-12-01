@@ -63,7 +63,7 @@ Scope ini berlaku pada detail history deep-link, review dan status; list/summary
 
 Untuk menjaga keamanan internal, pendaftaran user baru melalui proses approval:
 
-1. **Registrasi**: User baru mendaftar melalui halaman auth (menggunakan Email/Password atau **Google SSO**). Registrasi email menggunakan `insert()` langsung ke `profiles` dengan status `pending`.
+1. **Registrasi**: User baru mendaftar melalui halaman auth (menggunakan Email/Password atau **Google SSO**). Registrasi email mengirim peran pilihan form sebagai metadata `requested_role`; trigger `handle_new_user` membuat profil `pending` dengan peran itu (hanya `agent`/`leader`/`trainer`, selain itu `agent`). Client tidak menulis `profiles`.
 2. **Auto-Provisioning (Google SSO)**: Untuk pengguna yang baru pertama kali masuk menggunakan Google SSO, sistem akan otomatis membuatkan baris profil menggunakan Service Role dengan status bawaan `pending` dan role bawaan `agent`.
 3. **Pending State**: Akun baru secara default memiliki status `pending`.
 4. **Waiting Approval**: User `pending` akan otomatis di-redirect ke halaman "Waiting for Approval" saat mencoba masuk (`/waiting-approval`).
@@ -72,7 +72,7 @@ Untuk menjaga keamanan internal, pendaftaran user baru melalui proses approval:
 
 ### Pembatalan layar autentikasi dan transaksi akses
 
-Modal autentikasi memakai satu status request (`idle`, `pending`, `success`, `failed`) dan generation guard. Menutup modal membatalkan hasil UI/navigasi lama, bukan membatalkan request yang sudah diterima provider. Jika signup sudah membuat akun, penyiapan profil tetap dicoba sebelum hasil UI usang diabaikan; ini bukan transaksi atomik lintas Supabase Auth dan tabel profil.
+Modal autentikasi memakai satu status request (`idle`, `pending`, `success`, `failed`) dan generation guard. Menutup modal membatalkan hasil UI/navigasi lama, bukan membatalkan request yang sudah diterima provider. Profil pending dibuat trigger `handle_new_user` dalam transaksi yang sama dengan user Auth (`20261201110000`), jadi menutup modal tidak bisa meninggalkan akun tanpa profil; modal tidak pernah menulis `profiles`.
 
 Persetujuan akses leader di API memakai RPC transaksional `transition_leader_access`; lihat [kontrak persetujuan](LEADER_APPROVAL_ACCESS.md#transaksi-perubahan-persetujuan). Perbaikan hook pembaca status di frontend tidak menggantikan transaksi backend ini.
 
@@ -451,7 +451,7 @@ Leader dan agent hanya membaca profil sendiri lewat JWT. Pembacaan profil lintas
 
 - `SECURITY DEFINER STABLE` untuk menghindari rekursi RLS saat policy membaca `profiles`.
 
-**Drift prod yang ditutup (2026-12-01):** prod sempat membawa policy prod-only "Users can view own profile", "Admins/Trainers/Leaders can view all profiles" (lewat `get_auth_role()`, fungsi yang hanya ada di prod), "Users can update own display name", dan `profiles_insert_policy`. "Leaders can view all profiles" membuka semua profil ke leader. Migration `20261201090000_profiles_photo_function_drift_lockdown.sql` menghapusnya, mengembalikan UPDATE `authenticated` ke kolom `full_name` saja, dan mengodifikasi "Users can insert own pending profile" untuk signup. `get_auth_role()` tetap ada di prod (dipakai policy prod-only `profiler_peserta`/`qa_temuan`) dan sejak migration itu hanya bisa di-EXECUTE `authenticated` dan `service_role`. Guard: `apps/web/e2e/profiles-photo-function-lockdown-api.spec.ts`.
+**Drift prod yang ditutup (2026-12-01):** prod sempat membawa policy prod-only "Users can view own profile", "Admins/Trainers/Leaders can view all profiles" (lewat `get_auth_role()`, fungsi yang hanya ada di prod), "Users can update own display name", dan `profiles_insert_policy`. "Leaders can view all profiles" membuka semua profil ke leader. Migration `20261201090000_profiles_photo_function_drift_lockdown.sql` menghapusnya, mengembalikan UPDATE `authenticated` ke kolom `full_name` saja, dan mengodifikasi "Users can insert own pending profile" untuk signup. `20261201110000_signup_requested_role.sql` menghapus policy itu lagi: profil signup kini dibuat trigger dari metadata `requested_role`, dan client tidak menulis `profiles`. `get_auth_role()` tetap ada di prod (dipakai policy prod-only `profiler_peserta`/`qa_temuan`) dan sejak migration itu hanya bisa di-EXECUTE `authenticated` dan `service_role`. Guard: `apps/web/e2e/profiles-photo-function-lockdown-api.spec.ts`.
 
 ### 8. Smoke Test Wajib Setelah Auth/Profile Refactor
 

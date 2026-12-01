@@ -233,19 +233,19 @@ export default function AuthModal({
         window.location.assign(nextPath);
         return;
       }
-      const role = formData.get("role") as string;
-      const { data, error: signUpError } = await supabase.auth.signUp({
+      // The auth trigger handle_new_user creates the pending profile with this
+      // role, so the client never writes profiles.
+      const { error: signUpError } = await supabase.auth.signUp({
         email,
         password,
+        options: { data: { requested_role: formData.get("role") } },
       });
-      // Closing the modal cancels presentation, not provisioning for an account
-      // already created by Auth. Complete its profile before ignoring late UI.
+      if (!current(run)) return;
       const success =
         "Permintaan akses berhasil dikirim! Anda bisa masuk setelah akun Anda disetujui.";
       if (signUpError) {
-        if (!current(run)) return;
         const duplicate =
-          (signUpError as any).code === "user_already_exists" ||
+          signUpError.code === "user_already_exists" ||
           /already registered|already exists|user already/i.test(
             signUpError.message,
           );
@@ -253,23 +253,7 @@ export default function AuthModal({
         else setError(signUpError.message);
         return;
       }
-      if (data.user) {
-        const { error: profileError } = await supabase
-          .from("profiles")
-          .insert([{ id: data.user.id, email, role, status: "pending" }]);
-        if (!current(run)) return;
-        if (
-          profileError &&
-          profileError.code !== "23505" &&
-          !/duplicate/i.test(profileError.message)
-        ) {
-          setError(
-            "Terjadi masalah jaringan saat mendaftar. Silakan coba lagi.",
-          );
-          return;
-        }
-      }
-      if (current(run)) setSuccessMessage(success);
+      setSuccessMessage(success);
     } catch (err: unknown) {
       if (current(run))
         setError(
