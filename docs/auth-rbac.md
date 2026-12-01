@@ -622,6 +622,8 @@ Policy storage lain yang ditemukan ialah `Users update own telefun recordings` d
 
 Koneksi audit memakai `current_user = session_user = postgres`, `rolsuper = false`, `rolinherit = true`, `rolbypassrls = true`. Owner kedua tabel public adalah postgres. Owner `storage.objects` adalah `supabase_storage_admin`; `pg_has_role(current_user, relowner, 'USAGE')` dan `'MEMBER'` keduanya false untuk storage.objects. Koneksi ini tidak memiliki hak owner yang diperlukan untuk ALTER POLICY pada storage.objects; BYPASSRLS tidak memberi hak DDL tersebut. Privilege runner apply yang berbeda belum diperiksa. Tidak mencoba ALTER POLICY, SET ROLE, atau pemberian membership.
 
+Pembaruan 2026-12-01: kepemilikan di atas tidak menentukan hak DDL policy. Readback prod menunjukkan `supautils.policy_grants` memberi `postgres` hak mengelola policy `storage.objects` (juga tabel `auth`, `realtime`, dan `storage` lain), walau `postgres` bukan anggota `supabase_storage_admin`. `supabase db push --remote` untuk `20261201090000_profiles_photo_function_drift_lockdown.sql` menghapus tiga policy `storage.objects` di bucket `profiler-foto` tanpa error.
+
 Query katalog yang dapat diulang:
 
 ```sql
