@@ -223,6 +223,10 @@ export default defineConfig({
       testMatch: "sidak-profiler-read-lockdown-api.spec.ts",
     },
     {
+      name: "profiles-photo-function-lockdown-real-backend",
+      testMatch: "profiles-photo-function-lockdown-api.spec.ts",
+    },
+    {
       name: "access-groups-view-guard-real-backend",
       testMatch: "access-groups-view-guard-api.spec.ts",
     },

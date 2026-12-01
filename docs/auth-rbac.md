@@ -436,22 +436,22 @@ Aplikasi menerapkan batas sesi client-side:
 Setelah migrasi explicit grants, akses baca ke tabel `public.profiles` membutuhkan **dua lapisan izin**:
 
 1. **Table-level grant**: `GRANT SELECT ON public.profiles TO authenticated`
-2. **Row-Level Security policy**: Policy SELECT scoped `TO authenticated`
+2. **Row-Level Security policy**: Policy SELECT yang meloloskan baris itu (policy repo di bawah tanpa klausa `TO`, jadi berlaku untuk semua role; tanpa `auth.uid()` hasilnya 0 baris)
 
 Tanpa lapisan kedua (RLS policy), user `authenticated` akan mendapatkan 0 baris meskipun table grant sudah diberikan.
 
-**Policies SELECT yang wajib ada di `profiles`:**
+**Policies SELECT di `profiles` (migration repo):**
 
-- `"Users can view own profile"`: `auth.uid() = id`
-- `"Admins can view all profiles"`: `get_auth_role() = 'admin'`
-- `"Trainers can view all profiles"`: `get_auth_role() IN ('trainer', 'trainers')`
-- `"Leaders can view all profiles"`: `get_auth_role() = 'leader'`
+- `profiles_select_own`: `auth.uid() = id` (semua role, profil sendiri).
+- `profiles_select_admin`: `is_admin_or_trainer()` (admin dan trainer membaca semua profil).
 
-**Fungsi pembantu `get_auth_role()`:**
+Leader dan agent hanya membaca profil sendiri lewat JWT. Pembacaan profil lintas user (misalnya untuk leader) berjalan di backend dengan service role setelah cek capability.
 
-- Didefinisikan sebagai `SECURITY DEFINER STABLE` untuk menghindari rekursi RLS.
-- Mengembalikan `lower(coalesce(role, ''))` — selalu lowercase.
-- Hanya `authenticated` dan `service_role` yang memiliki `EXECUTE` privilege.
+**Fungsi pembantu `is_admin_or_trainer()` / `is_admin()`** (`20260612000000_fix_profiles_rls_recursion.sql`):
+
+- `SECURITY DEFINER STABLE` untuk menghindari rekursi RLS saat policy membaca `profiles`.
+
+**Drift prod yang ditutup (2026-12-01):** prod sempat membawa policy prod-only "Users can view own profile", "Admins/Trainers/Leaders can view all profiles" (lewat `get_auth_role()`, fungsi yang hanya ada di prod), "Users can update own display name", dan `profiles_insert_policy`. "Leaders can view all profiles" membuka semua profil ke leader. Migration `20261201090000_profiles_photo_function_drift_lockdown.sql` menghapusnya, mengembalikan UPDATE `authenticated` ke kolom `full_name` saja, dan mengodifikasi "Users can insert own pending profile" untuk signup. `get_auth_role()` tetap ada di prod (dipakai policy prod-only `profiler_peserta`/`qa_temuan`) dan sejak migration itu hanya bisa di-EXECUTE `authenticated` dan `service_role`. Guard: `apps/web/e2e/profiles-photo-function-lockdown-api.spec.ts`.
 
 ### 8. Smoke Test Wajib Setelah Auth/Profile Refactor
 

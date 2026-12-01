@@ -4,6 +4,10 @@ Every commit that changes the repository adds one entry here, in the same commit
 
 Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scope): summary` bullet per commit. Entries before 2026-10-17 were backfilled from `git log` and carry the short commit hash.
 
+## 2026-12-01
+
+- fix(db): stop anyone with the anon key from listing Profiler photos, stop users from rewriting their own profile email or reading every profile as a leader, codify the signup self-insert policy, and remove anon access to prod-only functions and tables
+
 ## 2026-11-30
 
 - docs(db): record that the SIDAK findings and Profiler read_all lockdown migration is applied to production, with the readback
