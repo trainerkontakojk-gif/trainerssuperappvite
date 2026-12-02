@@ -3,7 +3,7 @@
 - **Risk lane:** Lane C — prompt konsumen dan guard lampiran di backend KETIK (`apps/api`), teks deskripsi tipe konsumen di `packages/types`, E2E API. Tanpa schema, migration, UI, atau dependency baru.
 - **Tanggal rencana:** 2026-12-02. **Baseline:** `288496e9` (`main`).
 - **Sumber:** analisis seluruh sesi KETIK produksi sampai November 2026 (query read-only yang disetujui Fajar, 2026-12-02), lalu prototipe lokal plan ini: semua edit diterapkan, diuji, lalu dikembalikan (lihat [Bukti](#bukti)).
-- **Status:** PLANNED. Eksekusi menunggu keputusan Fajar atas D1–D4 dan cakupan.
+- **Status:** IN PROGRESS (2026-12-02). Fajar menyetujui D1–D4 dan cakupan dua commit.
 
 ## Aturan untuk executor
 
@@ -59,7 +59,7 @@ Bug guard lampiran (sesi `635a1298`, 21 Oktober 2026, tipe Marah, 5 gambar skena
 
 Guard lampiran (commit 1):
 
-- Backend menambah satu lampiran yang belum terkirim hanya jika ada satu kalimat agen yang meminta bukti di chat ini. Kalimat itu memuat kata bukti (bukti, foto, gambar, tangkapan layar, screenshot, ss, lampir), tidak menyebut tujuan lain (ke polisi, bank, IASC, portal, email, aplikasi, formulir, dan sejenisnya), dan berupa pertanyaan atau permintaan sopan dengan kata kerja kirim (mohon, tolong, boleh, bisa, dan sejenisnya, ditambah kirim, lampir, unggah, dan sejenisnya).
+- Backend menambah satu lampiran yang belum terkirim hanya jika ada satu kalimat agen yang meminta bukti di chat ini. Kalimat itu memuat kata bukti (bukti, foto, gambar, tangkapan layar, screenshot, ss, lampir), tidak menyebut tujuan lain (ke polisi, bank, IASC, portal, email, formulir, dan sejenisnya; aplikasi hanya bila "ke/lewat/melalui aplikasi", karena "di aplikasi" biasanya menunjuk tempat bukti berada, misalnya tagihan di aplikasi pinjol), dan berupa pertanyaan atau permintaan sopan dengan kata kerja kirim (mohon, tolong, boleh, bisa, dan sejenisnya, ditambah kirim, lampir, unggah, dan sejenisnya).
 - Jalur kedua tidak berubah: balasan konsumen yang menceritakan isi lampiran tetap memicu lampiran yang cocok.
 - Balasan yang sudah tiga chat dibiarkan apa adanya: tidak ada chat keempat dan teks konsumen tidak pernah diubah.
 - Bagian prompt "KAPAN MENGIRIM LAMPIRAN" menyatakan bahwa saran membawa bukti ke tempat lain bukan permintaan mengirim bukti di chat.
@@ -86,7 +86,7 @@ Plan lama itu tidak diedit; untuk tiga hal di atas, plan ini yang berlaku.
 
 ## Keputusan (Fajar)
 
-Status: **MENUNGGU**. Perencana mengganti status ini menjadi `DISETUJUI <tanggal>` beserta pilihan Fajar sebelum eksekusi dimulai.
+Status: **DISETUJUI 2026-12-02**. Fajar memilih pilihan plan ini untuk D1–D4 dan cakupan dua commit.
 
 | No      | Pilihan plan ini                                                                                                                                   | Alternatif                                                                   | Jika alternatif dipilih                                                                                                                    |
 | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -113,7 +113,7 @@ Nomor edit dipakai di Langkah eksekusi. Kerjakan edit test (T) sebelum edit sumb
 
 ### Test commit 1 (T1)
 
-T1 — `apps/web/e2e/ketik-consumer-prompt-api.spec.ts`: tambahkan blok ini di akhir file, setelah `});` terakhir, dipisah satu baris kosong. Empat test: G1 (saran ke polisi/bank), G2 (portal IASC), G3 (tidak ada chat keempat), G4 (permintaan sopan tanpa tanda tanya tetap dilampiri).
+T1 — `apps/web/e2e/ketik-consumer-prompt-api.spec.ts`: tambahkan blok ini di akhir file, setelah `});` terakhir, dipisah satu baris kosong. Lima test: G1 (saran ke polisi/bank), G2 (portal IASC), G3 (tidak ada chat keempat), G4 (permintaan sopan tanpa tanda tanya tetap dilampiri), G5 (permintaan tangkapan layar tagihan di aplikasi pinjol tetap dilampiri).
 
 ```text
 test("backend leaves proof alone when the agent says where to bring it", async () => {
@@ -191,11 +191,31 @@ test("backend still attaches proof for a polite request without a question mark"
     reply = "Halo, mau tanya.";
   }
 });
+test("backend attaches proof the agent asks to see from the consumer's loan app", async () => {
+  const session = await startAttachmentSession([
+    "Tangkapan layar tagihan di aplikasi pinjol",
+    "Bukti transfer cicilan ke rekening pinjol",
+  ]);
+  reply = "Ada kak";
+  try {
+    const data = await sendTurn(
+      session.id,
+      0,
+      "Mohon kirimkan tangkapan layar tagihan di aplikasi pinjolnya ya Bu.",
+    );
+    expect(consumerTexts(data.messages)).toEqual([
+      "Ada kak",
+      "[SEND_IMAGE: 0]",
+    ]);
+  } finally {
+    reply = "Halo, mau tanya.";
+  }
+});
 ```
 
 ### Sumber commit 1
 
-Edit 1.1 — `apps/api/src/services/ketik/prompt-policy.ts`, komentar guard dan pola deteksi.
+Edit 1.1 — `apps/api/src/services/ketik/prompt-policy.ts`, komentar guard dan pola deteksi. (Revisi 2026-12-02 saat eksekusi: review `thermo-nuclear` menemukan bahwa "di aplikasi" membuat guard melewatkan permintaan tangkapan layar tagihan di aplikasi pinjol, yang dulu dilampiri guard lama. Pola dan test G5 ditambahkan.)
 
 **Lama** (`apps/api/src/services/ketik/prompt-policy.ts`):
 
@@ -227,9 +247,10 @@ const SEND_VERB_PATTERN =
 const POLITE_REQUEST_PATTERN =
   /\b(?:mohon|tolong|silakan|silahkan|boleh|bisa|bisakah|dapat|minta|harap)\b/i;
 // Proof that goes somewhere else (police, bank, IASC portal, email) is advice,
-// not a request to send it in this chat.
+// not a request to send it in this chat. "di aplikasi" usually says where the
+// proof is (a bill in the loan app), so only "ke/lewat/melalui aplikasi" counts.
 const ELSEWHERE_PATTERN =
-  /\b(?:ke|di|lewat|melalui)\s+(?:kantor\s+)?(?:polisi|kepolisian|polsek|polres|bank|iasc|portal|website|situs|tautan|link|email|surel|aplikasi|formulir|form|kantor)\b/i;
+  /\b(?:(?:ke|di|lewat|melalui)\s+(?:kantor\s+)?(?:polisi|kepolisian|polsek|polres|bank|iasc|portal|website|situs|tautan|link|email|surel|formulir|form|kantor)|(?:ke|lewat|melalui)\s+aplikasi)\b/i;
 
 /** True when one agent sentence asks the consumer to show proof in this chat. */
 function asksForProof(agentText: string): boolean {
@@ -863,18 +884,19 @@ pnpm --filter @trainers/web exec playwright test --config playwright.api.config.
 
 1.2. RED, satu test per run dengan `-g`. Hasil yang diharapkan (sudah dibuktikan di prototipe):
 
-| Test (`-g`)                                                                 | Hasil RED yang diharapkan                                                                       |
-| --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `backend leaves proof alone when the agent says where to bring it`          | gagal: `toEqual`, Received punya baris tambahan `"[SEND_IMAGE: 0]"`                             |
-| `backend leaves proof alone when the agent points to a reporting portal`    | gagal: sama, baris tambahan `"[SEND_IMAGE: 0]"`                                                 |
-| `backend never adds a fourth chat or edits a chat to attach proof`          | gagal: chat ketiga menjadi `"nanti saya kirim [SEND_IMAGE: 0]"`                                 |
-| `backend still attaches proof for a polite request without a question mark` | **lulus**: test pelindung agar deteksi baru tidak kehilangan permintaan sopan tanpa tanda tanya |
+| Test (`-g`)                                                                 | Hasil RED yang diharapkan                                                                                        |
+| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `backend leaves proof alone when the agent says where to bring it`          | gagal: `toEqual`, Received punya baris tambahan `"[SEND_IMAGE: 0]"`                                              |
+| `backend leaves proof alone when the agent points to a reporting portal`    | gagal: sama, baris tambahan `"[SEND_IMAGE: 0]"`                                                                  |
+| `backend never adds a fourth chat or edits a chat to attach proof`          | gagal: chat ketiga menjadi `"nanti saya kirim [SEND_IMAGE: 0]"`                                                  |
+| `backend still attaches proof for a polite request without a question mark` | **lulus**: test pelindung agar deteksi baru tidak kehilangan permintaan sopan tanpa tanda tanya                  |
+| `backend attaches proof the agent asks to see from the consumer's loan app` | gagal: Received hanya `["Ada kak"]` (tanpa `"[SEND_IMAGE: 0]"`), karena "di aplikasi" masih dianggap tujuan lain |
 
 Jika hasil berbeda (misalnya gagal karena error lain, timeout, atau 500): STOP dan laporkan.
 
 1.3. Terapkan Edit 1.1 sampai 1.5.
 
-1.4. GREEN: jalankan project `ketik-consumer-prompt-real-backend` penuh. Harus `15 passed`.
+1.4. GREEN: jalankan project `ketik-consumer-prompt-real-backend` penuh. Harus `16 passed`.
 
 1.5. Regresi, satu per satu:
 
@@ -971,7 +993,7 @@ Jika hasil berbeda: STOP dan laporkan.
 
 2.3. Terapkan Edit 2.1 sampai 2.17.
 
-2.4. GREEN: project `ketik-consumer-prompt-real-backend` penuh harus `17 passed`. Lalu ulangi regresi langkah 1.5 (aturan kegagalan storage yang sama berlaku).
+2.4. GREEN: project `ketik-consumer-prompt-real-backend` penuh harus `18 passed`. Lalu ulangi regresi langkah 1.5 (aturan kegagalan storage yang sama berlaku).
 
 2.5. Typecheck seperti langkah 1.6. Format:
 
@@ -1009,7 +1031,7 @@ Lalu perintah `prompt-policy.ts` di langkah 1.7. Jika Prettier hanya meminta lip
 
 ## Kriteria selesai
 
-- Project `ketik-consumer-prompt-real-backend`: 15 lulus setelah commit 1, 17 lulus setelah commit 2, dengan RED yang tercatat sesuai tabel.
+- Project `ketik-consumer-prompt-real-backend`: 16 lulus setelah commit 1, 18 lulus setelah commit 2, dengan RED yang tercatat sesuai tabel.
 - Project `ketik-session-real-backend` dan `ketik-consumer-close-real-backend` lulus; satu-satunya kegagalan yang boleh adalah test lampiran historis yang butuh storage, dan hanya jika storage lokal mati dan baseline gagal sama.
 - `tsc` api, typecheck web, `pnpm typecheck`, `pnpm lint`, `pnpm build`, `git diff --check` exit 0. Format sesuai langkah 1.7 dan 2.5.
 - Review `thermo-nuclear` tanpa temuan P0–P2 yang terbuka.
@@ -1135,14 +1157,22 @@ Prototipe 2026-12-02 di `288496e9` (semua edit diterapkan dengan skrip, diuji, l
 - Query Q-0 sampai Q-C lolos aturan hook prod dan berjalan di DB lokal (0 baris, tanpa error).
 - Belum dijalankan di prototipe: `pnpm typecheck`, `pnpm lint`, `pnpm build`, review `thermo-nuclear`, uji AI sungguhan.
 
-Bukti eksekusi: _(diisi executor)_
+Bukti eksekusi commit 1 (2026-12-02):
+
+- `pnpm --dir apps/web exec playwright test --config=playwright.api.config.ts --project ketik-consumer-prompt-real-backend --reporter=line --workers=1`: 16 passed (RED lebih dulu: G1–G3 dan G5 gagal sesuai rencana, G4 hijau sebagai test penjaga).
+- Project `ketik-session-real-backend` (perintah sama, `--workers=1`): 25 passed, 1 skipped, 1 failed, 2 did not run. Satu kegagalan adalah "historical attachments use the immutable session snapshot, sent-only projection and existing authorization" (`ketik-session-api-lifecycle.spec.ts:326`) dengan `StorageApiError: name resolution failed` karena storage lokal dikecualikan; gagal sama di baseline. Dua test yang tidak jalan (mode serial) dijalankan sendiri dengan `-g "snapshot survives settings changes|concurrent turns are serialized"`: 2 passed. Total efektif 27 passed, 1 skipped.
+- `E2E_KETIK_LIVE=1 ... --project ketik-consumer-close-real-backend`: 3 passed, 1 skipped.
+- `pnpm --filter @trainers/api typecheck` dan `pnpm --filter @trainers/web typecheck`: exit 0.
+- `prettier --check` (spec, `docs/modules.md`, plan, `CHANGELOG.md`) lulus; perintah `prompt-policy.ts` langkah 1.7 mencetak `prompt-policy: tidak ada masalah format baru`.
+- `pnpm typecheck`, `pnpm lint`, `pnpm build`, `git diff --check`: exit 0.
+- Review `thermo-nuclear` menemukan satu P2 ("di aplikasi" salah dianggap saran ke tempat lain sehingga permintaan screenshot tagihan dari aplikasi pinjol dilewati); diperbaiki RED-first dengan test G5.
 
 ## Tasklist
 
 - [x] Analisis sesi KETIK produksi dan baseline.
 - [x] Prototipe lokal: jangkar, format, typecheck, RED/GREEN, regresi; lalu dikembalikan.
-- [ ] Fajar: putuskan D1–D4 dan cakupan.
-- [ ] Commit 1: T1, RED, Edit 1.1–1.5, GREEN, regresi, gerbang, review, docs, changelog, commit, push.
+- [x] Fajar: putuskan D1–D4 dan cakupan (2026-12-02: pilihan plan, dua commit).
+- [x] Commit 1: T1, RED, Edit 1.1–1.5, GREEN, regresi, gerbang, review, docs, changelog, commit, push.
 - [ ] Commit 2: T2.1–T2.7, RED, Edit 2.1–2.17, GREEN, regresi, gerbang, review, docs, Graphify, changelog, commit, push.
 - [ ] Penutupan: status plan, `plans/README.md`, wiki lokal, `TANGGAL_DEPLOY`.
 - [ ] Fajar: jalankan Q-0 sampai Q-C setelah minimal 8 sesi Marah baru; isi hasilnya di sini.

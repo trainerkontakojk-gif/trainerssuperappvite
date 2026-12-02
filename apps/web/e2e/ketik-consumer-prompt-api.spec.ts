@@ -557,3 +557,100 @@ test("backend sends an attachment once the consumer tells what it shows, and nev
     reply = "Halo, mau tanya.";
   }
 });
+
+test("backend leaves proof alone when the agent says where to bring it", async () => {
+  const session = await startAttachmentSession(["", ""]);
+  reply = "Ya udah lah, saya ke polisi aja";
+  instructions = [];
+  try {
+    const data = await sendTurn(
+      session.id,
+      0,
+      "Adapun terkait dengan dokumen untuk pengaduan ke bank atau ke kantor polisian umumnya yang berkaitan dengan identitas diri seperti KTP dan bukti transaksi yang Ibu miliki saat kirim dana ke penipu.",
+    );
+    expect(consumerTexts(data.messages)).toEqual([
+      "Ya udah lah, saya ke polisi aja",
+    ]);
+    expect(instructions).toHaveLength(1);
+    expect(instructions[0]).toContain(
+      "bukan permintaan mengirim bukti di chat ini",
+    );
+  } finally {
+    reply = "Halo, mau tanya.";
+  }
+});
+
+test("backend leaves proof alone when the agent points to a reporting portal", async () => {
+  const session = await startAttachmentSession(["", ""]);
+  reply = "Terus saya harus gimana kak";
+  try {
+    const data = await sendTurn(
+      session.id,
+      0,
+      "Ibu bisa melampirkan bukti tersebut saat membuat laporan di portal IASC.",
+    );
+    expect(consumerTexts(data.messages)).toEqual([
+      "Terus saya harus gimana kak",
+    ]);
+  } finally {
+    reply = "Halo, mau tanya.";
+  }
+});
+
+test("backend never adds a fourth chat or edits a chat to attach proof", async () => {
+  const session = await startAttachmentSession();
+  reply = "Ada kak[BREAK]sebentar saya cari dulu[BREAK]nanti saya kirim";
+  try {
+    const data = await sendTurn(
+      session.id,
+      0,
+      "Boleh kirim bukti ancamannya, Ibu?",
+    );
+    expect(consumerTexts(data.messages)).toEqual([
+      "Ada kak",
+      "sebentar saya cari dulu",
+      "nanti saya kirim",
+    ]);
+  } finally {
+    reply = "Halo, mau tanya.";
+  }
+});
+
+test("backend still attaches proof for a polite request without a question mark", async () => {
+  const session = await startAttachmentSession();
+  reply = "Ada kak";
+  try {
+    const data = await sendTurn(
+      session.id,
+      0,
+      "Mohon kirimkan tangkapan layar ancamannya ya Bu.",
+    );
+    expect(consumerTexts(data.messages)).toEqual([
+      "Ada kak",
+      "[SEND_IMAGE: 0]",
+    ]);
+  } finally {
+    reply = "Halo, mau tanya.";
+  }
+});
+
+test("backend attaches proof the agent asks to see from the consumer's loan app", async () => {
+  const session = await startAttachmentSession([
+    "Tangkapan layar tagihan di aplikasi pinjol",
+    "Bukti transfer cicilan ke rekening pinjol",
+  ]);
+  reply = "Ada kak";
+  try {
+    const data = await sendTurn(
+      session.id,
+      0,
+      "Mohon kirimkan tangkapan layar tagihan di aplikasi pinjolnya ya Bu.",
+    );
+    expect(consumerTexts(data.messages)).toEqual([
+      "Ada kak",
+      "[SEND_IMAGE: 0]",
+    ]);
+  } finally {
+    reply = "Halo, mau tanya.";
+  }
+});

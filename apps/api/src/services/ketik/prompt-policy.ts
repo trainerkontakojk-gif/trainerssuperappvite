@@ -181,6 +181,7 @@ Jika ada konflik fakta, pertahankan inti masalah dari deskripsi skenario dan aba
 KAPAN MENGIRIM LAMPIRAN:
 - Lampiran adalah buktimu. Begitu kamu menceritakan hal yang ditunjukkan sebuah lampiran, atau agen menanyakan hal itu, kirim lampiran itu di balasan yang sama tanpa menunggu diminta, seperti orang yang langsung menunjukkan buktinya di chat.
 - Kirim juga lampiran saat agen meminta bukti, tangkapan layar, foto, dokumen, atau detail yang terlihat pada lampiranmu. Jangan menolak, menunda, atau berpura-pura tidak punya bila lampiran yang cocok ada.
+- Bukti yang agen sarankan untuk dibawa atau dikirim ke tempat lain (polisi, bank, portal pengaduan, email) adalah saran, bukan permintaan mengirim bukti di chat ini; jangan kirim lampiran karena itu.
 - Pilih lampiran sesuai keterangannya: yang isinya paling cocok dengan yang diminta atau sedang dibahas. Lampiran tanpa keterangan dikirim saat agen meminta bukti secara umum.
 - Setiap lampiran cukup dikirim sekali; lihat riwayat chat, dan kalau agen meminta lagi, bilang sudah kamu kirim tadi.
 - Tulis tag [SEND_IMAGE: indeks] sebagai part sendiri, boleh didahului chat singkat di part sebelumnya (pisahkan dengan [BREAK]). Jangan menyebut kamu mengirim gambar tanpa tag itu, dan jangan mengaku punya bukti lain di luar daftar ini.`;
@@ -189,12 +190,36 @@ KAPAN MENGIRIM LAMPIRAN:
 // ── Attachment Guard ───────────────────────────────────
 //
 // The model often forgets [SEND_IMAGE]. After generation, the backend adds at
-// most one unsent attachment when the agent asked for proof or the consumer's
-// reply tells what an attachment shows. Matching uses the attachment
-// descriptions, the only image content the backend knows.
+// most one unsent attachment when the agent asked for proof in this chat or the
+// consumer's reply tells what an attachment shows. Matching uses the attachment
+// descriptions, the only image content the backend knows. A reply that already
+// has three chats is left as it is: the tag never becomes a fourth chat and is
+// never glued onto a chat the consumer wrote.
 
-const PROOF_REQUEST_PATTERN =
+const PROOF_WORD_PATTERN =
   /bukti|foto|gambar|tangkap(?:an)?\s*layar|screenshot|\bss\b|lampir/i;
+// "mengirim" drops the k of "kirim", so "ngirim" is listed on its own.
+const SEND_VERB_PATTERN =
+  /kirim|ngirim|lampir|unggah|upload|share|unjuk|perlihat/i;
+const POLITE_REQUEST_PATTERN =
+  /\b(?:mohon|tolong|silakan|silahkan|boleh|bisa|bisakah|dapat|minta|harap)\b/i;
+// Proof that goes somewhere else (police, bank, IASC portal, email) is advice,
+// not a request to send it in this chat. "di aplikasi" usually says where the
+// proof is (a bill in the loan app), so only "ke/lewat/melalui aplikasi" counts.
+const ELSEWHERE_PATTERN =
+  /\b(?:(?:ke|di|lewat|melalui)\s+(?:kantor\s+)?(?:polisi|kepolisian|polsek|polres|bank|iasc|portal|website|situs|tautan|link|email|surel|formulir|form|kantor)|(?:ke|lewat|melalui)\s+aplikasi)\b/i;
+
+/** True when one agent sentence asks the consumer to show proof in this chat. */
+function asksForProof(agentText: string): boolean {
+  return (agentText.match(/[^.!?\n]+[.!?]*/g) ?? []).some(
+    (sentence) =>
+      PROOF_WORD_PATTERN.test(sentence) &&
+      !ELSEWHERE_PATTERN.test(sentence) &&
+      (sentence.includes("?") ||
+        (POLITE_REQUEST_PATTERN.test(sentence) &&
+          SEND_VERB_PATTERN.test(sentence))),
+  );
+}
 const IMAGE_INDEX_PATTERN = /\[SEND_IMAGE\s*:\s*(\d+)\]/gi;
 // Words too generic to tie a reply to one attachment.
 const ATTACHMENT_STOPWORDS = new Set([
@@ -239,6 +264,7 @@ export function ensureKetikAttachmentParts(
 ): string[] {
   if (!parts.length || input.imageCount === 0) return parts;
   if (sentImageIndexes(parts).size > 0) return parts;
+  if (parts.length >= 3) return parts;
 
   const sent = sentImageIndexes(
     input.chatHistory.filter((m) => m.sender === "consumer").map((m) => m.text),
@@ -263,7 +289,7 @@ export function ensureKetikAttachmentParts(
       .sort((a, b) => b.score - a.score || a.idx - b.idx)[0];
 
   let chosen: number | undefined;
-  if (PROOF_REQUEST_PATTERN.test(agentText)) {
+  if (asksForProof(agentText)) {
     // A described attachment that matches nothing the agent named would be the
     // wrong proof; only an undescribed one can answer a request it doesn't match.
     const match = best(agentText);
@@ -275,10 +301,7 @@ export function ensureKetikAttachmentParts(
   }
   if (chosen === undefined) return parts;
 
-  const tag = `[SEND_IMAGE: ${chosen}]`;
-  return parts.length < 3
-    ? [...parts, tag]
-    : [...parts.slice(0, -1), `${parts[parts.length - 1]} ${tag}`];
+  return [...parts, `[SEND_IMAGE: ${chosen}]`];
 }
 
 export function buildKetikScenarioDataBlock(input: {

@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-02
 
+- fix(ketik): attach forgotten proof only when an agent sentence asks for it in this chat, not when the agent says to bring proof to the police, a bank or a portal, and never add a fourth chat or edit the consumer's text to attach it
 - docs(ketik): add a step-by-step plan to make the KETIK AI consumer read like a person and to stop the attachment guard sending proof the agent asked for elsewhere
 - ci(deploy): call the Coolify deploy webhook with POST, which Coolify now requires, and fail the deploy job unless api-image, web-image and telefun-image each come back with a queued deployment
 - fix(deps): pin patched cross-spawn 7.1.2, minimatch 11.0.9 for serve-handler, and ws 8.23.1 for Telefun and @google/genai so the production dependency audit passes again
