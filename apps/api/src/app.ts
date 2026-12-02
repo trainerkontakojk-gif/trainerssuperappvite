@@ -7,7 +7,10 @@ import { ApiResponse } from "@trainers/types";
 import { env } from "./lib/env";
 import { allowedOrigins } from "./lib/allowed-origins";
 import { authMiddleware, type AuthVariables } from "./middleware/auth";
-import { rateLimitMiddleware } from "./middleware/rateLimit";
+import {
+  rateLimitMiddleware,
+  userRateLimitMiddleware,
+} from "./middleware/rateLimit";
 import { requestLogger } from "./middleware/requestLogger";
 import {
   applySecurityHeaders,
@@ -252,7 +255,11 @@ const v1Api = new Hono<{ Variables: AuthVariables }>()
 const _allRoutes = new Hono().route("/", healthCheck).route("/v1", v1Api);
 
 // ── Actual app with middleware ──
-app.route("/", healthCheck).use("/v1/*", authMiddleware).route("/v1", v1Api);
+app
+  .route("/", healthCheck)
+  .use("/v1/*", authMiddleware)
+  .use("/v1/*", userRateLimitMiddleware)
+  .route("/v1", v1Api);
 
 export type AppType = typeof _allRoutes;
 export type SidakManagementReportRoute = import("./routes/sidak/reports").SidakManagementReportRoute;

@@ -106,6 +106,10 @@ export default defineConfig({
     },
     { name: "rate-limit-stub", testMatch: "rate-limit-client-ip-api.spec.ts" },
     {
+      name: "rate-limit-per-user-stub",
+      testMatch: "rate-limit-per-user-api.spec.ts",
+    },
+    {
       name: "ketik-integrity-real-backend",
       testMatch: "ketik-integrity-api.spec.ts",
     },
