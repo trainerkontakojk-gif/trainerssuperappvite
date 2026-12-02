@@ -104,8 +104,15 @@ variables → Actions → Secrets** (tingkat repo, bukan environment):
 - `COOLIFY_TOKEN`: token API Coolify `github-actions-trainers-superapp`, izin
   deploy saja.
 
+Job `deploy` mengirim **POST** ke URL webhook (Coolify ≥4.7 membalas `GET
+/api/v1/deploy` dengan 405), mencetak `resource_uuid` dan `deployment_uuid` per
+resource, lalu gagal bila salah satu dari ketiga UUID tidak mendapat
+`deployment_uuid` (Coolify melewati UUID yang tidak dikenal tanpa error).
+`COOLIFY_TOKEN` adalah API token Coolify satu baris, bukan Private Key SSH.
+
 Bila job `deploy` gagal: 401/403 berarti token salah atau tidak berizin deploy;
-404 berarti UUID di URL salah. Perbaiki secret-nya, jangan menjalankan ulang
+404 berarti tidak satu pun UUID di URL dikenal; curl (43) berarti secret berisi
+baris baru (mis. Private Key tertempel sebagai token). Perbaiki secret-nya, jangan menjalankan ulang
 berkali-kali. VPS tidak bisa diakses SSH dari GitHub (port 22 ditutup), jadi
 webhook ini satu-satunya jalur deploy dari Actions.
 

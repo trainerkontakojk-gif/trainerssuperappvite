@@ -138,5 +138,21 @@ jobs:
         env:
           COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
           COOLIFY_WEBHOOK: ${{ secrets.COOLIFY_WEBHOOK }}
+          # api-image, web-image, telefun-image. Coolify skips unknown UUIDs
+          # silently, so each must come back with a deployment_uuid.
+          EXPECTED_UUIDS: jdxvcdu9yucarfwmyii8ajby jwcw8s0ih2urla21ycdn0g05 2qjzwzowavdvcmb5so6v8pp6
         run: |
-          curl -fsS --max-time 30 -H "Authorization: Bearer $COOLIFY_TOKEN" "$COOLIFY_WEBHOOK"
+          # Coolify >= 4.7 answers GET /api/v1/deploy with 405; deploy is POST.
+          response=$(curl -fsS --max-time 30 -X POST \
+            -H "Authorization: Bearer $COOLIFY_TOKEN" "$COOLIFY_WEBHOOK")
+          jq -r '.deployments[] | "\(.resource_uuid)  \(.deployment_uuid // "-")  \(.message)"' <<<"$response"
+          missing=()
+          for uuid in $EXPECTED_UUIDS; do
+            jq -e --arg u "$uuid" \
+              'any(.deployments[]; .resource_uuid == $u and (.deployment_uuid // "") != "")' \
+              <<<"$response" >/dev/null || missing+=("$uuid")
+          done
+          if (( ${#missing[@]} > 0 )); then
+            echo "::error::Coolify did not queue a deployment for: ${missing[*]}. Check that COOLIFY_WEBHOOK lists all three UUIDs and the token's team owns them."
+            exit 1
+          fi
