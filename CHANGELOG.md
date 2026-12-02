@@ -4,6 +4,10 @@ Every commit that changes the repository adds one entry here, in the same commit
 
 Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scope): summary` bullet per commit. Entries before 2026-10-17 were backfilled from `git log` and carry the short commit hash.
 
+## 2026-12-02
+
+- ci(deploy): build the Coolify images automatically after CI passes on main, tag them with the commit CI checked, and ask Coolify to redeploy api-image, telefun-image and web-image through the deploy webhook once both images are pushed
+
 ## 2026-12-01
 
 - docs(db): record that the Profiler photo, profiles, and prod-only function lockdown and the signup requested-role migrations are applied to production, with the readback, and correct the auth-rbac note that said postgres cannot change storage policies

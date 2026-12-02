@@ -1,18 +1,36 @@
 name: Coolify images
 
 on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
   packages: write
 
+concurrency:
+  group: coolify-images
+  cancel-in-progress: false
+
+env:
+  # workflow_run: the commit CI just passed. workflow_dispatch: the selected ref.
+  IMAGE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+
 jobs:
   backend:
     name: Build and push API / Telefun image
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.IMAGE_SHA }}
 
       - uses: docker/setup-buildx-action@v4
 
@@ -30,7 +48,7 @@ jobs:
           platforms: linux/amd64
           push: true
           tags: |
-            ghcr.io/trainerkontakojk-gif/trainers-backend:${{ github.sha }}
+            ghcr.io/trainerkontakojk-gif/trainers-backend:${{ env.IMAGE_SHA }}
             ghcr.io/trainerkontakojk-gif/trainers-backend:latest
           labels: org.opencontainers.image.source=https://github.com/trainerkontakojk-gif/trainerssuperappvite
           cache-from: type=gha,scope=trainers-backend
@@ -40,15 +58,21 @@ jobs:
         run: |
           {
             echo '### Backend image pushed'
-            echo "- ghcr.io/trainerkontakojk-gif/trainers-backend:${GITHUB_SHA}"
+            echo "- ghcr.io/trainerkontakojk-gif/trainers-backend:${IMAGE_SHA}"
             echo '- `ghcr.io/trainerkontakojk-gif/trainers-backend:latest`'
           } >> "$GITHUB_STEP_SUMMARY"
 
   web:
     name: Build and push Web image
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.IMAGE_SHA }}
 
       - name: Check required GitHub Variables
         env:
@@ -85,7 +109,7 @@ jobs:
           platforms: linux/amd64
           push: true
           tags: |
-            ghcr.io/trainerkontakojk-gif/trainers-web:${{ github.sha }}
+            ghcr.io/trainerkontakojk-gif/trainers-web:${{ env.IMAGE_SHA }}
             ghcr.io/trainerkontakojk-gif/trainers-web:latest
           labels: org.opencontainers.image.source=https://github.com/trainerkontakojk-gif/trainerssuperappvite
           cache-from: type=gha,scope=trainers-web
@@ -101,6 +125,18 @@ jobs:
         run: |
           {
             echo '### Web image pushed'
-            echo "- ghcr.io/trainerkontakojk-gif/trainers-web:${GITHUB_SHA}"
+            echo "- ghcr.io/trainerkontakojk-gif/trainers-web:${IMAGE_SHA}"
             echo '- `ghcr.io/trainerkontakojk-gif/trainers-web:latest`'
           } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    name: Minta Coolify redeploy
+    needs: [backend, web]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Panggil webhook Coolify
+        env:
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          COOLIFY_WEBHOOK: ${{ secrets.COOLIFY_WEBHOOK }}
+        run: |
+          curl -fsS --max-time 30 -H "Authorization: Bearer $COOLIFY_TOKEN" "$COOLIFY_WEBHOOK"

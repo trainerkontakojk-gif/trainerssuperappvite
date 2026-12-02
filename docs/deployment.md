@@ -44,8 +44,10 @@ Web; Vercel adalah Web PRODUCTION kanonik.
 
 ## Coolify (VPS) via GHCR images
 
-Workflow **Actions → Coolify images → Run workflow** builds and pushes two
-`linux/amd64` images from the selected commit:
+Workflow **Coolify images** builds and pushes two `linux/amd64` images. It runs
+automatically after the `CI` workflow succeeds on a push to `main` (trigger
+`workflow_run`, image tag = the commit CI passed), and can still be run by hand
+from **Actions → Coolify images → Run workflow** (tag = the selected commit):
 
 - `ghcr.io/trainerkontakojk-gif/trainers-backend:<full-git-sha>` and `:latest`
 - `ghcr.io/trainerkontakojk-gif/trainers-web:<full-git-sha>` and `:latest`
@@ -83,7 +85,30 @@ Status sejak 2026-11-23: domain produksi dilayani resource `api-image`,
 host `127.0.0.1:3101`/`3102`/`3103` seperti resource lama. Resource Nixpacks lama
 (`api`, `telefun`, `web`) dan image-nya sudah dihapus.
 
-Alur deploy: **Run workflow → Coolify Redeploy** untuk resource image terkait.
+Alur deploy otomatis: push ke `main` → CI hijau → workflow **Coolify images**
+membangun kedua image → job `deploy` memanggil Deploy webhook Coolify, sehingga
+`api-image`, `telefun-image`, dan `web-image` di-redeploy dengan tag `latest`.
+Job `deploy` baru jalan setelah job `backend` dan `web` sukses; `concurrency`
+`coolify-images` menjaga agar dua run tidak deploy bersamaan (run berikutnya
+mengantre, dan GitHub hanya menyimpan satu run yang mengantre). Tombol Redeploy
+manual di Coolify tetap bisa dipakai sebagai cadangan.
+
+Job `deploy` memakai dua **repository secret** di **Settings → Secrets and
+variables → Actions → Secrets** (tingkat repo, bukan environment):
+
+- `COOLIFY_WEBHOOK`: Deploy webhook URL Coolify,
+  `https://coolify.trainerssuperapp.my.id/api/v1/deploy?uuid=<uuid>,<uuid>,<uuid>&force=false`.
+  Harus memuat ketiga UUID resource, dipisah koma: `api-image`
+  (`jdxvcdu9yucarfwmyii8ajby`), `web-image` (`jwcw8s0ih2urla21ycdn0g05`), dan
+  `telefun-image` (`2qjzwzowavdvcmb5so6v8pp6`).
+- `COOLIFY_TOKEN`: token API Coolify `github-actions-trainers-superapp`, izin
+  deploy saja.
+
+Bila job `deploy` gagal: 401/403 berarti token salah atau tidak berizin deploy;
+404 berarti UUID di URL salah. Perbaiki secret-nya, jangan menjalankan ulang
+berkali-kali. VPS tidak bisa diakses SSH dari GitHub (port 22 ditutup), jadi
+webhook ini satu-satunya jalur deploy dari Actions.
+
 Gunakan tag full SHA untuk memilih rilis tertentu; `latest` menunjuk build
 terakhir yang berhasil dipush.
 
