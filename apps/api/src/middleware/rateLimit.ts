@@ -99,6 +99,7 @@ interface RateLimitEntry {
 }
 
 const globalStore = new Map<string, RateLimitEntry>();
+const userStore = new Map<string, RateLimitEntry>();
 const aiStore = new Map<string, RateLimitEntry>();
 
 const WINDOW_MS = 60_000;
@@ -138,41 +139,101 @@ function getKey(c: Context): string {
   return `ip:${resolveClientIp(c)}`;
 }
 
-export const rateLimitMiddleware = async (c: Context, next: Next) => {
-  const key = `ip:${resolveClientIp(c)}`;
+/**
+ * Id of the user that `authMiddleware` verified with Supabase Auth for this
+ * request. It is only ever set from the token check, never from a header, so
+ * one caller cannot spend another user's bucket.
+ */
+function verifiedUserId(c: Context): string | undefined {
+  const user = c.get("user") as { id?: unknown } | undefined;
+  return typeof user?.id === "string" && user.id ? user.id : undefined;
+}
+
+/** Count one request in `store[key]`; true when it is over `limit`. */
+function consume(
+  c: Context,
+  store: Map<string, RateLimitEntry>,
+  key: string,
+  limit: number,
+): { entry: RateLimitEntry; limited: boolean } {
   const now = Date.now();
-  let entry = globalStore.get(key);
+  let entry = store.get(key);
 
   if (!entry || now >= entry.resetAt) {
     entry = { count: 0, resetAt: now + WINDOW_MS };
-    globalStore.set(key, entry);
+    store.set(key, entry);
   }
 
   entry.count++;
 
-  c.res.headers.set("X-RateLimit-Limit", String(MAX_REQUESTS));
+  c.res.headers.set("X-RateLimit-Limit", String(limit));
   c.res.headers.set(
     "X-RateLimit-Remaining",
-    String(Math.max(0, MAX_REQUESTS - entry.count)),
+    String(Math.max(0, limit - entry.count)),
   );
   c.res.headers.set(
     "X-RateLimit-Reset",
     String(Math.ceil(entry.resetAt / 1000)),
   );
 
-  if (entry.count > MAX_REQUESTS) {
+  return { entry, limited: entry.count > limit };
+}
+
+function rateLimited(c: Context) {
+  return c.json(
+    {
+      success: false,
+      error: {
+        code: "RATE_LIMITED",
+        message: "Too many requests. Please try again later.",
+      },
+    },
+    429,
+  );
+}
+
+/**
+ * First line, before auth: 200 requests per minute per client IP. A request
+ * that then passes `authMiddleware` gives its IP slot back, because
+ * `userRateLimitMiddleware` counts it against the signed-in user instead. So
+ * the IP bucket only fills with requests that never signed in (no token, a
+ * bad token, a blocked account, or `/public/*`), which keeps token spraying
+ * and anonymous floods capped per IP, while a whole office behind one IP is no
+ * longer limited as if it were one person.
+ */
+export const rateLimitMiddleware = async (c: Context, next: Next) => {
+  const ipKey = `ip:${resolveClientIp(c)}`;
+  const { entry, limited } = consume(c, globalStore, ipKey, MAX_REQUESTS);
+  if (limited) return rateLimited(c);
+
+  try {
+    await next();
+  } finally {
+    if (verifiedUserId(c) && globalStore.get(ipKey) === entry) {
+      entry.count = Math.max(0, entry.count - 1);
+    }
+  }
+};
+
+/**
+ * Second line, after `authMiddleware`: 200 requests per minute per signed-in
+ * user, whichever IP they come from.
+ */
+export const userRateLimitMiddleware = async (c: Context, next: Next) => {
+  const userId = verifiedUserId(c);
+  if (!userId) {
+    // Mounted behind authMiddleware, so this means a wiring mistake: fail
+    // closed rather than let the request through unlimited.
     return c.json(
       {
         success: false,
-        error: {
-          code: "RATE_LIMITED",
-          message: "Too many requests. Please try again later.",
-        },
+        error: { code: "UNAUTHORIZED", message: "Unauthorized" },
       },
-      429,
+      401,
     );
   }
-
+  const { limited } = consume(c, userStore, `user:${userId}`, MAX_REQUESTS);
+  if (limited) return rateLimited(c);
   await next();
 };
 
@@ -219,6 +280,9 @@ setInterval(() => {
   const now = Date.now();
   for (const [key, entry] of globalStore) {
     if (now >= entry.resetAt) globalStore.delete(key);
+  }
+  for (const [key, entry] of userStore) {
+    if (now >= entry.resetAt) userStore.delete(key);
   }
   for (const [key, entry] of aiStore) {
     if (now >= entry.resetAt) aiStore.delete(key);
