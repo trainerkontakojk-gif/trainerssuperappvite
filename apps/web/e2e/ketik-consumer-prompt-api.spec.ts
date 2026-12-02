@@ -163,7 +163,7 @@ test("sapaan agen: baca nama perkenalan, Kak saat ambigu, ikuti koreksi", async 
   expect(rule).toContain("segera perbaiki sapaan");
 });
 
-test("angry consumer: no helper role, no hints, gradual disclosure and hard de-escalation", async () => {
+test("angry consumer: no helper role, no hints, gradual disclosure and earned de-escalation", async () => {
   const prompt = await firstTurnInstruction("marah");
 
   // Konsumen bukan penolong agen.
@@ -177,26 +177,73 @@ test("angry consumer: no helper role, no hints, gradual disclosure and hard de-e
   expect(prompt).not.toContain("SKRIP PERCAKAPAN");
   expect(prompt).toContain("BUKA INFORMASI BERTAHAP");
   expect(prompt).not.toMatch(/WAJIB menjelaskan masalah/);
-  // Marah: satu batas tegas, empati template tidak meredakan.
+  // Marah: satu batas tegas; maaf berulang tidak meredakan; tanpa contoh ancaman.
   expect(prompt).toContain("BATAS SATU-SATUNYA");
-  expect(prompt).toContain("Empati template");
+  expect(prompt).toContain("Maaf berulang tidak meredakanmu");
+  expect(prompt).not.toContain("Empati template");
+  expect(prompt).not.toContain("normatif atau template");
+  expect(prompt).not.toContain("Saya mau ngomong sama atasannya aja");
+  expect(prompt).not.toContain("Maaf terus dari tadi");
+  expect(prompt).not.toContain("kalau gak beres saya lapor ke tempat lain");
+  expect(prompt).toContain("CARA MARAHMU DI CHAT INI:");
   expect(prompt).toContain("CONTOH GAYA CHAT");
   expect(prompt).not.toMatch(/jawab dengan sopan/i);
   expect(prompt).not.toMatch(/terlalu teatrikal, dramatis/);
   // Skenario bawaan membawa latar belakang.
   expect(prompt).toContain("dua minggu");
-  // Cek pemahaman ("sudah jelas?") dijawab jujur sesuai tipe.
+  // Cek pemahaman ("sudah jelas?") dijawab jujur; pertanyaannya bukan alasan tersinggung.
   expect(prompt).toContain("CEK PEMAHAMAN");
-  expect(prompt).toContain("Kok buru-buru");
+  expect(prompt).not.toContain("Kok buru-buru");
+  expect(prompt).toContain("kalimat layanan biasa");
   // Ekspresif: lo/gue, logat sesuai kota, ekspresi tulisan; percaya bukan berarti reda.
   expect(prompt).toContain("GAYA BAHASA DAN EKSPRESI");
   expect(prompt).toContain("lo/gue");
   expect(prompt).toContain("identity.city");
   expect(prompt).toContain("huruf kapital");
   expect(prompt).toContain("tidak langsung membuat emosimu reda");
+  // Ekspresi kuat di puncak saja, bukan penilai agen, biasanya satu chat, makin lama makin lelah.
+  expect(prompt).toContain("Ekspresi kuat hanya untuk puncak kesal");
+  expect(prompt).toContain("Jangan memakai kata seperti template");
+  expect(prompt).toContain("Biasanya kirim 1 chat.");
+  expect(prompt).toContain("Biasanya cukup 1 chat pendek");
+  expect(prompt).not.toContain("Tulis 1 sampai 3 chat pendek");
+  expect(prompt).toContain("makin pendek dan lelah");
   // Larangan typo dan konsistensi identitas tetap.
   expect(prompt).toContain("jangan sengaja membuat typo");
   expect(prompt).toContain("JANGAN MENGARANG DATA BARU");
+});
+
+test("angry consumer keeps one anger style per session, and sessions differ", async () => {
+  const { KETIK_ANGER_STYLES, pickKetikAngerStyle } =
+    await import("../../api/src/services/ketik/consumer-response");
+  // Four fixed seeds land on four different styles.
+  expect(
+    new Set(["a", "b", "c", "d"].map((seed) => pickKetikAngerStyle(seed).id))
+      .size,
+  ).toBe(KETIK_ANGER_STYLES.length);
+
+  const session = await startSession("marah");
+  const style = pickKetikAngerStyle(session.id);
+  instructions = [];
+  const first = await sendTurn(
+    session.id,
+    0,
+    "Selamat siang, dengan Kontak OJK 157, ada yang bisa dibantu?",
+  );
+  await sendTurn(
+    session.id,
+    first.version,
+    "Baik, boleh diceritakan kronologinya?",
+  );
+  expect(instructions).toHaveLength(2);
+  for (const prompt of instructions) {
+    expect(prompt).toContain("CARA MARAHMU DI CHAT INI:");
+    expect(prompt).toContain(style.focus);
+    expect(prompt).toContain(style.closing);
+    for (const other of KETIK_ANGER_STYLES.filter((s) => s.id !== style.id)) {
+      expect(prompt).not.toContain(other.focus);
+    }
+  }
 });
 
 test("friendly consumer keeps calm etiquette and no anger rules", async () => {
@@ -209,11 +256,23 @@ test("friendly consumer keeps calm etiquette and no anger rules", async () => {
   expect(prompt).toContain(
     "Kamu tidak memiliki lampiran gambar untuk dikirim.",
   );
+  expect(prompt).toContain(
+    "Kalau agen meminta bukti, jawab seperti orang yang tidak memegangnya",
+  );
+  expect(prompt).not.toContain("CARA MARAHMU DI CHAT INI");
   // Tipe tenang tidak lagi dilarang berekspresi, tetapi typo tetap dilarang.
   expect(prompt).not.toMatch(/teatrikal/);
   expect(prompt).toContain("GAYA BAHASA DAN EKSPRESI");
   expect(prompt).toContain("jangan sengaja membuat typo");
   expect(prompt).toContain("CONTOH GAYA CHAT");
+});
+
+test("critical consumer questions the answer, not the agent's wording", async () => {
+  const prompt = await firstTurnInstruction("kritis");
+
+  expect(prompt).not.toContain("terasa template");
+  expect(prompt).toContain("tidak menjawab pertanyaanmu");
+  expect(prompt).not.toContain("CARA MARAHMU DI CHAT INI");
 });
 
 test("agent messages sent back to back get one consumer reply that reads them all", async () => {

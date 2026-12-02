@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-02
 
+- feat(ketik): make the AI consumer read like a person: one of four anger styles per angry session, no reviewer words like "template", a plain reply to the check-in question, usually one chat per turn, loud only at the peak, and a tone that eases when the agent is specific and honest
 - fix(ketik): attach forgotten proof only when an agent sentence asks for it in this chat, not when the agent says to bring proof to the police, a bank or a portal, and never add a fourth chat or edit the consumer's text to attach it
 - docs(ketik): add a step-by-step plan to make the KETIK AI consumer read like a person and to stop the attachment guard sending proof the agent asked for elsewhere
 - ci(deploy): call the Coolify deploy webhook with POST, which Coolify now requires, and fail the deploy job unless api-image, web-image and telefun-image each come back with a queued deployment

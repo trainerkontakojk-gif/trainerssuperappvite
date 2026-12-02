@@ -168,7 +168,7 @@ export function serializeKetikPromptData(value: unknown): string {
 export function buildKetikImageInstruction(scenario: KetikScenario): string {
   const count = scenario.images?.length ?? 0;
   if (count === 0) {
-    return "Kamu tidak memiliki lampiran gambar untuk dikirim.";
+    return "Kamu tidak memiliki lampiran gambar untuk dikirim. Kalau agen meminta bukti, jawab seperti orang yang tidak memegangnya saat ini (misalnya tidak sempat menyimpan, sudah terhapus, atau nanti dicari dulu), atau ceritakan isinya dengan kata-kata hanya dari fakta skenario. Jangan bilang chat ini tidak bisa mengirim gambar dan jangan menulis tag [SEND_IMAGE].";
   }
   return `LAMPIRAN:
 Kamu memiliki ${count} lampiran gambar yang bisa dikirim (indeks 0 sampai ${count - 1}).
@@ -354,7 +354,9 @@ ${serializeKetikPromptData({ scenarioTitle: input.scenarioTitle, history, omitte
 
 Instruksi akhir:
 - Balas hanya sebagai konsumen.
-- Tulis 1 sampai 3 chat pendek yang relevan.
+- Biasanya cukup 1 chat pendek. Pakai 2 atau 3 chat (dipisah [BREAK]) hanya kalau ada alasan jelas, misalnya mengirim lampiran atau menyusulkan satu hal yang terlupa.
+- Tanggapi satu hal yang paling penting dari pesan agen. Jangan merangkum ulang semua pertanyaan yang belum dijawab.
+- Makin lama chat berjalan tanpa hasil, balasanmu makin pendek dan lelah, bukan makin panjang.
 - Jangan gunakan prefix nama pembicara.
 - Jangan ulangi isi pesan agen.
 - Hindari mengulang pola kalimat atau frasa yang sama seperti balasan sebelumnya kecuali memang sangat natural.

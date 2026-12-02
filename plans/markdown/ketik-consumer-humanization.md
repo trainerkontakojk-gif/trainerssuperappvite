@@ -3,7 +3,7 @@
 - **Risk lane:** Lane C — prompt konsumen dan guard lampiran di backend KETIK (`apps/api`), teks deskripsi tipe konsumen di `packages/types`, E2E API. Tanpa schema, migration, UI, atau dependency baru.
 - **Tanggal rencana:** 2026-12-02. **Baseline:** `288496e9` (`main`).
 - **Sumber:** analisis seluruh sesi KETIK produksi sampai November 2026 (query read-only yang disetujui Fajar, 2026-12-02), lalu prototipe lokal plan ini: semua edit diterapkan, diuji, lalu dikembalikan (lihat [Bukti](#bukti)).
-- **Status:** IN PROGRESS (2026-12-02). Fajar menyetujui D1–D4 dan cakupan dua commit.
+- **Status:** DONE 2026-12-02 (dua commit di main). Fajar menyetujui D1–D4 dan cakupan dua commit.
 
 ## Aturan untuk executor
 
@@ -1167,12 +1167,24 @@ Bukti eksekusi commit 1 (2026-12-02):
 - `pnpm typecheck`, `pnpm lint`, `pnpm build`, `git diff --check`: exit 0.
 - Review `thermo-nuclear` menemukan satu P2 ("di aplikasi" salah dianggap saran ke tempat lain sehingga permintaan screenshot tagihan dari aplikasi pinjol dilewati); diperbaiki RED-first dengan test G5.
 
+Bukti eksekusi commit 2 (2026-12-02):
+
+- T2.1–T2.7 dan Edit 2.1–2.17 diterapkan dengan skrip; setiap blok Lama ditemukan tepat sekali.
+- RED per test (`pnpm --dir apps/web exec playwright test --config=playwright.api.config.ts --project ketik-consumer-prompt-real-backend -g "<judul>" --reporter=line --workers=1`), semua exit 1 sesuai tabel 2.2: `angry consumer: no helper role` gagal di `Expected substring: "Maaf berulang tidak meredakanmu"`; `angry consumer keeps one anger style per session` gagal dengan `TypeError: pickKetikAngerStyle is not a function`; `friendly consumer keeps calm etiquette` gagal di `Expected substring: "Kalau agen meminta bukti, jawab seperti orang yang tidak memegangnya"`; `critical consumer questions the answer` gagal di `Expected substring: not "terasa template"`.
+- GREEN project `ketik-consumer-prompt-real-backend` penuh (`--workers=1`): exit 0, 18 passed.
+- Project `ketik-session-real-backend`: 25 passed, 1 skipped, 1 failed, 2 did not run. Kegagalan satu-satunya adalah test lampiran historis (`ketik-session-api-lifecycle.spec.ts:326`) dengan `StorageApiError: name resolution failed`, sama dengan baseline. `-g "snapshot survives settings changes|concurrent turns are serialized"`: 2 passed. Total efektif 27 passed, 1 skipped.
+- `E2E_KETIK_LIVE=1 ... --project ketik-consumer-close-real-backend` (tanpa `E2E_SUPABASE_WORKDIR`): 3 passed, 1 skipped.
+- `pnpm --filter @trainers/api typecheck` dan `pnpm --filter @trainers/web typecheck`: exit 0.
+- `prettier --check` langkah 2.5 lulus; perintah `prompt-policy.ts` langkah 1.7 mencetak `prompt-policy: tidak ada masalah format baru`.
+- `pnpm typecheck`, `pnpm lint` (0 error; tidak ada warning di file yang diubah), `pnpm build`, `git diff --check`: exit 0. `GRAPHIFY_MAX_WORKERS=1 graphify update .`: exit 0.
+- Review `thermo-nuclear`: PASS, tanpa temuan P0–P2. Deskripsi tipe default menimpa salinan tersimpan (`settings-history.ts`), jadi teks deskripsi baru berlaku untuk konfigurasi lama; `generateConsumerResponse` hanya dipanggil dari `server-sessions.ts`.
+
 ## Tasklist
 
 - [x] Analisis sesi KETIK produksi dan baseline.
 - [x] Prototipe lokal: jangkar, format, typecheck, RED/GREEN, regresi; lalu dikembalikan.
 - [x] Fajar: putuskan D1–D4 dan cakupan (2026-12-02: pilihan plan, dua commit).
 - [x] Commit 1: T1, RED, Edit 1.1–1.5, GREEN, regresi, gerbang, review, docs, changelog, commit, push.
-- [ ] Commit 2: T2.1–T2.7, RED, Edit 2.1–2.17, GREEN, regresi, gerbang, review, docs, Graphify, changelog, commit, push.
-- [ ] Penutupan: status plan, `plans/README.md`, wiki lokal, `TANGGAL_DEPLOY`.
+- [x] Commit 2: T2.1–T2.7, RED, Edit 2.1–2.17, GREEN, regresi, gerbang, review, docs, Graphify, changelog, commit, push (2026-12-02).
+- [x] Penutupan: status plan, `plans/README.md` (wiki: menyusul; `TANGGAL_DEPLOY`: 2026-12-03, sehari setelah push 2026-12-02).
 - [ ] Fajar: jalankan Q-0 sampai Q-C setelah minimal 8 sesi Marah baru; isi hasilnya di sini.

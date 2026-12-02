@@ -59,7 +59,7 @@ Lane C/D persisted plans live in [`plans/markdown/`](markdown/) and are tracked 
 - [PDKT Telaah — Poin Konsumen Kosong, Langkah Tertaut, Catatan Manusiawi](markdown/pdkt-telaah-humane-notes.md) — Lane C; IMPLEMENTED lokal (worktree `fix/pdkt-telaah-humane-notes`, belum commit): unit 24/24 (disetujui), E2E PDKT 65/65, typecheck/lint/diff check lulus.
 - [PDF Hasil Telaah per Sesi — KETIK, Telefun, PDKT](markdown/session-review-pdf.md) — Lane C (frontend saja); Fase 0–3 selesai. Revisi 2026-10-31: percakapan dengan AI menjadi bagian utama beranotasi di ketiga PDF, PDKT ditambahkan. E2E PDF 24/24.
 - [PDKT — Email Dibalas Dibuka sebagai Email, Telaah lewat Tombol Terpisah](markdown/pdkt-dibalas-telaah-terpisah.md) — Lane C (frontend saja); IMPLEMENTED: E2E PDKT penuh 70/70; typecheck, lint, build, dan diff check lulus. Evidence di plan.
-- [KETIK — Konsumen AI lebih manusiawi dan guard lampiran](markdown/ketik-consumer-humanization.md) — Lane C; PLANNED (2026-12-02): menunggu keputusan Fajar D1–D4 dan cakupan. Dua commit (guard lampiran, lalu prompt); prototipe lokal lulus 17/17 E2E prompt dan dikembalikan.
+- [KETIK — Konsumen AI lebih manusiawi dan guard lampiran](markdown/ketik-consumer-humanization.md) — Lane C; DONE (2026-12-02): dua commit di `main` (guard lampiran, lalu prompt). E2E `ketik-consumer-prompt-real-backend` 18 passed; `ketik-session-real-backend` 27 passed, 1 skipped (satu test lampiran historis gagal karena storage lokal mati, sama dengan baseline); `ketik-consumer-close-real-backend` 3 passed, 1 skipped.
 
 ## Dependency notes
 

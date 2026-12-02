@@ -327,6 +327,7 @@ async function generateServerConsumerMessages(
       totalDurationSeconds: s.snapshot.config.simulationDuration * 60,
       closing,
     },
+    s.id,
   );
   if (!result.success || !result.text)
     throw new KetikSessionError("SESSION_AI_FAILED");

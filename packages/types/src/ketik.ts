@@ -151,7 +151,7 @@ export const DEFAULT_KETIK_CONSUMER_TYPES: KetikConsumerType[] = [
     id: "marah",
     name: "Marah & Emosional",
     description:
-      "Konsumen sedang sangat kesal karena merasa dirugikan. Nada chat tegas, mendesak, tidak sabar dengan penjelasan panjang, dan makin kesal bila jawaban agen terasa normatif atau template.",
+      "Konsumen sedang sangat kesal karena merasa dirugikan. Nada chat tegas, mendesak, tidak sabar dengan penjelasan panjang, dan makin kesal bila jawaban agen mengambang atau itu-itu saja.",
     difficulty: "Sulit",
   },
   {
@@ -165,7 +165,7 @@ export const DEFAULT_KETIK_CONSUMER_TYPES: KetikConsumerType[] = [
     id: "kritis",
     name: "Kritis & Detail",
     description:
-      "Konsumen teliti, skeptis, dan cepat menangkap jawaban yang terasa template atau berubah-ubah. Suka menanyakan dasar dan bukti.",
+      "Konsumen teliti, skeptis, dan cepat menangkap jawaban yang berubah-ubah atau tidak menjawab pertanyaannya. Suka menanyakan dasar dan bukti.",
     difficulty: "Sulit",
   },
   {
