@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-02
 
+- fix(deps): pin patched cross-spawn 7.1.2, minimatch 11.0.9 for serve-handler, and ws 8.23.1 for Telefun and @google/genai so the production dependency audit passes again
 - ci(deploy): build the Coolify images automatically after CI passes on main, tag them with the commit CI checked, and ask Coolify to redeploy api-image, telefun-image and web-image through the deploy webhook once both images are pushed
 
 ## 2026-12-01
