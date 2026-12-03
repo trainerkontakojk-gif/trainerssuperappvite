@@ -1,6 +1,6 @@
 # API rate limit — per signed-in user
 
-- **Status:** Implemented on a feature branch, pending Fajar's review. Not merged, not deployed.
+- **Status:** Implementation is in `origin/main` via `8081db3c`. Deployment and the running API replica count remain unverified.
 - **Risk lane:** Lane D (security: request throttling at the public API boundary, auth ordering).
 - **Requested by:** Fajar, 2026-12-02 ("Perbaiki rate limit-nya"), after the concurrent-user capacity check found the per-IP limit is the first ceiling when the whole office shares one IP.
 
@@ -22,7 +22,7 @@ Acceptance:
 - `rateLimitMiddleware` (before auth) still counts every request against the client IP and blocks over 200. After the request, if `authMiddleware` set a verified `user`, the IP slot is given back. The IP bucket therefore holds only unauthenticated requests plus in-flight ones.
 - New `userRateLimitMiddleware`, mounted after `authMiddleware` on `/v1/*`, counts against `user:<verified id>` with the same 200/minute limit and overwrites the `X-RateLimit-*` headers. If no verified user is present it fails closed with 401.
 - Trade-off kept on purpose: a flood of failed sign-ins from an IP also blocks signed-in users on that IP for the rest of the window, because the IP check runs before the token lookup.
-- Out of scope: the store is still in-memory per process (single API replica today). Easing the 3-second KETIK polling is optional and not part of this change.
+- The store is in-memory per API process. Easing the 3-second KETIK polling remains out of scope.
 
 ## Tasklist
 
@@ -30,3 +30,6 @@ Acceptance:
 - [x] GREEN: two-layer limiter in `apps/api/src/middleware/rateLimit.ts`, wired in `apps/api/src/app.ts`.
 - [x] Register the stub project in `playwright.api.config.ts` and the CI no-backend list.
 - [x] Docs: `docs/architecture.md` rate-limit note.
+- [x] Regression E2E: an inactive account gets `403 ACCOUNT_INACTIVE`, uses the last slot in the shared IP bucket, and the next request from that IP gets `429 RATE_LIMITED`.
+- [x] Regression E2E: when `x-user-id` names another user, the request spends the verified token holder's quota and the other user's quota stays available.
+- [ ] Directly assert the number of Supabase Auth token lookups before and after the IP cap. The current E2E checks response status and bucket behavior.

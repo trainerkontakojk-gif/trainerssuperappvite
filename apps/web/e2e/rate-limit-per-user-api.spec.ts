@@ -10,7 +10,8 @@
  * against the client IP, so token spraying stays capped.
  *
  * Runs the real API app (`apps/api/src/app.ts`) in-process. Supabase is a
- * loopback stub that knows two tokens; fetch is guarded to loopback only.
+ * loopback stub with synthetic tokens and profiles; fetch is guarded to
+ * loopback only.
  */
 
 import { randomInt } from "node:crypto";
@@ -24,6 +25,9 @@ const USERS: Record<string, string> = {
   "token-trainer-a": "20000000-0000-4000-8000-00000000000a",
   "token-trainer-b": "20000000-0000-4000-8000-00000000000b",
   "token-trainer-c": "20000000-0000-4000-8000-00000000000c",
+  "token-trainer-d": "20000000-0000-4000-8000-00000000000d",
+  "token-trainer-e": "20000000-0000-4000-8000-00000000000e",
+  "token-blocked": "20000000-0000-4000-8000-00000000000f",
 };
 
 let app: Hono;
@@ -34,11 +38,12 @@ function officeIp(): string {
   return `2001:db8::${group()}:${group()}:${group()}`;
 }
 
-function me(ip: string, token?: string) {
+function me(ip: string, token?: string, claimedUserId?: string) {
   return app.request("http://localhost/api/v1/me", {
     headers: {
       "x-forwarded-for": ip,
       ...(token ? { authorization: `Bearer ${token}` } : {}),
+      ...(claimedUserId ? { "x-user-id": claimedUserId } : {}),
     },
   });
 }
@@ -68,7 +73,7 @@ test.beforeAll(async () => {
     if (url.pathname === "/rest/v1/profiles" && userId) {
       const row = {
         id: userId,
-        status: "active",
+        status: token === "token-blocked" ? "inactive" : "active",
         role: "trainer",
         full_name: "Rate Limit E2E",
         is_deleted: false,
@@ -153,4 +158,55 @@ test("failed sign-ins from one IP are still capped per IP", async () => {
 
   expect((await me(office, "forged-last")).status).toBe(429);
   expect((await me(office, "token-trainer-a")).status).toBe(429);
+});
+
+test("a blocked account spends the last slot in the shared IP bucket", async () => {
+  const office = officeIp();
+  for (let i = 0; i < LIMIT - 1; i++) {
+    const res = await me(office);
+    expect(res.status, `anonymous request ${i + 1}`).toBe(401);
+  }
+
+  const blocked = await me(office, "token-blocked");
+  expect(blocked.status).toBe(403);
+  expect(await blocked.json()).toEqual({
+    success: false,
+    error: {
+      code: "ACCOUNT_INACTIVE",
+      message: "Akun Anda tidak aktif. Silakan hubungi administrator.",
+    },
+  });
+  expect(blocked.headers.get("x-ratelimit-remaining")).toBe("0");
+
+  const next = await me(office);
+  expect(next.status).toBe(429);
+  expect(await next.json()).toEqual({
+    success: false,
+    error: {
+      code: "RATE_LIMITED",
+      message: "Too many requests. Please try again later.",
+    },
+  });
+});
+
+test("x-user-id cannot spend another user's rate-limit bucket", async () => {
+  const office = officeIp();
+  const first = await me(office, "token-trainer-d");
+  expect(first.status).toBe(200);
+  expect(first.headers.get("x-ratelimit-remaining")).toBe(String(LIMIT - 1));
+
+  const claimedUserId = USERS["token-trainer-e"];
+  const spoofed = await me(office, "token-trainer-d", claimedUserId);
+  expect(spoofed.status).toBe(200);
+  expect(await spoofed.json()).toMatchObject({
+    success: true,
+    data: { user: { id: USERS["token-trainer-d"] } },
+  });
+  expect(spoofed.headers.get("x-ratelimit-remaining")).toBe(String(LIMIT - 2));
+
+  const otherTrainer = await me(office, "token-trainer-e");
+  expect(otherTrainer.status).toBe(200);
+  expect(otherTrainer.headers.get("x-ratelimit-remaining")).toBe(
+    String(LIMIT - 1),
+  );
 });

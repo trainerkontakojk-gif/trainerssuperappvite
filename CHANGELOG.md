@@ -4,6 +4,10 @@ Every commit that changes the repository adds one entry here, in the same commit
 
 Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scope): summary` bullet per commit. Entries before 2026-10-17 were backfilled from `git log` and carry the short commit hash.
 
+## 2026-12-03
+
+- test(api): cover blocked accounts and untrusted user headers in rate-limit E2E
+
 ## 2026-12-02
 
 - fix(api): rate limit signed-in requests per verified user instead of per IP, so trainers sharing one office IP each get their own 200 requests per minute; requests that never sign in stay capped per IP
