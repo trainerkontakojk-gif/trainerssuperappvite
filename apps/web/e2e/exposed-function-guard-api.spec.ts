@@ -75,7 +75,7 @@ const AUTHENTICATED_ONLY_BY_DESIGN = [
 // Riwayat, profiler account link, end-all-logins, Telefun OpenAI scoring
 // retirement, Telefun permanent scoring failure, the SIDAK dashboard summary
 // refresh, the AI model and thinking-level policy writes (Monitoring -> Model)
-// and the SIDAK qa_temuan year version; ketik-session, practice-quota,
+// and the SIDAK qa_temuan year version and period usage; ketik-session, practice-quota,
 // telefun-scoring-queue, qa-dashboard-summary-lockdown and
 // sidak-temuan-row-cache specs also assert the denial themselves. Exact
 // signatures only: any other revoked function still fails D5.1, and an entry
@@ -97,6 +97,7 @@ const SERVICE_ROLE_ONLY_BY_DESIGN = [
   "public.fail_ketik_session_turn(uuid,uuid,uuid,uuid)",
   "public.fail_telefun_scoring_permanently(uuid,text,text)",
   "public.finish_ketik_session(uuid,uuid)",
+  "public.get_qa_period_usage()",
   "public.get_qa_temuan_year_version(integer)",
   "public.ketik_history_page(uuid,integer,text,text,timestamp with time zone,uuid)",
   "public.link_profiler_peserta_account(uuid,uuid)",

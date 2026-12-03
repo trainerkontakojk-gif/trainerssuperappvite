@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-03
 
+- fix(sidak): count QA period usage in one database request
 - chore(deps): update ESLint to 10.16.0 and Prettier to 3.10.1
 - test(api): cover blocked accounts and untrusted user headers in rate-limit E2E
 

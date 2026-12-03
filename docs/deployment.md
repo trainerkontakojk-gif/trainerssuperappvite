@@ -629,6 +629,20 @@ kedua fungsi baru, tanpa menghapus sesi/history/ledger. Jangan rollback DB saat
 API baru masih melayani traffic. Apply/rollback/reapply pada DB disposable tidak
 mencatat history migrasi CLI dan tidak mengizinkan apply remote.
 
+### SIDAK Periode QA — schema-first (`20261203080015`)
+
+1. Setelah izin eksplisit pemilik target, terapkan
+   `20261203080015_sidak_period_usage_rpc.sql`. Verifikasi bahwa
+   `get_qa_period_usage()` dapat dipanggil via PostgREST dengan `service_role`
+   serta ditolak untuk `anon` dan `authenticated`.
+2. Push API ke `main` hanya setelah verifikasi RPC target lulus. Push memicu
+   auto-deploy API, dan versi baru memerlukan RPC agar `GET /sidak/periods/usage`
+   dapat menghitung pemakaian. API lama kompatibel dengan migration ini.
+3. Untuk rollback, pulihkan versi API sebelumnya dan pastikan versi itu sudah
+   melayani traffic. Setelah mendapat izin, jalankan
+   `rollback_20261203080015_sidak_period_usage_rpc.sql`. Rollback menghapus fungsi
+   saja dan tidak mengubah data periode, temuan, atau versi aturan.
+
 ### KETIK deferred consumer replies — schema-first (`20261118120000`)
 
 **Status 2026-11-18:** diterapkan ke `ruosnjmtywcrghjgqugz` pukul 05:16 UTC

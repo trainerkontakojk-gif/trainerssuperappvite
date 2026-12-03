@@ -46,8 +46,7 @@ export async function createPeriod(
 }
 
 /**
- * Jumlah temuan dan versi aturan yang memakai satu periode. Dipakai oleh
- * penolakan hapus dan oleh daftar pemakaian, jadi keduanya selalu sepakat.
+ * Hitung pemakaian satu periode dari database saat diminta untuk cek hapus.
  */
 async function countPeriodUsage(
   id: string,
@@ -79,17 +78,11 @@ async function countPeriodUsage(
 }
 
 export async function getPeriodUsage(): Promise<QAPeriodUsage[]> {
-  const periods = await getPeriods();
-  return Promise.all(
-    periods.map(async (period) => {
-      const { temuanCount, ruleCount } = await countPeriodUsage(period.id);
-      return {
-        period_id: period.id,
-        temuan_count: temuanCount,
-        rule_version_count: ruleCount,
-      };
-    }),
-  );
+  const { data, error } = await supabaseAdmin.rpc("get_qa_period_usage");
+  if (error || !Array.isArray(data)) {
+    throw new Error("Gagal mengambil pemakaian periode QA.");
+  }
+  return data as QAPeriodUsage[];
 }
 
 export async function deletePeriod(id: string): Promise<{ success: boolean }> {
