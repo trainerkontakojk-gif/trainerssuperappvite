@@ -389,7 +389,11 @@ test("retired Gemini 3.0 Flash Live pricing stays readable history and is no lon
     expect(telefun.status).toBe(200);
     expect(
       (await telefun.json()).data.map((model: { id: string }) => model.id),
-    ).toEqual(["gemini-3.8-live", "gemini-3.1-flash-live-preview"]);
+    ).toEqual([
+      "gemini-3.8-live",
+      "gemini-4-live",
+      "gemini-3.1-flash-live-preview",
+    ]);
   } finally {
     if (before.data)
       expect(

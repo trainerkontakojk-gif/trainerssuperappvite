@@ -75,8 +75,7 @@ const GEMINI_38_LIVE_MODEL = {
 const GEMINI_31_FLASH_LIVE_MODEL = {
   id: "gemini-3.1-flash-live-preview",
   name: "Gemini 3.1 Flash Live",
-  description:
-    "Generasi terbaru dengan pemahaman konteks terbaik untuk simulasi Telefun.",
+  description: "Model Gemini Flash untuk simulasi suara real-time.",
   provider: "gemini",
   timeoutMs: 300_000,
   capabilities: {
@@ -93,8 +92,17 @@ const GEMINI_31_FLASH_LIVE_MODEL = {
   },
 } as const satisfies AiModelInfo;
 
+const GEMINI_4_LIVE_MODEL = {
+  ...GEMINI_38_LIVE_MODEL,
+  id: "gemini-4-live",
+  name: "Gemini 4 Live",
+  description:
+    "Model preview untuk percakapan suara real-time berlatensi rendah.",
+} as const satisfies AiModelInfo;
+
 export const TELEFUN_LIVE_MODELS = [
   GEMINI_38_LIVE_MODEL,
+  GEMINI_4_LIVE_MODEL,
   GEMINI_31_FLASH_LIVE_MODEL,
 ] as const satisfies readonly AiModelInfo[];
 

@@ -51,6 +51,7 @@ describe("ai model registry", () => {
 
     expect(models.map((model) => model.id)).toEqual([
       "gemini-3.8-live",
+      "gemini-4-live",
       "gemini-3.1-flash-live-preview",
     ]);
     expect(models.every((model) => model.provider === "gemini")).toBe(true);

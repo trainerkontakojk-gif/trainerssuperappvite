@@ -497,17 +497,20 @@ test.describe("Telefun Pengaturan (hermetic)", () => {
     expectHermetic(audit);
   });
 
-  test("Gemini 3.0 Flash Live yang sudah pensiun tidak ditawarkan, pilihan tersimpannya kembali ke 3.8", async ({
+  test("Gemini 4 Live dapat disimpan setelah pilihan Gemini 3.0 yang pensiun kembali ke 3.8", async ({
     page,
   }) => {
-    const audit = await open(
-      page,
-      "/telefun",
-      telefunMocks([], {
+    const audit = await open(page, "/telefun", [
+      ...telefunMocks([], {
         telefunModelId: "gemini-3.0-flash-live-preview",
         telefunTransport: "gemini-live",
       }),
-    );
+      {
+        method: "PUT",
+        path: "/api/v1/telefun/settings",
+        body: { success: true, data: null },
+      },
+    ]);
     await page
       .getByRole("navigation", { name: "Menu Telefun" })
       .getByRole("button", { name: /^Pengaturan/ })
@@ -516,7 +519,6 @@ test.describe("Telefun Pengaturan (hermetic)", () => {
     await dialog.getByRole("tab", { name: /^Sesi & AI/ }).click();
 
     const models = dialog.getByRole("radiogroup", { name: "Model AI" });
-    await expect(models.getByRole("radio")).toHaveCount(2);
     await expect(
       models.getByRole("radio", { name: /^Gemini 3\.8 Live/ }),
     ).toHaveAttribute("aria-checked", "true");
@@ -529,6 +531,21 @@ test.describe("Telefun Pengaturan (hermetic)", () => {
         hasText: "Pilihan model lama telah dikembalikan ke Gemini.",
       }),
     ).toBeVisible();
+
+    const gemini4 = models.getByRole("radio", { name: /^Gemini 4 Live/ });
+    await gemini4.click();
+    await expect(gemini4).toHaveAttribute("aria-checked", "true");
+    const saved = page.waitForRequest(
+      (request) =>
+        request.method() === "PUT" &&
+        new URL(request.url()).pathname === "/api/v1/telefun/settings",
+    );
+    await dialog.getByRole("button", { name: "Simpan", exact: true }).click();
+    expect((await saved).postDataJSON()).toMatchObject({
+      telefunModelId: "gemini-4-live",
+      telefunTransport: "gemini-live",
+    });
+    await expect(dialog).toBeHidden();
     expectHermetic(audit);
   });
 });

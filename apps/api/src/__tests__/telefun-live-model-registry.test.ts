@@ -16,7 +16,7 @@ import {
 } from "@trainers/types";
 
 describe("Telefun live model registry", () => {
-  it("exposes Gemini 3.8 Live as default while keeping both previous models", () => {
+  it("exposes Gemini 3.8 Live as the default alongside the other active models", () => {
     expect(DEFAULT_TELEFUN_LIVE_MODEL_ID).toBe(
       "gemini-3.8-live",
     );
@@ -30,6 +30,12 @@ describe("Telefun live model registry", () => {
     ).toEqual([
       {
         id: "gemini-3.8-live",
+        provider: "gemini",
+        transport: "gemini-live",
+        voiceProvider: "gemini",
+      },
+      {
+        id: "gemini-4-live",
         provider: "gemini",
         transport: "gemini-live",
         voiceProvider: "gemini",

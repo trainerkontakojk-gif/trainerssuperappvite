@@ -102,6 +102,19 @@ async function fixtures(certDir: string) {
       if (!message.setup) return;
       setups.push(message.setup);
       socket.send(JSON.stringify({ setupComplete: {} }));
+      if (message.setup.model === "models/gemini-4-live") {
+        socket.send(
+          JSON.stringify({
+            usageMetadata: {
+              promptTokensDetails: [
+                { modality: "TEXT", tokenCount: 100 },
+                { modality: "AUDIO", tokenCount: 50 },
+              ],
+              responseTokensDetails: [{ modality: "AUDIO", tokenCount: 25 }],
+            },
+          }),
+        );
+      }
       for (const step of UPSTREAM_SCRIPT) socket.send(JSON.stringify(step));
     });
   });
@@ -127,6 +140,7 @@ async function fixtures(certDir: string) {
   const proxyPort = await listen(proxy);
 
   const saved: Record<string, any>[] = [];
+  const usage: unknown[] = [];
   const unexpected: string[] = [];
   const supabase = createServer((req, res) => {
     const path = new URL(req.url ?? "/", "http://stub").pathname;
@@ -159,6 +173,18 @@ async function fixtures(certDir: string) {
       ) {
         saved.push(JSON.parse(body));
         res.writeHead(204).end();
+      } else if (
+        req.method === "GET" &&
+        [
+          "/rest/v1/ai_pricing_settings",
+          "/rest/v1/ai_pricing_schedule",
+          "/rest/v1/ai_billing_settings",
+        ].includes(path)
+      ) {
+        res.end("[]");
+      } else if (req.method === "POST" && path === "/rest/v1/ai_usage_logs") {
+        usage.push(JSON.parse(body));
+        res.writeHead(201).end();
       } else {
         unexpected.push(`${req.method} ${path}`);
         res
@@ -174,6 +200,7 @@ async function fixtures(certDir: string) {
     setups,
     tunnels,
     saved,
+    usage,
     unexpected,
     proxyUrl: `http://127.0.0.1:${proxyPort}`,
     supabaseUrl: `http://127.0.0.1:${supabasePort}`,
@@ -186,11 +213,18 @@ async function fixtures(certDir: string) {
   };
 }
 
-async function runCall(url: string) {
+async function runCall(
+  url: string,
+  modelId: string = DEFAULT_TELEFUN_LIVE_MODEL_ID,
+) {
   const ws = new WebSocket(url.replace("http:", "ws:") + "/ws", {
     origin: ORIGIN,
   });
   const received: Record<string, any>[] = [];
+  let closeReason: string | undefined;
+  const closed = once(ws, "close").then(([code, reason]) => {
+    closeReason = `${code} ${String(reason)}`;
+  });
   ws.on("message", (raw) => received.push(JSON.parse(String(raw))));
   try {
     await once(ws, "open");
@@ -207,7 +241,7 @@ async function runCall(url: string) {
     ws.send(
       JSON.stringify({
         type: "telefun_session_configure",
-        modelId: DEFAULT_TELEFUN_LIVE_MODEL_ID,
+        modelId,
         transport: "gemini-live",
         voice: "Kore",
         instructions: "Latihan lokal.",
@@ -216,14 +250,18 @@ async function runCall(url: string) {
       }),
     );
     await expect
-      .poll(() => received.some((m) => m.type === "telefun_session_configured"))
-      .toBe(true);
+      .poll(
+        () =>
+          closeReason ??
+          received.find((m) => m.type === "telefun_session_configured")
+            ?.modelId,
+      )
+      .toBe(modelId);
     ws.send(JSON.stringify({ setup: {} }));
     await expect
       .poll(() => received.filter((m) => m.serverContent?.turnComplete).length)
       .toBe(2);
   } finally {
-    const closed = once(ws, "close");
     ws.close(1000);
     await closed;
   }
@@ -292,6 +330,48 @@ test("Telefun menyimpan transkrip Gemini Live utuh, berpetunjuk bahasa, tanpa bo
       body: app.log(),
       contentType: "text/plain",
     });
+    await local.close();
+  }
+});
+
+test("Gemini 4 Live reaches the upstream setup and logs text and audio usage", async ({
+  baseURL: _baseURL,
+}, testInfo) => {
+  const local = await fixtures(testInfo.outputDir);
+  const app = bootLocalService("telefun", local.supabaseUrl, {
+    GEMINI_PROXY_URL: local.proxyUrl,
+    NODE_EXTRA_CA_CERTS: local.cert,
+  });
+  try {
+    await runCall(await app.url(), "gemini-4-live");
+
+    expect(local.setups).toHaveLength(1);
+    expect(local.setups[0]).toMatchObject({
+      model: "models/gemini-4-live",
+      generationConfig: {
+        responseModalities: ["AUDIO"],
+        speechConfig: {
+          voiceConfig: { prebuiltVoiceConfig: { voiceName: "Kore" } },
+        },
+      },
+    });
+    await expect
+      .poll(() => local.usage)
+      .toMatchObject([
+        {
+          user_id: USER,
+          model_id: "gemini-4-live",
+          module: "telefun",
+          action: "voice_live",
+          input_text_tokens: 100,
+          input_audio_tokens: 50,
+          output_audio_tokens: 25,
+          estimated_cost_usd: 0.000525,
+        },
+      ]);
+    expect(local.unexpected).toEqual([]);
+  } finally {
+    await app.close();
     await local.close();
   }
 });

@@ -1,8 +1,9 @@
 # Telefun
 
 > **Runtime status:** Telefun is Gemini Live only. The default selectable model
-> is `gemini-3.8-live`; `gemini-3.1-flash-live-preview` remains available as
-> an explicit choice. `gemini-3.0-flash-live-preview` was shut down by Google
+> is `gemini-3.8-live`. Select Gemini 4 Live (preview) or Gemini 3.1
+> Flash Live under **Pengaturan → Sesi & AI → Model AI**.
+> `gemini-3.0-flash-live-preview` was shut down by Google
 > (setup closes with `1008 not found`); it is readonly history in
 > `TELEFUN_RETIRED_GEMINI_LIVE_MODELS`, and a saved 3.0 choice falls back to
 > 3.8 with the "legacy model" warning.
@@ -36,7 +37,12 @@ Browser settings/history/recordings
   models, with `gemini-3.8-live` first as the default. Historical GPT realtime
   IDs are not selectable or valid for a new configure frame.
 - Empty/new settings and unknown persisted selections fall back to
-  `gemini-3.8-live`; an explicitly persisted 3.1 or 3.0 selection is retained.
+  `gemini-3.8-live`. Saved Gemini 4 Live and 3.1 selections are retained.
+- Gemini 4 Live uses the existing v1beta WebSocket, preset voice catalog,
+  and fast default thinking mode. The
+  [pricing migration](../supabase/migrations/20261203234658_add_gemini_4_live_telefun_pricing.sql)
+  adds its standard text and audio rates to Monitoring.
+  [Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing#gemini-4-live).
 - `telefun_session_configure` accepts only a Gemini Live model, Gemini voice,
   and its canonical sample rate. Historical GPT input is rejected before an
   adapter is constructed.
