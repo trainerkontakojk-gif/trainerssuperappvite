@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-04
 
+- docs(workflow): clarify wording for changelog entries
 - fix(deps): pin DOMPurify 3.5.0 to clear the production audit
 - feat(sidak): chart service duration for every month in long agent slide decks
 - feat(sidak): show every month and a year-long heatmap in agent audit slides
