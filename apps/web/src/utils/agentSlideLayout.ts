@@ -9,7 +9,13 @@ import {
   label,
   type SlideCanvas,
 } from "./agentSlideCanvas";
-import { cover, duration, score, trend } from "./agentSlideOverview";
+import {
+  cover,
+  duration,
+  parameterTable,
+  score,
+  trend,
+} from "./agentSlideOverview";
 
 export function layOutAgentSlide(
   canvas: SlideCanvas,
@@ -51,6 +57,9 @@ export function layOutAgentSlide(
       break;
     case "trend":
       trend(canvas, slide, y);
+      break;
+    case "parameterTrend":
+      parameterTable(canvas, slide.table, LEFT, y, CONTENT, 0.3);
       break;
     case "comparison":
       dataTable(

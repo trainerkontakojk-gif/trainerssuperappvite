@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { serviceTypeSchema } from "./sidak";
+import type { IntensityBucket } from "./sidak-heatmap-intensity";
 
 const month = z.coerce.number<string>().int().min(1).max(12).optional();
 
@@ -66,17 +67,24 @@ type SlideContent =
         tickets: string;
         perTicket: string;
       }[];
-      table: AgentSlideTable;
+      /** `null` bila periode lebih dari 4 bulan: tabel pindah ke `parameterTrend`. */
+      table: AgentSlideTable | null;
     }
+  | { kind: "parameterTrend"; table: AgentSlideTable }
   | { kind: "comparison"; table: AgentSlideTable }
   | {
+      /** Kisi gaya kontribusi: kolom = minggu Senin–Minggu tanpa jeda bulan. */
       kind: "calendar";
-      months: {
-        label: string;
-        startOffset: number;
-        total: number;
-        days: { day: number; count: number; future: boolean }[];
+      weeks: number;
+      /** Label bulan dimulai di kolom minggu penuh pertama bulan itu. */
+      months: { label: string; column: number }[];
+      days: {
+        column: number;
+        weekday: number;
+        level: IntensityBucket["level"];
+        future: boolean;
       }[];
+      legend: { label: string; level: IntensityBucket["level"] }[];
       weekdays: {
         label: string;
         parameters: number;

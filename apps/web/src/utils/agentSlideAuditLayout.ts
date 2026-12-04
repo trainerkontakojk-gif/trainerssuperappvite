@@ -15,78 +15,99 @@ import {
   type SlideCanvas,
 } from "./agentSlideCanvas";
 
-const CALENDAR_COLORS = [GRAY, PINK, "FB9FAE", ACCENT];
+/** Warna tingkat 0–4, sama dengan skala heatmap SIDAK (tema terang). */
+const HEAT_COLORS = [GRAY, "FECDD3", "FB7185", ACCENT, "9F1239"];
 const WEEKDAYS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
 const center = { align: "center" as const };
+const CARD_HEIGHT = 175;
 
 export function calendar(
   canvas: SlideCanvas,
   slide: Extract<AgentReportSlide, { kind: "calendar" }>,
   y: number,
 ) {
-  const monthWidth = 428;
-  const gap = (CONTENT - monthWidth) / 2;
-  slide.months.forEach((month, index) => {
-    const x = LEFT + index * gap;
-    label(canvas, month.label, x, y, 260, {
-      size: 28,
-      bold: true,
-      face: "title",
-    });
-    label(canvas, `${month.total} parameter`, x + 266, y + 3, 162, {
-      align: "right",
+  // Kisi kontribusi: kolom = minggu, baris = Senin–Minggu, tanpa jeda bulan.
+  const gridX = LEFT + 72;
+  const gridTop = y + 40;
+  const headingGap = 36;
+  // Kotak terbesar yang masih menyisakan ruang judul dan kartu per hari.
+  const maxPitch =
+    (CONTENT_BOTTOM - CARD_HEIGHT - 47 - headingGap - gridTop) / 7;
+  const pitch = Math.min(
+    maxPitch,
+    (LEFT + CONTENT - gridX) / Math.max(slide.weeks, 1),
+  );
+  const cell = pitch - Math.max(3, pitch * 0.12);
+  for (const month of slide.months) {
+    label(canvas, month.label, gridX + month.column * pitch, y, 4 * pitch, {
       color: MUTED,
     });
-    WEEKDAYS.forEach((day, i) =>
-      label(canvas, day, x + i * 62, y + 42, 56, { ...center, color: MUTED }),
-    );
-    for (const day of month.days) {
-      const position = day.day + month.startOffset - 1;
-      const left = x + (position % 7) * 62;
-      const top = y + 78 + Math.floor(position / 7) * 50;
-      const tone = day.count >= 4 ? 3 : day.count >= 2 ? 2 : day.count;
-      canvas.rect(
-        left,
-        top,
-        56,
-        44,
-        day.future ? WHITE : CALENDAR_COLORS[tone],
-        day.future ? BORDER : undefined,
-        8,
-      );
-      label(canvas, String(day.day), left, top + 6, 56, {
-        ...center,
-        face: "numbers",
-        color: tone === 3 && !day.future ? WHITE : TEXT,
+  }
+  WEEKDAYS.forEach((day, index) => {
+    if (index % 2 === 0)
+      label(canvas, day, LEFT, gridTop + index * pitch + (cell - 28) / 2, 64, {
+        color: MUTED,
       });
-    }
   });
+  for (const day of slide.days) {
+    canvas.rect(
+      gridX + day.column * pitch,
+      gridTop + day.weekday * pitch,
+      cell,
+      cell,
+      day.future ? WHITE : HEAT_COLORS[day.level],
+      day.future ? BORDER : undefined,
+      Math.min(6, cell / 5),
+    );
+  }
 
-  const heading = slide.months.length ? Math.min(y + 392, 695) : y + 18;
-  label(canvas, "Temuan per hari", LEFT, heading, 460, {
+  const headingY = gridTop + 7 * pitch + headingGap;
+  label(canvas, "Temuan per hari", LEFT, headingY, 460, {
     size: 36,
     bold: true,
     face: "title",
   });
-  if (slide.months.length) {
-    const legend = ["0", "1", "2–3", "4–5 parameter per tanggal"];
-    [0, 58, 114, 195].forEach((offset, i) => {
-      const x = LEFT + CONTENT - 512 + offset;
-      canvas.rect(x, heading + 12, 18, 18, CALENDAR_COLORS[i]);
-      label(canvas, legend[i], x + 25, heading + 8, i === 3 ? 300 : 56, {
-        color: MUTED,
-      });
-    });
+  const legendStyle = { size: 24, color: MUTED };
+  const suffix = "parameter per tanggal";
+  const items = slide.legend.map((item) => ({
+    ...item,
+    width: canvas.measure(item.label, legendStyle),
+  }));
+  let legendX =
+    LEFT +
+    CONTENT -
+    canvas.measure(suffix, legendStyle) -
+    items.reduce((sum, item) => sum + item.width + 49, 0);
+  for (const item of items) {
+    canvas.rect(legendX, headingY + 12, 18, 18, HEAT_COLORS[item.level]);
+    label(
+      canvas,
+      item.label,
+      legendX + 25,
+      headingY + 8,
+      item.width + 4,
+      legendStyle,
+    );
+    legendX += item.width + 49;
   }
+  label(
+    canvas,
+    suffix,
+    legendX - 16,
+    headingY + 8,
+    LEFT + CONTENT - legendX + 16,
+    legendStyle,
+  );
+
   const width = (CONTENT - 6 * 16) / 7;
-  const top = heading + 47;
+  const top = headingY + 47;
   slide.weekdays.forEach((day, index) => {
     const x = LEFT + index * (width + 16);
     canvas.rect(
       x,
       top,
       width,
-      Math.min(175, CONTENT_BOTTOM - top),
+      Math.min(CARD_HEIGHT, CONTENT_BOTTOM - top),
       day.highest ? PINK : WHITE,
       day.highest ? ACCENT : BORDER,
       12,

@@ -9,6 +9,8 @@ Menu **Unduh Laporan** pada detail agen menawarkan **Slide (PPTX)** dengan eleme
 
 Respons sukses berisi `{ success: true, data: { photoUrl, slides } }`. Skor berasal dari detail audit. Peringkat dan pembanding memakai jendela yang sama, dan catatan pembicara PPTX memuat peringkat setahun untuk konteks. Durasi pembanding mengecualikan tiket agen bersangkutan. Slide memuat nomor tiket, tanggal layanan, durasi, dan label parameter audit. Teks temuan dan rekomendasi per tiket tidak diteruskan. Foto diambil dan disematkan di browser. PDF memakai Helvetica dan Courier dengan penanganan WinAnsi.
 
+Slide skor dan tren menampilkan semua bulan dalam rentang, sampai 12 bulan. Mulai 7 bulan, grafik skor memakai huruf lebih kecil dan legenda warna sebagai pengganti status per batang. Sampai 4 bulan, grafik tren dan tabel parameter berbagi satu slide (`trend` dengan `table`). Lebih dari 4 bulan, grafik tren memakai lebar penuh (`table: null`) dan tabel pindah ke slide `parameterTrend` ("Parameter per bulan"). Kalender temuan adalah satu slide berisi kisi minggu Senin–Minggu tanpa jeda dan tanpa angka tanggal, seperti tampilan ringkas heatmap SIDAK. Kisi itu dikirim sebagai `weeks`, `months` (kolom label), `days` (kolom, hari, tingkat 0–4, `future`), dan `legend`. Tingkat warna memakai `buildIntensityBuckets` di `@trainers/types`, fungsi kuartil yang juga dipakai heatmap SIDAK.
+
 > **Pembaruan 2026-10-06 — keterbacaan laporan (plan
 > [`plans/markdown/sidak-agent-report-readability.md`](../plans/markdown/sidak-agent-report-readability.md)).**
 > Bagian ini **menggantikan** kontrak lama di bawahnya bila bertentangan.

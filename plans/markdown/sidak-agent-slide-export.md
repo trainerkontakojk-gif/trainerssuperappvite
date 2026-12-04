@@ -17,3 +17,23 @@ Lane D karena endpoint membawa data audit yang dibatasi cakupan akun. Pengguna d
 - [x] Pilihan ekspor dan kedua renderer.
 - [x] Playwright GREEN, lint, typecheck, paritas dan inspeksi dokumen.
 - [x] Commit lokal untuk review.
+
+## Lanjutan 2026-12-04: periode setahun
+
+### Requirement
+
+Lane C (perubahan perilaku lintas API dan web pada fitur yang belum dirilis). Fajar meminta skor audit per bulan dan tren temuan menampilkan semua bulan dalam periode laporan, sampai 12 bulan, bukan hanya 6 atau 4 bulan terakhir. Kalender temuan menjadi satu kisi setahun tanpa jeda dan tanpa angka tanggal, seperti tampilan bawaan heatmap SIDAK.
+
+### Design
+
+- Model API tidak lagi memotong bulan skor dan tren. Renderer skor memakai mode padat mulai 7 bulan: huruf lebih kecil, status diganti legenda warna.
+- Tren sampai 4 bulan tetap satu slide sesuai rujukan. Lebih dari 4 bulan, grafik memakai lebar penuh dan tabel parameter per bulan pindah ke slide "Parameter per bulan".
+- Kalender: satu slide, kolom = minggu Senin–Minggu yang menyambung sepanjang periode, label bulan di minggu penuh pertama, seperti `buildCompactYearGrid`. Bucket warna memakai kuartil heatmap SIDAK; `buildIntensityBuckets` dipindah ke `packages/types` supaya halaman SIDAK dan deck memakai fungsi yang sama.
+- Kartu "Temuan per hari" tetap di bawah kisi, hanya sekali.
+
+### Tasklist
+
+- [x] Playwright RED dengan payload 12 bulan.
+- [x] Model API, kontrak tipe, dan renderer.
+- [x] Playwright GREEN, lint, typecheck, paritas Raul, render sintetis 12 bulan.
+- [x] Commit lokal.

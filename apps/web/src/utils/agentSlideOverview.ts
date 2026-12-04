@@ -1,4 +1,4 @@
-import type { AgentReportSlide } from "@trainers/types";
+import type { AgentReportSlide, AgentSlideTable } from "@trainers/types";
 import {
   ACCENT,
   barColor,
@@ -174,6 +174,9 @@ export function score(
     face: "numbers",
   });
   const barWidth = Math.min(112, step * 0.6);
+  // Lebih dari 6 bulan: huruf diperkecil dan status per bar diganti legenda.
+  const dense = slide.bars.length > 6;
+  if (dense) scoreLegend(canvas, slide.bars, x + w - 32, y + 34);
   slide.bars.forEach((bar, index) => {
     const col = plotX + index * step;
     if (bar.score !== null && height(bar.score) > 0) {
@@ -188,19 +191,20 @@ export function score(
     const centered = { align: "center" as const };
     label(canvas, bar.label, col, bottom + 20, step, {
       ...centered,
-      size: 28,
+      size: dense ? 24 : 28,
       bold: true,
     });
     label(canvas, bar.value, col, bottom + 56, step, {
       ...centered,
-      size: 36,
+      size: dense ? 24 : 36,
       face: "numbers",
     });
-    label(canvas, bar.status, col, bottom + 102, step, {
-      ...centered,
-      color: TEXT,
-    });
-    label(canvas, bar.detail, col, bottom + 136, step, {
+    if (!dense)
+      label(canvas, bar.status, col, bottom + 102, step, {
+        ...centered,
+        color: TEXT,
+      });
+    label(canvas, bar.detail, col, bottom + (dense ? 98 : 136), step, {
       ...centered,
       color: MUTED,
     });
@@ -209,12 +213,32 @@ export function score(
   canvas.line(plotX, targetY, x + w - 32, targetY, TEXT, true);
 }
 
+/** Legenda warna status, rata kanan berakhir di `right`. */
+function scoreLegend(
+  canvas: SlideCanvas,
+  bars: Extract<AgentReportSlide, { kind: "score" }>["bars"],
+  right: number,
+  y: number,
+) {
+  const style = { size: 22, color: TEXT };
+  const items = [
+    ...new Map(bars.map((bar) => [bar.tone, bar.status])).entries(),
+  ].map(([tone, text]) => ({ tone, text, width: canvas.measure(text, style) }));
+  let x = right - items.reduce((sum, item) => sum + item.width + 54, -28);
+  for (const item of items) {
+    canvas.rect(x, y + 4, 18, 18, barColor[item.tone], undefined, 4);
+    label(canvas, item.text, x + 26, y, item.width + 4, style);
+    x += item.width + 54;
+  }
+}
+
 export function trend(
   canvas: SlideCanvas,
   slide: Extract<AgentReportSlide, { kind: "trend" }>,
   y: number,
 ) {
-  const chartW = 620;
+  // Tanpa tabel (periode panjang), grafik memakai seluruh lebar slide.
+  const chartW = slide.table ? 620 : CONTENT;
   canvas.rect(LEFT, y, chartW, CONTENT_BOTTOM - y, WHITE, BORDER, 16);
   label(canvas, "Jumlah temuan", LEFT + 32, y + 32, chartW - 64, {
     size: 36,
@@ -235,11 +259,12 @@ export function trend(
   canvas.line(LEFT + 32, bottom, LEFT + chartW - 32, bottom, BORDER);
   slide.bars.forEach((bar, index) => {
     const x = LEFT + 32 + index * step;
-    const barX = x + (step - 88) / 2;
+    const barW = Math.min(88, step * 0.6);
+    const barX = x + (step - barW) / 2;
     const critical = (bar.critical / max) * chartHeight;
     const non = (bar.nonCritical / max) * chartHeight;
-    if (critical) canvas.rect(barX, bottom - critical, 88, critical, ACCENT);
-    if (non) canvas.rect(barX, bottom - critical - non, 88, non, NEUTRAL);
+    if (critical) canvas.rect(barX, bottom - critical, barW, critical, ACCENT);
+    if (non) canvas.rect(barX, bottom - critical - non, barW, non, NEUTRAL);
     const center = { align: "center" as const };
     label(
       canvas,
@@ -259,21 +284,38 @@ export function trend(
       color: MUTED,
     });
   });
-  const n = slide.table.headers.length - 1;
+  if (slide.table)
+    parameterTable(
+      canvas,
+      slide.table,
+      LEFT + chartW + 48,
+      y,
+      CONTENT - chartW - 48,
+      0.55,
+    );
+}
+
+/** Tabel parameter × bulan; kolom bulan dan arah dibagi rata. */
+export function parameterTable(
+  canvas: SlideCanvas,
+  table: AgentSlideTable,
+  x: number,
+  y: number,
+  width: number,
+  nameFraction: number,
+) {
+  const n = table.headers.length - 1;
   const fractions =
-    n > 0 ? [0.55, ...Array.from({ length: n }, () => 0.45 / n)] : [1];
-  dataTable(
-    canvas,
-    slide.table,
-    LEFT + chartW + 48,
-    y,
-    fractions,
-    CONTENT - chartW - 48,
-    {
-      minRow: 47,
-      rightColumns: Array.from({ length: n }, (_, index) => index + 1),
-    },
-  );
+    n > 0
+      ? [
+          nameFraction,
+          ...Array.from({ length: n }, () => (1 - nameFraction) / n),
+        ]
+      : [1];
+  dataTable(canvas, table, x, y, fractions, width, {
+    minRow: 47,
+    rightColumns: Array.from({ length: n }, (_, index) => index + 1),
+  });
 }
 
 export function duration(

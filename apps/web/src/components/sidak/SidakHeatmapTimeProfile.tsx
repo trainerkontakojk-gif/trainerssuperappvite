@@ -12,10 +12,8 @@ import {
   type HeatmapFilters,
 } from "../../lib/sidak-heatmap-client";
 import { SERVICE_LABELS } from "../../lib/scoring";
-import {
-  buildIntensityBuckets,
-  heatmapIntensityClasses,
-} from "./SidakHeatmapCalendar";
+import { buildIntensityBuckets } from "@trainers/types";
+import { heatmapIntensityClasses } from "./SidakHeatmapCalendar";
 import { WEEKDAY_FULL } from "./heatmap-insights";
 
 const jamKeys = ["pagi", "siang", "sore", "luar"] as const;

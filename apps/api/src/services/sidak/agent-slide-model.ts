@@ -5,12 +5,13 @@ import {
   type AgentComparisonRow,
   type AgentDetailData,
   type AgentReportSlide,
+  type AgentSlideTable,
   type AgentSlideTone,
   type ServiceType,
   type SidakAgentSlideReport,
 } from "@trainers/types";
 import {
-  buildCalendarSlides,
+  buildCalendarSlide,
   buildMatrixSlides,
   buildTicketSlides,
 } from "./agent-slide-audit";
@@ -103,8 +104,7 @@ function buildScoreSlide(
     if (delta)
       lede += ` ${MONTH[head.month]} ${direction.toLowerCase()} ${num(Math.abs(delta), 1)} poin dari ${MONTH[previous.month]}.`;
   }
-  const chart = scores.slice(-6);
-  const compact = chart.length > 4;
+  const compact = scores.length > 4;
   const tone = scoreTone(head?.score ?? null, head?.open ?? false);
   const notes = [
     `Status mengikuti ambang SIDAK: ${SIDAK_QA_TARGET} ke atas memenuhi target, ${SIDAK_QA_NEAR_TARGET} sampai di bawah ${SIDAK_QA_TARGET} mendekati target, di bawah ${SIDAK_QA_NEAR_TARGET} perlu perhatian.`,
@@ -144,7 +144,7 @@ function buildScoreSlide(
       ...scored.map((score) => Math.floor(score.score! / 10) * 10),
     ),
     target: SIDAK_QA_TARGET,
-    bars: chart.map((score) => {
+    bars: scores.map((score) => {
       const barTone = scoreTone(score.score, score.open);
       const month = (compact ? MONTH_SHORT : MONTH)[score.month];
       return {
@@ -159,25 +159,22 @@ function buildScoreSlide(
             : `${score.sessions} sesi · ${score.findings} temuan`,
       };
     }),
-    footer:
-      `${peserta.nama} · Skor SIDAK layanan ${SERVICE_LABEL[service]}, 5 sesi terburuk per bulan` +
-      (scores.length > chart.length
-        ? ` · grafik ${chart.length} bulan terakhir`
-        : ""),
+    footer: `${peserta.nama} · Skor SIDAK layanan ${SERVICE_LABEL[service]}, 5 sesi terburuk per bulan`,
     notes,
   };
 }
 
+/** Sampai sekian bulan, grafik dan tabel tren berbagi satu slide. */
+const COMBINED_TREND_MONTHS = 4;
+
 function buildTrend(
   { scores, parameters, tickets }: SlideData,
   fetched: string,
-): AgentReportSlide {
-  const chart = scores.slice(-4);
-  const dataMonths = scores.filter(
+): AgentReportSlide[] {
+  const tableMonths = scores.filter(
     (score) => score.findings > 0 || (score.open && score.sessions > 0),
   );
-  const tableMonths = chart.filter((score) => dataMonths.includes(score));
-  const [previous, current] = dataMonths
+  const [previous, current] = tableMonths
     .filter((score) => !score.open)
     .slice(-2);
   const hasDirection = previous !== undefined && current !== undefined;
@@ -220,12 +217,45 @@ function buildTrend(
     );
   }
 
-  return {
+  const table: AgentSlideTable = {
+    headers: [
+      "Parameter",
+      ...tableMonths.map(
+        (score) => MONTH_SHORT[score.month] + (score.open ? "*" : ""),
+      ),
+      ...(hasDirection ? ["Arah"] : []),
+    ],
+    rows: shown.map((parameter) => {
+      const cells = [
+        longName(parameter.name) + (parameter.critical ? " (kritis)" : ""),
+        ...tableMonths.map((score) =>
+          String(parameter.months.get(score.month) ?? 0),
+        ),
+      ];
+      if (!hasDirection) return cells;
+      const delta =
+        (parameter.months.get(current.month) ?? 0) -
+        (parameter.months.get(previous.month) ?? 0);
+      return [
+        ...cells,
+        {
+          text: delta > 0 ? "Naik" : delta < 0 ? "Turun" : "Tetap",
+          tone: delta > 0 ? "bad" : delta < 0 ? "good" : "muted",
+        },
+      ];
+    }),
+  };
+  const tableNote =
+    parameters.length > shown.length
+      ? `Tabel memuat 12 parameter terbanyak dari ${parameters.length}.`
+      : "";
+  const combined = scores.length <= COMBINED_TREND_MONTHS;
+  const trend: AgentReportSlide = {
     kind: "trend",
     title: "Tren temuan per bulan",
     lede,
     footer: footer.join(" "),
-    bars: chart.map((score) => ({
+    bars: scores.map((score) => ({
       label: MONTH_SHORT[score.month] + (score.open ? "*" : ""),
       critical: score.critical,
       nonCritical: score.findings - score.critical,
@@ -234,47 +264,27 @@ function buildTrend(
         ? `${num1(score.findings / score.tickets)}/tiket`
         : "–",
     })),
-    table: {
-      headers: [
-        "Parameter",
-        ...tableMonths.map(
-          (score) => MONTH_SHORT[score.month] + (score.open ? "*" : ""),
-        ),
-        ...(hasDirection ? ["Arah"] : []),
-      ],
-      rows: shown.map((parameter) => {
-        const cells = [
-          longName(parameter.name) + (parameter.critical ? " (kritis)" : ""),
-          ...tableMonths.map((score) =>
-            String(parameter.months.get(score.month) ?? 0),
-          ),
-        ];
-        if (!hasDirection) return cells;
-        const delta =
-          (parameter.months.get(current.month) ?? 0) -
-          (parameter.months.get(previous.month) ?? 0);
-        return [
-          ...cells,
-          {
-            text: delta > 0 ? "Naik" : delta < 0 ? "Turun" : "Tetap",
-            tone: delta > 0 ? "bad" : delta < 0 ? "good" : "muted",
-          },
-        ];
-      }),
-    },
+    table: combined ? table : null,
     notes: [
-      ...(scores.length > chart.length
-        ? [`Grafik dan tabel menampilkan ${chart.length} bulan terakhir.`]
-        : []),
       ...scores.map(
         (score) =>
           `${MONTH[score.month]}: ${score.findings} temuan dari ${score.tickets} tiket.`,
       ),
-      ...(parameters.length > shown.length
-        ? [`Tabel memuat 12 parameter terbanyak dari ${parameters.length}.`]
-        : []),
+      ...(combined && tableNote ? [tableNote] : []),
     ].join(" "),
   };
+  if (combined) return [trend];
+  return [
+    trend,
+    {
+      kind: "parameterTrend",
+      title: "Parameter per bulan",
+      lede: "Jumlah parameter per bulan audit, diurutkan dari yang paling sering muncul.",
+      footer: footer.join(" "),
+      table,
+      notes: tableNote,
+    },
+  ];
 }
 
 function buildComparison(
@@ -557,9 +567,9 @@ export function buildAgentSlideReport(
         notes: `Laporan ini memakai data SIDAK layanan ${serviceLabel} tahun ${year}. Skor mengikuti halaman detail agent di SIDAK (5 sesi terburuk per bulan, bobot parameter kritis dan non-kritis). Semua perbandingan memakai jendela audit ${firstName}, ${period}.`,
       },
       buildScoreSlide(input, data, windowLabel),
-      buildTrend(data, fetched),
+      ...buildTrend(data, fetched),
       buildComparison(input, data, firstName, windowLabel),
-      ...buildCalendarSlides(data, year, endMonth, asOf),
+      buildCalendarSlide(data, year, startMonth, endMonth, asOf),
       buildDuration(input, data, firstName, windowLabel),
       ...buildMatrixSlides(data),
       ...buildTicketSlides(data, year, openMonth, fetched),

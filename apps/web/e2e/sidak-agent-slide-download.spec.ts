@@ -107,3 +107,192 @@ test("mengunduh PPTX yang bisa diedit dan PDF slide yang bisa dicari", async ({
     { year: "2026", service: "call", teamLabel: "tim Contoh" },
   ]);
 });
+
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "Mei",
+  "Jun",
+  "Jul",
+  "Agt",
+  "Sep",
+  "Okt",
+  "Nov",
+  "Des",
+];
+
+/** Payload sintetis setahun: 12 bulan skor, tren, dan kisi kalender. */
+function yearSlides() {
+  const offset = 3; // 1 Januari 2026 jatuh Kamis.
+  const days = Array.from({ length: 365 }, (_, index) => ({
+    column: Math.floor((offset + index) / 7),
+    weekday: (offset + index) % 7,
+    level: index % 5,
+    future: index > 337,
+  }));
+  const parameterRows = ["Salam pembuka", "Verifikasi data"].map((name) => [
+    name,
+    ...MONTHS.map((_, index) => String(index % 4)),
+    { text: "Naik", tone: "bad" },
+  ]);
+  return [
+    {
+      kind: "cover",
+      title: "Agen Setahun",
+      subtitle: "Customer Care Agent · Layanan Call",
+      facts: [["Periode audit", "Januari – Desember 2026"]],
+      notes: "",
+    },
+    {
+      kind: "score",
+      title: "Skor audit per bulan",
+      team: "Telepon",
+      batch: "Contoh",
+      headline: {
+        label: "Skor November 2026",
+        value: "94,20",
+        status: "Mendekati target",
+        tone: "warning",
+        change: "Naik 1,0 poin dari Oktober",
+      },
+      ranks: [{ label: "Peringkat di batch", value: "3 / 9" }],
+      rankNote: "Paling sedikit temuan, Jan–Des 2026",
+      minimum: 70,
+      target: 95,
+      bars: MONTHS.map((label, index) => ({
+        label: label + (index === 11 ? "*" : ""),
+        score: 84 + index,
+        value: `${84 + index},${10 + index}`,
+        status: "Mendekati",
+        tone: index === 11 ? "open" : index > 10 ? "good" : "warning",
+        detail: "5 sesi",
+      })),
+      footer: "Data sintetis",
+      notes: "",
+    },
+    {
+      kind: "trend",
+      title: "Tren temuan per bulan",
+      lede: "Temuan per bulan.",
+      bars: MONTHS.map((label, index) => ({
+        label,
+        critical: index % 3,
+        nonCritical: 2,
+        tickets: `${index + 1} tiket`,
+        perTicket: "1,5/tiket",
+      })),
+      table: null,
+      footer: "Data sintetis",
+      notes: "",
+    },
+    {
+      kind: "parameterTrend",
+      title: "Parameter per bulan",
+      table: {
+        headers: ["Parameter", ...MONTHS, "Arah"],
+        rows: parameterRows,
+      },
+      footer: "Data sintetis",
+      notes: "",
+    },
+    {
+      kind: "calendar",
+      title: "Kalender temuan",
+      weeks: 53,
+      months: MONTHS.map((label, index) => ({
+        label,
+        column: Math.ceil(
+          (offset +
+            [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334][index]) /
+            7,
+        ),
+      })),
+      days,
+      legend: [
+        { label: "0", level: 0 },
+        { label: "1", level: 1 },
+        { label: "2", level: 2 },
+        { label: "3", level: 3 },
+        { label: "4+", level: 4 },
+      ],
+      weekdays: [
+        "Senin",
+        "Selasa",
+        "Rabu",
+        "Kamis",
+        "Jumat",
+        "Sabtu",
+        "Minggu",
+      ].map((label, index) => ({
+        label,
+        parameters: index + 1,
+        tickets: 1,
+        highest: index === 6,
+      })),
+      footer: "Data sintetis",
+      notes: "",
+    },
+  ];
+}
+
+test("deck setahun memuat 12 bulan skor dan tren serta kalender satu kisi", async ({
+  page,
+}, testInfo) => {
+  await openAgentDetail(page, startAudit());
+  await page.route(
+    `${APP_ORIGIN}/api/v1/sidak/agents/agent-1/slide-report?*`,
+    (route) =>
+      route.fulfill({
+        json: { success: true, data: { photoUrl: null, slides: yearSlides() } },
+      }),
+  );
+
+  for (const [label, extension] of [
+    ["Slide (PPTX)", "pptx"],
+    ["Slide (PDF 16:9)", "slide.pdf"],
+  ]) {
+    await page.getByRole("button", { name: "Unduh Laporan" }).click();
+    await page.getByRole("menuitem", { name: label, exact: false }).click();
+    const dialog = page.getByRole("dialog", { name: label });
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      dialog.getByRole("button", { name: "Unduh slide" }).click(),
+    ]);
+    const file = testInfo.outputPath(`setahun.${extension}`);
+    await download.saveAs(file);
+    const texts =
+      extension === "pptx"
+        ? [1, 2, 3, 4, 5].map((index) =>
+            [
+              ...execFileSync(
+                "unzip",
+                ["-p", file, `ppt/slides/slide${index}.xml`],
+                {
+                  encoding: "utf8",
+                },
+              ).matchAll(/<a:t>([^<]*)<\/a:t>/g),
+            ]
+              .map((match) => match[1])
+              .join("\n"),
+          )
+        : readPdfPages(readFileSync(file)).texts;
+    expect(texts).toHaveLength(5);
+    const [, score, trend, parameters, calendar] = texts;
+    for (const [index, month] of MONTHS.entries()) {
+      expect(score).toContain(`${84 + index},${10 + index}`);
+      expect(trend).toContain(`${index + 1} tiket`);
+      expect(parameters).toContain(month);
+      expect(calendar).toContain(month);
+    }
+    expect(score).toContain("Des*");
+    expect(score).not.toContain("…");
+    expect(trend).not.toContain("…");
+    // Kisi kalender tanpa angka tanggal: satu-satunya angka berasal dari
+    // legenda dan kartu "Temuan per hari".
+    expect(calendar).not.toMatch(/\b(1[0-9]|2[0-9]|3[01])\b/);
+    expect(calendar).toContain("Temuan per hari");
+    expect(calendar).toContain("Tertinggi");
+  }
+});

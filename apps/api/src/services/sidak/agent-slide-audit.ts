@@ -1,4 +1,8 @@
-import type { AgentReportSlide } from "@trainers/types";
+import {
+  buildIntensityBuckets,
+  intensityBucketFor,
+  type AgentReportSlide,
+} from "@trainers/types";
 import {
   capitalize,
   dateLabel,
@@ -15,43 +19,71 @@ import {
   weekdayOfDate,
 } from "./agent-slide-data";
 
-type CalendarMonth = Extract<
-  AgentReportSlide,
-  { kind: "calendar" }
->["months"][number];
-
 function chunks<T>(values: T[], size: number): T[][] {
   return Array.from({ length: Math.ceil(values.length / size) }, (_, page) =>
     values.slice(page * size, (page + 1) * size),
   );
 }
 
-function makeCalendar(
+type CalendarSlide = Extract<AgentReportSlide, { kind: "calendar" }>;
+
+/**
+ * Kisi kalender gaya kontribusi, sama dengan tampilan ringkas heatmap SIDAK:
+ * kolom = minggu Senin–Minggu yang menyambung dari bulan pertama sampai bulan
+ * terakhir tanpa jeda, label bulan di minggu penuh pertama bulan itu.
+ */
+function calendarGrid(
   year: number,
-  month: number,
+  firstMonth: number,
+  lastMonth: number,
   counts: Map<string, number>,
-  fetched: string,
-): CalendarMonth {
-  const prefix = `${year}-${String(month).padStart(2, "0")}`;
-  const length = new Date(Date.UTC(year, month, 0)).getUTCDate();
-  const days = Array.from({ length }, (_, i) => {
-    const date = `${prefix}-${String(i + 1).padStart(2, "0")}`;
-    return { day: i + 1, count: counts.get(date) ?? 0, future: date > fetched };
-  });
+  asOf: string,
+): Pick<CalendarSlide, "weeks" | "months" | "days" | "legend"> {
+  const first = `${year}-${String(firstMonth).padStart(2, "0")}-01`;
+  const offset = weekdayOfDate(first);
+  const cells: { date: string; column: number; weekday: number }[] = [];
+  const months: CalendarSlide["months"] = [];
+  for (const month of monthRange(firstMonth, lastMonth)) {
+    const length = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    for (let day = 1; day <= length; day++) {
+      const index = offset + cells.length;
+      const column = Math.floor(index / 7);
+      const weekday = index % 7;
+      if (day === 1)
+        months.push({
+          label: MONTH_SHORT[month],
+          column: weekday === 0 ? column : column + 1,
+        });
+      cells.push({
+        date: `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`,
+        column,
+        weekday,
+      });
+    }
+  }
+  const buckets = buildIntensityBuckets(
+    cells.map(({ date }) => counts.get(date) ?? 0),
+  );
   return {
-    label: `${MONTH[month]} ${year}`,
-    startOffset: weekdayOfDate(`${prefix}-01`),
-    total: days.reduce((sum, day) => sum + day.count, 0),
-    days,
+    weeks: cells.at(-1)!.column + 1,
+    months,
+    days: cells.map(({ date, column, weekday }) => ({
+      column,
+      weekday,
+      level: intensityBucketFor(counts.get(date) ?? 0, buckets).level,
+      future: date > asOf,
+    })),
+    legend: buckets.map(({ label, level }) => ({ label, level })),
   };
 }
 
-export function buildCalendarSlides(
+export function buildCalendarSlide(
   data: SlideData,
   year: number,
+  startMonth: number,
   endMonth: number,
-  fetched: string,
-): AgentReportSlide[] {
+  asOf: string,
+): AgentReportSlide {
   const counts = new Map<string, number>();
   const weekdays = WEEKDAY.map((label) => ({
     label,
@@ -73,23 +105,24 @@ export function buildCalendarSlides(
   );
   for (const day of weekdays)
     day.highest = first.parameters > 0 && day.parameters === first.parameters;
-  const calendarDates = [...counts.keys()]
+  const calendarMonths = [...counts.keys()]
     .filter((date) => date.startsWith(`${year}-`))
-    .sort();
-  const months = calendarDates.length
-    ? monthRange(
-        monthOfDate(calendarDates[0]),
-        Math.max(endMonth, monthOfDate(calendarDates.at(-1)!)),
-      ).map((month) => makeCalendar(year, month, counts, fetched))
-    : [];
+    .map(monthOfDate);
+  const grid = calendarGrid(
+    year,
+    Math.min(startMonth, ...calendarMonths),
+    Math.max(endMonth, ...calendarMonths),
+    counts,
+    asOf,
+  );
   const notes = [
-    `Warna kalender menunjukkan jumlah parameter per tanggal layanan; tanggal setelah ${dateLabel(fetched, true)} belum berisi data.`,
+    `Warna kalender menunjukkan jumlah parameter per tanggal layanan dan dibagi per kuartil hari bertemuan, sama dengan heatmap SIDAK; tanggal setelah ${dateLabel(asOf, true)} belum berisi data.`,
     ...(dated
       ? [
           `Hari tertinggi: ${first.label} ${first.parameters} parameter dari ${first.tickets} tiket.`,
         ]
       : []),
-    "Total per bulan kalender mengikuti tanggal layanan, jadi bisa sedikit berbeda dari total per periode audit.",
+    "Kalender mengikuti tanggal layanan, jadi pembagian per bulan bisa sedikit berbeda dari periode audit.",
   ];
   const footer = [
     ...(data.findings.length && !data.findings.some((finding) => finding.time)
@@ -104,17 +137,17 @@ export function buildCalendarSlides(
           `${MONTH[score.month]}: ${score.sessions} sesi tanpa temuan.`,
       ),
   ];
-  return (months.length ? chunks(months, 3) : [[]]).map((group) => ({
+  return {
     kind: "calendar",
     title: "Kalender temuan",
-    months: group,
+    ...grid,
     weekdays,
     lede: dated
       ? `Parameter dihitung per tanggal layanan. ${first.label} dan ${second.label} menyumbang ${first.parameters + second.parameters} dari ${dated} parameter.`
       : "Belum ada tanggal layanan tercatat untuk temuan pada periode ini.",
     footer: footer.join(" "),
     notes: notes.join(" "),
-  }));
+  };
 }
 
 function groupByPeriod(tickets: SlideTicket[]) {
