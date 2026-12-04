@@ -12,6 +12,7 @@ import {
 import {
   cover,
   duration,
+  durationTrend,
   parameterTable,
   score,
   trend,
@@ -80,6 +81,9 @@ export function layOutAgentSlide(
       break;
     case "duration":
       duration(canvas, slide, y);
+      break;
+    case "durationTrend":
+      durationTrend(canvas, slide, y);
       break;
     case "matrix":
       matrix(canvas, slide, y);

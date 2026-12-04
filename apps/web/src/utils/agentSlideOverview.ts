@@ -318,6 +318,76 @@ export function parameterTable(
   });
 }
 
+/**
+ * Durasi rata-rata per bulan, lebar penuh. Garis pembanding: tim utuh,
+ * layanan putus-putus, keduanya dijelaskan di legenda.
+ */
+export function durationTrend(
+  canvas: SlideCanvas,
+  slide: Extract<AgentReportSlide, { kind: "durationTrend" }>,
+  y: number,
+) {
+  canvas.rect(LEFT, y, CONTENT, CONTENT_BOTTOM - y, WHITE, BORDER, 16);
+  label(canvas, "Rata-rata durasi per tiket", LEFT + 32, y + 32, 760, {
+    size: 36,
+    bold: true,
+    face: "title",
+  });
+  const legendStyle = { size: 24, color: MUTED };
+  let legendX = LEFT + 32;
+  slide.references.forEach((reference, index) => {
+    const text = `${reference.label} ${reference.value}`;
+    canvas.line(legendX, y + 97, legendX + 36, y + 97, ACCENT, index > 0);
+    label(canvas, text, legendX + 46, y + 83, 600, legendStyle);
+    legendX += 46 + canvas.measure(text, legendStyle) + 40;
+  });
+  const max =
+    Math.max(
+      1,
+      ...slide.bars.map((bar) => bar.seconds ?? 0),
+      ...slide.references.map((reference) => reference.seconds),
+    ) * 1.08;
+  // Angka di bawah sumbu, bukan di atas bar, supaya tidak tertimpa garis
+  // pembanding.
+  const bottom = CONTENT_BOTTOM - 150;
+  const chartHeight = bottom - y - 140;
+  const height = (seconds: number) => (seconds / max) * chartHeight;
+  const step = (CONTENT - 64) / Math.max(slide.bars.length, 1);
+  const barW = Math.min(88, step * 0.6);
+  canvas.line(LEFT + 32, bottom, LEFT + CONTENT - 32, bottom, BORDER);
+  slide.bars.forEach((bar, index) => {
+    const x = LEFT + 32 + index * step;
+    if (bar.seconds !== null) {
+      const barH = height(bar.seconds);
+      canvas.rect(x + (step - barW) / 2, bottom - barH, barW, barH, TEXT);
+    }
+    const center = { align: "center" as const };
+    label(canvas, bar.label, x, bottom + 16, step, { ...center, bold: true });
+    label(canvas, bar.value, x, bottom + 50, step, {
+      ...center,
+      size: 28,
+      bold: true,
+      face: "numbers",
+      color: bar.seconds === null ? MUTED : INK,
+    });
+    label(canvas, bar.detail, x, bottom + 92, step, {
+      ...center,
+      color: MUTED,
+    });
+  });
+  slide.references.forEach((reference, index) => {
+    const lineY = bottom - height(reference.seconds);
+    canvas.line(
+      LEFT + 32,
+      lineY,
+      LEFT + CONTENT - 32,
+      lineY,
+      ACCENT,
+      index > 0,
+    );
+  });
+}
+
 export function duration(
   canvas: SlideCanvas,
   slide: Extract<AgentReportSlide, { kind: "duration" }>,

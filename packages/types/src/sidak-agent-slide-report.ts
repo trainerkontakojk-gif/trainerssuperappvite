@@ -105,6 +105,18 @@ type SlideContent =
       annotations: string[];
     }
   | {
+      /** Durasi per bulan untuk periode lebih dari 4 bulan. */
+      kind: "durationTrend";
+      bars: {
+        label: string;
+        detail: string;
+        /** `null` bila tiket bulan itu kurang dari 3: tanpa bar. */
+        seconds: number | null;
+        value: string;
+      }[];
+      references: { label: string; seconds: number; value: string }[];
+    }
+  | {
       kind: "matrix";
       months: { label: string; columns: number }[];
       days: string[];

@@ -37,3 +37,12 @@ Lane C (perubahan perilaku lintas API dan web pada fitur yang belum dirilis). Fa
 - [x] Model API, kontrak tipe, dan renderer.
 - [x] Playwright GREEN, lint, typecheck, paritas Raul, render sintetis 12 bulan.
 - [x] Commit lokal.
+
+## Lanjutan 2026-12-04: durasi setahun
+
+Lane C. Fajar meminta slide durasi juga menampilkan periode setahun. Sampai 4 bulan slide durasi tidak berubah. Lebih dari 4 bulan, slide durasi memuat rata-rata periode, tim, dan layanan, lalu slide baru "Durasi per bulan" menampilkan semua bulan sebagai kolom dengan garis pembanding tim dan layanan. Bulan dengan kurang dari 3 tiket tetap tampil, tanpa batang.
+
+- [x] Playwright RED dengan slide `durationTrend` setahun.
+- [x] Model API, kontrak tipe, dan renderer.
+- [x] Playwright GREEN, lint, typecheck, paritas Raul, render sintetis 12 bulan.
+- [x] Commit lokal.

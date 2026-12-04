@@ -164,8 +164,13 @@ function buildScoreSlide(
   };
 }
 
-/** Sampai sekian bulan, grafik dan tabel tren berbagi satu slide. */
-const COMBINED_TREND_MONTHS = 4;
+/**
+ * Sampai sekian bulan, rincian bulanan tren dan durasi muat di slide utamanya
+ * (sesuai deck rujukan). Lebih dari itu, rincian bulanan pindah ke slide sendiri.
+ */
+const COMBINED_MONTHS = 4;
+/** Bulan dengan tiket lebih sedikit dari ini tidak diberi bar durasi. */
+const MIN_DURATION_TICKETS = 3;
 
 function buildTrend(
   { scores, parameters, tickets }: SlideData,
@@ -249,7 +254,7 @@ function buildTrend(
     parameters.length > shown.length
       ? `Tabel memuat 12 parameter terbanyak dari ${parameters.length}.`
       : "";
-  const combined = scores.length <= COMBINED_TREND_MONTHS;
+  const combined = scores.length <= COMBINED_MONTHS;
   const trend: AgentReportSlide = {
     kind: "trend",
     title: "Tren temuan per bulan",
@@ -365,7 +370,7 @@ function buildDuration(
   { tickets }: SlideData,
   firstName: string,
   windowLabel: string,
-): AgentReportSlide {
+): AgentReportSlide[] {
   const {
     benchmarks: { team, service },
     windowDetail: { peserta },
@@ -380,34 +385,44 @@ function buildDuration(
     rows: [] as string[][],
   };
   if (!durations.length) {
-    return {
-      kind: "duration",
-      title,
-      lede: "Belum ada durasi layanan tercatat dalam periode ini.",
-      bars: [],
-      table,
-      annotations: [],
-      notes: "",
-    };
+    return [
+      {
+        kind: "duration",
+        title,
+        lede: "Belum ada durasi layanan tercatat dalam periode ini.",
+        bars: [],
+        table,
+        annotations: [],
+        notes: "",
+      },
+    ];
   }
 
   const mean = (items: typeof durations) =>
     items.reduce((sum, ticket) => sum + ticket.seconds, 0) / items.length;
   const average = mean(durations);
-  const bars = monthRange(input.startMonth, input.endMonth)
-    .flatMap((month) => {
-      const items = durations.filter((ticket) => ticket.month === month);
-      return items.length >= 3
-        ? [
+  const months = monthRange(input.startMonth, input.endMonth).map((month) => {
+    const items = durations.filter((ticket) => ticket.month === month);
+    return {
+      month,
+      tickets: items.length,
+      seconds: items.length >= MIN_DURATION_TICKETS ? mean(items) : null,
+    };
+  });
+  const monthly = months.length > COMBINED_MONTHS;
+  const bars = (monthly ? [] : months)
+    .flatMap(({ month, tickets: count, seconds }) =>
+      seconds === null
+        ? []
+        : [
             {
               label: `${firstName} · ${MONTH[month]}`,
-              detail: `${items.length} tiket`,
-              seconds: mean(items),
+              detail: `${count} tiket`,
+              seconds,
               benchmark: false,
             },
-          ]
-        : [];
-    })
+          ],
+    )
     .slice(-3);
   bars.push({
     label: `${firstName} · ${MONTH_SHORT[input.startMonth]}–${MONTH_SHORT[input.endMonth]}`,
@@ -471,7 +486,7 @@ function buildDuration(
         ? ", sama dengan rekan satu tim"
         : `, ${mmss(Math.abs(delta))} ${delta > 0 ? "lebih lama" : "lebih singkat"} dari rekan satu tim`;
 
-  return {
+  const summary: AgentReportSlide = {
     kind: "duration",
     title,
     lede: `Durasi dihitung dari tiket yang punya ketidaksesuaian. Rata-rata ${firstName} ${mmss(average)} menit${comparison}; tiket ${top.label} memuat ${num(top.rate, 1)} parameter per tiket.`,
@@ -483,7 +498,7 @@ function buildDuration(
     ],
     footer: `Durasi hanya tercatat pada tiket dengan ketidaksesuaian, untuk ${firstName} maupun pembanding · layanan ${serviceLabel}, ${windowLabel}`,
     notes:
-      `Median durasi ${firstName} ${mmss(median)}, median tim ${mmss(team.median)}, median layanan ${serviceLabel} ${mmss(service.median)}. Bulan dengan kurang dari 3 tiket tidak ditampilkan sebagai bar. Lima tiket terpanjang: ` +
+      `Median durasi ${firstName} ${mmss(median)}, median tim ${mmss(team.median)}, median layanan ${serviceLabel} ${mmss(service.median)}. Bulan dengan kurang dari ${MIN_DURATION_TICKETS} tiket tidak ditampilkan sebagai bar. Lima tiket terpanjang: ` +
       longest
         .slice(0, 5)
         .map(
@@ -493,6 +508,46 @@ function buildDuration(
         .join(", ") +
       `. Pembanding tim dan layanan tidak menyertakan tiket ${firstName}.`,
   };
+  if (!monthly) return [summary];
+
+  const measured = months.filter(
+    (month): month is typeof month & { seconds: number } =>
+      month.seconds !== null,
+  );
+  const [slowest, fastest] = [-1, 1].map(
+    (order) => [...measured].sort((a, b) => order * (a.seconds - b.seconds))[0],
+  );
+  return [
+    summary,
+    {
+      kind: "durationTrend",
+      title: "Durasi per bulan",
+      lede:
+        measured.length > 1
+          ? `Rata-rata durasi per tiket terlama di ${MONTH[slowest.month]} (${mmss(slowest.seconds)}) dan tersingkat di ${MONTH[fastest.month]} (${mmss(fastest.seconds)}).`
+          : "Rata-rata durasi per tiket dengan ketidaksesuaian, per bulan audit.",
+      bars: months.map(({ month, tickets: count, seconds }) => ({
+        label: MONTH_SHORT[month],
+        detail: `${count} tiket`,
+        seconds,
+        value: seconds === null ? "–" : mmss(seconds),
+      })),
+      references: bars
+        .filter((bar) => bar.benchmark)
+        .map((bar) => ({
+          label: bar.label,
+          seconds: bar.seconds,
+          value: mmss(bar.seconds),
+        })),
+      footer: `Hanya tiket dengan ketidaksesuaian · menit:detik. Bulan dengan kurang dari ${MIN_DURATION_TICKETS} tiket tidak diberi bar.`,
+      notes: months
+        .map(
+          ({ month, tickets: count, seconds }) =>
+            `${MONTH[month]}: ${count} tiket${seconds === null ? "" : `, rata-rata ${mmss(seconds)}`}.`,
+        )
+        .join(" "),
+    },
+  ];
 }
 
 export function buildAgentSlideReport(
@@ -570,7 +625,7 @@ export function buildAgentSlideReport(
       ...buildTrend(data, fetched),
       buildComparison(input, data, firstName, windowLabel),
       buildCalendarSlide(data, year, startMonth, endMonth, asOf),
-      buildDuration(input, data, firstName, windowLabel),
+      ...buildDuration(input, data, firstName, windowLabel),
       ...buildMatrixSlides(data),
       ...buildTicketSlides(data, year, openMonth, fetched),
     ],

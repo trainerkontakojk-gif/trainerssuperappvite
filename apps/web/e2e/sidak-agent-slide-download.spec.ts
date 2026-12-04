@@ -234,10 +234,30 @@ function yearSlides() {
       footer: "Data sintetis",
       notes: "",
     },
+    {
+      kind: "durationTrend",
+      title: "Durasi per bulan",
+      bars: MONTHS.map((label, index) =>
+        index === 1
+          ? { label, detail: "2 tiket", seconds: null, value: "–" }
+          : {
+              label,
+              detail: `${index + 3} tiket`,
+              seconds: 540 + index * 30,
+              value: `${9 + Math.floor(index / 2)}:${index % 2 ? "30" : "00"}`,
+            },
+      ),
+      references: [
+        { label: "Tim Contoh", seconds: 676, value: "11:16" },
+        { label: "Layanan Call", seconds: 641, value: "10:41" },
+      ],
+      footer: "Data sintetis",
+      notes: "",
+    },
   ];
 }
 
-test("deck setahun memuat 12 bulan skor dan tren serta kalender satu kisi", async ({
+test("deck setahun memuat 12 bulan skor, tren dan durasi serta kalender satu kisi", async ({
   page,
 }, testInfo) => {
   await openAgentDetail(page, startAudit());
@@ -264,7 +284,7 @@ test("deck setahun memuat 12 bulan skor dan tren serta kalender satu kisi", asyn
     await download.saveAs(file);
     const texts =
       extension === "pptx"
-        ? [1, 2, 3, 4, 5].map((index) =>
+        ? [1, 2, 3, 4, 5, 6].map((index) =>
             [
               ...execFileSync(
                 "unzip",
@@ -278,8 +298,8 @@ test("deck setahun memuat 12 bulan skor dan tren serta kalender satu kisi", asyn
               .join("\n"),
           )
         : readPdfPages(readFileSync(file)).texts;
-    expect(texts).toHaveLength(5);
-    const [, score, trend, parameters, calendar] = texts;
+    expect(texts).toHaveLength(6);
+    const [, score, trend, parameters, calendar, durations] = texts;
     for (const [index, month] of MONTHS.entries()) {
       expect(score).toContain(`${84 + index},${10 + index}`);
       expect(trend).toContain(`${index + 1} tiket`);
@@ -294,5 +314,13 @@ test("deck setahun memuat 12 bulan skor dan tren serta kalender satu kisi", asyn
     expect(calendar).not.toMatch(/\b(1[0-9]|2[0-9]|3[01])\b/);
     expect(calendar).toContain("Temuan per hari");
     expect(calendar).toContain("Tertinggi");
+    for (const [index, month] of MONTHS.entries()) {
+      expect(durations).toContain(month);
+      if (index !== 1) expect(durations).toContain(`${index + 3} tiket`);
+    }
+    expect(durations).toContain("2 tiket");
+    expect(durations).toContain("Tim Contoh");
+    expect(durations).toContain("10:41");
+    expect(durations).not.toContain("…");
   }
 });
