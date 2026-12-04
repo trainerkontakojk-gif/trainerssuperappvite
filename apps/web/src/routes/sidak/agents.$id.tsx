@@ -338,14 +338,18 @@ export default function SidakAgentDetailPage() {
           role={role}
           onRefresh={handleRefresh}
           refreshing={loading}
-          onExport={(format) =>
-            handleExport(format, {
-              selectedMonth,
-              trendStartMonth,
-              trendEndMonth,
-              quickview: quickviewData,
-              isStaff,
-            })
+          onExport={(format, teamLabel) =>
+            handleExport(
+              format,
+              {
+                selectedMonth,
+                trendStartMonth,
+                trendEndMonth,
+                quickview: quickviewData,
+                isStaff,
+              },
+              teamLabel,
+            )
           }
           onInputAudit={handleInputAudit}
           switcher={

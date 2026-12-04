@@ -1697,7 +1697,9 @@ async function exportFromMenu(
   await expect(trigger).toBeEnabled();
   await trigger.click();
 
-  const item = page.getByRole("menuitem").filter({ hasText: menuLabel });
+  const item = page.getByRole("menuitem").filter({
+    has: page.getByText(menuLabel === "Excel" ? "Excel (.xlsx)" : menuLabel, { exact: true }),
+  });
   const downloadPromise = page.waitForEvent("download", { timeout: 20000 });
   await item.click();
 

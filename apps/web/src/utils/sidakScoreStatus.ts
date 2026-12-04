@@ -5,15 +5,15 @@
  * target QA 95%: skor di bawah target tidak boleh tampil "baik".
  */
 
-export const SIDAK_QA_TARGET = 95;
-const NEAR_TARGET = 85;
+import { SIDAK_QA_TARGET, SIDAK_QA_NEAR_TARGET } from "@trainers/types";
+export { SIDAK_QA_TARGET };
 
 export type SidakScoreTone = "ok" | "warn" | "bad";
 
 export function sidakScoreTone(score: number): SidakScoreTone {
   const safe = Number.isFinite(score) ? score : 0;
   if (safe >= SIDAK_QA_TARGET) return "ok";
-  if (safe >= NEAR_TARGET) return "warn";
+  if (safe >= SIDAK_QA_NEAR_TARGET) return "warn";
   return "bad";
 }
 

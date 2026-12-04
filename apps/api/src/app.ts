@@ -264,6 +264,8 @@ app
 export type AppType = typeof _allRoutes;
 export type SidakManagementReportRoute = import("./routes/sidak/reports").SidakManagementReportRoute;
 export type SidakHeatmapRoute = typeof import("./routes/sidak/heatmap").sidakHeatmap;
+export type SidakAgentSlideReportRoute =
+  typeof import("./routes/sidak/agent-slide-report").sidakAgentSlideReport;
 export type KetikRouteType = typeof ketik;
 export type HealthRouteType = typeof healthCheck;
 export default app;

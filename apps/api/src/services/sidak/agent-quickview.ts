@@ -12,14 +12,10 @@ import { generateSidakAgentForecast } from "./forecast";
 import {
   getAllFolders,
   resolveScopedServiceType,
+  resolveAgentFolders,
   type SidakFilterScope,
+  type SidakFolderRow,
 } from "./access-scope";
-
-type QuickviewFolder = {
-  id: string;
-  name: string;
-  parent_id: string | null;
-};
 
 export interface GetSidakAgentQuickviewParams {
   agentId: string;
@@ -51,50 +47,11 @@ const FORECAST_COPY: Record<
   },
 };
 
-function normalizeFolderName(value?: string | null): string {
-  return (value ?? "").trim().toLocaleLowerCase("id-ID");
-}
-
-function resolveAgentFolders(
-  batchName: string,
-  teamName: string,
-  folders: QuickviewFolder[],
-): {
-  leaderFolder: QuickviewFolder | null;
-  combinedFolder: QuickviewFolder | null;
-} {
-  const target = normalizeFolderName(batchName);
-  const candidates = folders.filter(
-    (folder) => normalizeFolderName(folder.name) === target,
-  );
-  const teamTarget = normalizeFolderName(teamName);
-  const leaderFolder =
-    candidates.find((folder) => {
-      if (!folder.parent_id || !teamTarget) return false;
-      const parent = folders.find((item) => item.id === folder.parent_id);
-      return normalizeFolderName(parent?.name) === teamTarget;
-    }) ??
-    candidates.find((folder) => folder.parent_id !== null) ??
-    candidates[0] ??
-    null;
-
-  if (!leaderFolder) {
-    return { leaderFolder: null, combinedFolder: null };
-  }
-
-  const combinedFolder =
-    (leaderFolder.parent_id
-      ? folders.find((folder) => folder.id === leaderFolder.parent_id)
-      : leaderFolder) ?? leaderFolder;
-
-  return { leaderFolder, combinedFolder };
-}
-
 async function getRankForFolder(params: {
   agentId: string;
   year: number;
   serviceType: ServiceType;
-  folder: QuickviewFolder;
+  folder: SidakFolderRow;
   accessibleAgentIds: string[] | null;
   allowedServiceTypes?: ServiceType[];
 }): Promise<SidakAgentRankQuickview> {
@@ -159,8 +116,8 @@ export async function getSidakAgentQuickview(
   if (error) throw new Error(error.message);
   if (!participant) throw new Error("Agent tidak ditemukan.");
 
-  let leaderFolder: QuickviewFolder | null = null;
-  let combinedFolder: QuickviewFolder | null = null;
+  let leaderFolder: SidakFolderRow | null = null;
+  let combinedFolder: SidakFolderRow | null = null;
   try {
     const folders = params.filterScope
       ? params.filterScope.allowedFolders

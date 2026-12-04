@@ -85,7 +85,7 @@ test.describe("SIDAK agent report download nyata", () => {
     const audit = startAudit();
     await openAgentDetail(page, audit);
 
-    // Kontrak: empat format (Excel, HTML Interaktif, HTML Statis, PDF).
+    // Kontrak: enam format, termasuk PDF A4 dan dua format slide.
     const trigger = page.getByRole("button", { name: "Unduh Laporan" });
     await trigger.click();
     // `allTextContents()` tidak menunggu render menu, jadi jumlah item
@@ -93,14 +93,14 @@ test.describe("SIDAK agent report download nyata", () => {
     const menuItems = page.getByRole("menuitem");
     await expect(
       menuItems,
-      `menu Unduh Laporan harus punya empat format termasuk PDF; isi menu: ${JSON.stringify(
+      `menu Unduh Laporan harus punya enam format termasuk PDF A4; isi menu: ${JSON.stringify(
         await menuItems.allTextContents(),
       )}`,
-    ).toHaveCount(4);
+    ).toHaveCount(6);
     const menuLabels = (await menuItems.allTextContents()).map((label) =>
       label.trim(),
     );
-    const pdfItem = menuItems.filter({ hasText: "PDF" });
+    const pdfItem = menuItems.filter({ has: page.getByText("PDF", { exact: true }) });
     await expect(
       pdfItem,
       `menu Unduh Laporan belum punya opsi PDF; isi menu: ${JSON.stringify(menuLabels)}`,
@@ -859,7 +859,7 @@ test.describe("SIDAK agent report download nyata", () => {
 
     const trigger = page.getByRole("button", { name: "Unduh Laporan" });
     await trigger.click();
-    const item = page.getByRole("menuitem").filter({ hasText: "PDF" });
+    const item = page.getByRole("menuitem").filter({ has: page.getByText("PDF", { exact: true }) });
     await expect(item).toBeEnabled();
     await item.click();
 

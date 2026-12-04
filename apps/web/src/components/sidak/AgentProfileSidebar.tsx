@@ -11,7 +11,13 @@ import {
   Table,
   Users,
 } from "lucide-react";
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,7 +28,20 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import type { AgentReportFormat } from "../../utils/exportAgentReport";
+import type {
+  AgentReportFormat,
+  AgentSlideReportFormat,
+} from "../../utils/exportAgentReport";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 interface Props {
   nama: string;
@@ -34,7 +53,7 @@ interface Props {
   role: string;
   onRefresh?: () => void;
   refreshing?: boolean;
-  onExport: (format: AgentReportFormat) => void;
+  onExport: (format: AgentReportFormat, teamLabel?: string) => void;
   onInputAudit: () => void;
   /** Tombol kembali ke direktori agen, sebaris dengan pemilih agen. */
   backAction?: ReactNode;
@@ -65,6 +84,11 @@ function computeTenure(bergabungDate: string | null): string {
   return years > 0 ? years + " tahun " + months + " bulan" : months + " bulan";
 }
 
+const slideLabels: Record<AgentSlideReportFormat, string> = {
+  "slide-pptx": "Slide (PPTX)",
+  "slide-pdf": "Slide (PDF 16:9)",
+};
+
 const exportOptions: Array<{
   format: AgentReportFormat;
   label: string;
@@ -75,19 +99,19 @@ const exportOptions: Array<{
     format: "xlsx",
     label: "Excel (.xlsx)",
     icon: <Table aria-hidden="true" />,
-    description: "Satu sheet per bagian, siap diolah di Excel atau Google Sheets",
+    description: "Sheet per bagian laporan",
   },
   {
     format: "html-interactive",
     label: "HTML Interaktif",
     icon: <Code aria-hidden="true" />,
-    description: "Halaman web dengan tab per bagian laporan",
+    description: "Tab untuk setiap bagian",
   },
   {
     format: "html-static",
     label: "HTML Statis",
     icon: <Code aria-hidden="true" />,
-    description: "Halaman web siap cetak, tanpa interaksi",
+    description: "Halaman web siap cetak",
   },
   {
     format: "pdf",
@@ -95,7 +119,19 @@ const exportOptions: Array<{
     icon: <FileDown aria-hidden="true" />,
     // Jujur soal isinya: dokumen A4 ber-paginasi dengan teks yang bisa dicari,
     // bukan hasil tangkapan layar.
-    description: "Dokumen A4; teks bisa dicari dan disalin",
+    description: "Dokumen A4 · teks bisa dicari",
+  },
+  {
+    format: "slide-pptx",
+    label: slideLabels["slide-pptx"],
+    icon: <FileDown aria-hidden="true" />,
+    description: "Presentasi yang bisa diedit",
+  },
+  {
+    format: "slide-pdf",
+    label: slideLabels["slide-pdf"],
+    icon: <FileDown aria-hidden="true" />,
+    description: "Teks bisa dicari dan disalin",
   },
 ];
 
@@ -160,6 +196,10 @@ export default function AgentProfileSidebar({
   latestScore,
   quickview,
 }: Props) {
+  const [slideFormat, setSlideFormat] = useState<AgentSlideReportFormat | null>(
+    null,
+  );
+  const teamLabelId = useId();
   const isStaff = role === "trainer" || role === "admin" || role === "leader";
   const masaKerja = computeTenure(bergabungDate);
   const { ref, fits } = useStickyWhenFits();
@@ -263,7 +303,16 @@ export default function AgentProfileSidebar({
                 {exportOptions.map((option) => (
                   <DropdownMenuItem
                     key={option.format}
-                    onClick={() => onExport(option.format)}
+                    onClick={() => {
+                      if (
+                        option.format === "slide-pptx" ||
+                        option.format === "slide-pdf"
+                      ) {
+                        setSlideFormat(option.format);
+                      } else {
+                        onExport(option.format);
+                      }
+                    }}
                     className="min-h-11 items-start gap-3 py-2"
                   >
                     <span className="mt-0.5 text-muted-foreground">
@@ -282,6 +331,52 @@ export default function AgentProfileSidebar({
               </DropdownMenuGroup>
             </DropdownMenuContent>
           </DropdownMenu>
+          <Dialog
+            open={slideFormat !== null}
+            onOpenChange={(open) => {
+              if (!open) setSlideFormat(null);
+            }}
+          >
+            {slideFormat && (
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>{slideLabels[slideFormat]}</DialogTitle>
+                  <DialogDescription>
+                    Sebutan ini tampil di perbandingan tim.
+                  </DialogDescription>
+                </DialogHeader>
+                <form
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    const teamLabel = new FormData(event.currentTarget).get(
+                      "teamLabel",
+                    );
+                    onExport(
+                      slideFormat,
+                      typeof teamLabel === "string"
+                        ? teamLabel.trim()
+                        : undefined,
+                    );
+                    setSlideFormat(null);
+                  }}
+                  className="flex flex-col gap-4"
+                >
+                  <div className="grid gap-2">
+                    <Label htmlFor={teamLabelId}>Sebutan tim (opsional)</Label>
+                    <Input
+                      id={teamLabelId}
+                      name="teamLabel"
+                      maxLength={48}
+                      placeholder={`tim ${batchName || tim || "agen"}`}
+                    />
+                  </div>
+                  <DialogFooter>
+                    <Button type="submit">Unduh slide</Button>
+                  </DialogFooter>
+                </form>
+              </DialogContent>
+            )}
+          </Dialog>
           {onRefresh ? (
             <Button
               type="button"

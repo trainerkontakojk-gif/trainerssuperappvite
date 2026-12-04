@@ -1,10 +1,19 @@
-# Feature Request — Agent Detail Export: Excel / HTML / PDF
+# Agent Detail Export — Excel, HTML, PDF dan Slide
+
+
+## Slide laporan leader
+
+Menu **Unduh Laporan** pada detail agen menawarkan **Slide (PPTX)** dengan elemen PowerPoint yang bisa diedit dan **Slide (PDF 16:9)** dengan teks yang bisa dicari. Keduanya memakai tahun dan layanan terpilih. Dialog menerima sebutan tim opsional, misalnya “tim Anis”. Isian kosong memakai `tim <batch_name>`.
+
+`GET /api/v1/sidak/agents/:id/slide-report` memerlukan `sidak.agent.read` dan membatasi data ke agen serta layanan yang boleh diakses pemanggil. Parameter opsional adalah `year`, `service`, `startMonth`, `endMonth`, dan `teamLabel` (maksimal 48 karakter). Default tahun mengikuti kalender Asia/Jakarta. Default layanan mengikuti jumlah baris audit agen di layanan yang diizinkan. Default rentang dimulai dari bulan audit pertama sampai bulan kalender berjalan, atau Desember untuk tahun lampau. Periode tidak valid menghasilkan 400, akses di luar cakupan menghasilkan 403, dan periode tanpa sesi audit menghasilkan 404.
+
+Respons sukses berisi `{ success: true, data: { photoUrl, slides } }`. Skor berasal dari detail audit. Peringkat dan pembanding memakai jendela yang sama, dan catatan pembicara PPTX memuat peringkat setahun untuk konteks. Durasi pembanding mengecualikan tiket agen bersangkutan. Slide memuat nomor tiket, tanggal layanan, durasi, dan label parameter audit. Teks temuan dan rekomendasi per tiket tidak diteruskan. Foto diambil dan disematkan di browser. PDF memakai Helvetica dan Courier dengan penanganan WinAnsi.
 
 > **Pembaruan 2026-10-06 — keterbacaan laporan (plan
 > [`plans/markdown/sidak-agent-report-readability.md`](../plans/markdown/sidak-agent-report-readability.md)).**
 > Bagian ini **menggantikan** kontrak lama di bawahnya bila bertentangan.
 >
-> - **Format:** menu **Unduh Laporan** sekarang menawarkan **empat** format:
+> - **Format:** sebelum opsi slide ditambahkan, menu **Unduh Laporan** menawarkan empat format:
 >   **Excel (.xlsx)**, HTML Interaktif, HTML Statis, dan PDF. **CSV dan Markdown
 >   dihapus** (disetujui Fajar) dan digantikan Excel. Seluruh bagian "CSV",
 >   "MD", "Kontrak CSV multi-seksi", prefiks `[teks] `, dan baris `// Cakupan:`

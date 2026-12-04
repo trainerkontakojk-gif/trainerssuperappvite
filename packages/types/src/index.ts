@@ -1,6 +1,7 @@
 export * from "./common";
 export * from "./sidak";
 export * from "./sidak-calendar";
+export * from "./sidak-agent-slide-report";
 export * from "./sidak-insight-copy";
 export * from "./sidak-schedule";
 export * from "./tna";

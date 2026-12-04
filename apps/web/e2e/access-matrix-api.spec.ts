@@ -5,12 +5,40 @@ import { ACCESS_MATRIX as matrix } from "./helpers/accessMatrix";
 import { installLoopbackFetchGuard } from "./helpers/sidakRealBackend";
 
 const actorId = "10000000-0000-4000-8000-000000000001";
+const slideActorId = "10000000-0000-4000-8000-000000000002";
+const linkedSlideAgent = "10000000-0000-4000-8000-000000000003";
 let routers: Record<string, Hono>;
 let database: Server;
 
 test.beforeAll(async () => {
   installLoopbackFetchGuard();
-  database = createServer((_req, res) => {
+  database = createServer(async (req, res) => {
+    const url = new URL(req.url ?? "/", "http://127.0.0.1");
+    if (
+      req.method === "GET" && url.pathname === "/rest/v1/profiler_peserta" &&
+      url.searchParams.get("akun_id") === `eq.${slideActorId}` &&
+      url.searchParams.get("select") === "id"
+    ) {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify([{ id: linkedSlideAgent }]));
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/rest/v1/rpc/get_leader_scope_snapshot") {
+      let body = "";
+      for await (const chunk of req) body += chunk;
+      if (JSON.parse(body).p_leader_user_id === slideActorId) {
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify([{ request_ids: ["approved"], peserta_ids: [linkedSlideAgent], service_types: ["call"] }]));
+        return;
+      }
+    }
+    if (req.method === "GET" && url.pathname === "/rest/v1/profiler_peserta" &&
+      url.searchParams.get("select") === "batch_name" &&
+      url.searchParams.get("id") === `in.(${linkedSlideAgent})`) {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify([{ batch_name: null }]));
+      return;
+    }
     res.writeHead(400, { "content-type": "application/json" });
     res.end(
       JSON.stringify({
@@ -66,12 +94,12 @@ test.afterAll(async () => {
   );
 });
 
-function mount(role: string) {
+function mount(role: string, id = actorId) {
   const app = new Hono<{
     Variables: { user: unknown; profile: unknown; token: string };
   }>();
   app.use("*", async (c, next) => {
-    c.set("user", { id: actorId, email: "access@local.test" });
+    c.set("user", { id, email: "access@local.test" });
     c.set("profile", { role, status: "active", full_name: "Access E2E" });
     c.set("token", "e2e-only");
     await next();
@@ -80,6 +108,27 @@ function mount(role: string) {
     app.route(`/v1/${name}`, router as never);
   return app;
 }
+
+test("SIDAK slide report enforces capability, query validation, and linked-agent scope", async () => {
+  const endpoint = `http://local.test/v1/sidak/agents/${actorId}/slide-report`;
+  const noCapability = await mount("qa").request(endpoint);
+  expect(noCapability.status).toBe(403);
+  expect((await noCapability.json()).error?.code).toBe("FORBIDDEN");
+
+  const invalid = await mount("trainer").request(`${endpoint}?startMonth=13`);
+  expect(invalid.status).toBe(400);
+  expect((await invalid.json()).error?.code).toBe("VALIDATION_ERROR");
+
+  const peer = await mount("agent", slideActorId).request(`${endpoint}?service=call`);
+  expect(peer.status).toBe(403);
+  expect((await peer.json()).error?.code).toBe("FORBIDDEN");
+
+  const leader = await mount("leader", slideActorId).request(
+    `http://local.test/v1/sidak/agents/${linkedSlideAgent}/slide-report?service=chat`,
+  );
+  expect(leader.status).toBe(403);
+  expect((await leader.json()).error?.message).toBe("Anda tidak memiliki akses ke layanan ini.");
+});
 
 // Locked from the approved source matrix; do not derive expectations from gates.
 for (const role of ["admin", "trainer", "leader", "agent"]) {

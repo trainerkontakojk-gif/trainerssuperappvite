@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-04
 
+- feat(sidak): add editable PPTX and widescreen PDF slides to agent report exports
 - fix(deps): pin DOMPurify 3.4.18 to clear the production audit
 - feat(telefun): configure Gemini 4 Live thinking level in Monitoring
 - feat(telefun): add Gemini 4 Live as a selectable voice model

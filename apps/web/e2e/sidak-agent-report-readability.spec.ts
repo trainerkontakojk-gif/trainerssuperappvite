@@ -177,14 +177,14 @@ test.describe("SIDAK agent report: keterbacaan laporan unduhan", () => {
     for (const audit of drainAudits()) console.log(formatAudit(audit));
   });
 
-  test("Menu Unduh Laporan menawarkan Excel, HTML Interaktif, HTML Statis, dan PDF — tanpa CSV/Markdown", async ({
+  test("Menu Unduh Laporan menawarkan enam format aktif", async ({
     page,
   }) => {
     const audit = startAudit();
     await openAgentDetail(page, audit);
     await page.getByRole("button", { name: "Unduh Laporan" }).click();
     const items = page.getByRole("menuitem");
-    await expect(items).toHaveCount(4);
+    await expect(items).toHaveCount(6);
     const labels = (await items.allInnerTexts()).map((text) =>
       text.split("\n")[0].trim(),
     );
@@ -193,6 +193,8 @@ test.describe("SIDAK agent report: keterbacaan laporan unduhan", () => {
       "HTML Interaktif",
       "HTML Statis",
       "PDF",
+      "Slide (PPTX)",
+      "Slide (PDF 16:9)",
     ]);
   });
 

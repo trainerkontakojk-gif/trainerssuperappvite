@@ -1,6 +1,6 @@
 import { hc } from "hono/client";
 import type { ClientResponse } from "hono/client";
-import type { AppType, HealthRouteType, SidakHeatmapRoute, SidakManagementReportRoute } from "@trainers/api/types";
+import type { AppType, HealthRouteType, SidakAgentSlideReportRoute, SidakHeatmapRoute, SidakManagementReportRoute } from "@trainers/api/types";
 import type {
   AccessGroupItemRow,
   AiModelPolicyAuditEntry,
@@ -548,6 +548,10 @@ export const pdktClient = (rpcClient as any).v1.pdkt;
 export const telefunClient = (rpcClient as any).v1.telefun;
 export const sidakClient = (rpcClient as any).v1.sidak as SidakClient &
   Record<string, any>;
+export const sidakAgentSlideReportClient = hc<SidakAgentSlideReportRoute>(
+  `${HC_BASE_URL}/v1/sidak`,
+  clientOptions,
+);
 export const sidakHeatmapClient = hc<SidakHeatmapRoute>(`${HC_BASE_URL}/v1/sidak`, clientOptions);
 export const sidakManagementReportClient = hc<SidakManagementReportRoute>(
   `${HC_BASE_URL}/v1/sidak`,

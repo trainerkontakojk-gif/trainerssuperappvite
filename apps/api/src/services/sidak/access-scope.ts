@@ -15,6 +15,45 @@ export interface SidakFolderRow {
   parent_id: string | null;
 }
 
+export function normalizeFolderName(value?: string | null): string {
+  return (value ?? "").trim().toLocaleLowerCase("id-ID");
+}
+
+export function resolveAgentFolders(
+  batchName: string,
+  teamName: string,
+  folders: SidakFolderRow[],
+): {
+  leaderFolder: SidakFolderRow | null;
+  combinedFolder: SidakFolderRow | null;
+} {
+  const target = normalizeFolderName(batchName);
+  const candidates = folders.filter(
+    (folder) => normalizeFolderName(folder.name) === target,
+  );
+  const teamTarget = normalizeFolderName(teamName);
+  const leaderFolder =
+    candidates.find((folder) => {
+      if (!folder.parent_id || !teamTarget) return false;
+      const parent = folders.find((item) => item.id === folder.parent_id);
+      return normalizeFolderName(parent?.name) === teamTarget;
+    }) ??
+    candidates.find((folder) => folder.parent_id !== null) ??
+    candidates[0] ??
+    null;
+
+  if (!leaderFolder) {
+    return { leaderFolder: null, combinedFolder: null };
+  }
+
+  const combinedFolder =
+    (leaderFolder.parent_id
+      ? folders.find((folder) => folder.id === leaderFolder.parent_id)
+      : leaderFolder) ?? leaderFolder;
+
+  return { leaderFolder, combinedFolder };
+}
+
 export interface SidakFilterScope {
   agentIds: string[];
   allowedFolders: SidakFolderRow[];

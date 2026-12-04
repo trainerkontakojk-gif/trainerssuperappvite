@@ -1,11 +1,8 @@
 /**
  * Pintu masuk unduhan laporan agen (SIDAK).
  *
- * Format yang ditawarkan menu "Unduh Laporan": Excel (.xlsx), HTML Interaktif,
- * HTML Statis, dan PDF. Excel menggantikan CSV multi-seksi dan Markdown; isi
- * semua format berasal dari snapshot dan model yang sama
- * (`agentReportModel.ts`). Generator Excel dan PDF ada di modulnya sendiri dan
- * diimpor dinamis oleh hook, jadi `exceljs`/`jspdf` hanya dimuat saat dipilih.
+ * Excel, HTML, dan PDF A4 memakai snapshot halaman. Ekspor slide memakai
+ * payload dari API. Generator biner dimuat saat pengguna memilih format.
  */
 
 import type {
@@ -28,10 +25,9 @@ export type {
 } from "./agentReportHtml";
 
 export type AgentReportFormat =
-  | "xlsx"
-  | "html-interactive"
-  | "html-static"
-  | "pdf";
+  "xlsx" | "html-interactive" | "html-static" | "pdf" | AgentSlideReportFormat;
+
+export type AgentSlideReportFormat = "slide-pptx" | "slide-pdf";
 
 // ---------------------------------------------------------------------------
 // Nama file
@@ -88,7 +84,6 @@ export function sanitizeReportFilePart(
     .replace(/^[.\-_\s]+|[.\-_\s]+$/g, "");
   return cleaned.length > 0 ? cleaned : fallback;
 }
-
 
 export function buildAgentReportFileName(options: {
   agentName: string | null | undefined;

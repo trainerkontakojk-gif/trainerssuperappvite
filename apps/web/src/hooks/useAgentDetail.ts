@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { useApi } from "./useApi";
-import { sidakClient, unwrapResponse } from "../lib/api";
+import { ApiError, sidakClient, unwrapResponse } from "../lib/api";
 import { VALID_SERVICE_TYPES } from "@trainers/types";
 import type {
   AgentDetailData,
@@ -509,7 +509,11 @@ export function useAgentDetail(
   }, [temuan, phantomSessions]);
 
   const handleExport = useCallback(
-    async (format: AgentReportFormat, exportContext: AgentHtmlExportContext = {}) => {
+    async (
+      format: AgentReportFormat,
+      exportContext: AgentHtmlExportContext = {},
+      teamLabel?: string,
+    ) => {
       // Data profil adalah sumber semua angka laporan. Tanpa data, yang bisa
       // terjadi hanya unduhan berisi tebakan — jadi gagal terukur, bukan diam.
       if (!data) {
@@ -584,6 +588,14 @@ export function useAgentDetail(
             extension = `${variant === "interactive" ? "interaktif" : "statis"}.html`;
             break;
           }
+          case "slide-pptx":
+          case "slide-pdf": {
+            const { generateAgentSlideDownload } = await import("../utils/agentSlideDownload");
+            ({ binaryContent, mimeType, extension } = await generateAgentSlideDownload(
+              format, agentId, selectedYear, selectedService, teamLabel,
+            ));
+            break;
+          }
           case "pdf": {
             /**
              * Generator PDF diimpor terpisah dari `exportAgentReport` supaya
@@ -635,7 +647,10 @@ export function useAgentDetail(
         console.error("[sidak] gagal membuat laporan audit", error);
         notify.error(
           EXPORT_ERROR_TITLE,
-          "Laporan tidak dapat dibuat. Muat ulang halaman lalu coba unduh ulang.",
+          error instanceof ApiError &&
+            ["VALIDATION_ERROR", "NOT_FOUND", "FORBIDDEN"].includes(error.code)
+            ? error.message
+            : "Laporan tidak dapat dibuat. Muat ulang halaman lalu coba unduh ulang.",
         );
       } finally {
         // Jangan revoke pada task yang sama dengan `click()`: unduhan blob
