@@ -1,4 +1,10 @@
-import { can, normalizeRole } from "@trainers/types";
+import {
+  can,
+  isAiThinkingLevel,
+  normalizeRole,
+  TELEFUN_LIVE_THINKING_SCOPE,
+  type AiThinkingLevel,
+} from "@trainers/types";
 import { createClient } from "@supabase/supabase-js";
 import { env } from "./env.js";
 import type { TelefunTranscriptEntry } from "@trainers/types";
@@ -21,6 +27,26 @@ export type {
   UsageStatus,
   WebRtcAttemptClaim,
 } from "./realtime-webrtc/durable-db.js";
+
+export async function readLiveThinkingLevel(): Promise<
+  AiThinkingLevel | undefined
+> {
+  const { data, error } = await admin
+    .from("ai_thinking_policy")
+    .select("thinking_level")
+    .eq("scope", TELEFUN_LIVE_THINKING_SCOPE)
+    .abortSignal(AbortSignal.timeout(3_000))
+    .maybeSingle();
+  if (error) {
+    console.warn("[Telefun] Could not read live thinking policy", {
+      code: error.code,
+    });
+    return undefined;
+  }
+  return isAiThinkingLevel(data?.thinking_level)
+    ? data.thinking_level
+    : undefined;
+}
 
 type TelefunActorProfile = {
   id: string;

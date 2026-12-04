@@ -663,6 +663,15 @@ memakai alur `respond` dan `reveal`. Publikasi ditahan sampai pemanggilan
 chat writes dan pulihkan API serta web versi sebelumnya sebelum menjalankan
 `rollback_20261118120000_ketik_deferred_consumer_replies.sql`.
 
+### Telefun Live thinking policy
+
+Apply [the scope migration](../supabase/migrations/20261204000021_add_telefun_live_thinking_scope.sql)
+before pushing or deploying the API and Monitoring changes. It expands the
+existing policy and audit constraints. New Gemini 4 Live calls read the policy
+when connecting. To return calls to fast mode, select **Bawaan Kode** in
+Monitoring. The expanded constraints can remain after a code rollback and
+retain the audit trail.
+
 ### SIDAK business dates — bounded rollout (`20261001120000`)
 
 Perubahan tanggal bisnis SIDAK (heatmap) adalah **schema-first**: migrasi harus

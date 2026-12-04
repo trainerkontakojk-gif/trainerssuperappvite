@@ -89,6 +89,7 @@ function issueCertificate(dir: string) {
 }
 
 async function fixtures(certDir: string) {
+  let thinkingLevel: string | null = null;
   const { key, cert } = issueCertificate(certDir);
   const setups: Record<string, any>[] = [];
   const gemini = createTlsServer({
@@ -102,6 +103,40 @@ async function fixtures(certDir: string) {
       if (!message.setup) return;
       setups.push(message.setup);
       socket.send(JSON.stringify({ setupComplete: {} }));
+      if (thinkingLevel && message.setup.model === "models/gemini-4-live") {
+        for (const serverContent of [
+          { interactionStatus: "IN_PROGRESS" },
+          { outputTranscription: { text: "Sebentar. " }, turnComplete: true },
+          {
+            outputTranscription: { text: "Sudah ketemu." },
+            turnComplete: true,
+          },
+        ])
+          socket.send(JSON.stringify({ serverContent }));
+        socket.send(
+          JSON.stringify({
+            serverContent: { interactionStatus: "IDLE" },
+            usageMetadata: {
+              promptTokenCount: 100,
+              responseTokenCount: 25,
+              responseTokensDetails: [{ modality: "AUDIO", tokenCount: 25 }],
+              thoughtsTokenCount: 50,
+              totalTokenCount: 125,
+            },
+          }),
+        );
+        // A short interaction can return a final utterance directly.
+        socket.send(
+          JSON.stringify({
+            serverContent: {
+              interactionStatus: "IDLE",
+              outputTranscription: { text: "Terima kasih." },
+              turnComplete: true,
+            },
+          }),
+        );
+        return;
+      }
       if (message.setup.model === "models/gemini-4-live") {
         socket.send(
           JSON.stringify({
@@ -160,7 +195,7 @@ async function fixtures(certDir: string) {
         res.end(
           JSON.stringify({
             id: USER,
-            role: "agent",
+            role: "trainer",
             status: "active",
             is_deleted: false,
           }),
@@ -182,6 +217,34 @@ async function fixtures(certDir: string) {
         ].includes(path)
       ) {
         res.end("[]");
+      } else if (
+        req.method === "GET" &&
+        path === "/rest/v1/ai_thinking_policy"
+      ) {
+        res.end(
+          JSON.stringify(
+            thinkingLevel
+              ? [{ scope: "telefun_live", thinking_level: thinkingLevel }]
+              : [],
+          ),
+        );
+      } else if (
+        req.method === "POST" &&
+        path === "/rest/v1/rpc/ai_thinking_policy_set"
+      ) {
+        const payload = JSON.parse(body);
+        if (payload.p_scope !== "telefun_live" || payload.p_actor !== USER) {
+          unexpected.push("unexpected thinking policy write");
+          res.writeHead(400).end();
+          return;
+        }
+        thinkingLevel = payload.p_thinking_level;
+        res.end("null");
+      } else if (
+        req.method === "POST" &&
+        path === "/rest/v1/rpc/cleanup_pdkt_mailbox_subject_intents"
+      ) {
+        res.end("0");
       } else if (req.method === "POST" && path === "/rest/v1/ai_usage_logs") {
         usage.push(JSON.parse(body));
         res.writeHead(201).end();
@@ -216,6 +279,7 @@ async function fixtures(certDir: string) {
 async function runCall(
   url: string,
   modelId: string = DEFAULT_TELEFUN_LIVE_MODEL_ID,
+  expectedIdleEvents = 0,
 ) {
   const ws = new WebSocket(url.replace("http:", "ws:") + "/ws", {
     origin: ORIGIN,
@@ -258,9 +322,23 @@ async function runCall(
       )
       .toBe(modelId);
     ws.send(JSON.stringify({ setup: {} }));
-    await expect
-      .poll(() => received.filter((m) => m.serverContent?.turnComplete).length)
-      .toBe(2);
+    if (expectedIdleEvents) {
+      await expect
+        .poll(
+          () =>
+            received.filter(
+              (m) => m.serverContent?.interactionStatus === "IDLE",
+            ).length,
+        )
+        .toBe(expectedIdleEvents);
+    } else {
+      await expect
+        .poll(
+          () => received.filter((m) => m.serverContent?.turnComplete).length,
+        )
+        .toBe(2);
+    }
+    return received;
   } finally {
     ws.close(1000);
     await closed;
@@ -372,6 +450,80 @@ test("Gemini 4 Live reaches the upstream setup and logs text and audio usage", a
     expect(local.unexpected).toEqual([]);
   } finally {
     await app.close();
+    await local.close();
+  }
+});
+
+test("Gemini 4 Live applies HIGH policy and completes only after background reasoning is idle", async ({
+  baseURL: _baseURL,
+}, testInfo) => {
+  const local = await fixtures(testInfo.outputDir);
+  const api = bootLocalService("api", local.supabaseUrl);
+  const app = bootLocalService("telefun", local.supabaseUrl, {
+    GEMINI_PROXY_URL: local.proxyUrl,
+    NODE_EXTRA_CA_CERTS: local.cert,
+  });
+  try {
+    const policyUrl = (await api.url()) + "/api/v1/ai/monitoring/thinking";
+    const headers = {
+      Authorization: "Bearer e2e",
+      Origin: ORIGIN,
+      "Content-Type": "application/json",
+    };
+    const save = await fetch(policyUrl + "/telefun_live", {
+      method: "PUT",
+      headers,
+      body: JSON.stringify({ thinkingLevel: "HIGH" }),
+    });
+    expect(await save.json()).toMatchObject({ success: true });
+    const policy = await fetch(policyUrl, { headers });
+    expect(await policy.json()).toMatchObject({
+      success: true,
+      data: {
+        items: expect.arrayContaining([
+          expect.objectContaining({
+            scope: "telefun_live",
+            label: "Simulasi suara Telefun",
+            thinkingLevel: "HIGH",
+            source: "policy",
+          }),
+        ]),
+        models: expect.arrayContaining([
+          expect.objectContaining({
+            id: "gemini-4-live",
+            realtime: true,
+            supportedLevels: ["MINIMAL", "LOW", "MEDIUM", "HIGH"],
+          }),
+        ]),
+      },
+    });
+
+    const messages = await runCall(await app.url(), "gemini-4-live", 2);
+    expect(local.setups[0]?.generationConfig.thinkingConfig).toEqual({
+      thinkingLevel: "HIGH",
+    });
+    expect(
+      messages
+        .filter((m) => m.serverContent?.turnComplete)
+        .map((m) => m.serverContent.interactionStatus),
+    ).toEqual(["IDLE", "IDLE"]);
+    await expect
+      .poll(() => local.usage)
+      .toMatchObject([
+        {
+          model_id: "gemini-4-live",
+          total_tokens: 175,
+          output_tokens: 75,
+          output_text_tokens: 50,
+          output_audio_tokens: 25,
+          estimated_cost_usd: 0.000825,
+          live_turn_count: 1,
+        },
+      ]);
+    expect(local.unexpected).toEqual([]);
+  } finally {
+    await app.close();
+    await api.close();
     await local.close();
   }
 });

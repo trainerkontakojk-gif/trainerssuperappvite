@@ -1,5 +1,5 @@
 import { isGeminiLiveVoiceName } from "./telefun-voices";
-import type { AiThinkingLevel } from "./ai-thinking-policy";
+import { AI_THINKING_LEVELS, type AiThinkingLevel } from "./ai-thinking-policy";
 
 export interface AiModelCapabilities {
   supportsText: boolean;
@@ -26,6 +26,7 @@ export interface AiModelRealtimeMetadata {
   voiceProvider: Extract<AIProvider, "gemini" | "openai">;
   maxSessionMinutes?: number;
   supportsAudio: true;
+  supportedThinkingLevels?: readonly AiThinkingLevel[];
 }
 
 export interface AiModelInfo {
@@ -92,12 +93,18 @@ const GEMINI_31_FLASH_LIVE_MODEL = {
   },
 } as const satisfies AiModelInfo;
 
+export const TELEFUN_GEMINI_4_LIVE_MODEL_ID = "gemini-4-live";
+
 const GEMINI_4_LIVE_MODEL = {
   ...GEMINI_38_LIVE_MODEL,
-  id: "gemini-4-live",
+  id: TELEFUN_GEMINI_4_LIVE_MODEL_ID,
   name: "Gemini 4 Live",
   description:
     "Model preview untuk percakapan suara real-time berlatensi rendah.",
+  realtime: {
+    ...GEMINI_38_LIVE_MODEL.realtime,
+    supportedThinkingLevels: AI_THINKING_LEVELS,
+  },
 } as const satisfies AiModelInfo;
 
 export const TELEFUN_LIVE_MODELS = [

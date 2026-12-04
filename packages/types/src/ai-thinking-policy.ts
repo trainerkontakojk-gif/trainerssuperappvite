@@ -1,11 +1,14 @@
 export const AI_THINKING_LEVELS = ["MINIMAL", "LOW", "MEDIUM", "HIGH"] as const;
 export type AiThinkingLevel = (typeof AI_THINKING_LEVELS)[number];
 
+export const TELEFUN_LIVE_THINKING_SCOPE = "telefun_live";
+
 export const AI_THINKING_SCOPES = [
   "ketik_reply",
   "ketik_review",
   "pdkt_reply",
   "pdkt_evaluation",
+  TELEFUN_LIVE_THINKING_SCOPE,
   "telefun_transcription",
   "telefun_assessment",
   "telefun_coaching",
@@ -46,6 +49,12 @@ export const AI_THINKING_SCOPE_DEFINITIONS: Record<
     scope: "pdkt_evaluation",
     label: "Penilaian simulasi PDKT",
     description: "Evaluasi balasan agen dalam simulasi PDKT.",
+    codeDefault: null,
+  },
+  [TELEFUN_LIVE_THINKING_SCOPE]: {
+    scope: TELEFUN_LIVE_THINKING_SCOPE,
+    label: "Simulasi suara Telefun",
+    description: "Berlaku untuk panggilan baru yang memakai Gemini 4 Live.",
     codeDefault: null,
   },
   telefun_transcription: {
@@ -115,6 +124,7 @@ export interface AiThinkingPolicyListResponse {
     id: string;
     name: string;
     supportedLevels: readonly AiThinkingLevel[] | null;
+    realtime?: true;
   }>;
 }
 

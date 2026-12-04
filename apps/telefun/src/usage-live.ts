@@ -236,9 +236,21 @@ export function parseUsageMetadata(raw: unknown): LiveUsageSnapshot | null {
 
   let total =
     typeof meta.totalTokenCount === "number" ? meta.totalTokenCount : 0;
-  if (total === 0 && (prompt > 0 || response > 0)) total = prompt + response;
-  if (response === 0 && total > 0 && prompt > 0 && total >= prompt)
-    response = total - prompt;
+  const thoughts =
+    typeof meta.thoughtsTokenCount === "number" &&
+    Number.isFinite(meta.thoughtsTokenCount)
+      ? Math.max(0, meta.thoughtsTokenCount)
+      : 0;
+  if (response === 0 && total > 0 && prompt > 0)
+    response = Math.max(total - prompt, 0);
+  if (thoughts > 0) {
+    response += thoughts;
+    responseModality = {
+      text: (responseModality?.text ?? 0) + thoughts,
+      audio: responseModality?.audio ?? 0,
+    };
+  }
+  if (total === 0 || thoughts > 0) total = Math.max(total, prompt + response);
 
   if (prompt === 0 && response === 0 && total === 0) return null;
   return {

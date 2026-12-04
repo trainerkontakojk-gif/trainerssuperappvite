@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useReducer } from "react";
 import {
   AI_THINKING_LEVELS,
+  TELEFUN_LIVE_THINKING_SCOPE,
   type AiThinkingLevel,
   type AiThinkingPolicyAuditEntry,
   type AiThinkingPolicyListResponse,
@@ -143,16 +144,21 @@ export function ThinkingPolicySection({ canWrite }: { canWrite: boolean }) {
     (item) => item.scope === state.editingScope,
   );
   const isSaving = state.status === "saving";
+  const modelsForScope = state.models.filter(
+    (model) =>
+      Boolean(model.realtime) ===
+      (editingItem?.scope === TELEFUN_LIVE_THINKING_SCOPE),
+  );
   const selectedModels =
     state.draft === null
       ? []
-      : state.models.filter((model) =>
+      : modelsForScope.filter((model) =>
           model.supportedLevels?.includes(state.draft as AiThinkingLevel),
         );
   const ignoredModels =
     state.draft === null
       ? []
-      : state.models.filter(
+      : modelsForScope.filter(
           (model) => !model.supportedLevels?.includes(state.draft as AiThinkingLevel),
         );
 

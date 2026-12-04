@@ -1,4 +1,7 @@
-import { TELEFUN_TRANSCRIPTION_CONFIG } from "@trainers/types";
+import {
+  TELEFUN_TRANSCRIPTION_CONFIG,
+  type AiThinkingLevel,
+} from "@trainers/types";
 import {
   buildGeminiReconnectSetupMessage,
   extractGeminiTranscriptionChunks,
@@ -66,6 +69,7 @@ export type GeminiAdapterDiagnostic =
 export interface GeminiLiveAdapterOptions {
   configuration: ValidatedTelefunSessionConfigure;
   createSocket: () => GeminiSocketLike;
+  loadThinkingLevel?: () => Promise<AiThinkingLevel | undefined>;
   callbacks: GeminiLiveAdapterCallbacks;
   maxQueuedMessages?: number;
   maxQueuedBytes?: number;
@@ -95,6 +99,8 @@ export class GeminiLiveAdapter implements RealtimeProviderAdapter {
   private readonly maxToolCallsPerMessage: number;
   private readonly maxToolCallsPerSession: number;
   private readonly maxToolCancellationsPerMessage: number;
+  private thinkingLevel?: AiThinkingLevel;
+  private interactionStatus: "IDLE" | "IN_PROGRESS" = "IDLE";
   private socket: GeminiSocketLike | null = null;
   private socketOpen = false;
   private setupComplete = false;
@@ -131,7 +137,18 @@ export class GeminiLiveAdapter implements RealtimeProviderAdapter {
       DEFAULT_MAX_TOOL_CANCELLATIONS_PER_MESSAGE;
   }
 
-  connect(): void {
+  connect(): void | Promise<void> {
+    if (!this.options.loadThinkingLevel) {
+      this.connectSocket();
+      return;
+    }
+    return this.options.loadThinkingLevel().then((level) => {
+      this.thinkingLevel = level;
+      this.connectSocket();
+    });
+  }
+
+  private connectSocket(): void {
     if (this.socket || this.clientClosed || this.terminated) return;
     this.setupSocket();
     this.keepaliveTimer = this.setIntervalFn(() => {
@@ -149,6 +166,7 @@ export class GeminiLiveAdapter implements RealtimeProviderAdapter {
         buildCanonicalGeminiSetup(
           this.options.configuration,
           this.toolDispatcher,
+          this.thinkingLevel,
         ),
       );
       this.cachedSetupMessage = canonicalSetup;
@@ -283,20 +301,25 @@ export class GeminiLiveAdapter implements RealtimeProviderAdapter {
       });
     }
 
+    const complete = this.isInteractionComplete(parsed.serverContent);
     if (parsed.serverContent?.modelTurn?.parts) {
       this.options.callbacks.startAiSpeaking();
     }
-    if (parsed.serverContent?.turnComplete) {
+    // The provider can bill separate responses within one interaction.
+    if (complete || parsed.serverContent?.turnComplete === true) {
       this.options.callbacks.completeTurn();
     }
     if (parsed.serverContent?.interrupted) {
       this.options.callbacks.interruptTurn();
     }
 
-    if (transcriptChunks.length > 0) {
+    if (
+      transcriptChunks.length > 0 ||
+      parsed.serverContent?.interactionStatus === "IN_PROGRESS"
+    ) {
       this.options.callbacks.notifyActivity();
     }
-    if (parsed.serverContent?.turnComplete) {
+    if (complete) {
       this.options.callbacks.notifyTurnComplete();
     }
     if (parsed.serverContent?.interrupted) {
@@ -318,7 +341,33 @@ export class GeminiLiveAdapter implements RealtimeProviderAdapter {
       }
     }
 
-    this.options.callbacks.forwardToClient(raw);
+    if (usesBackgroundReasoning(this.thinkingLevel) && parsed.serverContent) {
+      // The browser's completion signal describes the whole interaction.
+      // Gemini's intermediate turnComplete describes one spoken response.
+      parsed.serverContent.turnComplete = complete;
+      this.options.callbacks.forwardToClient(JSON.stringify(parsed));
+    } else {
+      this.options.callbacks.forwardToClient(raw);
+    }
+  }
+
+  private isInteractionComplete(content: unknown): boolean {
+    if (!isRecord(content)) return false;
+    if (!usesBackgroundReasoning(this.thinkingLevel))
+      return content.turnComplete === true;
+
+    const previous = this.interactionStatus;
+    if (
+      content.interactionStatus === "IN_PROGRESS" ||
+      content.interactionStatus === "IDLE"
+    ) {
+      this.interactionStatus = content.interactionStatus;
+    }
+    return (
+      content.interactionStatus === "IDLE" &&
+      (previous === "IN_PROGRESS" || content.turnComplete === true) &&
+      !content.interrupted
+    );
   }
 
   private handleToolCall(value: unknown): void {
@@ -562,16 +611,28 @@ export class GeminiLiveAdapter implements RealtimeProviderAdapter {
   }
 }
 
+function usesBackgroundReasoning(level: AiThinkingLevel | undefined): boolean {
+  return level !== undefined && level !== "MINIMAL";
+}
+
 export function buildCanonicalGeminiSetup(
   configuration: ValidatedTelefunSessionConfigure,
   toolDispatcher = createProductionRealtimeToolDispatcher(),
+  thinkingLevel?: AiThinkingLevel,
 ) {
-  const functionDeclarations = toolDispatcher.getDefinitions();
+  const definitions = toolDispatcher.getDefinitions();
+  const functionDeclarations = usesBackgroundReasoning(thinkingLevel)
+    ? definitions.map((definition) => ({
+        ...definition,
+        behavior: "NON_BLOCKING",
+      }))
+    : definitions;
   return {
     setup: {
       model: `models/${configuration.model.id}`,
       generationConfig: {
         responseModalities: ["AUDIO"],
+        ...(thinkingLevel ? { thinkingConfig: { thinkingLevel } } : {}),
         speechConfig: {
           voiceConfig: {
             prebuiltVoiceConfig: {

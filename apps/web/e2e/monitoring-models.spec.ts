@@ -153,3 +153,90 @@ test("Trainer can view Model tab, change a model policy, and revert to default",
 
   expectHermetic(audit);
 });
+
+test("Monitoring sets thinking level for Simulasi suara Telefun", async ({
+  page,
+}) => {
+  const item = {
+    scope: "telefun_live",
+    label: "Simulasi suara Telefun",
+    description: "Berlaku untuk panggilan baru yang memakai Gemini 4 Live.",
+    codeDefault: null,
+    thinkingLevel: null as string | null,
+    source: "code",
+    updatedBy: null,
+    updatedAt: null,
+  };
+  const thinkingPath = "/api/v1/ai/monitoring/thinking";
+  const audit = await openHermeticShell(page, {
+    path: "/monitoring/model",
+    apiMocks: [
+      {
+        method: "GET",
+        path: "/api/v1/ai/monitoring/models",
+        body: { success: true, data: { items: [] } },
+      },
+      {
+        method: "GET",
+        path: "/api/v1/ai/monitoring/models/audit",
+        body: { success: true, data: { items: [] } },
+      },
+      {
+        method: "GET",
+        path: thinkingPath,
+        body: {
+          success: true,
+          data: {
+            items: [item],
+            models: [
+              {
+                id: "gemini-4-live",
+                name: "Gemini 4 Live",
+                realtime: true,
+                supportedLevels: ["MINIMAL", "LOW", "MEDIUM", "HIGH"],
+              },
+              {
+                id: "gemini-3.8-flash",
+                name: "Gemini 3.8 Flash",
+                supportedLevels: ["LOW", "MEDIUM", "HIGH"],
+              },
+            ],
+          },
+        },
+      },
+      {
+        method: "GET",
+        path: thinkingPath + "/audit",
+        body: { success: true, data: { items: [] } },
+      },
+      {
+        method: "PUT",
+        path: thinkingPath + "/telefun_live",
+        body: { success: true, data: null },
+      },
+    ],
+  });
+
+  const row = page.getByRole("row", { name: /Simulasi suara Telefun/ });
+  await row.getByRole("button", { name: "Ubah" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("radio", { name: "High", exact: true }).check();
+  await expect(
+    dialog.getByText("gemini-4-live", { exact: false }),
+  ).toBeVisible();
+  await expect(
+    dialog.getByText("gemini-3.8-flash", { exact: false }),
+  ).toHaveCount(0);
+
+  const save = page.waitForRequest(
+    (request) =>
+      request.method() === "PUT" &&
+      new URL(request.url()).pathname === thinkingPath + "/telefun_live",
+  );
+  item.thinkingLevel = "HIGH";
+  item.source = "policy";
+  await dialog.getByRole("button", { name: "Simpan Perubahan" }).click();
+  expect((await save).postDataJSON()).toEqual({ thinkingLevel: "HIGH" });
+  await expect(row.getByRole("cell").nth(1)).toContainText("High");
+  expectHermetic(audit);
+});

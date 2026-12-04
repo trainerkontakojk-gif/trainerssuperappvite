@@ -1,7 +1,10 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "http";
 import { randomUUID } from "crypto";
 import { WebSocketServer, WebSocket } from "ws";
-import { DEFAULT_TELEFUN_LIVE_MODEL_ID } from "@trainers/types";
+import {
+  DEFAULT_TELEFUN_LIVE_MODEL_ID,
+  TELEFUN_GEMINI_4_LIVE_MODEL_ID,
+} from "@trainers/types";
 import { env } from "./env.js";
 import { getGeminiProxyOptions } from "./gemini-proxy.js";
 import { verifyToken } from "./auth.js";
@@ -14,6 +17,7 @@ import {
 } from "./usage.js";
 import {
   updateSession,
+  readLiveThinkingLevel,
   createTelefunWebRtcDb,
   getOwnedSessionId,
   getWebRtcProfile,
@@ -321,6 +325,10 @@ wss.on("connection", async (ws, req) => {
     new GeminiLiveAdapter({
       configuration,
       createSocket: connectGemini,
+      loadThinkingLevel:
+        configuration.model.id === TELEFUN_GEMINI_4_LIVE_MODEL_ID
+          ? readLiveThinkingLevel
+          : undefined,
       callbacks: {
         forwardToClient: (raw) => {
           if (ws.readyState === WebSocket.OPEN) ws.send(raw);

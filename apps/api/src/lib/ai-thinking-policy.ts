@@ -134,14 +134,15 @@ export async function listAiThinkingPolicies(
     };
   });
   const models = SELECTABLE_MODELS.filter(
-    (model) =>
-      model.provider === "gemini" &&
-      model.capabilities?.supportsText &&
-      !model.realtime,
+    (model) => model.provider === "gemini" && model.capabilities?.supportsText,
   ).map((model) => ({
     id: model.id,
     name: model.name,
-    supportedLevels: model.supportedThinkingLevels ?? null,
+    supportedLevels:
+      (model.realtime
+        ? model.realtime.supportedThinkingLevels
+        : model.supportedThinkingLevels) ?? null,
+    ...(model.realtime ? { realtime: true as const } : {}),
   }));
   return { items, models };
 }

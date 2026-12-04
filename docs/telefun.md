@@ -39,10 +39,18 @@ Browser settings/history/recordings
 - Empty/new settings and unknown persisted selections fall back to
   `gemini-3.8-live`. Saved Gemini 4 Live and 3.1 selections are retained.
 - Gemini 4 Live uses the existing v1beta WebSocket, preset voice catalog,
-  and fast default thinking mode. The
+  and fast thinking by default. The
   [pricing migration](../supabase/migrations/20261203234658_add_gemini_4_live_telefun_pricing.sql)
   adds its standard text and audio rates to Monitoring.
   [Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing#gemini-4-live).
+- In **Monitoring → Model → Thinking level per use case**, edit **Simulasi
+  suara Telefun** to set the level for new Gemini 4 Live calls. **Bawaan model**
+  uses the provider default, and **Minimal** sets the fast mode explicitly.
+  **Low**, **Medium** and **High** enable background reasoning. The proxy
+  waits for Gemini's interaction to return to idle before signaling a
+  completed turn to the browser. Reported thinking tokens count as text output.
+  The [scope migration](../supabase/migrations/20261204000021_add_telefun_live_thinking_scope.sql)
+  enables saving and auditing this policy.
 - `telefun_session_configure` accepts only a Gemini Live model, Gemini voice,
   and its canonical sample rate. Historical GPT input is rejected before an
   adapter is constructed.
