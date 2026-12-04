@@ -1,7 +1,10 @@
 import {
   buildIntensityBuckets,
+  classifyJam,
   intensityBucketFor,
+  SIDAK_JAM_BUCKETS,
   type AgentReportSlide,
+  type ServiceType,
 } from "@trainers/types";
 import {
   capitalize,
@@ -282,12 +285,56 @@ function paginateTickets(tickets: SlideTicket[], year: number): TicketPage[] {
   return pages;
 }
 
+export function buildServiceHoursSlide({
+  scores,
+  tickets,
+}: SlideData): AgentReportSlide {
+  const buckets = ["pagi", "siang", "sore", "luar"] as const;
+  return {
+    kind: "serviceHours",
+    title: "Jam layanan pada tiket dengan ketidaksesuaian",
+    lede: buckets
+      .slice(0, 3)
+      .map(
+        (key) =>
+          `${SIDAK_JAM_BUCKETS[key].label} ${SIDAK_JAM_BUCKETS[key].range}`,
+      )
+      .join(" · "),
+    table: {
+      headers: [
+        "Bulan",
+        ...buckets.map((key) => SIDAK_JAM_BUCKETS[key].label),
+        "Tanpa jam",
+      ],
+      rows: scores.map(({ month }) => {
+        const counts = { pagi: 0, siang: 0, sore: 0, luar: 0, missing: 0 };
+        for (const ticket of tickets) {
+          if (ticket.month === month) {
+            counts[ticket.time ? classifyJam(ticket.time) : "missing"]++;
+          }
+        }
+        return [
+          MONTH_SHORT[month],
+          ...buckets.map((key) => String(counts[key])),
+          String(counts.missing),
+        ];
+      }),
+    },
+    footer:
+      "Jumlah tiket dengan ketidaksesuaian per bulan audit · jam layanan dalam WIB",
+    notes:
+      "Satu tiket dihitung sekali berdasarkan jam layanan yang tercatat. Tanpa jam berarti jam layanan belum tercatat.",
+  };
+}
+
 export function buildTicketSlides(
   data: SlideData,
   year: number,
   openMonth: number | null,
   fetched: string,
+  service: ServiceType,
 ): AgentReportSlide[] {
+  const showDuration = service === "call";
   const order = new Map(
     data.parameters.map(({ name }, index) => [name, index]),
   );
@@ -296,7 +343,7 @@ export function buildTicketSlides(
       (ticket) => ticket.date && monthOfDate(ticket.date) !== ticket.month,
     );
     const footer = [
-      "* parameter kritis · tanggal = tanggal layanan · durasi menit:detik",
+      `* parameter kritis · tanggal = tanggal layanan · ${showDuration ? "durasi menit:detik" : "jam layanan WIB"}`,
       ...(cross
         ? [
             `tiket ${dateLabel(cross.date)} dinilai pada periode ${MONTH[cross.month]}`,
@@ -323,7 +370,7 @@ export function buildTicketSlides(
       return [
         dateLabel(ticket.date),
         ticket.number,
-        mmss(ticket.seconds),
+        showDuration ? mmss(ticket.seconds) : (ticket.time?.slice(0, 5) ?? "–"),
         String(ticket.findings.length),
         critical ? String(critical) : "–",
         capitalize(names.join(", ")),
@@ -337,7 +384,7 @@ export function buildTicketSlides(
         headers: [
           "Tgl layanan",
           "No. tiket",
-          "Durasi",
+          showDuration ? "Durasi" : "Jam layanan",
           "Temuan",
           "Kritis",
           "Parameter",

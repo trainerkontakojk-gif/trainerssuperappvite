@@ -71,6 +71,7 @@ type SlideContent =
       table: AgentSlideTable | null;
     }
   | { kind: "parameterTrend"; table: AgentSlideTable }
+  | { kind: "serviceHours"; table: AgentSlideTable }
   | { kind: "comparison"; table: AgentSlideTable }
   | {
       /** Kisi gaya kontribusi: kolom = minggu Senin–Minggu tanpa jeda bulan. */

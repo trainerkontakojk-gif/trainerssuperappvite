@@ -62,6 +62,9 @@ export function layOutAgentSlide(
     case "parameterTrend":
       parameterTable(canvas, slide.table, LEFT, y, CONTENT, 0.3);
       break;
+    case "serviceHours":
+      parameterTable(canvas, slide.table, LEFT, y, CONTENT, 0.2);
+      break;
     case "comparison":
       dataTable(
         canvas,

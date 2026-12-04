@@ -1,19 +1,85 @@
 import { expect, test } from "@playwright/test";
 import { Hono } from "hono";
 import { createServer, type Server } from "node:http";
+import type { AgentReportSlide } from "@trainers/types";
 import { ACCESS_MATRIX as matrix } from "./helpers/accessMatrix";
 import { installLoopbackFetchGuard } from "./helpers/sidakRealBackend";
 
 const actorId = "10000000-0000-4000-8000-000000000001";
 const slideActorId = "10000000-0000-4000-8000-000000000002";
 const linkedSlideAgent = "10000000-0000-4000-8000-000000000003";
+const reportAgent = "10000000-0000-4000-8000-000000000004";
+const reportPeriod = { id: "report-january", month: 1, year: 2025 };
+const reportDurationQueries: string[] = [];
+let serveReportFixture = false;
 let routers: Record<string, Hono>;
 let database: Server;
+
+function slideReportFixture(url: URL): unknown {
+  const select = url.searchParams.get("select");
+  const service = url.searchParams.get("service_type")?.slice(3);
+  switch (url.pathname) {
+    case "/rest/v1/profiler_peserta":
+      if (url.searchParams.get("id") !== `eq.${reportAgent}`) return;
+      return { id: reportAgent, nama: "Agen Contoh", batch_name: "Batch Uji" };
+    case "/rest/v1/qa_periods":
+      return [reportPeriod];
+    case "/rest/v1/qa_service_rule_versions":
+    case "/rest/v1/qa_service_weights":
+    case "/rest/v1/profiler_folders":
+      return [];
+    case "/rest/v1/qa_indicators":
+      return [
+        {
+          id: `${service}-indicator`,
+          service_type: service,
+          name: "Verifikasi",
+          category: "non_critical",
+          bobot: 1,
+        },
+      ];
+    case "/rest/v1/qa_temuan":
+      if (select?.includes("durasi_detik"))
+        reportDurationQueries.push(service ?? "");
+      if (
+        select !== "*" ||
+        url.searchParams.get("peserta_id") !== `eq.${reportAgent}`
+      )
+        return [];
+      return ["call", "chat"].flatMap((serviceType) =>
+        ["07:00:00", "07:00:00", "11:00:00", "15:00:00", "17:00:00", null].map(
+          (time, index) => ({
+            id: `${serviceType}-${index}`,
+            peserta_id: reportAgent,
+            service_type: serviceType,
+            period_id: reportPeriod.id,
+            tahun: reportPeriod.year,
+            indicator_id: `${serviceType}-indicator`,
+            no_tiket: `${serviceType}-${Math.max(index, 1)}`,
+            tanggal_layanan: "2025-01-15",
+            jam_layanan: time,
+            durasi_detik: 360,
+            nilai: 1,
+            is_phantom_padding: false,
+          }),
+        ),
+      );
+  }
+}
 
 test.beforeAll(async () => {
   installLoopbackFetchGuard();
   database = createServer(async (req, res) => {
     const url = new URL(req.url ?? "/", "http://127.0.0.1");
+    const report =
+      serveReportFixture && req.method === "GET"
+        ? slideReportFixture(url)
+        : undefined;
+    if (report !== undefined) {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify(report));
+      return;
+    }
     if (
       req.method === "GET" && url.pathname === "/rest/v1/profiler_peserta" &&
       url.searchParams.get("akun_id") === `eq.${slideActorId}` &&
@@ -283,3 +349,43 @@ for (const role of ["admin", "trainer", "leader", "agent"]) {
     expect(response.status).toBe(404);
   });
 }
+
+test("SIDAK slide report uses duration for Call and service hours for Chat", async () => {
+  serveReportFixture = true;
+  reportDurationQueries.length = 0;
+  try {
+    const app = mount("trainer");
+    const endpoint = `http://local.test/v1/sidak/agents/${reportAgent}/slide-report?year=2025&startMonth=1&endMonth=12`;
+    const callResponse = await app.request(`${endpoint}&service=call`);
+    expect(callResponse.status).toBe(200);
+    const call: AgentReportSlide[] = (await callResponse.json()).data.slides;
+    expect(call.map(({ kind }) => kind)).toContain("durationTrend");
+    expect(
+      call.find((slide) => slide.kind === "tickets")?.table.headers,
+    ).toContain("Durasi");
+
+    const chatResponse = await app.request(`${endpoint}&service=chat`);
+    expect(chatResponse.status).toBe(200);
+    const chat: AgentReportSlide[] = (await chatResponse.json()).data.slides;
+    const chatKinds = chat.map(({ kind }) => kind);
+    expect(chatKinds).toContain("serviceHours");
+    expect(chatKinds).not.toContain("duration");
+    expect(chatKinds).not.toContain("durationTrend");
+    const hours = chat.find((slide) => slide.kind === "serviceHours")?.table;
+    expect(hours?.rows).toHaveLength(12);
+    expect(hours?.rows[0]).toEqual(["Jan", "1", "1", "1", "1", "1"]);
+    expect(hours?.rows[11]).toEqual(["Des", "0", "0", "0", "0", "0"]);
+    const tickets = chat.find((slide) => slide.kind === "tickets")?.table;
+    expect(tickets?.headers[2]).toBe("Jam layanan");
+    expect(tickets?.rows.map((row) => row[2])).toEqual([
+      "07:00",
+      "11:00",
+      "15:00",
+      "17:00",
+      "–",
+    ]);
+    expect(reportDurationQueries).toEqual(["call"]);
+  } finally {
+    serveReportFixture = false;
+  }
+});

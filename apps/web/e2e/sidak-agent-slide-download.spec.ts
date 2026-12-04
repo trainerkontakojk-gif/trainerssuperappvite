@@ -324,3 +324,86 @@ test("deck setahun memuat 12 bulan skor, tren dan durasi serta kalender satu kis
     expect(durations).not.toContain("…");
   }
 });
+
+test("PPTX dan PDF Chat menampilkan jam layanan sepanjang tahun", async ({
+  page,
+}, testInfo) => {
+  await openAgentDetail(page, startAudit());
+  await page.getByRole("combobox", { name: "Pilihan layanan audit" }).click();
+  await page.getByRole("option", { name: "Chat", exact: true }).click();
+  await page.route(
+    `${APP_ORIGIN}/api/v1/sidak/agents/agent-1/slide-report?*`,
+    (route) => {
+      expect(new URL(route.request().url()).searchParams.get("service")).toBe(
+        "chat",
+      );
+      return route.fulfill({
+        json: {
+          success: true,
+          data: {
+            photoUrl: null,
+            slides: [
+              {
+                kind: "serviceHours",
+                title: "Jam layanan pada tiket dengan ketidaksesuaian",
+                lede: "Pagi 07:00–10:59 · Siang 11:00–14:59 · Sore 15:00–16:59",
+                table: {
+                  headers: [
+                    "Bulan",
+                    "Pagi",
+                    "Siang",
+                    "Sore",
+                    "Di luar jam",
+                    "Tanpa jam",
+                  ],
+                  rows: MONTHS.map((month, index) => [
+                    month,
+                    String(index + 1),
+                    "3",
+                    "2",
+                    "1",
+                    "0",
+                  ]),
+                },
+                notes: "",
+              },
+            ],
+          },
+        },
+      });
+    },
+  );
+
+  for (const [label, extension] of [
+    ["Slide (PPTX)", "pptx"],
+    ["Slide (PDF 16:9)", "pdf"],
+  ]) {
+    await page.getByRole("button", { name: "Unduh Laporan" }).click();
+    await page.getByRole("menuitem", { name: label, exact: false }).click();
+    const dialog = page.getByRole("dialog", { name: label });
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      dialog.getByRole("button", { name: "Unduh slide" }).click(),
+    ]);
+    const file = testInfo.outputPath(`jam-layanan.${extension}`);
+    await download.saveAs(file);
+    const slide =
+      extension === "pptx"
+        ? execFileSync("unzip", ["-p", file, "ppt/slides/slide1.xml"], {
+            encoding: "utf8",
+          })
+        : readPdfPages(readFileSync(file)).texts[0];
+    if (extension === "pptx") expect(slide).toContain("<a:tbl>");
+    for (const label of [
+      "Jam layanan",
+      "Pagi",
+      "Siang",
+      "Sore",
+      "Di luar jam",
+      "Tanpa jam",
+      ...MONTHS,
+    ]) {
+      expect(slide).toContain(label);
+    }
+  }
+});

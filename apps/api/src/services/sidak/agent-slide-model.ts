@@ -13,6 +13,7 @@ import {
 import {
   buildCalendarSlide,
   buildMatrixSlides,
+  buildServiceHoursSlide,
   buildTicketSlides,
 } from "./agent-slide-audit";
 import {
@@ -57,7 +58,7 @@ interface SlideModelInput {
   teamLabel: string;
   windowRanks: Ranks;
   annualRanks: Ranks;
-  benchmarks: SlideDurationBenchmarks;
+  benchmarks: SlideDurationBenchmarks | null;
 }
 
 const status: Record<AgentSlideTone, [string, string]> = {
@@ -367,12 +368,12 @@ function buildComparison(
 
 function buildDuration(
   input: SlideModelInput,
+  { team, service }: SlideDurationBenchmarks,
   { tickets }: SlideData,
   firstName: string,
   windowLabel: string,
 ): AgentReportSlide[] {
   const {
-    benchmarks: { team, service },
     windowDetail: { peserta },
   } = input;
   const serviceLabel = SERVICE_LABEL[input.service];
@@ -625,9 +626,11 @@ export function buildAgentSlideReport(
       ...buildTrend(data, fetched),
       buildComparison(input, data, firstName, windowLabel),
       buildCalendarSlide(data, year, startMonth, endMonth, asOf),
-      ...buildDuration(input, data, firstName, windowLabel),
+      ...(input.benchmarks
+        ? buildDuration(input, input.benchmarks, data, firstName, windowLabel)
+        : [buildServiceHoursSlide(data)]),
       ...buildMatrixSlides(data),
-      ...buildTicketSlides(data, year, openMonth, fetched),
+      ...buildTicketSlides(data, year, openMonth, fetched, service),
     ],
   };
 }

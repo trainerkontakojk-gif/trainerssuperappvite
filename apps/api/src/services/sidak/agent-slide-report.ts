@@ -283,15 +283,18 @@ export async function getSidakAgentSlideReport(
   const windowRanks = await getRanks(startMonth, endMonth);
   const annualRanks =
     startMonth === 1 && endMonth === 12 ? windowRanks : await getRanks();
-  const benchmarks = await getDurationBenchmarks(
-    agentId,
-    peserta.batch_name,
-    year,
-    service,
-    startMonth,
-    endMonth,
-    accessibleAgentIds,
-  );
+  const benchmarks =
+    service === "call"
+      ? await getDurationBenchmarks(
+          agentId,
+          peserta.batch_name,
+          year,
+          service,
+          startMonth,
+          endMonth,
+          accessibleAgentIds,
+        )
+      : null;
 
   return buildAgentSlideReport({
     windowDetail,

@@ -197,6 +197,7 @@ export interface SlideTicket {
   number: string;
   month: number;
   date: string | null;
+  time: string | null;
   seconds: number | null;
   findings: Finding[];
 }
@@ -266,6 +267,7 @@ export function collectSlideData(
       number,
       month: finding.month,
       date: finding.date,
+      time: finding.time,
       seconds: null,
       findings: [],
     };
@@ -283,6 +285,7 @@ export function collectSlideData(
     );
     counts.total++;
     ticket.findings.push(finding);
+    ticket.time ??= finding.time;
     if (finding.seconds !== null)
       ticket.seconds = Math.max(ticket.seconds ?? 0, finding.seconds);
     monthlyFindings.push(finding);

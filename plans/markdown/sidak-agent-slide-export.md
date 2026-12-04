@@ -46,3 +46,33 @@ Lane C. Fajar meminta slide durasi juga menampilkan periode setahun. Sampai 4 bu
 - [x] Model API, kontrak tipe, dan renderer.
 - [x] Playwright GREEN, lint, typecheck, paritas Raul, render sintetis 12 bulan.
 - [x] Commit lokal.
+
+## Lanjutan 2026-12-04: metrik menurut layanan
+
+### Requirement
+
+Deck agen SIDAK menampilkan durasi untuk Call dan jam layanan untuk layanan
+lain, pada PPTX dan PDF. Perubahan jenis slide pada respons API masuk Lane D.
+
+### Design
+
+- Call memakai slide durasi dan pembanding yang sudah ada. Layanan lain memakai
+  tabel jumlah tiket per bulan dengan bucket jam heatmap SIDAK, serta jam layanan
+  pada rincian tiket. Pisahkan tiket di luar jam dari tiket tanpa jam tercatat.
+- Gunakan temuan yang sudah masuk cakupan laporan dan renderer tabel yang sama
+  untuk kedua format. Ambil pembanding durasi hanya untuk Call.
+
+### Tasklist
+
+- [x] Buktikan RED pada endpoint laporan dengan data Call dan layanan lain.
+- [x] Terapkan metrik berdasarkan layanan dan sinkronkan dokumen.
+- [x] Verifikasi API loopback, ekspor browser, dan pemeriksaan repo.
+
+### Verifikasi
+
+- RED: tes API SIDAK slide melaporkan `duration` dan `durationTrend` untuk Chat.
+- GREEN: project Playwright `access-matrix` lulus 30 tes dengan stub PostgREST
+  loopback. Dua tes endpoint slide lulus lagi setelah perbaikan tipe di spec.
+- `sidak-agent-slide-download.spec.ts` lulus 3 tes. Artefak Chat memuat tabel
+  12 bulan di kedua format.
+- `pnpm typecheck`, `pnpm lint`, `pnpm build`, dan `git diff --check` lulus.
