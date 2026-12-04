@@ -36,7 +36,31 @@ test.afterAll(teardownModelPolicySuite);
 
 test.beforeEach(resetModelPolicies);
 
-for (const selectedModel of ["gemini-3.5-flash-lite", "gemini-4-hydrogen"]) {
+const gemini4StandardRates: Partial<
+  Record<
+    string,
+    { input: number; output: number; cachedInput: number; fixtureCost: number }
+  >
+> = {
+  "gemini-4-hydrogen": {
+    input: 1.5,
+    output: 7.5,
+    cachedInput: 0.075,
+    fixtureCost: 0.0111,
+  },
+  "gemini-4-neon": {
+    input: 3,
+    output: 15,
+    cachedInput: 0.15,
+    fixtureCost: 0.0222,
+  },
+};
+
+for (const selectedModel of [
+  "gemini-3.5-flash-lite",
+  ...Object.keys(gemini4StandardRates),
+]) {
+  const rates = gemini4StandardRates[selectedModel];
   test(`selected SIDAK and KETIK models reach the provider and ai_usage_logs (${selectedModel})`, async () => {
     const requestedModels: string[] = [];
     const server = createServer(async (req, res) => {
@@ -69,20 +93,19 @@ for (const selectedModel of ["gemini-3.5-flash-lite", "gemini-4-hydrogen"]) {
               finishReason: "STOP",
             },
           ],
-          usageMetadata:
-            selectedModel === "gemini-4-hydrogen"
-              ? {
-                  promptTokenCount: 10000,
-                  cachedContentTokenCount: 8000,
-                  candidatesTokenCount: 500,
-                  thoughtsTokenCount: 500,
-                  totalTokenCount: 11000,
-                }
-              : {
-                  promptTokenCount: 10,
-                  candidatesTokenCount: 5,
-                  totalTokenCount: 15,
-                },
+          usageMetadata: rates
+            ? {
+                promptTokenCount: 10000,
+                cachedContentTokenCount: 8000,
+                candidatesTokenCount: 500,
+                thoughtsTokenCount: 500,
+                totalTokenCount: 11000,
+              }
+            : {
+                promptTokenCount: 10,
+                candidatesTokenCount: 5,
+                totalTokenCount: 15,
+              },
         }),
       );
     });
@@ -214,6 +237,10 @@ for (const selectedModel of ["gemini-3.5-flash-lite", "gemini-4-hydrogen"]) {
       ).toBe(200);
       const result = await processClaimedKetikReview(claim);
       expect(result.status).toBe("completed");
+      expect(requestedModels).toHaveLength(2);
+      expect(requestedModels[1]).toContain(
+        `/models/${selectedModel}:generateContent`,
+      );
       await expect
         .poll(async () => {
           const logs = await db
@@ -237,7 +264,7 @@ for (const selectedModel of ["gemini-3.5-flash-lite", "gemini-4-hydrogen"]) {
             }),
           ]),
         );
-      if (selectedModel === "gemini-4-hydrogen") {
+      if (rates) {
         const usage = await db
           .from("ai_usage_logs")
           .select(
@@ -247,15 +274,17 @@ for (const selectedModel of ["gemini-3.5-flash-lite", "gemini-4-hydrogen"]) {
         expect(usage.error).toBeNull();
         expect(usage.data).toHaveLength(2);
         for (const row of usage.data ?? []) {
-          expect(row.input_price_usd_per_million).toBe(1.5);
-          expect(row.output_price_usd_per_million).toBe(7.5);
-          expect(row.cached_input_text_price_usd_per_million).toBe(0.075);
+          expect(row.input_price_usd_per_million).toBe(rates.input);
+          expect(row.output_price_usd_per_million).toBe(rates.output);
+          expect(row.cached_input_text_price_usd_per_million).toBe(
+            rates.cachedInput,
+          );
           expect(row.input_tokens).toBe(10000);
           expect(row.input_text_tokens).toBe(8000);
           expect(row.cached_input_text_tokens).toBe(8000);
           expect(row.input_unspecified_tokens).toBe(2000);
           expect(row.output_tokens).toBe(1000); // Includes 500 thinking tokens.
-          expect(row.estimated_cost_usd).toBe(0.0111);
+          expect(row.estimated_cost_usd).toBe(rates.fixtureCost);
         }
       }
       await test.info().attach("selected-model-evidence", {
@@ -339,13 +368,14 @@ test("KETIK claims use the configured fallback timeout for the lease", async () 
   }
 });
 
-test("Hydrogen is additive in model catalogs and system-task policy options", async () => {
+test("Neon and Hydrogen are additive in model catalogs and system-task policy options", async () => {
   for (const module of ["ketik", "pdkt", "qa-analyzer"]) {
     const res = await call("GET", `/models?module=${module}`);
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.data.map((model: { id: string }) => model.id)).toEqual(
       expect.arrayContaining([
+        "gemini-4-neon",
         "gemini-4-hydrogen",
         "gemini-3.8-flash",
         "gemini-3.5-flash-lite",
@@ -359,6 +389,15 @@ test("Hydrogen is additive in model catalogs and system-task policy options", as
       provider: "gemini",
       supportsTemperature: false,
       capabilities: { supportsText: true, supportsImage: true },
+    });
+    expect(
+      body.data.find((model: { id: string }) => model.id === "gemini-4-neon"),
+    ).toMatchObject({
+      name: "Gemini 4 Neon",
+      provider: "gemini",
+      supportsTemperature: false,
+      capabilities: { supportsText: true, supportsImage: true },
+      supportedThinkingLevels: ["LOW", "MEDIUM", "HIGH"],
     });
   }
   const policies = await call("GET", "/monitoring/models").then((r) =>
@@ -375,10 +414,18 @@ test("Hydrogen is additive in model catalogs and system-task policy options", as
         (model: { id: string }) => model.id === "gemini-4-hydrogen",
       ),
     ).toBe(true);
+    const neon = item.eligible.find(
+      (model: { id: string }) => model.id === "gemini-4-neon",
+    );
+    if (item.task === "telefun_assessment") {
+      expect(neon).toBeUndefined();
+    } else {
+      expect(neon).toMatchObject({ hasPricing: true });
+    }
   }
 });
 
-test("KETIK settings and sessions retain Hydrogen and still accept Flash", async () => {
+test("KETIK settings and sessions retain Neon, Hydrogen, and Flash", async () => {
   const request = (path: string, method = "GET", body?: unknown) =>
     tnaApiRequest(app, `http://localhost/api/v1/ketik${path}`, {
       method,
@@ -388,7 +435,11 @@ test("KETIK settings and sessions retain Hydrogen and still accept Flash", async
       },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
-  for (const model of ["gemini-4-hydrogen", "gemini-3.8-flash"]) {
+  for (const model of [
+    "gemini-4-neon",
+    "gemini-4-hydrogen",
+    "gemini-3.8-flash",
+  ]) {
     expect(
       (
         await request("/settings", "PUT", {
@@ -417,27 +468,23 @@ test("KETIK settings and sessions retain Hydrogen and still accept Flash", async
   }
 });
 
-test("Hydrogen with missing pricing logs real tokens at zero cost and cannot be saved as a policy", async () => {
+async function verifyMissingGemini4Pricing(modelId: string) {
   const db = createAdmin(env);
   const pricing = await db
     .from("ai_pricing_settings")
     .select("*")
-    .eq("model_id", "gemini-4-hydrogen");
+    .eq("model_id", modelId);
   expect(pricing.error).toBeNull();
   const guarded = globalThis.fetch;
   const providerPaths: string[] = [];
   let sessionId: string | undefined;
   try {
     expect(
-      (
-        await db
-          .from("ai_pricing_settings")
-          .delete()
-          .eq("model_id", "gemini-4-hydrogen")
-      ).error,
+      (await db.from("ai_pricing_settings").delete().eq("model_id", modelId))
+        .error,
     ).toBeNull();
     const response = await call("PUT", "/monitoring/models/default_text", {
-      modelId: "gemini-4-hydrogen",
+      modelId,
     });
     expect(response.status).toBe(400);
     expect((await response.json()).error.code).toBe("MODEL_NO_PRICING");
@@ -480,7 +527,7 @@ test("Hydrogen with missing pricing logs real tokens at zero cost and cannot be 
       (
         await request("/settings", "PUT", {
           ...DEFAULT_KETIK_SETTINGS,
-          selectedModel: "gemini-4-hydrogen",
+          selectedModel: modelId,
           responsePacingMode: "training_fast",
         })
       ).status,
@@ -497,7 +544,7 @@ test("Hydrogen with missing pricing logs real tokens at zero cost and cannot be 
     });
     expect(turn.status).toBe(200);
     expect(providerPaths).toHaveLength(1);
-    expect(providerPaths[0]).toContain("gemini-4-hydrogen");
+    expect(providerPaths[0]).toContain(modelId);
     const logs = await db
       .from("ai_usage_logs")
       .select(
@@ -507,7 +554,7 @@ test("Hydrogen with missing pricing logs real tokens at zero cost and cannot be 
     expect(logs.error).toBeNull();
     expect(logs.data).toEqual([
       expect.objectContaining({
-        model_id: "gemini-4-hydrogen",
+        model_id: modelId,
         input_tokens: 10,
         output_tokens: 5,
         input_price_usd_per_million: 0,
@@ -530,7 +577,12 @@ test("Hydrogen with missing pricing logs real tokens at zero cost and cannot be 
         (await db.from("ai_pricing_settings").insert(pricing.data)).error,
       ).toBeNull();
   }
-});
+}
+
+for (const modelId of Object.keys(gemini4StandardRates)) {
+  test(`${modelId} with missing pricing logs real tokens at zero cost and cannot be saved as a policy`, () =>
+    verifyMissingGemini4Pricing(modelId));
+}
 
 test("Telefun policy can select verified Hydrogen while retaining Flash default", async () => {
   const db = createAdmin(env);

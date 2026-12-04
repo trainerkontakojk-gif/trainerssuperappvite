@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-04
 
+- feat(ai): add Gemini 4 Neon for KETIK, PDKT, and Telaah
 - fix(sidak): use service hours for non-Call agent slides
 - docs(workflow): clarify wording for changelog entries
 - fix(deps): pin DOMPurify 3.5.0 to clear the production audit

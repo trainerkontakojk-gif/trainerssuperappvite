@@ -437,6 +437,58 @@ test("generated attachment images are costed at the image rate, not the text rat
   }
 });
 
+test("PDKT generation and Telaah use the selected Gemini 4 Neon model", async () => {
+  const selectedModel = "gemini-4-neon";
+  const paragraph = Array(8)
+    .fill(
+      "Saya sudah membayar tagihan itu tetapi aplikasi masih menunjukkan saldo yang belum selesai dan saya memerlukan penjelasan.",
+    )
+    .join(" ");
+  generatedEmailFixture = {
+    subject: "Tolong periksa tagihan",
+    body: Array(6).fill(paragraph).join("\n\n"),
+  };
+  try {
+    const init = await api("/session/init", "POST", {
+      ...generation(),
+      scenarioDraft: { ...scenario, alwaysUseSampleEmail: false },
+      writingStyleMode: "training",
+      resolvedConsumerNameMentionPattern: "none",
+      selectedModel,
+    });
+    expect(init.status, await init.clone().text()).toBe(200);
+  } finally {
+    generatedEmailFixture = null;
+  }
+
+  const id = await insertHistory({ config: { ...config, selectedModel } });
+  const retry = await api("/history/retry-eval", "POST", { historyId: id });
+  expect(retry.status).toBe(200);
+  await expect
+    .poll(async () => {
+      const response = await api(`/history/eval/${id}`);
+      return (await response.json()).data.evaluation_status;
+    })
+    .toBe("completed");
+
+  const logs = await createAdmin(env)
+    .from("ai_usage_logs")
+    .select("action,model_id,status")
+    .eq("user_id", owner.userId)
+    .eq("model_id", selectedModel);
+  expect(logs.error).toBeNull();
+  expect(logs.data).toEqual(
+    expect.arrayContaining([
+      { action: "init_email", model_id: selectedModel, status: "success" },
+      {
+        action: "async_evaluate_agent_response",
+        model_id: selectedModel,
+        status: "success",
+      },
+    ]),
+  );
+});
+
 test("fresh failed evaluation retries immediately and concurrent requests create one attempt", async () => {
   const id = await insertHistory({
     evaluation_started_at: new Date().toISOString(),

@@ -869,6 +869,12 @@ Both policy migrations were applied to production on 2026-11-14 after Fajar's ex
 - Policy dan audit masing-masing 0 baris saat verifikasi: apply tidak mengganti pilihan model. Tidak ada pemanggilan AI, perubahan konfigurasi model, production E2E, atau deploy aplikasi manual.
 - Dry-run sesudah apply (exit 0): `Remote database is up to date.` Verifikasi ini membuktikan schema/history/ACL; alur UI prod tidak dijalankan.
 
+### Tarif Gemini 4 Neon
+
+`20261204094008_add_gemini_4_neon_pricing.sql` menambahkan tarif [Standard Gemini API](https://aistudio.google.com/docs/pricing#gemini-4-neon) per satu juta token ke `ai_pricing_settings`. Input USD 3, output termasuk thinking USD 15, dan cached input implisit USD 0,15. `ON CONFLICT DO NOTHING` mempertahankan tarif Neon yang sudah tersimpan.
+
+Monitoring memerlukan tarif untuk menyimpan Neon sebagai model kebijakan. Jika tarif belum tersedia, penggunaan Neon dari pilihan simulasi tetap mencatat token dengan estimasi biaya nol. Rollback menghapus baris tarif seed jika nilainya masih sesuai dan menolak penghapusan saat kebijakan aktif memakai Neon.
+
 ### Gemini 4 Hydrogen pricing (applied to production 2026-11-14)
 
 `20261114130615_add_gemini_4_hydrogen_pricing.sql` inserts only `gemini-4-hydrogen` in `ai_pricing_settings`: USD 1.50 input / 7.50 output (including thinking) / 0.075 implicit cached input per million tokens (Standard paid tier, [official source](https://aistudio.google.com/docs/pricing#gemini-4-hydrogen)). `ON CONFLICT DO NOTHING` preserves existing custom pricing. No Flash pricing/schedules, policy choices, or historical usage are changed.

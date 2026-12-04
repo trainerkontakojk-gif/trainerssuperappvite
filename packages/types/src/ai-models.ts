@@ -425,6 +425,19 @@ export function normalizePersistedTelefunSettings<T>(
 
 export const TEXT_MODELS: AiModelInfo[] = [
   {
+    id: "gemini-4-neon",
+    name: "Gemini 4 Neon",
+    description: "Model Gemini 4 untuk penalaran mendalam dan analisis multimodal.",
+    provider: "gemini",
+    timeoutMs: 180_000,
+    capabilities: {
+      supportsText: true,
+      supportsImage: true,
+    },
+    supportedThinkingLevels: ["LOW", "MEDIUM", "HIGH"],
+    supportsTemperature: false,
+  },
+  {
     id: "gemini-4-hydrogen",
     name: "Gemini 4 Hydrogen",
     description:
@@ -569,8 +582,9 @@ export const TEXT_MODELS: AiModelInfo[] = [
   },
 ];
 
-/** Explicit KETIK/PDKT choices; adding Hydrogen retains Flash and Flash-Lite. */
+/** Explicit choices for KETIK and PDKT simulations. */
 export const KETIK_PDKT_MODEL_IDS = [
+  "gemini-4-neon",
   "gemini-4-hydrogen",
   "gemini-3.8-flash",
   "gemini-3.5-flash-lite",

@@ -52,6 +52,7 @@ export async function setupModelPolicySuite() {
     SUPABASE_ANON_KEY: env.anonKey,
     SUPABASE_SERVICE_ROLE_KEY: env.serviceRoleKey,
     GEMINI_API_KEY: "e2e-only",
+    GEMINI_PROXY_URL: "",
     OPENAI_API_KEY: "e2e-only",
   });
   installLoopbackFetchGuard();
