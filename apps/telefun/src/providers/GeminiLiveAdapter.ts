@@ -31,6 +31,8 @@ const DEFAULT_MAX_QUEUED_BYTES = 4 * 1024 * 1024;
 const DEFAULT_MAX_TOOL_CALLS_PER_MESSAGE = 32;
 const DEFAULT_MAX_TOOL_CALLS_PER_SESSION = 256;
 const DEFAULT_MAX_TOOL_CANCELLATIONS_PER_MESSAGE = 32;
+const DEFAULT_VAD_SILENCE_MS = 950;
+const HARDCOMPLAIN_VAD_SILENCE_MS = 750;
 const LONG_HOLD_INPUT = JSON.stringify({
   realtimeInput: { text: TELEFUN_HOLD_END_CUES.long },
 });
@@ -552,15 +554,14 @@ export class GeminiLiveAdapter implements RealtimeProviderAdapter {
   }
 
   private sendProviderMessage(socket: GeminiSocketLike, raw: string): void {
-    const { configure, model } = this.options.configuration;
+    const configuration = this.options.configuration;
     if (
       raw === LONG_HOLD_INPUT &&
       socket !== this.hardcomplainContextSocket &&
-      configure.hardcomplainHoldContext &&
-      model.id === TELEFUN_GEMINI_4_LIVE_MODEL_ID
+      usesGemini4HardcomplainProfile(configuration)
     ) {
       // Gemini replaces the system instruction. Reuse the complete setup prompt.
-      const text = `${configure.instructions}\n\n${HARDCOMPLAIN_HOLD_DIRECTION}`;
+      const text = `${configuration.configure.instructions}\n\n${HARDCOMPLAIN_HOLD_DIRECTION}`;
       socket.send(
         JSON.stringify({
           contextUpdate: { systemInstruction: { parts: [{ text }] } },
@@ -640,6 +641,15 @@ export class GeminiLiveAdapter implements RealtimeProviderAdapter {
   }
 }
 
+function usesGemini4HardcomplainProfile(
+  configuration: ValidatedTelefunSessionConfigure,
+): boolean {
+  return (
+    configuration.model.id === TELEFUN_GEMINI_4_LIVE_MODEL_ID &&
+    configuration.configure.hardcomplainHoldContext === true
+  );
+}
+
 function usesBackgroundReasoning(level: AiThinkingLevel | undefined): boolean {
   return level !== undefined && level !== "MINIMAL";
 }
@@ -679,7 +689,9 @@ export function buildCanonicalGeminiSetup(
           startOfSpeechSensitivity: "START_SENSITIVITY_LOW",
           endOfSpeechSensitivity: "END_SENSITIVITY_HIGH",
           prefixPaddingMs: 300,
-          silenceDurationMs: 950,
+          silenceDurationMs: usesGemini4HardcomplainProfile(configuration)
+            ? HARDCOMPLAIN_VAD_SILENCE_MS
+            : DEFAULT_VAD_SILENCE_MS,
         },
         turnCoverage: "TURN_INCLUDES_ONLY_ACTIVITY",
       },

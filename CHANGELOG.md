@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-05
 
+- perf(telefun): persingkat ambang hening VAD Hardcomplain di Gemini 4 Live
 - feat(telefun): perbarui konteks Hardcomplain setelah hold lama di Gemini 4 Live
 - fix(telefun): pertegas arahan vokal dan dialog konsumen Hardcomplain
 - fix(telefun): kurangi kebocoran arahan internal dan buat respons konsumen lebih natural

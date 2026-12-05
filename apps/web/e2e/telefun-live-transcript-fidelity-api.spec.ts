@@ -421,10 +421,15 @@ test("Telefun menyimpan transkrip Gemini Live utuh, berpetunjuk bahasa, tanpa bo
   }
 });
 
-for (const { modelId, enabled, updates } of [
-  { modelId: "gemini-4-live", enabled: true, updates: true },
-  { modelId: "gemini-4-live", enabled: false, updates: false },
-  { modelId: DEFAULT_TELEFUN_LIVE_MODEL_ID, enabled: true, updates: false },
+for (const { modelId, enabled, updates, silenceMs } of [
+  { modelId: "gemini-4-live", enabled: true, updates: true, silenceMs: 750 },
+  { modelId: "gemini-4-live", enabled: false, updates: false, silenceMs: 950 },
+  {
+    modelId: DEFAULT_TELEFUN_LIVE_MODEL_ID,
+    enabled: true,
+    updates: false,
+    silenceMs: 950,
+  },
 ]) {
   test(`Hardcomplain context after hold: ${modelId}, opted in: ${enabled}`, async ({
     baseURL: _baseURL,
@@ -475,6 +480,15 @@ for (const { modelId, enabled, updates } of [
       expect(local.setups).toHaveLength(1);
       expect(local.setups[0]?.systemInstruction).toEqual({
         parts: [{ text: instructions }],
+      });
+      expect(local.setups[0]?.realtimeInputConfig).toMatchObject({
+        automaticActivityDetection: {
+          disabled: false,
+          startOfSpeechSensitivity: "START_SENSITIVITY_LOW",
+          endOfSpeechSensitivity: "END_SENSITIVITY_HIGH",
+          prefixPaddingMs: 300,
+          silenceDurationMs: silenceMs,
+        },
       });
       expect(local.unexpected).toEqual([]);
     } finally {

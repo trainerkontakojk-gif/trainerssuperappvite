@@ -86,6 +86,11 @@ mengambang atau meremehkan dapat menaikkannya kembali. Setelah hold lama,
 konsumen boleh menyampaikan keberatan singkat. Setelah pamit, konsumen
 menutup singkat.
 
+Broker memakai ambang hening VAD 750 ms untuk sesi Gemini 4 Live bertipe
+`marah` dan 950 ms untuk sesi lainnya. Ambang ini menentukan berapa lama VAD
+menunggu dalam hening sebelum menetapkan akhir ucapan agen. Sensitivitas awal
+dan akhir ucapan sama pada kedua profil.
+
 Saat verifikasi, konsumen mengucapkan satu data yang diminta secara utuh per
 giliran. Domisili provinsi dapat dirinci setelah agen menanyakan kota atau
 kabupaten. Deskripsi dan skrip skenario menjadi lembar fakta konsumen. Simpan
