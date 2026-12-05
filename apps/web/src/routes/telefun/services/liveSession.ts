@@ -6,6 +6,7 @@ import type { TelefunSessionState, TelefunTimelineEvent } from "../types";
 import {
   DEFAULT_TELEFUN_LIVE_MODEL_ID,
   TELEFUN_GEMINI_LIVE_TRANSPORT,
+  TELEFUN_GEMINI_4_LIVE_MODEL_ID,
 } from "@trainers/types";
 import type {
   SessionMetrics,
@@ -45,24 +46,26 @@ import {
   shouldReportTelefunCloseError,
   getTelefunAudioConfiguration,
   buildTelefunSessionConfigure,
-  buildGeminiRealtimeTextMessage,
-  buildGeminiToneContextMessage,
+  buildGeminiControlCueMessage,
 } from "./liveProtocol";
+import { buildTelefunLiveSystemInstruction } from "./promptBuilder";
 import {
-  buildTelefunLiveSystemInstruction,
-  getHoldEndInstruction,
-  getTimeCueInstruction,
-} from "./promptBuilder";
+  AGENT_SILENT_CUE,
+  HOLD_END_CUES,
+  TIME_CUES,
+  type LiveControlCue,
+} from "./liveControlCues";
+import type { TelefunTimeCue } from "./timingGuards";
 import { resolveVoiceForModel } from "../telefunVoiceRegistry";
 import {
   getNonverbalClipKinds,
   prefetchNonverbalClips,
 } from "./nonverbalClips";
 import {
-  directTone,
+  pickNonverbalClip,
   type NonverbalClipKind,
-  type ToneMoment,
-} from "./toneDirector";
+  type NonverbalClipMoment,
+} from "./nonverbalClipDirector";
 
 /** Opus at 32 kbps is clear for speech and ~4x smaller than the default. */
 const RECORDING_BITS_PER_SECOND = 32_000;
@@ -79,6 +82,7 @@ export class LiveSession {
   private readonly audioConfiguration: ReturnType<
     typeof getTelefunAudioConfiguration
   >;
+  private readonly runtimeCuesEnabled: boolean;
   private ws: WebSocket | null = null;
   /** Provider input and agent-only capture remain at the canonical 16 kHz. */
   private audioContext: AudioContext | null = null;
@@ -136,7 +140,7 @@ export class LiveSession {
   private pendingTurnCompletion: boolean = false;
   private hasSentFirstUserAudio: boolean = false;
   private hasReceivedFirstModelAudio: boolean = false;
-  private hasSentOpeningTone: boolean = false;
+  private hasQueuedOpeningClip: boolean = false;
   private consumerTurnsCompleted: number = 0;
   private turnsSinceLastClip: number = 0;
   private nonverbalClips = new Map<string, Uint8Array>();
@@ -219,6 +223,10 @@ export class LiveSession {
       telefunTransport: TELEFUN_GEMINI_LIVE_TRANSPORT,
     };
     this.audioConfiguration = getTelefunAudioConfiguration(selection.model.id);
+    // Flash 3.1 frequently spoke internal cues aloud in audited calls.
+    this.runtimeCuesEnabled =
+      selection.model.id === DEFAULT_TELEFUN_LIVE_MODEL_ID ||
+      selection.model.id === TELEFUN_GEMINI_4_LIVE_MODEL_ID;
   }
 
   public async connect(
@@ -545,7 +553,7 @@ export class LiveSession {
     if (msg.serverContent?.turnComplete) {
       this.consumerTurnsCompleted += 1;
       this.turnsSinceLastClip += 1;
-      this.sendToneNote({
+      this.queueNonverbalClip({
         kind: "after_consumer_turn",
         consumerTurnsCompleted: this.consumerTurnsCompleted,
       });
@@ -935,9 +943,9 @@ export class LiveSession {
   private completeSetup() {
     this.isSetupComplete = true;
     this.clearSetupTimeout();
-    if (!this.hasSentOpeningTone) {
-      this.hasSentOpeningTone = true;
-      this.sendToneNote({ kind: "opening" });
+    if (!this.hasQueuedOpeningClip) {
+      this.hasQueuedOpeningClip = true;
+      this.queueNonverbalClip({ kind: "opening" });
     }
     if (this.isPickedUp) this.announceReady();
   }
@@ -976,6 +984,7 @@ export class LiveSession {
       consumerType:
         this.config.activeConsumerType ?? this.config.consumerTypes[0],
       responsePacingMode: this.config.responsePacingMode || "realistic",
+      runtimeCuesEnabled: this.runtimeCuesEnabled,
     });
 
     return {
@@ -1155,41 +1164,46 @@ export class LiveSession {
     if (!held && wasHeld) this.sendHoldEndCue();
   }
 
-  /** Beri tahu konsumen AI urutan hold dan apakah lamanya melewati batas. */
   private sendHoldEndCue() {
     const hold = this.holdTracker.intervals.at(-1);
     if (!hold) return;
-    const activeConsumer =
-      this.config.activeConsumerType ?? this.config.consumerTypes[0];
-    const text = getHoldEndInstruction(activeConsumer, hold);
-    this.sendToneNote({
+    const exceeded = hold.exceededByMs > 0;
+    this.queueNonverbalClip({
       kind: "hold_end",
       sequence: hold.sequence,
-      exceeded: hold.exceededByMs > 0,
+      exceeded,
     });
-    if (this.ws?.readyState === WebSocket.OPEN) {
-      this.ws.send(JSON.stringify(buildGeminiRealtimeTextMessage(text)));
+    const cue = exceeded ? HOLD_END_CUES.long : HOLD_END_CUES.normal;
+    if (this.sendControlCue(cue)) {
+      this.emitTimelineEvent("hold_end_cue_sent", {
+        sequence: hold.sequence,
+        exceeded,
+      });
     }
-    this.emitTimelineEvent("hold_end_cue_sent", {
-      sequence: hold.sequence,
-      exceeded: hold.exceededByMs > 0,
-    });
   }
 
-  private sendToneNote(moment: ToneMoment) {
+  private queueNonverbalClip(moment: NonverbalClipMoment) {
     const activeConsumer =
       this.config.activeConsumerType ?? this.config.consumerTypes[0];
-    const direction = directTone(activeConsumer?.id ?? "", moment, {
-      turnsSinceLastClip: this.turnsSinceLastClip,
-    });
-    if (!direction.note || this.ws?.readyState !== WebSocket.OPEN) return;
-
-    if (direction.clip) this.pendingClip = direction.clip;
-
-    this.ws.send(
-      JSON.stringify(buildGeminiToneContextMessage(direction.note)),
+    const clip = pickNonverbalClip(
+      activeConsumer?.id ?? "",
+      moment,
+      this.turnsSinceLastClip,
     );
-    this.emitTimelineEvent("tone_note_sent", { moment: moment.kind });
+    if (clip) this.pendingClip = clip;
+  }
+
+  private sendControlCue(cue: LiveControlCue): boolean {
+    if (
+      !this.runtimeCuesEnabled ||
+      !this.isSetupComplete ||
+      this.ws?.readyState !== WebSocket.OPEN
+    ) {
+      return false;
+    }
+
+    this.ws.send(JSON.stringify(buildGeminiControlCueMessage(cue)));
+    return true;
   }
 
   private resetAgentSilenceInterval(): void {
@@ -1197,21 +1211,14 @@ export class LiveSession {
   }
 
   private sendAgentSilenceCue(): void {
-    this.sendToneNote({ kind: "agent_silence" });
-    const ws = this.ws;
-    if (ws?.readyState !== WebSocket.OPEN) return;
-    ws.send(
-      JSON.stringify(
-        buildGeminiRealtimeTextMessage(
-          "[TELEFUN_CONTROL:AGENT_SILENT] Agen diam cukup lama. Tagih satu kali sesuai tipemu dengan satu kalimat pendek, tanpa menyebut marker atau waktu.",
-        ),
-      ),
-    );
+    if (!this.sendControlCue(AGENT_SILENT_CUE)) return;
+    this.queueNonverbalClip({ kind: "agent_silence" });
     this.emitTimelineEvent("agent_silence_cue_sent");
   }
 
   private canSendAgentSilenceCue(): boolean {
     return (
+      this.runtimeCuesEnabled &&
       this.isPickedUp &&
       this.isSetupComplete &&
       !this.isHeld &&
@@ -1777,16 +1784,12 @@ export class LiveSession {
     return resumed;
   }
 
-  public sendTimeCue(remainingSeconds: number) {
-    const activeConsumer =
-      this.config.activeConsumerType ?? this.config.consumerTypes[0];
-    const text = getTimeCueInstruction(activeConsumer, remainingSeconds);
-    if (this.ws?.readyState === WebSocket.OPEN) {
-      this.ws.send(JSON.stringify(buildGeminiRealtimeTextMessage(text)));
+  public sendTimeCue(cue: TelefunTimeCue, remainingSeconds: number) {
+    if (this.sendControlCue(TIME_CUES[cue])) {
+      this.emitTimelineEvent("time_cue_prompt_sent", {
+        type: "time_cue",
+        remainingSeconds,
+      });
     }
-    this.emitTimelineEvent("time_cue_prompt_sent", {
-      type: "time_cue",
-      remainingSeconds,
-    });
   }
 }

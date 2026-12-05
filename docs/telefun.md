@@ -77,21 +77,19 @@ publish a first-party gender field for the full catalog.
 
 ## Ekspresi konsumen
 
-Prompt tipe `marah` menagih respons dengan nada kesal setelah jawaban agen yang
-singkat, tanpa pilihan menunggu pasif. Pengingat singkat di akhir prompt menjaga
-peran konsumen dan penurunan emosi bertahap, melarang fakta baru serta makian/SARA/
-ancaman fisik, dan menyatakan bahwa hold, isyarat waktu, serta penutupan aplikasi
-harus didahulukan di atas pengingat tersebut.
-Kontrak peran tetap terdepan, diikuti identitas, kontrol runtime, penutupan, dan
-batas pengetahuan sebelum panduan ekspresi; data skenario tetap disanitasi dan
-diposisikan sesudah contoh. Tempo marah turun bertahap, konsumen terburu-buru
-tetap mendesak saat menunggu, dan respons kritis setelah hold panjang tidak
-dipaksa bernada datar. Masing-masing dari enam tipe mendapat tiga contoh lisan
-tambahan sebagai acuan nada, bukan kutipan wajib atau kuota. Contoh tidak
-mengubah fakta skenario maupun prioritas kontrol panggilan. Katalog/pilihan
-suara, model, dan transport tidak berubah. E2E hermetic memverifikasi isi konfigurasi yang terkirim serta lifecycle lokal; bukan bukti
-bahwa nada suara model sungguhan sudah lebih ekspresif. Evaluasi audio langsung
-memerlukan panggilan provider terpisah yang diotorisasi.
+Tipe `marah` mulai dengan keberatan yang tegas. Pengakuan spesifik memberi ruang
+untuk mendengar. Langkah konkret dan kepastian tindak lanjut meredakan emosi,
+sedangkan jawaban mengambang atau meremehkan dapat menaikkannya kembali.
+Setelah pamit, konsumen menutup singkat.
+
+Saat verifikasi, konsumen mengucapkan satu data yang diminta secara utuh per
+giliran. Domisili provinsi dapat dirinci setelah agen menanyakan kota atau
+kabupaten. Deskripsi dan skrip skenario menjadi lembar fakta konsumen. Simpan
+nominal, tanggal, lembaga, dan kronologi yang diketahui di deskripsi skenario.
+Konsumen memakai kata-katanya sendiri, mengungkap detail bertahap, dan mengakui
+jika satu fakta belum diketahui. Skrip dialog dan poin alur tetap didukung.
+Skenario bawaan memuat fakta sintetis. Skenario yang sudah disimpan memakai
+deskripsi dan skripnya sendiri.
 
 Sapaan untuk agen mengikuti nama yang diperkenalkan dalam percakapan aktual.
 Nama saja tidak memastikan gender; bila nama belum diketahui atau ambigu,
@@ -115,19 +113,19 @@ gender sudah dipilih untuk membawa karakter emosinya.
 | `pasrah`      | Kore                    | Algieba                  |
 | Tipe lain     | Pilihan suara tersimpan | Pilihan suara tersimpan  |
 
-### Arahan nada dan kontrol saat jeda
+### Isyarat selama panggilan
 
-- Untuk `marah` dan `pasrah`, aplikasi mengirim `[TELEFUN_CONTROL:TONE]` sebagai
-  `clientContent` dengan `turnComplete: false`. Ini konteks nada untuk jawaban
-  konsumen berikutnya dan tidak memicu jawaban tersendiri. Arahan mengikuti
-  fase panggilan, giliran konsumen, hold, atau jeda agen; keputusan menurunkan
-  emosi tetap mengikuti tangga kesabaran di prompt.
-- Semua tipe memahami `[TELEFUN_CONTROL:AGENT_SILENT]`. Setelah konsumen selesai
-  bicara, `LiveSession` menunggu lima detik hening dari trainee di luar hold dan
-  mute, lalu mengirim satu kontrol lewat `realtimeInput.text` agar konsumen
-  menagih satu kali sesuai tipenya. Timer berhenti saat trainee bicara atau
-  konsumen mulai bicara lagi, dan hanya satu kontrol dikirim untuk tiap jeda
-  hening.
+- Panduan nada berada di system instruction awal. Klip nonverbal dipilih dan
+  diputar di browser.
+- Gemini 3.8 Live dan Gemini 4 Live menerima kode singkat melalui
+  `realtimeInput.text` untuk agen diam, akhir hold, dan tahap penutupan.
+  Isyarat diam dikirim satu kali setelah lima detik hening sejak audio konsumen
+  selesai diputar, di luar hold dan mute.
+- Pada Gemini 3.1 Flash Live, mikrofon menjadi satu-satunya input percakapan
+  setelah setup. Hold, mute, dan batas durasi di aplikasi tetap berlaku.
+  Respons konsumen sesudah hold atau menjelang penutupan mengikuti percakapan.
+- E2E lokal memeriksa payload dan waktu pengiriman. Kualitas audio serta
+  kemungkinan model mengucapkan kode perlu dinilai lewat panggilan provider.
 
 ### Klip nonverbal
 

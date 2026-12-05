@@ -23,14 +23,8 @@ import {
 } from "@trainers/types";
 
 describe("telefun live protocol", () => {
-  it("exports only the active Gemini runtime control message builder", () => {
-    expect(liveProtocol).toHaveProperty("buildGeminiRealtimeTextMessage");
+  it("does not expose the retired OpenAI control helper", () => {
     expect(liveProtocol).not.toHaveProperty("buildOpenAiSystemInputItem");
-    expect(
-      liveProtocol.buildGeminiRealtimeTextMessage("[TELEFUN_CONTROL:TIME_CUE]"),
-    ).toEqual({
-      realtimeInput: { text: "[TELEFUN_CONTROL:TIME_CUE]" },
-    });
   });
 
   it("builds the first-message authentication frame without query concerns", () => {

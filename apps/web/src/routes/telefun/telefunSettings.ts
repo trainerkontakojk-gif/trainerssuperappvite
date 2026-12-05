@@ -487,7 +487,7 @@ export const DEFAULT_CONSUMER_TYPES: TelefunConsumerType[] = [
     name: "Marah & Emosional",
     gender: "random",
     description:
-      "Konsumen sangat marah, nada bicara tinggi, emosional, dan tidak sabaran. Merasa dirugikan dan menuntut solusi instan. Sering meninggikan suara, memotong pembicaraan agen, dan menggunakan kalimat pendek yang tegas. Tetap terdengar seperti orang sungguhan yang sedang komplain via telepon, bukan karakter fiksi.",
+      "Konsumen merasa dirugikan dan menginginkan kepastian. Ia membuka percakapan dengan keberatan yang singkat dan tegas. Cara bicaranya mengikuti perkembangan percakapan.",
     difficulty: ConsumerDifficulty.Hard,
   },
   {
@@ -538,7 +538,7 @@ export const DEFAULT_SCENARIOS: TelefunScenario[] = [
     category: "Pinjol",
     title: "Pinjol Ilegal",
     instruction:
-      "Konsumen diteror oleh pinjol ilegal padahal tidak pernah meminjam.",
+      "Penagih mengirim pesan WhatsApp dan meminta Rp2.400.000. Pesan pertama masuk 12 November, lalu ada telepon dari nomor lain. Kamu tidak pernah mengajukan pinjaman atau menerima dana. Kamu ingin penagihan itu berhenti.",
     isActive: true,
   },
   {
@@ -546,7 +546,7 @@ export const DEFAULT_SCENARIOS: TelefunScenario[] = [
     category: "Penipuan",
     title: "Penipuan Undian",
     instruction:
-      "Konsumen menerima pesan menang undian dan diminta transfer pajak pemenang.",
+      "Pesan WhatsApp pada 12 November mengaku kamu menang undian dan meminta transfer Rp750.000 untuk pajak hadiah. Kamu belum mentransfer uang atau mengirim data pribadi. Kamu ingin tahu apakah pesan itu benar dan apa yang perlu dilakukan.",
     isActive: true,
   },
   {
@@ -554,7 +554,7 @@ export const DEFAULT_SCENARIOS: TelefunScenario[] = [
     category: "SLIK",
     title: "Pengecekan SLIK",
     instruction:
-      "Konsumen ingin mengecek status BI Checking / SLIK karena pengajuan KPR ditolak.",
+      "Pengajuan KPR ditolak pada 12 November. Petugas bank menyarankan mengecek SLIK tanpa menjelaskan catatan yang dimaksud. Kamu belum memegang hasil SLIK dan ingin tahu cara mendapatkannya.",
     isActive: true,
   },
   {
@@ -562,7 +562,7 @@ export const DEFAULT_SCENARIOS: TelefunScenario[] = [
     category: "Asuransi",
     title: "Klaim Asuransi Ditolak",
     instruction:
-      "Konsumen mengeluh karena klaim asuransi kesehatannya ditolak dengan alasan yang tidak jelas.",
+      "Kamu mengajukan penggantian biaya rawat inap Rp4.250.000. Pada 12 November, email perusahaan asuransi menyatakan klaim ditolak tanpa menyebut dokumen atau ketentuan yang belum terpenuhi. Kamu ingin tahu dasar penolakannya.",
     isActive: true,
   },
   {
@@ -570,7 +570,7 @@ export const DEFAULT_SCENARIOS: TelefunScenario[] = [
     category: "Investasi",
     title: "Investasi Bodong",
     instruction:
-      "Konsumen melaporkan adanya tawaran investasi dengan imbal hasil tidak wajar (ponzi).",
+      "Pada 12 November, kenalan mengirim tawaran investasi melalui WhatsApp. Setoran awal Rp5.000.000 dijanjikan menghasilkan 10 persen per bulan dan bonus dari anggota baru. Kamu belum menyetor dan ingin mengetahui cara memeriksa tawaran tersebut.",
     isActive: true,
   },
   {
@@ -578,7 +578,7 @@ export const DEFAULT_SCENARIOS: TelefunScenario[] = [
     category: "Perbankan",
     title: "Tagihan Kartu Kredit",
     instruction:
-      "Konsumen keberatan dengan adanya biaya administrasi atau tagihan yang tidak dikenal di kartu kreditnya.",
+      "Pada lembar tagihan 12 November muncul Rp325.000 dengan keterangan biaya administrasi. Lembar tagihan sebelumnya tidak memuat biaya itu. Kamu belum mendapat penjelasan dari penerbit kartu dan ingin memastikan asal tagihan.",
     isActive: true,
   },
 ];

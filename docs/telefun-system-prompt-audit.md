@@ -1,5 +1,7 @@
 # Laporan Audit System Prompt Telefun
 
+> Audit historis Juli 2026. Kontrak Telefun terkini ada di [Ekspresi konsumen](telefun.md#ekspresi-konsumen).
+
 **Tanggal Audit:** 20 Juli 2026
 **Metodologi:** Read-only document & code review
 **Scope:** System prompt yang dikirim ke LLM (Gemini Live API) pada sesi Telefun — mencakup `promptBuilder.ts`, `liveSession.ts`, `telefunSettings.ts`, `simulationChallenges.ts`, dan `telefun-analysis.ts`.

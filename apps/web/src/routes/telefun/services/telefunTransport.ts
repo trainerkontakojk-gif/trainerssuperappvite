@@ -6,6 +6,7 @@ import type { TelefunAppSettings } from "../telefunSettings";
 import { normalizeTelefunBrowserSelection } from "../telefunSettings";
 import type { TelefunSessionState, TelefunTimelineEvent } from "../types";
 import { LiveSession } from "./liveSession";
+import type { TelefunTimeCue } from "./timingGuards";
 import { deleteOpenAIWebRtcBrokerCall } from "./openaiWebRtc/brokerApi";
 import { OPENAI_WEBRTC_DEFAULT_DELETE_TIMEOUT_MS } from "./openaiWebRtc/contracts";
 
@@ -27,7 +28,7 @@ export interface GeminiTelefunTransportSession {
   ): Promise<void>;
   setMute(muted: boolean): void;
   setHold(held: boolean): void;
-  sendTimeCue(remainingSeconds: number): void;
+  sendTimeCue(cue: TelefunTimeCue, remainingSeconds: number): void;
   disconnect(reason: TelefunEndReason): Promise<void>;
   /** Audio-only release; does not wait on the recording callback itself. */
   waitForAudioRelease(): Promise<void>;

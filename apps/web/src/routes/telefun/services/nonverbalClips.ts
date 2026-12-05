@@ -1,4 +1,4 @@
-import type { NonverbalClipKind } from "./toneDirector";
+import type { NonverbalClipKind } from "./nonverbalClipDirector";
 
 const CLIP_KINDS_BY_TYPE: Record<string, readonly NonverbalClipKind[]> = {
   marah: ["sigh", "groan", "tsk", "pff", "exhale"],

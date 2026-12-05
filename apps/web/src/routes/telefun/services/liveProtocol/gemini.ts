@@ -1,4 +1,5 @@
 import { TELEFUN_TRANSCRIPTION_CONFIG } from "@trainers/types";
+import type { LiveControlCue } from "../liveControlCues";
 import { arrayBufferToBase64, base64ToUint8Array } from "./common";
 
 export function buildTelefunLiveSetupMessage(params: {
@@ -62,18 +63,9 @@ export function buildAudioStreamEndMessage() {
   };
 }
 
-export function buildGeminiRealtimeTextMessage(text: string) {
+export function buildGeminiControlCueMessage(text: LiveControlCue) {
   return {
     realtimeInput: { text },
-  };
-}
-
-export function buildGeminiToneContextMessage(text: string) {
-  return {
-    clientContent: {
-      turns: [{ role: "user", parts: [{ text }] }],
-      turnComplete: false,
-    },
   };
 }
 

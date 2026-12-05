@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  buildTelefunLiveSystemInstruction,
-  getTimeCueInstruction,
-} from "../routes/telefun/services/promptBuilder";
+import { buildTelefunLiveSystemInstruction } from "../routes/telefun/services/promptBuilder";
 // Server validation contract owned by apps/telefun/src/server-protocol.ts
 // (TELEFUN_MAX_INSTRUCTIONS_LENGTH). Imported directly because the web
 // package does not depend on @trainers/telefun.
@@ -45,7 +42,9 @@ const LONG_SCENARIO_SCRIPT_LINES = [
 
 function buildLongScenarioScript(): string {
   const lines = Array.from({ length: 300 }, (_, index) => {
-    return LONG_SCENARIO_SCRIPT_LINES[index % LONG_SCENARIO_SCRIPT_LINES.length];
+    return LONG_SCENARIO_SCRIPT_LINES[
+      index % LONG_SCENARIO_SCRIPT_LINES.length
+    ];
   });
   return lines.join("\n");
 }
@@ -93,16 +92,18 @@ describe("buildTelefunLiveSystemInstruction", () => {
     expect(prompt).toContain("NAMA TIPE KONSUMEN: Marah & Emosional");
     expect(prompt).toContain("TINGKAT KESULITAN: Hard");
     expect(prompt).toContain("Detail persona kaya yang wajib dipertahankan.");
-    expect(prompt).toContain("ulangi nilai di atas PERSIS dan UTUH");
+    expect(prompt).toContain("Ulangi nilai yang diminta PERSIS dan UTUH");
     expect(prompt).toContain("Jangan memendekkan menjadi prefix/suffix");
     expect(prompt).toContain("NIK/KTP, nomor rekening, nomor kartu");
     expect(prompt).toContain("tanggal lahir, email, kode verifikasi");
     expect(prompt).toContain("tidak tahu atau tidak membawa data tersebut");
     expect(prompt).toContain("Sejak respons konsumen pertama");
-    expect(prompt).toContain("minimal satu penanda keberatan natural");
+    expect(prompt).toContain(
+      "keberatanmu terdengar dari nada dan pilihan kata",
+    );
     expect(prompt).toContain("TELEFUN_CONTROL:TIME_CUE");
     expect(prompt).toContain("FAKTA DAN INTI SKENARIO (WAJIB)");
-    expect(prompt).toContain("URUTAN PERCAKAPAN (FLEKSIBEL)");
+    expect(prompt).toContain("urutan fleksibel");
     expect(prompt).toContain("ATURAN KELANJUTAN DAN PENUTUPAN");
     expect(prompt).not.toContain("(<30 detik)");
     expect(prompt).not.toContain("(30-45 detik)");
@@ -126,7 +127,7 @@ describe("buildTelefunLiveSystemInstruction", () => {
     });
 
     expect(prompt).toContain("TANGGA KESABARAN DAN KEBERATAN");
-    expect(prompt).toContain("MOTIVASI BERTINGKAT");
+    expect(prompt).toContain("FAKTA DAN INTI SKENARIO");
     expect(prompt).toContain("Jangan mengarang fakta");
     expect(prompt).toContain("REAKSI TERHADAP PERLAKUAN AGEN");
     expect(prompt).toContain("BATAS PENGETAHUAN KONSUMEN");
@@ -219,7 +220,7 @@ describe("buildTelefunLiveSystemInstruction", () => {
       consumerType: makeConsumerType(),
       responsePacingMode: "realistic",
     });
-    expect(prompt).toContain("JANGAN PERNAH BERHENTI MENDADAK");
+    expect(prompt).toContain("Boleh sesekali ragu dan meralat awal kalimat");
     expect(prompt).toContain("Abaikan suara bising kecil");
     expect(prompt).toContain("JANGAN MENYELA AGEN");
     expect(prompt).toContain("ATURAN KELANJUTAN DAN PENUTUPAN");
@@ -386,7 +387,9 @@ describe("buildTelefunLiveSystemInstruction", () => {
     expect(prompt).toContain("ATURAN KELANJUTAN DAN PENUTUPAN");
     expect(prompt).toContain("solusi awal");
     expect(prompt).toContain("website/link/form laporan");
-    expect(prompt).toContain("penjelasan yang baru terdengar cukup");
+    expect(prompt).toContain(
+      "nomor referensi belum berarti percakapan selesai",
+    );
     expect(prompt).toContain("[TELEFUN_CONTROL:TIME_CUE]");
     expect(prompt).not.toContain("15 menit");
     expect(prompt).not.toContain("900 detik");
@@ -506,7 +509,7 @@ describe("buildTelefunLiveSystemInstruction", () => {
     expect(prompt).toContain("Pertahankan keberatan secara wajar");
     expect(prompt).toContain("Perlakuan empatik membantu secara bertahap");
     expect(prompt).toContain(
-      "Anda hanya tahu pengalaman dan fakta yang diberikan skenario",
+      "Kamu hanya tahu pengalamanmu dan fakta yang diberikan skenario",
     );
   });
 
@@ -592,37 +595,5 @@ describe("buildTelefunLiveSystemInstruction", () => {
     // built ~27k-35k chars (re-verified here: 34,717), above the stale 16k
     // server limit. The built prompt must always fit the server contract.
     expect(prompt.length).toBeLessThanOrEqual(TELEFUN_MAX_INSTRUCTIONS_LENGTH);
-  });
-});
-
-describe("getTimeCueInstruction", () => {
-  it("high urgency for <=20s with marah tone", () => {
-    const text = getTimeCueInstruction(
-      makeConsumerType({ id: "marah", name: "Marah & Emosional" }),
-      15,
-    );
-    expect(text).toContain("PRIORITAS TINGGI");
-    expect(text).toContain("[TELEFUN_CONTROL:TIME_CUE]");
-    expect(text).not.toContain("INSTRUKSI SISTEM");
-    expect(text).toContain("menutup telepon sekarang secara natural");
-    expect(text).toContain("Jangan sebutkan timer");
-  });
-
-  it("mid urgency for 45s seconds with gaptek tone", () => {
-    const text = getTimeCueInstruction(
-      makeConsumerType({ id: "bingung", name: "Bingung & Gaptek" }),
-      45,
-    );
-    expect(text).toContain("PERSIAPAN PENUTUP");
-    expect(text).toContain("Arahkan percakapan menuju penutup");
-  });
-
-  it("low urgency for >60s netral", () => {
-    const text = getTimeCueInstruction(
-      makeConsumerType({ name: "Netral" }),
-      90,
-    );
-    expect(text).toContain("ARAH PENUTUP");
-    expect(text).toContain("Mulai ringkas masalah dan bersiap menuju penutup");
   });
 });

@@ -260,7 +260,7 @@ export const TelefunScenariosTab: React.FC<TelefunScenariosTabProps> = ({
               id="telefun-scenario-instruction"
               rows={3}
               className="min-h-20 resize-none"
-              placeholder="Jelaskan masalah konsumen dan apa yang ia butuhkan."
+              placeholder="Tulis masalah dan fakta yang diketahui konsumen, seperti tanggal, nominal, nama lembaga, dan urutan kejadian."
               value={scenarioForm.draft.instruction || ""}
               onChange={(event) =>
                 scenarioForm.setDraft({ instruction: event.target.value })

@@ -626,7 +626,7 @@ export const PhoneInterface: React.FC<PhoneInterfaceProps> = ({
       });
       if (cue) {
         sentTimeCues.current.add(cue);
-        sessionRef.current?.sendTimeCue?.(remaining);
+        sessionRef.current?.sendTimeCue?.(cue, remaining);
       }
     }
   }, [callDuration, config.maxCallDuration, connectionState]);

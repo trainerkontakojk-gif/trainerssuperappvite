@@ -2,10 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import {
-  expectHermetic,
-  openHermeticShell,
-} from "./helpers/hermeticShell";
+import { expectHermetic, openHermeticShell } from "./helpers/hermeticShell";
 import { assertLocalDevOnlyTarget } from "./helpers/sidakJadwalShiftingHarness";
 import {
   mockTelefunAvatar,
@@ -163,27 +160,11 @@ function agentSilenceCues(messages: Record<string, unknown>[]) {
 function setupPrompt(messages: Record<string, unknown>[]): string {
   const setupMessage = messages.find((message) => "setup" in message);
   const setup = setupMessage?.setup as
-    | { systemInstruction?: { parts?: Array<{ text?: unknown }> } }
-    | undefined;
+    { systemInstruction?: { parts?: Array<{ text?: unknown }> } } | undefined;
   return (
     setup?.systemInstruction?.parts
       ?.map((part) => (typeof part.text === "string" ? part.text : ""))
       .join("\n") ?? ""
-  );
-}
-
-function isToneNote(message: Record<string, unknown>): boolean {
-  const clientContent = message.clientContent as
-    | { turns?: Array<{ parts?: Array<{ text?: unknown }> }> }
-    | undefined;
-  return (
-    clientContent?.turns
-      ?.flatMap((turn) => turn.parts ?? [])
-      .some(
-        (part) =>
-          typeof part.text === "string" &&
-          part.text.startsWith("[TELEFUN_CONTROL:TONE]"),
-      ) ?? false
   );
 }
 
@@ -215,7 +196,7 @@ test.describe("Telefun teguran saat agen diam (hermetic)", () => {
     await assertLocalDevOnlyTarget();
   });
 
-  test("diam 5 detik memicu satu teguran dengan catatan TONE; bicara lalu diam memulai jeda baru", async ({
+  test("diam 5 detik memicu satu kode teguran tanpa catatan TONE; bicara lalu diam memulai jeda baru", async ({
     page,
   }) => {
     await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") });
@@ -231,24 +212,25 @@ test.describe("Telefun teguran saat agen diam (hermetic)", () => {
     await expect(call.getByRole("status").first()).toHaveText("Giliran Anda", {
       timeout: 20000,
     });
-    expect(setupPrompt(messages)).toContain(
-      "[TELEFUN_CONTROL:AGENT_SILENT]",
-    );
+    expect(setupPrompt(messages)).toContain("[TELEFUN_CONTROL:AGENT_SILENT]");
     await waitForConsumerTurnDrained(page);
 
     await page.clock.fastForward(4_900);
     expect(agentSilenceCues(messages)).toHaveLength(0);
     await page.clock.fastForward(100);
     await expect.poll(() => agentSilenceCues(messages)).toHaveLength(1);
-    const firstCue = agentSilenceCues(messages)[0]!;
-    expect(isToneNote(messages[firstCue.index - 1]!)).toBe(true);
+    expect(agentSilenceCues(messages)[0]?.text).toBe(
+      "[TELEFUN_CONTROL:AGENT_SILENT]",
+    );
+    expect(messages.some((message) => "clientContent" in message)).toBe(false);
 
     await page.clock.fastForward(5_000);
     expect(agentSilenceCues(messages)).toHaveLength(1);
     await page.evaluate(() => {
       const worklet = (window as any).__telefunInputWorklet as AudioWorkletNode;
       const receive = worklet?.port.onmessage;
-      if (typeof receive !== "function") throw new Error("input worklet not ready");
+      if (typeof receive !== "function")
+        throw new Error("input worklet not ready");
       const speech = new Float32Array(1024);
       for (let index = 0; index < speech.length; index += 1) {
         speech[index] = 0.25 * Math.sin((2 * Math.PI * 440 * index) / 16_000);
@@ -263,8 +245,10 @@ test.describe("Telefun teguran saat agen diam (hermetic)", () => {
     expect(agentSilenceCues(messages)).toHaveLength(1);
     await page.clock.fastForward(100);
     await expect.poll(() => agentSilenceCues(messages)).toHaveLength(2);
-    const secondCue = agentSilenceCues(messages)[1]!;
-    expect(isToneNote(messages[secondCue.index - 1]!)).toBe(true);
+    expect(agentSilenceCues(messages)[1]?.text).toBe(
+      "[TELEFUN_CONTROL:AGENT_SILENT]",
+    );
+    expect(messages.some((message) => "clientContent" in message)).toBe(false);
     expectHermetic(audit);
   });
 
