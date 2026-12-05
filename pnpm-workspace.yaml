@@ -32,7 +32,8 @@ overrides:
   systeminformation@<5.33.16: 5.33.16
   # GHSA-g3hv-75wg-m249: serve-handler is the prod static server; needs patches/serve-handler@6.1.7.patch
   # because minimatch >=9 has no callable default export.
-  serve-handler@6.1.7>minimatch: 11.0.9
+  # GHSA-3924-r96c-gp9w: minimatch >=11.0.10.
+  serve-handler@6.1.7>minimatch: 11.0.10
   # GHSA-37g9-w4hg-h9qr: ws >=8.23.0 (telefun direct, @google/genai transitive).
   ws@^8: 8.23.1
   # cross-spawn <7.1.0 advisory; reached only via serve>clipboardy>execa.
@@ -46,6 +47,12 @@ audit:
     # glob 7 crashes on minimatch 11, and Vite ships exceljs's prebuilt browser bundle, so that
     # tree never runs. Remove once exceljs ships a tree on minimatch >=11.0.1.
     - GHSA-g3hv-75wg-m249
+    # GHSA-c6wh-w8c3-cv3g (glob <=14.0.5, absolute `ignore` bypassed when root/cwd contains
+    # braces). The only prod path is the same exceljs 4.4.0 tree (archiver 5 / unzipper 0.10 ->
+    # glob 7.2.3): no patched glob 7 exists, glob >=14 drops the callback API those packages
+    # call, and that Node filesystem code never runs because Vite ships exceljs's prebuilt
+    # browser bundle. Remove together with the entry above once exceljs moves off glob 7.
+    - GHSA-c6wh-w8c3-cv3g
 
 allowBuilds:
   "@google/genai": true

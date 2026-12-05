@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-05
 
+- fix(deps): pin minimatch 11.0.10 for serve-handler and record the exceljs glob 7 audit exception
 - fix(web): reload once when a lazy chunk from an old build is missing after a redeploy
 
 ## 2026-12-04
