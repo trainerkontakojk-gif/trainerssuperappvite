@@ -4,6 +4,10 @@ Every commit that changes the repository adds one entry here, in the same commit
 
 Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scope): summary` bullet per commit. Entries before 2026-10-17 were backfilled from `git log` and carry the short commit hash.
 
+## 2026-12-05
+
+- fix(web): reload once when a lazy chunk from an old build is missing after a redeploy
+
 ## 2026-12-04
 
 - feat(ai): add Gemini 4 Neon for KETIK, PDKT, and Telaah

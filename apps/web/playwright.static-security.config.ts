@@ -7,7 +7,7 @@ const baseURL = "http://127.0.0.1:3105";
 
 export default defineConfig({
   testDir: "./e2e",
-  testMatch: "**/static-security.spec.ts",
+  testMatch: ["**/static-security.spec.ts", "**/stale-chunk-reload.spec.ts"],
   timeout: 30_000,
   expect: { timeout: 5_000 },
   fullyParallel: false,

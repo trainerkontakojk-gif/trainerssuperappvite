@@ -4,10 +4,12 @@ import { RouterProvider } from "@tanstack/react-router";
 import { router } from "./router";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { initAuth } from "./store/authInit";
+import { installStaleChunkReload } from "./lib/stale-chunk-reload";
 import { Toaster } from "sonner";
 import "./fonts.css";
 import "./index.css";
 
+installStaleChunkReload();
 initAuth();
 
 ReactDOM.createRoot(document.getElementById("root")!).render(

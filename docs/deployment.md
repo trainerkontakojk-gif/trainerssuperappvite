@@ -862,6 +862,12 @@ Karena font sudah dari origin sendiri, CSP tidak perlu melonggarkan
   `serve.json` memberi `Cache-Control: public, max-age=0, must-revalidate`, dan
   Vercel tidak memberi aturan cache khusus (default Vercel juga revalidate).
   `apps/web/e2e/static-security.spec.ts` menjaga kedua hal ini.
+- Tab yang masih memuat build lama akan meminta chunk `/assets/*` ber-hash yang
+  sudah hilang setelah redeploy (404). `apps/web/src/lib/stale-chunk-reload.ts`
+  menangkap `vite:preloadError` dan me-reload halaman **sekali per build**
+  (URL entry script disimpan di `sessionStorage`); kegagalan kedua pada build
+  yang sama dibiarkan tampil sebagai error, tanpa loop.
+  `apps/web/e2e/stale-chunk-reload.spec.ts` menjaganya.
 
 Cara memverifikasi CSP setelah mengubah UI:
 
