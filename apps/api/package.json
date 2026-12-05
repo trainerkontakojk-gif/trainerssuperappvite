@@ -29,12 +29,12 @@
   },
   "dependencies": {
     "@google/genai": "^2.29.0",
-    "@hono/node-server": "^2.1.6",
+    "@hono/node-server": "^2.1.11",
     "@hono/zod-validator": "^0.9.1",
-    "@supabase/supabase-js": "^2.117.3",
+    "@supabase/supabase-js": "^2.120.0",
     "@trainers/types": "workspace:*",
-    "hono": "^4.13.16",
-    "sharp": "0.35.5",
+    "hono": "^4.13.23",
+    "sharp": "0.35.6",
     "tsx": "^4.23.15",
     "undici": "7.30.1",
     "zod": "^4.6.7"
