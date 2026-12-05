@@ -355,8 +355,10 @@ test.describe("Telefun konsumen AI (hermetic)", () => {
 
   const phase4Examples: Record<string, string[]> = {
     marah: [
-      "Saya masih keberatan soal yang tadi.",
-      "Iya, saya dengar. Setelah ini apa yang bisa saya lakukan?",
+      "Lah, terus gimana ini?!",
+      "Sebentar, saya tanya yang bisa dilakukan sekarang apa.",
+      "Iya, itu tadi. Terus kepastiannya mana?",
+      "Oke... kapan saya dapat kabarnya?",
     ],
     "terburu-buru": [
       "Sebentar, intinya yang bisa dilakukan sekarang apa?",
@@ -665,14 +667,14 @@ test.describe("Telefun konsumen AI (hermetic)", () => {
     expectHermetic(audit);
   });
 
-  test("konsumen marah: kontrak peran di atas, nada tinggi dan cepat, tetap konsumen saat dihina", async ({
+  test("konsumen marah: Gemini 4 Live menerima arahan vokal Hardcomplain setelah kontrak peran", async ({
     page,
   }) => {
     const messages: Record<string, unknown>[] = [];
     await mockTelefunVoiceServer(page, NEW_ID, messages);
     const audit = await openHermeticShell(page, {
       path: "/telefun",
-      apiMocks: callMocks(),
+      apiMocks: callMocks({ telefunModelId: "gemini-4-live" }),
       waitForUrl: /\/telefun/,
       expectedThirdPartyHosts: ["randomuser.me"],
     });
@@ -686,6 +688,28 @@ test.describe("Telefun konsumen AI (hermetic)", () => {
     expect(head).toContain("JANGAN PERNAH MENAWARKAN BANTUAN");
     expect(head).toContain("menjelaskan prosedur");
     expect(prompt.split("MENAWARKAN BANTUAN").length - 1).toBe(1);
+    const vocal = prompt.indexOf("ARAHAN VOKAL (MARAH/HARDCOMPLAIN):");
+    expect(vocal).toBeGreaterThan(prompt.indexOf("KONTRAK PERAN"));
+    expect(vocal).toBeLessThan(prompt.indexOf("SAPAAN UNTUK AGEN"));
+    const direction = prompt.slice(vocal, prompt.indexOf("\n\n", vocal));
+    expect(direction).toContain("Sejak kalimat pertama");
+    expect(direction).toContain("tekan kata penting");
+    expect(direction).toContain("sinis tertahan");
+    expect(direction).toContain("mendesak");
+    expect(direction).toContain("lelah dan kesal");
+    expect(direction).toContain("perlambat tempo");
+    expect(prompt).toContain("Lah, terus gimana ini?!");
+    expect(prompt).toContain("Oke... kapan saya dapat kabarnya?");
+    expect(prompt).not.toContain(
+      "Iya, saya dengar. Setelah ini apa yang bisa saya lakukan?",
+    );
+    expect(prompt).toContain(
+      "Setelah hold yang terasa lama, boleh tekankan keberatan dalam satu kalimat",
+    );
+    expect(messages.find((message) => "setup" in message)?.setup).toMatchObject({
+      model: "models/gemini-4-live",
+      systemInstruction: { parts: [{ text: prompt }] },
+    });
     // Emosi dibaca sebelum data skenario.
     expect(prompt.indexOf("EMOSI: MARAH/KESAL")).toBeLessThan(
       prompt.indexOf("DATA SKENARIO"),

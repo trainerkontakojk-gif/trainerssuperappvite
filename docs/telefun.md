@@ -77,10 +77,14 @@ publish a first-party gender field for the full catalog.
 
 ## Ekspresi konsumen
 
-Tipe `marah` mulai dengan keberatan yang tegas. Pengakuan spesifik memberi ruang
-untuk mendengar. Langkah konkret dan kepastian tindak lanjut meredakan emosi,
-sedangkan jawaban mengambang atau meremehkan dapat menaikkannya kembali.
-Setelah pamit, konsumen menutup singkat.
+Tipe `marah` mendapat arahan vokal setelah kontrak peran. Konsumen membuka
+dengan suara tegang dan tekanan pada kata penting. Pilihan gaya mengikuti
+keluhan, dari sinis tertahan, mendesak, hingga lelah dan kesal. Pengakuan
+spesifik memperlambat tempo dan memberi ruang untuk mendengar. Langkah
+konkret dan kepastian tindak lanjut meredakan emosi, sedangkan jawaban
+mengambang atau meremehkan dapat menaikkannya kembali. Setelah hold lama,
+konsumen boleh menyampaikan keberatan singkat. Setelah pamit, konsumen
+menutup singkat.
 
 Saat verifikasi, konsumen mengucapkan satu data yang diminta secara utuh per
 giliran. Domisili provinsi dapat dirinci setelah agen menanyakan kota atau
