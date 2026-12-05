@@ -92,6 +92,7 @@ async function fixtures(certDir: string) {
   let thinkingLevel: string | null = null;
   const { key, cert } = issueCertificate(certDir);
   const setups: Record<string, any>[] = [];
+  const providerInputs: unknown[] = [];
   const gemini = createTlsServer({
     key: readFileSync(key),
     cert: readFileSync(cert),
@@ -100,7 +101,10 @@ async function fixtures(certDir: string) {
   upstream.on("connection", (socket) => {
     socket.on("message", (raw) => {
       const message = JSON.parse(String(raw));
-      if (!message.setup) return;
+      if (!message.setup) {
+        providerInputs.push(message);
+        return;
+      }
       setups.push(message.setup);
       socket.send(JSON.stringify({ setupComplete: {} }));
       if (thinkingLevel && message.setup.model === "models/gemini-4-live") {
@@ -261,6 +265,7 @@ async function fixtures(certDir: string) {
   return {
     cert,
     setups,
+    providerInputs,
     tunnels,
     saved,
     usage,
@@ -280,6 +285,8 @@ async function runCall(
   url: string,
   modelId: string = DEFAULT_TELEFUN_LIVE_MODEL_ID,
   expectedIdleEvents = 0,
+  afterSetup?: (socket: InstanceType<typeof WebSocket>) => Promise<void>,
+  configure?: { instructions: string; hardcomplainHoldContext?: true },
 ) {
   const ws = new WebSocket(url.replace("http:", "ws:") + "/ws", {
     origin: ORIGIN,
@@ -311,6 +318,7 @@ async function runCall(
         instructions: "Latihan lokal.",
         inputAudio: { format: "pcm16", sampleRate: 16000 },
         responsePacingMode: "realistic",
+        ...configure,
       }),
     );
     await expect
@@ -338,6 +346,7 @@ async function runCall(
         )
         .toBe(2);
     }
+    await afterSetup?.(ws);
     return received;
   } finally {
     ws.close(1000);
@@ -411,6 +420,69 @@ test("Telefun menyimpan transkrip Gemini Live utuh, berpetunjuk bahasa, tanpa bo
     await local.close();
   }
 });
+
+for (const { modelId, enabled, updates } of [
+  { modelId: "gemini-4-live", enabled: true, updates: true },
+  { modelId: "gemini-4-live", enabled: false, updates: false },
+  { modelId: DEFAULT_TELEFUN_LIVE_MODEL_ID, enabled: true, updates: false },
+]) {
+  test(`Hardcomplain context after hold: ${modelId}, opted in: ${enabled}`, async ({
+    baseURL: _baseURL,
+  }, testInfo) => {
+    const local = await fixtures(testInfo.outputDir);
+    const app = bootLocalService("telefun", local.supabaseUrl, {
+      GEMINI_PROXY_URL: local.proxyUrl,
+      NODE_EXTRA_CA_CERTS: local.cert,
+    });
+    const instructions =
+      "Kontrak peran: konsumen. Identitas: Sari. Fakta: laporan belum selesai.";
+    const normal = {
+      realtimeInput: { text: "[TELEFUN_CONTROL:HOLD_END] WAJAR" },
+    };
+    const long = {
+      realtimeInput: { text: "[TELEFUN_CONTROL:HOLD_END] LAMA" },
+    };
+    const longInput = JSON.stringify(long);
+    try {
+      await runCall(
+        await app.url(),
+        modelId,
+        0,
+        async (socket) => {
+          socket.send(JSON.stringify(normal));
+          socket.send(longInput);
+          socket.send(longInput);
+          await expect
+            .poll(() => local.providerInputs.filter(
+              (input) => JSON.stringify(input) === longInput,
+            ).length)
+            .toBe(2);
+        },
+        { instructions, ...(enabled ? { hardcomplainHoldContext: true } : {}) },
+      );
+      const newText = expect.stringMatching(
+        /^Kontrak peran: konsumen\. Identitas: Sari\. Fakta: laporan belum selesai\.[\s\S]*respons setelah hold lama/i,
+      );
+      const contextUpdate = {
+        contextUpdate: { systemInstruction: { parts: [{ text: newText }] } },
+      };
+      expect(local.providerInputs).toEqual([
+        normal,
+        ...(updates ? [contextUpdate] : []),
+        long,
+        long,
+      ]);
+      expect(local.setups).toHaveLength(1);
+      expect(local.setups[0]?.systemInstruction).toEqual({
+        parts: [{ text: instructions }],
+      });
+      expect(local.unexpected).toEqual([]);
+    } finally {
+      await app.close();
+      await local.close();
+    }
+  });
+}
 
 test("Gemini 4 Live reaches the upstream setup and logs text and audio usage", async ({
   baseURL: _baseURL,

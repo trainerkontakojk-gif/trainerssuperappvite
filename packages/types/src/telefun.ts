@@ -15,7 +15,13 @@ export interface TelefunSessionConfigure {
     sampleRate: 16000 | 24000;
   };
   responsePacingMode: "realistic" | "training_fast";
+  hardcomplainHoldContext?: true;
 }
+
+export const TELEFUN_HOLD_END_CUES = {
+  normal: "[TELEFUN_CONTROL:HOLD_END] WAJAR",
+  long: "[TELEFUN_CONTROL:HOLD_END] LAMA",
+} as const;
 
 export const TELEFUN_CONFIGURATION_CLOSE_CODE = 4002;
 

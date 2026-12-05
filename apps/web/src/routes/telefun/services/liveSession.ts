@@ -972,6 +972,8 @@ export class LiveSession {
     };
 
     const modelId = this.config.telefunModelId || DEFAULT_TELEFUN_LIVE_MODEL_ID;
+    const consumerType =
+      this.config.activeConsumerType ?? this.config.consumerTypes[0];
     const setupVoiceName = resolveVoiceForModel({
       modelId,
       requestedVoice: resolvedIdentity.voiceName,
@@ -981,8 +983,7 @@ export class LiveSession {
     const systemInstructionText = buildTelefunLiveSystemInstruction({
       identity: resolvedIdentity,
       scenario: this.config.activeScenario ?? this.config.scenarios[0],
-      consumerType:
-        this.config.activeConsumerType ?? this.config.consumerTypes[0],
+      consumerType,
       responsePacingMode: this.config.responsePacingMode || "realistic",
       runtimeCuesEnabled: this.runtimeCuesEnabled,
     });
@@ -993,6 +994,10 @@ export class LiveSession {
         voice: setupVoiceName,
         instructions: systemInstructionText,
         responsePacingMode: this.config.responsePacingMode || "realistic",
+        hardcomplainHoldContext:
+          modelId === TELEFUN_GEMINI_4_LIVE_MODEL_ID && consumerType.id === "marah"
+            ? true
+            : undefined,
       }),
       setup: buildTelefunLiveSetupMessage({
         telefunModelId: modelId,

@@ -216,6 +216,7 @@ export function buildTelefunSessionConfigure(params: {
   voice: string;
   instructions: string;
   responsePacingMode: TelefunSessionConfigure["responsePacingMode"];
+  hardcomplainHoldContext?: true;
 }): TelefunSessionConfigure {
   const model = getTelefunLiveModel(params.modelId);
   if (!model) {
@@ -239,6 +240,7 @@ export function buildTelefunSessionConfigure(params: {
     instructions: params.instructions,
     inputAudio: { format: "pcm16", sampleRate },
     responsePacingMode: params.responsePacingMode,
+    ...(params.hardcomplainHoldContext ? { hardcomplainHoldContext: true } : {}),
   };
 }
 

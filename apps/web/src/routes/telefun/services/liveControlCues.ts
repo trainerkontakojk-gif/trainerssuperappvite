@@ -1,10 +1,8 @@
+import { TELEFUN_HOLD_END_CUES as HOLD_END_CUES } from "@trainers/types";
 import type { TelefunTimeCue } from "./timingGuards";
 
 export const AGENT_SILENT_CUE = "[TELEFUN_CONTROL:AGENT_SILENT]";
-export const HOLD_END_CUES = {
-  normal: "[TELEFUN_CONTROL:HOLD_END] WAJAR",
-  long: "[TELEFUN_CONTROL:HOLD_END] LAMA",
-} as const;
+export { HOLD_END_CUES };
 export const TIME_CUES = {
   "2min": "[TELEFUN_CONTROL:TIME_CUE] RANGKUM",
   "1min": "[TELEFUN_CONTROL:TIME_CUE] SIAP",

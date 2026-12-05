@@ -196,6 +196,11 @@ test.describe("Telefun konsumen AI (hermetic)", () => {
       });
       const call = await startCall(page);
       expect(
+        messages.find(
+          (message) => message.type === "telefun_session_configure",
+        )?.hardcomplainHoldContext,
+      ).toBe(modelId === "gemini-4-live" ? true : undefined);
+      expect(
         messages.find((message) => "setup" in message)?.setup,
       ).toMatchObject({
         model: `models/${modelId}`,
@@ -258,13 +263,20 @@ test.describe("Telefun konsumen AI (hermetic)", () => {
     await mockTelefunVoiceServer(page, NEW_ID, messages);
     const audit = await openHermeticShell(page, {
       path: "/telefun",
-      apiMocks: callMocks({ preferredConsumerTypeId: "ramah" }),
+      apiMocks: callMocks({
+        preferredConsumerTypeId: "ramah",
+        telefunModelId: "gemini-4-live",
+      }),
       waitForUrl: /\/telefun/,
       expectedThirdPartyHosts: ["randomuser.me"],
     });
     await startCall(page);
 
     const prompt = configuredInstructions(messages);
+    expect(
+      messages.find((message) => message.type === "telefun_session_configure")
+        ?.hardcomplainHoldContext,
+    ).toBeUndefined();
     expect(messages.some((message) => "clientContent" in message)).toBe(false);
     expect(prompt).not.toContain("[TELEFUN_CONTROL:TONE]");
     expectHermetic(audit);

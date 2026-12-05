@@ -114,15 +114,20 @@ export function parseTelefunSessionConfigure(
       sampleRate: inputAudio.sampleRate,
     },
     responsePacingMode: value.responsePacingMode,
+    ...(value.hardcomplainHoldContext === true
+      ? { hardcomplainHoldContext: true }
+      : {}),
   };
 
   return { ok: true, value: { configure, model } };
 }
 
 export function isGeminiForwardableMessage(value: unknown): boolean {
-  if (!value || typeof value !== "object") return false;
-  const record = value as Record<string, unknown>;
-  return Boolean(record.setup || record.realtimeInput || record.clientContent);
+  return (
+    isRecord(value) &&
+    !("contextUpdate" in value || "context_update" in value) &&
+    Boolean(value.setup || value.realtimeInput || value.clientContent)
+  );
 }
 
 export function isGeminiSetupMessage(value: unknown): boolean {

@@ -61,8 +61,8 @@ Browser settings/history/recordings
 
 ## Voice catalog
 
-Telefun exposes the 30 official Gemini Live/TTS voice names through the shared
-voice registry. The approved gender mapping used by the identity picker is:
+Telefun exposes 29 of Google's 30 classic Gemini Live/TTS voices through the
+shared voice registry. The approved gender mapping used by the identity picker is:
 
 - **Female:** `Zephyr`, `Kore`, `Leda`, `Aoede`, `Callirrhoe`, `Autonoe`,
   `Despina`, `Erinome`, `Laomedeia`, `Achernar`, `Gacrux`, `Vindemiatrix`,
@@ -119,8 +119,10 @@ gender sudah dipilih untuk membawa karakter emosinya.
 
 ### Isyarat selama panggilan
 
-- Panduan nada berada di system instruction awal. Klip nonverbal dipilih dan
-  diputar di browser.
+- Panduan nada berada di system instruction awal. Pada Gemini 4 Live dengan
+  tipe `marah`, broker mengirim ulang instruksi lengkap melalui `contextUpdate`
+  sebelum isyarat hold lama pertama pada koneksi yang aktif. Arahan tambahan
+  berlaku saat menanggapi hold lama. Klip nonverbal dipilih dan diputar di browser.
 - Gemini 3.8 Live dan Gemini 4 Live menerima kode singkat melalui
   `realtimeInput.text` untuk agen diam, akhir hold, dan tahap penutupan.
   Isyarat diam dikirim satu kali setelah lima detik hening sejak audio konsumen

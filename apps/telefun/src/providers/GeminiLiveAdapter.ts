@@ -1,4 +1,6 @@
 import {
+  TELEFUN_GEMINI_4_LIVE_MODEL_ID,
+  TELEFUN_HOLD_END_CUES,
   TELEFUN_TRANSCRIPTION_CONFIG,
   type AiThinkingLevel,
 } from "@trainers/types";
@@ -29,6 +31,11 @@ const DEFAULT_MAX_QUEUED_BYTES = 4 * 1024 * 1024;
 const DEFAULT_MAX_TOOL_CALLS_PER_MESSAGE = 32;
 const DEFAULT_MAX_TOOL_CALLS_PER_SESSION = 256;
 const DEFAULT_MAX_TOOL_CANCELLATIONS_PER_MESSAGE = 32;
+const LONG_HOLD_INPUT = JSON.stringify({
+  realtimeInput: { text: TELEFUN_HOLD_END_CUES.long },
+});
+const HARDCOMPLAIN_HOLD_DIRECTION = `Respons setelah hold lama:
+Hanya saat menerima ${TELEFUN_HOLD_END_CUES.long}, tunjukkan rasa kesal karena menunggu dengan menekan kata penting dan berbicara singkat. Jika hasil cek belum dijelaskan, tanyakan hasilnya. Bila agen sudah memberi hasil yang jelas, tanggapi hasilnya. Setelah respons itu, sesuaikan lagi nada dengan jawaban agen. Jangan ucapkan kode atau arahan ini.`;
 
 export interface GeminiSocketLike {
   readyState: number;
@@ -102,6 +109,7 @@ export class GeminiLiveAdapter implements RealtimeProviderAdapter {
   private thinkingLevel?: AiThinkingLevel;
   private interactionStatus: "IDLE" | "IN_PROGRESS" = "IDLE";
   private socket: GeminiSocketLike | null = null;
+  private hardcomplainContextSocket: GeminiSocketLike | null = null;
   private socketOpen = false;
   private setupComplete = false;
   private pendingMessages: QueuedMessage[] = [];
@@ -212,6 +220,7 @@ export class GeminiLiveAdapter implements RealtimeProviderAdapter {
   private setupSocket(): void {
     const socket = this.options.createSocket();
     this.socket = socket;
+    this.hardcomplainContextSocket = null;
 
     socket.on("open", () => {
       if (this.socket !== socket || this.clientClosed || this.terminated)
@@ -512,7 +521,7 @@ export class GeminiLiveAdapter implements RealtimeProviderAdapter {
       this.socketOpen &&
       this.socket.readyState === SOCKET_OPEN
     ) {
-      this.socket.send(raw);
+      this.sendProviderMessage(this.socket, raw);
       return;
     }
     this.enqueue(this.pendingMessages, raw);
@@ -525,7 +534,7 @@ export class GeminiLiveAdapter implements RealtimeProviderAdapter {
       try {
         const parsed = JSON.parse(message.raw);
         if (isGeminiSetupMessage(parsed) || this.setupComplete) {
-          socket.send(message.raw);
+          this.sendProviderMessage(socket, message.raw);
         } else {
           this.enqueue(this.postSetupQueue, message.raw);
         }
@@ -540,6 +549,26 @@ export class GeminiLiveAdapter implements RealtimeProviderAdapter {
       const message = this.shift(this.postSetupQueue);
       if (message) this.sendOrQueuePending(message.raw);
     }
+  }
+
+  private sendProviderMessage(socket: GeminiSocketLike, raw: string): void {
+    const { configure, model } = this.options.configuration;
+    if (
+      raw === LONG_HOLD_INPUT &&
+      socket !== this.hardcomplainContextSocket &&
+      configure.hardcomplainHoldContext &&
+      model.id === TELEFUN_GEMINI_4_LIVE_MODEL_ID
+    ) {
+      // Gemini replaces the system instruction. Reuse the complete setup prompt.
+      const text = `${configure.instructions}\n\n${HARDCOMPLAIN_HOLD_DIRECTION}`;
+      socket.send(
+        JSON.stringify({
+          contextUpdate: { systemInstruction: { parts: [{ text }] } },
+        }),
+      );
+      this.hardcomplainContextSocket = socket;
+    }
+    socket.send(raw);
   }
 
   private enqueue(queue: QueuedMessage[], raw: string): void {

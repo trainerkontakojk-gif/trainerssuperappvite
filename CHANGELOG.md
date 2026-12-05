@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-05
 
+- feat(telefun): perbarui konteks Hardcomplain setelah hold lama di Gemini 4 Live
 - fix(telefun): pertegas arahan vokal dan dialog konsumen Hardcomplain
 - fix(telefun): kurangi kebocoran arahan internal dan buat respons konsumen lebih natural
 - fix(deps): pin minimatch 11.0.10 for serve-handler and record the exceljs glob 7 audit exception
