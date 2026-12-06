@@ -396,7 +396,11 @@ test("Neon and Hydrogen are additive in model catalogs and system-task policy op
       name: "Gemini 4 Neon",
       provider: "gemini",
       supportsTemperature: false,
-      capabilities: { supportsText: true, supportsImage: true },
+      capabilities: {
+        supportsText: true,
+        supportsImage: true,
+        supportsAudioInput: true,
+      },
       supportedThinkingLevels: ["LOW", "MEDIUM", "HIGH"],
     });
   }
@@ -417,11 +421,7 @@ test("Neon and Hydrogen are additive in model catalogs and system-task policy op
     const neon = item.eligible.find(
       (model: { id: string }) => model.id === "gemini-4-neon",
     );
-    if (item.task === "telefun_assessment") {
-      expect(neon).toBeUndefined();
-    } else {
-      expect(neon).toMatchObject({ hasPricing: true });
-    }
+    expect(neon).toMatchObject({ hasPricing: true });
   }
 });
 

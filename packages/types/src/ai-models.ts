@@ -433,6 +433,7 @@ export const TEXT_MODELS: AiModelInfo[] = [
     capabilities: {
       supportsText: true,
       supportsImage: true,
+      supportsAudioInput: true,
     },
     supportedThinkingLevels: ["LOW", "MEDIUM", "HIGH"],
     supportsTemperature: false,
