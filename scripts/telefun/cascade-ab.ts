@@ -20,7 +20,7 @@ import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import process from "node:process";
 import { setTimeout as sleep } from "node:timers/promises";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { buildTelefunLiveSystemInstruction } from "../../apps/web/src/routes/telefun/services/promptBuilder.ts";
 import {
   DEFAULT_CONSUMER_TYPES,
@@ -36,8 +36,8 @@ const LLM_THINKING = "LOW";
 const TTS_MODEL = "gemini-3.8-flash-tts";
 const LIVE_MODEL = "gemini-3.8-live";
 const AGENT_VOICE = "Puck";
-const TTS_RATE = 24_000;
-const MIC_RATE = 16_000;
+export const TTS_RATE = 24_000;
+export const MIC_RATE = 16_000;
 const CHUNK_MS = 100;
 const CLIENT_VAD_HANGOVER_MS = 500; // product would use a client VAD; we model its hangover
 const LIVE_VAD_SILENCE_MS = 950; // DEFAULT_VAD_SILENCE_MS in GeminiLiveAdapter.ts
@@ -138,7 +138,7 @@ Jangan menulis tag lain, jangan menulis narasi, jangan menyebut kata STYLE atau 
 
 // ---------------------------------------------------------------- utilities
 
-async function loadApiKey(): Promise<string> {
+export async function loadApiKey(): Promise<string> {
   const fromEnv = process.env.GEMINI_API_KEY?.trim();
   if (fromEnv) return fromEnv;
   for (const file of [".env.local", ".env"]) {
@@ -154,9 +154,9 @@ async function loadApiKey(): Promise<string> {
   throw new Error("GEMINI_API_KEY tidak ditemukan di environment lokal.");
 }
 
-const now = () => performance.now();
+export const now = () => performance.now();
 
-function wav(pcm: Buffer, rate: number): Buffer {
+export function wav(pcm: Buffer, rate: number): Buffer {
   const header = Buffer.alloc(44);
   header.write("RIFF", 0);
   header.writeUInt32LE(36 + pcm.length, 4);
@@ -174,7 +174,7 @@ function wav(pcm: Buffer, rate: number): Buffer {
   return Buffer.concat([header, pcm]);
 }
 
-function resample(pcm: Buffer, from: number, to: number): Buffer {
+export function resample(pcm: Buffer, from: number, to: number): Buffer {
   const input = new Int16Array(pcm.buffer, pcm.byteOffset, pcm.length / 2);
   const outLength = Math.floor((input.length * to) / from);
   const out = Buffer.alloc(outLength * 2);
@@ -192,7 +192,7 @@ function resample(pcm: Buffer, from: number, to: number): Buffer {
 }
 
 /** Trim leading/trailing near-silence so "end of speech" is the last voiced sample. */
-function trimSilence(pcm: Buffer, threshold = 300): Buffer {
+export function trimSilence(pcm: Buffer, threshold = 300): Buffer {
   const samples = new Int16Array(pcm.buffer, pcm.byteOffset, pcm.length / 2);
   let start = 0;
   let end = samples.length - 1;
@@ -353,7 +353,7 @@ type Inbox = {
   waiters: Array<() => void>;
 };
 
-async function openLive(apiKey: string, setup: unknown) {
+export async function openLive(apiKey: string, setup: unknown) {
   const ws = new WebSocket(`${WS_URL}?key=${apiKey}`);
   ws.binaryType = "arraybuffer";
   const inbox: Inbox = { messages: [], waiters: [] };
@@ -407,7 +407,7 @@ async function openLive(apiKey: string, setup: unknown) {
   return { ws, inbox, next };
 }
 
-async function streamMic(
+export async function streamMic(
   ws: WebSocket,
   pcm16k: Buffer,
   trailingSilenceMs: number,
@@ -936,9 +936,11 @@ async function main() {
   );
 }
 
-main().catch((error: unknown) => {
-  process.stderr.write(
-    `${error instanceof Error ? error.message : String(error)}\n`,
-  );
-  process.exitCode = 1;
-});
+// Run only when executed directly, so context-update-spike.ts can import helpers.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+  main().catch((error: unknown) => {
+    process.stderr.write(
+      `${error instanceof Error ? error.message : String(error)}\n`,
+    );
+    process.exitCode = 1;
+  });

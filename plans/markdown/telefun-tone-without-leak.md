@@ -1,6 +1,6 @@
 # Telefun — konsumen Live sehidup varian C tanpa kebocoran arahan
 
-Status: **draf, disetujui arahnya oleh Fajar 2026-12-06; belum ada yang dijalankan.** Task 1 = Lane **C** (perilaku prompt konsumen di `apps/web`). Task 2 = spike lokal tanpa kode produk. Task 3 = Lane **C/D** (jalur `contextUpdate` di broker `apps/telefun` + pemicu di browser), hanya bila Task 2 lolos dan Fajar mengizinkan. Disusun 2026-12-06.
+Status: **Task 1 selesai (`8ca278ce`); Task 2 lolos tiga pertanyaan teknis, menunggu penilaian dengar Fajar (2026-12-06).** Task 1 = Lane **C** (perilaku prompt konsumen di `apps/web`). Task 2 = spike lokal tanpa kode produk. Task 3 = Lane **C/D** (jalur `contextUpdate` di broker `apps/telefun` + pemicu di browser), hanya bila Task 2 lolos dan Fajar mengizinkan. Disusun 2026-12-06.
 
 ## Cara membaca plan ini (worker)
 
@@ -52,14 +52,14 @@ Status: **draf, disetujui arahnya oleh Fajar 2026-12-06; belum ada yang dijalank
 
 ### Task 2 — Spike `contextUpdate` di Gemini 3.8 Live (tanpa kode produk)
 
-- [ ] Context7: konfirmasi bentuk pesan `contextUpdate`/`systemInstruction` mid-session dan dukungan per model Live.
-- [ ] Skrip lokal di `scripts/telefun/` (pola `cascade-ab.ts`; tidak dipanggil build/CI/runtime). Satu sesi `gemini-3.8-live` dan satu `gemini-4-live`, prompt produksi hasil Task 1.
-- [ ] Jawab tiga pertanyaan ya/tidak, masing-masing dengan bukti pesan server:
+- [x] Context7: konfirmasi bentuk pesan `contextUpdate`/`systemInstruction` mid-session dan dukungan per model Live.
+- [x] Skrip lokal di `scripts/telefun/` (pola `cascade-ab.ts`; tidak dipanggil build/CI/runtime). Satu sesi `gemini-3.8-live` dan satu `gemini-4-live`, prompt produksi hasil Task 1.
+- [x] Jawab tiga pertanyaan ya/tidak, masing-masing dengan bukti pesan server:
   1. Apakah `contextUpdate.systemInstruction` diterima (tidak menutup socket / error)?
   2. Apakah `contextUpdate` sendirian memicu jawaban konsumen (ada `modelTurn` tanpa audio agen baru dalam 3 dtk)?
   3. Apakah baris arahan di ujung instruksi bocor (terucap atau ada di `outputTranscription`)?
-- [ ] Uji isi: baris pendek di ujung instruksi berisi deskripsi suara saja (mis. setelah hold lama: "Suaramu sekarang tegang dan lebih cepat, tekanan pada kata tunggu."), dikirim tepat sebelum `HOLD_END` atau pada pembukaan. Bandingkan dengan tanpa baris itu untuk input agen yang sama; simpan WAV di `14 Spike contextUpdate/`.
-- [ ] Batas: ≤ 6 sesi Live, tanpa TTS.
+- [x] Uji isi: baris pendek di ujung instruksi berisi deskripsi suara saja (mis. setelah hold lama: "Suaramu sekarang tegang dan lebih cepat, tekanan pada kata tunggu."), dikirim tepat sebelum `HOLD_END` atau pada pembukaan. Bandingkan dengan tanpa baris itu untuk input agen yang sama; simpan WAV di `14 Spike contextUpdate/`.
+- [x] Batas: ≤ 6 sesi Live, tanpa TTS. (Terpakai 5.)
 - [ ] **STOP:** bila (1) tidak, (2) ya, atau (3) ya, laporkan dan berhenti; jangan memakai saluran lain. Bila lolos dan Fajar menilai lebih hidup → Fajar memutuskan lanjut ke Task 3.
 
 ### Task 3 — Arahan struktural via `contextUpdate` (hanya bila Task 2 lolos dan disetujui)
@@ -86,3 +86,18 @@ Status: **draf, disetujui arahnya oleh Fajar 2026-12-06; belum ada yang dijalank
 - E2E: RED 3/3 gagal ("helaan napas" ada); GREEN 4/4; regresi `telefun-consumer-prompt` 27/27, `telefun-agent-silence` 3/3, `telefun-nonverbal` 4/4. Assertion teks pasrah lama di spec disesuaikan; satu assertion `"terisak"` di unit test lama `telefun-prompt-builder.test.ts` dihapus atas izin Fajar (tidak dijalankan).
 - Dengar (`13 Prompt tanpa kata aksi/live/` vs `12 Cascade vs Live/live/`, 2 sesi Live × 3 giliran, tanpa TTS): tidak ada aksi yang dinarasikan di kedua versi. **Fajar: masih kurang hidup → lanjut Task 2; perubahan Task 1 tetap dipakai.**
 - Catatan: tipe pasrah yang tersimpan di pengaturan DB bisa masih memuat teks deskripsi lama; belum dicek.
+
+### Task 2 — 2026-12-06: lolos teknis, menunggu dengar
+
+Skrip: `pnpm exec tsx scripts/telefun/context-update-spike.ts` (helper dipakai ulang dari `cascade-ab.ts`). Konsumen `marah`/pinjol, suara Orus, prompt produksi hasil Task 1 dengan cue runtime menyala. Urutan per sesi: sapaan agen → "mohon ditunggu" → hening hold 5 dtk → [perlakuan: `contextUpdate.systemInstruction` = prompt lengkap + `VOCAL_LINE`, lalu diamati 4 dtk] → `HOLD_END LAMA` → agen meminta data. Data dan WAV: `~/Downloads/Telefun Sampel Suara/14 Spike contextUpdate/` (`<model>-<control|treatment>-<giliran>.wav`, `results-*.json`).
+
+- **Context7:** dokumentasi Live API tidak memuat `contextUpdate` dan menyatakan konfigurasi sesi tidak bisa diubah selama koneksi terbuka. Perilaku hanya terbukti empiris; bisa berubah tanpa pemberitahuan.
+- **(1) Diterima?** Ya di `gemini-3.8-live` dan `gemini-4-live`: socket tetap terbuka, tidak ada pesan error.
+- **(2) Memicu jawaban sendiri?** Tidak di keduanya: 0 pesan server dalam 4 dtk setelah `contextUpdate`.
+- **(3) Bocor?** Tidak: tidak ada kata dari baris arahan (`arahan`, `suaramu`, `tempo`, `ditekan`, `nada naik`) di `outputTranscription`, 4 sesi.
+- **Efek pada teks jawaban `HOLD_END LAMA`** (suara hanya bisa dinilai dengan mendengar):
+  - 3.8 kontrol: "Gimana, Mas? Udah ada kejelasan belum soal penagihan liar ini?"; perlakuan: "Halo? Gimana kelanjutannya, Mas Andi?" — tidak lebih tajam dari teksnya.
+  - 4 kontrol: "Lama banget! Gimana ini, sudah ada kepastian belum…"; perlakuan: "Gimana Mas Andi? Kepastiannya gimana? Saya sudah resah sekali ini!" — setara.
+  - Belum terbukti bahwa `contextUpdate` benar-benar diterapkan; "tidak error" bukan bukti pengaruh.
+- **Catatan run:** sesi kontrol `gemini-4-live` pertama macet di giliran "mohon ditunggu" (tidak ada jawaban dalam 60 dtk); dijalankan ulang sekali dan lengkap. Sesi yang macet tidak dipakai sebagai data.
+- **STOP:** Fajar mendengar pasangan `*-control-3-hold-end-lama.wav` vs `*-treatment-3-hold-end-lama.wav` (dan giliran 4) lalu memutuskan Task 3.
