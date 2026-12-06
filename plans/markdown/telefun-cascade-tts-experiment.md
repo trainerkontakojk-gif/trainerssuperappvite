@@ -1,6 +1,6 @@
 # Telefun — uji coba mesin suara "LLM teks + TTS ber-tag" vs native audio
 
-Status: **draf. D1, D2, D4 diputuskan Fajar 2026-12-06; D3 (fallback TTS non-Gemini) masih menunggu keputusan.** Lane **D** saat eksekusi: jalur provider AI baru di backend `apps/telefun`, perubahan kontrak pilihan model/transport (`packages/types`, `apps/api`), jalur biaya AI baru, dan perubahan UI Pengaturan. Disusun 2026-12-06.
+Status: **BERHENTI di Task 0 (2026-12-06): gerbang latensi D4 gagal; tidak ada kode produk.** D1, D2, D4 diputuskan Fajar 2026-12-06; D3 tidak lagi relevan selama gerbang gagal. Lane **D** saat eksekusi: jalur provider AI baru di backend `apps/telefun`, perubahan kontrak pilihan model/transport (`packages/types`, `apps/api`), jalur biaya AI baru, dan perubahan UI Pengaturan. Disusun 2026-12-06.
 
 ## Cara membaca plan ini (worker)
 
@@ -174,12 +174,12 @@ Ikuti pola `apps/telefun/src/usage.ts`: satu baris `ai_usage_logs` per tahap per
 ### Task 0 — Spike latensi dan kualitas (tanpa kode produk)
 
 - [x] Fajar menjawab D1, D2, D4 (2026-12-06).
-- [ ] Fajar memutuskan D3 (fallback TTS non-Gemini dan bentuknya).
-- [ ] Context7: konfirmasi ulang parameter `gemini-3.5-transcribe-live` (sinyal akhir giliran/VAD, `custom_vocabulary`), opsi thinking LLM terpilih, dan batas rate TTS. Simpan kesimpulan singkat di plan.
-- [ ] Tulis `scripts/telefun/cascade-ab.ts` (simpan di repo, bukan scratchpad, karena scratchpad pernah terhapus). Jalankan pipeline cascade lokal ke API Gemini nyata dengan WAV agen tetap; ukur latensi per tahap dengan LLM `gemini-4-neon` thinking `LOW`, ≥ 20 giliran. Bila D3 menyetujui lengan ElevenLabs, ukur juga TTS itu dengan teks LLM yang sama.
+- [ ] Fajar memutuskan D3 (fallback TTS non-Gemini dan bentuknya). _Tidak dijalankan: gerbang D4 gagal di lengan Gemini._
+- [x] Context7: konfirmasi ulang parameter `gemini-3.5-transcribe-live` (sinyal akhir giliran/VAD, `custom_vocabulary`), opsi thinking LLM terpilih, dan batas rate TTS. Simpan kesimpulan singkat di plan.
+- [x] Tulis `scripts/telefun/cascade-ab.ts` (simpan di repo, bukan scratchpad, karena scratchpad pernah terhapus). Jalankan pipeline cascade lokal ke API Gemini nyata dengan WAV agen tetap; ukur latensi per tahap dengan LLM `gemini-4-neon` thinking `LOW`, ≥ 20 giliran. Bila D3 menyetujui lengan ElevenLabs, ukur juga TTS itu dengan teks LLM yang sama.
 - [ ] Uji whitelist tag per tipe konsumen; catat tag yang terbaca sebagai kata atau merusak suara.
 - [ ] Jalankan protokol A/B, kirim paket dengar ke Fajar (folder `~/Downloads/Telefun Sampel Suara/10 Cascade vs Live/`), kumpulkan nilai.
-- [ ] **STOP** bila ambang D4 tidak tercapai atau cascade tidak memenuhi kriteria menang: tulis hasil di plan, laporkan, jangan lanjut ke Task 1. Kalau lolos: Fajar menetapkan whitelist tag final dan keputusan akhir D3.
+- [x] **STOP** bila ambang D4 tidak tercapai atau cascade tidak memenuhi kriteria menang: tulis hasil di plan, laporkan, jangan lanjut ke Task 1. Kalau lolos: Fajar menetapkan whitelist tag final dan keputusan akhir D3.
 
 ### Task 1 — Kontrak tipe dan registri
 
@@ -233,4 +233,28 @@ Ikuti pola `apps/telefun/src/usage.ts`: satu baris `ai_usage_logs` per tahap per
 
 ## Hasil
 
-_(diisi setelah Task 0 dan Task 6)_
+### Task 0 — 2026-12-06: gerbang D4 GAGAL, eksperimen berhenti
+
+Run: `pnpm exec tsx scripts/telefun/cascade-ab.ts` (21 giliran = 3 percakapan × 7 giliran agen; marah/pinjol suara Orus, pasrah/asuransi Kore, kritis/kartu-kredit Aoede). Ucapan agen = TTS Puck yang diputar real-time (belum ada rekaman suara asli). Prompt konsumen = `buildTelefunLiveSystemInstruction()` (cue runtime mati) + kontrak output STYLE/tag. Data mentah dan WAV: `~/Downloads/Telefun Sampel Suara/12 Cascade vs Live/` (`results-2026-12-06T14-04-42-479Z.json`, `agent/`, `cascade/`, `live/`; folder `10 …` di plan sudah dipakai spike TONE, jadi dipakai `12`).
+
+"Akhir ucapan agen → audio konsumen pertama", n = 21 per lengan, 0 error:
+
+| Lengan                                                                   | p50       | p90       | min      | max       |
+| ------------------------------------------------------------------------ | --------- | --------- | -------- | --------- |
+| Cascade (transcribe-live → `gemini-4-neon` LOW → `gemini-3.8-flash-tts`) | 11,28 dtk | 17,76 dtk | 7,50 dtk | 34,00 dtk |
+| Live `gemini-3.8-live` (VAD produk 950 ms)                               | 1,18 dtk  | 1,27 dtk  | 0,90 dtk | 2,04 dtk  |
+| Ambang D4                                                                | ≤ 2,0 dtk | ≤ 3,5 dtk |          |           |
+
+Rincian tahap cascade:
+
+- **STT** (`gemini-3.5-transcribe-live`, hybrid VAD, hangover klien 500 ms + `audioStreamEnd`): p50 0,84 dtk, p90 0,96 dtk. Akurat untuk "Kontak OJK 157", "iasj.ojk.go.id" berkat `customVocabulary`. Tahap ini layak.
+- **LLM `gemini-4-neon` thinking `LOW`**: token pertama p50 6,82 dtk, p90 13,52 dtk, maks 29,93 dtk sejak request; thinking tetap berjalan (p50 393, maks 846 token pikir). Neon sendiri sudah membuat D4 gagal.
+- **TTS `gemini-3.8-flash-tts` klausa pertama**: audio pertama p50 2,97 dtk, p90 3,65 dtk, min 2,60 dtk sejak request. **TTS saja sudah di atas p50 2,0 dtk**, jadi mengganti LLM ke model tercepat pun tidak bisa meloloskan D4 dengan TTS ini.
+- 0 giliran di bawah 3,5 dtk. Tag yang dibuang parser: 0; underrun potongan kedua: 0; 0 error.
+- Kualitas teks: STYLE sesuai tipe dan berubah antar-giliran (marah melunak di t7, kritis menekan saat pertanyaan tidak dijawab); tag hanya dari whitelist (`<exhale>`, `<sigh>`, `<sniffle>`, `<short pause>`).
+
+Belum dilakukan (karena gerbang gagal, sesuai titik STOP): penilaian buta A/B oleh Fajar, cek kebocoran tag dengan transkripsi ulang, lengan ElevenLabs (D3). WAV `cascade/` dan `live/` per giliran tersedia bila Fajar tetap ingin mendengar perbedaan ekspresinya.
+
+Kuota: 63 permintaan TTS (21 audio agen + 42 cascade) + 6 saat smoke = 69 dari batas harian 100.
+
+**Keputusan:** Task 1–7 tidak dikerjakan. Membuka lagi eksperimen ini butuh salah satu: (a) TTS ekspresif dengan audio pertama < ~1 dtk (kandidat D3 diukur dulu dengan skrip ini), plus LLM teks non-thinking; atau (b) Fajar melonggarkan D4 secara eksplisit.
