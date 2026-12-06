@@ -1,6 +1,6 @@
 # Telefun — uji coba mesin suara "LLM teks + TTS ber-tag" vs native audio
 
-Status: **draf, menunggu keputusan Fajar (D1–D4) sebelum Task 0.** Lane **D** saat eksekusi: jalur provider AI baru di backend `apps/telefun`, perubahan kontrak pilihan model/transport (`packages/types`, `apps/api`), jalur biaya AI baru, dan perubahan UI Pengaturan. Disusun 2026-12-06.
+Status: **draf. D1, D2, D4 diputuskan Fajar 2026-12-06; D3 (fallback TTS non-Gemini) masih menunggu keputusan.** Lane **D** saat eksekusi: jalur provider AI baru di backend `apps/telefun`, perubahan kontrak pilihan model/transport (`packages/types`, `apps/api`), jalur biaya AI baru, dan perubahan UI Pengaturan. Disusun 2026-12-06.
 
 ## Cara membaca plan ini (worker)
 
@@ -29,16 +29,35 @@ Fajar ingin **menguji** apakah pipeline terpisah **STT → LLM teks → TTS deng
 - **R6 — Uji banding terukur.** Ada protokol A/B yang membandingkan native audio dan mode eksperimen pada input agen yang **sama**, dinilai buta oleh Fajar, dengan metrik objektif (latensi, kebocoran tag, kegagalan suara). Hasilnya ditulis di plan ini sebagai keputusan.
 - **R7 — Biaya tercatat.** Ketiga panggilan AI (STT, LLM, TTS) tercatat di `ai_usage_logs` dengan konteks Telefun, `userId`, dan sesi; bila harga model belum ada, catat token dengan biaya nol.
 - **R8 — Gagal jujur.** Bila salah satu tahap gagal di tengah panggilan, panggilan diakhiri dengan pesan yang manusiawi ("Mode suara eksperimen bermasalah. Pilih Native audio di Pengaturan lalu coba lagi."). **Tidak** ada pindah diam-diam ke native audio, dan tidak ada jawaban konsumen palsu.
-- **Bukan scope:** vendor TTS di luar Gemini (lihat D3), model AI pengarah nada, perubahan skema/RLS, perubahan prompt konsumen di luar kontrak output, mengganti default produksi ke mode eksperimen.
+- **Bukan scope:** vendor TTS di luar Gemini sampai D3 diputuskan, model AI pengarah nada, perubahan skema/RLS, perubahan prompt konsumen di luar kontrak output, mengganti default produksi ke mode eksperimen.
 
-## Keputusan yang dibutuhkan dari Fajar (sebelum Task 0)
+## Keputusan Fajar
 
-| ID  | Pertanyaan                                                                      | Usulan default                                                                                                                              |
-| --- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| D1  | Siapa yang melihat pilihan "Teks + TTS (eksperimen)"?                           | Hanya `admin` dan `trainer` selama uji coba; role lain tetap native audio.                                                                  |
-| D2  | LLM teks mana?                                                                  | Task 0 mengukur `gemini-3.8-flash` dan `gemini-3.5-flash-lite`; Fajar memilih dari angka latensi + hasil dengar.                            |
-| D3  | Ikutkan pembanding TTS non-Gemini (mis. TTS dengan audio tag dari vendor lain)? | **Tidak.** Telefun saat ini Gemini-only; vendor baru = secret baru, alur data rekaman/transkrip ke pihak ketiga, dan pencatatan biaya baru. |
-| D4  | Ambang latensi rilis (R5).                                                      | p50 ≤ 2,0 dtk, p90 ≤ 3,5 dtk "akhir ucapan agen → audio konsumen pertama", ≥ 20 giliran, jaringan rumah Fajar ke server lokal.              |
+| ID  | Pertanyaan                                            | Keputusan                                                                                                                                                  |
+| --- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D1  | Siapa yang melihat pilihan "Teks + TTS (eksperimen)"? | **Hanya `admin`** (2026-12-06). Role lain tetap native audio; API menolak transport cascade untuk non-admin.                                               |
+| D2  | LLM teks mana?                                        | **`gemini-4-neon`** (2026-12-06), thinking level terendah yang didukung (`LOW`).                                                                           |
+| D3  | Fallback TTS non-Gemini?                              | **Menunggu.** Fajar menanyakan kandidat sebagai fallback (2026-12-06); kandidat dan usulan di bawah.                                                       |
+| D4  | Ambang latensi rilis (R5).                            | **Disetujui** (2026-12-06): p50 ≤ 2,0 dtk, p90 ≤ 3,5 dtk "akhir ucapan agen → audio konsumen pertama", ≥ 20 giliran, jaringan rumah Fajar ke server lokal. |
+
+**Catatan D2.** Di registri, `gemini-4-neon` adalah model "penalaran mendalam" dengan thinking minimum `LOW` (tidak bisa dimatikan) dan timeout 180 dtk; harganya di `apps/api/src/lib/ai-usage.ts` masih `0`. Ini risiko latensi terbesar setelah TTS. Task 0 mengukur waktu token pertama Neon pada `LOW`; bila Neon sendiri membuat D4 gagal → **STOP** dan laporkan angka ke Fajar. Jangan mengganti model diam-diam.
+
+### Kandidat fallback TTS non-Gemini (D3, riset 2026-12-06)
+
+| Vendor / model                                  | Kontrol emosi                                                   | Bahasa Indonesia                                               | Real-time                                       | Catatan                                                                  |
+| ----------------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------ |
+| ElevenLabs Eleven v3 Conversational             | Audio tag inline `[sighs]`, `[crying]`, `[whispers]`, dst.      | Tercantum (70+ bahasa), kualitas Indonesia belum terverifikasi | Ya, GA 2026-08-19, dioptimalkan untuk real-time | Kandidat terkuat; `eleven_v3` biasa tidak cocok real-time                |
+| OpenAI `gpt-4o-mini-tts`                        | Parameter `instructions` (nada, tempo, emosi), tanpa tag inline | Multibahasa, Indonesia tidak dikonfirmasi                      | Streaming                                       | Telefun pernah memakai OpenAI (sudah dipensiunkan)                       |
+| Cartesia Sonic 3.6                              | Tag emosi **hanya bahasa Inggris** (beta); `[laughter]`         | Ya, tetapi baru 2 suara dan dilaporkan kaku                    | Sangat cepat (< 90 ms model)                    | Cepat, tetapi kehilangan tujuan utama (kontrol emosi)                    |
+| Azure AI Speech (`id-ID` Gadis/Ardi/Sari/Cahya) | Tidak ada style `express-as` untuk suara `id-ID`; hanya prosodi | Ya                                                             | Ya                                              | Tidak memberi kontrol emosi                                              |
+| Hume Octave                                     | Acting instructions (Octave 1, Inggris/Spanyol)                 | Tidak                                                          | —                                               | Satu sumber pesaing menyebut API ditutup 2026-11-13 (belum dikonfirmasi) |
+
+Usulan untuk D3:
+
+1. Masukkan **ElevenLabs v3 Conversational** sebagai lengan ketiga di A/B Task 0 (hanya skrip dev lokal, kunci API di `.env` lokal). Bentuk fallback baru diputuskan setelah Fajar mendengar kualitas bahasa Indonesianya.
+2. Bila dipakai sebagai fallback, bentuknya **per sesi saat setup**, bukan di tengah panggilan: bila Gemini TTS gagal di pemeriksaan awal, seluruh sesi memakai vendor fallback. Pindah di tengah panggilan mengganti suara konsumen dan merusak simulasi; kegagalan di tengah panggilan tetap mengikuti R8. Ini menjaga aturan "satu fallback terbatas" di AGENTS.md.
+3. Kontrak output LLM memakai tag netral (`<sigh>`, `<sob>`, …); adapter memetakan ke sintaks vendor (`<sigh>` Gemini, `[sighs]` ElevenLabs). Suara dipetakan per gender/tipe konsumen di satu tabel.
+4. Konsekuensi: secret baru (`ELEVENLABS_API_KEY`) di server (di produksi butuh izin), teks ucapan konsumen buatan AI dikirim ke pihak ketiga (bukan rekaman atau transkrip agen), pencatatan biaya dan harga baru, dan halaman `telefun-module` di wiki tidak lagi "Gemini-only".
 
 ## Design
 
@@ -64,7 +83,7 @@ Fajar ingin **menguji** apakah pipeline terpisah **STT → LLM teks → TTS deng
 ```
 Mic agen (PCM) ─► apps/telefun GeminiCascadeAdapter
                      ├─ STT  : gemini-3.5-transcribe-live (Live WS, custom_vocabulary, VAD) ──► akhir giliran agen + teks agen
-                     ├─ LLM  : gemini-3.8-flash / 3.5-flash-lite (stream teks) ──► baris STYLE + teks bertag
+                     ├─ LLM  : gemini-4-neon, thinking LOW (stream teks) ──► baris STYLE + teks bertag
                      ├─ Parser: validasi style & tag (whitelist), potong per klausa
                      └─ TTS  : gemini-3.8-flash-tts (stream, voice + style per potongan)
                                  └─► pesan berbentuk Gemini Live ke klien
@@ -154,24 +173,25 @@ Ikuti pola `apps/telefun/src/usage.ts`: satu baris `ai_usage_logs` per tahap per
 
 ### Task 0 — Spike latensi dan kualitas (tanpa kode produk)
 
-- [ ] Fajar menjawab D1–D4.
+- [x] Fajar menjawab D1, D2, D4 (2026-12-06).
+- [ ] Fajar memutuskan D3 (fallback TTS non-Gemini dan bentuknya).
 - [ ] Context7: konfirmasi ulang parameter `gemini-3.5-transcribe-live` (sinyal akhir giliran/VAD, `custom_vocabulary`), opsi thinking LLM terpilih, dan batas rate TTS. Simpan kesimpulan singkat di plan.
-- [ ] Tulis `scripts/telefun/cascade-ab.ts` (simpan di repo, bukan scratchpad, karena scratchpad pernah terhapus). Jalankan pipeline cascade lokal ke API Gemini nyata dengan WAV agen tetap; ukur latensi per tahap untuk LLM `gemini-3.8-flash` dan `gemini-3.5-flash-lite`, ≥ 20 giliran masing-masing.
+- [ ] Tulis `scripts/telefun/cascade-ab.ts` (simpan di repo, bukan scratchpad, karena scratchpad pernah terhapus). Jalankan pipeline cascade lokal ke API Gemini nyata dengan WAV agen tetap; ukur latensi per tahap dengan LLM `gemini-4-neon` thinking `LOW`, ≥ 20 giliran. Bila D3 menyetujui lengan ElevenLabs, ukur juga TTS itu dengan teks LLM yang sama.
 - [ ] Uji whitelist tag per tipe konsumen; catat tag yang terbaca sebagai kata atau merusak suara.
 - [ ] Jalankan protokol A/B, kirim paket dengar ke Fajar (folder `~/Downloads/Telefun Sampel Suara/10 Cascade vs Live/`), kumpulkan nilai.
-- [ ] **STOP** bila ambang D4 tidak tercapai atau cascade tidak memenuhi kriteria menang: tulis hasil di plan, laporkan, jangan lanjut ke Task 1. Kalau lolos: Fajar memilih LLM (D2) dan whitelist final.
+- [ ] **STOP** bila ambang D4 tidak tercapai atau cascade tidak memenuhi kriteria menang: tulis hasil di plan, laporkan, jangan lanjut ke Task 1. Kalau lolos: Fajar menetapkan whitelist tag final dan keputusan akhir D3.
 
 ### Task 1 — Kontrak tipe dan registri
 
 - [ ] Muat `trainers-superapp-tdd`; Graphify query untuk `isValidTelefunModelTransportPair`, `normalizeTelefunLiveModelSelection`, `TELEFUN_TRANSPORTS` (pemanggil dan dampak).
 - [ ] Pastikan `telefun_transport`/`telefun_model_id` tidak dibatasi CHECK/trigger/RLS (baca migrasi + replay lokal). Ada batasan → **STOP**, pindah ke `supabase-migration`.
-- [ ] RED E2E: simpan pengaturan dengan pasangan preset cascade lewat API lokal → diterima untuk `admin`/`trainer`, ditolak untuk role lain; pasangan preset + transport Live ditolak.
+- [ ] RED E2E: simpan pengaturan dengan pasangan preset cascade lewat API lokal → diterima untuk `admin`, ditolak untuk `trainer` dan role lain; pasangan preset + transport Live ditolak.
 - [ ] GREEN: transport, preset, validasi pasangan, normalisasi, validasi role di API.
 
 ### Task 2 — Pengaturan Telefun (R1)
 
 - [ ] Muat `ui-ux-pro-max` sebelum mengubah UI; ikuti `docs/design.md`.
-- [ ] RED E2E: di tab "Sesi & AI", pilih "Teks + TTS (eksperimen)" → simpan → reload → pilihan bertahan; sesi baru membawa transport cascade; trainee/role di luar D1 tidak melihat bagian ini; flag server mati → opsi nonaktif dengan keterangan.
+- [ ] RED E2E: di tab "Sesi & AI", pilih "Teks + TTS (eksperimen)" → simpan → reload → pilihan bertahan; sesi baru membawa transport cascade; `trainer` dan role lain tidak melihat bagian ini; flag server mati → opsi nonaktif dengan keterangan.
 - [ ] GREEN: bagian Mesin suara konsumen, state `telefunSettings.ts`, kesiapan provider `cascadeTts`.
 
 ### Task 3 — `GeminiCascadeAdapter` di `apps/telefun` (R2–R4, R8)
