@@ -497,7 +497,7 @@ test.describe("Telefun Pengaturan (hermetic)", () => {
     expectHermetic(audit);
   });
 
-  test("Gemini 4 Live dapat disimpan setelah pilihan Gemini 3.0 yang pensiun kembali ke 3.8", async ({
+  test("Model terbaru tampil dulu; Gemini 4 Live dapat disimpan dari pilihan lama", async ({
     page,
   }) => {
     const audit = await open(page, "/telefun", [
@@ -519,6 +519,11 @@ test.describe("Telefun Pengaturan (hermetic)", () => {
     await dialog.getByRole("tab", { name: /^Sesi & AI/ }).click();
 
     const models = dialog.getByRole("radiogroup", { name: "Model AI" });
+    await expect(models.getByRole("radio")).toHaveText([
+      /^Gemini 4 Live/,
+      /^Gemini 3\.8 Live/,
+      /^Gemini 3\.1 Flash Live/,
+    ]);
     await expect(
       models.getByRole("radio", { name: /^Gemini 3\.8 Live/ }),
     ).toHaveAttribute("aria-checked", "true");

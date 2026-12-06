@@ -1,5 +1,8 @@
 import { useState } from "react";
-import { AiModelPolicyItem } from "@trainers/types";
+import {
+  sortModelOptionsByRecency,
+  type AiModelPolicyItem,
+} from "@trainers/types";
 import {
   Dialog,
   DialogContent,
@@ -63,7 +66,7 @@ export function ModelEditDialog({
             aria-label="Pilih model AI"
             className="space-y-2.5"
           >
-            {policy.eligible.map((model) => {
+            {sortModelOptionsByRecency(policy.eligible).map((model) => {
               const hasPricing = model.hasPricing;
               const isSelected = currentSelected === model.id;
               return (

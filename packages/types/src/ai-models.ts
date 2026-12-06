@@ -653,3 +653,30 @@ export const SELECTABLE_MODELS: AiModelInfo[] = [
 export const TEXT_SIMULATION_MODELS = TEXT_MODELS.filter(
   (model) => !model.id.includes("tts"),
 );
+
+// Newest first, based on when each model became available in the app.
+const MODEL_IDS_NEWEST_FIRST = [
+  "gemini-4-neon",
+  "gemini-4-live",
+  "claude-sonnet-5-5",
+  "claude-opus-5-5",
+  "gpt-6-luna",
+  "deepseek-v4.1-flash-1017",
+  "gemini-4-hydrogen",
+  "gemini-3.8-live",
+  "gemini-3.8-flash",
+  "gemini-3.5-flash-lite",
+  "gemini-3.1-flash-live-preview",
+  "gemini-3.1-flash-image",
+];
+
+const modelRank = new Map(MODEL_IDS_NEWEST_FIRST.map((id, rank) => [id, rank]));
+
+export function sortModelOptionsByRecency<T extends { id: string }>(
+  models: readonly T[],
+): T[] {
+  const unranked = modelRank.size;
+  return [...models].sort(
+    (a, b) => (modelRank.get(a.id) ?? unranked) - (modelRank.get(b.id) ?? unranked),
+  );
+}

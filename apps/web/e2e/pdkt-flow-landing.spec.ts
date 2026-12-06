@@ -679,7 +679,7 @@ test.describe("PDKT (hermetic)", () => {
 test.describe("PDKT pilihan model AI (hermetic)", () => {
   test.beforeAll(() => assertLocalDevOnlyTarget(APP_ORIGIN));
 
-  test("hanya Gemini 4 Hydrogen, 3.8 Flash, dan 3.5 Flash Lite; Flash Lite lama tetap Flash Lite", async ({
+  test("Model terbaru tampil dulu; Flash Lite lama tetap Flash Lite", async ({
     page,
   }) => {
     const audit = await openHermeticShell(page, {
@@ -710,7 +710,16 @@ test.describe("PDKT pilihan model AI (hermetic)", () => {
     const models = dialog
       .getByRole("radiogroup", { name: "Model AI" })
       .getByRole("radio");
-    await expect(models).toHaveCount(3);
+    await expect(models).toHaveText([
+      /^Gemini 4 Neon/,
+      /^Claude Sonnet 5\.5/,
+      /^Claude Opus 5\.5/,
+      /^GPT 6 Luna/,
+      /^DeepSeek V4\.1 Flash/,
+      /^Gemini 4 Hydrogen/,
+      /^Gemini 3\.8 Flash/,
+      /^Gemini 3\.5 Flash Lite/,
+    ]);
     await expect(
       models.filter({ hasText: "Gemini 4 Hydrogen" }),
     ).toHaveAttribute("aria-checked", "false");

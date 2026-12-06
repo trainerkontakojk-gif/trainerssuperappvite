@@ -1,6 +1,6 @@
 import React from "react";
 import { AlertCircle } from "lucide-react";
-import { TELEFUN_LIVE_MODELS } from "@trainers/types";
+import { sortModelOptionsByRecency, TELEFUN_LIVE_MODELS } from "@trainers/types";
 import { SettingsRadioOption } from "../../../../components/settings/SettingsChoices";
 import { DurationSelector } from "../DurationSelector";
 import { TelefunAppSettings as AppSettings } from "../../telefunSettings";
@@ -137,7 +137,7 @@ export const TelefunSystemTab: React.FC<TelefunSystemTabProps> = ({
           aria-label="Model AI"
           className="grid grid-cols-1 gap-2.5"
         >
-          {TELEFUN_LIVE_MODELS.filter(
+          {sortModelOptionsByRecency(TELEFUN_LIVE_MODELS).filter(
             (model) => model.provider === "gemini",
           ).map((model) => (
             <SettingsRadioOption

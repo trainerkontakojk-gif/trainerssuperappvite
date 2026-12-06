@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-06
 
+- fix(ai): urutkan pilihan model AI dari yang terbaru di aplikasi
 - fix(sidak): hapus PDF A4 dari unduhan laporan detail agen
 
 ## 2026-12-05

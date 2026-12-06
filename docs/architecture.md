@@ -426,13 +426,14 @@ Di Supabase Postgres 17.6.1.x, memanggil fungsi yang EXECUTE-nya di-revoke dari 
 Kebijakan penentuan model AI untuk tugas sistem (`ketik_review`, `ketik_review_fallback`, `telefun_assessment`, `sidak_forecast`, `default_text`) diatur secara terpusat:
 
 - **Registry & Capabilities**: Didikte oleh `packages/types/src/ai-model-policy.ts` dan `ai-models.ts`. `SELECTABLE_MODEL_IDS` diturunkan dari pilihan KETIK/PDKT, Telefun Live, dan image generation; penambahan metadata legacy ke `TEXT_MODELS` tidak otomatis mengaktifkan model. Daftar `/ai/models`, pilihan kebijakan, dan harga aktif memakai allowlist yang sama. Setiap tugas tetap menyaring kapabilitas/provider dan menolak model realtime Live untuk tugas GenerateContent.
-- **Harga aktif vs historis**: Tujuh model selectable memiliki `editable: true` di `/monitoring/pricing`. Baris database di luar allowlist tetap tersedia sebagai `historical: true`, `editable: false`; PUT ditolak. Tidak ada penghapusan harga atau perhitungan ulang log lama.
+- **Harga aktif vs historis**: Model dalam allowlist memiliki `editable: true` di `/monitoring/pricing`. Baris database di luar allowlist tetap tersedia sebagai `historical: true`, `editable: false`; PUT ditolak. Tidak ada penghapusan harga atau perhitungan ulang log lama.
 - **Penyimpanan Kebijakan**: Tabel `ai_model_policy` (backend-only, RLS enabled, no public access) dan audit log `ai_model_policy_audit`.
 - **Primary & Fallback**:
   - Primary path: Resolver `resolveTaskModel(task)` membaca kebijakan dari database dengan local cache 60s (`createTtlCache`).
   - Bounded fallback: Jika database kosong, gagal dibaca, atau model yang tersimpan tidak lagi eligible, sistem otomatis menggunakan konstanta kode bawaan (`codeDefault`) tanpa melempar error ke pengguna.
   - Untuk proses berdurasi panjang (mis. KETIK review atau Telefun scoring), model di-resolve tepat satu kali di awal proses kerja (tidak berganti di tengah jalan).
 - **Manajemen UI**: Admin dan Trainer dapat mengatur model per tugas secara dinamis melalui tab **Monitoring → Model** (`/monitoring/model`) tanpa deploy ulang kode. Model yang belum memiliki pricing aktif dicegah untuk dipilih agar menghindari logging biaya nol.
+- **Urutan pilihan di UI**: KETIK, PDKT, Telefun, dan Monitoring menampilkan model dari yang paling baru tersedia di aplikasi. Saat mengaktifkan model baru, tambahkan ID-nya sesuai urutan tersebut di `packages/types/src/ai-models.ts`. Opsi yang belum tercatat di urutan itu tampil di akhir.
 
 AI model policy constraints: SIDAK forecast and Telefun assessment accept Gemini models only,
 matching their Gemini provider implementation. Pricing eligibility uses the same effective current/due-schedule

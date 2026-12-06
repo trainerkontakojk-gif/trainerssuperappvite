@@ -1,6 +1,9 @@
 import { useEffect } from "react";
-import type { KetikAppSettings } from "@trainers/types";
-import { KETIK_PDKT_MODELS as TEXT_MODELS } from "../../../../lib/aiModels"; // Shared model registry
+import {
+  sortModelOptionsByRecency,
+  type KetikAppSettings,
+} from "@trainers/types";
+import { KETIK_PDKT_MODELS as TEXT_MODELS } from "../../../../lib/aiModels";
 import { SettingsRadioOption as RadioOption } from "../../../../components/settings/SettingsChoices";
 import { Input } from "../../../../components/ui/input";
 
@@ -198,7 +201,7 @@ export function KetikSystemTab({
           aria-label="Model AI"
           className="grid grid-cols-1 gap-2.5"
         >
-          {TEXT_MODELS.map((model) => (
+          {sortModelOptionsByRecency(TEXT_MODELS).map((model) => (
             <RadioOption
               key={model.id}
               selected={localSettings.selectedModel === model.id}

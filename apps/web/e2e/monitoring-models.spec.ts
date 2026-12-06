@@ -41,6 +41,7 @@ const INITIAL_MODELS = [
     eligible: [
       { id: "gemini-3.8-flash", name: "Gemini 3.8 Flash", provider: "gemini", hasPricing: true },
       { id: "gemini-3.5-flash-lite", name: "Gemini 3.5 Flash Lite", provider: "gemini", hasPricing: true },
+      { id: "gemini-4-neon", name: "Gemini 4 Neon", provider: "gemini", hasPricing: false },
     ],
     updatedBy: null,
     updatedAt: null,
@@ -63,7 +64,7 @@ test.beforeEach(async () => {
   await assertLocalDevOnlyTarget();
 });
 
-test("Trainer can view Model tab, change a model policy, and revert to default", async ({
+test("Model terbaru tampil dulu; trainer can change and revert a model policy", async ({
   page,
 }) => {
   const modelsState = JSON.parse(JSON.stringify(INITIAL_MODELS));
@@ -79,6 +80,16 @@ test("Trainer can view Model tab, change a model policy, and revert to default",
       path: "/api/v1/ai/monitoring/models/audit",
       method: "GET",
       body: { success: true, data: { items: auditState } },
+    },
+    {
+      path: "/api/v1/ai/monitoring/thinking",
+      method: "GET",
+      body: { success: true, data: { items: [], models: [] } },
+    },
+    {
+      path: "/api/v1/ai/monitoring/thinking/audit",
+      method: "GET",
+      body: { success: true, data: { items: [] } },
     },
     {
       path: "/api/v1/ai/monitoring/models/sidak_forecast",
@@ -109,6 +120,15 @@ test("Trainer can view Model tab, change a model policy, and revert to default",
   // Dialog should open
   await expect(page.getByRole("dialog")).toBeVisible();
   await expect(page.getByText("Ubah Model: Prediksi Dashboard SIDAK")).toBeVisible();
+
+  const modelChoices = page.getByRole("radiogroup", { name: "Pilih model AI" });
+  await expect(modelChoices.locator("label")).toHaveText([
+    "Gemini 4 Neon",
+    "Gemini 3.8 Flash",
+    "Gemini 3.5 Flash Lite",
+  ]);
+  await expect(modelChoices.getByRole("radio", { name: "Gemini 4 Neon" })).toBeDisabled();
+  await expect(modelChoices.getByRole("radio", { name: "Gemini 3.8 Flash" })).toBeChecked();
 
   // Select Gemini 3.5 Flash Lite
   await page.locator("label", { hasText: "Gemini 3.5 Flash Lite" }).click();

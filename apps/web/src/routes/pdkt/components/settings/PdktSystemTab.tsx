@@ -1,4 +1,5 @@
 import { cn } from "cn";
+import { sortModelOptionsByRecency } from "@trainers/types";
 import { Button } from "../../../../components/ui/button";
 import { DEFAULT_PDKT_MODEL_ID, TEXT_MODELS } from "../../pdktSettings";
 import { SettingsRadioIndicator } from "../../../../components/settings/SettingsChoices";
@@ -113,7 +114,7 @@ export function PdktSystemTab({
           role="radiogroup"
           aria-label="Model AI"
         >
-          {TEXT_MODELS.map((model) => {
+          {sortModelOptionsByRecency(TEXT_MODELS).map((model) => {
             const isSelected = selectedModel === model.id;
             return (
               <Button
