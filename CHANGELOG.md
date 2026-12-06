@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-06
 
+- docs(telefun): plan uji coba mesin suara LLM teks + TTS ber-tag vs native audio
 - feat(ai): enable Gemini 4 Neon for Penilaian Telefun (`telefun_assessment`)
 - fix(ai): urutkan pilihan model AI dari yang terbaru di aplikasi
 - fix(sidak): hapus PDF A4 dari unduhan laporan detail agen
