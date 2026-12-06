@@ -531,7 +531,7 @@ export function useAgentDetail(
         );
 
         /**
-         * Snapshot yang sama untuk Excel dan PDF: state yang sedang tampil di
+         * Snapshot untuk Excel: state yang sedang tampil di
          * layar, jadi isi laporan tidak pernah berbeda dari yang dilihat
          * pengguna.
          */
@@ -549,7 +549,7 @@ export function useAgentDetail(
         let mimeType: string;
         let extension: string;
         /**
-         * Blob biner (Excel, PDF) memakai jalur sendiri: tanpa prefix BOM dan
+         * Blob biner (Excel dan slide) memakai jalur sendiri: tanpa prefix BOM dan
          * tanpa `charset`. HTML tetap teks ber-BOM UTF-8.
          */
         let binaryContent: ArrayBuffer | null = null;
@@ -594,21 +594,6 @@ export function useAgentDetail(
             ({ binaryContent, mimeType, extension } = await generateAgentSlideDownload(
               format, agentId, selectedYear, selectedService, teamLabel,
             ));
-            break;
-          }
-          case "pdf": {
-            /**
-             * Generator PDF diimpor terpisah dari `exportAgentReport` supaya
-             * `jspdf` hanya dimuat ketika pengguna benar-benar memilih PDF,
-             * dan supaya kegagalan async-nya punya sumber kegagalan sendiri
-             * (bukan tercampur dengan generator teks).
-             */
-            const { generateAgentReportPdf } = await import(
-              "../utils/agentReportPdf"
-            );
-            binaryContent = await generateAgentReportPdf(snapshot);
-            mimeType = "application/pdf";
-            extension = "pdf";
             break;
           }
           default:

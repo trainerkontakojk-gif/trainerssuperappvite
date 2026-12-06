@@ -4,7 +4,7 @@
  * Menggantikan CSV multi-seksi dan Markdown: satu sheet per bagian laporan,
  * baris header tebal dan beku, filter otomatis, lebar kolom yang pas, dan angka
  * yang tersimpan sebagai angka sehingga bisa langsung diolah. Label dan
- * kesimpulan memakai `agentReportModel`, jadi isinya sama dengan HTML dan PDF.
+ * kesimpulan memakai `agentReportModel`, jadi isinya sama dengan HTML.
  *
  * Keamanan formula: setiap teks ditulis sebagai nilai string sel. `exceljs`
  * hanya membuat sel formula dari objek `{ formula }`, yang tidak pernah dipakai

@@ -1,7 +1,7 @@
 /**
  * Pintu masuk unduhan laporan agen (SIDAK).
  *
- * Excel, HTML, dan PDF A4 memakai snapshot halaman. Ekspor slide memakai
+ * Excel dan HTML memakai snapshot halaman. Ekspor slide memakai
  * payload dari API. Generator biner dimuat saat pengguna memilih format.
  */
 
@@ -25,7 +25,10 @@ export type {
 } from "./agentReportHtml";
 
 export type AgentReportFormat =
-  "xlsx" | "html-interactive" | "html-static" | "pdf" | AgentSlideReportFormat;
+  | "xlsx"
+  | "html-interactive"
+  | "html-static"
+  | AgentSlideReportFormat;
 
 export type AgentSlideReportFormat = "slide-pptx" | "slide-pdf";
 

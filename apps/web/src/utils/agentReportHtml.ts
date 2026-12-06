@@ -10,7 +10,7 @@
  *
  * Aturan yang dijaga di sini:
  *  - Label, cakupan, kesimpulan, dan arah baik/buruk berasal dari
- *    `agentReportModel.ts` — satu definisi untuk HTML, PDF, dan Excel.
+ *    `agentReportModel.ts` — satu definisi untuk HTML dan Excel.
  *  - Cakupan ditulis sekali di header; seksi hanya menulis cakupan yang berbeda.
  *  - Satu metrik skor satu grafik, dengan sumbu yang di-zoom dan garis target.
  *    Jumlah temuan per parameter ditampilkan sebagai tabel, bukan garis yang

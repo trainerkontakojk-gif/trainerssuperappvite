@@ -114,14 +114,6 @@ const exportOptions: Array<{
     description: "Halaman web siap cetak",
   },
   {
-    format: "pdf",
-    label: "PDF",
-    icon: <FileDown aria-hidden="true" />,
-    // Jujur soal isinya: dokumen A4 ber-paginasi dengan teks yang bisa dicari,
-    // bukan hasil tangkapan layar.
-    description: "Dokumen A4 · teks bisa dicari",
-  },
-  {
     format: "slide-pptx",
     label: slideLabels["slide-pptx"],
     icon: <FileDown aria-hidden="true" />,

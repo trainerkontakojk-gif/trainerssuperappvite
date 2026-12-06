@@ -1,5 +1,5 @@
 /**
- * Model bersama laporan agen SIDAK (HTML, PDF, dan Excel).
+ * Model bersama laporan agen SIDAK (HTML dan Excel).
  *
  * Semua keputusan "bagaimana laporan dibaca manusia" hidup di sini, sekali:
  *  - **Kamus label.** Layanan (`call` → `Call`), jabatan (`cca` → `CCA`),

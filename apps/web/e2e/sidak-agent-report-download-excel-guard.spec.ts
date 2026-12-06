@@ -490,7 +490,7 @@ test.describe("SIDAK agent report download nyata", () => {
   // terlihat mata di browser, bukan dari kelas CSS atau atribut SVG.
   // ═══════════════════════════════════════════════════════════════════════
 
-  test("Menu Unduh Laporan tidak terpotong di layar sempit dan semua enam format tetap terjangkau", async ({
+  test("Menu Unduh Laporan tidak terpotong di layar sempit dan kelima format tetap terjangkau", async ({
     page,
   }) => {
     const audit = startAudit();
@@ -526,8 +526,8 @@ test.describe("SIDAK agent report download nyata", () => {
         `menu terpotong bawah viewport di ${width}px: ${JSON.stringify(box)} vs ${viewport!.height}`,
       ).toBe(true);
 
-      // Enam format, dan yang terakhir (PDF 16:9) benar-benar terlihat.
-      await expect(page.getByRole("menuitem")).toHaveCount(6);
+      // Opsi terakhir (PDF 16:9) harus terlihat bersama keempat format lain.
+      await expect(page.getByRole("menuitem")).toHaveCount(5);
       const lastItem = page.getByRole("menuitem", { name: /Slide \(PDF 16:9\)/ });
       await expect(lastItem).toBeVisible();
       const lastBox = await lastItem.boundingBox();

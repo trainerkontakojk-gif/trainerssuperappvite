@@ -1,5 +1,6 @@
 # Agent Detail Export — Excel, HTML, PDF dan Slide
 
+Menu **Unduh Laporan** di detail agen menawarkan **Excel (.xlsx)**, **HTML Interaktif**, **HTML Statis**, **Slide (PPTX)**, dan **Slide (PDF 16:9)**. Opsi PDF dokumen A4 dihentikan pada 6 Desember 2026.
 
 ## Slide laporan leader
 
@@ -14,6 +15,10 @@ Slide skor dan tren menampilkan semua bulan dalam rentang, sampai 12 bulan. Mula
 Untuk Call, sampai 4 bulan slide `duration` memuat maksimal tiga batang bulan terakhir yang punya minimal tiga tiket. Lebih dari 4 bulan, slide `duration` hanya memuat rata-rata periode, tim, dan layanan. Slide `durationTrend` ("Durasi per bulan") menampilkan seluruh bulan dan memakai garis utuh untuk tim serta garis putus-putus untuk layanan. Bulan dengan kurang dari tiga tiket tampil tanpa batang dengan nilai "–".
 
 Untuk layanan selain Call, slide `serviceHours` memuat jumlah tiket dengan ketidaksesuaian untuk setiap bulan audit. Rentang WIB mengikuti heatmap SIDAK: Pagi 07:00–10:59, Siang 11:00–14:59, dan Sore 15:00–16:59. Tiket dengan jam di luar rentang masuk kolom "Di luar jam". Tiket tanpa jam masuk kolom "Tanpa jam".
+
+## Riwayat ekspor sebelum slide
+
+Bagian berikut mendokumentasikan implementasi dan pengujian historis, termasuk format CSV, Markdown, dan PDF A4.
 
 > **Pembaruan 2026-10-06 — keterbacaan laporan (plan
 > [`plans/markdown/sidak-agent-report-readability.md`](../plans/markdown/sidak-agent-report-readability.md)).**
