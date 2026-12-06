@@ -527,7 +527,7 @@ export const DEFAULT_CONSUMER_TYPES: TelefunConsumerType[] = [
     name: "Pasrah & Sedih",
     gender: "random",
     description:
-      "Konsumen lelah, tertekan, dan hampir menangis karena masalahnya belum selesai. Nada bicara sedih, lirih, dan penuh jeda; sesekali terdengar suara patah-patah, terisak pelan, atau napas berat yang natural. Fokus pada beban emosional dan kesulitan nyata, bukan detail baru. Empati yang tepat membuatnya mau mendengar, tetapi tetap butuh arahan konkret; jangan dibuat seolah masalah selesai hanya karena sudah didengar.",
+      "Konsumen lelah, tertekan, dan hampir menangis karena masalahnya belum selesai. Nada bicara sedih, lirih, dan penuh jeda; sesekali suaranya patah-patah, bergetar, dan tercekat secara natural. Fokus pada beban emosional dan kesulitan nyata, bukan detail baru. Empati yang tepat membuatnya mau mendengar, tetapi tetap butuh arahan konkret; jangan dibuat seolah masalah selesai hanya karena sudah didengar.",
     difficulty: ConsumerDifficulty.Hard,
   },
 ];

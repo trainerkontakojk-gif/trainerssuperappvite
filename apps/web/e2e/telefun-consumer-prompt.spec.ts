@@ -298,12 +298,50 @@ test.describe("Telefun konsumen AI (hermetic)", () => {
     const prompt = configuredInstructions(messages);
     expect(
       prompt.startsWith(
-        "ARAHAN VOKAL (PALING PENTING UNTUK SUARAMU): Kamu pengisi suara yang memerankan konsumen ini di telepon. Kamu sedang menahan tangis: suara basah, bergetar, sengau, sesekali tercekat; napas tersendat sebelum kalimat; kata kadang terputus. Bicara lirih tanpa getaran adalah kesalahan terbesar. Lakukan dengan suaramu; jangan mengucapkan arahan panggung apa pun.",
+        "ARAHAN VOKAL (PALING PENTING UNTUK SUARAMU): Kamu pengisi suara yang memerankan konsumen ini di telepon. Kamu sedang menahan tangis: suara basah, bergetar, sengau, sesekali tercekat; awal kalimat tertahan; kata kadang terputus. Bicara lirih tanpa getaran adalah kesalahan terbesar. Lakukan dengan suaramu; jangan mengucapkan arahan panggung apa pun.",
       ),
     ).toBe(true);
     expect(prompt).not.toContain("[TELEFUN_CONTROL:TONE]");
     expectHermetic(audit);
   });
+
+  // Kata aksi membuat model menarasikan aksi ("(Menghela napas panjang)")
+  // alih-alih melakukannya dengan suara, dan dobel dengan klip nonverbal.
+  const ACTION_WORDS = [
+    "helaan napas",
+    "menghela",
+    "decak",
+    "tawa kecil",
+    "terisak",
+    "napas tersendat",
+    "napas berat",
+  ];
+  const acousticProfiles = [
+    { id: "marah", acoustic: ["suara tegang", "tempo cepat"] },
+    { id: "pasrah", acoustic: ["bergetar", "sengau", "tercekat"] },
+    { id: "kritis", acoustic: ["tekanan pada kata penting"] },
+  ];
+  for (const profile of acousticProfiles) {
+    test(`arahan vokal tanpa kata aksi: ${profile.id}`, async ({ page }) => {
+      const messages: Record<string, unknown>[] = [];
+      await mockTelefunVoiceServer(page, NEW_ID, messages);
+      const audit = await openHermeticShell(page, {
+        path: "/telefun",
+        apiMocks: callMocks({ preferredConsumerTypeId: profile.id }),
+        waitForUrl: /\/telefun/,
+        expectedThirdPartyHosts: ["randomuser.me"],
+      });
+      await startCall(page);
+
+      const prompt = configuredInstructions(messages).toLowerCase();
+      for (const word of ACTION_WORDS) expect(prompt).not.toContain(word);
+      for (const word of profile.acoustic) expect(prompt).toContain(word);
+      // Momen struktural membawa warna suara yang tegas, bukan aksi.
+      expect(prompt).toContain("warna suara pada kode");
+      expect(prompt).toContain("jangan mengucapkan arahan panggung");
+      expectHermetic(audit);
+    });
+  }
 
   const phase3Profiles = [
     {

@@ -293,7 +293,6 @@ describe("buildTelefunLiveSystemInstruction", () => {
     expect(prompt).toContain("EMOSI: SEDIH/PASRAH");
     expect(prompt).toContain("Bicara pelan, nada rendah");
     expect(prompt).toContain("suara patah-patah");
-    expect(prompt).toContain("terisak");
     expect(prompt).toContain("Setelah empati yang tepat dan tulus");
     expect(prompt).toContain(
       "Prioritaskan menceritakan sedih, takut, dan beratnya kesulitan",

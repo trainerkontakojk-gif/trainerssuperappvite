@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-06
 
+- fix(telefun): hapus kata aksi nonverbal dari prompt konsumen dan beri warna suara pada kode hold, diam, dan pamit
 - docs(telefun): plan konsumen Live sehidup varian C tanpa kebocoran arahan (bersihkan kata aksi, spike contextUpdate)
 - docs(telefun): hasil Task 0 cascade TTS — gerbang latensi gagal (p50 11,3 dtk vs Live 1,2 dtk), eksperimen berhenti; tambah skrip spike `scripts/telefun/cascade-ab.ts`
 - docs(telefun): catat keputusan admin-only, Gemini 4 Neon, ambang latensi, dan kandidat fallback TTS di plan cascade

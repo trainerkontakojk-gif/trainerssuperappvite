@@ -42,13 +42,13 @@ Status: **draf, disetujui arahnya oleh Fajar 2026-12-06; belum ada yang dijalank
 
 ### Task 1 — Bersihkan kata aksi dan pertajam kontras pada kode (R1, R2)
 
-- [ ] Muat `trainers-superapp-tdd`. Drift-check baris di atas.
-- [ ] RED E2E di `apps/web/e2e/telefun-consumer-prompt.spec.ts` (pola `mockTelefunVoiceServer`): system instruction untuk `marah`, `pasrah`, dan satu tipe lain tidak memuat daftar kata aksi (`helaan napas`, `menghela`, `decak`, `tawa`, `terisak`, `isak`, `menangis` sebagai aksi); tetap memuat deskripsi akustik inti (mis. `bergetar`, `tempo`, `tekan`). Penjelasan `HOLD_END` lama, `AGENT_SILENT`, dan `TIME_CUE` penutup memuat arahan warna suara.
-- [ ] GREEN: ubah teks di `promptBuilder.ts` dan `LIVE_CONTROL_INSTRUCTIONS`; selaraskan `HARDCOMPLAIN_HOLD_DIRECTION` bila memuat kata aksi. Jangan mengubah urutan blok prompt atau format kode.
-- [ ] Jalankan ulang spec prompt, `telefun-agent-silence.spec.ts`, dan `telefun-nonverbal.spec.ts` satu per satu.
-- [ ] Dengar ulang (E2E tidak bisa menilai suara): skrip lokal mengirim 3 giliran agen tetap ke `gemini-3.8-live` untuk `marah` dan `pasrah`, simpan WAV di `~/Downloads/Telefun Sampel Suara/13 Prompt tanpa kata aksi/`. Batas: ≤ 4 sesi Live, tanpa TTS (pakai ulang WAV agen dari `12 Cascade vs Live/agent/`).
-- [ ] **STOP:** Fajar mendengar dan memutuskan (a) cukup hidup → selesai, Task 2–3 tidak perlu; (b) kurang hidup → lanjut Task 2.
-- [ ] Commit `fix(telefun): …` + CHANGELOG + `Verified:`.
+- [x] Muat `trainers-superapp-tdd`. Drift-check baris di atas.
+- [x] RED E2E di `apps/web/e2e/telefun-consumer-prompt.spec.ts` (pola `mockTelefunVoiceServer`): system instruction untuk `marah`, `pasrah`, dan satu tipe lain tidak memuat daftar kata aksi (`helaan napas`, `menghela`, `decak`, `tawa`, `terisak`, `isak`, `menangis` sebagai aksi); tetap memuat deskripsi akustik inti (mis. `bergetar`, `tempo`, `tekan`). Penjelasan `HOLD_END` lama, `AGENT_SILENT`, dan `TIME_CUE` penutup memuat arahan warna suara.
+- [x] GREEN: ubah teks di `promptBuilder.ts` dan `LIVE_CONTROL_INSTRUCTIONS`; selaraskan `HARDCOMPLAIN_HOLD_DIRECTION` bila memuat kata aksi. Jangan mengubah urutan blok prompt atau format kode.
+- [x] Jalankan ulang spec prompt, `telefun-agent-silence.spec.ts`, dan `telefun-nonverbal.spec.ts` satu per satu.
+- [x] Dengar ulang (E2E tidak bisa menilai suara): skrip lokal mengirim 3 giliran agen tetap ke `gemini-3.8-live` untuk `marah` dan `pasrah`, simpan WAV di `~/Downloads/Telefun Sampel Suara/13 Prompt tanpa kata aksi/`. Batas: ≤ 4 sesi Live, tanpa TTS (pakai ulang WAV agen dari `12 Cascade vs Live/agent/`).
+- [x] **STOP:** Fajar mendengar dan memutuskan (a) cukup hidup → selesai, Task 2–3 tidak perlu; (b) kurang hidup → lanjut Task 2.
+- [x] Commit `fix(telefun): …` + CHANGELOG + `Verified:`.
 
 ### Task 2 — Spike `contextUpdate` di Gemini 3.8 Live (tanpa kode produk)
 
@@ -80,4 +80,9 @@ Status: **draf, disetujui arahnya oleh Fajar 2026-12-06; belum ada yang dijalank
 
 ## Hasil
 
-_(diisi setelah Task 1 dan Task 2)_
+### Task 1 — 2026-12-06
+
+- Kata aksi dihapus dari `promptBuilder.ts` (arahan vokal marah/pasrah, emosi pasrah, gaya bahasa, contoh arahan panggung) dan dari deskripsi bawaan `pasrah` di `telefunSettings.ts` (masuk prompt lewat PROFIL LENGKAP). `LIVE_CONTROL_INSTRUCTIONS` mendapat baris "Warna suara pada kode". `HARDCOMPLAIN_HOLD_DIRECTION` sudah bersih.
+- E2E: RED 3/3 gagal ("helaan napas" ada); GREEN 4/4; regresi `telefun-consumer-prompt` 27/27, `telefun-agent-silence` 3/3, `telefun-nonverbal` 4/4. Assertion teks pasrah lama di spec disesuaikan; satu assertion `"terisak"` di unit test lama `telefun-prompt-builder.test.ts` dihapus atas izin Fajar (tidak dijalankan).
+- Dengar (`13 Prompt tanpa kata aksi/live/` vs `12 Cascade vs Live/live/`, 2 sesi Live × 3 giliran, tanpa TTS): tidak ada aksi yang dinarasikan di kedua versi. **Fajar: masih kurang hidup → lanjut Task 2; perubahan Task 1 tetap dipakai.**
+- Catatan: tipe pasrah yang tersimpan di pengaturan DB bisa masih memuat teks deskripsi lama; belum dicek.
