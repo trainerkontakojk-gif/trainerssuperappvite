@@ -1,0 +1,83 @@
+# Telefun — konsumen Live sehidup varian C tanpa kebocoran arahan
+
+Status: **draf, disetujui arahnya oleh Fajar 2026-12-06; belum ada yang dijalankan.** Task 1 = Lane **C** (perilaku prompt konsumen di `apps/web`). Task 2 = spike lokal tanpa kode produk. Task 3 = Lane **C/D** (jalur `contextUpdate` di broker `apps/telefun` + pemicu di browser), hanya bila Task 2 lolos dan Fajar mengizinkan. Disusun 2026-12-06.
+
+## Cara membaca plan ini (worker)
+
+1. Baca dulu: `AGENTS.md`, `docs/AGENT_WORKFLOW.md` (§3 lane, §4 changelog, §7 verifikasi), `.claude/skills/trainers-superapp-tdd/SKILL.md`, lalu plan `telefun-tone-direction.md` (asal varian C) dan `telefun-consumer-realism.md` (alasan C dicabut).
+2. Kerjakan task berurutan. Setiap titik **STOP** berarti berhenti dan laporkan bukti ke Fajar.
+3. Jangan menambah atau menjalankan unit test tanpa izin Fajar. Satu test run pada satu waktu.
+4. Push ke `main` = deploy produksi. Jangan pernah mencetak atau meng-commit `GEMINI_API_KEY`.
+
+## Latar
+
+- Spike 28 Okt (`~/Downloads/Telefun Sampel Suara/2 …` dan `3 …`): varian **C** (catatan nada per giliran) terdengar paling hidup dibanding A (prompt produksi) dan B (arahan vokal di atas prompt).
+- C diimplementasikan (`a6663be7`, `toneDirector.ts`, `clientContent` dengan `turnComplete: false`) lalu **dicabut** 5 Des (`9e2733c3`) karena arahan bocor dan `clientContent` dibaca model sebagai giliran `user`.
+- Dua sumber bocor:
+  1. **Saluran**: prosa arahan masuk sebagai giliran pengguna.
+  2. **Isi**: arahan menyebut **aksi** ("helaan napas", "decak"), lalu model menarasikannya (`(Menghela napas panjang)`, `(Decak kesal)`) alih-alih melakukannya dengan suara. Aksi nonverbal juga dobel dengan klip pra-buat.
+
+## Requirement
+
+- **R1 — Isi prompt tanpa kata aksi.** Arahan vokal konsumen hanya mendeskripsikan kualitas akustik (tempo, tinggi nada, volume, tekanan kata, jeda, suara basah/bergetar/sengau/tercekat). Kata aksi nonverbal (helaan napas, decak, tawa kecil sinis, terisak, menangis sebagai aksi) dihapus; bunyi nonverbal tetap dari klip pra-buat.
+- **R2 — Kontras vokal pada momen struktural.** Untuk kode yang sudah ada (`HOLD_END` normal/lama, `AGENT_SILENT`, `TIME_CUE`), penjelasan kodenya memuat warna suara yang tegas sesuai tipe konsumen.
+- **R3 — Tidak ada pemilih nada semantik.** Aplikasi tidak menilai apakah jawaban agen "template" atau "konkret"; penilaian itu tetap milik model lewat aturan tangga kesabaran di prompt. Aturan tetap hanya boleh memakai momen struktural: pembukaan, akhir hold pendek/lama, agen diam, tahap waktu.
+- **R4 — Saluran arahan tidak boleh memicu giliran.** Arahan nada tidak dikirim lewat `realtimeInput.text` (memicu jawaban) atau `clientContent` (dibaca sebagai giliran `user`). Kandidat satu-satunya: `contextUpdate.systemInstruction`, yang harus lolos Task 2 dulu.
+- **R5 — Nol bocor.** Tidak ada kode, arahan, atau aksi yang terucap di audio maupun muncul di `outputTranscription`.
+- **Bukan scope:** mesin cascade/TTS (plan `telefun-cascade-tts-experiment.md`, berhenti di Task 0), mengubah klip nonverbal, model pengarah nada, perubahan skema.
+
+## Fakta kode (diverifikasi 2026-12-06; drift-check sebelum mulai)
+
+- Prompt: `apps/web/src/routes/telefun/services/promptBuilder.ts`. Kata aksi masih ada di:
+  - baris 29 (`ARAHAN VOKAL` marah): "sesekali helaan napas";
+  - baris 35 (`ARAHAN VOKAL` pasrah): "napas tersendat sebelum kalimat";
+  - baris 182 (`EMOSI` pasrah): "terisak";
+  - baris 269 (`GAYA BAHASA DAN EKSPRESI`): "helaan napas, decak, tawa kecil sinis".
+- Kode runtime: `liveControlCues.ts` (`LIVE_CONTROL_INSTRUCTIONS`, `AGENT_SILENT_CUE`, `TIME_CUES`, `HOLD_END_CUES`). Dikirim lewat `buildGeminiControlCueMessage()` = `{ realtimeInput: { text } }` (`liveProtocol/gemini.ts:66`), yang memicu jawaban; cocok untuk momen ketika konsumen memang harus bicara.
+- `contextUpdate.systemInstruction` sudah dipakai broker di `apps/telefun/src/providers/GeminiLiveAdapter.ts` (`sendProviderMessage`), **hanya** untuk Gemini 4 Live + profil hardcomplain saat hold lama. `contextUpdate` **mengganti seluruh** system instruction, jadi broker menyusun ulang prompt lengkap + `HARDCOMPLAIN_HOLD_DIRECTION`. Di jalur itu `contextUpdate` langsung diikuti `LONG_HOLD_INPUT` (pemicu jawaban), sehingga belum terbukti apakah `contextUpdate` sendirian memicu respons, dan apakah `gemini-3.8-live` menerimanya.
+- Sanitizer transkrip: `apps/telefun/src/transcript-sanitizer.ts` `CONTROL_MARKER` sudah cocok dengan varian `TONE…`, tetapi membuang **sampai akhir kalimat**, sehingga ucapan asli di kalimat yang sama ikut hilang. Sanitizer hanya membersihkan transkrip, bukan audio.
+- Sejak 5 Des Gemini 3.1 Flash hanya menerima mikrofon setelah setup; Task 3 hanya untuk 3.8 Live dan 4 Live.
+
+## Tasklist
+
+### Task 1 — Bersihkan kata aksi dan pertajam kontras pada kode (R1, R2)
+
+- [ ] Muat `trainers-superapp-tdd`. Drift-check baris di atas.
+- [ ] RED E2E di `apps/web/e2e/telefun-consumer-prompt.spec.ts` (pola `mockTelefunVoiceServer`): system instruction untuk `marah`, `pasrah`, dan satu tipe lain tidak memuat daftar kata aksi (`helaan napas`, `menghela`, `decak`, `tawa`, `terisak`, `isak`, `menangis` sebagai aksi); tetap memuat deskripsi akustik inti (mis. `bergetar`, `tempo`, `tekan`). Penjelasan `HOLD_END` lama, `AGENT_SILENT`, dan `TIME_CUE` penutup memuat arahan warna suara.
+- [ ] GREEN: ubah teks di `promptBuilder.ts` dan `LIVE_CONTROL_INSTRUCTIONS`; selaraskan `HARDCOMPLAIN_HOLD_DIRECTION` bila memuat kata aksi. Jangan mengubah urutan blok prompt atau format kode.
+- [ ] Jalankan ulang spec prompt, `telefun-agent-silence.spec.ts`, dan `telefun-nonverbal.spec.ts` satu per satu.
+- [ ] Dengar ulang (E2E tidak bisa menilai suara): skrip lokal mengirim 3 giliran agen tetap ke `gemini-3.8-live` untuk `marah` dan `pasrah`, simpan WAV di `~/Downloads/Telefun Sampel Suara/13 Prompt tanpa kata aksi/`. Batas: ≤ 4 sesi Live, tanpa TTS (pakai ulang WAV agen dari `12 Cascade vs Live/agent/`).
+- [ ] **STOP:** Fajar mendengar dan memutuskan (a) cukup hidup → selesai, Task 2–3 tidak perlu; (b) kurang hidup → lanjut Task 2.
+- [ ] Commit `fix(telefun): …` + CHANGELOG + `Verified:`.
+
+### Task 2 — Spike `contextUpdate` di Gemini 3.8 Live (tanpa kode produk)
+
+- [ ] Context7: konfirmasi bentuk pesan `contextUpdate`/`systemInstruction` mid-session dan dukungan per model Live.
+- [ ] Skrip lokal di `scripts/telefun/` (pola `cascade-ab.ts`; tidak dipanggil build/CI/runtime). Satu sesi `gemini-3.8-live` dan satu `gemini-4-live`, prompt produksi hasil Task 1.
+- [ ] Jawab tiga pertanyaan ya/tidak, masing-masing dengan bukti pesan server:
+  1. Apakah `contextUpdate.systemInstruction` diterima (tidak menutup socket / error)?
+  2. Apakah `contextUpdate` sendirian memicu jawaban konsumen (ada `modelTurn` tanpa audio agen baru dalam 3 dtk)?
+  3. Apakah baris arahan di ujung instruksi bocor (terucap atau ada di `outputTranscription`)?
+- [ ] Uji isi: baris pendek di ujung instruksi berisi deskripsi suara saja (mis. setelah hold lama: "Suaramu sekarang tegang dan lebih cepat, tekanan pada kata tunggu."), dikirim tepat sebelum `HOLD_END` atau pada pembukaan. Bandingkan dengan tanpa baris itu untuk input agen yang sama; simpan WAV di `14 Spike contextUpdate/`.
+- [ ] Batas: ≤ 6 sesi Live, tanpa TTS.
+- [ ] **STOP:** bila (1) tidak, (2) ya, atau (3) ya, laporkan dan berhenti; jangan memakai saluran lain. Bila lolos dan Fajar menilai lebih hidup → Fajar memutuskan lanjut ke Task 3.
+
+### Task 3 — Arahan struktural via `contextUpdate` (hanya bila Task 2 lolos dan disetujui)
+
+- [ ] Detail diturunkan dari hasil Task 2. Batasan desain yang sudah pasti:
+  - Arahan = satu baris deskripsi suara di ujung system instruction lengkap, dipilih dari tabel tetap per tipe konsumen × momen struktural (R3). Tidak ada kode abstrak `T1/T2`.
+  - Satu tempat transisi (aturan AGENTS.md "no new implicit state machines"): momen struktural → baris arahan aktif; baris dibersihkan kembali ke prompt dasar setelah giliran konsumen yang dituju selesai.
+  - Broker menyusun ulang instruksi lengkap (seperti jalur hardcomplain sekarang); browser hanya mengirim kode momen, bukan prosa.
+  - Jalur hardcomplain Gemini 4 yang ada digabung ke mekanisme ini, bukan dibiarkan sebagai jalur kedua.
+- [ ] RED/GREEN E2E `-api.spec` dengan `apps/telefun` lokal + upstream Gemini palsu: `contextUpdate` terkirim pada momen yang benar, tidak ada `realtimeInput.text`/`clientContent` untuk arahan nada, model 3.1 Flash tidak menerima apa pun.
+- [ ] Gate akhir: `thermo-nuclear`, typecheck/lint/build, E2E terfokus satu per satu, dengar ulang oleh Fajar.
+
+## Risiko
+
+- `contextUpdate` mungkin tidak didukung di 3.8 Live atau ikut memicu jawaban; Task 2 adalah gerbang murah sebelum kode.
+- Menghapus kata aksi bisa membuat suara sedikit lebih datar; diimbangi kontras akustik yang lebih tegas dan klip nonverbal yang sudah ada. Diukur dengan dengar ulang di Task 1.
+- Penggantian system instruction mid-session bisa memengaruhi konteks; diamati di Task 2.
+
+## Hasil
+
+_(diisi setelah Task 1 dan Task 2)_
