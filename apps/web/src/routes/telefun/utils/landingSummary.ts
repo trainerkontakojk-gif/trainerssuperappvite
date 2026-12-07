@@ -34,6 +34,11 @@ export interface TelefunLandingSummary {
   average: { score: number; calls: number } | null;
   analyzing: number;
   followUps: TelefunFollowUp[];
+  /** Rata-rata tiap aspek suara atas jendela telaah yang sama dengan `average`. */
+  aspects: Array<{ label: string; score: number }>;
+  /** Panggilan di jendela itu yang punya penilaian suara (dasar `aspects`). */
+  aspectCalls: number;
+  /** Aspek dengan rata-rata terendah di `aspects`. */
   focus: { label: string; score: number } | null;
   recent: TelefunRecentReview[];
 }
@@ -42,7 +47,14 @@ function round1(value: number): number {
   return Math.round(value * 10) / 10;
 }
 
-function averageFocus(records: readonly CallRecord[]) {
+/**
+ * Rata-rata tiap aspek suara atas `records`, dalam urutan tampilan
+ * `readTelefunAspects`. Aspek tanpa skor (hold yang tidak dipakai) dilewati;
+ * karena hold selalu aspek terakhir, urutan sisipan Map tetap urutan tampilan.
+ */
+function aspectAverages(
+  records: readonly CallRecord[],
+): TelefunLandingSummary["aspects"] {
   const totals = new Map<string, { sum: number; count: number }>();
   for (const record of records) {
     if (!record.voiceAssessment) continue;
@@ -55,12 +67,21 @@ function averageFocus(records: readonly CallRecord[]) {
       });
     }
   }
-  let lowest: TelefunLandingSummary["focus"] = null;
-  for (const [label, { sum, count }] of totals) {
-    const score = round1(sum / count);
-    if (!lowest || score < lowest.score) lowest = { label, score };
-  }
-  return lowest;
+  return [...totals].map(([label, { sum, count }]) => ({
+    label,
+    score: round1(sum / count),
+  }));
+}
+
+/** Aspek dengan rata-rata terendah; seri dimenangkan aspek yang tampil lebih dulu. */
+function lowestAspect(
+  aspects: TelefunLandingSummary["aspects"],
+): TelefunLandingSummary["focus"] {
+  return aspects.reduce<TelefunLandingSummary["focus"]>(
+    (lowest, aspect) =>
+      !lowest || aspect.score < lowest.score ? aspect : lowest,
+    null,
+  );
 }
 
 /**
@@ -75,6 +96,7 @@ export function summarizeTelefunLanding(
   const sorted = sortTelefunNewestFirst(history);
   const scored = sorted.filter((record) => readTelefunScore(record) !== null);
   const window = scored.slice(0, TELEFUN_LANDING_REVIEW_WINDOW);
+  const aspects = aspectAverages(window);
 
   return {
     // Server menghitung semua panggilan (riwayat hanya 50 terbaru). Panggilan
@@ -113,7 +135,9 @@ export function summarizeTelefunLanding(
         status: telefunStatusLabel(record),
         tone: telefunAnalysisState(record) === "failed" ? "failed" : "missing",
       })),
-    focus: averageFocus(window),
+    aspects,
+    aspectCalls: window.filter((record) => record.voiceAssessment).length,
+    focus: lowestAspect(aspects),
     recent: scored.slice(0, RECENT_LIMIT).map((record) => ({
       record,
       participant: telefunParticipant(record).name,

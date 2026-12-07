@@ -15,7 +15,12 @@ import {
 import { assertLocalDevOnlyTargetAt as assertLocalDevOnlyTarget } from "./helpers/sidakJadwalShiftingHarness";
 import { findLowContrastText, setDocumentTheme } from "./helpers/textContrast";
 import { MIN_TEXT_PX, findTextBelowFloor } from "./helpers/typographyFloor";
-import { FULL_HISTORY, telefunMocks } from "./helpers/telefunFixtures";
+import {
+  FULL_HISTORY,
+  REVIEWED_ROW,
+  recordingMock,
+  telefunMocks,
+} from "./helpers/telefunFixtures";
 import { open } from "./helpers/telefunFlowHarness";
 
 test.describe("Telefun landing (hermetic)", () => {
@@ -23,7 +28,7 @@ test.describe("Telefun landing (hermetic)", () => {
     await assertLocalDevOnlyTarget(APP_ORIGIN);
   });
 
-  test("hero memberi satu aksi utama, menu kecil, dan demo yang bisa dijeda", async ({
+  test("hero memberi satu aksi utama, menu modul di header, dan contoh telaah yang bisa dipilih", async ({
     page,
   }) => {
     const audit = await open(page, "/telefun", telefunMocks(FULL_HISTORY));
@@ -46,12 +51,64 @@ test.describe("Telefun landing (hermetic)", () => {
       ).toBeVisible();
     }
 
-    const pause = page.getByRole("button", { name: "Jeda animasi" });
-    await expect(pause).toBeVisible();
-    await pause.click();
+    // Menu modul duduk di header aplikasi, sebaris dengan breadcrumb, dan
+    // tetap satu baris di ponsel (ikon saja, nama tetap terbaca pembaca layar).
+    const breadcrumb = page.getByRole("navigation", { name: "Breadcrumb" });
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      const crumbBox = await breadcrumb.boundingBox();
+      const menuBox = await menu.boundingBox();
+      expect(
+        crumbBox && menuBox,
+        `breadcrumb/menu tidak tampil di ${width}`,
+      ).toBeTruthy();
+      const crumbMid = crumbBox!.y + crumbBox!.height / 2;
+      expect(
+        Math.abs(menuBox!.y + menuBox!.height / 2 - crumbMid),
+      ).toBeLessThan(4);
+      expect(menuBox!.x).toBeGreaterThan(crumbBox!.x + crumbBox!.width);
+      expect(menuBox!.x + menuBox!.width).toBeLessThanOrEqual(width);
+      await expect(
+        menu.getByRole("button", { name: "Pengaturan", exact: true }),
+      ).toBeVisible();
+    }
+    await page.setViewportSize({ width: 1280, height: 900 });
+
+    // Contoh telaah: data contoh berlabel, tablist vertikal yang bisa dipakai keyboard.
+    const preview = page.getByRole("region", { name: "Contoh telaah" });
+    const cases = preview.getByRole("tablist", { name: "Contoh panggilan" });
+    const panel = preview.getByRole("tabpanel");
     await expect(
-      page.getByRole("button", { name: "Putar animasi" }),
-    ).toBeVisible();
+      cases.getByRole("tab", { name: /Pinjol Ilegal/ }),
+    ).toHaveAttribute("aria-selected", "true");
+    await expect(panel).toContainText("Cukup");
+    await expect(panel).toContainText("anu");
+    await expect(
+      panel.getByRole("list", { name: "Aspek suara" }).getByRole("listitem"),
+    ).toHaveText([
+      /^Kecepatan bicara/,
+      /^Intonasi/,
+      /^Artikulasi/,
+      /^Filler/,
+      /^Nada emosi/,
+      /^Penggunaan hold/,
+    ]);
+    // Contoh tidak punya audio: tidak ada tombol putar palsu.
+    await expect(preview.getByRole("button", { name: /Putar/ })).toHaveCount(
+      0,
+    );
+    await cases
+      .getByRole("tab", { name: /Tagihan Kartu Kredit Ganda/ })
+      .click();
+    await expect(panel).toContainText("Intonasi datar");
+    await page.keyboard.press("ArrowDown");
+    const blokir = cases.getByRole("tab", { name: /Rekening Diblokir Bank/ });
+    await expect(blokir).toBeFocused();
+    await expect(blokir).toHaveAttribute("aria-selected", "true");
+    await expect(panel).toContainText("Sudah tepat");
+
+    await page.getByRole("button", { name: "Lihat riwayat" }).click();
+    await expect(page).toHaveURL(/\/telefun\/history/);
 
     await waitForMockedApi(audit, ["/telefun/settings", "/telefun/sessions"]);
     expectHermetic(audit);
@@ -157,23 +214,36 @@ test.describe("Telefun landing (hermetic)", () => {
       ...telefunMocks(FULL_HISTORY),
     ]);
     const progress = page.getByTestId("telefun-progress-summary");
-    await expect(progress).toContainText("rata-rata skor", { timeout: 20000 });
+    await expect(progress).toContainText("Rata-rata skor", { timeout: 20000 });
     await expect(progress).toContainText("– panggilan bulan ini");
     expectHermetic(audit);
   });
 
-  test("bagian data dihitung dari riwayat: progres, tindak lanjut, fokus, hasil terbaru", async ({
+  test("bagian data dihitung dari riwayat: progres, profil aspek, tindak lanjut, hasil terbaru", async ({
     page,
   }) => {
-    const audit = await open(page, "/telefun", telefunMocks(FULL_HISTORY));
+    // Baris terbaru membuka tahap Telaah, yang memuat rekamannya.
+    const audit = await open(page, "/telefun", [
+      ...telefunMocks(FULL_HISTORY),
+      recordingMock(REVIEWED_ROW.id),
+    ]);
 
     const progress = page.getByTestId("telefun-progress-summary");
     await expect(progress).toContainText("7,4", { timeout: 20000 });
-    await expect(progress).toContainText(
-      "rata-rata skor dari 2 panggilan terakhir",
-    );
+    await expect(progress).toContainText("dari 2 panggilan terakhir");
     await expect(progress).toContainText("panggilan bulan ini");
-    await expect(progress).toContainText("1 sedang dianalisis");
+    await expect(progress).toContainText("Filler (5,8)");
+    await expect(progress).toContainText("1 panggilan sedang dianalisis AI");
+
+    const aspects = page.getByRole("list", { name: "Rata-rata per aspek" });
+    await expect(aspects.getByRole("listitem")).toHaveText([
+      /Kecepatan bicara.*6,6/,
+      /Intonasi.*8,4/,
+      /Artikulasi.*8,8/,
+      /Filler.*terendah.*5,8/,
+      /Nada emosi.*7,8/,
+      /Penggunaan hold.*9,0/,
+    ]);
 
     const followUp = page.getByRole("region", { name: "Perlu tindak lanjut" });
     await expect(followUp.getByText("Pinjol Ilegal")).toBeVisible();
@@ -181,16 +251,42 @@ test.describe("Telefun landing (hermetic)", () => {
     await expect(followUp.getByText("Restrukturisasi Kredit")).toBeVisible();
     await expect(followUp.getByText(/Rekaman tidak tersimpan/)).toBeVisible();
 
-    const focus = page.getByRole("region", { name: "Fokus berikutnya" });
-    await expect(focus).toContainText("Filler");
-    await expect(focus).not.toContainText("Kata pengisi");
-    await expect(focus).toContainText("5,8");
+    await expect(page.getByText("Kata pengisi")).toHaveCount(0);
+    await expect(
+      page.getByRole("region", { name: "Fokus berikutnya" }),
+    ).toHaveCount(0);
 
     const recent = page.getByRole("region", { name: "Hasil telaah terbaru" });
     const firstRow = recent.getByRole("row").nth(1);
     await expect(firstRow).toContainText("Klaim Asuransi Ditolak");
     await expect(firstRow).toContainText("Filler");
     await expect(firstRow).toContainText("7,6");
+    await expect(firstRow).toContainText("Baik");
+
+    // Artefak visual landing lengkap di desktop dan ponsel, kedua tema.
+    for (const width of [1280, 390]) {
+      // Layout menggulir kontainer dalam, jadi viewport dibuat setinggi landing.
+      await page.setViewportSize({ width, height: 2600 });
+      for (const theme of ["light", "dark"] as const) {
+        await setDocumentTheme(page, theme);
+        await page.screenshot({
+          path: test.info().outputPath(`landing-${width}-${theme}.png`),
+        });
+      }
+    }
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await setDocumentTheme(page, "light");
+
+    // Saring "Perbaiki dulu" memakai ambang 7; kedua telaah lolos, jadi tabel menjelaskan kosongnya.
+    const filter = recent.getByRole("group", { name: "Saring hasil" });
+    await filter.getByRole("button", { name: "Perbaiki dulu" }).click();
+    await expect(
+      filter.getByRole("button", { name: "Perbaiki dulu" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(recent).toContainText(
+      "Tidak ada panggilan dengan skor di bawah 7,0.",
+    );
+    await filter.getByRole("button", { name: "Semua" }).click();
 
     await recent
       .getByRole("button", { name: "Klaim Asuransi Ditolak" })
@@ -234,12 +330,13 @@ test.describe("Telefun landing (hermetic)", () => {
     expectHermetic(audit);
   });
 
-  test("tombol Mulai simulasi dan aksen Telefun memenuhi kontras WCAG di tema terang dan gelap", async ({
+  test("tombol, aksen Telefun, kartu progres, dan contoh telaah memenuhi kontras WCAG di tema terang dan gelap", async ({
     page,
   }) => {
     const audit = await open(page, "/telefun", telefunMocks(FULL_HISTORY));
     const start = page.getByRole("button", { name: /^Mulai simulasi/ });
     await expect(start).toBeVisible({ timeout: 20000 });
+    await expect(page.getByTestId("telefun-progress-summary")).toBeVisible();
     await waitForMockedApi(audit, ["/telefun/settings", "/telefun/sessions"]);
 
     for (const theme of ["light", "dark"] as const) {
@@ -250,8 +347,7 @@ test.describe("Telefun landing (hermetic)", () => {
       expect(buttons, `${theme}: ${buttons.join("\n")}`).toEqual([]);
       const main = page.locator("main").first();
       const accent = await findLowContrastText(main, {
-        selector:
-          '.text-module-telefun:not(h1 *):not([data-testid="telefun-stage-demo"] *)',
+        selector: ".text-module-telefun:not(h1 *)",
       });
       expect(accent, `${theme}: ${accent.join("\n")}`).toEqual([]);
       const hero = await findLowContrastText(main, {
@@ -259,6 +355,21 @@ test.describe("Telefun landing (hermetic)", () => {
         minRatio: 3,
       });
       expect(hero, `${theme}: ${hero.join("\n")}`).toEqual([]);
+      // Kartu progres mengikuti tema: latar surface-elevated tema aktif.
+      const card = page.getByRole("region", { name: "Progres latihan" });
+      await expect(card).toHaveCSS(
+        "background-color",
+        theme === "light" ? "rgb(255, 255, 255)" : "rgb(31, 31, 35)",
+      );
+      const cardText = await findLowContrastText(card, {
+        selector: "p, span, h2, h3, button",
+      });
+      expect(cardText, `${theme}: ${cardText.join("\n")}`).toEqual([]);
+      const preview = await findLowContrastText(
+        page.getByRole("region", { name: "Contoh telaah" }),
+        { selector: "p, span, button" },
+      );
+      expect(preview, `${theme}: ${preview.join("\n")}`).toEqual([]);
     }
     expectHermetic(audit);
   });
@@ -268,10 +379,7 @@ test.describe("Telefun landing (hermetic)", () => {
     await expect(page.getByTestId("telefun-progress-summary")).toBeVisible({
       timeout: 20000,
     });
-    // Demo panggilan (aria-hidden) meniru layar pada skala kecil.
-    const offenders = await findTextBelowFloor(page.locator("main").first(), {
-      exclude: '[data-testid="telefun-stage-demo"]',
-    });
+    const offenders = await findTextBelowFloor(page.locator("main").first());
     expect(offenders, offenders.join("\n")).toEqual([]);
     expectHermetic(audit);
   });
