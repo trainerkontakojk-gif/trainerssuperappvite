@@ -793,6 +793,8 @@ test.describe("Halaman Heatmap", () => {
     await open(page, "trainer");
     await expect(page.getByText(/bukan tingkat kesalahan/)).toHaveCount(1);
     await expect(page.getByText(/jumlah layanan atau audit/)).toHaveCount(0);
+    // Tanpa rentang bulan/tim di cakupan, catatan cakupan tidak perlu tampil.
+    await expect(page.getByTestId("heatmap-scope-note")).toHaveCount(0);
     await page.getByRole("button", { name: "Tentang angka heatmap" }).click();
     await expect(page.getByRole("dialog")).toContainText("jumlah layanan atau audit");
     await page.keyboard.press("Escape");

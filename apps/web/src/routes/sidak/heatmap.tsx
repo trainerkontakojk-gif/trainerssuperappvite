@@ -118,6 +118,14 @@ export default function SidakHeatmap() {
   }, [load]);
 
   const basis = mode === "agent" ? "tanggal layanan" : "tanggal sampel";
+  /**
+   * Cakupan bersama SIDAK bisa membawa rentang bulan atau tim dari halaman
+   * lain; Heatmap mengabaikan keduanya. Katakan itu terang-terangan hanya saat
+   * memang ada yang diabaikan.
+   */
+  const ignoresScope =
+    explicit.dari !== undefined ||
+    (explicit.tim !== undefined && explicit.tim !== "ALL");
 
   return (
     <div className="mx-auto w-full max-w-[1400px] px-4 pb-28 pt-6 sm:px-6">
@@ -132,12 +140,18 @@ export default function SidakHeatmap() {
             >
               Angka belum dibandingkan dengan jumlah layanan atau audit, jadi
               hari atau bulan dengan audit lebih banyak wajar mencatat temuan
-              lebih banyak. Heatmap memakai tahun dan layanan saja; rentang
-              bulan dan tim tidak dipakai.
+              lebih banyak.
             </InfoTip>
           </>
         }
       />
+
+      {ignoresScope && (
+        <p data-testid="heatmap-scope-note" className="mt-2 text-sm text-fg2">
+          Heatmap memakai tahun dan layanan saja; rentang bulan dan tim tidak
+          dipakai.
+        </p>
+      )}
 
       <section
         className="mt-5 flex flex-wrap items-end gap-3"
@@ -215,6 +229,7 @@ export default function SidakHeatmap() {
       {!loading && !error && heatmap && (
         <div className="mt-6 flex flex-col gap-6">
           <SidakHeatmapStats
+            year={heatmap.year}
             days={heatmap.days}
             missingDateFindings={heatmap.missingDateFindingsAllPeriods}
             onSelectDay={setSelected}

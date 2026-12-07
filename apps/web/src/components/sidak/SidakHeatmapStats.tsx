@@ -12,11 +12,18 @@ const DECIMAL = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 });
  * Strip angka heatmap: lima fakta volume dalam satu baris, tanpa kartu. Puncak
  * adalah tombol yang memilih tanggal itu di kalender.
  */
+/** Jumlah hari kalender setahun; kalender selalu menggambar setahun penuh. */
+function daysInYear(year: number) {
+  return (Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / 86_400_000;
+}
+
 export function SidakHeatmapStats({
+  year,
   days,
   missingDateFindings,
   onSelectDay,
 }: {
+  year: number;
   days: HeatmapDay[];
   missingDateFindings: number;
   onSelectDay: (day: HeatmapDay) => void;
@@ -35,7 +42,7 @@ export function SidakHeatmapStats({
       </Stat>
       <Stat id="days" label="Hari dengan temuan">
         {INTEGER.format(data.activeDays)}
-        <Unit>/ {INTEGER.format(days.length)}</Unit>
+        <Unit>/ {INTEGER.format(daysInYear(year))}</Unit>
       </Stat>
       <Stat id="peak" label="Puncak">
         {peak ? (

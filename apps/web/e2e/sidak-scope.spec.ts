@@ -63,6 +63,24 @@ const SCOPE_MOCKS: readonly ApiMock[] = [
     path: "/api/v1/sidak/heatmap",
     body: heatmapBody(PAST_YEAR),
   },
+  // Profil jam/durasi (sejak 3e49f084) dimuat bersama kalender di mode Agent.
+  {
+    method: "GET",
+    path: "/api/v1/sidak/heatmap/time-profile",
+    body: {
+      success: true,
+      data: {
+        year: PAST_YEAR,
+        serviceType: "chat",
+        countBy: "parameter",
+        agentId: null,
+        hours: null,
+        hoursByService: null,
+        durations: null,
+        notApplicable: 0,
+      },
+    },
+  },
   {
     method: "GET",
     path: "/api/v1/sidak/ranking",
@@ -143,6 +161,10 @@ test.describe("Cakupan bersama SIDAK (hermetic)", () => {
     await expect(
       page.getByText("Heatmap memakai tahun dan layanan saja"),
     ).toBeVisible();
+    // Penyebut hari = hari kalender tahun itu, bukan panjang data API.
+    await expect(page.getByTestId("heatmap-stat-days")).toContainText(
+      `/ ${PAST_YEAR % 4 === 0 ? 366 : 365}`,
+    );
 
     expectHermetic(audit);
   });
