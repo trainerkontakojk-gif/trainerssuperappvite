@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-07
 
+- docs: hapus bagian dokumen domain yang mengulang kode, sudah usang, atau berupa riwayat fase (architecture, modules, database, auth-rbac, deployment, design, SIDAK, telefun; ±691 KB → ±73 KB); bagian aturan bisnis dan kontrak tetap
 - chore(agents): ganti aturan prosa agent dengan pemeriksaan otomatis (`scripts/check-agent-rules.mjs` di pre-commit dan CI, lint akses Supabase langsung dari web, hook perintah dan edit-penilai) lalu pangkas AGENTS.md, AGENT_WORKFLOW.md, dan skill ke aturan yang tidak bisa dicek mesin
 - chore(gitignore): abaikan penanda sesi `.taste-skill/`
 - style(pdkt): rapikan format Prettier di `PdktStageNav`, `PdktIdentityTab`, dan `pdktSettings` tanpa perubahan perilaku
