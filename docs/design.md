@@ -79,7 +79,7 @@ Kartu per entitas diperbolehkan ketika setiap kartu adalah target navigasi yang 
 - Ringkasan angka berupa satu strip tanpa kartu (`SidakHeatmapStats`): total, hari dengan temuan, puncak (tombol yang memilih tanggalnya), rata-rata per hari aktif, dan tanpa tanggal. Tidak ada narasi atau kartu insight yang mengulang angka yang sudah terbaca di kalender dan bar.
 - Bar hari horizontal Senin–Minggu; hari puncak ditebalkan dan bertanda `data-peak`, bukan hanya warna.
 - Per jam: satu layanan berjam = matriks hari×jam + bar horizontal per kategori (Pagi/Siang/Sore/Luar jam, rentang, jumlah, porsi); semua layanan = satu bar bertumpuk per layanan (tidak digabung, karena arti jam berbeda) dengan angka tiap kategori tertulis di bawahnya. Durasi hanya untuk Call (layanan lain tanpa durasi; Call tanpa jam): selalu terbuka sebagai empat bar kategori, juga di semua layanan, dengan "< 1 menit perlu dicek" dan "Belum diisi". Segmen bar bertumpuk memakai warna netral bertingkat dengan garis tepi tipis, bukan skala merah kalender. "Belum diisi" selalu terlihat; di baris per layanan hanya ditulis bila lebih dari 0.
-- Bagan bar ditulis sebagai daftar (`role="list"`) dengan angka terlihat; bar visual `aria-hidden`, tanpa atribut `title`. Tombol ⓘ adalah toggletip: buka saat diklik, juga saat hover/fokus.
+- Bagan bar ditulis sebagai daftar (`role="list"`) dengan angka terlihat; bar visual `aria-hidden`, tanpa atribut `title`. Bagian di dalam halaman (Per hari, Profil waktu temuan) adalah grup berlabel, bukan landmark region; filter tetap region seperti Ranking dan Laporan data. Tabel memberi nama lewat `<caption>`. Tombol ⓘ adalah toggletip: buka saat diklik, juga saat hover/fokus.
 
 ### Tabel (Data-heavy)
 

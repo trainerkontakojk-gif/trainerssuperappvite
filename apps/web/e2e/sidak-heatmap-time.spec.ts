@@ -144,7 +144,7 @@ test("Agent profiles show the correct view per service and never mix hourly matr
 }, info) => {
   const queries: URLSearchParams[] = [];
   const audit = await open(page, queries);
-  const section = page.getByRole("region", { name: "Profil waktu temuan" });
+  const section = page.getByRole("group", { name: "Profil waktu temuan" });
   const matrix = section.getByRole("table", {
     name: "Temuan per hari dan jam",
   });
@@ -172,12 +172,18 @@ test("Agent profiles show the correct view per service and never mix hourly matr
   await expect(durations.getByRole("listitem")).toHaveCount(4);
   await expect(section.getByText("Singkat", { exact: true })).toBeVisible();
 
+  await expect(
+    page.getByRole("region", { name: "Profil waktu temuan" }),
+  ).toHaveCount(0);
   await chatRow.click();
   await expect.poll(() => queries.at(-1)?.get("service_type")).toBe("chat");
   await expect(
     section.getByRole("heading", { name: "Jam interaksi dimulai" }),
   ).toBeVisible();
   await expect(matrix).toBeVisible();
+  // Nama tabel dari <caption> bawaan, bukan aria-label.
+  await expect(matrix.locator("caption")).toHaveText("Temuan per hari dan jam");
+  await expect(matrix).not.toHaveAttribute("aria-label");
   await expect(section.getByText("11:00–14:59", { exact: true })).toBeVisible();
   await expect(section.getByText("15:00–16:59", { exact: true })).toBeVisible();
   await expect(section.getByText(/50%/)).toBeVisible();
@@ -298,7 +304,7 @@ test("detail heatmap sends the agent scope and count unit", async ({
   await openAgentDetail(page, audit);
   await mockTime(page, queries);
   await page.getByRole("tab", { name: "Heatmap" }).press("Enter");
-  const section = page.getByRole("region", { name: "Profil waktu temuan" });
+  const section = page.getByRole("group", { name: "Profil waktu temuan" });
   await expect(
     section.getByRole("heading", { name: "Durasi panggilan" }),
   ).toBeVisible();
@@ -316,7 +322,7 @@ test("a profile error does not hide the calendar and can be retried", async ({
 }) => {
   let fail = true;
   const audit = await open(page, [], () => fail);
-  const section = page.getByRole("region", { name: "Profil waktu temuan" });
+  const section = page.getByRole("group", { name: "Profil waktu temuan" });
   await expect(section.getByRole("alert")).toBeVisible();
   await expect(
     page.getByRole("grid", { name: /Kalender temuan/ }),

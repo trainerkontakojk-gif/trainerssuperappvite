@@ -368,7 +368,7 @@ test.describe("Tab detail agen sesuai mockup (hermetic)", () => {
     await open(page);
     await page.getByRole("tab", { name: "Heatmap" }).click();
     const panel = page.getByRole("tabpanel", { name: "Heatmap" });
-    const bars = panel.getByRole("region", { name: "Per hari" });
+    const bars = panel.getByRole("group", { name: "Per hari" });
     await expect(bars).toBeVisible();
     // 6 Okt (Selasa) = 2, 9 Okt (Jumat) = 1.
     const days = bars.getByRole("listitem");

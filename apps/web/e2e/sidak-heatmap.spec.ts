@@ -462,7 +462,9 @@ test.describe("Halaman Heatmap", () => {
 
     const calendar = page.getByRole("grid", { name: "Kalender temuan 2026" });
     await expect(calendar).toBeVisible();
-    const bars = page.getByRole("region", { name: "Per hari" });
+    // Grup biasa, bukan landmark region.
+    const bars = page.getByRole("group", { name: "Per hari" });
+    await expect(page.getByRole("region", { name: "Per hari" })).toHaveCount(0);
     await expect(bars).toBeVisible();
     // Daftar biasa: pembaca layar membaca nama hari, jumlah, dan porsi per baris.
     const list = bars.getByRole("list", { name: "Temuan per hari dalam minggu 2026" });

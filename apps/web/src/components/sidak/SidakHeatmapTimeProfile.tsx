@@ -150,7 +150,8 @@ function TimeProfileRequest({
   ]);
 
   return (
-    <section
+    <div
+      role="group"
       aria-label="Profil waktu temuan"
       className="min-w-0 space-y-6 rounded-xl border border-border bg-surface p-4 sm:p-5"
     >
@@ -180,7 +181,7 @@ function TimeProfileRequest({
           onSelectService={onSelectService}
         />
       )}
-    </section>
+    </div>
   );
 }
 
@@ -567,7 +568,8 @@ function ScrollableTable({
         tabIndex={0}
         className="max-w-full overflow-x-auto rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
-        <table aria-label={label} className="w-full min-w-max text-sm">
+        <table className="w-full min-w-max text-sm">
+          <caption className="sr-only">{label}</caption>
           {children}
         </table>
       </div>

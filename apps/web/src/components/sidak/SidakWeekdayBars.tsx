@@ -46,7 +46,6 @@ export function SidakWeekdayBars({
             return (
               <div
                 key={WEEKDAY_FULL[index]}
-                title={describe(total, index)}
                 className="flex h-full flex-1 items-end"
               >
                 <div
@@ -116,7 +115,8 @@ export function SidakWeekdayPattern({
   const max = Math.max(...totals);
   const sum = totals.reduce((acc, total) => acc + total, 0);
   return (
-    <section
+    <div
+      role="group"
       aria-labelledby="sidak-weekday-pattern-title"
       className={`flex min-w-0 flex-col gap-4 rounded-xl border border-border bg-surface p-4 sm:p-5`}
     >
@@ -176,6 +176,6 @@ export function SidakWeekdayPattern({
           );
         })}
       </ul>
-    </section>
+    </div>
   );
 }
