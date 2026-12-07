@@ -7,6 +7,7 @@ export const EMPTY_KETIK_SUMMARY: KetikLandingSummary = {
   reviewing: 0,
   average: null,
   focus: null,
+  aspects: [],
   followUps: [],
   recent: [],
 };
@@ -24,7 +25,12 @@ export function useKetikLandingSummary(userId: string | undefined) {
     void ketikApi
       .getHistorySummary()
       .then((data) => {
-        if (!cancelled) setResult({ userId, data, state: "ready" });
+        if (!cancelled)
+          setResult({
+            userId,
+            data: { ...data, aspects: data.aspects ?? [] },
+            state: "ready",
+          });
       })
       .catch(() => {
         if (!cancelled)

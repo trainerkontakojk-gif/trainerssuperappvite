@@ -1,10 +1,16 @@
+import { useState } from "react";
 import { ArrowRight, ChevronRight } from "lucide-react";
-import type { ReactNode } from "react";
-import type { KetikHistorySummaryItem } from "@trainers/types";
+import type {
+  KetikHistorySummaryItem,
+  KetikLandingSummary,
+} from "@trainers/types";
 import { Button } from "../../../components/ui/button";
 import { cn } from "cn";
-import type { KetikLandingSummary } from "@trainers/types";
-import { formatKetikDate } from "../utils/reviewDisplay";
+import {
+  KETIK_FIX_THRESHOLD,
+  formatKetikDate,
+  scoreVerdict,
+} from "../utils/reviewDisplay";
 
 export type KetikLoadState = "loading" | "ready" | "error";
 
@@ -16,33 +22,19 @@ interface KetikLandingOverviewProps {
   onOpenHistory: () => void;
 }
 
+type RecentFilter = "all" | "fix";
+
 const headingClass =
   "font-display text-xl leading-7 font-bold tracking-tight text-foreground";
 
-function SectionHeader({
-  id,
-  title,
-  action,
-}: {
-  id: string;
-  title: string;
-  action?: ReactNode;
-}) {
-  return (
-    <div className="flex min-h-[44px] flex-wrap items-center justify-between gap-x-3 gap-y-1">
-      <h2 id={id} className={headingClass}>
-        {title}
-      </h2>
-      {action}
-    </div>
-  );
-}
+/** Hover hanya untuk pointer presisi; layar sentuh tidak menyisakan sorotan. */
+const rowHoverClass = "transition-colors pointer-fine:hover:bg-muted/60";
 
 function LoadProblem({ onRetry }: { onRetry: () => void }) {
   return (
     <div
       role="alert"
-      className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-[13px] text-foreground"
+      className="flex flex-wrap items-center justify-between gap-3 py-3 text-[13px] text-foreground"
     >
       Riwayat belum bisa dimuat.
       <Button
@@ -58,23 +50,115 @@ function LoadProblem({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-function Loading() {
+function Muted({ children }: { children: string }) {
+  return <p className="py-3 text-[13px] text-fg2">{children}</p>;
+}
+
+/** Kalimat progres: angka tebal di dalam kalimat, bukan angka besar berlabel. */
+function ProgressSentence({ summary }: { summary: KetikLandingSummary }) {
+  const { sessionsThisMonth, average, focus, reviewing } = summary;
   return (
-    <p className="px-5 py-4 text-[13px] text-muted-foreground">
-      Memuat riwayat…
+    <p
+      data-testid="ketik-progress-summary"
+      className="mt-2 max-w-[46ch] leading-7 text-fg2"
+    >
+      <strong className="font-semibold text-foreground tabular-nums">
+        {sessionsThisMonth}
+      </strong>{" "}
+      sesi bulan ini.{" "}
+      {average ? (
+        <>
+          Rata-rata skor{" "}
+          <strong className="font-semibold text-foreground tabular-nums">
+            {average.score}
+          </strong>{" "}
+          {average.sessions === 1
+            ? "dari sesi telaah terakhir."
+            : `dari ${average.sessions} sesi telaah terakhir.`}
+        </>
+      ) : (
+        "Belum ada skor."
+      )}
+      {focus && (
+        <>
+          {" "}
+          Aspek terendah:{" "}
+          <strong className="font-semibold text-warning">
+            {focus.label} ({focus.score})
+          </strong>
+          .
+        </>
+      )}
+      {reviewing > 0 && (
+        <>
+          {" "}
+          <strong className="font-semibold text-foreground tabular-nums">
+            {reviewing}
+          </strong>{" "}
+          sesi sedang ditelaah AI.
+        </>
+      )}
     </p>
   );
 }
 
-/** Satu bagian ringkasan progres: angka tebal lalu keterangannya. */
-function SummaryItem({ value, label }: { value: number; label: string }) {
+function AspectProfile({ summary }: { summary: KetikLandingSummary }) {
+  const { aspects, focus, average } = summary;
+  if (aspects.length === 0) {
+    return (
+      <Muted>Profil aspek muncul setelah ada chat yang ditelaah AI.</Muted>
+    );
+  }
   return (
-    <span>
-      <strong className="font-mono font-bold tabular-nums text-foreground">
-        {value}
-      </strong>{" "}
-      {label}
-    </span>
+    <div>
+      <div className="flex justify-between border-b border-border pb-2 text-xs text-fg3">
+        <span id="ketik-aspects-title">
+          Rata-rata per aspek
+          {average && ` · ${average.sessions} sesi`}
+        </span>
+        <span>0–100</span>
+      </div>
+      <ul
+        aria-labelledby="ketik-aspects-title"
+        className="mt-3 flex flex-col gap-2.5"
+      >
+        {aspects.map((aspect) => {
+          const lowest = focus?.label === aspect.label;
+          return (
+            <li
+              key={aspect.label}
+              className="grid grid-cols-[minmax(0,9.5rem)_minmax(0,1fr)_2rem] items-center gap-3 text-[13px]"
+            >
+              <span className="truncate text-fg2">
+                {aspect.label}
+                {lowest && (
+                  <span className="ml-1.5 text-xs font-semibold text-warning">
+                    terendah
+                  </span>
+                )}
+              </span>
+              <span
+                aria-hidden="true"
+                className="h-1 overflow-hidden rounded-[2px] bg-border"
+              >
+                <span
+                  className={cn(
+                    "block h-full origin-left",
+                    lowest ? "bg-warning" : "bg-module-ketik",
+                  )}
+                  style={{
+                    transform: `scaleX(${Math.max(0, Math.min(100, aspect.score)) / 100})`,
+                  }}
+                />
+              </span>
+              <span className="text-right font-semibold text-foreground tabular-nums">
+                {aspect.score}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 
@@ -86,10 +170,10 @@ export function KetikLandingOverview({
   onOpenSession,
   onOpenHistory,
 }: KetikLandingOverviewProps) {
+  const [filter, setFilter] = useState<RecentFilter>("all");
   const busy = historyState === "loading";
   const failed = historyState === "error";
-  const { sessionsThisMonth, average, reviewing, followUps, focus, recent } =
-    summary;
+  const { sessionsThisMonth, reviewing, followUps, recent } = summary;
   const latestReviewed = recent[0]?.session;
   const isNewUser =
     historyState === "ready" &&
@@ -97,10 +181,14 @@ export function KetikLandingOverview({
     followUps.length === 0 &&
     recent.length === 0 &&
     reviewing === 0;
+  const visibleRecent =
+    filter === "fix"
+      ? recent.filter((row) => row.score < KETIK_FIX_THRESHOLD)
+      : recent;
 
   if (isNewUser) {
     return (
-      <div className="mx-auto w-full max-w-6xl px-6 pt-10 pb-16">
+      <div className="mx-auto w-full max-w-6xl px-4 pt-12 pb-16 sm:px-6">
         <section
           aria-labelledby="ketik-start-title"
           className="flex flex-col gap-1.5 rounded-xl border border-border bg-surface-elevated px-7 py-6"
@@ -119,248 +207,228 @@ export function KetikLandingOverview({
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-6 pt-12 pb-16">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-12 px-4 pt-12 pb-16 sm:px-6">
+      {/* `.dark` menjadikan pita ini pulau token gelap di kedua tema. */}
       <section
         aria-labelledby="ketik-progress-title"
-        className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-b border-border pb-6"
+        className="dark grid gap-x-10 gap-y-6 rounded-xl bg-surface-elevated p-5 text-foreground sm:p-7 lg:grid-cols-2"
       >
-        <h2 id="ketik-progress-title" className={headingClass}>
-          Progres latihan
-        </h2>
-        {busy ? (
-          <p className="text-sm text-fg2">Memuat riwayat…</p>
-        ) : failed ? (
-          <p className="text-sm text-fg2">Riwayat belum bisa dimuat</p>
-        ) : (
-          <p
-            data-testid="ketik-progress-summary"
-            className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-fg2"
-          >
-            <SummaryItem value={sessionsThisMonth} label="sesi bulan ini" />
-            {average ? (
-              <SummaryItem
-                value={average.score}
-                label={
-                  average.sessions === 1
-                    ? "rata-rata skor dari sesi terakhir"
-                    : `rata-rata skor dari ${average.sessions} sesi terakhir`
-                }
-              />
-            ) : (
-              <span>Belum ada skor</span>
-            )}
-            {reviewing > 0 && (
-              <SummaryItem value={reviewing} label="sedang ditelaah AI" />
-            )}
-          </p>
-        )}
-      </section>
-
-      <div className="flex flex-wrap items-start gap-x-10 gap-y-8">
-        <section
-          aria-labelledby="ketik-followup-title"
-          className="flex min-w-0 flex-[999_1_520px] flex-col gap-4"
-        >
-          <SectionHeader
-            id="ketik-followup-title"
-            title="Perlu tindak lanjut"
-            action={
-              followUps.length > 0 && (
-                <span className="text-[13px] text-muted-foreground">
-                  {followUps.length} sesi
-                </span>
-              )
-            }
-          />
-          <div className="overflow-hidden rounded-xl border border-border bg-surface-elevated">
-            {failed ? (
-              <LoadProblem onRetry={onRetryHistory} />
-            ) : busy ? (
-              <Loading />
-            ) : followUps.length === 0 ? (
-              <p className="px-5 py-4 text-[13px] text-muted-foreground">
-                Semua sesi sudah ditelaah.
-              </p>
-            ) : (
-              <ul className="divide-y divide-border">
-                {followUps.map(({ session, meta, status }) => (
-                  <li key={session.id}>
-                    <button
-                      type="button"
-                      onClick={() => onOpenSession(session)}
-                      className="flex min-h-[44px] w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className={cn(
-                          "size-2 shrink-0 rounded-full",
-                          status === "Telaah gagal"
-                            ? "bg-chart-orange"
-                            : "bg-module-ketik",
-                        )}
-                      />
-                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <span className="line-clamp-2 font-semibold text-foreground">
-                          {session.scenarioTitle}
-                        </span>
-                        <span className="truncate text-xs text-muted-foreground">
-                          {meta} · {status}
-                        </span>
-                      </span>
-                      <span className="shrink-0 text-xs whitespace-nowrap text-muted-foreground">
-                        {formatKetikDate(session.date)}
-                      </span>
-                      <ChevronRight
-                        aria-hidden="true"
-                        className="size-4 shrink-0 text-muted-foreground"
-                      />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </section>
-
-        <section
-          aria-labelledby="ketik-focus-title"
-          className="flex min-w-0 flex-[1_1_300px] flex-col gap-4"
-        >
-          <SectionHeader id="ketik-focus-title" title="Fokus berikutnya" />
-          <div className="flex flex-col gap-4 rounded-xl border border-border bg-surface-elevated p-6">
-            {failed ? (
-              <LoadProblem onRetry={onRetryHistory} />
-            ) : busy ? (
-              <p className="text-[13px] text-muted-foreground">
-                Memuat riwayat…
-              </p>
-            ) : focus && latestReviewed ? (
-              <>
-                <p className="text-fg2">
-                  {average && average.sessions > 1
-                    ? `Dari ${average.sessions} sesi terakhir`
-                    : "Di sesi terakhir"}
-                  , skor terendah ada di aspek{" "}
-                  <strong className="text-foreground">{focus.label}</strong>.
-                </p>
-                <div className="flex flex-col gap-2">
-                  <div className="flex justify-between text-xs">
-                    <span className="font-medium text-foreground">
-                      {focus.label}
-                    </span>
-                    <span className="font-mono font-bold text-foreground">
-                      {focus.score}
-                    </span>
-                  </div>
-                  <div className="h-2 rounded-full bg-surface-sunken">
-                    <div
-                      className="h-2 rounded-full bg-chart-orange"
-                      style={{
-                        width: `${Math.max(0, Math.min(100, focus.score))}%`,
-                      }}
-                    />
-                  </div>
-                </div>
+        <div>
+          <h2 id="ketik-progress-title" className={headingClass}>
+            Progres latihan
+          </h2>
+          {failed ? (
+            <LoadProblem onRetry={onRetryHistory} />
+          ) : busy ? (
+            <Muted>Memuat riwayat…</Muted>
+          ) : (
+            <>
+              <ProgressSentence summary={summary} />
+              {latestReviewed && (
                 <Button
                   type="button"
                   variant="outline"
-                  className="min-h-[44px]"
+                  className="mt-5 min-h-[44px] transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] motion-reduce:active:scale-100"
                   onClick={() => onOpenSession(latestReviewed)}
                 >
                   Buka telaah terakhir
                   <ArrowRight data-icon="inline-end" />
                 </Button>
-              </>
-            ) : (
-              <p className="text-[13px] text-muted-foreground">
-                Fokus latihan muncul setelah ada chat yang ditelaah AI.
-              </p>
-            )}
-          </div>
+              )}
+            </>
+          )}
+        </div>
+
+        <div>{!busy && !failed && <AspectProfile summary={summary} />}</div>
+
+        <section
+          aria-labelledby="ketik-followup-title"
+          className="border-t border-border pt-5 lg:col-span-2"
+        >
+          <h3
+            id="ketik-followup-title"
+            className="text-[13px] font-semibold text-fg2"
+          >
+            Perlu tindak lanjut
+            {followUps.length > 0 && ` · ${followUps.length}`}
+          </h3>
+          {failed ? (
+            <LoadProblem onRetry={onRetryHistory} />
+          ) : busy ? (
+            <Muted>Memuat riwayat…</Muted>
+          ) : followUps.length === 0 ? (
+            <Muted>Semua sesi sudah ditelaah.</Muted>
+          ) : (
+            <ul className="mt-1 divide-y divide-border">
+              {followUps.map(({ session, meta, status }) => (
+                <li key={session.id}>
+                  <button
+                    type="button"
+                    onClick={() => onOpenSession(session)}
+                    className={cn(
+                      "group -mx-2 grid min-h-[52px] w-[calc(100%+1rem)] grid-cols-[minmax(0,1fr)_1rem] items-center gap-x-4 rounded-md px-2 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring sm:grid-cols-[minmax(0,1fr)_auto_1rem]",
+                      rowHoverClass,
+                    )}
+                  >
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                      <span className="line-clamp-2 font-semibold text-foreground">
+                        {session.scenarioTitle}
+                      </span>
+                      <span className="truncate text-xs text-fg3">
+                        {meta} · {formatKetikDate(session.date)}
+                      </span>
+                    </span>
+                    <span
+                      className={cn(
+                        "col-start-1 text-xs whitespace-nowrap sm:col-start-2 sm:row-start-1",
+                        status === "Telaah gagal"
+                          ? "font-semibold text-warning"
+                          : "text-fg2",
+                      )}
+                    >
+                      {status}
+                    </span>
+                    <ChevronRight
+                      aria-hidden="true"
+                      className="col-start-2 row-span-2 row-start-1 size-4 text-fg3 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:translate-x-0.5 motion-reduce:transition-none sm:col-start-3 sm:row-span-1"
+                    />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
-      </div>
+      </section>
 
       <section
         aria-labelledby="ketik-recent-title"
-        className="flex flex-col gap-4"
+        className="flex flex-col gap-3"
       >
-        <SectionHeader
-          id="ketik-recent-title"
-          title="Hasil telaah terbaru"
-          action={
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <h2 id="ketik-recent-title" className={headingClass}>
+            Hasil telaah terbaru
+          </h2>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            {!busy && !failed && recent.length > 0 && (
+              <div
+                role="group"
+                aria-label="Saring hasil"
+                className="inline-flex rounded-lg border border-border p-[3px]"
+              >
+                {(
+                  [
+                    ["all", "Semua"],
+                    ["fix", "Perbaiki dulu"],
+                  ] as const
+                ).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={filter === value}
+                    onClick={() => setFilter(value)}
+                    className={cn(
+                      "min-h-[36px] rounded-md px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+                      filter === value
+                        ? "bg-surface text-foreground"
+                        : "text-fg2 pointer-fine:hover:text-foreground",
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
             <Button
               type="button"
               variant="link"
-              className="h-auto min-h-[44px] px-0 text-[13px]"
+              className="h-auto min-h-[44px] px-0 text-[13px] text-fg2 hover:text-foreground"
               onClick={onOpenHistory}
             >
               Lihat semua riwayat
             </Button>
-          }
-        />
-        <div className="overflow-x-auto rounded-xl border border-border bg-surface-elevated">
+          </div>
+        </div>
+        <div className="overflow-x-auto">
           {failed ? (
             <LoadProblem onRetry={onRetryHistory} />
           ) : busy ? (
-            <Loading />
+            <Muted>Memuat riwayat…</Muted>
           ) : recent.length === 0 ? (
-            <p className="px-5 py-4 text-[13px] text-muted-foreground">
+            <Muted>
               Belum ada hasil telaah. Akhiri chat lalu jalankan telaah AI untuk
               melihat skornya di sini.
-            </p>
+            </Muted>
           ) : (
             <table className="w-full border-collapse text-[13px] sm:min-w-[640px]">
               <thead>
-                <tr className="text-left text-xs text-muted-foreground">
-                  <th className="border-b border-border px-5 py-3 font-medium">
-                    Skenario
-                  </th>
-                  <th className="hidden border-b border-border px-5 py-3 font-medium sm:table-cell">
+                <tr className="border-y border-border text-left text-xs text-fg3">
+                  <th className="px-2.5 py-2.5 font-medium">Skenario</th>
+                  <th className="hidden px-2.5 py-2.5 font-medium sm:table-cell">
                     Peserta
                   </th>
-                  <th className="hidden border-b border-border px-5 py-3 font-medium sm:table-cell">
+                  <th className="hidden px-2.5 py-2.5 font-medium sm:table-cell">
                     Tanggal
                   </th>
-                  <th className="hidden border-b border-border px-5 py-3 font-medium md:table-cell">
-                    Aspek terendah
-                  </th>
-                  <th className="border-b border-border px-5 py-3 text-right font-medium">
-                    Skor
-                  </th>
+                  <th className="px-2.5 py-2.5 font-medium">Aspek terendah</th>
+                  <th className="px-2.5 py-2.5 text-right font-medium">Skor</th>
                 </tr>
               </thead>
-              <tbody className="[&>tr:not(:last-child)>td]:border-b [&>tr>td]:border-border">
-                {recent.map((row) => (
-                  <tr key={row.session.id} className="hover:bg-muted/60">
-                    <td className="px-5 py-1">
-                      <button
-                        type="button"
-                        onClick={() => onOpenSession(row.session)}
-                        className="min-h-[44px] max-w-[42ch] py-2 text-left font-semibold text-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                      >
-                        <span className="line-clamp-2">
-                          {row.session.scenarioTitle}
-                        </span>
-                      </button>
-                      {/* Di HP kolom Peserta & Tanggal disembunyikan; isinya pindah ke sini. */}
-                      <span className="block pb-2 text-xs text-muted-foreground sm:hidden">
-                        {row.subjectLabel} · {formatKetikDate(row.session.date)}
-                      </span>
-                    </td>
-                    <td className="hidden px-5 py-1 text-fg2 sm:table-cell">
-                      {row.subjectLabel}
-                    </td>
-                    <td className="hidden px-5 py-1 whitespace-nowrap text-muted-foreground sm:table-cell">
-                      {formatKetikDate(row.session.date)}
-                    </td>
-                    <td className="hidden px-5 py-1 text-fg2 md:table-cell">
-                      {row.lowestAspect ?? "-"}
-                    </td>
-                    <td className="px-5 py-1 text-right font-mono font-bold tabular-nums text-foreground">
-                      {row.score}
+              <tbody className="[&>tr>td]:border-b [&>tr>td]:border-border">
+                {visibleRecent.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={5}
+                      className="px-2.5 py-5 text-center text-fg2"
+                    >
+                      Tidak ada sesi dengan skor di bawah {KETIK_FIX_THRESHOLD}.
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  visibleRecent.map((row) => (
+                    <tr key={row.session.id} className={rowHoverClass}>
+                      <td className="px-2.5 py-1">
+                        <button
+                          type="button"
+                          onClick={() => onOpenSession(row.session)}
+                          className="min-h-[44px] max-w-[42ch] py-2 text-left font-semibold text-foreground underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring pointer-fine:hover:underline"
+                        >
+                          <span className="line-clamp-2">
+                            {row.session.scenarioTitle}
+                          </span>
+                        </button>
+                        {/* Di HP kolom Peserta & Tanggal disembunyikan; isinya pindah ke sini. */}
+                        <span className="block pb-2 text-xs text-fg3 sm:hidden">
+                          {row.subjectLabel} ·{" "}
+                          {formatKetikDate(row.session.date)}
+                        </span>
+                      </td>
+                      <td className="hidden px-2.5 py-1 text-fg2 sm:table-cell">
+                        {row.subjectLabel}
+                      </td>
+                      <td className="hidden px-2.5 py-1 whitespace-nowrap text-fg2 sm:table-cell">
+                        {formatKetikDate(row.session.date)}
+                      </td>
+                      <td className="px-2.5 py-1 text-fg2">
+                        {row.lowestAspect ?? "-"}
+                      </td>
+                      <td className="px-2.5 py-1 text-right whitespace-nowrap">
+                        <span
+                          className={cn(
+                            "font-semibold tabular-nums",
+                            row.score < KETIK_FIX_THRESHOLD
+                              ? "text-warning"
+                              : "text-foreground",
+                          )}
+                        >
+                          {row.score}
+                        </span>
+                        <span className="ml-1.5 hidden text-xs text-fg3 sm:inline">
+                          {scoreVerdict(row.score)}
+                        </span>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           )}

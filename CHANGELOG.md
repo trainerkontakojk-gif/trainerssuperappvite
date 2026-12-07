@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-07
 
+- feat(ketik): rombak halaman awal KETIK (bar menu modul, Contoh telaah interaktif, pita Progres latihan dengan profil lima aspek, saring "Perbaiki dulu") dan tambahkan `aspects` ke ringkasan riwayat
 - feat(simulasi): Unduh PDF telaah KETIK, PDKT, dan Telefun mencetak tampilan aplikasi lewat dialog cetak, menggantikan PDF jsPDF
 - feat(telefun): kembalikan catatan nada per giliran (varian C) untuk konsumen marah dan pasrah, tanpa kata aksi
 

@@ -46,6 +46,7 @@ function mocks(): ApiMock[] {
           reviewing: 0,
           average: null,
           focus: null,
+          aspects: [],
           recent: [],
           followUps: [],
         },

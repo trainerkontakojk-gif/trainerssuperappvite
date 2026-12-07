@@ -230,6 +230,13 @@ test("server search/status and aggregate summary are independent of page, with l
   expect(data.reviewing).toBe(16);
   expect(data.average).toEqual({ score: 74, sessions: 5 });
   expect(data.focus).toEqual({ label: "Probing", score: 70 });
+  expect(data.aspects).toEqual([
+    { label: "Empati & Komunikasi", score: 80 },
+    { label: "Probing", score: 70 },
+    { label: "Resolusi", score: 75 },
+    { label: "Tata Tulis", score: 90 },
+    { label: "Kepatuhan", score: 85 },
+  ]);
   expect(data.recent).toHaveLength(3);
   expect(data.followUps).toHaveLength(3);
   expect(JSON.stringify(data)).not.toContain("messages");

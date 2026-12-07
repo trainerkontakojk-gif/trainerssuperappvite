@@ -143,19 +143,29 @@ const ASPECTS = [
   ["typoScore", "Tata Tulis"],
   ["complianceScore", "Kepatuhan"],
 ] as const;
-function focusOf(items: KetikHistorySummaryItem[]) {
-  let lowest: KetikLandingSummary["focus"] = null;
-  for (const [field, label] of ASPECTS) {
+/** Rata-rata tiap aspek, urutan tampilan; aspek tanpa nilai dilewati. */
+function aspectAverages(
+  items: KetikHistorySummaryItem[],
+): KetikLandingSummary["aspects"] {
+  return ASPECTS.flatMap(([field, label]) => {
     const values = items
       .map((s) => s[field])
       .filter((v): v is number => typeof v === "number" && Number.isFinite(v));
-    if (!values.length) continue;
+    if (!values.length) return [];
     const score = Math.round(
       values.reduce((sum, v) => sum + v, 0) / values.length,
     );
-    if (!lowest || score < lowest.score) lowest = { label, score };
-  }
-  return lowest;
+    return [{ label, score }];
+  });
+}
+/** Aspek terendah; seri memakai urutan tampilan. */
+function lowestOf(
+  aspects: KetikLandingSummary["aspects"],
+): KetikLandingSummary["focus"] {
+  return aspects.reduce<KetikLandingSummary["focus"]>(
+    (lowest, aspect) => (!lowest || aspect.score < lowest.score ? aspect : lowest),
+    null,
+  );
 }
 function participantLabel(s: KetikHistorySummaryItem) {
   const subject = s.simulationSubject;
@@ -206,6 +216,7 @@ export async function getHistorySummary(
   ]);
   for (const result of results) if (result.error) throw result.error;
   const reviewed = (results[2].data ?? []).map(mapRow);
+  const aspects = aspectAverages(reviewed);
   return {
     sessionsThisMonth: results[0].count ?? 0,
     reviewing: results[1].count ?? 0,
@@ -218,12 +229,13 @@ export async function getHistorySummary(
           sessions: reviewed.length,
         }
       : null,
-    focus: focusOf(reviewed),
+    focus: lowestOf(aspects),
+    aspects,
     recent: reviewed.slice(0, 3).map((session) => ({
       session,
       subjectLabel: participantLabel(session),
       score: session.finalScore!,
-      lowestAspect: focusOf([session])?.label ?? null,
+      lowestAspect: lowestOf(aspectAverages([session]))?.label ?? null,
     })),
     followUps: (results[3].data ?? []).map(mapRow).map((session) => ({
       session,

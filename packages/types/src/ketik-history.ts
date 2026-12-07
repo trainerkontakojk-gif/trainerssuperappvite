@@ -36,6 +36,8 @@ export interface KetikLandingSummary {
   reviewing: number;
   average: { score: number; sessions: number } | null;
   focus: { label: string; score: number } | null;
+  /** Rata-rata tiap aspek pada jendela `average`, urutan tampilan; hanya aspek yang punya data. */
+  aspects: Array<{ label: string; score: number }>;
   followUps: Array<{
     session: KetikHistorySummaryItem;
     meta: string;

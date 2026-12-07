@@ -32,6 +32,7 @@ export interface KetikLandingSummary {
   reviewing: number;
   followUps: KetikFollowUp[];
   focus: { label: string; score: number } | null;
+  aspects: Array<{ label: string; score: number }>;
   recent: KetikRecentReview[];
 }
 
@@ -52,24 +53,23 @@ function followUpMeta(session: KetikSessionHistoryItem): string {
     .join(" · ");
 }
 
-function averageFocus(
+/** Rata-rata tiap aspek, urutan tampilan; aspek tanpa nilai dilewati. */
+function averageAspects(
   sessions: readonly KetikSessionHistoryItem[],
-): KetikLandingSummary["focus"] {
-  let lowest: KetikLandingSummary["focus"] = null;
-  for (const { label, field } of KETIK_ASPECTS) {
+): KetikLandingSummary["aspects"] {
+  return KETIK_ASPECTS.flatMap(({ label, field }) => {
     const values = sessions
       .map((session) => session[field])
       .filter(
         (value): value is number =>
           typeof value === "number" && Number.isFinite(value),
       );
-    if (values.length === 0) continue;
+    if (values.length === 0) return [];
     const score = Math.round(
       values.reduce((total, value) => total + value, 0) / values.length,
     );
-    if (!lowest || score < lowest.score) lowest = { label, score };
-  }
-  return lowest;
+    return [{ label, score }];
+  });
 }
 
 /**
@@ -84,6 +84,7 @@ export function summarizeKetikLanding(
   const reviewed = sorted.filter((session) => readFinalScore(session) !== null);
   const window = reviewed.slice(0, KETIK_LANDING_REVIEW_WINDOW);
   const month = wibMonth(now);
+  const aspects = averageAspects(window);
 
   return {
     sessionsThisMonth: sorted.filter(
@@ -114,7 +115,12 @@ export function summarizeKetikLanding(
         meta: followUpMeta(session),
         status: reviewStatusLabel(session.reviewStatus),
       })),
-    focus: averageFocus(window),
+    focus: aspects.reduce<KetikLandingSummary["focus"]>(
+      (lowest, aspect) =>
+        !lowest || aspect.score < lowest.score ? aspect : lowest,
+      null,
+    ),
+    aspects,
     recent: reviewed.slice(0, LIST_LIMIT).map((session) => ({
       session,
       subjectLabel: sessionParticipantLabel(session),

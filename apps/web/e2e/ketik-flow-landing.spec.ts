@@ -128,7 +128,7 @@ test.describe("KETIK landing (hermetic)", () => {
     });
   }
 
-  test("hero memberi satu aksi utama, menu kecil, dan demo yang bisa dijeda", async ({
+  test("hero memberi satu aksi utama, menu modul, dan contoh telaah yang bisa dipilih", async ({
     page,
   }) => {
     const audit = await open(page, "/ketik", ketikMocks(FULL_HISTORY));
@@ -152,19 +152,41 @@ test.describe("KETIK landing (hermetic)", () => {
       ).toBeVisible();
     }
 
-    // Demo berjalan sendiri dan punya tombol jeda (WCAG 2.2.2).
-    const pause = page.getByRole("button", { name: "Jeda animasi" });
-    await expect(pause).toBeVisible();
-    await pause.click();
+    // Contoh telaah: data contoh berlabel, tablist vertikal yang bisa dipakai keyboard.
+    const preview = page.getByRole("region", { name: "Contoh telaah" });
+    const cases = preview.getByRole("tablist", { name: "Contoh skenario" });
+    const panel = preview.getByRole("tabpanel");
     await expect(
-      page.getByRole("button", { name: "Putar animasi" }),
-    ).toBeVisible();
+      cases.getByRole("tab", { name: /Pinjol Ilegal/ }),
+    ).toHaveAttribute("aria-selected", "true");
+    await expect(panel).toContainText("tagihanya");
+    for (const aspect of [
+      "Empati & Komunikasi",
+      "Probing",
+      "Resolusi",
+      "Tata Tulis",
+      "Kepatuhan",
+    ]) {
+      await expect(panel.getByText(aspect, { exact: true })).toBeVisible();
+    }
+    await cases
+      .getByRole("tab", { name: /Tagihan Kartu Kredit Ganda/ })
+      .click();
+    await expect(panel).toContainText("pengadun");
+    await page.keyboard.press("ArrowDown");
+    const blokir = cases.getByRole("tab", { name: /Rekening Diblokir Bank/ });
+    await expect(blokir).toBeFocused();
+    await expect(blokir).toHaveAttribute("aria-selected", "true");
+    await expect(panel).toContainText("Sudah tepat");
+
+    await page.getByRole("button", { name: "Lihat riwayat" }).click();
+    await expect(page).toHaveURL(/\/ketik\/history/);
 
     await waitForMockedApi(audit, ["/ketik/settings", "/ketik/history"]);
     expectHermetic(audit);
   });
 
-  test("bagian data dihitung dari riwayat: progres, tindak lanjut, fokus, hasil terbaru", async ({
+  test("bagian data dihitung dari riwayat: progres, profil aspek, tindak lanjut, hasil terbaru", async ({
     page,
   }) => {
     const audit = await open(page, "/ketik", [
@@ -176,8 +198,18 @@ test.describe("KETIK landing (hermetic)", () => {
     // 4 sesi dalam 3 hari terakhir: semuanya masuk bulan ini kecuali bila
     // hari ini tanggal 1-2; hitungan bulan diuji lewat angka rata-rata saja.
     await expect(progress).toContainText("79", { timeout: 20000 });
-    await expect(progress).toContainText("rata-rata skor dari 2 sesi terakhir");
+    await expect(progress).toContainText("dari 2 sesi telaah terakhir");
     await expect(progress).toContainText("sesi bulan ini");
+    await expect(progress).toContainText("Probing (67)");
+
+    const aspects = page.getByRole("list", { name: "Rata-rata per aspek" });
+    await expect(aspects.getByRole("listitem")).toHaveText([
+      /Empati & Komunikasi.*81/,
+      /Probing.*terendah.*67/,
+      /Resolusi.*76/,
+      /Tata Tulis.*85/,
+      /Kepatuhan.*80/,
+    ]);
 
     const followUp = page.getByRole("region", { name: "Perlu tindak lanjut" });
     await expect(followUp.getByText("Klaim Asuransi Ditolak")).toBeVisible();
@@ -185,15 +217,40 @@ test.describe("KETIK landing (hermetic)", () => {
     await expect(followUp.getByText("Pengecekan SLIK")).toBeVisible();
     await expect(followUp.getByText(/Belum ditelaah/)).toBeVisible();
 
-    const focus = page.getByRole("region", { name: "Fokus berikutnya" });
-    await expect(focus).toContainText("Probing");
-    await expect(focus).toContainText("67");
-
     const recent = page.getByRole("region", { name: "Hasil telaah terbaru" });
     const firstRow = recent.getByRole("row").nth(1);
     await expect(firstRow).toContainText("Tagihan Kartu Kredit");
     await expect(firstRow).toContainText("Probing");
     await expect(firstRow).toContainText("82");
+    await expect(firstRow).toContainText("Baik");
+
+    // Artefak visual landing lengkap di desktop dan ponsel, kedua tema.
+    for (const width of [1280, 390]) {
+      // Layout menggulir kontainer dalam, jadi viewport dibuat setinggi landing.
+      await page.setViewportSize({ width, height: 2600 });
+      for (const theme of ["light", "dark"] as const) {
+        await setDocumentTheme(page, theme);
+        await page.screenshot({
+          path: test.info().outputPath(`landing-${width}-${theme}.png`),
+        });
+      }
+    }
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await setDocumentTheme(page, "light");
+
+    // Saring "Perbaiki dulu" memakai ambang 75; kedua sesi lolos, jadi tabel menjelaskan kosongnya.
+    const filter = recent.getByRole("group", { name: "Saring hasil" });
+    await filter.getByRole("button", { name: "Perbaiki dulu" }).click();
+    await expect(
+      filter.getByRole("button", { name: "Perbaiki dulu" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(recent).toContainText(
+      "Tidak ada sesi dengan skor di bawah 75.",
+    );
+    await expect(
+      recent.getByRole("button", { name: "Tagihan Kartu Kredit" }),
+    ).toHaveCount(0);
+    await filter.getByRole("button", { name: "Semua" }).click();
 
     // Baris membuka tahap Telaah lewat URL.
     await recent.getByRole("button", { name: "Tagihan Kartu Kredit" }).click();
@@ -235,17 +292,18 @@ test.describe("KETIK landing (hermetic)", () => {
     expectHermetic(audit);
   });
 
-  test("tombol Mulai simulasi dan aksen KETIK memenuhi kontras WCAG di tema terang dan gelap", async ({
+  test("tombol, aksen KETIK, dan pita progres memenuhi kontras WCAG di tema terang dan gelap", async ({
     page,
   }) => {
     const audit = await open(page, "/ketik", ketikMocks(FULL_HISTORY));
     const start = page.getByRole("button", { name: /^Mulai simulasi/ });
     await expect(start).toBeVisible({ timeout: 20000 });
+    await expect(page.getByTestId("ketik-progress-summary")).toBeVisible();
     await waitForMockedApi(audit, ["/ketik/settings", "/ketik/history"]);
 
     for (const theme of ["light", "dark"] as const) {
       await setDocumentTheme(page, theme);
-      const buttons = await findLowContrastText(start.locator("../.."), {
+      const buttons = await findLowContrastText(start.locator(".."), {
         selector: "button",
       });
       expect(buttons, `${theme}: ${buttons.join("\n")}`).toEqual([]);
@@ -260,6 +318,17 @@ test.describe("KETIK landing (hermetic)", () => {
         minRatio: 3,
       });
       expect(hero, `${theme}: ${hero.join("\n")}`).toEqual([]);
+      // Pita progres selalu gelap: semua teks di dalamnya tetap ≥4.5:1.
+      const band = await findLowContrastText(
+        page.getByRole("region", { name: "Progres latihan" }),
+        { selector: "p, span, h2, h3, button" },
+      );
+      expect(band, `${theme}: ${band.join("\n")}`).toEqual([]);
+      const preview = await findLowContrastText(
+        page.getByRole("region", { name: "Contoh telaah" }),
+        { selector: "p, span, button" },
+      );
+      expect(preview, `${theme}: ${preview.join("\n")}`).toEqual([]);
     }
     expectHermetic(audit);
   });
@@ -270,10 +339,8 @@ test.describe("KETIK landing (hermetic)", () => {
       timeout: 20000,
     });
 
-    // Demo chat (aria-hidden) meniru layar chat pada skala kecil.
-    const offenders = await findTextBelowFloor(page.locator("main").first(), {
-      exclude: '[data-testid="ketik-stage-demo"]',
-    });
+    // Contoh telaah adalah UI sungguhan, jadi ikut batas ukuran teks.
+    const offenders = await findTextBelowFloor(page.locator("main").first());
     expect(offenders, offenders.join("\n")).toEqual([]);
     expectHermetic(audit);
   });
