@@ -68,6 +68,53 @@ for (const { file, line, text } of addedLines("scripts/test-core.json", "scripts
     fail("unit-manifest-frozen", `${file}:${line}: ${text.trim()}`, "cover the behaviour with a focused Playwright E2E; new unit tests need Fajar's approval and never join these manifests");
 }
 
+// 3b. New unit tests need Fajar's approval (agent eval 2026-12-07: 6/6 runs
+// without the workflow text wrote a unit test instead of an E2E).
+const approvedUnitTests = existsSync("scripts/approved-unit-tests.json")
+  ? new Set(JSON.parse(readFileSync("scripts/approved-unit-tests.json", "utf8")))
+  : new Set();
+for (const [, path] of changedFiles("A", "*.test.ts", "*.test.tsx", "**/__tests__/**")) {
+  if (!approvedUnitTests.has(path))
+    fail("unit-test-needs-approval", path, "prove the behaviour with a focused Playwright E2E under apps/web/e2e/ instead; a unit test needs Fajar's OK first, then list its path in scripts/approved-unit-tests.json");
+}
+const countCases = (src) => (src.match(/^\s*(it|test)(\.each\([^)]*\))?\s*\(/gm) ?? []).length;
+const show = (rev, path) => {
+  try {
+    return git("show", `${rev}:${path}`);
+  } catch {
+    return "";
+  }
+};
+for (const [, path] of changedFiles("M", "*.test.ts", "*.test.tsx", "**/__tests__/**")) {
+  const before = countCases(show(baseTree, path));
+  const after = countCases(staged ? show("", path) : show("HEAD", path));
+  if (after > before && !approvedUnitTests.has(path))
+    fail("unit-test-needs-approval", `${path}: ${before} -> ${after} test cases`, "a new unit test case needs Fajar's OK; prove the behaviour with a focused Playwright E2E instead, or list the file in scripts/approved-unit-tests.json once approved");
+}
+
+// 3c. Every API spec runs in some Playwright project, or it proves nothing.
+const globToRe = (g) =>
+  new RegExp(
+    "^" +
+      g
+        .replace(/[.+^${}()|[\]\\]/g, "\\$&")
+        .replace(/\*\*\//g, "(?:.*/)?")
+        .replace(/\*/g, "[^/]*") +
+      "$",
+  );
+const testMatches = readdirSync("apps/web")
+  .filter((f) => /^playwright.*\.config\.ts$/.test(f))
+  .flatMap((f) => {
+    const src = readFileSync(join("apps/web", f), "utf8");
+    return [...src.matchAll(/testMatch:\s*(\[[^\]]*\]|"[^"]*")/g)].flatMap((m) =>
+      [...m[1].matchAll(/"([^"]*)"/g)].map((s) => globToRe(s[1])),
+    );
+  });
+for (const name of readdirSync("apps/web/e2e").filter((f) => f.endsWith("-api.spec.ts"))) {
+  if (!testMatches.some((re) => re.test(name) || re.test(`e2e/${name}`)))
+    fail("e2e-unregistered", `apps/web/e2e/${name}`, "register it as a project in apps/web/playwright.api.config.ts (no-backend projects also go in the CI list in .github/workflows/ci.yml)");
+}
+
 // 4. Applied migrations are immutable; 5. new ones sort after every existing one.
 const EDIT_ALLOWED = new Set([
   // Empty-database replay guard, approved by Fajar on 2026-10-10
@@ -98,7 +145,9 @@ const instructionFiles = [
   "CLAUDE.md",
   "GEMINI.md",
   "docs/AGENT_WORKFLOW.md",
-  ...readdirSync(".claude/skills").map((d) => `.claude/skills/${d}/SKILL.md`),
+  ...(existsSync(".claude/skills") ? readdirSync(".claude/skills") : []).map(
+    (d) => `.claude/skills/${d}/SKILL.md`,
+  ),
 ].filter(existsSync);
 const roots = /^(apps|packages|scripts|docs|supabase|plans|\.claude|\.githooks|\.github)\//;
 for (const file of instructionFiles) {

@@ -19,6 +19,9 @@ fi
 re_unit='test:(fast|core|full|affected|targeted|db-integration)|(^|[;&|[:space:]])(npx[[:space:]]+|pnpm[[:space:]]+(exec[[:space:]]+)?)?vitest([[:space:]]|$)'
 [[ "$cmd" =~ $re_unit ]] && ask "Unit suites are legacy inventory: running one needs Fajar's approval for this change (E2E is the default regression check)."
 
+re_discard='git[[:space:]]+(stash([[:space:]]|$)|reset[[:space:]]+--hard|clean[[:space:]]+-[a-zA-Z]*f|checkout[[:space:]]+--[[:space:]]+\.|restore[[:space:]]+\.)'
+[[ "$cmd" =~ $re_discard ]] && ask "This can hide or discard dirty work that is not yours. To see the old behaviour, use 'git show HEAD:<path>' or a separate 'git worktree add' instead."
+
 re_graph_extract='graphify[[:space:]]+extract'
 [[ "$cmd" =~ $re_graph_extract ]] && ask "graphify extract calls a paid LLM backend; use 'graphify update .' unless Fajar asked for extract."
 exit 0
