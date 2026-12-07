@@ -14,6 +14,7 @@ import {
 import { RefreshCw, Loader2, AlertTriangle, ArrowUp } from "lucide-react";
 import KpiCard from "../../components/sidak/KpiCard";
 import { buildKpiDelta } from "../../lib/sidak-kpi-delta";
+import { hasSidakForecastHistory } from "../../utils/forecastFormat";
 import { SIDAK_QA_TARGET } from "../../utils/sidakScoreStatus";
 import { SERVICE_LABELS, DEFAULT_SERVICE_FOLDER_MAP } from "../../lib/scoring";
 import {
@@ -189,9 +190,11 @@ export default function SidakDashboardPage() {
     ],
   );
 
+  const hasForecastHistory = hasSidakForecastHistory(data?.paramTrend.labels ?? [], selectedYear);
+
   const requestForecast = useCallback(
     async (options: { forceRefresh?: boolean; cacheOnly?: boolean }) => {
-      if (!data || data.paramTrend.labels.length < 2) {
+      if (!hasForecastHistory) {
         setForecastResult(null);
         setForecastStatus("missing");
         return null;
@@ -214,11 +217,11 @@ export default function SidakDashboardPage() {
       }
       return result;
     },
-    [data, forecastFilters],
+    [hasForecastHistory, forecastFilters],
   );
 
   const handleUpdateForecast = async () => {
-    if (!data || data.paramTrend.labels.length < 2) {
+    if (!hasForecastHistory) {
       notify.error("Data tidak cukup untuk melakukan prediksi.");
       return;
     }
@@ -248,7 +251,8 @@ export default function SidakDashboardPage() {
   );
 
   useEffect(() => {
-    if (!data || data.paramTrend.labels.length < 2) {
+    if (!hasForecastHistory) {
+      forecastRequestId.current += 1;
       setForecastResult(null);
       setForecastStatus("missing");
       return;
@@ -258,7 +262,7 @@ export default function SidakDashboardPage() {
     void requestForecast({ cacheOnly: true }).catch((error) => {
       console.error("Forecast cache lookup error:", error);
     });
-  }, [forecastLookupKey, data, requestForecast]);
+  }, [forecastLookupKey, hasForecastHistory, requestForecast]);
 
   const visibleForecastParameters = useMemo(
     () =>
@@ -715,7 +719,7 @@ export default function SidakDashboardPage() {
                 summary: totalForecastSummary ?? null,
                 horizonMonths:
                   forecastResult?.series.total.forecast.length ?? 3,
-                hasEnoughPeriods: data.paramTrend.labels.length >= 2,
+                hasEnoughPeriods: hasForecastHistory,
                 onUpdate: handleUpdateForecast,
               }}
             />
@@ -877,6 +881,7 @@ export default function SidakDashboardPage() {
                         </div>
                       )}
                       <ParamTrendChart
+                        forecastYear={selectedYear}
                         labels={data.paramTrend.labels}
                         datasets={data.paramTrend.datasets}
                         showParameters={true}

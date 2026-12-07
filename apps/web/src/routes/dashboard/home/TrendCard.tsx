@@ -1,4 +1,8 @@
-import type { SidakForecastLookupResult } from "@trainers/types";
+import {
+  formatSidakForecastPeriod,
+  getSidakOpenForecastPeriod,
+  type SidakForecastLookupResult,
+} from "@trainers/types";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -164,12 +168,14 @@ export function TrendCard({
     service === "all"
       ? trend.totalData
       : (trend.serviceData[service] ?? trend.labels.map(() => 0));
+  const openPeriod = formatSidakForecastPeriod(getSidakOpenForecastPeriod()).replace(/^Agt /, "Agu ");
   const points = trend.labels.map((label, i) => ({
     label,
     value: values[i] ?? 0,
+    partial: label.replace(/^Agt /, "Agu ") === openPeriod,
   }));
-  // Proyeksi menyambung bulan terakhir berdata, jadi hanya relevan bila
-  // rentang berakhir di bulan ini.
+  // Proyeksi hanya relevan bila rentang mencakup batas bulan kalender saat ini.
+  // Kartu ringkasan tetap memakai angka aktual sesuai rentang yang dipilih.
   const projection = useCachedProjection(
     service,
     range.end === currentMonth && points.length >= 2,
@@ -240,6 +246,7 @@ export function TrendCard({
             Jumlah temuan per bulan, {MONTHS[range.start - 1]}
             {range.end !== range.start ? `–${MONTHS[range.end - 1]}` : ""}{" "}
             {year}
+            {points.some((point) => point.partial) ? " · titik kosong = periode berjalan" : ""}
             {projection ? " · garis putus-putus = proyeksi" : ""}
           </p>
         </div>

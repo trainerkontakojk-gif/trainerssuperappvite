@@ -89,6 +89,7 @@ export default defineConfig({
       name: "user-controls-real-backend",
       testMatch: ["user-controls-api.spec.ts", "account-controls-api.spec.ts"],
     },
+    { name: "sidak-forecast-periods-stub", testMatch: "sidak-forecast-periods-api.spec.ts" },
     { name: "gate-stub", testMatch: "access-matrix-api.spec.ts" },
     { name: "dev-database-guard", testMatch: "dev-database-guard-api.spec.ts" },
     {

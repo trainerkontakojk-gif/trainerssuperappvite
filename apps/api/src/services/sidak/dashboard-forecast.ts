@@ -7,6 +7,10 @@ import type {
   SidakForecastSeries,
   SidakForecastLookupResult,
 } from "@trainers/types";
+import {
+  getSidakCalendarMonth,
+  getSidakOpenForecastPeriod,
+} from "@trainers/types";
 import { SIDAK_FORECAST_MODEL } from "../../lib/ai-models";
 import { resolveTaskModel } from "../../lib/ai-model-policy";
 import { generateGeminiContent } from "../../lib/gemini";
@@ -57,6 +61,7 @@ export interface SidakTrendForecastRequest {
 export async function generateSidakTrendForecast(
   req: SidakTrendForecastRequest,
 ): Promise<SidakForecastLookupResult> {
+  const now = new Date();
   const horizonMonths = req.horizonMonths ?? 3;
   const filterKey = hashValue(canonicalizeFilters(req.filters));
   // The stored fingerprints depend only on the filter, so they are read while
@@ -66,7 +71,8 @@ export async function generateSidakTrendForecast(
       period_ids: req.filters.periodIds,
       service_type: req.filters.serviceType,
       folder_ids: req.filters.folderIds,
-      year: req.filters.year,
+      year: req.filters.year ?? getSidakCalendarMonth(now).year,
+      forecastCutoff: getSidakOpenForecastPeriod(now),
       startMonth: req.filters.startMonth,
       endMonth: req.filters.endMonth,
       agent_ids: req.filters.agentIds,
@@ -82,12 +88,19 @@ export async function generateSidakTrendForecast(
 
   const totalHistorical = extractTotalHistorical(dashboardData);
   if (totalHistorical.length < 2) {
+    if (req.cacheOnly && !req.forceRefresh) {
+      return {
+        status: stored.fingerprints.length > 0 ? "stale" : "missing",
+        snapshot: null,
+      };
+    }
     throw new Error(
-      "Data historis tidak cukup untuk melakukan prediksi (minimal 2 titik).",
+      "Data historis tidak cukup untuk melakukan prediksi (minimal 2 periode QA selesai).",
     );
   }
 
   const parameterHistorical = extractParameterHistorical(dashboardData);
+  // Snapshots remain reusable when the set of completed observations is identical.
   const dataFingerprint = hashValue({
     contractVersion: FORECAST_CONTRACT_VERSION,
     total: totalHistorical,

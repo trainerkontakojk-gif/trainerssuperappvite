@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
-import type {
-  ServiceType,
-  DashboardData,
-  SidakAgentForecastResponse,
-  SidakForecastLookupResult,
+import {
+  getSidakForecastMonthOffset,
+  type ServiceType,
+  type DashboardData,
+  type SidakAgentForecastResponse,
+  type SidakForecastLookupResult,
 } from "@trainers/types";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
@@ -33,6 +34,8 @@ import {
   type NormalizedSidakFolderOption,
 } from "../../lib/sidak-folder-options";
 import {
+  getSidakForecastCutoffOffset,
+  hasSidakForecastHistory,
   normalizeAvailableServices,
   safeLabel,
   toPeriodQueryParts,
@@ -230,13 +233,12 @@ export default function SidakForecastPage() {
     [agentForecastBody, data?.periods],
   );
 
+  const hasForecastHistory = Boolean(activeTotalDataset) &&
+    hasSidakForecastHistory(data?.paramTrend.labels ?? [], selectedYear);
+
   const requestServiceForecast = useCallback(
     async (options: { forceRefresh?: boolean; cacheOnly?: boolean }) => {
-      if (
-        !data ||
-        (data.paramTrend.labels?.length ?? 0) < 2 ||
-        !activeTotalDataset
-      ) {
+      if (!hasForecastHistory) {
         setServiceForecastLookup(null);
         return null;
       }
@@ -265,7 +267,7 @@ export default function SidakForecastPage() {
         }
       }
     },
-    [activeTotalDataset, data, serviceForecastFilters, selectedHorizon],
+    [hasForecastHistory, serviceForecastFilters, selectedHorizon],
   );
 
   const requestAgentForecast = useCallback(async () => {
@@ -304,9 +306,9 @@ export default function SidakForecastPage() {
 
   useEffect(() => {
     setServiceForecastLookup(null);
-    if (loading || !data) return;
-
-    if ((data.paramTrend.labels?.length ?? 0) < 2 || !activeTotalDataset) {
+    if (loading || !data || !hasForecastHistory) {
+      forecastRequestId.current += 1;
+      setServiceForecastLoading(false);
       return;
     }
 
@@ -317,7 +319,7 @@ export default function SidakForecastPage() {
     serviceLookupKey,
     loading,
     data,
-    activeTotalDataset,
+    hasForecastHistory,
     requestServiceForecast,
   ]);
 
@@ -334,8 +336,8 @@ export default function SidakForecastPage() {
   const handleRefresh = async () => {
     if (!data) return;
 
-    if ((data.paramTrend.labels?.length ?? 0) < 2 || !activeTotalDataset) {
-      notify.error("Data historis minimal 2 periode diperlukan.");
+    if (!hasForecastHistory) {
+      notify.error("Proyeksi membutuhkan minimal 2 periode QA yang sudah selesai.");
       return;
     }
 
@@ -384,8 +386,11 @@ export default function SidakForecastPage() {
     });
   };
 
-  const hasHistory =
-    (data?.paramTrend.labels?.length ?? 0) >= 2 && Boolean(activeTotalDataset);
+  const cutoffOffset = getSidakForecastCutoffOffset(selectedYear);
+  const hasOpenPeriod = data?.paramTrend.labels.some(
+    (label) => getSidakForecastMonthOffset(label, selectedYear) === cutoffOffset,
+  );
+  const showTrend = Boolean(activeTotalDataset) && (hasForecastHistory || hasOpenPeriod);
 
   return (
     <div className="min-h-dvh bg-background">
@@ -460,14 +465,20 @@ export default function SidakForecastPage() {
             >
               Tren layanan
             </h2>
-            <ForecastSummary
-              lookup={serviceForecastLookup}
-              horizonMonths={selectedHorizon}
-            />
+            {hasOpenPeriod && !hasForecastHistory ? (
+              <p className="mt-1 text-sm text-muted-foreground">
+                Proyeksi membutuhkan minimal 2 periode QA yang sudah selesai.
+              </p>
+            ) : (
+              <ForecastSummary
+                lookup={serviceForecastLookup}
+                horizonMonths={selectedHorizon}
+              />
+            )}
           </header>
 
           <div className="flex flex-col gap-4 pt-4">
-            {hasHistory ? (
+            {showTrend ? (
               <SeriesControls
                 showTotal={showTotalTrend}
                 canShowTotal={series.canShowTotalTrend}
@@ -509,7 +520,7 @@ export default function SidakForecastPage() {
                   </Button>
                 }
               />
-            ) : !hasHistory ? (
+            ) : !showTrend ? (
               <QaStatePanel
                 type="empty"
                 title="Data historis minimal 2 periode diperlukan."
@@ -526,6 +537,7 @@ export default function SidakForecastPage() {
               <>
                 <div className="h-[320px] rounded-lg border border-border bg-background p-2 sm:h-[360px]">
                   <ParamTrendChart
+                    forecastYear={selectedYear}
                     labels={data?.paramTrend.labels ?? []}
                     datasets={serviceTrendDatasets}
                     showParameters={true}

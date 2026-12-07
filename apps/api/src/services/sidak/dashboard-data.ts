@@ -32,7 +32,7 @@ import type {
   DashboardInsightAgent,
   QAIndicator,
 } from "@trainers/types";
-import { formatQAIndicatorName } from "@trainers/types";
+import { formatQAIndicatorName, isBeforeSidakPeriod } from "@trainers/types";
 import {
   countFindingTickets,
   emptyDashboardResponse,
@@ -226,6 +226,8 @@ export async function getDashboardData(params: {
    * as the team forecast pass this.
    */
   excludeStaff?: boolean;
+  /** First open QA period when loading data for the forecast. */
+  forecastCutoff?: { year: number; month: number };
 }): Promise<DashboardData> {
   // Only soft-deleted ids go to the database filter; staff are dropped in
   // fetchAllTemuan from the joined peserta columns when `excludeStaff` is set.
@@ -270,6 +272,16 @@ export async function getDashboardData(params: {
           (params.endMonth === undefined || p.month <= params.endMonth),
       )
       .map((p) => p.id);
+  }
+
+  if (params.forecastCutoff) {
+    const cutoff = params.forecastCutoff;
+    const selected = periodIds ? new Set(periodIds) : null;
+    periodIds = periods
+      .filter((period) =>
+        isBeforeSidakPeriod(period, cutoff) && (!selected || selected.has(period.id)),
+      )
+      .map((period) => period.id);
   }
 
   // Service options come from the active SIDAK master/scope, not from rows in

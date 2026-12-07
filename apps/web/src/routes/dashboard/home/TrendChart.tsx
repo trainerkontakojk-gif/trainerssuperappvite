@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type PointerEvent } from "react";
 
-export type ChartPoint = { label: string; value: number };
+export type ChartPoint = { label: string; value: number; partial?: boolean };
 
 const NUMBER = new Intl.NumberFormat("id-ID");
 const PAD = { left: 40, right: 20, top: 16, bottom: 28 };
@@ -78,47 +78,53 @@ export function TrendChart({
     return () => observer.disconnect();
   }, []);
 
-  const all = projection ? [...points, projection] : points;
+  const normalizeLabel = (label: string) => label.replace(/^Agt /, "Agu ");
+  const labels = [...new Set([...points, ...(projection ? [projection] : [])]
+    .map((point) => normalizeLabel(point.label)))];
+  const actual = points.filter((point) => !point.partial);
+  const pointIndex = (point: ChartPoint) => labels.indexOf(normalizeLabel(point.label));
+  const forecastIndex = projection ? pointIndex(projection) : -1;
   const height = width < 520 ? 200 : 240;
-  const { top, ticks } = yScale(Math.max(0, ...all.map((p) => p.value)));
-  const span = Math.max(1, all.length - 1);
+  const { top, ticks } = yScale(Math.max(0, ...points.map((p) => p.value), projection?.value ?? 0));
+  const span = Math.max(1, labels.length - 1);
   const x = (i: number) =>
-    all.length === 1
+    labels.length === 1
       ? (PAD.left + width - PAD.right) / 2
       : PAD.left + (i * (width - PAD.left - PAD.right)) / span;
   const y = (v: number) =>
     PAD.top + (height - PAD.top - PAD.bottom) * (1 - v / top);
   const base = y(0);
-  const last = points.length - 1;
+  const lastPoint = actual.at(-1);
+  const last = lastPoint ? pointIndex(lastPoint) : -1;
   // Label sumbu X: tanpa tahun bila sempit, dan dijarangkan bila masih rapat.
   const slot = (width - PAD.left - PAD.right) / span;
   const shortLabels = slot < 60;
   const labelEvery = Math.max(1, Math.ceil((shortLabels ? 32 : 56) / slot));
 
-  const coords = points.map((p, i): XY => [x(i), y(p.value)]);
+  const coords = actual.map((point): XY => [x(pointIndex(point)), y(point.value)]);
   const line = monotonePath(coords);
   const area =
     coords.length > 1
-      ? `${line} L${coords[last][0].toFixed(1)} ${base} L${coords[0][0].toFixed(1)} ${base} Z`
+      ? `${line} L${coords[coords.length - 1][0].toFixed(1)} ${base} L${coords[0][0].toFixed(1)} ${base} Z`
       : "";
   // Kunci animasi: kurva digambar ulang hanya bila datanya berubah.
-  const seriesKey = points.map((p) => `${p.label}:${p.value}`).join("|");
+  const seriesKey = actual.map((p) => `${p.label}:${p.value}`).join("|");
 
   const onMove = (event: PointerEvent<SVGSVGElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
     const vx = ((event.clientX - rect.left) / rect.width) * width;
     let best = 0;
-    all.forEach((_, i) => {
+    labels.forEach((_, i) => {
       if (Math.abs(x(i) - vx) < Math.abs(x(best) - vx)) best = i;
     });
     setActive(best);
   };
 
-  const activePoint = active === null ? null : all[active];
-  const activeIsProjection = projection !== null && active === all.length - 1;
-  const lastPoint = last >= 0 ? points[last] : null;
+  const activeActual = points.find((point) => pointIndex(point) === active);
+  const activeProjection = forecastIndex === active ? projection : null;
+  const activePoint = activeActual ?? activeProjection;
   const edgeAlign = (i: number) =>
-    i === 0 ? "start" : i === all.length - 1 ? "end" : undefined;
+    i === 0 ? "start" : i === labels.length - 1 ? "end" : undefined;
 
   return (
     <figure ref={hostRef} className="home-chart">
@@ -165,17 +171,17 @@ export function TrendChart({
           />
         )}
 
-        {all.map((p, i) =>
-          (all.length - 1 - i) % labelEvery === 0 ? (
+        {labels.map((label, i) =>
+          (labels.length - 1 - i) % labelEvery === 0 ? (
             <text
-              key={`${p.label}-${i}`}
+              key={label}
               className="home-chart-axis"
               data-active={active === i || undefined}
               x={x(i)}
               y={height - 6}
               textAnchor="middle"
             >
-              {shortLabels ? p.label.split(" ")[0] : p.label}
+              {shortLabels ? label.split(" ")[0] : label}
             </text>
           ) : null,
         )}
@@ -204,21 +210,21 @@ export function TrendChart({
         {projection && lastPoint && (
           <path
             className="home-chart-projection"
-            d={`M${x(last)} ${y(lastPoint.value)} L${x(all.length - 1)} ${y(projection.value)}`}
+            d={`M${x(last)} ${y(lastPoint.value)} L${x(forecastIndex)} ${y(projection.value)}`}
           />
         )}
         {projection && (
           <>
             <circle
               className="home-chart-projection-dot"
-              cx={x(all.length - 1)}
+              cx={x(forecastIndex)}
               cy={y(projection.value)}
               r={4}
             />
-            {!activeIsProjection && (
+            {!activeProjection && (
               <text
                 className="home-chart-axis"
-                x={x(all.length - 1)}
+                x={x(forecastIndex)}
                 y={y(projection.value) - 12}
                 textAnchor="middle"
               >
@@ -228,11 +234,23 @@ export function TrendChart({
           </>
         )}
 
-        {activePoint && !activeIsProjection && active !== last && (
+        {points.filter((point) => point.partial).map((point) => (
+          <circle
+            key={point.label}
+            className="home-chart-partial-dot"
+            cx={x(pointIndex(point))}
+            cy={y(point.value)}
+            r={4}
+            fill="var(--surface)"
+            stroke="currentColor"
+            strokeWidth={1.5}
+          />
+        ))}
+        {activeActual && !activeActual.partial && active !== last && (
           <circle
             className="home-chart-dot"
             cx={x(active!)}
-            cy={y(activePoint.value)}
+            cy={y(activeActual.value)}
             r={4}
           />
         )}
@@ -278,8 +296,11 @@ export function TrendChart({
           }}
         >
           {activePoint.label}
-          {activeIsProjection ? " (proyeksi)" : ""} ·{" "}
+          {activeActual?.partial ? " (berjalan)" : !activeActual ? " (proyeksi)" : ""} ·{" "}
           {NUMBER.format(activePoint.value)} temuan
+          {activeActual && activeProjection && (
+            <span className="block">Proyeksi · {NUMBER.format(activeProjection.value)} temuan</span>
+          )}
         </div>
       )}
       <table className="sr-only">
@@ -287,7 +308,7 @@ export function TrendChart({
         <tbody>
           {points.map((p, i) => (
             <tr key={`${p.label}-${i}`}>
-              <th scope="row">{p.label}</th>
+              <th scope="row">{p.label}{p.partial ? " (berjalan)" : ""}</th>
               <td>{p.value}</td>
             </tr>
           ))}

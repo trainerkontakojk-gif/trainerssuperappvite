@@ -11,6 +11,12 @@ import {
 } from "../../lib/scoring";
 import { resolveFolderFiltersByIds } from "./access-scope";
 import { isAgentExcluded } from "./agent-directory";
+import {
+  formatSidakForecastPeriod,
+  getSidakCalendarMonth,
+  getSidakOpenForecastPeriod,
+  isBeforeSidakPeriod,
+} from "@trainers/types";
 import type {
   ServiceType,
   SidakAgentForecastEntry,
@@ -44,21 +50,6 @@ type ForecastContext = {
   allowedServiceTypes?: ServiceType[] | null;
 };
 
-const MONTHS_SHORT = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "Mei",
-  "Jun",
-  "Jul",
-  "Agt",
-  "Sep",
-  "Okt",
-  "Nov",
-  "Des",
-];
-
 /** Slope ambang batas untuk klasifikasi status forecast agent.
  *  ±0.5 temuan per periode — perubahan di bawah ini dianggap stabil. */
 const FINDINGS_SLOPE_STATUS_THRESHOLD = 0.5;
@@ -66,7 +57,10 @@ const FINDINGS_SLOPE_STATUS_THRESHOLD = 0.5;
 export async function generateSidakAgentForecast(
   context: ForecastContext,
 ): Promise<SidakAgentForecastResponse> {
-  const year = context.request.year ?? new Date().getFullYear();
+  const now = new Date();
+  const current = getSidakCalendarMonth(now);
+  const cutoff = getSidakOpenForecastPeriod(now);
+  const year = context.request.year ?? current.year;
   const horizonMonths = clampHorizon(context.request.horizonMonths ?? 3);
   const serviceType = normalizeServiceType(
     context.request.serviceType ?? "call",
@@ -82,14 +76,18 @@ export async function generateSidakAgentForecast(
 
   const periods = await getPeriods();
   const filteredPeriods = periods
-    .filter((period) => period.year === year)
+    .filter((period) => period.year === year && isBeforeSidakPeriod(period, cutoff))
     .filter((period) => context.request.startMonth == null || period.month >= context.request.startMonth)
     .filter((period) => context.request.endMonth == null || period.month <= context.request.endMonth)
     .sort((left, right) => left.month - right.month);
 
+  const latestPeriod = filteredPeriods.at(-1);
   const latestPeriodLabel =
-    filteredPeriods[filteredPeriods.length - 1]?.label ??
-    buildPeriodLabel(year, context.request.endMonth ?? context.request.startMonth ?? new Date().getMonth() + 1);
+    latestPeriod?.label ??
+    formatSidakForecastPeriod(latestPeriod ?? {
+      year,
+      month: context.request.endMonth ?? context.request.startMonth ?? current.month,
+    });
 
   const indicators = await getIndicators(serviceType);
   const weightsResult = await getAllServiceWeights();
@@ -184,7 +182,7 @@ export async function generateSidakAgentForecast(
 
       historical.push({
         periodId: period.id,
-        label: period.label ?? buildPeriodLabel(period.year, period.month),
+        label: period.label ?? formatSidakForecastPeriod(period),
         date: period.created_at ?? new Date(Date.UTC(period.year, period.month - 1, 1)).toISOString(),
         score: roundTo(scoreResult.finalScore, 2),
         findingsCount: findingRows.length,
@@ -358,9 +356,4 @@ function clampHorizon(value: number): number {
 
 function normalizeServiceType(serviceType: string): ServiceType {
   return isServiceType(serviceType) ? serviceType : "call";
-}
-
-function buildPeriodLabel(year: number, month: number): string {
-  const monthIndex = Math.max(0, Math.min(11, month - 1));
-  return `${MONTHS_SHORT[monthIndex]} ${String(year).slice(-2)}`;
 }

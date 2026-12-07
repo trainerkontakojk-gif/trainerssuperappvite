@@ -10,7 +10,11 @@ import {
   LabelList,
   ReferenceArea,
 } from "recharts";
-import type { SidakForecastSeries } from "@trainers/types";
+import {
+  getSidakForecastMonthOffset,
+  type SidakForecastSeries,
+} from "@trainers/types";
+import { getSidakForecastCutoffOffset } from "../../utils/forecastFormat";
 import { Skeleton } from "@/components/ui/skeleton";
 
 interface TrendDataset {
@@ -30,6 +34,7 @@ interface Props {
   colorMap?: Record<string, string>;
   forecastResult?: SidakForecastSeries | null;
   forecastResults?: SidakForecastSeries[];
+  forecastYear?: number;
   /** Use image semantics when the surrounding view provides the data in text. */
   accessibleSummary?: { label: string; descriptionId: string };
 }
@@ -53,7 +58,7 @@ interface PointLabelProps {
  */
 function keyPointIndexes(rows: ChartRow[], dataKey: string) {
   const points = rows.flatMap((row, index) =>
-    row.isForecast !== 1 && typeof row[dataKey] === "number"
+    typeof row[dataKey] === "number"
       ? [{ index, value: row[dataKey] as number }]
       : [],
   );
@@ -113,6 +118,7 @@ export default function ParamTrendChart({
   colorMap,
   forecastResult,
   forecastResults,
+  forecastYear,
   accessibleSummary,
 }: Props) {
   const [mounted, setMounted] = useState(false);
@@ -155,59 +161,53 @@ export default function ParamTrendChart({
     [forecastResult, forecastResults],
   );
 
+  const cutoff = forecastYear === undefined ? null : getSidakForecastCutoffOffset(forecastYear);
+
   const chartData = useMemo(() => {
-    const points = labels.map((name, i) => {
-      const row: Record<string, string | number | null> = { name };
+    const rows = new Map<string, ChartRow>();
+    labels.forEach((name, index) => {
+      const offset = forecastYear === undefined ? null : getSidakForecastMonthOffset(name, forecastYear);
+      if (cutoff !== null && offset !== null && offset > cutoff) return;
+      const partial = cutoff !== null && offset === cutoff;
+      const row: ChartRow = { name, offset, isPartial: partial ? 1 : 0 };
       datasets.forEach((ds, di) => {
-        row[`actual_dataset_${di}`] = ds.data[i] ?? 0;
-        row[`forecast_dataset_${di}`] = null;
+        row[`actual_dataset_${di}`] = partial ? null : (ds.data[index] ?? 0);
+        row[`partial_dataset_${di}`] = partial ? (ds.data[index] ?? 0) : null;
       });
-      return row;
+      rows.set(name, row);
     });
 
-    if (normalizedForecastResults.length > 0) {
-      const futureRows = new Map<string, Record<string, string | number | null>>();
+    for (const series of normalizedForecastResults) {
+      const index = datasets.findIndex((ds) =>
+        series.scope.type === "total" ? ds.isTotal : ds.label === series.scope.parameterId,
+      );
+      if (index < 0) continue;
 
-      for (const series of normalizedForecastResults) {
-        const forecastDatasetIndex = datasets.findIndex(
-          (ds) =>
-            (series.scope.type === "total" && ds.isTotal) ||
-            ds.label === series.scope.parameterId,
-        );
-
-        if (forecastDatasetIndex < 0) continue;
-
-        if (points.length > 0) {
-          const lastActual = points[points.length - 1];
-          lastActual[`forecast_dataset_${forecastDatasetIndex}`] =
-            lastActual[`actual_dataset_${forecastDatasetIndex}`];
-        }
-
-        for (const forecastPoint of series.forecast) {
-          const existingRow = futureRows.get(forecastPoint.label);
-          const row =
-            existingRow ??
-            ({ name: forecastPoint.label, isForecast: 1 } as Record<
-              string,
-              string | number | null
-            >);
-          if (!existingRow) {
-            datasets.forEach((_ds, di) => {
-              row[`actual_dataset_${di}`] = null;
-              row[`forecast_dataset_${di}`] = null;
-            });
-            futureRows.set(forecastPoint.label, row);
-          }
-
-          row[`forecast_dataset_${forecastDatasetIndex}`] = forecastPoint.value;
-        }
+      const anchor = series.historical.at(-1);
+      const anchorRow = anchor && rows.get(anchor.label);
+      const forecastKey = `forecast_dataset_${index}`;
+      if (anchorRow && typeof anchorRow[`actual_dataset_${index}`] === "number") {
+        anchorRow[forecastKey] = anchorRow[`actual_dataset_${index}`];
       }
 
-      return [...points, ...Array.from(futureRows.values())];
+      for (const point of series.forecast) {
+        const row = rows.get(point.label) ?? {
+          name: point.label,
+          offset: forecastYear === undefined ? null : getSidakForecastMonthOffset(point.label, forecastYear),
+        };
+        row.isForecast = 1;
+        row[forecastKey] = point.value;
+        rows.set(point.label, row);
+      }
     }
 
-    return points;
-  }, [labels, datasets, normalizedForecastResults]);
+    return [...rows.values()].sort((a, b) =>
+      typeof a.offset === "number" && typeof b.offset === "number"
+        ? a.offset - b.offset : 0,
+    );
+  }, [labels, datasets, normalizedForecastResults, cutoff, forecastYear]);
+
+  const hasPartial = chartData.some((row) => row.isPartial === 1);
 
   const forecastedDatasetKeys = useMemo(
     () =>
@@ -257,6 +257,17 @@ export default function ParamTrendChart({
     return defaultColors[i % defaultColors.length];
   };
   const animationEnabled = !prefersReducedMotion;
+  const partialPoint = (label: string, index: number, color: string) => hasPartial && (
+    <Area
+      name={`${label} (berjalan)`}
+      dataKey={`partial_dataset_${index}`}
+      stroke="none"
+      fill="none"
+      activeDot={false}
+      isAnimationActive={false}
+      dot={{ r: 4, fill: "var(--card)", stroke: color, strokeWidth: 1.5, className: "sidak-chart-partial-dot" }}
+    />
+  );
 
   return (
     <div
@@ -318,7 +329,7 @@ export default function ParamTrendChart({
               if (isForecastSeries && !isForecast) return null;
               return [
                 <span key="val" className="flex items-center gap-1.5">
-                  {value} {isForecast && <span className="rounded bg-primary/20 px-1 py-0.5 text-xs font-bold text-primary">Prediksi</span>}
+                  {value} {isForecastSeries && <span className="rounded bg-primary/20 px-1 py-0.5 text-xs font-bold text-primary">Prediksi</span>}
                 </span>,
                 name
               ];
@@ -357,6 +368,7 @@ export default function ParamTrendChart({
                       />
                     ) : null}
                   </Area>
+                  {partialPoint(ds.label, i, color)}
                   {isForecastingThis && (
                     <Area
                       key={`param-forecast-${i}`}
@@ -410,6 +422,7 @@ export default function ParamTrendChart({
                     content={pointLabel("actual", chartData, `actual_dataset_${i}`)}
                   />
                 </Area>
+                {partialPoint(ds.label, i, "var(--primary)")}
                 {isForecastingTotal && (
                   <Area
                     key={`total-forecast-${i}`}
@@ -436,7 +449,7 @@ export default function ParamTrendChart({
         </AreaChart>
       </ResponsiveContainer>
       </div>
-      {projectionRange ? (
+      {projectionRange || hasPartial ? (
         <p
           data-testid="chart-legend"
           className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-2 text-xs text-muted-foreground"
@@ -445,13 +458,21 @@ export default function ParamTrendChart({
             <span aria-hidden="true" className="h-0.5 w-4 rounded-full bg-foreground" />
             Aktual
           </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span
-              aria-hidden="true"
-              className="h-0 w-4 border-t-2 border-dashed border-muted-foreground"
-            />
-            Proyeksi
-          </span>
+          {hasPartial && (
+            <span className="inline-flex items-center gap-1.5">
+              <span aria-hidden="true" className="size-2 rounded-full border border-current" />
+              Periode berjalan
+            </span>
+          )}
+          {projectionRange && (
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className="h-0 w-4 border-t-2 border-dashed border-muted-foreground"
+              />
+              Proyeksi
+            </span>
+          )}
         </p>
       ) : null}
     </div>

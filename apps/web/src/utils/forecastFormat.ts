@@ -1,5 +1,6 @@
 /** Util murni untuk halaman Forecast SIDAK: format angka, label, query periode. */
 
+import { getSidakForecastMonthOffset, getSidakOpenForecastPeriod } from "@trainers/types";
 import { SERVICE_LABELS } from "../lib/scoring";
 
 export const MONTH_OPTIONS = [1, 2, 3, 4, 5, 6] as const;
@@ -73,4 +74,17 @@ export function agentInitials(name: string) {
     .slice(0, 2)
     .map((part) => part.charAt(0).toUpperCase())
     .join("");
+}
+
+export function getSidakForecastCutoffOffset(year: number): number {
+  const open = getSidakOpenForecastPeriod();
+  return (open.year - year) * 12 + open.month - 1;
+}
+
+export function hasSidakForecastHistory(labels: readonly string[], year: number): boolean {
+  const cutoff = getSidakForecastCutoffOffset(year);
+  return labels.filter((label) => {
+    const month = getSidakForecastMonthOffset(label, year);
+    return month !== null && month < cutoff;
+  }).length >= 2;
 }

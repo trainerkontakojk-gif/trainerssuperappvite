@@ -725,3 +725,83 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     await expect(page.getByText("Penjelasan proyeksi")).toBeVisible();
   });
 });
+
+test("grafik layanan memisahkan periode berjalan dari garis aktual", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.setFixedTime(new Date("2026-12-07T05:00:00Z"));
+  const total = SERVICE_FORECAST.snapshot.series.total;
+  const { audit } = await open(page, forecastMocks({
+    dashboard: dashboardData({
+      paramTrend: {
+        labels: ["Okt 26", "Nov 26", "Des 26"],
+        datasets: [{ label: "Total Temuan", data: [10, 12, 2], isTotal: true }],
+      },
+    }),
+    service: {
+      ...SERVICE_FORECAST,
+      snapshot: {
+        ...SERVICE_FORECAST.snapshot,
+        series: {
+          parameters: {},
+          total: {
+            ...total,
+            historical: [
+              { ...total.historical[0], label: "Okt 26", value: 10 },
+              { ...total.historical[1], label: "Nov 26", value: 12 },
+            ],
+            forecast: [
+              { label: "Des 26", value: 14 },
+              { label: "Jan 27", value: 16 },
+              { label: "Feb 27", value: 18 },
+            ],
+            summary: {
+              ...total.summary,
+              direction: "up",
+              projectedChange: 6,
+              projectedChangePercent: 50,
+              confidence: "low",
+              sourcePointCount: 2,
+            },
+          },
+        },
+      },
+    },
+  }));
+
+  const chart = trendSection(page);
+  await expect(chart.getByText("Periode berjalan", { exact: true })).toBeVisible();
+  await expect(chart.locator("circle.sidak-chart-partial-dot")).toHaveCount(1);
+  await expect(chart.locator("svg text").filter({ hasText: /^Des 26$/ })).toHaveCount(1);
+  await expect(chart.locator("[data-chart-label=actual]").filter({ hasText: /^2$/ })).toHaveCount(0);
+  await expect(chart.locator("[data-chart-label=forecast]").filter({ hasText: /^14$/ })).toBeVisible();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(chart.getByText("Periode berjalan", { exact: true })).toBeVisible();
+  await expect(chart.locator("circle.sidak-chart-partial-dot")).toBeVisible();
+  await expect(chart.locator("[data-chart-label=forecast]").filter({ hasText: /^14$/ })).toBeVisible();
+  await chart.locator(".recharts-wrapper").scrollIntoViewIfNeeded();
+  await expect.poll(() => page.evaluate(() =>
+    document.documentElement.scrollWidth - window.innerWidth,
+  )).toBe(0);
+  expectHermetic(audit);
+});
+
+test("Forecast tetap menampilkan periode berjalan saat proyeksi belum tersedia", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-07T05:00:00Z"));
+  const { audit, service } = await open(page, forecastMocks({
+    dashboard: dashboardData({
+      paramTrend: {
+        labels: ["Des 26"],
+        datasets: [{ label: "Total Temuan", data: [2], isTotal: true }],
+      },
+    }),
+  }));
+
+  const chart = trendSection(page);
+  await expect(chart.getByText("Periode berjalan", { exact: true })).toBeVisible();
+  await expect(chart.getByText("Proyeksi membutuhkan minimal 2 periode QA yang sudah selesai.")).toBeVisible();
+  await expect(chart.locator("circle.sidak-chart-partial-dot")).toBeVisible();
+  await expect(chart.locator("[data-chart-label=forecast]")).toHaveCount(0);
+  expect(service).toHaveLength(0);
+  expectHermetic(audit);
+});

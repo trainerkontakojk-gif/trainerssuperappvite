@@ -67,6 +67,7 @@ jobs:
         run: >-
           pnpm exec playwright test --config=playwright.api.config.ts
           --project gate-stub
+          --project sidak-forecast-periods-stub
           --project rate-limit-stub
           --project rate-limit-per-user-stub
           --project pdkt-consumer-email-stub

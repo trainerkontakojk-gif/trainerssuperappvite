@@ -307,3 +307,34 @@ test.describe("Proyeksi tren di Beranda (hermetic)", () => {
     expectHermetic(audit);
   });
 });
+
+test("Beranda menampilkan Desember berjalan dan proyeksinya pada bulan yang sama", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-07T05:00:00Z"));
+  const { audit } = await openDashboard(page, trend(["Okt 26", "Nov 26", "Des 26"], [10, 12, 2]), {
+    status: 200,
+    data: {
+      status: "fresh",
+      snapshot: {
+        ...FORECAST_SNAPSHOT,
+        series: {
+          ...FORECAST_SNAPSHOT.series,
+          total: {
+            ...FORECAST_SNAPSHOT.series.total,
+            historical: [{ label: "Okt 26", value: 10 }, { label: "Nov 26", value: 12 }],
+            forecast: [{ label: "Des 26", value: 14 }],
+          },
+        },
+      },
+    },
+  });
+  await expect.poll(() => chartTable(page)).toEqual([
+    ["Okt 26", "10"],
+    ["Nov 26", "12"],
+    ["Des 26 (berjalan)", "2"],
+    ["Des 26 (proyeksi)", "14"],
+  ]);
+  const partialDot = card(page).locator("circle.home-chart-partial-dot");
+  const forecastDot = card(page).locator("circle.home-chart-projection-dot");
+  await expect(partialDot).toHaveAttribute("cx", (await forecastDot.getAttribute("cx"))!);
+  expectHermetic(audit);
+});

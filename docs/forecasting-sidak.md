@@ -3,6 +3,12 @@
 > Dibuat: 8 Juli 2026
 > Konteks: Evaluasi metode forecasting pada dashboard SIDAK Forecast
 
+## Periode yang dipakai proyeksi
+
+Proyeksi layanan dan agen menggunakan periode QA yang sudah selesai dalam waktu Asia/Jakarta. Desember selesai pada akhir 15 Desember. Periode Januari berjalan dari 16 Desember hingga akhir Januari. Bulan lain selesai pada hari kalender terakhirnya.
+
+Proyeksi layanan membutuhkan minimal dua periode selesai dengan data dalam filter terpilih. Grafik Forecast, Dashboard SIDAK, dan Beranda menandai angka periode berjalan dengan titik kosong yang terpisah dari garis aktual. Jika bulan tersebut punya proyeksi, kedua titik memakai posisi bulan yang sama. Snapshot perlu diperbarui dari Forecast jika data periode selesai yang dipakai model berubah.
+
 ## Data Historis CALL (Jan–Jun 2026)
 
 ### Sumber Data
@@ -87,7 +93,7 @@ Juni 2026 menunjukkan lonjakan signifikan (156) setelah tren menurun dari Jan–
 ## Evaluasi Dashboard Saat Ini
 
 ### Yang Jalan Baik ✅
-- `isCountableFinding()` filter tepat — hanya hitung temuan meaningful
+- Agregasi membaca kolom `qa_temuan.is_countable` untuk menghitung temuan.
 - Linear regression sebagai *baseline* sederhana
 - Confidence level dengan penalti (error > 40% → downgrade)
 
@@ -99,9 +105,9 @@ Juni 2026 menunjukkan lonjakan signifikan (156) setelah tren menurun dari Jan–
 5. **Metode adaptif** — pilih regresi atau MA berdasarkan pola data
 
 ### Catatan untuk Developer
-- `isCountableFinding()` ada di `shared-constants.ts`
+- Dashboard meneruskan `row.is_countable` ke agregasi tren.
 - `calculateLinearForecast()` ada di `dashboard-forecast.ts`
-- `periodMetrics.total` = hasil filter `isCountableFinding()`
+- `periodMetrics.total` menghitung baris dengan `is_countable` aktif.
 - Data points ≥ 8 untuk confidence "high"
 - Slope dihitung dari `n * sumXY - sumX * sumY / (n * sumXX - sumX²)`
 
