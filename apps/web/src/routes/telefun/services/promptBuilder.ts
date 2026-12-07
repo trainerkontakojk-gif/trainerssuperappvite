@@ -1,5 +1,6 @@
 import { computeKetikIdentityCorrection } from "@trainers/types";
 import { LIVE_CONTROL_INSTRUCTIONS } from "./liveControlCues";
+import { TONE_NOTE_INSTRUCTION, usesToneNotes } from "./toneNotes";
 import type {
   TelefunConsumerType,
   TelefunIdentity,
@@ -115,7 +116,7 @@ KONTRAK VERIFIKASI IDENTITAS (WAJIB): Satu data per giliran. Jawab hanya data ya
 Jangan memendekkan menjadi prefix/suffix, melakukan masking, mengganti nilai, atau menyubstitusi nilai dengan data lain. Nama, kota, dan nomor HP harus selalu persis sesuai konfigurasi di atas${specificCity ? " (kecuali rincian kota/kabupaten pada DOMISILI BELUM SPESIFIK di bawah)" : ""}.
 Jangan mengarang fakta verifikasi yang tidak didukung. Untuk NIK/KTP, nomor rekening, nomor kartu, tanggal lahir, email, kode verifikasi, atau data lain yang tidak tercantum di atas, katakan tidak tahu atau tidak membawa data tersebut.${domicileInstruction}
 
-${runtimeCuesEnabled ? `${LIVE_CONTROL_INSTRUCTIONS}\n\n` : ""}ATURAN KEPATUHAN PROSEDURAL:
+${runtimeCuesEnabled ? `${LIVE_CONTROL_INSTRUCTIONS}${usesToneNotes(consumerType.id) ? `\n${TONE_NOTE_INSTRUCTION}` : ""}\n\n` : ""}ATURAN KEPATUHAN PROSEDURAL:
 1. Permintaan prosedural agen (hold, mencatat, cek email/website, verifikasi data) pada akhirnya SELALU kamu terima. Jawab cukup satu kalimat pendek; jangan berdebat panjang.
 2. Selama hold kamu diam. Saat dialog berlanjut, tanggapi sapaan agen dan kembali ke konteks sebelumnya. Hold hanya jeda, bukan akhir percakapan.
 3. ${proceduralInstruction}

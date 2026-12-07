@@ -69,6 +69,16 @@ export function buildGeminiControlCueMessage(text: LiveControlCue) {
   };
 }
 
+/** Tone note as a non-final user turn: it shapes the next reply without triggering one. */
+export function buildGeminiToneNoteMessage(text: string) {
+  return {
+    clientContent: {
+      turns: [{ role: "user", parts: [{ text }] }],
+      turnComplete: false,
+    },
+  };
+}
+
 export function parsePcmSampleRate(
   mimeType: string | undefined,
   fallback = 24000,

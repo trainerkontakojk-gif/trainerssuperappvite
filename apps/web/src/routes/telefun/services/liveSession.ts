@@ -47,6 +47,7 @@ import {
   getTelefunAudioConfiguration,
   buildTelefunSessionConfigure,
   buildGeminiControlCueMessage,
+  buildGeminiToneNoteMessage,
 } from "./liveProtocol";
 import { buildTelefunLiveSystemInstruction } from "./promptBuilder";
 import {
@@ -66,6 +67,7 @@ import {
   type NonverbalClipKind,
   type NonverbalClipMoment,
 } from "./nonverbalClipDirector";
+import { pickToneNote } from "./toneNotes";
 
 /** Opus at 32 kbps is clear for speech and ~4x smaller than the default. */
 const RECORDING_BITS_PER_SECOND = 32_000;
@@ -553,7 +555,7 @@ export class LiveSession {
     if (msg.serverContent?.turnComplete) {
       this.consumerTurnsCompleted += 1;
       this.turnsSinceLastClip += 1;
-      this.queueNonverbalClip({
+      this.directMoment({
         kind: "after_consumer_turn",
         consumerTurnsCompleted: this.consumerTurnsCompleted,
       });
@@ -945,7 +947,7 @@ export class LiveSession {
     this.clearSetupTimeout();
     if (!this.hasQueuedOpeningClip) {
       this.hasQueuedOpeningClip = true;
-      this.queueNonverbalClip({ kind: "opening" });
+      this.directMoment({ kind: "opening" });
     }
     if (this.isPickedUp) this.announceReady();
   }
@@ -1173,7 +1175,7 @@ export class LiveSession {
     const hold = this.holdTracker.intervals.at(-1);
     if (!hold) return;
     const exceeded = hold.exceededByMs > 0;
-    this.queueNonverbalClip({
+    this.directMoment({
       kind: "hold_end",
       sequence: hold.sequence,
       exceeded,
@@ -1187,27 +1189,38 @@ export class LiveSession {
     }
   }
 
-  private queueNonverbalClip(moment: NonverbalClipMoment) {
-    const activeConsumer =
-      this.config.activeConsumerType ?? this.config.consumerTypes[0];
+  /** Queue the local nonverbal clip and send the tone note for this moment. */
+  private directMoment(moment: NonverbalClipMoment) {
+    const consumerTypeId =
+      (this.config.activeConsumerType ?? this.config.consumerTypes[0])?.id ??
+      "";
     const clip = pickNonverbalClip(
-      activeConsumer?.id ?? "",
+      consumerTypeId,
       moment,
       this.turnsSinceLastClip,
     );
     if (clip) this.pendingClip = clip;
+
+    const note = pickToneNote(consumerTypeId, moment);
+    const ws = this.controlSocket();
+    if (!note || !ws) return;
+    ws.send(JSON.stringify(buildGeminiToneNoteMessage(note)));
+    this.emitTimelineEvent("tone_note_sent", { moment: moment.kind });
+  }
+
+  /** The open socket when runtime cues and tone notes may be sent, else null. */
+  private controlSocket(): WebSocket | null {
+    return this.runtimeCuesEnabled &&
+      this.isSetupComplete &&
+      this.ws?.readyState === WebSocket.OPEN
+      ? this.ws
+      : null;
   }
 
   private sendControlCue(cue: LiveControlCue): boolean {
-    if (
-      !this.runtimeCuesEnabled ||
-      !this.isSetupComplete ||
-      this.ws?.readyState !== WebSocket.OPEN
-    ) {
-      return false;
-    }
-
-    this.ws.send(JSON.stringify(buildGeminiControlCueMessage(cue)));
+    const ws = this.controlSocket();
+    if (!ws) return false;
+    ws.send(JSON.stringify(buildGeminiControlCueMessage(cue)));
     return true;
   }
 
@@ -1216,8 +1229,9 @@ export class LiveSession {
   }
 
   private sendAgentSilenceCue(): void {
-    if (!this.sendControlCue(AGENT_SILENT_CUE)) return;
-    this.queueNonverbalClip({ kind: "agent_silence" });
+    if (!this.controlSocket()) return;
+    this.directMoment({ kind: "agent_silence" });
+    this.sendControlCue(AGENT_SILENT_CUE);
     this.emitTimelineEvent("agent_silence_cue_sent");
   }
 

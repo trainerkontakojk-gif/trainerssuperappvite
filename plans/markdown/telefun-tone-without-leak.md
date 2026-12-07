@@ -1,6 +1,6 @@
 # Telefun — konsumen Live sehidup varian C tanpa kebocoran arahan
 
-Status: **Task 1 selesai (`8ca278ce`); Task 2 lolos tiga pertanyaan teknis, menunggu penilaian dengar Fajar (2026-12-06).** Task 1 = Lane **C** (perilaku prompt konsumen di `apps/web`). Task 2 = spike lokal tanpa kode produk. Task 3 = Lane **C/D** (jalur `contextUpdate` di broker `apps/telefun` + pemicu di browser), hanya bila Task 2 lolos dan Fajar mengizinkan. Disusun 2026-12-06.
+Status: **Task 1 selesai (`8ca278ce`); Task 2 lolos teknis tetapi tetap datar saat didengar Fajar; 2026-12-07 Fajar memutuskan varian C dikembalikan (lihat Hasil → Keputusan 2026-12-07). Task 3 tidak dikerjakan.** Task 1 = Lane **C** (perilaku prompt konsumen di `apps/web`). Task 2 = spike lokal tanpa kode produk. Task 3 = Lane **C/D** (jalur `contextUpdate` di broker `apps/telefun` + pemicu di browser), hanya bila Task 2 lolos dan Fajar mengizinkan. Disusun 2026-12-06.
 
 ## Cara membaca plan ini (worker)
 
@@ -101,3 +101,11 @@ Skrip: `pnpm exec tsx scripts/telefun/context-update-spike.ts` (helper dipakai u
   - Belum terbukti bahwa `contextUpdate` benar-benar diterapkan; "tidak error" bukan bukti pengaruh.
 - **Catatan run:** sesi kontrol `gemini-4-live` pertama macet di giliran "mohon ditunggu" (tidak ada jawaban dalam 60 dtk); dijalankan ulang sekali dan lengkap. Sesi yang macet tidak dipakai sebagai data.
 - **STOP:** Fajar mendengar pasangan `*-control-3-hold-end-lama.wav` vs `*-treatment-3-hold-end-lama.wav` (dan giliran 4) lalu memutuskan Task 3.
+
+### Keputusan 2026-12-07 — varian C dikembalikan
+
+- Fajar mendengar hasil Task 2: masih datar. Penyebabnya, C mengirim catatan nada di setiap momen (pembukaan, setiap giliran, akhir hold, agen diam) sebagai giliran `user` tepat sebelum model menjawab. Spike Task 2 hanya mengirim satu baris di ujung system instruction, satu kali.
+- Kebocoran C tidak pernah diukur. Pencabutan `9e2733c3` diverifikasi dengan WebSocket tiruan; satu-satunya pengukuran di Gemini asli (spike 10) 0/3 bocor. Fajar: belum terbukti, kembalikan C.
+- Yang dikembalikan hanya catatan nada (`toneNotes.ts`, `clientContent` + `turnComplete: false`) untuk tipe marah dan pasrah, plus satu baris instruksi TONE di prompt. Isi catatan dibersihkan dari kata aksi (Task 1). Perbaikan lain dari `9e2733c3` tetap: kode kontrol, klip nonverbal lokal, dan Flash 3.1 tanpa isyarat runtime (catatan juga tidak dikirim ke Flash).
+- Bukti: RED 4 gagal/2 lulus → GREEN 6 lulus; regresi `telefun-consumer-prompt`, `telefun-agent-silence`, `telefun-nonverbal` 34 lulus. Probe sesi nyata (skrip scratch, tidak di-commit): `gemini-3.8-live` dan `gemini-4-live` menerima tiga catatan di tengah sesi, menjawab audio agen 1,2–2,2 dtk, koneksi tetap terbuka, isi catatan tidak terucap.
+- Pantau: bila catatan terdengar terucap di sesi nyata, laporkan dengan rekaman sesinya; itu data bocor pertama yang terukur.

@@ -191,12 +191,33 @@ async function pauseClockBeforeModelTurn(page: Page): Promise<void> {
   }
 }
 
+/** Konsumen marah: catatan nada (clientContent) tepat sebelum kode teguran. */
+function expectToneNoteBeforeLastSilenceCue(
+  messages: Record<string, unknown>[],
+): void {
+  const cueIndex = messages.findLastIndex(
+    (message) =>
+      (message.realtimeInput as { text?: unknown } | undefined)?.text ===
+      "[TELEFUN_CONTROL:AGENT_SILENT]",
+  );
+  const note = messages[cueIndex - 1]?.clientContent as
+    | {
+        turns?: Array<{ parts?: Array<{ text?: unknown }> }>;
+        turnComplete?: unknown;
+      }
+    | undefined;
+  expect(note?.turnComplete).toBe(false);
+  expect(String(note?.turns?.[0]?.parts?.[0]?.text)).toMatch(
+    /^\[TELEFUN_CONTROL:TONE\] \S/,
+  );
+}
+
 test.describe("Telefun teguran saat agen diam (hermetic)", () => {
   test.beforeAll(async () => {
     await assertLocalDevOnlyTarget();
   });
 
-  test("diam 5 detik memicu satu kode teguran tanpa catatan TONE; bicara lalu diam memulai jeda baru", async ({
+  test("diam 5 detik memicu satu kode teguran, didahului catatan TONE; bicara lalu diam memulai jeda baru", async ({
     page,
   }) => {
     await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") });
@@ -222,7 +243,7 @@ test.describe("Telefun teguran saat agen diam (hermetic)", () => {
     expect(agentSilenceCues(messages)[0]?.text).toBe(
       "[TELEFUN_CONTROL:AGENT_SILENT]",
     );
-    expect(messages.some((message) => "clientContent" in message)).toBe(false);
+    expectToneNoteBeforeLastSilenceCue(messages);
 
     await page.clock.fastForward(5_000);
     expect(agentSilenceCues(messages)).toHaveLength(1);
@@ -248,7 +269,7 @@ test.describe("Telefun teguran saat agen diam (hermetic)", () => {
     expect(agentSilenceCues(messages)[1]?.text).toBe(
       "[TELEFUN_CONTROL:AGENT_SILENT]",
     );
-    expect(messages.some((message) => "clientContent" in message)).toBe(false);
+    expectToneNoteBeforeLastSilenceCue(messages);
     expectHermetic(audit);
   });
 

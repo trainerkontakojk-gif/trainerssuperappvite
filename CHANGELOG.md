@@ -4,6 +4,10 @@ Every commit that changes the repository adds one entry here, in the same commit
 
 Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scope): summary` bullet per commit. Entries before 2026-10-17 were backfilled from `git log` and carry the short commit hash.
 
+## 2026-12-07
+
+- feat(telefun): kembalikan catatan nada per giliran (varian C) untuk konsumen marah dan pasrah, tanpa kata aksi
+
 ## 2026-12-06
 
 - docs(telefun): hasil spike contextUpdate Gemini Live (diterima, tidak memicu jawaban, tidak bocor) dan skrip spike-nya

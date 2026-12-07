@@ -91,6 +91,36 @@ function holdEndCues(messages: Record<string, unknown>[]): string[] {
     );
 }
 
+// Kata aksi membuat model menarasikan aksi ("(Menghela napas panjang)")
+// alih-alih melakukannya dengan suara, dan dobel dengan klip nonverbal.
+const ACTION_WORDS = [
+  "helaan napas",
+  "menghela",
+  "decak",
+  "tawa kecil",
+  "terisak",
+  "napas tersendat",
+  "napas berat",
+];
+
+const TONE_PREFIX = "[TELEFUN_CONTROL:TONE] ";
+
+function toneNoteEntries(messages: Record<string, unknown>[]) {
+  return messages.flatMap((message, index) => {
+    const clientContent = message.clientContent as
+      | {
+          turns?: Array<{ role?: unknown; parts?: Array<{ text?: unknown }> }>;
+          turnComplete?: unknown;
+        }
+      | undefined;
+    if (!clientContent) return [];
+    const texts = (clientContent.turns ?? []).flatMap((turn) =>
+      (turn.parts ?? []).map((part) => part.text),
+    );
+    return [{ index, texts, turnComplete: clientContent.turnComplete }];
+  });
+}
+
 function realtimeInputText(message: Record<string, unknown>): string | null {
   const realtimeInput = message.realtimeInput as { text?: unknown } | undefined;
   return typeof realtimeInput?.text === "string" ? realtimeInput.text : null;
@@ -171,7 +201,7 @@ test.describe("Telefun konsumen AI (hermetic)", () => {
     "gemini-3.8-live",
     "gemini-4-live",
   ]) {
-    test(`realisme runtime ${modelId}: percakapan bebas arahan nada dan prosa kontrol`, async ({
+    test(`realisme runtime ${modelId}: catatan nada per giliran tanpa prosa kontrol`, async ({
       page,
     }) => {
       await page.clock.install();
@@ -220,18 +250,39 @@ test.describe("Telefun konsumen AI (hermetic)", () => {
         await page.clock.fastForward(1_000);
 
       const texts = messages.map(realtimeInputText).filter(Boolean);
-      expect
-        .soft(messages.filter((message) => "clientContent" in message))
-        .toEqual([]);
-      expect
-        .soft(configuredInstructions(messages))
-        .not.toContain("[TELEFUN_CONTROL:TONE]");
+      const notes = toneNoteEntries(messages);
       if (modelId === "gemini-3.1-flash-live-preview") {
+        expect.soft(notes).toEqual([]);
         expect.soft(texts).toEqual([]);
         expect
           .soft(configuredInstructions(messages))
           .not.toContain("[TELEFUN_CONTROL:");
       } else {
+        expect
+          .soft(configuredInstructions(messages))
+          .toContain(TONE_PREFIX.trim());
+        // Pembukaan, setelah giliran konsumen, dan akhir hold.
+        expect.soft(notes.length).toBeGreaterThanOrEqual(3);
+        for (const note of notes) {
+          expect.soft(note.turnComplete).toBe(false);
+          expect.soft(note.texts).toHaveLength(1);
+          expect.soft(note.texts[0]).toMatch(/^\[TELEFUN_CONTROL:TONE\] \S/);
+          for (const word of ACTION_WORDS)
+            expect
+              .soft(String(note.texts[0]).toLowerCase())
+              .not.toContain(word);
+          expect.soft(String(note.texts[0])).not.toMatch(/[\d"'“”]/);
+        }
+        const firstAudioIndex = messages.findIndex(
+          (message) => (message.realtimeInput as { audio?: unknown })?.audio,
+        );
+        expect.soft(notes[0]?.index ?? Infinity).toBeLessThan(firstAudioIndex);
+        const holdEndIndex = messages.findIndex((message) =>
+          realtimeInputText(message)?.startsWith("[TELEFUN_CONTROL:HOLD_END]"),
+        );
+        expect
+          .soft(notes.some((note) => note.index === holdEndIndex - 1))
+          .toBe(true);
         expect
           .soft(holdEndCues(messages))
           .toEqual(["[TELEFUN_CONTROL:HOLD_END] WAJAR"]);
@@ -301,21 +352,17 @@ test.describe("Telefun konsumen AI (hermetic)", () => {
         "ARAHAN VOKAL (PALING PENTING UNTUK SUARAMU): Kamu pengisi suara yang memerankan konsumen ini di telepon. Kamu sedang menahan tangis: suara basah, bergetar, sengau, sesekali tercekat; awal kalimat tertahan; kata kadang terputus. Bicara lirih tanpa getaran adalah kesalahan terbesar. Lakukan dengan suaramu; jangan mengucapkan arahan panggung apa pun.",
       ),
     ).toBe(true);
-    expect(prompt).not.toContain("[TELEFUN_CONTROL:TONE]");
+    expect(prompt).toContain("[TELEFUN_CONTROL:TONE]");
+    await expect
+      .poll(() => toneNoteEntries(messages).length)
+      .toBeGreaterThanOrEqual(1);
+    const opening = String(toneNoteEntries(messages)[0]?.texts[0]);
+    expect(opening.startsWith(TONE_PREFIX)).toBe(true);
+    for (const word of ACTION_WORDS)
+      expect(opening.toLowerCase()).not.toContain(word);
     expectHermetic(audit);
   });
 
-  // Kata aksi membuat model menarasikan aksi ("(Menghela napas panjang)")
-  // alih-alih melakukannya dengan suara, dan dobel dengan klip nonverbal.
-  const ACTION_WORDS = [
-    "helaan napas",
-    "menghela",
-    "decak",
-    "tawa kecil",
-    "terisak",
-    "napas tersendat",
-    "napas berat",
-  ];
   const acousticProfiles = [
     { id: "marah", acoustic: ["suara tegang", "tempo cepat"] },
     { id: "pasrah", acoustic: ["bergetar", "sengau", "tercekat"] },
