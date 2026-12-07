@@ -1,0 +1,117 @@
+import type { ReactNode } from "react";
+import { cn } from "cn";
+import { Button } from "../../ui/button";
+
+/**
+ * Bagian yang dipakai bersama oleh landing simulasi (KETIK, Telefun). Isi
+ * per modul (contoh, aspek, kolom tabel) tetap di modulnya.
+ */
+
+export const landingHeadingClass =
+  "font-display text-xl leading-7 font-bold tracking-tight text-foreground";
+
+/** Hover hanya untuk pointer presisi; layar sentuh tidak menyisakan sorotan. */
+export const landingRowHoverClass =
+  "transition-colors pointer-fine:hover:bg-muted/60";
+
+/**
+ * Umpan balik tekan: tombol mengecil sedikit dan tidak ikut turun 1px seperti
+ * `Button` dasar. Gerak skala hanya bila pengguna tidak meminta reduced motion.
+ */
+export const landingPressClass =
+  "transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:not-aria-[haspopup]:translate-y-0 motion-safe:active:scale-[0.97]";
+
+/** Menu modul di header aplikasi: ikon saja di ponsel supaya tetap satu baris. */
+export const landingNavButtonClass =
+  "min-h-[44px] min-w-[44px] shrink-0 gap-2 px-3 text-[13px] text-fg2 hover:text-foreground max-sm:px-0";
+export const landingNavLabelClass = "max-sm:sr-only";
+
+/** Bar skor yang tumbuh dari kiri; transisi hanya tanpa reduced motion. */
+export const landingBarTransitionClass =
+  "origin-left motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-[cubic-bezier(0.23,1,0.32,1)]";
+
+/** Panah baris yang bergeser sedikit saat baris di-hover. */
+export const landingChevronClass =
+  "size-4 text-fg3 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-[cubic-bezier(0.23,1,0.32,1)] motion-safe:group-hover:translate-x-0.5";
+
+export function LandingLoadProblem({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div
+      role="alert"
+      className="flex flex-wrap items-center justify-between gap-3 py-3 text-[13px] text-foreground"
+    >
+      Riwayat belum bisa dimuat.
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={onRetry}
+        className="min-h-[44px]"
+      >
+        Coba lagi
+      </Button>
+    </div>
+  );
+}
+
+export function LandingMuted({ children }: { children: ReactNode }) {
+  return <p className="py-3 text-[13px] text-fg2">{children}</p>;
+}
+
+export type ResultFilterValue = "all" | "fix";
+
+const FILTER_OPTIONS = [
+  ["all", "Semua"],
+  ["fix", "Perbaiki dulu"],
+] as const;
+
+/** Saring "Semua / Perbaiki dulu" di atas tabel hasil telaah. */
+export function ResultFilter({
+  value,
+  onChange,
+}: {
+  value: ResultFilterValue;
+  onChange: (value: ResultFilterValue) => void;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label="Saring hasil"
+      className="inline-flex rounded-lg border border-border p-[3px]"
+    >
+      {FILTER_OPTIONS.map(([option, label]) => (
+        <button
+          key={option}
+          type="button"
+          aria-pressed={value === option}
+          onClick={() => onChange(option)}
+          className={cn(
+            "min-h-[36px] rounded-md px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+            value === option
+              ? "bg-surface text-foreground"
+              : "text-fg2 pointer-fine:hover:text-foreground",
+          )}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Pembungkus tabel hasil yang bisa meluber ke samping: bisa difokus dan
+ * digeser dengan keyboard, dengan nama sendiri untuk pembaca layar.
+ */
+export function ResultsTableScroller({ children }: { children: ReactNode }) {
+  return (
+    <div
+      role="region"
+      aria-label="Tabel hasil telaah"
+      tabIndex={0}
+      className="overflow-x-auto rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+    >
+      {children}
+    </div>
+  );
+}

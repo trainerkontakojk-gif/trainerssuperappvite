@@ -2,6 +2,17 @@ import { useState } from "react";
 import { ArrowRight, ChevronRight } from "lucide-react";
 import { cn } from "cn";
 import { Button } from "../../../components/ui/button";
+import {
+  LandingLoadProblem,
+  LandingMuted,
+  ResultFilter,
+  ResultsTableScroller,
+  landingChevronClass,
+  landingHeadingClass,
+  landingPressClass,
+  landingRowHoverClass,
+  type ResultFilterValue,
+} from "../../../components/simulation/landing/LandingParts";
 import type { TelefunHistoryLoadState } from "../hooks/useTelefunHistory";
 import type { CallRecord } from "../types";
 import type { TelefunLandingSummary } from "../utils/landingSummary";
@@ -19,38 +30,6 @@ interface TelefunLandingOverviewProps {
   onRetryHistory: () => void;
   onOpenSession: (record: CallRecord) => void;
   onOpenHistory: () => void;
-}
-
-type RecentFilter = "all" | "fix";
-
-const headingClass =
-  "font-display text-xl leading-7 font-bold tracking-tight text-foreground";
-
-/** Hover hanya untuk pointer presisi; layar sentuh tidak menyisakan sorotan. */
-const rowHoverClass = "transition-colors pointer-fine:hover:bg-muted/60";
-
-function LoadProblem({ onRetry }: { onRetry: () => void }) {
-  return (
-    <div
-      role="alert"
-      className="flex flex-wrap items-center justify-between gap-3 py-3 text-[13px] text-foreground"
-    >
-      Riwayat belum bisa dimuat.
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={onRetry}
-        className="min-h-[44px]"
-      >
-        Coba lagi
-      </Button>
-    </div>
-  );
-}
-
-function Muted({ children }: { children: string }) {
-  return <p className="py-3 text-[13px] text-fg2">{children}</p>;
 }
 
 /** Kalimat progres: angka tebal di dalam kalimat, bukan angka besar berlabel. */
@@ -105,9 +84,9 @@ function AspectProfile({ summary }: { summary: TelefunLandingSummary }) {
   const { aspects, focus, aspectCalls } = summary;
   if (aspects.length === 0) {
     return (
-      <Muted>
+      <LandingMuted>
         Profil aspek suara muncul setelah ada panggilan yang dinilai AI.
-      </Muted>
+      </LandingMuted>
     );
   }
   return (
@@ -171,7 +150,7 @@ export function TelefunLandingOverview({
   onOpenSession,
   onOpenHistory,
 }: TelefunLandingOverviewProps) {
-  const [filter, setFilter] = useState<RecentFilter>("all");
+  const [filter, setFilter] = useState<ResultFilterValue>("all");
   const busy = historyState === "loading";
   const failed = historyState === "error";
   const { callsThisMonth, analyzing, followUps, recent } = summary;
@@ -194,7 +173,7 @@ export function TelefunLandingOverview({
           aria-labelledby="telefun-start-title"
           className="flex flex-col gap-1.5 rounded-xl border border-border bg-surface-elevated px-7 py-6"
         >
-          <h2 id="telefun-start-title" className={headingClass}>
+          <h2 id="telefun-start-title" className={landingHeadingClass}>
             Belum ada latihan
           </h2>
           <p className="max-w-[64ch] text-fg2">
@@ -214,13 +193,13 @@ export function TelefunLandingOverview({
         className="grid gap-x-10 gap-y-6 rounded-xl border border-border bg-surface-elevated p-5 text-foreground sm:p-7 lg:grid-cols-2"
       >
         <div>
-          <h2 id="telefun-progress-title" className={headingClass}>
+          <h2 id="telefun-progress-title" className={landingHeadingClass}>
             Progres latihan
           </h2>
           {failed ? (
-            <LoadProblem onRetry={onRetryHistory} />
+            <LandingLoadProblem onRetry={onRetryHistory} />
           ) : busy ? (
-            <Muted>Memuat riwayat…</Muted>
+            <LandingMuted>Memuat riwayat…</LandingMuted>
           ) : (
             <>
               <ProgressSentence summary={summary} />
@@ -228,7 +207,7 @@ export function TelefunLandingOverview({
                 <Button
                   type="button"
                   variant="outline"
-                  className="mt-5 min-h-[44px] transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] motion-reduce:active:scale-100"
+                  className={cn("mt-5 min-h-[44px]", landingPressClass)}
                   onClick={() => onOpenSession(latestReviewed)}
                 >
                   Buka telaah terakhir
@@ -253,13 +232,13 @@ export function TelefunLandingOverview({
             {followUps.length > 0 && ` · ${followUps.length}`}
           </h3>
           {failed ? (
-            <LoadProblem onRetry={onRetryHistory} />
+            <LandingLoadProblem onRetry={onRetryHistory} />
           ) : busy ? (
-            <Muted>Memuat riwayat…</Muted>
+            <LandingMuted>Memuat riwayat…</LandingMuted>
           ) : followUps.length === 0 ? (
-            <Muted>
+            <LandingMuted>
               Tidak ada analisis yang gagal atau rekaman yang hilang.
-            </Muted>
+            </LandingMuted>
           ) : (
             <ul className="mt-1 divide-y divide-border">
               {followUps.map(({ record, meta, status, tone }) => (
@@ -269,7 +248,7 @@ export function TelefunLandingOverview({
                     onClick={() => onOpenSession(record)}
                     className={cn(
                       "group -mx-2 grid min-h-[52px] w-[calc(100%+1rem)] grid-cols-[minmax(0,1fr)_1rem] items-center gap-x-4 rounded-md px-2 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring sm:grid-cols-[minmax(0,1fr)_auto_1rem]",
-                      rowHoverClass,
+                      landingRowHoverClass,
                     )}
                   >
                     <span className="flex min-w-0 flex-col gap-0.5">
@@ -292,7 +271,10 @@ export function TelefunLandingOverview({
                     </span>
                     <ChevronRight
                       aria-hidden="true"
-                      className="col-start-2 row-span-2 row-start-1 size-4 text-fg3 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:translate-x-0.5 motion-reduce:transition-none sm:col-start-3 sm:row-span-1"
+                      className={cn(
+                        "col-start-2 row-span-2 row-start-1 sm:col-start-3 sm:row-span-1",
+                        landingChevronClass,
+                      )}
                     />
                   </button>
                 </li>
@@ -307,38 +289,12 @@ export function TelefunLandingOverview({
         className="flex flex-col gap-3"
       >
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <h2 id="telefun-recent-title" className={headingClass}>
+          <h2 id="telefun-recent-title" className={landingHeadingClass}>
             Hasil telaah terbaru
           </h2>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             {!busy && !failed && recent.length > 0 && (
-              <div
-                role="group"
-                aria-label="Saring hasil"
-                className="inline-flex rounded-lg border border-border p-[3px]"
-              >
-                {(
-                  [
-                    ["all", "Semua"],
-                    ["fix", "Perbaiki dulu"],
-                  ] as const
-                ).map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={filter === value}
-                    onClick={() => setFilter(value)}
-                    className={cn(
-                      "min-h-[36px] rounded-md px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring",
-                      filter === value
-                        ? "bg-surface text-foreground"
-                        : "text-fg2 pointer-fine:hover:text-foreground",
-                    )}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
+              <ResultFilter value={filter} onChange={setFilter} />
             )}
             <Button
               type="button"
@@ -350,107 +306,111 @@ export function TelefunLandingOverview({
             </Button>
           </div>
         </div>
-        <div className="overflow-x-auto">
+        <div>
           {failed ? (
-            <LoadProblem onRetry={onRetryHistory} />
+            <LandingLoadProblem onRetry={onRetryHistory} />
           ) : busy ? (
-            <Muted>Memuat riwayat…</Muted>
+            <LandingMuted>Memuat riwayat…</LandingMuted>
           ) : recent.length === 0 ? (
-            <Muted>
+            <LandingMuted>
               Belum ada hasil telaah. Selesaikan panggilan, lalu skor suaranya
               muncul di sini setelah dianalisis AI.
-            </Muted>
+            </LandingMuted>
           ) : (
-            <table className="w-full border-collapse text-[13px] sm:min-w-[640px]">
-              <thead>
-                <tr className="border-y border-border text-left text-xs text-fg3">
-                  <th className="px-2.5 py-2.5 font-medium">Skenario</th>
-                  <th className="hidden px-2.5 py-2.5 font-medium sm:table-cell">
-                    Peserta
-                  </th>
-                  <th className="hidden px-2.5 py-2.5 font-medium sm:table-cell">
-                    Tanggal
-                  </th>
-                  <th className="hidden px-2.5 py-2.5 font-medium lg:table-cell">
-                    Durasi
-                  </th>
-                  <th className="hidden px-2.5 py-2.5 font-medium md:table-cell">
-                    Aspek terendah
-                  </th>
-                  <th className="px-2.5 py-2.5 text-right font-medium">Skor</th>
-                </tr>
-              </thead>
-              <tbody className="[&>tr>td]:border-b [&>tr>td]:border-border">
-                {visibleRecent.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={6}
-                      className="px-2.5 py-5 text-center text-fg2"
-                    >
-                      Tidak ada panggilan dengan skor di bawah{" "}
-                      {formatTelefunScore(TELEFUN_FIX_THRESHOLD)}.
-                    </td>
+            <ResultsTableScroller>
+              <table className="w-full border-collapse text-[13px] sm:min-w-[640px]">
+                <thead>
+                  <tr className="border-y border-border text-left text-xs text-fg3">
+                    <th className="px-2.5 py-2.5 font-medium">Skenario</th>
+                    <th className="hidden px-2.5 py-2.5 font-medium sm:table-cell">
+                      Peserta
+                    </th>
+                    <th className="hidden px-2.5 py-2.5 font-medium sm:table-cell">
+                      Tanggal
+                    </th>
+                    <th className="hidden px-2.5 py-2.5 font-medium lg:table-cell">
+                      Durasi
+                    </th>
+                    <th className="hidden px-2.5 py-2.5 font-medium md:table-cell">
+                      Aspek terendah
+                    </th>
+                    <th className="px-2.5 py-2.5 text-right font-medium">
+                      Skor
+                    </th>
                   </tr>
-                ) : (
-                  visibleRecent.map((row) => (
-                    <tr key={row.record.id} className={rowHoverClass}>
-                      <td className="px-2.5 py-1">
-                        <button
-                          type="button"
-                          onClick={() => onOpenSession(row.record)}
-                          className="min-h-[44px] max-w-[42ch] py-2 text-left font-semibold text-foreground underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring pointer-fine:hover:underline"
-                        >
-                          <span className="line-clamp-2">
-                            {row.record.scenarioTitle}
-                          </span>
-                        </button>
-                        {/* Di HP kolom yang tersembunyi pindah ke sini. */}
-                        <span
-                          className={cn(
-                            "block pb-2 text-xs text-fg3 md:hidden",
-                            !row.lowestAspect && "sm:hidden",
-                          )}
-                        >
-                          <span className="sm:hidden">
-                            {row.participant} ·{" "}
-                            {formatTelefunDate(row.record.date)}
-                            {row.lowestAspect && " · "}
-                          </span>
-                          {row.lowestAspect}
-                        </span>
-                      </td>
-                      <td className="hidden px-2.5 py-1 text-fg2 sm:table-cell">
-                        {row.participant}
-                      </td>
-                      <td className="hidden px-2.5 py-1 whitespace-nowrap text-fg2 sm:table-cell">
-                        {formatTelefunDate(row.record.date)}
-                      </td>
-                      <td className="hidden px-2.5 py-1 whitespace-nowrap text-fg2 lg:table-cell">
-                        {formatCallDuration(row.record.duration)}
-                      </td>
-                      <td className="hidden px-2.5 py-1 text-fg2 md:table-cell">
-                        {row.lowestAspect ?? "-"}
-                      </td>
-                      <td className="px-2.5 py-1 text-right whitespace-nowrap">
-                        <span
-                          className={cn(
-                            "font-mono font-bold tabular-nums",
-                            row.score < TELEFUN_FIX_THRESHOLD
-                              ? "text-warning"
-                              : "text-foreground",
-                          )}
-                        >
-                          {formatTelefunScore(row.score)}
-                        </span>
-                        <span className="ml-1.5 hidden text-xs text-fg3 sm:inline">
-                          {telefunScoreVerdict(row.score)}
-                        </span>
+                </thead>
+                <tbody className="[&>tr>td]:border-b [&>tr>td]:border-border">
+                  {visibleRecent.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={6}
+                        className="px-2.5 py-5 text-center text-fg2"
+                      >
+                        Tidak ada panggilan dengan skor di bawah{" "}
+                        {formatTelefunScore(TELEFUN_FIX_THRESHOLD)}.
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+                  ) : (
+                    visibleRecent.map((row) => (
+                      <tr key={row.record.id} className={landingRowHoverClass}>
+                        <td className="px-2.5 py-1">
+                          <button
+                            type="button"
+                            onClick={() => onOpenSession(row.record)}
+                            className="min-h-[44px] max-w-[42ch] py-2 text-left font-semibold text-foreground underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring pointer-fine:hover:underline"
+                          >
+                            <span className="line-clamp-2">
+                              {row.record.scenarioTitle}
+                            </span>
+                          </button>
+                          {/* Di HP kolom yang tersembunyi pindah ke sini. */}
+                          <span
+                            className={cn(
+                              "block pb-2 text-xs text-fg3 md:hidden",
+                              !row.lowestAspect && "sm:hidden",
+                            )}
+                          >
+                            <span className="sm:hidden">
+                              {row.participant} ·{" "}
+                              {formatTelefunDate(row.record.date)}
+                              {row.lowestAspect && " · "}
+                            </span>
+                            {row.lowestAspect}
+                          </span>
+                        </td>
+                        <td className="hidden px-2.5 py-1 text-fg2 sm:table-cell">
+                          {row.participant}
+                        </td>
+                        <td className="hidden px-2.5 py-1 whitespace-nowrap text-fg2 sm:table-cell">
+                          {formatTelefunDate(row.record.date)}
+                        </td>
+                        <td className="hidden px-2.5 py-1 whitespace-nowrap text-fg2 lg:table-cell">
+                          {formatCallDuration(row.record.duration)}
+                        </td>
+                        <td className="hidden px-2.5 py-1 text-fg2 md:table-cell">
+                          {row.lowestAspect ?? "-"}
+                        </td>
+                        <td className="px-2.5 py-1 text-right whitespace-nowrap">
+                          <span
+                            className={cn(
+                              "font-mono font-bold tabular-nums",
+                              row.score < TELEFUN_FIX_THRESHOLD
+                                ? "text-warning"
+                                : "text-foreground",
+                            )}
+                          >
+                            {formatTelefunScore(row.score)}
+                          </span>
+                          <span className="ml-1.5 hidden text-xs text-fg3 sm:inline">
+                            {telefunScoreVerdict(row.score)}
+                          </span>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </ResultsTableScroller>
           )}
         </div>
       </section>

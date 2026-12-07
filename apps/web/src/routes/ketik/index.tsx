@@ -38,6 +38,11 @@ import {
 } from "./hooks/useKetikHistoryDetail";
 import { UsagePopover } from "../../components/simulation/UsagePopover";
 import { HeaderActions } from "../../components/layout/HeaderActions";
+import {
+  landingNavButtonClass,
+  landingNavLabelClass,
+  landingPressClass,
+} from "../../components/simulation/landing/LandingParts";
 import { SimulationSubjectPicker } from "../../components/simulation/SimulationSubjectPicker";
 import { Button } from "../../components/ui/button";
 import { Card } from "../../components/ui/card";
@@ -55,15 +60,6 @@ import { KetikAssignmentDialog } from "./components/KetikAssignmentDialog";
 const KETIK_EXPANDED_TITLE =
   APP_MODULES.find((module) => module.id === "ketik")?.expandedTitle ??
   "Kelas Etika & Trik Komunikasi";
-
-/** Menu di header aplikasi: ikon saja di ponsel supaya tetap satu baris. */
-const navButtonClass =
-  "min-h-[44px] min-w-[44px] shrink-0 gap-2 px-3 text-[13px] text-fg2 hover:text-foreground max-sm:px-0";
-const navLabelClass = "max-sm:sr-only";
-
-/** Umpan balik tekan: tombol mengecil sedikit, tidak bergeser (tanpa gerak saat reduced motion). */
-const pressClass =
-  "transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:not-aria-[haspopup]:translate-y-0 active:scale-[0.97] motion-reduce:active:scale-100";
 
 function isCurrentAccount(accountId: string | undefined) {
   return useAuthStore.getState().session?.user?.id === accountId;
@@ -394,28 +390,28 @@ export default function KetikLanding() {
                   type="button"
                   variant="ghost"
                   onClick={openHistory}
-                  className={navButtonClass}
+                  className={landingNavButtonClass}
                 >
                   <History data-icon="inline-start" />
-                  <span className={navLabelClass}>Riwayat</span>
+                  <span className={landingNavLabelClass}>Riwayat</span>
                 </Button>
                 {can(normalizedRole, "ketik.assignments.write") && (
                   <Button
                     type="button"
                     variant="ghost"
-                    className={navButtonClass}
+                    className={landingNavButtonClass}
                     onClick={() => setAssignmentOpen(true)}
                     disabled={settingsState !== "ready"}
                   >
                     <ClipboardList data-icon="inline-start" />
-                    <span className={navLabelClass}>Penugasan</span>
+                    <span className={landingNavLabelClass}>Penugasan</span>
                   </Button>
                 )}
                 <UsagePopover
                   module="ketik"
-                  labelClassName={navLabelClass}
+                  labelClassName={landingNavLabelClass}
                   triggerClassName={cn(
-                    navButtonClass,
+                    landingNavButtonClass,
                     "border-transparent bg-transparent dark:border-transparent dark:bg-transparent",
                   )}
                   sessionDelta={sessionDelta}
@@ -435,10 +431,10 @@ export default function KetikLanding() {
                   variant="ghost"
                   onClick={() => setIsSettingsOpen(true)}
                   disabled={settingsState !== "ready"}
-                  className={navButtonClass}
+                  className={landingNavButtonClass}
                 >
                   <SlidersHorizontal data-icon="inline-start" />
-                  <span className={navLabelClass}>Pengaturan</span>
+                  <span className={landingNavLabelClass}>Pengaturan</span>
                 </Button>
               </nav>
             </HeaderActions>
@@ -487,7 +483,7 @@ export default function KetikLanding() {
                           : undefined
                   }
                   className={cn(
-                    pressClass,
+                    landingPressClass,
                     "min-h-[44px] gap-2.5 px-5 font-semibold",
                   )}
                 >
@@ -499,7 +495,7 @@ export default function KetikLanding() {
                   size="lg"
                   variant="outline"
                   onClick={openHistory}
-                  className={cn(pressClass, "min-h-[44px] px-4")}
+                  className={cn(landingPressClass, "min-h-[44px] px-4")}
                 >
                   Lihat riwayat
                 </Button>

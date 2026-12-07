@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-07
 
+- fix(simulasi): aksesibilitas landing KETIK dan Telefun (penanda tab berbentuk garis, cincin fokus tab dan panel, tab contoh di ponsel, Home/End, tabel bisa digeser keyboard, gerak `motion-safe`) lewat komponen bersama `components/simulation/landing`
 - feat(telefun): rombak halaman awal Telefun mengikuti KETIK (menu di header, Contoh telaah statis bertab, kartu Progres latihan dengan profil enam aspek suara, saring "Perbaiki dulu"); `TelefunStageDemo` dihapus
 - fix(ketik): kartu Progres latihan di halaman awal KETIK mengikuti tema (putih bergaris di tema terang), bukan lagi pita gelap di kedua tema
 - feat(ketik): menu modul KETIK pindah ke header aplikasi, sebaris dengan breadcrumb, lewat slot `HeaderActions`

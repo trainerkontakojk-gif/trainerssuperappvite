@@ -1,0 +1,110 @@
+import { expect, type Page } from "@playwright/test";
+
+/** Lebar layar di bawah breakpoint `sm` Tailwind: daftar contoh jadi baris horizontal. */
+const PHONE_WIDTH = 390;
+const DESKTOP_WIDTH = 1280;
+
+interface TabIndicator {
+  selected: boolean;
+  start: number;
+  bottom: number;
+  color: string;
+}
+
+async function readIndicators(
+  tabs: ReturnType<Page["getByRole"]>,
+): Promise<TabIndicator[]> {
+  return tabs.evaluateAll((elements) =>
+    elements.map((element) => {
+      const style = getComputedStyle(element, "::after");
+      return {
+        selected: element.getAttribute("aria-selected") === "true",
+        start: parseFloat(style.borderInlineStartWidth) || 0,
+        bottom: parseFloat(style.borderBottomWidth) || 0,
+        color: style.borderInlineStartColor,
+      };
+    }),
+  );
+}
+
+/**
+ * Aturan tab "Contoh telaah" di landing simulasi (panduan `tabs`):
+ * penanda tab terpilih berupa garis, bukan warna saja (tetap ada saat
+ * forced-colors); panel bisa difokus; tanpa `aria-controls`; daftar tetap
+ * ada di ponsel sebagai baris horizontal; panah, Home, dan End berfungsi.
+ * Diakhiri di desktop dengan tab pertama terpilih.
+ */
+export async function expectAccessibleSampleTabs(
+  page: Page,
+  tablistName: string,
+) {
+  const preview = page.getByRole("region", { name: "Contoh telaah" });
+  const list = preview.getByRole("tablist", { name: tablistName });
+  const tabs = list.getByRole("tab");
+  const panel = preview.getByRole("tabpanel");
+
+  for (const width of [DESKTOP_WIDTH, PHONE_WIDTH]) {
+    const phone = width === PHONE_WIDTH;
+    await page.setViewportSize({ width, height: 900 });
+    await expect(list, `daftar contoh hilang di ${width}`).toBeVisible();
+    await expect(list).toHaveAttribute(
+      "aria-orientation",
+      phone ? "horizontal" : "vertical",
+    );
+    await expect(panel).toHaveAttribute("tabindex", "0");
+    const count = await tabs.count();
+    expect(count).toBeGreaterThan(1);
+    for (let index = 0; index < count; index += 1) {
+      await expect(tabs.nth(index)).not.toHaveAttribute("aria-controls");
+    }
+
+    // Penanda bentuk: garis 2px di sisi awal (vertikal) atau bawah (ponsel).
+    for (const tab of await readIndicators(tabs)) {
+      const [edge, other] = phone
+        ? [tab.bottom, tab.start]
+        : [tab.start, tab.bottom];
+      if (tab.selected) {
+        expect(edge, `penanda ${width}`).toBeGreaterThanOrEqual(2);
+        expect(other, `penanda ganda ${width}`).toBe(0);
+      } else expect(tab.start + tab.bottom).toBe(0);
+    }
+
+    // Keyboard: End ke tab terakhir (tergulir terlihat), Home ke pertama, panah ke berikutnya.
+    // Fokus keyboard pada tab dan panel harus terlihat (WCAG 2.4.7).
+    await tabs.first().click();
+    await page.keyboard.press("Tab");
+    await expect(panel).toBeFocused();
+    await expect(panel).not.toHaveCSS("outline-style", "none");
+    await page.keyboard.press("Shift+Tab");
+    await expect(tabs.first()).toBeFocused();
+    await expect(tabs.first()).not.toHaveCSS("outline-style", "none");
+    await page.keyboard.press("End");
+    await expect(tabs.last()).toBeFocused();
+    await expect(tabs.last()).toHaveAttribute("aria-selected", "true");
+    await expect(tabs.last()).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press("Home");
+    await expect(tabs.first()).toBeFocused();
+    await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press(phone ? "ArrowRight" : "ArrowDown");
+    await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press(phone ? "ArrowLeft" : "ArrowUp");
+    await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
+  }
+
+  // Forced colors menghapus latar; garis penanda tetap ada.
+  await page.setViewportSize({ width: DESKTOP_WIDTH, height: 900 });
+  await page.emulateMedia({ forcedColors: "active" });
+  const forced = (await readIndicators(tabs)).find((tab) => tab.selected);
+  expect(forced?.start ?? 0).toBeGreaterThanOrEqual(2);
+  expect(forced?.color).not.toBe("rgba(0, 0, 0, 0)");
+  await page.emulateMedia({ forcedColors: "none" });
+}
+
+/** Pembungkus tabel hasil bisa digeser dengan keyboard (panduan `responsive-table`). */
+export async function expectScrollableResultsTable(page: Page) {
+  const scroller = page
+    .getByRole("region", { name: "Hasil telaah terbaru" })
+    .getByRole("region", { name: "Tabel hasil telaah" });
+  await expect(scroller).toHaveAttribute("tabindex", "0");
+  await expect(scroller.getByRole("table")).toBeVisible();
+}

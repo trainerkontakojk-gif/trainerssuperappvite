@@ -43,6 +43,6 @@ Lane D (significant UI redesign; no API, schema, or auth change). Approved direc
 
 ## Follow-ups
 
-- KETIK and Telefun landings now carry the same nav/press classes, `LoadProblem`/`Muted`, result filter, and vertical-tab logic (thermo-nuclear P2, 2026-12-07). Extract them into `apps/web/src/components/simulation/landing/` before PDKT adopts the pattern, so it does not become a third copy.
-- Both previews hide the case list below 640px (phones see the first sample only); Home/End keys are not handled.
+- Done in `plans/markdown/simulation-landing-a11y.md`: KETIK and Telefun landings now carry the same nav/press classes, `LoadProblem`/`Muted`, result filter, and vertical-tab logic (thermo-nuclear P2, 2026-12-07). Extract them into `apps/web/src/components/simulation/landing/` before PDKT adopts the pattern, so it does not become a third copy.
+- Done in `plans/markdown/simulation-landing-a11y.md`: phones get a scrollable tab row; Home/End handled.
 - Telefun landing numbers are computed on the client (`utils/landingSummary.ts`), unlike KETIK's backend summary.

@@ -16,6 +16,10 @@ import {
 } from "./helpers/hermeticShell";
 import { assertLocalDevOnlyTargetAt as assertLocalDevOnlyTarget } from "./helpers/sidakJadwalShiftingHarness";
 import { findLowContrastText, setDocumentTheme } from "./helpers/textContrast";
+import {
+  expectAccessibleSampleTabs,
+  expectScrollableResultsTable,
+} from "./helpers/sampleCaseTabs";
 import { MIN_TEXT_PX, findTextBelowFloor } from "./helpers/typographyFloor";
 import {
   PENDING_SESSION,
@@ -201,6 +205,7 @@ test.describe("KETIK landing (hermetic)", () => {
     await expect(blokir).toBeFocused();
     await expect(blokir).toHaveAttribute("aria-selected", "true");
     await expect(panel).toContainText("Sudah tepat");
+    await expectAccessibleSampleTabs(page, "Contoh skenario");
 
     await page.getByRole("button", { name: "Lihat riwayat" }).click();
     await expect(page).toHaveURL(/\/ketik\/history/);
@@ -246,6 +251,7 @@ test.describe("KETIK landing (hermetic)", () => {
     await expect(firstRow).toContainText("Probing");
     await expect(firstRow).toContainText("82");
     await expect(firstRow).toContainText("Baik");
+    await expectScrollableResultsTable(page);
 
     // Artefak visual landing lengkap di desktop dan ponsel, kedua tema.
     for (const width of [1280, 390]) {

@@ -5,6 +5,17 @@ import type {
   KetikLandingSummary,
 } from "@trainers/types";
 import { Button } from "../../../components/ui/button";
+import {
+  LandingLoadProblem,
+  LandingMuted,
+  ResultFilter,
+  ResultsTableScroller,
+  landingChevronClass,
+  landingHeadingClass,
+  landingPressClass,
+  landingRowHoverClass,
+  type ResultFilterValue,
+} from "../../../components/simulation/landing/LandingParts";
 import { cn } from "cn";
 import {
   KETIK_FIX_THRESHOLD,
@@ -20,38 +31,6 @@ interface KetikLandingOverviewProps {
   onRetryHistory: () => void;
   onOpenSession: (session: KetikHistorySummaryItem) => void;
   onOpenHistory: () => void;
-}
-
-type RecentFilter = "all" | "fix";
-
-const headingClass =
-  "font-display text-xl leading-7 font-bold tracking-tight text-foreground";
-
-/** Hover hanya untuk pointer presisi; layar sentuh tidak menyisakan sorotan. */
-const rowHoverClass = "transition-colors pointer-fine:hover:bg-muted/60";
-
-function LoadProblem({ onRetry }: { onRetry: () => void }) {
-  return (
-    <div
-      role="alert"
-      className="flex flex-wrap items-center justify-between gap-3 py-3 text-[13px] text-foreground"
-    >
-      Riwayat belum bisa dimuat.
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={onRetry}
-        className="min-h-[44px]"
-      >
-        Coba lagi
-      </Button>
-    </div>
-  );
-}
-
-function Muted({ children }: { children: string }) {
-  return <p className="py-3 text-[13px] text-fg2">{children}</p>;
 }
 
 /** Kalimat progres: angka tebal di dalam kalimat, bukan angka besar berlabel. */
@@ -106,7 +85,9 @@ function AspectProfile({ summary }: { summary: KetikLandingSummary }) {
   const { aspects, focus, average } = summary;
   if (aspects.length === 0) {
     return (
-      <Muted>Profil aspek muncul setelah ada chat yang ditelaah AI.</Muted>
+      <LandingMuted>
+        Profil aspek muncul setelah ada chat yang ditelaah AI.
+      </LandingMuted>
     );
   }
   return (
@@ -170,7 +151,7 @@ export function KetikLandingOverview({
   onOpenSession,
   onOpenHistory,
 }: KetikLandingOverviewProps) {
-  const [filter, setFilter] = useState<RecentFilter>("all");
+  const [filter, setFilter] = useState<ResultFilterValue>("all");
   const busy = historyState === "loading";
   const failed = historyState === "error";
   const { sessionsThisMonth, reviewing, followUps, recent } = summary;
@@ -193,7 +174,7 @@ export function KetikLandingOverview({
           aria-labelledby="ketik-start-title"
           className="flex flex-col gap-1.5 rounded-xl border border-border bg-surface-elevated px-7 py-6"
         >
-          <h2 id="ketik-start-title" className={headingClass}>
+          <h2 id="ketik-start-title" className={landingHeadingClass}>
             Belum ada latihan
           </h2>
           <p className="max-w-[64ch] text-fg2">
@@ -213,13 +194,13 @@ export function KetikLandingOverview({
         className="grid gap-x-10 gap-y-6 rounded-xl border border-border bg-surface-elevated p-5 text-foreground sm:p-7 lg:grid-cols-2"
       >
         <div>
-          <h2 id="ketik-progress-title" className={headingClass}>
+          <h2 id="ketik-progress-title" className={landingHeadingClass}>
             Progres latihan
           </h2>
           {failed ? (
-            <LoadProblem onRetry={onRetryHistory} />
+            <LandingLoadProblem onRetry={onRetryHistory} />
           ) : busy ? (
-            <Muted>Memuat riwayat…</Muted>
+            <LandingMuted>Memuat riwayat…</LandingMuted>
           ) : (
             <>
               <ProgressSentence summary={summary} />
@@ -227,7 +208,7 @@ export function KetikLandingOverview({
                 <Button
                   type="button"
                   variant="outline"
-                  className="mt-5 min-h-[44px] transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] motion-reduce:active:scale-100"
+                  className={cn("mt-5 min-h-[44px]", landingPressClass)}
                   onClick={() => onOpenSession(latestReviewed)}
                 >
                   Buka telaah terakhir
@@ -252,11 +233,11 @@ export function KetikLandingOverview({
             {followUps.length > 0 && ` · ${followUps.length}`}
           </h3>
           {failed ? (
-            <LoadProblem onRetry={onRetryHistory} />
+            <LandingLoadProblem onRetry={onRetryHistory} />
           ) : busy ? (
-            <Muted>Memuat riwayat…</Muted>
+            <LandingMuted>Memuat riwayat…</LandingMuted>
           ) : followUps.length === 0 ? (
-            <Muted>Semua sesi sudah ditelaah.</Muted>
+            <LandingMuted>Semua sesi sudah ditelaah.</LandingMuted>
           ) : (
             <ul className="mt-1 divide-y divide-border">
               {followUps.map(({ session, meta, status }) => (
@@ -266,7 +247,7 @@ export function KetikLandingOverview({
                     onClick={() => onOpenSession(session)}
                     className={cn(
                       "group -mx-2 grid min-h-[52px] w-[calc(100%+1rem)] grid-cols-[minmax(0,1fr)_1rem] items-center gap-x-4 rounded-md px-2 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring sm:grid-cols-[minmax(0,1fr)_auto_1rem]",
-                      rowHoverClass,
+                      landingRowHoverClass,
                     )}
                   >
                     <span className="flex min-w-0 flex-col gap-0.5">
@@ -289,7 +270,10 @@ export function KetikLandingOverview({
                     </span>
                     <ChevronRight
                       aria-hidden="true"
-                      className="col-start-2 row-span-2 row-start-1 size-4 text-fg3 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:translate-x-0.5 motion-reduce:transition-none sm:col-start-3 sm:row-span-1"
+                      className={cn(
+                        "col-start-2 row-span-2 row-start-1 sm:col-start-3 sm:row-span-1",
+                        landingChevronClass,
+                      )}
                     />
                   </button>
                 </li>
@@ -304,38 +288,12 @@ export function KetikLandingOverview({
         className="flex flex-col gap-3"
       >
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <h2 id="ketik-recent-title" className={headingClass}>
+          <h2 id="ketik-recent-title" className={landingHeadingClass}>
             Hasil telaah terbaru
           </h2>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             {!busy && !failed && recent.length > 0 && (
-              <div
-                role="group"
-                aria-label="Saring hasil"
-                className="inline-flex rounded-lg border border-border p-[3px]"
-              >
-                {(
-                  [
-                    ["all", "Semua"],
-                    ["fix", "Perbaiki dulu"],
-                  ] as const
-                ).map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={filter === value}
-                    onClick={() => setFilter(value)}
-                    className={cn(
-                      "min-h-[36px] rounded-md px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring",
-                      filter === value
-                        ? "bg-surface text-foreground"
-                        : "text-fg2 pointer-fine:hover:text-foreground",
-                    )}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
+              <ResultFilter value={filter} onChange={setFilter} />
             )}
             <Button
               type="button"
@@ -347,89 +305,96 @@ export function KetikLandingOverview({
             </Button>
           </div>
         </div>
-        <div className="overflow-x-auto">
+        <div>
           {failed ? (
-            <LoadProblem onRetry={onRetryHistory} />
+            <LandingLoadProblem onRetry={onRetryHistory} />
           ) : busy ? (
-            <Muted>Memuat riwayat…</Muted>
+            <LandingMuted>Memuat riwayat…</LandingMuted>
           ) : recent.length === 0 ? (
-            <Muted>
+            <LandingMuted>
               Belum ada hasil telaah. Akhiri chat lalu jalankan telaah AI untuk
               melihat skornya di sini.
-            </Muted>
+            </LandingMuted>
           ) : (
-            <table className="w-full border-collapse text-[13px] sm:min-w-[640px]">
-              <thead>
-                <tr className="border-y border-border text-left text-xs text-fg3">
-                  <th className="px-2.5 py-2.5 font-medium">Skenario</th>
-                  <th className="hidden px-2.5 py-2.5 font-medium sm:table-cell">
-                    Peserta
-                  </th>
-                  <th className="hidden px-2.5 py-2.5 font-medium sm:table-cell">
-                    Tanggal
-                  </th>
-                  <th className="px-2.5 py-2.5 font-medium">Aspek terendah</th>
-                  <th className="px-2.5 py-2.5 text-right font-medium">Skor</th>
-                </tr>
-              </thead>
-              <tbody className="[&>tr>td]:border-b [&>tr>td]:border-border">
-                {visibleRecent.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={5}
-                      className="px-2.5 py-5 text-center text-fg2"
-                    >
-                      Tidak ada sesi dengan skor di bawah {KETIK_FIX_THRESHOLD}.
-                    </td>
+            <ResultsTableScroller>
+              <table className="w-full border-collapse text-[13px] sm:min-w-[640px]">
+                <thead>
+                  <tr className="border-y border-border text-left text-xs text-fg3">
+                    <th className="px-2.5 py-2.5 font-medium">Skenario</th>
+                    <th className="hidden px-2.5 py-2.5 font-medium sm:table-cell">
+                      Peserta
+                    </th>
+                    <th className="hidden px-2.5 py-2.5 font-medium sm:table-cell">
+                      Tanggal
+                    </th>
+                    <th className="px-2.5 py-2.5 font-medium">
+                      Aspek terendah
+                    </th>
+                    <th className="px-2.5 py-2.5 text-right font-medium">
+                      Skor
+                    </th>
                   </tr>
-                ) : (
-                  visibleRecent.map((row) => (
-                    <tr key={row.session.id} className={rowHoverClass}>
-                      <td className="px-2.5 py-1">
-                        <button
-                          type="button"
-                          onClick={() => onOpenSession(row.session)}
-                          className="min-h-[44px] max-w-[42ch] py-2 text-left font-semibold text-foreground underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring pointer-fine:hover:underline"
-                        >
-                          <span className="line-clamp-2">
-                            {row.session.scenarioTitle}
-                          </span>
-                        </button>
-                        {/* Di HP kolom Peserta & Tanggal disembunyikan; isinya pindah ke sini. */}
-                        <span className="block pb-2 text-xs text-fg3 sm:hidden">
-                          {row.subjectLabel} ·{" "}
-                          {formatKetikDate(row.session.date)}
-                        </span>
-                      </td>
-                      <td className="hidden px-2.5 py-1 text-fg2 sm:table-cell">
-                        {row.subjectLabel}
-                      </td>
-                      <td className="hidden px-2.5 py-1 whitespace-nowrap text-fg2 sm:table-cell">
-                        {formatKetikDate(row.session.date)}
-                      </td>
-                      <td className="px-2.5 py-1 text-fg2">
-                        {row.lowestAspect ?? "-"}
-                      </td>
-                      <td className="px-2.5 py-1 text-right whitespace-nowrap">
-                        <span
-                          className={cn(
-                            "font-semibold tabular-nums",
-                            row.score < KETIK_FIX_THRESHOLD
-                              ? "text-warning"
-                              : "text-foreground",
-                          )}
-                        >
-                          {row.score}
-                        </span>
-                        <span className="ml-1.5 hidden text-xs text-fg3 sm:inline">
-                          {scoreVerdict(row.score)}
-                        </span>
+                </thead>
+                <tbody className="[&>tr>td]:border-b [&>tr>td]:border-border">
+                  {visibleRecent.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={5}
+                        className="px-2.5 py-5 text-center text-fg2"
+                      >
+                        Tidak ada sesi dengan skor di bawah{" "}
+                        {KETIK_FIX_THRESHOLD}.
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+                  ) : (
+                    visibleRecent.map((row) => (
+                      <tr key={row.session.id} className={landingRowHoverClass}>
+                        <td className="px-2.5 py-1">
+                          <button
+                            type="button"
+                            onClick={() => onOpenSession(row.session)}
+                            className="min-h-[44px] max-w-[42ch] py-2 text-left font-semibold text-foreground underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring pointer-fine:hover:underline"
+                          >
+                            <span className="line-clamp-2">
+                              {row.session.scenarioTitle}
+                            </span>
+                          </button>
+                          {/* Di HP kolom Peserta & Tanggal disembunyikan; isinya pindah ke sini. */}
+                          <span className="block pb-2 text-xs text-fg3 sm:hidden">
+                            {row.subjectLabel} ·{" "}
+                            {formatKetikDate(row.session.date)}
+                          </span>
+                        </td>
+                        <td className="hidden px-2.5 py-1 text-fg2 sm:table-cell">
+                          {row.subjectLabel}
+                        </td>
+                        <td className="hidden px-2.5 py-1 whitespace-nowrap text-fg2 sm:table-cell">
+                          {formatKetikDate(row.session.date)}
+                        </td>
+                        <td className="px-2.5 py-1 text-fg2">
+                          {row.lowestAspect ?? "-"}
+                        </td>
+                        <td className="px-2.5 py-1 text-right whitespace-nowrap">
+                          <span
+                            className={cn(
+                              "font-semibold tabular-nums",
+                              row.score < KETIK_FIX_THRESHOLD
+                                ? "text-warning"
+                                : "text-foreground",
+                            )}
+                          >
+                            {row.score}
+                          </span>
+                          <span className="ml-1.5 hidden text-xs text-fg3 sm:inline">
+                            {scoreVerdict(row.score)}
+                          </span>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </ResultsTableScroller>
           )}
         </div>
       </section>

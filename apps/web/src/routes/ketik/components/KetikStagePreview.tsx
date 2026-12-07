@@ -1,12 +1,12 @@
-import {
-  useId,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type ReactNode,
-} from "react";
+import type { ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { cn } from "cn";
+import {
+  SampleCaseTabs,
+  type SampleCaseTab,
+} from "../../../components/simulation/landing/SampleCaseTabs";
+import { useSampleCaseTabs } from "../../../components/simulation/landing/useSampleCaseTabs";
+import { landingBarTransitionClass } from "../../../components/simulation/landing/LandingParts";
 import {
   KETIK_ASPECTS,
   KETIK_FIX_THRESHOLD,
@@ -150,25 +150,22 @@ const CASES: readonly PreviewCase[] = [
   },
 ];
 
+/** Data tab contoh; `CASES` statis, jadi dibangun sekali. */
+const CASE_TABS: readonly SampleCaseTab[] = CASES.map((item) => ({
+  id: item.id,
+  title: item.title,
+  meta: item.meta,
+  score: item.score,
+  scoreClassName:
+    item.score < KETIK_FIX_THRESHOLD ? "text-warning" : "text-foreground",
+}));
+
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 
 export function KetikStagePreview() {
-  const baseId = useId();
-  const [selected, setSelected] = useState(0);
-  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const tabs = useSampleCaseTabs(CASES.length);
   const reduceMotion = useReducedMotion();
-  const active = CASES[selected];
-  const panelId = `${baseId}-panel`;
-  const tabId = (index: number) => `${baseId}-tab-${index}`;
-
-  const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
-    if (!step) return;
-    event.preventDefault();
-    const next = (selected + step + CASES.length) % CASES.length;
-    setSelected(next);
-    tabRefs.current[next]?.focus();
-  };
+  const active = CASES[tabs.selected];
 
   return (
     <section
@@ -176,71 +173,11 @@ export function KetikStagePreview() {
       className="w-full overflow-hidden rounded-xl border border-border bg-surface-sunken px-3 pt-3 text-left sm:px-5 sm:pt-5"
     >
       <div className="grid overflow-hidden rounded-t-[10px] border border-b-0 border-border bg-background sm:grid-cols-[224px_minmax(0,1fr)]">
-        <div className="hidden border-r border-border bg-surface sm:block">
-          <div className="flex h-11 items-center justify-between border-b border-border px-3.5 text-xs font-semibold text-fg2">
-            <span>Contoh telaah</span>
-            <span className="font-medium text-fg3">{CASES.length}</span>
-          </div>
-          <div
-            role="tablist"
-            aria-label="Contoh skenario"
-            aria-orientation="vertical"
-          >
-            {CASES.map((item, index) => {
-              const isActive = index === selected;
-              return (
-                <button
-                  key={item.id}
-                  ref={(node) => {
-                    tabRefs.current[index] = node;
-                  }}
-                  type="button"
-                  role="tab"
-                  id={tabId(index)}
-                  aria-selected={isActive}
-                  aria-controls={panelId}
-                  tabIndex={isActive ? 0 : -1}
-                  onClick={() => setSelected(index)}
-                  onKeyDown={onTabKeyDown}
-                  className={cn(
-                    "grid w-full gap-0.5 border-b border-border px-3.5 py-2.5 text-left transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring",
-                    isActive
-                      ? "bg-background"
-                      : "pointer-fine:hover:bg-background/60",
-                  )}
-                >
-                  <span className="flex justify-between gap-2">
-                    <span
-                      className={cn(
-                        "truncate text-[13px] font-semibold",
-                        isActive ? "text-foreground" : "text-fg2",
-                      )}
-                    >
-                      {item.title}
-                    </span>
-                    <span
-                      className={cn(
-                        "text-[13px] font-semibold tabular-nums",
-                        item.score < KETIK_FIX_THRESHOLD
-                          ? "text-warning"
-                          : "text-foreground",
-                      )}
-                    >
-                      {item.score}
-                    </span>
-                  </span>
-                  <span className="text-xs text-fg3">{item.meta}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        <SampleCaseTabs label="Contoh skenario" tabs={tabs} cases={CASE_TABS} />
 
         <div
-          role="tabpanel"
-          id={panelId}
-          aria-labelledby={tabId(selected)}
-          className="flex min-w-0 flex-col @container"
+          {...tabs.panelProps}
+          className="flex min-w-0 flex-col @container focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
         >
           <div className="flex h-11 items-center justify-between gap-3 border-b border-border px-3.5">
             <span className="flex min-w-0 items-baseline gap-2">
@@ -325,7 +262,8 @@ export function KetikStagePreview() {
                     <div className="mt-1.5 h-1 overflow-hidden rounded-[2px] bg-border">
                       <div
                         className={cn(
-                          "h-full origin-left transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",
+                          "h-full",
+                          landingBarTransitionClass,
                           low ? "bg-warning" : "bg-fg2",
                         )}
                         style={{ transform: `scaleX(${score / 100})` }}
