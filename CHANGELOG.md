@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-07
 
+- feat(sidak): pangkas teks halaman Heatmap dan tab Heatmap detail agen — satu peringatan volume + tombol ⓘ, strip angka menggantikan narasi dan 7 kartu insight, bar hari horizontal, jam per layanan sebagai bar bertumpuk (klik memilih layanan), durasi Call dilipat pada semua layanan; E2E heatmap diperbarui ke kontrak tampilan baru
 - docs(deployment): web produksi utama di VPS (`trainerssuperapp.my.id`); Vercel hanya cadangan saat VPS terganggu
 - chore(agents): tolak unit test baru tanpa persetujuan dan spec API yang tidak terdaftar di proyek Playwright (`scripts/check-agent-rules.mjs`), dan minta konfirmasi sebelum `git stash`/`reset --hard`/`clean`; ketiganya pola gagal yang muncul di eval ablasi teks agent
 - docs: hapus bagian dokumen domain yang mengulang kode, sudah usang, atau berupa riwayat fase (architecture, modules, database, auth-rbac, deployment, design, SIDAK, telefun; ±691 KB → ±73 KB); bagian aturan bisnis dan kontrak tetap

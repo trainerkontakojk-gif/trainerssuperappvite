@@ -63,7 +63,7 @@ test.describe("Heatmap di detail agent", () => {
     await expect(
       page.getByRole("button", { name: "05/01/2026: 4 temuan" }),
     ).toBeVisible();
-    await expect(page.getByTestId("heatmap-insights")).toBeVisible();
+    await expect(page.getByTestId("heatmap-insights")).toHaveCount(0);
 
     expect(a.mockedApi).toContain("heatmap");
     const query = a.heatmapQueries?.at(-1) ?? "";

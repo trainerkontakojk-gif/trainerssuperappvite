@@ -73,6 +73,13 @@ Kartu per entitas diperbolehkan ketika setiap kartu adalah target navigasi yang 
 - Jelaskan fungsi pemilih bulan, lalu tampilkan detail skor, tiket pengurang, dan akar masalah untuk bulan yang dipilih.
 - **Bahan coaching** (`AgentCoachingBrief`) berada paling atas di Ringkasan untuk bulan terpilih: skor + status + perubahan, parameter yang paling sering muncul ("n dari m temuan"), pola akar masalah utama, dan tiga tiket pengurang terbesar yang membuka tab Temuan. Tombol `Salin ringkasan` menyalin teks yang sama. Tanpa data backend baru.
 
+### Heatmap (SIDAK)
+
+- Satu kalimat terlihat menyatakan dasar tanggal dan bahwa angka adalah volume temuan, bukan tingkat kesalahan; penjelasan lanjutan ada di tombol ⓘ (`InfoTip`, popover yang bisa dibuka sentuh dan keyboard). Jangan mengulang peringatan itu di setiap bagian.
+- Ringkasan angka berupa satu strip tanpa kartu (`SidakHeatmapStats`): total, hari dengan temuan, puncak (tombol yang memilih tanggalnya), rata-rata per hari aktif, dan tanpa tanggal. Tidak ada narasi atau kartu insight yang mengulang angka yang sudah terbaca di kalender dan bar.
+- Bar hari horizontal Senin–Minggu; hari puncak ditebalkan dan bertanda `data-peak`, bukan hanya warna.
+- Per jam: satu layanan berjam = matriks hari×jam + bar bertumpuk Pagi/Siang/Sore/Luar jam; semua layanan = satu bar per layanan (tidak digabung, karena arti jam berbeda). Call hanya punya durasi: terbuka saat Call dipilih, dilipat di bawah bar jam pada semua layanan dengan jumlah "< 1 menit perlu dicek" tetap terlihat. Bar bertumpuk memakai warna netral bertingkat, bukan skala merah kalender. "Belum diisi" selalu terlihat (juga saat durasi dilipat); di baris per layanan hanya ditulis bila lebih dari 0.
+
 ### Tabel (Data-heavy)
 
 - **Fixed header** — kolom header sticky.

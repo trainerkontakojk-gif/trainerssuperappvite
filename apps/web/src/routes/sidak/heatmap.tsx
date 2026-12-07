@@ -6,15 +6,14 @@ import { fetchSidakHeatmap } from "../../lib/sidak-heatmap-client";
 import SidakHeatmapCalendar, {
   type HeatmapDay,
 } from "../../components/sidak/SidakHeatmapCalendar";
-import SidakHeatmapInsights from "../../components/sidak/SidakHeatmapInsights";
+import { SidakHeatmapStats } from "../../components/sidak/SidakHeatmapStats";
+import { InfoTip } from "../../components/sidak/InfoTip";
+import { formatInsightDateWithWeekday } from "../../components/sidak/heatmap-insights";
 import { SidakHeatmapTimeProfile } from "../../components/sidak/SidakHeatmapTimeProfile";
 import { SidakWeekdayPattern } from "../../components/sidak/SidakWeekdayBars";
 import QaStatePanel from "../../components/sidak/QaStatePanel";
 import { FilterSelect } from "../../components/sidak/FilterSelect";
-import {
-  SidakPageHeader,
-  SidakScopeLine,
-} from "../../components/sidak/SidakPageHeader";
+import { SidakPageHeader } from "../../components/sidak/SidakPageHeader";
 import { useSidakScope } from "../../hooks/useSidakScope";
 import { Button } from "@/components/ui/button";
 import {
@@ -43,25 +42,6 @@ const SERVICE_ITEMS = [
     label: SERVICE_LABELS[s] ?? s,
   })),
 ];
-
-function formatTanggalPanjang(iso: string) {
-  const [y, m, d] = iso.split("-");
-  const bulan = [
-    "Januari",
-    "Februari",
-    "Maret",
-    "April",
-    "Mei",
-    "Juni",
-    "Juli",
-    "Agustus",
-    "September",
-    "Oktober",
-    "November",
-    "Desember",
-  ][Number(m) - 1];
-  return `${Number(d)} ${bulan} ${y}`;
-}
 
 export default function SidakHeatmap() {
   const [mode, setMode] = useState<SidakHeatmapMode>("agent");
@@ -137,10 +117,7 @@ export default function SidakHeatmap() {
     void load();
   }, [load]);
 
-  const copyBasis =
-    mode === "agent"
-      ? "tanggal layanan (kapan interaksi bermasalah terjadi)"
-      : "tanggal sampel (kapan QA memeriksa sampel)";
+  const basis = mode === "agent" ? "tanggal layanan" : "tanggal sampel";
 
   return (
     <div className="mx-auto w-full max-w-[1400px] px-4 pb-28 pt-6 sm:px-6">
@@ -148,32 +125,31 @@ export default function SidakHeatmap() {
         title="Heatmap"
         description={
           <>
-            Jumlah temuan ketidaksesuaian per hari, dihitung dari{" "}
-            <span className="text-foreground">{copyBasis}</span>. Ini adalah
-            volume temuan, bukan tingkat kesalahan dan bukan produktivitas QA —
-            tidak ada angka pembanding jumlah layanan atau audit.
+            Dihitung per {basis}. Ini volume temuan, bukan tingkat kesalahan.{" "}
+            <InfoTip
+              label="Tentang angka heatmap"
+              className="-my-1 align-middle"
+            >
+              Angka belum dibandingkan dengan jumlah layanan atau audit, jadi
+              hari atau bulan dengan audit lebih banyak wajar mencatat temuan
+              lebih banyak. Heatmap memakai tahun dan layanan saja; rentang
+              bulan dan tim tidak dipakai.
+            </InfoTip>
           </>
-        }
-        scope={
-          <SidakScopeLine
-            layanan={serviceType || null}
-            tahun={year}
-            note="Heatmap memakai tahun dan layanan saja; rentang bulan dan tim tidak dipakai."
-          />
         }
       />
 
       <section
-        className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end"
+        className="mt-5 flex flex-wrap items-end gap-3"
         aria-label="Filter heatmap"
       >
         <SegmentField
-          legend="Tanggal yang dibaca"
+          legend="Dasar tanggal"
           value={mode}
           onChange={setMode}
           options={[
-            ["agent", "Agent — Tanggal layanan"],
-            ["qa", "QA — Tanggal sampel"],
+            ["agent", "Tanggal layanan"],
+            ["qa", "Tanggal sampel"],
           ]}
         />
         <FilterSelect
@@ -232,75 +208,59 @@ export default function SidakHeatmap() {
           data-testid="heatmap-loading"
         >
           <p className="text-sm text-muted-foreground">Memuat heatmap…</p>
-          <div className="h-40 animate-pulse rounded-xl bg-muted/40" />
+          <div className="h-40 animate-pulse rounded-xl bg-muted/40 motion-reduce:animate-none" />
         </div>
       )}
 
       {!loading && !error && heatmap && (
-        <section className="mt-6 space-y-4" aria-label="Ringkasan heatmap">
-          <SidakHeatmapCalendar
-            year={heatmap.year}
+        <div className="mt-6 flex flex-col gap-6">
+          <SidakHeatmapStats
             days={heatmap.days}
-            selectedDate={selected?.date ?? null}
+            missingDateFindings={heatmap.missingDateFindingsAllPeriods}
             onSelectDay={setSelected}
           />
-          {mode === "agent" ? (
-            <SidakHeatmapTimeProfile year={year} countBy={countBy} serviceType={serviceType || undefined} />
-          ) : (
-            <p className="text-sm text-muted-foreground">Jam hanya tersedia di mode Agent</p>
-          )}
-          <SidakWeekdayPattern days={heatmap.days} year={heatmap.year} />
-
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div className="rounded-xl border border-border bg-surface p-4">
-              <p className="text-[12px] text-muted-foreground">
-                Total temuan {heatmap.year}
-              </p>
-              <p className="font-mono text-2xl font-bold tabular-nums text-foreground">
-                {heatmap.totalFindings}
-              </p>
-            </div>
-            <div className="rounded-xl border border-border bg-surface p-4">
-              <p className="text-[12px] text-muted-foreground">
-                Temuan tanpa tanggal
-              </p>
-              <p className="font-mono text-2xl font-bold tabular-nums text-foreground">
-                {heatmap.missingDateFindingsAllPeriods}
-              </p>
-              <p className="mt-1 text-[12px] text-muted-foreground">
-                Dari semua tahun,{" "}
-                {heatmap.serviceType
-                  ? `layanan ${SERVICE_LABELS[heatmap.serviceType as ServiceType] ?? heatmap.serviceType}`
-                  : "semua layanan"}
-                ; tidak tampil di kalender karena tanggalnya kosong.
-              </p>
-            </div>
-            <div className="rounded-xl border border-border bg-surface p-4">
-              <p className="text-[12px] text-muted-foreground">
-                Tanggal dipilih
-              </p>
-              {selected ? (
-                <p
-                  className="text-sm font-semibold text-foreground"
-                  data-testid="heatmap-selected-day"
-                >
-                  {formatTanggalPanjang(selected.date)}
-                </p>
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  Pilih tanggal di kalender untuk melihat jumlah temuannya.
-                </p>
-              )}
+          <div className="flex flex-col gap-3">
+            <SidakHeatmapCalendar
+              year={heatmap.year}
+              days={heatmap.days}
+              selectedDate={selected?.date ?? null}
+              onSelectDay={setSelected}
+            />
+            <div role="status" aria-atomic="true">
               {selected && (
-                <p className="mt-1 text-sm tabular-nums text-foreground">
-                  {selected.count} temuan
+                <p
+                  data-testid="heatmap-selected-day"
+                  className="flex min-h-11 flex-wrap items-baseline justify-between gap-x-4 rounded-lg bg-surface px-4 py-2.5 text-sm"
+                >
+                  <span className="font-semibold text-foreground">
+                    {formatInsightDateWithWeekday(selected.date)}
+                  </span>
+                  <span className="text-fg2">
+                    <span className="font-mono text-base font-semibold text-foreground tabular-nums">
+                      {selected.count}
+                    </span>{" "}
+                    temuan
+                  </span>
                 </p>
               )}
             </div>
           </div>
-
-          <SidakHeatmapInsights days={heatmap.days} />
-        </section>
+          <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
+            <SidakWeekdayPattern days={heatmap.days} year={heatmap.year} />
+            {mode === "agent" ? (
+              <SidakHeatmapTimeProfile
+                year={year}
+                countBy={countBy}
+                serviceType={serviceType || undefined}
+                onSelectService={setServiceType}
+              />
+            ) : (
+              <p className="rounded-xl border border-border p-4 text-sm text-muted-foreground sm:p-5">
+                Jam hanya tersedia untuk tanggal layanan.
+              </p>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );

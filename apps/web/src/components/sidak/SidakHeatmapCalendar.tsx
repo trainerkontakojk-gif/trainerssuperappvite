@@ -397,7 +397,9 @@ export default function SidakHeatmapCalendar({
         </div>
       </div>
 
-      <p id={hintId} className="text-xs text-muted-foreground">
+      {/* Petunjuk untuk pembaca layar; legenda dan sakelar sudah menjelaskan
+          hal yang sama secara visual. */}
+      <p id={hintId} className="sr-only">
         Kotak abu-abu berarti 0 temuan. Warna dibagi per kuartil hari
         bertemuan tahun ini; pilih tanggal untuk melihat jumlahnya. Nyalakan
         Tampilkan tanggal untuk angka tanggal dan jeda per bulan. Bila

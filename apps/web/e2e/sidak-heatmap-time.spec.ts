@@ -148,15 +148,30 @@ test("Agent profiles show the correct view per service and never mix hourly matr
   const matrix = section.getByRole("table", {
     name: "Temuan per hari dan jam",
   });
-  await expect(
-    section.getByRole("table", { name: "Kategori jam per layanan" }),
-  ).toBeVisible();
-  await expect(
-    section.getByText("Pilih satu layanan untuk melihat pola per hari dan jam"),
-  ).toBeVisible();
+  // Semua layanan: satu bar per layanan, tanpa tabel; baris membuka layanannya.
+  const perService = section.getByRole("list", { name: "Jam per layanan" });
+  await expect(perService).toBeVisible();
+  await expect(section.getByRole("table")).toHaveCount(0);
   await expect(matrix).toHaveCount(0);
+  const chatRow = perService.getByRole("button", { name: /^Chat/ });
+  await expect(chatRow).toContainText("3 belum diisi");
+  await expect(
+    section.getByText(
+      "Call memakai durasi; Email, CSO, dan BKO tanpa analisa jam.",
+    ),
+  ).toBeVisible();
+  await expect(perService.getByRole("button", { name: /^Call/ })).toHaveCount(
+    0,
+  );
+  // Durasi Call dilipat di bawah bar jam; ringkasan tetap menyebut yang perlu dicek.
+  await expect(section.getByText(/< 1 menit.*perlu dicek/)).toBeVisible();
+  await expect(section.getByText(/Belum diisi:\s*2/)).toBeVisible();
+  await expect(section.getByText("Singkat", { exact: true })).toBeHidden();
+  await section.getByText("Lihat rincian durasi", { exact: true }).click();
+  await expect(section.getByText("Singkat", { exact: true })).toBeVisible();
 
-  await pickSelect(page, "Layanan", "Chat");
+  await chatRow.click();
+  await expect.poll(() => queries.at(-1)?.get("service_type")).toBe("chat");
   await expect(
     section.getByRole("heading", { name: "Jam interaksi dimulai" }),
   ).toBeVisible();
@@ -164,9 +179,15 @@ test("Agent profiles show the correct view per service and never mix hourly matr
   await expect(section.getByText("11:00–14:59", { exact: true })).toBeVisible();
   await expect(section.getByText("15:00–16:59", { exact: true })).toBeVisible();
   await expect(section.getByText(/50%/)).toBeVisible();
+  // Catatan volume tidak lagi berupa paragraf; ada di tombol info.
   await expect(
     section.getByText(/bukan tingkat kesalahan per jam/),
-  ).toBeVisible();
+  ).toHaveCount(0);
+  await section.getByRole("button", { name: "Tentang angka jam" }).click();
+  await expect(page.getByRole("dialog")).toContainText(
+    "bukan tingkat kesalahan per jam",
+  );
+  await page.keyboard.press("Escape");
   await expect(section.getByText(/saat interaksi chat dimulai/)).toBeVisible();
   for (const [device, width] of [
     ["desktop", 1280],
@@ -199,6 +220,11 @@ test("Agent profiles show the correct view per service and never mix hourly matr
   await expect(
     section.getByRole("heading", { name: "Durasi panggilan" }),
   ).toBeVisible();
+  // Call hanya punya durasi: langsung terbuka, tanpa matriks atau bar jam.
+  await expect(matrix).toHaveCount(0);
+  await expect(
+    section.getByRole("list", { name: "Jam per layanan" }),
+  ).toHaveCount(0);
   await expect(section.getByText("Singkat", { exact: true })).toBeVisible();
   await expect(section.getByText("< 5 menit", { exact: true })).toBeVisible();
   await expect(section.getByText("Sedang", { exact: true })).toBeVisible();
@@ -244,10 +270,12 @@ test("Agent profiles show the correct view per service and never mix hourly matr
     ).toBeVisible();
     await expect(section.getByText(/Belum diisi/)).toHaveCount(0);
   }
-  await page.getByRole("button", { name: "QA — Tanggal sampel" }).click();
+  await page
+    .getByRole("button", { name: "Tanggal sampel", exact: true })
+    .click();
   await expect(section).toHaveCount(0);
   await expect(
-    page.getByText("Jam hanya tersedia di mode Agent"),
+    page.getByText("Jam hanya tersedia untuk tanggal layanan."),
   ).toBeVisible();
   expect(queries.every((query) => !query.has("mode"))).toBe(true);
   expectHermetic(audit);
@@ -291,7 +319,7 @@ test("a profile error does not hide the calendar and can be retried", async ({
   fail = false;
   await section.getByRole("button", { name: "Coba lagi" }).click();
   await expect(
-    section.getByRole("table", { name: "Kategori jam per layanan" }),
+    section.getByRole("list", { name: "Jam per layanan" }),
   ).toBeVisible();
   expectHermetic(audit);
 });

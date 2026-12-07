@@ -242,12 +242,11 @@ test.describe("Halaman Heatmap", () => {
     await expect(page.getByRole("button", { name: "05/01/2026: 3 temuan" })).toBeVisible();
     await expect(page.getByRole("button", { name: "01/01/2026: 0 temuan" })).toBeVisible();
 
-    // Metadata tanggal belum diisi menyebut lingkupnya. Angka diskop ke kartu
-    // itu — `getByText("7")` di seluruh halaman ikut cocok nomor tanggal.
-    const missingCard = page.getByText("Temuan tanpa tanggal").locator("..");
-    await expect(missingCard).toContainText("7");
-    await expect(missingCard).toContainText(/Dari semua tahun/);
-    await expect(missingCard).toContainText("tidak tampil di kalender");
+    // Metadata tanggal belum diisi menyebut lingkupnya. Diskop ke sel strip —
+    // `getByText("7")` di seluruh halaman ikut cocok nomor tanggal.
+    await expect(page.getByTestId("heatmap-stat-missing")).toHaveText(
+      "Tanpa tanggal7semua tahun · di luar kalender",
+    );
   });
 
   test("tampilan tanggal menulis angka di kotak; di HP kisi dibuka di temuan terakhir", async ({ page }) => {
@@ -463,22 +462,28 @@ test.describe("Halaman Heatmap", () => {
 
     const calendar = page.getByRole("grid", { name: "Kalender temuan 2026" });
     await expect(calendar).toBeVisible();
-    const bars = page.getByRole("region", { name: "Temuan per hari dalam minggu" });
+    const bars = page.getByRole("region", { name: "Per hari" });
     await expect(bars).toBeVisible();
     const chart = bars.getByRole("img");
     await expect(chart).toHaveAttribute("aria-label", /Senin: 3 temuan/);
     await expect(chart).toHaveAttribute("aria-label", /Selasa: 16 temuan/);
     await expect(chart).toHaveAttribute("aria-label", /Minggu: 0 temuan/);
-    // Angka tiap bar tertulis, hari tersibuk disebut.
-    await expect(bars).toContainText("16");
-    await expect(bars).toContainText("Selasa paling banyak · 16 temuan (84%)");
+    // Angka tiap bar tertulis; tanpa kalimat ringkasan yang mengulang bar.
+    await expect(bars).not.toContainText("paling banyak");
+    await expect(bars).not.toContainText("persentase =");
     // Persentase bulat = porsi hari itu dari total temuan Senin–Minggu (19).
     await expect(chart).toHaveAttribute("aria-label", /Senin: 3 temuan \(16%\)/);
     await expect(chart).toHaveAttribute("aria-label", /Minggu: 0 temuan \(0%\)/);
-    await expect(chart.getByTitle("Selasa: 16 temuan (84%)")).toHaveText("1684%");
-    await expect(chart.getByTitle("Senin: 3 temuan (16%)")).toHaveText("316%");
+    // Bar horizontal: label hari, angka, lalu persentase di ujung baris.
+    await expect(chart.getByTitle("Selasa: 16 temuan (84%)")).toHaveText("Sel1684%");
+    await expect(chart.getByTitle("Senin: 3 temuan (16%)")).toHaveText("Sen316%");
     // Hari tanpa temuan hanya menulis "0", tanpa "0%" yang berulang.
-    await expect(chart.getByTitle("Minggu: 0 temuan (0%)")).toHaveText("0");
+    await expect(chart.getByTitle("Minggu: 0 temuan (0%)")).toHaveText("Min0");
+    // Hari puncak ditandai, bukan hanya lewat warna; Senin di atas.
+    await expect(chart.getByTitle("Selasa: 16 temuan (84%)")).toHaveAttribute("data-peak", "true");
+    const sel = await chart.getByTitle("Selasa: 16 temuan (84%)").boundingBox();
+    const sen = await chart.getByTitle("Senin: 3 temuan (16%)").boundingBox();
+    expect(sen!.y).toBeLessThan(sel!.y);
 
     // Tepat di bawah kalender.
     const calBox = await calendar.boundingBox();
@@ -488,7 +493,7 @@ test.describe("Halaman Heatmap", () => {
 
   test("filter mode, tahun, dan layanan benar-benar dikirim", async ({ page }) => {
     await open(page, "trainer");
-    await page.getByRole("button", { name: "QA — Tanggal sampel" }).click();
+    await page.getByRole("button", { name: "Tanggal sampel", exact: true }).click();
     await expect.poll(() => captured.at(-1)?.mode).toBe("qa");
 
     await pickSelect(page, "Tahun", "2025");
@@ -555,15 +560,9 @@ test.describe("Halaman Heatmap", () => {
     await expect(day).toBeFocused();
     await page.keyboard.press("Enter");
 
-    await expect(page.getByTestId("heatmap-selected-day")).toContainText("9 Januari 2026");
-    // Scope ke kartu "Tanggal dipilih": kartu Insight kini juga memuat teks
-    // "N temuan", jadi pencarian global menjadi ambigu.
-    await expect(
-      page
-        .getByTestId("heatmap-selected-day")
-        .locator("..")
-        .getByText("12 temuan"),
-    ).toBeVisible();
+    const row = page.getByTestId("heatmap-selected-day");
+    await expect(row).toContainText("Jumat, 9 Januari 2026");
+    await expect(row).toContainText("12 temuan");
   });
 
   test("kalender terbaca sebagai grid dengan baris hari", async ({ page }) => {
@@ -754,7 +753,7 @@ test.describe("Halaman Heatmap", () => {
     expect(maxDay).toMatch(/\+$/);
   });
 
-  test("insight menjelaskan pola volume temuan dengan narasi yang kontekstual", async ({ page }) => {
+  test("strip angka merangkum volume tanpa kartu insight", async ({ page }) => {
     behaviour = {
       kind: "data",
       counts: {
@@ -767,51 +766,38 @@ test.describe("Halaman Heatmap", () => {
     };
     await open(page, "trainer");
 
-    const insights = page.getByTestId("heatmap-insights");
-    await expect(insights).toBeVisible();
-    await expect(
-      insights.getByRole("heading", { name: "Pola temuan ketidaksesuaian" }),
-    ).toBeVisible();
-    // Narasi merangkum, bukan mengulang kartu pertama.
-    await expect(insights).toContainText(
-      "Sepanjang 2026 tercatat 11 temuan pada 4 hari. Puncaknya 12 Januari 2026 dengan 5 temuan. Temuan paling banyak jatuh pada hari Senin dan bulan Januari.",
-    );
-    await expect(insights).toContainText(
-      "Angka ini jumlah temuan, bukan tingkat kesalahan, karena belum dibandingkan dengan jumlah layanan atau audit. Hari atau bulan dengan audit lebih banyak wajar mencatat temuan lebih banyak.",
-    );
+    const stats = page.getByRole("region", { name: "Ringkasan angka heatmap" });
+    await expect(stats.getByTestId("heatmap-stat-total")).toContainText("11");
+    await expect(stats.getByTestId("heatmap-stat-days")).toContainText("4");
+    await expect(stats.getByTestId("heatmap-stat-days")).toContainText("/ 365");
+    await expect(stats.getByTestId("heatmap-stat-average")).toContainText("2,8");
+    const peak = stats.getByRole("button", { name: "Pilih tanggal puncak: 12 Januari 2026, 5 temuan" });
+    await expect(peak).toContainText("12 Jan");
+    await expect(peak).toContainText("5 temuan");
 
-    const busiestDay = page.getByTestId("insight-busiest-day");
-    await expect(busiestDay).toContainText("Tanggal temuan terbanyak");
-    await expect(busiestDay).toContainText("12 Januari 2026");
-    await expect(busiestDay).toContainText("5 temuan");
+    // Narasi dan tujuh kartu insight sudah tidak ada.
+    await expect(page.getByTestId("heatmap-insights")).toHaveCount(0);
+    await expect(page.getByText("Pola temuan ketidaksesuaian")).toHaveCount(0);
+    await expect(page.getByText("Tanggal temuan paling sedikit")).toHaveCount(0);
 
-    const quietestDay = page.getByTestId("insight-quietest-active-day");
-    await expect(quietestDay).toContainText("Tanggal temuan paling sedikit");
-    await expect(quietestDay).toContainText("6 Januari 2026");
-    await expect(quietestDay).toContainText("1 temuan");
-    await expect(quietestDay).toContainText("dihitung dari hari yang ada temuannya");
+    // Tombol puncak memilih tanggalnya di kalender.
+    await expect(page.getByTestId("heatmap-selected-day")).toHaveCount(0);
+    await peak.click();
+    await expect(page.getByTestId("heatmap-selected-day")).toContainText("Senin, 12 Januari 2026");
+    const cell = page
+      .getByRole("grid", { name: "Kalender temuan 2026" })
+      .getByRole("gridcell", { selected: true });
+    await expect(cell.getByRole("button")).toHaveAccessibleName("12/01/2026: 5 temuan");
+  });
 
-    const busiestWeekday = page.getByTestId("insight-busiest-weekday");
-    await expect(busiestWeekday).toContainText("Hari terbanyak dalam sepekan");
-    await expect(busiestWeekday).toContainText("Senin");
-    await expect(busiestWeekday).toContainText("8 temuan dari semua hari Senin");
-
-    const busiestMonth = page.getByTestId("insight-busiest-month");
-    await expect(busiestMonth).toContainText("Bulan terbanyak");
-    await expect(busiestMonth).toContainText("Januari");
-    await expect(busiestMonth).toContainText("9 temuan");
-
-    await expect(page.getByTestId("insight-active-days")).toContainText("Hari dengan temuan");
-    await expect(page.getByTestId("insight-active-days")).toContainText("4 hari");
-    await expect(page.getByTestId("insight-active-days")).toContainText("365");
-    await expect(page.getByTestId("insight-average")).toContainText("Rata-rata harian");
-    await expect(page.getByTestId("insight-average")).toContainText("2,8 temuan");
-    await expect(page.getByTestId("insight-average")).toContainText("per hari yang ada temuannya");
-
-    const range = page.getByTestId("insight-active-range");
-    await expect(range).toContainText("Rentang temuan");
-    await expect(range).toContainText("5 Jan");
-    await expect(range).toContainText("3 Feb");
+  test("penjelasan angka ada di tombol info, peringatan inti tetap terlihat sekali", async ({ page }) => {
+    await open(page, "trainer");
+    await expect(page.getByText(/bukan tingkat kesalahan/)).toHaveCount(1);
+    await expect(page.getByText(/jumlah layanan atau audit/)).toHaveCount(0);
+    await page.getByRole("button", { name: "Tentang angka heatmap" }).click();
+    await expect(page.getByRole("dialog")).toContainText("jumlah layanan atau audit");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 
   test("leader dengan modul SIDAK disetujui bisa membuka halaman heatmap", async ({ page }) => {
@@ -873,7 +859,7 @@ test.describe("Halaman Heatmap", () => {
     expect(captured.every((c) => c.mode === "agent")).toBe(true);
 
     // Filter `qa` selesai lebih dulu; respons `agent` yang ditahan dilepas setelahnya.
-    await page.getByRole("button", { name: "QA — Tanggal sampel" }).click();
+    await page.getByRole("button", { name: "Tanggal sampel", exact: true }).click();
     await expect(
       page.getByRole("button", { name: "04/04/2026: 9 temuan" }),
     ).toBeVisible();

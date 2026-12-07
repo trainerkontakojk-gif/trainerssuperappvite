@@ -120,7 +120,7 @@ test.describe("Perapian analitik SIDAK (hermetic)", () => {
     }
     // Tombol aktif memakai variant default (ui/button), bukan kelas mentah.
     await expect(
-      page.getByRole("button", { name: "Agent — Tanggal layanan" }),
+      page.getByRole("button", { name: "Tanggal layanan", exact: true }),
     ).toHaveAttribute("data-slot", "button");
     expectHermetic(audit);
   });

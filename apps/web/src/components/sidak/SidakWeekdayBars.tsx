@@ -99,7 +99,11 @@ export function SidakWeekdayBars({
   );
 }
 
-/** Bagian "Temuan per hari dalam minggu" di bawah kalender Heatmap. */
+/**
+ * Bagian "Per hari" di Heatmap: satu bar horizontal per hari (Senin di atas),
+ * angka dan porsi di ujung baris. Hari puncak ditebalkan dan diberi
+ * `data-peak`, jadi tidak hanya dibedakan lewat warna.
+ */
 export function SidakWeekdayPattern({
   days,
   year,
@@ -108,33 +112,70 @@ export function SidakWeekdayPattern({
   year: number;
 }) {
   const insights = useMemo(() => buildHeatmapInsights(days), [days]);
-  const busiest = insights.busiestWeekday;
-  const weekSum = insights.weekdayTotals.reduce((acc, total) => acc + total, 0);
+  const totals = insights.weekdayTotals;
+  const max = Math.max(...totals);
+  const sum = totals.reduce((acc, total) => acc + total, 0);
+  const describe = (total: number, index: number) =>
+    `${WEEKDAY_FULL[index]}: ${INTEGER.format(total)} temuan (${formatShare(total, sum)})`;
   return (
     <section
       aria-labelledby="sidak-weekday-pattern-title"
-      className="flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-surface p-4"
+      className={`flex min-w-0 flex-col gap-4 rounded-xl border border-border bg-surface p-4 sm:p-5`}
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h3
-          id="sidak-weekday-pattern-title"
-          className="font-display text-base font-bold tracking-tight text-foreground"
-        >
-          Temuan per hari dalam minggu
-        </h3>
-        <p className="text-sm text-fg2">
-          {busiest && busiest.total > 0
-            ? `${busiest.label} paling banyak · ${INTEGER.format(busiest.total)} temuan (${formatShare(busiest.total, weekSum)})`
-            : `Belum ada temuan di ${year}`}
-        </p>
+      <h3
+        id="sidak-weekday-pattern-title"
+        className="font-display text-base font-bold tracking-tight text-foreground"
+      >
+        Per hari
+      </h3>
+      <div
+        role="img"
+        aria-label={`Temuan per hari dalam minggu ${year}: ${totals
+          .map(describe)
+          .join(", ")}`}
+        className="flex flex-col gap-1.5"
+      >
+        {totals.map((total, index) => {
+          const isPeak = total > 0 && total === max;
+          return (
+            <div
+              key={WEEKDAY_FULL[index]}
+              title={describe(total, index)}
+              data-peak={isPeak || undefined}
+              className="grid grid-cols-[2.25rem_minmax(0,1fr)_5rem] items-center gap-3 text-sm"
+            >
+              <span
+                className={
+                  isPeak ? "font-semibold text-foreground" : "text-fg2"
+                }
+              >
+                {WEEKDAY_SHORT[index]}
+              </span>
+              <span className="h-5 overflow-hidden rounded-[5px] bg-muted">
+                <span
+                  className={`block h-full rounded-[5px] ${isPeak ? "bg-foreground" : "bg-foreground/40"}`}
+                  style={{
+                    width:
+                      total > 0 ? `${Math.max(2, (total / max) * 100)}%` : 0,
+                  }}
+                />
+              </span>
+              <span className="flex items-baseline justify-end gap-1.5 tabular-nums">
+                <span
+                  className={`font-mono ${isPeak ? "font-semibold text-foreground" : "font-medium text-fg2"}`}
+                >
+                  {INTEGER.format(total)}
+                </span>
+                {total > 0 ? (
+                  <span className="text-xs text-muted-foreground">
+                    {formatShare(total, sum)}
+                  </span>
+                ) : null}
+              </span>
+            </div>
+          );
+        })}
       </div>
-      <div className="flex h-44 flex-col">
-        <SidakWeekdayBars totals={insights.weekdayTotals} year={year} />
-      </div>
-      <p className="text-xs text-muted-foreground">
-        Jumlah temuan {year} dijumlah per hari (Senin–Minggu) dari kalender di
-        atas; persentase = porsi hari itu dari total seminggu.
-      </p>
     </section>
   );
 }

@@ -13,7 +13,6 @@ import { fetchSidakHeatmap } from "../../lib/sidak-heatmap-client";
 import SidakHeatmapCalendar, {
   type HeatmapDay,
 } from "./SidakHeatmapCalendar";
-import SidakHeatmapInsights from "./SidakHeatmapInsights";
 import { SidakHeatmapTimeProfile } from "./SidakHeatmapTimeProfile";
 import { SidakWeekdayPattern } from "./SidakWeekdayBars";
 import {
@@ -333,7 +332,6 @@ export default function SidakAgentHeatmapPanel({
           {!loading && (
             <SidakHeatmapTimeProfile year={year} countBy={countBy} serviceType={resolvedService} agentId={agentId} />
           )}
-          <SidakHeatmapInsights days={data.days} headingLevel={3} />
         </div>
       )}
     </section>
