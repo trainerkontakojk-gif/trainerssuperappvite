@@ -2,7 +2,6 @@ import { useMemo, type ReactNode } from "react";
 import type { HeatmapDay } from "./SidakHeatmapCalendar";
 import {
   buildHeatmapInsights,
-  formatInsightDateLong,
   formatInsightDateShort,
 } from "./heatmap-insights";
 
@@ -26,7 +25,8 @@ export function SidakHeatmapStats({
   const peak = data.busiestDay;
 
   return (
-    <section
+    <div
+      role="group"
       aria-label="Ringkasan angka heatmap"
       className="grid grid-cols-6 border-y border-border lg:grid-cols-5"
     >
@@ -42,7 +42,7 @@ export function SidakHeatmapStats({
           <button
             type="button"
             onClick={() => onSelectDay(peak)}
-            aria-label={`Pilih tanggal puncak: ${formatInsightDateLong(peak.date)}, ${INTEGER.format(peak.count)} temuan`}
+            aria-label={`${formatInsightDateShort(peak.date)}, ${INTEGER.format(peak.count)} temuan: pilih di kalender`}
             className="group -mx-1 flex min-h-[44px] flex-wrap items-baseline gap-x-1.5 rounded-md px-1 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <span className="font-sans underline decoration-border decoration-2 underline-offset-[6px] transition-colors group-hover:decoration-foreground motion-reduce:transition-none">
@@ -67,7 +67,7 @@ export function SidakHeatmapStats({
       >
         {INTEGER.format(missingDateFindings)}
       </Stat>
-    </section>
+    </div>
   );
 }
 

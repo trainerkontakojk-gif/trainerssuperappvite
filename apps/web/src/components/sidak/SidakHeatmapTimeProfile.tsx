@@ -49,10 +49,16 @@ const volumeNote =
 /** Warna segmen bar bertumpuk: netral bertingkat, karena kategori bukan intensitas. */
 const SEGMENT_CLASS = [
   "bg-foreground",
-  "bg-foreground/60",
-  "bg-foreground/35",
-  "bg-foreground/15",
+  "bg-foreground/65",
+  "bg-foreground/40",
+  "bg-foreground/20",
 ] as const;
+/**
+ * Batas tipis di tiap segmen/swatch agar segmen paling terang tetap terlihat di
+ * atas trek, dan garis sistem di forced colors (segmen adalah data).
+ */
+const SEGMENT_EDGE =
+  "ring-1 ring-inset ring-foreground/30 forced-color-adjust-none forced-colors:border forced-colors:border-[CanvasText]";
 
 type Profile = SidakHeatmapTimeProfileResponse;
 type State =
@@ -149,7 +155,7 @@ function TimeProfileRequest({
       className="min-w-0 space-y-6 rounded-xl border border-border bg-surface p-4 sm:p-5"
     >
       {state.status === "loading" && (
-        <p role="status" className="text-sm text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           Memuat profil waktu temuan…
         </p>
       )}
@@ -211,7 +217,8 @@ function TimeProfileContent({
             </p>
           </div>
           <HourMatrix cells={hours.cells} />
-          <StackedShare
+          <BucketBars
+            label="Temuan per kategori jam"
             entries={jamKeys.map((key) => ({
               ...SIDAK_JAM_BUCKETS[key],
               count: hours.buckets[key],
@@ -234,7 +241,7 @@ function TimeProfileContent({
       {data.durations && (
         <CallDurations
           durations={data.durations}
-          collapsed={source?.kind !== "durasi"}
+          alongsideHours={source?.kind !== "durasi"}
         />
       )}
     </>
@@ -282,7 +289,8 @@ function MissingLine({
 
 /**
  * "Semua layanan": arti jam berbeda per layanan, jadi tiap layanan punya bar
- * sendiri dan hitungannya tidak digabung. Legenda kategori ditulis sekali.
+ * sendiri dan hitungannya tidak digabung. Legenda kategori ditulis sekali;
+ * angka tiap kategori tertulis di bawah bar.
  */
 function HoursByService({
   rows,
@@ -299,7 +307,11 @@ function HoursByService({
         Per jam
       </SectionTitle>
       <ShareLegend entries={jamKeys.map((key) => SIDAK_JAM_BUCKETS[key])} />
-      <ul aria-label="Jam per layanan" className="-mx-2 flex flex-col">
+      <ul
+        role="list"
+        aria-label="Jam per layanan"
+        className="-mx-2 flex flex-col"
+      >
         {rows.map((row) => {
           const content = (
             <>
@@ -311,13 +323,35 @@ function HoursByService({
                   {row.label}
                 </span>
               </span>
-              <ShareBar
-                entries={jamKeys.map((key) => ({
-                  label: SIDAK_JAM_BUCKETS[key].label,
-                  count: row.buckets[key],
-                }))}
-                total={row.total}
-              />
+              <span className="flex min-w-0 flex-col gap-1.5">
+                <ShareBar
+                  counts={jamKeys.map((key) => row.buckets[key])}
+                  total={row.total}
+                />
+                <span className="flex flex-wrap gap-x-3 text-xs text-fg2 tabular-nums">
+                  {row.total > 0 ? (
+                    jamKeys.map((key, index) => (
+                      <span
+                        key={key}
+                        className="inline-flex items-center gap-1"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={`size-2 rounded-[2px] ${SEGMENT_CLASS[index]} ${SEGMENT_EDGE}`}
+                        />
+                        <span className="sr-only">
+                          {SIDAK_JAM_BUCKETS[key].label}
+                        </span>
+                        {number.format(row.buckets[key])}
+                      </span>
+                    ))
+                  ) : (
+                    <span className="text-muted-foreground">
+                      Belum ada temuan berjam
+                    </span>
+                  )}
+                </span>
+              </span>
               <span className="text-right text-xs text-muted-foreground tabular-nums">
                 {row.missingTime > 0
                   ? `${number.format(row.missingTime)} belum diisi`
@@ -333,7 +367,7 @@ function HoursByService({
                 <button
                   type="button"
                   onClick={() => onSelectService(row.serviceType)}
-                  className={`${rowClass} min-h-[44px] transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring active:scale-[0.99] motion-reduce:transition-none`}
+                  className={`${rowClass} min-h-[44px] transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.99] motion-reduce:transition-none`}
                 >
                   {content}
                 </button>
@@ -352,125 +386,140 @@ function HoursByService({
 }
 
 /**
- * Durasi hanya ada untuk Call. Saat Call dipilih, durasi adalah isi utama dan
- * langsung terbuka; di "Semua layanan" ia dilipat di bawah bar jam, dengan
- * jumlah yang perlu dicek tetap terlihat di ringkasannya.
+ * Durasi hanya ada untuk Call (layanan lain tidak mencatat durasi). Selalu
+ * terbuka sebagai empat bar kategori; di "Semua layanan" ia berdiri sebagai
+ * bagian sendiri di bawah bar jam.
  */
 function CallDurations({
   durations,
-  collapsed,
+  alongsideHours,
 }: {
   durations: NonNullable<Profile["durations"]>;
-  collapsed: boolean;
+  alongsideHours: boolean;
 }) {
   const call = SIDAK_TIME_SOURCE.call;
   const title = call.kind === "durasi" ? call.label : "Durasi panggilan";
-  const review = (
-    <>
-      &lt; {SIDAK_DURASI_REVIEW_BELOW_SECONDS / 60} menit perlu dicek:{" "}
-      <strong className="font-mono font-semibold text-foreground tabular-nums">
-        {number.format(durations.reviewBelowOneMinute)}
-      </strong>
-    </>
-  );
-  const share = (
-    <StackedShare
-      entries={durationKeys.map((key) => ({
-        ...SIDAK_DURASI_BUCKETS[key],
-        count: durations.buckets[key],
-      }))}
-      total={durations.total}
-    />
-  );
-  const missing = (
-    <MissingLine
-      empty={durations.total === 0}
-      emptyText="Belum ada temuan dengan durasi pada pilihan ini."
-      missing={durations.missingDuration}
-    />
-  );
-  if (!collapsed) {
-    return (
-      <div className="space-y-4">
-        <div className="space-y-1">
+  return (
+    <div
+      className={`space-y-4 ${alongsideHours ? "border-t border-border pt-5" : ""}`}
+    >
+      <div className="space-y-1">
+        <div className="flex flex-wrap items-center gap-x-2">
           <SectionTitle
             info="Hanya panggilan yang punya temuan, bukan seluruh panggilan."
             infoLabel="Tentang angka durasi"
           >
             {title}
           </SectionTitle>
-          <p className="text-sm text-fg2">{review} (termasuk Singkat).</p>
+          {alongsideHours && (
+            <span className="text-sm text-muted-foreground">Call</span>
+          )}
         </div>
-        <div className="space-y-4">
-          {share}
-          {missing}
-        </div>
+        <p className="text-sm text-fg2">
+          &lt; {SIDAK_DURASI_REVIEW_BELOW_SECONDS / 60} menit perlu dicek:{" "}
+          <strong className="font-mono font-semibold text-foreground tabular-nums">
+            {number.format(durations.reviewBelowOneMinute)}
+          </strong>{" "}
+          (termasuk Singkat).
+        </p>
       </div>
-    );
-  }
-  return (
-    <div className="space-y-2 border-t border-border pt-4">
-      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        <h3 className="font-display text-base font-bold tracking-tight">
-          {title}
-        </h3>
-        <span className="text-sm text-muted-foreground">Call</span>
-        <span className="text-sm text-muted-foreground sm:ml-auto">
-          {review}
-        </span>
-      </div>
-      {missing}
-      <details className="group">
-        <summary className="-mx-2 inline-flex min-h-[44px] cursor-pointer list-none items-center gap-2 rounded-lg px-2 text-sm font-medium text-fg2 hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
-          <span
-            aria-hidden="true"
-            className="size-1.5 -rotate-45 border-r-[1.5px] border-b-[1.5px] border-current transition-transform group-open:rotate-45 motion-reduce:transition-none"
-          />
-          Lihat rincian durasi
-        </summary>
-        <div className="pt-2">{share}</div>
-      </details>
+      <BucketBars
+        label="Temuan per kategori durasi"
+        entries={durationKeys.map((key) => ({
+          ...SIDAK_DURASI_BUCKETS[key],
+          count: durations.buckets[key],
+        }))}
+        total={durations.total}
+      />
+      <MissingLine
+        empty={durations.total === 0}
+        emptyText="Belum ada temuan dengan durasi pada pilihan ini."
+        missing={durations.missingDuration}
+      />
     </div>
   );
 }
 
-/** Bar bertumpuk tanpa teks; pembaca layar mendapat rinciannya. */
-function ShareBar({
+/**
+ * Kategori berurutan (jam atau durasi) sebagai bar horizontal, satu baris per
+ * kategori dengan rentang, jumlah, dan porsi tertulis. Daftar biasa, jadi
+ * pembaca layar membaca angka per baris; bar-nya hanya visual.
+ */
+function BucketBars({
+  label,
   entries,
   total,
-  srSummary = true,
 }: {
-  entries: { label: string; count: number }[];
+  label: string;
+  entries: { label: string; range: string; count: number }[];
   total: number;
-  /** Matikan bila rincian yang sama sudah tertulis di sebelahnya. */
-  srSummary?: boolean;
 }) {
+  const max = Math.max(0, ...entries.map((entry) => entry.count));
   return (
-    <span className="flex min-w-0 flex-col">
-      <span
-        aria-hidden="true"
-        className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-muted forced-color-adjust-none"
-      >
-        {total > 0 &&
-          entries.map(({ label, count }, index) =>
-            count > 0 ? (
+    <ul role="list" aria-label={label} className="flex flex-col gap-2">
+      {entries.map(({ label: name, range, count }) => {
+        const isPeak = count > 0 && count === max;
+        return (
+          <li
+            key={name}
+            data-peak={isPeak || undefined}
+            className="grid grid-cols-[minmax(7rem,10rem)_minmax(0,1fr)_5.5rem] items-center gap-3 text-sm"
+          >
+            <span className="flex min-w-0 flex-col leading-tight">
               <span
-                key={label}
-                className={SEGMENT_CLASS[index]}
-                style={{ flexGrow: count }}
+                className={
+                  isPeak ? "font-semibold text-foreground" : "text-foreground"
+                }
+              >
+                {name}
+              </span>
+              <span className="text-xs text-muted-foreground">{range}</span>
+            </span>
+            <span
+              aria-hidden="true"
+              className="h-5 overflow-hidden rounded-[5px] bg-muted"
+            >
+              <span
+                className={`block h-full rounded-[5px] forced-color-adjust-none forced-colors:bg-[CanvasText] ${isPeak ? "bg-foreground" : "bg-foreground/40"}`}
+                style={{
+                  width: count > 0 ? `${Math.max(2, (count / max) * 100)}%` : 0,
+                }}
               />
-            ) : null,
-          )}
-      </span>
-      {srSummary && (
-        <span className="sr-only">
-          {total > 0
-            ? entries
-                .map(({ label, count }) => `${label} ${number.format(count)}`)
-                .join(", ")
-            : "Belum ada temuan"}
-        </span>
-      )}
+            </span>
+            <span className="flex items-baseline justify-end gap-1.5 tabular-nums">
+              <span
+                className={`font-mono ${isPeak ? "font-semibold text-foreground" : "font-medium text-fg2"}`}
+              >
+                {number.format(count)}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                {percent.format(total ? count / total : 0)}
+              </span>
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Bar bertumpuk visual; angkanya tertulis di sebelahnya oleh pemanggil. */
+function ShareBar({ counts, total }: { counts: number[]; total: number }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="flex h-3 gap-0.5 overflow-hidden rounded-full bg-muted forced-color-adjust-none"
+    >
+      {total > 0 &&
+        counts.map((count, index) =>
+          count > 0 ? (
+            <span
+              key={index}
+              className={`${SEGMENT_CLASS[index]} ${SEGMENT_EDGE}`}
+              style={{ flexGrow: count }}
+            />
+          ) : null,
+        )}
     </span>
   );
 }
@@ -482,6 +531,7 @@ function ShareLegend({
 }) {
   return (
     <ul
+      role="list"
       aria-label="Kategori jam"
       className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg2"
     >
@@ -489,50 +539,13 @@ function ShareLegend({
         <li key={label} className="flex items-center gap-1.5">
           <span
             aria-hidden="true"
-            className={`size-2 rounded-[2px] forced-color-adjust-none ${SEGMENT_CLASS[index]}`}
+            className={`size-2 rounded-[2px] ${SEGMENT_CLASS[index]} ${SEGMENT_EDGE}`}
           />
           <span className="font-medium text-foreground">{label}</span>
           <span className="text-muted-foreground">{range}</span>
         </li>
       ))}
     </ul>
-  );
-}
-
-/** Bar bertumpuk dengan legenda lengkap: kategori, rentang, jumlah, porsi. */
-function StackedShare({
-  entries,
-  total,
-}: {
-  entries: { label: string; range: string; count: number }[];
-  total: number;
-}) {
-  return (
-    <div className="space-y-3">
-      <ShareBar entries={entries} total={total} srSummary={false} />
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
-        {entries.map(({ label, range, count }, index) => (
-          <div key={label} className="flex min-w-0 flex-col gap-0.5">
-            <dt className="flex items-center gap-1.5 text-sm font-medium text-foreground">
-              <span
-                aria-hidden="true"
-                className={`size-2 shrink-0 rounded-[2px] forced-color-adjust-none ${SEGMENT_CLASS[index]}`}
-              />
-              <span>{label}</span>
-            </dt>
-            <dd className="text-xs text-muted-foreground">{range}</dd>
-            <dd className="text-sm tabular-nums">
-              <span className="font-mono font-semibold text-foreground">
-                {number.format(count)}
-              </span>{" "}
-              <span className="text-muted-foreground">
-                ({percent.format(total ? count / total : 0)})
-              </span>
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </div>
   );
 }
 
@@ -552,7 +565,7 @@ function ScrollableTable({
         role="region"
         aria-label={`Area gulir: ${label}`}
         tabIndex={0}
-        className="max-w-full overflow-x-auto rounded-md focus-visible:outline-2 focus-visible:outline-ring"
+        className="max-w-full overflow-x-auto rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <table aria-label={label} className="w-full min-w-max text-sm">
           {children}

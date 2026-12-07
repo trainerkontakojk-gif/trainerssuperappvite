@@ -20,7 +20,7 @@ Acceptance:
    - Satu layanan berjam: judul arti jam + ⓘ (catatan volume), satu baris arti jam WIB, matriks hari×jam, bar bertumpuk Pagi/Siang/Sore/Luar jam dengan rentang, jumlah, %, lalu "Belum diisi".
    - Semua layanan: satu baris per layanan (bar bertumpuk + "belum diisi"); di halaman Heatmap baris = tombol yang memilih layanan itu. Legenda sekali. Catatan "Email, CSO, dan BKO tanpa analisa jam."
    - Layanan tanpa jam: pesan + alasan tetap.
-   - Durasi panggilan (hanya Call; keputusan Fajar 2026-12-07: Call tidak punya jam, layanan lain tidak punya durasi): saat Call dipilih langsung terbuka; pada semua layanan dilipat (`<details>` "Lihat rincian durasi") dengan "< 1 menit perlu dicek: n" dan "Belum diisi" tetap terlihat; isi lipatan = bar bertumpuk 4 kategori.
+   - Durasi panggilan (hanya Call; keputusan Fajar 2026-12-07: Call tidak punya jam, layanan lain tidak punya durasi): selalu terbuka sebagai empat bar kategori dengan "< 1 menit perlu dicek: n" dan "Belum diisi" (revisi 2026-12-07 setelah Fajar menilai satu garis tipis terlipat terlalu kecil).
    - Mode QA: "Jam hanya tersedia untuk tanggal layanan." (opsi mode kini bernama Tanggal layanan/Tanggal sampel).
 8. Tata letak desktop: Per hari dan Per jam berdampingan (≥lg); di HP bertumpuk tanpa overflow horizontal halaman.
 

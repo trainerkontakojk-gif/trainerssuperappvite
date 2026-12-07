@@ -371,9 +371,9 @@ test.describe("Tab detail agen sesuai mockup (hermetic)", () => {
     const bars = panel.getByRole("region", { name: "Per hari" });
     await expect(bars).toBeVisible();
     // 6 Okt (Selasa) = 2, 9 Okt (Jumat) = 1.
-    const chart = bars.getByRole("img");
-    await expect(chart).toHaveAttribute("aria-label", /Selasa: 2 temuan/);
-    await expect(chart).toHaveAttribute("aria-label", /Jumat: 1 temuan/);
+    const days = bars.getByRole("listitem");
+    await expect(days.filter({ hasText: "Selasa" })).toContainText("2 temuan");
+    await expect(days.filter({ hasText: "Jumat" })).toContainText("1 temuan");
     const calBox = await page.getByTestId("agent-heatmap-calendar").boundingBox();
     const barBox = await bars.boundingBox();
     expect(barBox!.y).toBeGreaterThan(calBox!.y);

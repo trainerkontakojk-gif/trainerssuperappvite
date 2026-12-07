@@ -163,11 +163,13 @@ test("Agent profiles show the correct view per service and never mix hourly matr
   await expect(perService.getByRole("button", { name: /^Call/ })).toHaveCount(
     0,
   );
-  // Durasi Call dilipat di bawah bar jam; ringkasan tetap menyebut yang perlu dicek.
+  // Angka tiap kategori jam tertulis di bawah bar, bukan hanya untuk pembaca layar.
+  await expect(chatRow).toContainText("8");
+  // Durasi Call berdiri sendiri di bawah bar jam, terbuka sebagai bar kategori.
+  const durations = section.getByRole("list", { name: "Temuan per kategori durasi" });
   await expect(section.getByText(/< 1 menit.*perlu dicek/)).toBeVisible();
   await expect(section.getByText(/Belum diisi:\s*2/)).toBeVisible();
-  await expect(section.getByText("Singkat", { exact: true })).toBeHidden();
-  await section.getByText("Lihat rincian durasi", { exact: true }).click();
+  await expect(durations.getByRole("listitem")).toHaveCount(4);
   await expect(section.getByText("Singkat", { exact: true })).toBeVisible();
 
   await chatRow.click();
@@ -179,6 +181,9 @@ test("Agent profiles show the correct view per service and never mix hourly matr
   await expect(section.getByText("11:00–14:59", { exact: true })).toBeVisible();
   await expect(section.getByText("15:00–16:59", { exact: true })).toBeVisible();
   await expect(section.getByText(/50%/)).toBeVisible();
+  await expect(
+    section.getByRole("list", { name: "Temuan per kategori jam" }).getByRole("listitem"),
+  ).toHaveCount(4);
   // Catatan volume tidak lagi berupa paragraf; ada di tombol info.
   await expect(
     section.getByText(/bukan tingkat kesalahan per jam/),

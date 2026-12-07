@@ -13,6 +13,10 @@ import {
   type IntensityBucket,
 } from "@trainers/types";
 import { WEEKDAY_FULL } from "./heatmap-insights";
+import { InfoTip } from "./InfoTip";
+
+const CALENDAR_HINT =
+  "Kotak abu-abu berarti 0 temuan. Warna dibagi per kuartil hari bertemuan tahun ini; pilih tanggal untuk melihat jumlahnya. Nyalakan Tampilkan tanggal untuk angka tanggal dan jeda per bulan. Bila kalender tidak muat, geser ke samping untuk bulan lain. Dengan keyboard, gunakan tombol panah untuk berpindah tanggal dan Enter untuk memilih.";
 
 export type HeatmapDay = { date: string; count: number };
 
@@ -277,9 +281,12 @@ export default function SidakHeatmapCalendar({
   return (
     <section className="flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-surface p-4">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h3 className="font-display text-base font-bold tracking-tight text-foreground">
-          Kalender {year}
-        </h3>
+        <div className="flex items-center gap-1.5">
+          <h3 className="font-display text-base font-bold tracking-tight text-foreground">
+            Kalender {year}
+          </h3>
+          <InfoTip label="Cara membaca kalender">{CALENDAR_HINT}</InfoTip>
+        </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           {/* Legenda: warna DAN label selalu berpasangan. */}
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -397,14 +404,9 @@ export default function SidakHeatmapCalendar({
         </div>
       </div>
 
-      {/* Petunjuk untuk pembaca layar; legenda dan sakelar sudah menjelaskan
-          hal yang sama secara visual. */}
+      {/* Teks yang sama dengan tombol ⓘ; tetap jadi deskripsi kisi. */}
       <p id={hintId} className="sr-only">
-        Kotak abu-abu berarti 0 temuan. Warna dibagi per kuartil hari
-        bertemuan tahun ini; pilih tanggal untuk melihat jumlahnya. Nyalakan
-        Tampilkan tanggal untuk angka tanggal dan jeda per bulan. Bila
-        kalender tidak muat, geser ke samping untuk bulan lain. Dengan keyboard, gunakan
-        tombol panah untuk berpindah tanggal dan Enter untuk memilih.
+        {CALENDAR_HINT}
       </p>
     </section>
   );

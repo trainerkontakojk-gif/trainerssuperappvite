@@ -115,8 +115,6 @@ export function SidakWeekdayPattern({
   const totals = insights.weekdayTotals;
   const max = Math.max(...totals);
   const sum = totals.reduce((acc, total) => acc + total, 0);
-  const describe = (total: number, index: number) =>
-    `${WEEKDAY_FULL[index]}: ${INTEGER.format(total)} temuan (${formatShare(total, sum)})`;
   return (
     <section
       aria-labelledby="sidak-weekday-pattern-title"
@@ -128,19 +126,16 @@ export function SidakWeekdayPattern({
       >
         Per hari
       </h3>
-      <div
-        role="img"
-        aria-label={`Temuan per hari dalam minggu ${year}: ${totals
-          .map(describe)
-          .join(", ")}`}
+      <ul
+        role="list"
+        aria-label={`Temuan per hari dalam minggu ${year}`}
         className="flex flex-col gap-1.5"
       >
         {totals.map((total, index) => {
           const isPeak = total > 0 && total === max;
           return (
-            <div
+            <li
               key={WEEKDAY_FULL[index]}
-              title={describe(total, index)}
               data-peak={isPeak || undefined}
               className="grid grid-cols-[2.25rem_minmax(0,1fr)_5rem] items-center gap-3 text-sm"
             >
@@ -149,11 +144,15 @@ export function SidakWeekdayPattern({
                   isPeak ? "font-semibold text-foreground" : "text-fg2"
                 }
               >
-                {WEEKDAY_SHORT[index]}
+                <span aria-hidden="true">{WEEKDAY_SHORT[index]}</span>
+                <span className="sr-only">{WEEKDAY_FULL[index]}</span>
               </span>
-              <span className="h-5 overflow-hidden rounded-[5px] bg-muted">
+              <span
+                aria-hidden="true"
+                className="h-5 overflow-hidden rounded-[5px] bg-muted"
+              >
                 <span
-                  className={`block h-full rounded-[5px] ${isPeak ? "bg-foreground" : "bg-foreground/40"}`}
+                  className={`block h-full rounded-[5px] forced-color-adjust-none forced-colors:bg-[CanvasText] ${isPeak ? "bg-foreground" : "bg-foreground/40"}`}
                   style={{
                     width:
                       total > 0 ? `${Math.max(2, (total / max) * 100)}%` : 0,
@@ -165,6 +164,7 @@ export function SidakWeekdayPattern({
                   className={`font-mono ${isPeak ? "font-semibold text-foreground" : "font-medium text-fg2"}`}
                 >
                   {INTEGER.format(total)}
+                  <span className="sr-only"> temuan</span>
                 </span>
                 {total > 0 ? (
                   <span className="text-xs text-muted-foreground">
@@ -172,10 +172,10 @@ export function SidakWeekdayPattern({
                   </span>
                 ) : null}
               </span>
-            </div>
+            </li>
           );
         })}
-      </div>
+      </ul>
     </section>
   );
 }

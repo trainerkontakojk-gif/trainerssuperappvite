@@ -25,6 +25,8 @@ export function InfoTip({
     <Popover>
       <PopoverTrigger
         aria-label={label}
+        openOnHover
+        delay={300}
         className={`relative inline-grid size-6 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none before:absolute before:-inset-2.5 before:content-[''] ${className}`}
       >
         <Info aria-hidden="true" className="size-4" />

@@ -464,25 +464,21 @@ test.describe("Halaman Heatmap", () => {
     await expect(calendar).toBeVisible();
     const bars = page.getByRole("region", { name: "Per hari" });
     await expect(bars).toBeVisible();
-    const chart = bars.getByRole("img");
-    await expect(chart).toHaveAttribute("aria-label", /Senin: 3 temuan/);
-    await expect(chart).toHaveAttribute("aria-label", /Selasa: 16 temuan/);
-    await expect(chart).toHaveAttribute("aria-label", /Minggu: 0 temuan/);
+    // Daftar biasa: pembaca layar membaca nama hari, jumlah, dan porsi per baris.
+    const list = bars.getByRole("list", { name: "Temuan per hari dalam minggu 2026" });
+    const day = (name: string) => list.getByRole("listitem").filter({ hasText: name });
+    await expect(list.getByRole("listitem")).toHaveCount(7);
+    await expect(day("Senin")).toHaveText("SenSenin3 temuan16%");
+    await expect(day("Selasa")).toHaveText("SelSelasa16 temuan84%");
+    // Hari tanpa temuan hanya menulis "0", tanpa "0%" yang berulang.
+    await expect(day("Minggu")).toHaveText("MinMinggu0 temuan");
     // Angka tiap bar tertulis; tanpa kalimat ringkasan yang mengulang bar.
     await expect(bars).not.toContainText("paling banyak");
-    await expect(bars).not.toContainText("persentase =");
-    // Persentase bulat = porsi hari itu dari total temuan Senin–Minggu (19).
-    await expect(chart).toHaveAttribute("aria-label", /Senin: 3 temuan \(16%\)/);
-    await expect(chart).toHaveAttribute("aria-label", /Minggu: 0 temuan \(0%\)/);
-    // Bar horizontal: label hari, angka, lalu persentase di ujung baris.
-    await expect(chart.getByTitle("Selasa: 16 temuan (84%)")).toHaveText("Sel1684%");
-    await expect(chart.getByTitle("Senin: 3 temuan (16%)")).toHaveText("Sen316%");
-    // Hari tanpa temuan hanya menulis "0", tanpa "0%" yang berulang.
-    await expect(chart.getByTitle("Minggu: 0 temuan (0%)")).toHaveText("Min0");
     // Hari puncak ditandai, bukan hanya lewat warna; Senin di atas.
-    await expect(chart.getByTitle("Selasa: 16 temuan (84%)")).toHaveAttribute("data-peak", "true");
-    const sel = await chart.getByTitle("Selasa: 16 temuan (84%)").boundingBox();
-    const sen = await chart.getByTitle("Senin: 3 temuan (16%)").boundingBox();
+    await expect(day("Selasa")).toHaveAttribute("data-peak", "true");
+    await expect(bars.locator("[title]")).toHaveCount(0);
+    const sel = await day("Selasa").boundingBox();
+    const sen = await day("Senin").boundingBox();
     expect(sen!.y).toBeLessThan(sel!.y);
 
     // Tepat di bawah kalender.
@@ -766,12 +762,13 @@ test.describe("Halaman Heatmap", () => {
     };
     await open(page, "trainer");
 
-    const stats = page.getByRole("region", { name: "Ringkasan angka heatmap" });
+    const stats = page.getByRole("group", { name: "Ringkasan angka heatmap" });
     await expect(stats.getByTestId("heatmap-stat-total")).toContainText("11");
     await expect(stats.getByTestId("heatmap-stat-days")).toContainText("4");
     await expect(stats.getByTestId("heatmap-stat-days")).toContainText("/ 365");
     await expect(stats.getByTestId("heatmap-stat-average")).toContainText("2,8");
-    const peak = stats.getByRole("button", { name: "Pilih tanggal puncak: 12 Januari 2026, 5 temuan" });
+    // Nama tombol memuat teks yang terlihat (label in name).
+    const peak = stats.getByRole("button", { name: "12 Jan, 5 temuan: pilih di kalender" });
     await expect(peak).toContainText("12 Jan");
     await expect(peak).toContainText("5 temuan");
 
