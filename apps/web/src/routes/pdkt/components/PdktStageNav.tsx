@@ -50,12 +50,16 @@ export function PdktStageNav({
               {done ? <Check className="size-3" strokeWidth={3} /> : index + 1}
             </span>
           );
-          const handler = index === currentIndex ? undefined : onSelect[stage.id];
+          const handler =
+            index === currentIndex ? undefined : onSelect[stage.id];
 
           return (
             <li key={stage.id} className="flex items-center gap-2">
               {index > 0 && (
-                <span aria-hidden="true" className="h-px w-5 bg-border max-sm:hidden" />
+                <span
+                  aria-hidden="true"
+                  className="h-px w-5 bg-border max-sm:hidden"
+                />
               )}
               {index === currentIndex ? (
                 <span

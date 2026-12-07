@@ -6,6 +6,8 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-07
 
+- style(pdkt): rapikan format Prettier di `PdktStageNav`, `PdktIdentityTab`, dan `pdktSettings` tanpa perubahan perilaku
+
 - feat(simulasi): riwayat latihan hanya-baca lintas akun Admin dan Trainer di KETIK, PDKT, dan Telefun (view `practice_staff_history` + rollback)
 - feat(pdkt): rombak halaman awal dengan menu di header, contoh telaah interaktif, profil aspek, tindak lanjut, dan saringan hasil terbaru
 - fix(simulasi): aksesibilitas landing KETIK dan Telefun (penanda tab berbentuk garis, cincin fokus tab dan panel, tab contoh di ponsel, Home/End, tabel bisa digeser keyboard, gerak `motion-safe`) lewat komponen bersama `components/simulation/landing`

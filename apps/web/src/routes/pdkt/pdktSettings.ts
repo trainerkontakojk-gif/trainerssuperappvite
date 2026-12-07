@@ -88,7 +88,6 @@ export const PDKT_FALLBACK_CONSUMER_TYPES: PdktConsumerType[] = [
 import { KETIK_PDKT_MODELS as TEXT_MODELS } from "../../lib/aiModels";
 export { TEXT_MODELS };
 
-
 export function coercePdktModelId(modelId?: string | null): string {
   return coerceKetikPdktModelId(modelId);
 }
@@ -104,7 +103,8 @@ export function coerceWritingStyleMode(
 export function coerceConsumerNameMentionPattern(
   value?: string | null,
 ): "random" | "upfront" | "middle" | "late" | "none" {
-  return CONSUMER_NAME_MENTION_PATTERNS.some((pattern) => pattern === value) && value != null
+  return CONSUMER_NAME_MENTION_PATTERNS.some((pattern) => pattern === value) &&
+    value != null
     ? (value as "random" | "upfront" | "middle" | "late" | "none")
     : "random";
 }

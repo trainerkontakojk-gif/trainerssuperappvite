@@ -5,11 +5,7 @@ import {
 } from "@/components/settings/SettingsPrimitives";
 
 type ConsumerNameMentionPattern =
-  | "random"
-  | "upfront"
-  | "middle"
-  | "late"
-  | "none";
+  "random" | "upfront" | "middle" | "late" | "none";
 
 interface PdktIdentityTabProps {
   customSenderName: string;
@@ -44,8 +40,8 @@ export function PdktIdentityTab({
             Identitas konsumen
           </h3>
           <p className="text-[13px] leading-5 text-fg2">
-            Nama dan alamat konsumen yang mengirim email konsumen. Biarkan kosong
-            agar sistem memakai identitas acak di setiap sesi.
+            Nama dan alamat konsumen yang mengirim email konsumen. Biarkan
+            kosong agar sistem memakai identitas acak di setiap sesi.
           </p>
         </div>
 
@@ -106,8 +102,8 @@ export function PdktIdentityTab({
             Penyebutan nama di email
           </h4>
           <p className="mt-1 text-[13px] leading-5 text-fg2">
-            Di bagian mana konsumen menyebut namanya. Pilih "Tidak disebut" untuk
-            melatih peserta mencari identitas dari konteks.
+            Di bagian mana konsumen menyebut namanya. Pilih "Tidak disebut"
+            untuk melatih peserta mencari identitas dari konteks.
           </p>
         </div>
 
