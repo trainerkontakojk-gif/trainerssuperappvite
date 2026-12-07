@@ -24,7 +24,7 @@ Browser LiveSession
 
 Browser settings/history/recordings
   → API /api/v1/telefun
-  → Supabase (owner/RLS-bound reads and writes)
+  → Supabase (akses per pemilik dan pembacaan lintas akun khusus Admin/Trainer)
 ```
 
 - `LiveSession`, `PhoneInterface`, and `createTelefunTransport()` use Gemini

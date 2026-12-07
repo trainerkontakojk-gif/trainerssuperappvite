@@ -1,6 +1,6 @@
 import { hc } from "hono/client";
 import type { ClientResponse } from "hono/client";
-import type { AppType, HealthRouteType, SidakAgentSlideReportRoute, SidakHeatmapRoute, SidakManagementReportRoute } from "@trainers/api/types";
+import type { AppType, HealthRouteType, PracticeHistoryRoute, SidakAgentSlideReportRoute, SidakHeatmapRoute, SidakManagementReportRoute } from "@trainers/api/types";
 import type {
   AccessGroupItemRow,
   AiModelPolicyAuditEntry,
@@ -533,6 +533,11 @@ export async function rpcFetch(
  * type-depth limits.
  */
 const clientOptions = { fetch: rpcFetch as typeof fetch };
+
+export const practiceHistoryClient = hc<PracticeHistoryRoute>(
+  `${HC_BASE_URL}/v1/practice`,
+  clientOptions,
+);
 
 export const rpcClient = hc<AppType>(HC_BASE_URL, clientOptions);
 

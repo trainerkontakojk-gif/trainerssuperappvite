@@ -1,3 +1,4 @@
+import { PracticeHistoryScope } from "../practice/StaffHistory";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Download, Search, Trash2 } from "lucide-react";
@@ -61,6 +62,14 @@ type LoadState = "loading" | "ready" | "error";
 type PendingDelete = { kind: "one"; session: SessionHistory } | { kind: "all" };
 
 export default function PdktHistory() {
+  return (
+    <PracticeHistoryScope module="pdkt">
+      <ExistingHistory />
+    </PracticeHistoryScope>
+  );
+}
+
+function ExistingHistory() {
   const [history, setHistory] = useState<SessionHistory[]>([]);
   const [state, setState] = useState<LoadState>("loading");
   const [filter, setFilter] = useState<StatusFilter>("all");

@@ -45,6 +45,7 @@ export const CAPABILITIES = {
   "pdkt.evaluate": ["admin", "trainer", "leader"],
   "pdkt.history.delete": ["admin", "trainer", "leader", "agent"],
   "pdkt.history.read": ["admin", "trainer", "leader", "agent"],
+  "practice.history.staff.read": ["admin", "trainer"],
   "pdkt.history.retry": ["admin", "trainer", "leader", "agent"],
   "pdkt.mailbox.create": ["admin", "trainer", "leader", "agent"],
   "pdkt.mailbox.delete": ["admin", "trainer", "leader", "agent"],

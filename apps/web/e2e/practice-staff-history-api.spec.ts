@@ -1,0 +1,175 @@
+import { randomUUID } from "node:crypto";
+import { expect, test } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
+import type { Hono } from "hono";
+import {
+  createAdmin,
+  createUserWithJwt,
+  installLoopbackFetchGuard,
+  readLoopbackEnv,
+} from "./helpers/sidakRealBackend";
+import { tnaApiRequest } from "./helpers/tnaApi";
+
+test("Admin and Trainer can read each other's practice history", async () => {
+  const env = readLoopbackEnv();
+  Object.assign(process.env, {
+    NODE_ENV: "test",
+    VITE_SUPABASE_URL: env.apiUrl,
+    VITE_SUPABASE_ANON_KEY: env.anonKey,
+    SUPABASE_ANON_KEY: env.anonKey,
+    SUPABASE_SERVICE_ROLE_KEY: env.serviceRoleKey,
+  });
+  const originalFetch = globalThis.fetch;
+  installLoopbackFetchGuard();
+  const db = createAdmin(env);
+  const namespace = randomUUID();
+  const users: string[] = [];
+  try {
+    const app = (await import("../../api/src/app")).default as unknown as Hono;
+    const fixtures = [];
+    for (const role of ["admin", "trainer", "agent", "leader"] as const) {
+      const identity = await createUserWithJwt(env, role, namespace);
+      users.push(identity.userId);
+      fixtures.push({ ...identity, id: randomUUID() });
+    }
+    expect(
+      (
+        await db.from("ketik_history").insert(
+          fixtures.map((fixture) => ({
+            id: fixture.id,
+            user_id: fixture.userId,
+            scenario_title: namespace,
+            consumer_name: "Fixture",
+            messages: [],
+          })),
+        )
+      ).error,
+    ).toBeNull();
+
+    const [admin, trainer, agent, leader] = fixtures;
+    const fields = fixtures.map((fixture) => ({
+      id: fixture.id,
+      user_id: fixture.userId,
+    }));
+    expect(
+      (
+        await db.from("pdkt_history").insert(
+          fields.map((row) => ({
+            ...row,
+            config: {
+              scenarios: [
+                {
+                  id: "fixture",
+                  title: namespace,
+                  expectedAnswer: "private fixture",
+                },
+              ],
+            },
+          })),
+        )
+      ).error,
+    ).toBeNull();
+    expect(
+      (
+        await db.from("telefun_history").insert([
+          ...fields.map((row) => ({
+            ...row,
+            scenario_title: namespace,
+            consumer_name: "Fixture",
+            status: "completed",
+          })),
+          {
+            id: randomUUID(),
+            user_id: trainer.userId,
+            scenario_title: namespace,
+            consumer_name: "Fixture",
+            status: "active",
+          },
+        ])
+      ).error,
+    ).toBeNull();
+
+    const legacyId = randomUUID();
+    expect(
+      (
+        await db.from("results").insert(
+          [legacyId, admin.id].map((id) => ({
+            id,
+            user_id: admin.userId,
+            module: "telefun",
+            score: 77,
+            details: { scenario_title: namespace, duration: 120 },
+            history: [],
+          })),
+        )
+      ).error,
+    ).toBeNull();
+
+    for (const module of ["ketik", "pdkt", "telefun"]) {
+      const request = (path: string, token: string) =>
+        tnaApiRequest(
+          app,
+          `http://localhost/api/v1/practice/history/${module}${path}`,
+          {
+            headers: { Authorization: `Bearer ${token}` },
+          },
+        );
+      for (const [viewer, owner] of [
+        [admin, trainer],
+        [trainer, admin],
+      ]) {
+        const list = await request(`?q=${namespace}`, viewer.token);
+        expect(list.status).toBe(200);
+        const data = (await list.json()).data;
+        const expectedIds =
+          module === "telefun"
+            ? [admin.id, trainer.id, legacyId]
+            : [admin.id, trainer.id];
+        expect(data.total).toBe(expectedIds.length);
+        expect(data.items.map(({ id }: { id: string }) => id).sort()).toEqual(
+          expectedIds.sort(),
+        );
+        const detail = await request(`/${owner.id}`, viewer.token);
+        expect(detail.status).toBe(200);
+        const review = (await detail.json()).data;
+        expect(review.user_id).toBe(owner.userId);
+        if (module === "pdkt") expect(review.session.config).toBeNull();
+        expect((await request(`/${agent.id}`, viewer.token)).status).toBe(404);
+      }
+      if (module === "telefun") {
+        const legacy = await request(`/${legacyId}`, trainer.token);
+        expect(legacy.status).toBe(200);
+        expect((await legacy.json()).data.user_id).toBe(admin.userId);
+      }
+      for (const viewer of [agent, leader]) {
+        expect((await request("", viewer.token)).status).toBe(403);
+        expect((await request(`/${admin.id}`, viewer.token)).status).toBe(403);
+      }
+    }
+    const userClient = createClient(env.apiUrl, env.anonKey, {
+      global: { headers: { Authorization: `Bearer ${trainer.token}` } },
+    });
+    expect(
+      (await userClient.from("practice_staff_history").select("id")).error,
+    ).not.toBeNull();
+    expect(
+      (
+        await db
+          .from("profiles")
+          .update({ role: "agent" })
+          .eq("id", trainer.userId)
+      ).error,
+    ).toBeNull();
+    const afterDemotion = await tnaApiRequest(
+      app,
+      `http://localhost/api/v1/practice/history/ketik/${trainer.id}`,
+      { headers: { Authorization: `Bearer ${admin.token}` } },
+    );
+    expect(afterDemotion.status).toBe(404);
+  } finally {
+    for (const id of users) {
+      expect((await db.auth.admin.deleteUser(id)).error).toBeNull();
+    }
+    globalThis.fetch = originalFetch;
+  }
+});

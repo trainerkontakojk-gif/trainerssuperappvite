@@ -25,6 +25,7 @@ import { ai } from "./routes/ai";
 import { profiler } from "./routes/profiler";
 import { adminRouter } from "./routes/admin";
 import { telefun } from "./routes/telefun";
+import { practiceHistory } from "./routes/practice-history";
 import { getLeaderAccessStatus } from "./services/admin-service";
 import { revokeOwnSessions } from "./services/account-service";
 import { getPracticeQuotaStatus } from "./services/practice-quota";
@@ -249,6 +250,7 @@ const v1Api = new Hono<{ Variables: AuthVariables }>()
   .route("/profiler", profiler)
   .route("/admin", adminRouter)
   .route("/telefun", telefun)
+  .route("/practice", practiceHistory)
   .route("/kegiatan", kegiatan);
 
 // Combined for RPC type export — no `.use()` calls, clean type inference
@@ -267,5 +269,6 @@ export type SidakHeatmapRoute = typeof import("./routes/sidak/heatmap").sidakHea
 export type SidakAgentSlideReportRoute =
   typeof import("./routes/sidak/agent-slide-report").sidakAgentSlideReport;
 export type KetikRouteType = typeof ketik;
+export type PracticeHistoryRoute = typeof practiceHistory;
 export type HealthRouteType = typeof healthCheck;
 export default app;

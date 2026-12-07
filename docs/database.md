@@ -504,7 +504,7 @@ Setelah pengguna lolos dari lapisan hak akses tabel, RLS memastikan mereka hanya
 | `qa_periods`                           | Read (All)                                                                  | Read (All)                                                                  | Full CRUD Access                                              |
 | `qa_indicators`                        | Read (All)                                                                  | Read (All)                                                                  | Full CRUD Access                                              |
 | `qa_temuan`                            | No Access (backend service-role)                                            | No Access (backend service-role, scope SIDAK)                               | Full CRUD Access                                              |
-| `ketik_history`                        | Read/Write/Delete (Own)                                                     | No Access                                                                   | No Access                                                     |
+| `ketik_history`                        | Read/Delete (Own); insert melalui backend                                                     | No Access                                                                   | No Access                                                     |
 | `pdkt_history`                         | Read scalar/evaluation (Own); delete via API, insert/update via RPC/backend | Read scalar/evaluation (Own); delete via API, insert/update via RPC/backend | Read scalar/evaluation (Own); monitoring/mutation via backend |
 | `user_settings`                        | Full CRUD (Own)                                                             | Full CRUD (Own)                                                             | Full CRUD (Own)                                               |
 | `ketik_session_reviews`                | Read (Own)                                                                  | No Access                                                                   | Read/Delete (Trainer/Admin)                                   |
@@ -889,3 +889,10 @@ Local apply, custom-price preservation, and rollback/forward replay were verifie
 - Supabase MCP postflight read confirmed USD per 1M tokens: input **1.50**, output including thinking **7.50**, implicit cached input **0.075**.
 - Before/after catalog-data fingerprints matched for the entire 3.8 Flash pricing row (`5a66108e2ab5c1f9047e3ad3102fbcbf`), all its scheduled prices (`c5683558c7c24f1e53f2854bae0b0fb1`), and task policies (`d751713988987e9331980363e24189ce`, 0 rows). No model choice/default was switched.
 - Final linked dry-run (exit 0): `Remote database is up to date.` No production AI request, UI E2E, historical-usage backfill, or manual app deployment was run.
+
+## Riwayat latihan Admin dan Trainer
+
+View `practice_staff_history` memakai `security_invoker` dan SELECT khusus
+`service_role`. View menyaring proyeksi Monitoring menggunakan profil pelaksana
+dan status akhir panggilan Telefun. Akses melalui route Hono dilindungi
+`practice.history.staff.read`. Rollback menghapus view.

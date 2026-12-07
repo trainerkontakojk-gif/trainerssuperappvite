@@ -1,3 +1,4 @@
+import { PracticeHistoryScope } from "../practice/StaffHistory";
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Download, MoreHorizontal, Search } from "lucide-react";
@@ -74,6 +75,14 @@ type PendingDelete = { kind: "one"; record: CallRecord } | { kind: "all" };
 
 /** Riwayat panggilan Telefun: tabel dengan filter status, cari, CSV, dan hapus. */
 export default function TelefunHistory() {
+  return (
+    <PracticeHistoryScope module="telefun">
+      <ExistingHistory />
+    </PracticeHistoryScope>
+  );
+}
+
+function ExistingHistory() {
   const { history, state, load, remove, clear } = useTelefunHistory();
   const [filter, setFilter] = useState<StatusFilter>("all");
   const [query, setQuery] = useState("");

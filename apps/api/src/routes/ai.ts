@@ -205,7 +205,7 @@ ai.get(
   },
 );
 
-// ── Monitoring Review Detail (admin-only, cross-user) ──
+// ── Monitoring Review Detail (scoped access) ──
 ai.get(
   "/monitoring/history/:module/:id/review",
   requireCapability("monitoring.read"),

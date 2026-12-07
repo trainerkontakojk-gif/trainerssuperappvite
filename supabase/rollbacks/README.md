@@ -228,3 +228,6 @@ done
 - `rollback_20261123120000_ai_thinking_level_policy.sql` drops all configured
   thinking levels and their audit history. Revert API/web code first; policy
   and audit rows are intentionally lost.
+- `rollback_20261207071825_practice_staff_history.sql` drops the
+  `practice_staff_history` view. Revert the API `/v1/practice/history` route
+  first; no data is lost.

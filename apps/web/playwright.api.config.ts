@@ -42,6 +42,10 @@ export default defineConfig({
       testMatch: "ketik-review-worker-api-*.spec.ts",
     },
     {
+      name: "practice-staff-history-real-backend",
+      testMatch: "practice-staff-history-api.spec.ts",
+    },
+    {
       name: "ketik-history-real-backend",
       testMatch: "ketik-history-api.spec.ts",
     },

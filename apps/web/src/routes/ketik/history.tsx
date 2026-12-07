@@ -1,3 +1,4 @@
+import { PracticeHistoryScope } from "../practice/StaffHistory";
 import { useCallback, useEffect, useReducer, useRef } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Download, Play, Search, Trash2 } from "lucide-react";
@@ -52,6 +53,14 @@ function statusOf(
 }
 
 export default function KetikHistory() {
+  return (
+    <PracticeHistoryScope module="ketik">
+      <ExistingHistory />
+    </PracticeHistoryScope>
+  );
+}
+
+function ExistingHistory() {
   const userId = useAuthStore((s) => s.session?.user.id);
   const {
     data,

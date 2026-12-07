@@ -1,3 +1,4 @@
+import { toPdktSimulationEmail } from "./pdkt/scenario-projections";
 import {
   ketikTranscriptDurationSeconds,
   mapSimulationSubjectRowToSnapshot,
@@ -24,9 +25,7 @@ import {
 } from "./monitoring-history-service";
 
 export type MonitoringReviewDetail =
-  | KetikMonitoringReview
-  | PdktMonitoringReview
-  | TelefunMonitoringReview;
+  KetikMonitoringReview | PdktMonitoringReview | TelefunMonitoringReview;
 
 export class MonitoringReviewNotFoundError extends Error {
   constructor(message: string) {
@@ -94,18 +93,30 @@ function isOwnedTelefunRecordingPath(
 async function readActorProjection(
   admin: ReturnType<typeof createAdminClient>,
   userId: unknown,
+  staffOnly = false,
 ): Promise<{ email: string | null; role: string | null; name: string | null }> {
-  if (typeof userId !== "string") return { email: null, role: null, name: null };
+  if (typeof userId !== "string")
+    return { email: null, role: null, name: null };
   const { data, error } = await admin
     .from("profiles")
-    .select("email, role, full_name")
+    .select("email, role, full_name, is_deleted")
     .eq("id", userId)
     .maybeSingle();
-  if (error) throw new MonitoringReviewDataError("Gagal membaca pelaksana sesi.");
+  if (error)
+    throw new MonitoringReviewDataError("Gagal membaca pelaksana sesi.");
+  if (
+    staffOnly &&
+    (!data || data.is_deleted || !["admin", "trainer"].includes(data.role))
+  ) {
+    throw new MonitoringReviewNotFoundError("Sesi tidak ditemukan.");
+  }
   return {
     email: typeof data?.email === "string" ? data.email : null,
     role: typeof data?.role === "string" ? data.role : null,
-    name: typeof data?.full_name === "string" && data.full_name.trim() ? data.full_name : null,
+    name:
+      typeof data?.full_name === "string" && data.full_name.trim()
+        ? data.full_name
+        : null,
   };
 }
 
@@ -132,8 +143,13 @@ export async function getMonitoringReviewDetail(params: {
   historyId: string;
   canSignTelefunRecording: boolean;
   allowLegacyTelefun?: boolean;
+  staffOwnerId?: string;
 }): Promise<MonitoringReviewDetail> {
   const admin = createAdminClient();
+
+  const ownerFilter = params.staffOwnerId
+    ? { user_id: params.staffOwnerId }
+    : {};
 
   if (params.module === "ketik") {
     const { data: history, error: historyError } = await admin
@@ -142,17 +158,21 @@ export async function getMonitoringReviewDetail(params: {
         "scenario_title, date, review_status, final_score, empathy_score, probing_score, resolution_score, typo_score, compliance_score, consumer_name, consumer_phone, consumer_city, consumer_nik, consumer_email, simulation_duration, messages, user_id, simulation_subject_type, simulation_subject_peserta_id, simulation_subject_name, simulation_subject_batch_name, simulation_subject_team",
       )
       .eq("id", params.historyId)
+      .match(ownerFilter)
       .single();
 
     if (historyError || !history) {
-      const notFound =
-        !history || (historyError as { code?: string } | null)?.code === "PGRST116";
+      const notFound = !historyError || historyError.code === "PGRST116";
       throw notFound
         ? new MonitoringReviewNotFoundError("Sesi KETIK tidak ditemukan.")
         : new MonitoringReviewDataError("Gagal membaca sesi KETIK.");
     }
 
-    const ketikActor = await readActorProjection(admin, history.user_id);
+    const ketikActor = await readActorProjection(
+      admin,
+      history.user_id,
+      Boolean(params.staffOwnerId),
+    );
     const ketikSubject = mapSimulationSubjectRowToSnapshot(history);
     const ketikHeader: MonitoringReviewHeader = {
       scenario_title: text(history.scenario_title) ?? "Simulasi Chat",
@@ -201,7 +221,10 @@ export async function getMonitoringReviewDetail(params: {
         .select("*")
         .eq("session_id", params.historyId)
         .maybeSingle(),
-      admin.from("ketik_typo_findings").select("*").eq("session_id", params.historyId),
+      admin
+        .from("ketik_typo_findings")
+        .select("*")
+        .eq("session_id", params.historyId),
     ]);
 
     if (reviewResult.error || typosResult.error) {
@@ -272,20 +295,29 @@ export async function getMonitoringReviewDetail(params: {
         "evaluation, evaluation_status, evaluation_error, time_taken, emails, config, timestamp, created_at, user_id, simulation_subject_type, simulation_subject_peserta_id, simulation_subject_name, simulation_subject_batch_name, simulation_subject_team",
       )
       .eq("id", params.historyId)
+      .match(ownerFilter)
       .single();
 
     if (historyError || !history) {
-      const notFound =
-        !history || (historyError as { code?: string } | null)?.code === "PGRST116";
+      const notFound = !historyError || historyError.code === "PGRST116";
       throw notFound
         ? new MonitoringReviewNotFoundError("Sesi PDKT tidak ditemukan.")
         : new MonitoringReviewDataError("Gagal membaca sesi PDKT.");
     }
 
-    const config = normalizePdktConfig(history.config);
-    const emails = normalizePdktEmails(history.emails);
+    const config = params.staffOwnerId
+      ? null
+      : normalizePdktConfig(history.config);
+    const storedEmails = normalizePdktEmails(history.emails);
+    const emails = params.staffOwnerId
+      ? storedEmails.map(toPdktSimulationEmail)
+      : storedEmails;
     const metadata = normalizePdktMetadata(history.config, emails);
-    const actor = await readActorProjection(admin, history.user_id);
+    const actor = await readActorProjection(
+      admin,
+      history.user_id,
+      Boolean(params.staffOwnerId),
+    );
 
     return {
       module: "pdkt",
@@ -307,7 +339,7 @@ export async function getMonitoringReviewDetail(params: {
         created_at: history.created_at ?? history.timestamp ?? null,
         consumer_name: metadata.consumer_name ?? null,
         consumer_type: metadata.consumer_type ?? null,
-        recipient: metadata.recipient ?? null,
+        recipient: params.staffOwnerId ? null : (metadata.recipient ?? null),
         contact: metadata.contact ?? null,
       },
       evaluation: normalizePdktEvaluation(history.evaluation),
@@ -323,7 +355,17 @@ export async function getMonitoringReviewDetail(params: {
       "id, user_id, created_at, score, status, scoring_status, recording_path, agent_recording_path, scenario_title, duration_seconds, voice_assessment, session_metrics, ai_summary, strengths, weaknesses, coaching_focus, messages, consumer_name, consumer_phone, consumer_city, consumer_gender, persona_config, simulation_subject_type, simulation_subject_peserta_id, simulation_subject_name, simulation_subject_batch_name, simulation_subject_team",
     )
     .eq("id", params.historyId)
+    .match(ownerFilter)
     .single();
+
+  if (
+    params.staffOwnerId &&
+    history &&
+    history.status !== "completed" &&
+    history.status !== "failed"
+  ) {
+    throw new MonitoringReviewNotFoundError("Sesi Telefun tidak ditemukan.");
+  }
 
   let legacy = false;
   let telefunHistory = history;
@@ -336,6 +378,7 @@ export async function getMonitoringReviewDetail(params: {
       .from("results")
       .select("id, module, score, details, history, created_at")
       .eq("id", params.historyId)
+      .match(ownerFilter)
       .eq("module", "telefun")
       .maybeSingle();
     if (legacyError) {
@@ -350,7 +393,7 @@ export async function getMonitoringReviewDetail(params: {
         : {};
     telefunHistory = {
       id: params.historyId,
-      user_id: null,
+      user_id: params.staffOwnerId ?? null,
       created_at: legacyRow.created_at,
       score: typeof legacyRow.score === "number" ? legacyRow.score : null,
       status: null,
@@ -365,7 +408,8 @@ export async function getMonitoringReviewDetail(params: {
             ? details.scenario
             : "Simulasi Telepon",
       duration_seconds:
-        typeof details.duration === "number" && Number.isFinite(details.duration)
+        typeof details.duration === "number" &&
+        Number.isFinite(details.duration)
           ? details.duration
           : null,
       voice_assessment: null,
@@ -392,7 +436,11 @@ export async function getMonitoringReviewDetail(params: {
     throw new MonitoringReviewNotFoundError("Sesi Telefun tidak ditemukan.");
   }
 
-  const telefunActor = await readActorProjection(admin, telefunHistory.user_id);
+  const telefunActor = await readActorProjection(
+    admin,
+    telefunHistory.user_id,
+    Boolean(params.staffOwnerId),
+  );
   const telefunSubject = mapSimulationSubjectRowToSnapshot(telefunHistory);
   const voiceAssessment = legacy
     ? null

@@ -383,3 +383,10 @@ Laman publik untuk menemukan dokumentasi kegiatan pelatihan melalui poster atau 
 - **Validasi**: tahun 2020–2100, judul 1–120 karakter setelah trim, tautan HTTPS Drive/Docs, serta gambar PNG/JPEG/WebP maksimal 5 MB.
 - **API**: `GET /api/public/kegiatan` tidak memerlukan login dan mengembalikan tahun terbit serta item pada tahun yang dipilih; CRUD ada pada `/api/v1/kegiatan` untuk admin/trainer.
 - **Batasan**: menghapus item tidak menghapus objek Storage, dan isi folder Drive tidak dibaca oleh aplikasi.
+
+## Riwayat Admin & Trainer
+
+Halaman Riwayat KETIK, PDKT, dan Telefun menyediakan pilihan **Admin & Trainer**
+bagi kedua role. Pilihan ini menampilkan sesi berdasarkan akun pelaksana.
+Detail hanya-baca memuat percakapan, hasil telaah, serta rekaman Telefun bila
+tersedia. Pencarian dan filter berlaku pada daftar yang dipaginasi server.
