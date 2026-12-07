@@ -24,12 +24,12 @@ Repo memiliki guard (`scripts/deployment/guard-no-railway-dev.mjs`) yang memblok
 ### CORS "Missing Allow Origin"
 
 1. **Pastikan `NODE_ENV=production`** di-set di API Railway service. Tanpa ini, CORS cuma allow `localhost:3000`.
-2. **Pastikan `ALLOWED_ORIGINS`** di-set di API Railway service (nilai utama: exact canonical Vercel Web URL; tambah auxiliary origin hanya bila dipakai).
+2. **Pastikan `ALLOWED_ORIGINS`** di-set di API Railway service (nilai utama: `https://trainerssuperapp.my.id`; tambahkan domain Vercel hanya saat cadangan dipakai).
 3. **Redeploy API** setelah mengubah env vars.
 
 ### API Returns 404
 
-Request dari browser menuju domain API tanpa prefix `/api/v1`. Pastikan `VITE_API_URL` pada Vercel Web kanonik (atau Railway Web staging / Railway Web PRODUCTION auxiliary) suffix-nya `/api/v1`. Contoh: `https://api-xxx.up.railway.app/api/v1`.
+Request dari browser menuju domain API tanpa prefix `/api/v1`. Pastikan `VITE_API_URL` pada web produksi (VPS), Vercel cadangan, atau Railway Web staging suffix-nya `/api/v1`. Contoh: `https://api-xxx.up.railway.app/api/v1`.
 
 ### Telefun WebSocket Tidak Connect
 
@@ -37,29 +37,29 @@ Request dari browser menuju domain API tanpa prefix `/api/v1`. Pastikan `VITE_AP
 2. Cek `ALLOWED_ORIGINS` di Telefun service mencakup Web URL.
 3. Cek Telefun service status di Railway dashboard — harus Active.
 
-### Supabase Auth URLs untuk Vercel
+### Supabase Auth URLs
 
 Tambahkan exact production paths di Supabase Dashboard → Authentication → URL Configuration:
 
 ```text
 Site URL:
-https://<canonical-vercel-domain>
+https://<web-domain>
 
 Additional Redirect URLs:
 https://<railway-web>.up.railway.app/**  # only if auxiliary Web is retained
-https://<canonical-vercel-domain>/
-https://<canonical-vercel-domain>/auth/callback
-https://<canonical-vercel-domain>/reset-password
+https://<web-domain>/
+https://<web-domain>/auth/callback
+https://<web-domain>/reset-password
 ```
 
 ### CORS Preflight Verification
 
-Sebelum menganggap Vercel production siap, verifikasi CORS preflight dari Vercel domain:
+Sebelum mengalihkan trafik ke domain web lain (mis. Vercel cadangan), verifikasi CORS preflight dari domain itu:
 
 ```bash
 curl -i -X OPTIONS \
   'https://<railway-api>.up.railway.app/api/v1/me' \
-  -H 'Origin: https://<canonical-vercel-domain>' \
+  -H 'Origin: https://<web-domain>' \
   -H 'Access-Control-Request-Method: GET' \
   -H 'Access-Control-Request-Headers: authorization,content-type'
 ```
@@ -67,7 +67,7 @@ curl -i -X OPTIONS \
 Expected response headers:
 
 ```text
-Access-Control-Allow-Origin: https://<canonical-vercel-domain>
+Access-Control-Allow-Origin: https://<web-domain>
 Access-Control-Allow-Credentials: true
 ```
 
@@ -76,5 +76,5 @@ Access-Control-Allow-Credentials: true
 - `VITE_API_URL` di Vercel harus menunjuk ke Railway API, bukan Vercel. **Suffix `/api/v1` wajib.**
 - Setiap ganti `VITE_*` di Vercel Dashboard, **wajib redeploy** (Vite inline nilai saat build time, tidak runtime).
 - Hapus API-only vars (`GEMINI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL`) dari Vercel env.
-- Vercel adalah frontend production kanonik. Jika Railway API atau Telefun down, Vercel Web juga tidak berfungsi.
+- Web produksi utama berjalan di VPS (Coolify, `https://trainerssuperapp.my.id`). Vercel hanya cadangan bila VPS terganggu; dalam keadaan normal `vercel.json` mengalihkan `trainers-superapp.vercel.app` ke domain utama (307). Web mana pun tetap tidak berfungsi bila Railway API atau Telefun down.
 - Custom domain direkomendasikan untuk production yang stabil.
