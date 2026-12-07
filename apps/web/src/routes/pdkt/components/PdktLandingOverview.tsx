@@ -1,12 +1,28 @@
+import { useState } from "react";
 import { ArrowRight, ChevronRight } from "lucide-react";
-import type { ReactNode } from "react";
+import { cn } from "cn";
 import { Button } from "../../../components/ui/button";
+import {
+  LandingLoadProblem,
+  LandingMuted,
+  ResultFilter,
+  ResultsTableScroller,
+  landingChevronClass,
+  landingHeadingClass,
+  landingPressClass,
+  landingRowHoverClass,
+  type ResultFilterValue,
+} from "../../../components/simulation/landing/LandingParts";
 import type { SessionHistory } from "../utils/sessionHistory";
 import {
   formatPdktDate,
   formatPdktRelativeDay,
   type PdktLandingSummary,
 } from "../utils/landingSummary";
+import {
+  PDKT_LOW_DIMENSION_SCORE,
+  pdktScoreGrade,
+} from "../utils/reviewSummary";
 
 export type PdktLoadState = "loading" | "ready" | "error";
 
@@ -21,74 +37,181 @@ interface PdktLandingOverviewProps {
   onOpenHistory: () => void;
 }
 
-const headingClass =
-  "font-display text-xl leading-7 font-bold tracking-tight text-foreground";
-
-function SectionHeader({
-  id,
-  title,
-  description,
-  action,
-}: {
-  id: string;
-  title: string;
-  description?: string;
-  action?: ReactNode;
-}) {
-  return (
-    <div className="flex min-h-[44px] flex-wrap items-center justify-between gap-x-3 gap-y-1">
-      <div className="flex flex-col gap-0.5">
-        <h2 id={id} className={headingClass}>
-          {title}
-        </h2>
-        {description && (
-          <p className="text-[13px] text-muted-foreground">{description}</p>
-        )}
-      </div>
-      {action}
-    </div>
-  );
+/** "… · masuk 3 hari lalu"; tanpa keterangan bila tanggalnya tidak terbaca. */
+function withArrival(meta: string, createdAt: string): string {
+  const day = formatPdktRelativeDay(createdAt);
+  return day === "-" ? meta : `${meta} · masuk ${day.toLowerCase()}`;
 }
 
-function LoadProblem({
-  message,
-  onRetry,
+/** Kalimat progres: angka tebal di dalam kalimat, bukan angka besar berlabel. */
+function ProgressSentence({
+  summary,
+  mailboxReady,
 }: {
-  message: string;
-  onRetry: () => void;
+  summary: PdktLandingSummary;
+  mailboxReady: boolean;
 }) {
+  const { average, focus, waiting, reviewing } = summary;
+  const waitingCount = mailboxReady ? waiting.count : 0;
   return (
-    <div
-      role="alert"
-      className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-[13px] text-foreground"
+    <p
+      data-testid="pdkt-progress-summary"
+      className="mt-2 max-w-[46ch] leading-7 text-fg2"
     >
-      {message}
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={onRetry}
-        className="min-h-[44px]"
+      {average ? (
+        <>
+          Rata-rata skor{" "}
+          <strong className="font-semibold text-foreground tabular-nums">
+            {average.score}
+          </strong>{" "}
+          {average.sessions === 1
+            ? "dari balasan terakhir."
+            : `dari ${average.sessions} balasan terakhir.`}
+        </>
+      ) : (
+        "Belum ada skor."
+      )}
+      {focus && (
+        <>
+          {" "}
+          Aspek terendah:{" "}
+          <strong className="font-semibold text-warning">
+            {focus.label} ({focus.score})
+          </strong>
+          .
+        </>
+      )}
+      {(waitingCount > 0 || reviewing > 0) && " "}
+      {waitingCount > 0 && (
+        <>
+          <strong className="font-semibold text-foreground tabular-nums">
+            {waitingCount}
+          </strong>{" "}
+          email menunggu dibalas
+          {reviewing > 0 ? ", " : "."}
+        </>
+      )}
+      {reviewing > 0 && (
+        <>
+          <strong className="font-semibold text-foreground tabular-nums">
+            {reviewing}
+          </strong>{" "}
+          balasan sedang ditelaah AI.
+        </>
+      )}
+    </p>
+  );
+}
+
+function AspectProfile({ summary }: { summary: PdktLandingSummary }) {
+  const { aspects, focus, aspectSessions } = summary;
+  if (aspects.length === 0) {
+    return (
+      <LandingMuted>
+        Profil aspek muncul setelah ada balasan yang ditelaah AI.
+      </LandingMuted>
+    );
+  }
+  return (
+    <div>
+      <div className="flex justify-between border-b border-border pb-2 text-xs text-fg3">
+        <span id="pdkt-aspects-title">
+          Rata-rata per aspek · {aspectSessions} balasan
+        </span>
+        <span>0–100</span>
+      </div>
+      <ul
+        aria-labelledby="pdkt-aspects-title"
+        className="mt-3 flex flex-col gap-2.5"
       >
-        Coba lagi
-      </Button>
+        {aspects.map((aspect) => {
+          const lowest = focus?.label === aspect.label;
+          return (
+            <li
+              key={aspect.label}
+              className="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)_2rem] items-center gap-3 text-[13px]"
+            >
+              <span className="truncate text-fg2">
+                {aspect.label}
+                {lowest && (
+                  <span className="ml-1.5 text-xs font-semibold text-warning">
+                    terendah
+                  </span>
+                )}
+              </span>
+              <span
+                aria-hidden="true"
+                className="h-1 overflow-hidden rounded-[2px] bg-border"
+              >
+                <span
+                  className={cn(
+                    "block h-full origin-left",
+                    lowest ? "bg-warning" : "bg-module-pdkt",
+                  )}
+                  style={{
+                    transform: `scaleX(${Math.max(0, Math.min(100, aspect.score)) / 100})`,
+                  }}
+                />
+              </span>
+              <span className="text-right font-mono font-bold text-foreground tabular-nums">
+                {aspect.score}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
 
-/** Satu bagian ringkasan progres: angka tebal lalu keterangannya. */
-function SummaryItem({ value, label }: { value: string; label: string }) {
+const followUpRowClass = cn(
+  "group -mx-2 grid min-h-[52px] w-[calc(100%+1rem)] grid-cols-[minmax(0,1fr)_1rem] items-center gap-x-4 rounded-md px-2 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring sm:grid-cols-[minmax(0,1fr)_auto_1rem]",
+  landingRowHoverClass,
+);
+
+function FollowUpRow({
+  title,
+  meta,
+  status,
+  warn,
+  onClick,
+}: {
+  title: string;
+  meta: string;
+  status: string;
+  warn: boolean;
+  onClick: () => void;
+}) {
   return (
-    <span>
-      <strong className="font-mono font-bold tabular-nums text-foreground">
-        {value}
-      </strong>{" "}
-      {label}
-    </span>
+    <li>
+      <button type="button" onClick={onClick} className={followUpRowClass}>
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <span className="line-clamp-2 font-semibold text-foreground">
+            {title}
+          </span>
+          <span className="truncate text-xs text-fg3">{meta}</span>
+        </span>
+        <span
+          className={cn(
+            "col-start-1 text-xs whitespace-nowrap sm:col-start-2 sm:row-start-1",
+            warn ? "font-semibold text-warning" : "text-fg2",
+          )}
+        >
+          {status}
+        </span>
+        <ChevronRight
+          aria-hidden="true"
+          className={cn(
+            "col-start-2 row-span-2 row-start-1 sm:col-start-3 sm:row-span-1",
+            landingChevronClass,
+          )}
+        />
+      </button>
+    </li>
   );
 }
 
-/** Bagian data di bawah hero halaman awal PDKT (progres, antrean, telaah). */
+/** Bagian data di bawah hero halaman awal PDKT. */
 export function PdktLandingOverview({
   summary,
   historyState,
@@ -99,30 +222,55 @@ export function PdktLandingOverview({
   onOpenSession,
   onOpenHistory,
 }: PdktLandingOverviewProps) {
+  const [filter, setFilter] = useState<ResultFilterValue>("all");
   const historyBusy = historyState === "loading";
-  const mailboxBusy = mailboxState === "loading";
-  const { waiting, average, reviewing, unreplied, focus, recent } = summary;
+  const historyFailed = historyState === "error";
+  const mailboxReady = mailboxState === "ready";
+  const { waiting, average, reviewing, unreplied, failed, recent } = summary;
   const latestReviewed = recent[0]?.session;
-  const reviewedCount = average?.sessions ?? 0;
   // Pengguna baru: belum ada email yang menunggu dan belum ada sesi sama sekali.
   const isNewUser =
     historyState === "ready" &&
-    mailboxState === "ready" &&
+    mailboxReady &&
     waiting.count === 0 &&
     unreplied.length === 0 &&
+    failed.length === 0 &&
     reviewing === 0 &&
     recent.length === 0 &&
     !average;
+  const visibleRecent =
+    filter === "fix"
+      ? recent.filter((row) => row.score < PDKT_LOW_DIMENSION_SCORE)
+      : recent;
+  const showFailed = historyState === "ready" && failed.length > 0;
+  const followUpCount =
+    (mailboxReady ? unreplied.length : 0) + (showFailed ? failed.length : 0);
+  const mailboxBusy = mailboxState === "loading";
+  const followUpLoading =
+    mailboxBusy && historyBusy
+      ? "Memuat kotak masuk dan riwayat…"
+      : mailboxBusy
+        ? "Memuat kotak masuk…"
+        : historyBusy
+          ? "Memuat riwayat…"
+          : null;
+  const followUpEmpty = !mailboxReady
+    ? null
+    : historyState === "ready"
+      ? "Tidak ada email yang menunggu balasan atau telaah yang gagal."
+      : historyFailed
+        ? "Tidak ada email yang menunggu balasan."
+        : null;
 
   if (isNewUser) {
     return (
-      <div className="mx-auto w-full max-w-6xl px-6 pt-10 pb-16">
+      <div className="mx-auto w-full max-w-6xl px-4 pt-12 pb-16 sm:px-6">
         <section
           aria-labelledby="pdkt-start-title"
           className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-xl border border-border bg-surface-elevated px-7 py-6"
         >
           <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-1.5">
-            <h2 id="pdkt-start-title" className={headingClass}>
+            <h2 id="pdkt-start-title" className={landingHeadingClass}>
               Belum ada latihan
             </h2>
             <p className="max-w-[64ch] text-fg2">
@@ -134,7 +282,7 @@ export function PdktLandingOverview({
           <Button
             type="button"
             variant="outline"
-            className="min-h-[44px] px-4 text-[13px]"
+            className={cn("min-h-[44px] px-4 text-[13px]", landingPressClass)}
             onClick={() => onOpenMailbox()}
           >
             Buka kotak masuk
@@ -145,271 +293,230 @@ export function PdktLandingOverview({
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-6 pt-12 pb-16">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-12 px-4 pt-12 pb-16 sm:px-6">
       <section
         aria-labelledby="pdkt-progress-title"
-        className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-b border-border pb-6"
+        className="grid gap-x-10 gap-y-6 rounded-xl border border-border bg-surface-elevated p-5 text-foreground sm:p-7 lg:grid-cols-2"
       >
-        <h2 id="pdkt-progress-title" className={headingClass}>
-          Progres latihan
-        </h2>
-        <p
-          data-testid="pdkt-progress-summary"
-          aria-busy={historyBusy || mailboxBusy}
-          className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-fg2"
-        >
-          {mailboxBusy ? (
-            <span>Memuat kotak masuk…</span>
-          ) : mailboxState === "error" ? (
-            <span>Kotak masuk belum bisa dimuat</span>
-          ) : (
-            <SummaryItem
-              value={String(waiting.count)}
-              label="email belum dibalas"
-            />
-          )}
-          {historyBusy ? (
-            <span>Memuat riwayat…</span>
-          ) : historyState === "error" ? (
-            <span>Riwayat belum bisa dimuat</span>
+        <div>
+          <h2 id="pdkt-progress-title" className={landingHeadingClass}>
+            Progres latihan
+          </h2>
+          {historyFailed ? (
+            <LandingLoadProblem onRetry={onRetryHistory} />
+          ) : historyBusy ? (
+            <LandingMuted>Memuat riwayat…</LandingMuted>
           ) : (
             <>
-              {average ? (
-                <SummaryItem
-                  value={String(average.score)}
-                  label={
-                    average.sessions === 1
-                      ? "rata-rata skor dari sesi terakhir"
-                      : `rata-rata skor dari ${average.sessions} sesi terakhir`
-                  }
-                />
-              ) : (
-                <span>Belum ada skor</span>
-              )}
-              {reviewing > 0 && (
-                <SummaryItem
-                  value={String(reviewing)}
-                  label="sedang ditelaah AI"
-                />
-              )}
-            </>
-          )}
-        </p>
-      </section>
-
-      <div className="flex flex-wrap items-start gap-x-10 gap-y-8">
-        <section
-          aria-labelledby="pdkt-unreplied-title"
-          className="flex min-w-0 flex-[999_1_520px] flex-col gap-4"
-        >
-          <SectionHeader
-            id="pdkt-unreplied-title"
-            title="Belum dibalas"
-            action={
-              <Button
-                type="button"
-                variant="link"
-                className="h-auto min-h-[44px] px-0 text-[13px]"
-                onClick={() => onOpenMailbox()}
-              >
-                Buka kotak masuk
-              </Button>
-            }
-          />
-          <div className="overflow-hidden rounded-xl border border-border bg-surface-elevated">
-            {mailboxState === "error" ? (
-              <LoadProblem
-                message="Kotak masuk belum bisa dimuat."
-                onRetry={onRetryMailbox}
-              />
-            ) : mailboxBusy ? (
-              <p className="px-5 py-4 text-[13px] text-muted-foreground">
-                Memuat kotak masuk…
-              </p>
-            ) : unreplied.length === 0 ? (
-              <p className="px-5 py-4 text-[13px] text-muted-foreground">
-                Tidak ada email yang menunggu balasan.
-              </p>
-            ) : (
-              <ul className="divide-y divide-border">
-                {unreplied.map((email) => (
-                  <li key={email.id}>
-                    <button
-                      type="button"
-                      onClick={() => onOpenMailbox(email.id)}
-                      className="flex min-h-[44px] w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="size-2 shrink-0 rounded-full bg-module-pdkt"
-                      />
-                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <span className="line-clamp-2 font-semibold text-foreground">
-                          {email.subject}
-                        </span>
-                        <span className="truncate text-xs text-muted-foreground">
-                          {email.meta}
-                        </span>
-                      </span>
-                      <span className="shrink-0 text-xs whitespace-nowrap text-muted-foreground">
-                        {formatPdktRelativeDay(email.createdAt)}
-                      </span>
-                      <ChevronRight
-                        aria-hidden="true"
-                        className="size-4 shrink-0 text-muted-foreground"
-                      />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </section>
-
-        <section
-          aria-labelledby="pdkt-focus-title"
-          className="flex min-w-0 flex-[1_1_300px] flex-col gap-4"
-        >
-          <SectionHeader id="pdkt-focus-title" title="Fokus berikutnya" />
-          <div className="flex flex-col gap-4 rounded-xl border border-border bg-surface-elevated p-6">
-            {historyState === "error" ? (
-              <LoadProblem
-                message="Riwayat belum bisa dimuat."
-                onRetry={onRetryHistory}
-              />
-            ) : historyBusy ? (
-              <p className="text-[13px] text-muted-foreground">
-                Memuat riwayat…
-              </p>
-            ) : focus && latestReviewed ? (
-              <>
-                <p className="text-fg2">
-                  {reviewedCount > 1
-                    ? `Dari ${reviewedCount} sesi terakhir`
-                    : "Di sesi terakhir"}
-                  , skor terendah ada di aspek{" "}
-                  <strong className="text-foreground">{focus.label}</strong>.
-                </p>
-                <div className="flex flex-col gap-2">
-                  <div className="flex justify-between text-xs">
-                    <span className="font-medium text-foreground">
-                      {focus.label}
-                    </span>
-                    <span className="font-mono font-bold text-foreground">
-                      {focus.score}
-                    </span>
-                  </div>
-                  <div className="h-2 rounded-full bg-surface-sunken">
-                    <div
-                      className="h-2 rounded-full bg-chart-orange"
-                      style={{
-                        width: `${Math.max(0, Math.min(100, focus.score))}%`,
-                      }}
-                    />
-                  </div>
-                </div>
-                <p className="text-xs leading-[18px] text-muted-foreground">
-                  Buka telaah terakhir untuk melihat catatan aspek ini.
-                </p>
+              <ProgressSentence summary={summary} mailboxReady={mailboxReady} />
+              {latestReviewed && (
                 <Button
                   type="button"
                   variant="outline"
-                  className="min-h-[44px]"
+                  className={cn("mt-5 min-h-[44px]", landingPressClass)}
                   onClick={() => onOpenSession(latestReviewed)}
                 >
                   Buka telaah terakhir
                   <ArrowRight data-icon="inline-end" />
                 </Button>
-              </>
-            ) : (
-              <p className="text-[13px] text-muted-foreground">
-                Fokus latihan muncul setelah ada balasan yang ditelaah AI.
-              </p>
-            )}
-          </div>
+              )}
+            </>
+          )}
+        </div>
+
+        <div>
+          {!historyBusy && !historyFailed && (
+            <AspectProfile summary={summary} />
+          )}
+        </div>
+
+        <section
+          aria-labelledby="pdkt-followup-title"
+          className="border-t border-border pt-5 lg:col-span-2"
+        >
+          <h3
+            id="pdkt-followup-title"
+            className="text-[13px] font-semibold text-fg2"
+          >
+            Perlu tindak lanjut
+          </h3>
+          {mailboxState === "error" && (
+            <LandingLoadProblem
+              message="Kotak masuk belum bisa dimuat."
+              onRetry={onRetryMailbox}
+            />
+          )}
+          {followUpLoading && <LandingMuted>{followUpLoading}</LandingMuted>}
+          {followUpCount > 0 ? (
+            <ul className="mt-1 divide-y divide-border">
+              {mailboxReady &&
+                unreplied.map((email) => (
+                  <FollowUpRow
+                    key={email.id}
+                    title={email.subject}
+                    meta={withArrival(email.meta, email.createdAt)}
+                    status="Belum dibalas"
+                    warn
+                    onClick={() => onOpenMailbox(email.id)}
+                  />
+                ))}
+              {showFailed &&
+                failed.map((row) => (
+                  <FollowUpRow
+                    key={row.session.id}
+                    title={row.subject}
+                    meta={`${row.subjectLabel} · ${formatPdktDate(row.timestamp)}`}
+                    status="Telaah gagal"
+                    warn={false}
+                    onClick={() => onOpenSession(row.session)}
+                  />
+                ))}
+            </ul>
+          ) : (
+            followUpEmpty &&
+            !followUpLoading && <LandingMuted>{followUpEmpty}</LandingMuted>
+          )}
         </section>
-      </div>
+      </section>
 
       <section
         aria-labelledby="pdkt-recent-title"
-        className="flex flex-col gap-4"
+        className="flex flex-col gap-3"
       >
-        <SectionHeader
-          id="pdkt-recent-title"
-          title="Hasil telaah terbaru"
-          action={
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <h2 id="pdkt-recent-title" className={landingHeadingClass}>
+            Hasil telaah terbaru
+          </h2>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            {!historyBusy && !historyFailed && recent.length > 0 && (
+              <ResultFilter value={filter} onChange={setFilter} />
+            )}
             <Button
               type="button"
               variant="link"
-              className="h-auto min-h-[44px] px-0 text-[13px]"
+              className="h-auto min-h-[44px] px-0 text-[13px] text-fg2 hover:text-foreground"
               onClick={onOpenHistory}
             >
               Lihat semua riwayat
             </Button>
-          }
-        />
-        <div className="overflow-x-auto rounded-xl border border-border bg-surface-elevated">
-          {historyState === "error" ? (
-            <LoadProblem
-              message="Riwayat belum bisa dimuat."
-              onRetry={onRetryHistory}
-            />
+          </div>
+        </div>
+        <div>
+          {historyFailed ? (
+            <LandingLoadProblem onRetry={onRetryHistory} />
           ) : historyBusy ? (
-            <p className="px-5 py-4 text-[13px] text-muted-foreground">
-              Memuat riwayat…
-            </p>
+            <LandingMuted>Memuat riwayat…</LandingMuted>
           ) : recent.length === 0 ? (
-            <p className="px-5 py-4 text-[13px] text-muted-foreground">
+            <LandingMuted>
               Belum ada hasil telaah. Kirim balasan di kotak masuk untuk
               mendapat telaah AI.
-            </p>
+            </LandingMuted>
           ) : (
-            <table className="w-full border-collapse text-[13px] sm:min-w-[600px]">
-              <thead>
-                <tr className="text-left text-xs text-muted-foreground">
-                  <th className="border-b border-border px-5 py-3 font-medium">
-                    Email
-                  </th>
-                  <th className="hidden border-b border-border px-5 py-3 font-medium sm:table-cell">
-                    Peserta
-                  </th>
-                  <th className="hidden border-b border-border px-5 py-3 font-medium sm:table-cell">
-                    Tanggal
-                  </th>
-                  <th className="border-b border-border px-5 py-3 text-right font-medium">
-                    Skor
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="[&>tr:not(:last-child)>td]:border-b [&>tr>td]:border-border">
-                {recent.map((row) => (
-                  <tr key={row.session.id} className="hover:bg-muted/60">
-                    <td className="px-5 py-1">
-                      <button
-                        type="button"
-                        onClick={() => onOpenSession(row.session)}
-                        className="min-h-[44px] max-w-[42ch] py-2 text-left font-semibold text-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                      >
-                        <span className="line-clamp-2">{row.subject}</span>
-                      </button>
-                      {/* Di HP kolom Peserta & Tanggal disembunyikan; isinya pindah ke sini. */}
-                      <span className="block pb-2 text-xs text-muted-foreground sm:hidden">
-                        {row.subjectLabel} · {formatPdktDate(row.timestamp)}
-                      </span>
-                    </td>
-                    <td className="hidden px-5 py-1 text-fg2 sm:table-cell">
-                      {row.subjectLabel}
-                    </td>
-                    <td className="hidden px-5 py-1 whitespace-nowrap text-muted-foreground sm:table-cell">
-                      {formatPdktDate(row.timestamp)}
-                    </td>
-                    <td className="px-5 py-1 text-right font-mono font-bold tabular-nums text-foreground">
-                      {row.score}
-                    </td>
+            <ResultsTableScroller>
+              <table className="w-full border-collapse text-[13px]">
+                <thead>
+                  <tr className="border-y border-border text-left text-xs text-fg3">
+                    <th scope="col" className="px-2.5 py-2.5 font-medium">
+                      Subjek email
+                    </th>
+                    <th
+                      scope="col"
+                      className="hidden px-2.5 py-2.5 font-medium @xl:table-cell"
+                    >
+                      Peserta
+                    </th>
+                    <th
+                      scope="col"
+                      className="hidden px-2.5 py-2.5 font-medium @xl:table-cell"
+                    >
+                      Tanggal
+                    </th>
+                    <th
+                      scope="col"
+                      className="hidden px-2.5 py-2.5 font-medium @3xl:table-cell"
+                    >
+                      Aspek terendah
+                    </th>
+                    <th
+                      scope="col"
+                      className="px-2.5 py-2.5 text-right font-medium"
+                    >
+                      Skor
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="[&>tr>*]:border-b [&>tr>*]:border-border">
+                  {visibleRecent.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={5}
+                        className="px-2.5 py-5 text-center text-fg2"
+                      >
+                        Tidak ada balasan dengan skor di bawah{" "}
+                        {PDKT_LOW_DIMENSION_SCORE}.
+                      </td>
+                    </tr>
+                  ) : (
+                    visibleRecent.map((row) => (
+                      <tr key={row.session.id} className={landingRowHoverClass}>
+                        <th
+                          scope="row"
+                          className="px-2.5 py-1 text-left font-normal"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => onOpenSession(row.session)}
+                            className="min-h-[44px] max-w-[42ch] py-2 text-left font-semibold text-foreground underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring pointer-fine:hover:underline"
+                          >
+                            <span className="line-clamp-2 [overflow-wrap:anywhere]">
+                              {row.subject}
+                            </span>
+                          </button>
+                          {/* Di HP kolom yang tersembunyi pindah ke sini. */}
+                          <span
+                            className={cn(
+                              "block pb-2 text-xs text-fg3 @3xl:hidden",
+                              !row.lowestAspect && "@xl:hidden",
+                            )}
+                          >
+                            <span className="@xl:hidden">
+                              {row.subjectLabel} ·{" "}
+                              {formatPdktDate(row.timestamp)}
+                              {row.lowestAspect && " · "}
+                            </span>
+                            {row.lowestAspect}
+                          </span>
+                        </th>
+                        <td className="hidden px-2.5 py-1 text-fg2 @xl:table-cell">
+                          {row.subjectLabel}
+                        </td>
+                        <td className="hidden px-2.5 py-1 whitespace-nowrap text-fg2 @xl:table-cell">
+                          {formatPdktDate(row.timestamp)}
+                        </td>
+                        <td className="hidden px-2.5 py-1 text-fg2 @3xl:table-cell">
+                          {row.lowestAspect ?? "-"}
+                        </td>
+                        <td className="px-2.5 py-1 text-right whitespace-nowrap">
+                          <span
+                            className={cn(
+                              "font-mono font-bold tabular-nums",
+                              row.score < PDKT_LOW_DIMENSION_SCORE
+                                ? "text-warning"
+                                : "text-foreground",
+                            )}
+                          >
+                            {row.score}
+                          </span>
+                          <span className="block text-xs text-fg3 @xl:ml-1.5 @xl:inline">
+                            {pdktScoreGrade(row.score)}
+                          </span>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </ResultsTableScroller>
           )}
         </div>
       </section>

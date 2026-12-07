@@ -6,13 +6,23 @@ import { SimulationSubjectPicker } from "../../components/simulation/SimulationS
 import { useAuthStore } from "../../store/authStore";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { ArrowRight, History, SlidersHorizontal } from "lucide-react";
+import { cn } from "cn";
 import { Button } from "../../components/ui/button";
-import { PdktStageDemo } from "./components/PdktStageDemo";
+import { HeaderActions } from "../../components/layout/HeaderActions";
+import {
+  landingNavButtonClass,
+  landingNavLabelClass,
+  landingPressClass,
+} from "../../components/simulation/landing/LandingParts";
+import { PdktStagePreview } from "./components/PdktStagePreview";
 import {
   PdktLandingOverview,
   type PdktLoadState,
 } from "./components/PdktLandingOverview";
-import { summarizePdktLanding } from "./utils/landingSummary";
+import {
+  formatPdktRelativeDay,
+  summarizePdktLanding,
+} from "./utils/landingSummary";
 import PdktSimulation from "./simulation";
 import { SettingsModal } from "./components/SettingsModal";
 import { PdktSettingsNotice } from "./components/PdktSettingsNotice";
@@ -46,9 +56,6 @@ import { fetchUsageSummary } from "../../lib/usage-summary";
 const PDKT_EXPANDED_TITLE =
   APP_MODULES.find((module) => module.id === "pdkt")?.expandedTitle ??
   "Paham Dulu Kasih Tanggapan";
-
-const navButtonClass =
-  "min-h-[44px] gap-2 bg-surface-elevated px-3.5 text-[13px]";
 
 export default function PdktLanding() {
   const navigate = useNavigate();
@@ -157,9 +164,7 @@ export default function PdktLanding() {
     };
   }, [summaryId]);
   const replayDetailFailed =
-    Boolean(summaryId) &&
-    replayDetail?.id === summaryId &&
-    replayDetail.failed;
+    Boolean(summaryId) && replayDetail?.id === summaryId && replayDetail.failed;
   const replaySession = summaryId
     ? replayDetail?.id === summaryId
       ? replayDetail.session
@@ -337,6 +342,10 @@ export default function PdktLanding() {
     [history, mailboxItems],
   );
 
+  const oldestWaitingDay = formatPdktRelativeDay(
+    landingSummary.waiting.oldestAt,
+  );
+
   const currentSettings: PdktAppSettings = settings || {
     scenarios: defaultScenarios || [],
     consumerTypes: defaultConsumerTypesFromApi || defaultConsumerTypes,
@@ -359,93 +368,117 @@ export default function PdktLanding() {
             transition={shouldReduceMotion ? { duration: 0 } : undefined}
             className="relative z-10"
           >
+            <HeaderActions>
+              <nav aria-label="Menu PDKT" className="flex gap-0.5">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={handleOpenHistory}
+                  className={landingNavButtonClass}
+                >
+                  <History data-icon="inline-start" />
+                  <span className={landingNavLabelClass}>Riwayat</span>
+                </Button>
+                <UsagePopover
+                  module="pdkt"
+                  labelClassName={landingNavLabelClass}
+                  triggerClassName={cn(
+                    landingNavButtonClass,
+                    "border-transparent bg-transparent dark:border-transparent dark:bg-transparent",
+                  )}
+                  sessionDelta={sessionDelta}
+                  sessionDeltaPending={sessionDeltaPending}
+                  triggerBadge={
+                    hasSessionDelta &&
+                    sessionDelta && (
+                      <span className="text-xs font-semibold text-fg2">
+                        <span className="sr-only">Balasan terakhir </span>
+                        {formatUsageDeltaLabel(sessionDelta)}
+                      </span>
+                    )
+                  }
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={handleOpenSettings}
+                  disabled={settingsResource.status !== "ready"}
+                  className={landingNavButtonClass}
+                >
+                  <SlidersHorizontal data-icon="inline-start" />
+                  <span className={landingNavLabelClass}>Pengaturan</span>
+                </Button>
+              </nav>
+            </HeaderActions>
+
             <section
               aria-labelledby="pdkt-hero-title"
-              className="border-b border-border bg-surface-elevated"
+              className="mx-auto flex w-full max-w-6xl flex-col items-start px-4 pt-8 sm:items-center sm:px-6 sm:pt-12 sm:text-center"
             >
-              <div className="mx-auto flex w-full max-w-6xl flex-wrap items-start gap-x-14 gap-y-10 px-6 pt-10 pb-14">
-                <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-7">
-                  <div className="flex flex-col gap-5">
-                    <h1
-                      id="pdkt-hero-title"
-                      className="font-display text-4xl leading-[1.08] font-extrabold tracking-[-0.04em] text-balance text-foreground sm:text-5xl lg:text-[3.5rem]"
-                    >
-                      Pahami keluhannya.{" "}
-                      <span className="block text-module-pdkt">
-                        Balas dengan tepat.
-                      </span>
-                    </h1>
-                    <p
-                      data-testid="pdkt-hero-intro"
-                      className="max-w-[52ch] text-base leading-7 text-pretty text-fg2 sm:text-[17px]"
-                    >
-                      PDKT (
-                      <span className="font-semibold text-foreground">
-                        {PDKT_EXPANDED_TITLE}
-                      </span>
-                      ) adalah latihan membalas email konsumen. Baca emailnya
-                      sampai paham, tulis balasan dengan kata-kata Anda sendiri,
-                      lalu AI menelaah balasan itu dan menunjukkan bagian yang
-                      perlu diperbaiki.
-                    </p>
-                  </div>
+              <h1
+                id="pdkt-hero-title"
+                className="max-w-[24ch] font-display text-4xl leading-[1.06] font-extrabold tracking-[-0.035em] text-balance text-foreground sm:text-5xl lg:text-[3.25rem]"
+              >
+                Pahami keluhannya.{" "}
+                <span className="block text-module-pdkt">
+                  Balas dengan tepat.
+                </span>
+              </h1>
+              <p
+                data-testid="pdkt-hero-intro"
+                className="mt-4 max-w-[60ch] text-base leading-7 text-pretty text-fg2"
+              >
+                PDKT (
+                <span className="font-semibold text-foreground">
+                  {PDKT_EXPANDED_TITLE}
+                </span>
+                ) adalah latihan membalas email konsumen. Baca emailnya sampai
+                paham, tulis balasan dengan kata-kata Anda sendiri, lalu AI
+                menelaah balasan itu dan menunjukkan bagian yang perlu
+                diperbaiki.
+              </p>
 
-                  {/* Aksi utama, lalu menu PDKT sebagai baris kedua yang lebih tenang. */}
-                  <div className="flex flex-col items-start gap-3">
-                    <Button
-                      type="button"
-                      size="lg"
-                      onClick={() => handleStartSimulation()}
-                      className="min-h-[44px] gap-2.5 px-5 text-sm font-semibold"
-                    >
-                      Mulai simulasi
-                      <ArrowRight data-icon="inline-end" />
-                    </Button>
-                    <nav
-                      aria-label="Menu PDKT"
-                      className="flex flex-wrap gap-2"
-                    >
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={handleOpenHistory}
-                        className={navButtonClass}
-                      >
-                        <History data-icon="inline-start" />
-                        Riwayat
-                      </Button>
-                      <UsagePopover
-                        module="pdkt"
-                        triggerClassName={navButtonClass}
-                        sessionDelta={sessionDelta}
-                        sessionDeltaPending={sessionDeltaPending}
-                        triggerBadge={
-                          hasSessionDelta &&
-                          sessionDelta && (
-                            <span className="rounded-full bg-module-pdkt/10 px-2 py-px text-xs font-semibold text-module-pdkt">
-                              <span className="sr-only">Balasan terakhir </span>
-                              {formatUsageDeltaLabel(sessionDelta)}
-                            </span>
-                          )
-                        }
-                      />
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={handleOpenSettings}
-                        disabled={settingsResource.status !== "ready"}
-                        className={navButtonClass}
-                      >
-                        <SlidersHorizontal data-icon="inline-start" />
-                        Pengaturan
-                      </Button>
-                    </nav>
-                  </div>
-                </div>
+              <div className="mt-6 flex flex-wrap gap-2 sm:justify-center">
+                <Button
+                  type="button"
+                  size="lg"
+                  onClick={() => handleStartSimulation()}
+                  className={cn(
+                    landingPressClass,
+                    "min-h-[44px] gap-2.5 px-5 font-semibold",
+                  )}
+                >
+                  Mulai simulasi
+                  <ArrowRight data-icon="inline-end" />
+                </Button>
+                <Button
+                  type="button"
+                  size="lg"
+                  variant="outline"
+                  onClick={handleOpenHistory}
+                  className={cn(landingPressClass, "min-h-[44px] px-4")}
+                >
+                  Lihat riwayat
+                </Button>
+              </div>
 
-                <div className="mx-auto flex min-w-0 max-w-[600px] flex-[1_1_480px]">
-                  <PdktStageDemo />
-                </div>
+              {mailboxState === "ready" && landingSummary.waiting.count > 0 && (
+                <p
+                  data-testid="pdkt-mailbox-status"
+                  className="mt-3 text-[13px] text-fg2"
+                >
+                  Kotak masuk:{" "}
+                  <strong className="font-semibold text-foreground">
+                    {landingSummary.waiting.count} email belum dibalas
+                  </strong>
+                  {oldestWaitingDay !== "-" &&
+                    ` · yang tertua masuk ${oldestWaitingDay.toLowerCase()}`}
+                  .
+                </p>
+              )}
+
+              <div className="mt-8 w-full sm:mt-10">
+                <PdktStagePreview />
               </div>
             </section>
 

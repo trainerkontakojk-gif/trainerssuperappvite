@@ -184,7 +184,7 @@ test.describe("PDKT (hermetic)", () => {
           });
           await waitForMockedApi(audit, ["/pdkt/history", "/pdkt/mailbox"]);
           await expect(
-            page.getByRole("region", { name: "Belum dibalas" }),
+            page.getByRole("region", { name: "Perlu tindak lanjut" }),
           ).toBeVisible({ timeout: 20000 });
         } else {
           audit = await openWorkspace(page, [
@@ -287,11 +287,8 @@ test.describe("PDKT (hermetic)", () => {
       page.getByRole("button", { name: /^Mulai simulasi/ }).first(),
     ).toBeVisible({ timeout: 20000 });
 
-    // Ilustrasi tiga tahap (aria-hidden) meniru layar kotak masuk pada skala
-    // kecil; ia ilustrasi, bukan teks UI yang dibaca.
-    const offenders = await findTextBelowFloor(page.locator("main").first(), {
-      exclude: '[data-testid="pdkt-stage-demo"]',
-    });
+    // Contoh telaah adalah teks yang dibaca, jadi ikut diperiksa.
+    const offenders = await findTextBelowFloor(page.locator("main").first());
     expect(offenders, offenders.join("\n")).toEqual([]);
     expectHermetic(audit);
   });

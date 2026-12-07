@@ -384,7 +384,10 @@ test.describe("PDKT riwayat ringkas", () => {
       evaluation_status: session.evaluationStatus,
       evaluation:
         typeof session.evaluation?.score === "number"
-          ? { score: session.evaluation.score }
+          ? {
+              score: session.evaluation.score,
+              scoreBreakdown: session.evaluation.scoreBreakdown,
+            }
           : null,
       config: { scenarios: [{ id: scenario?.id, title: scenario?.title }] },
       emails: [{ subject: emails.at(-1)?.subject }],
@@ -400,6 +403,18 @@ test.describe("PDKT riwayat ringkas", () => {
       apiMocks: pdktMocks(HISTORY_PAGE_SESSIONS.map(summaryOf)),
     });
     await waitForMockedApi(audit, ["/api/v1/pdkt/history?view=list"]);
+    // Profil aspek landing dibaca dari rincian skor di baris ringkas.
+    await expect(
+      page
+        .getByRole("list", { name: /Rata-rata per aspek/ })
+        .getByRole("listitem"),
+    ).toHaveText([
+      /Arah penerima.*90/,
+      /Kualitas OJK.*terendah.*80/,
+      /Kejelasan.*85/,
+      /Ejaan.*88/,
+      /Format balasan.*82/,
+    ]);
     await page.goto("/pdkt/history");
     await expect(page.getByTestId("pdkt-history-summary")).toBeVisible();
     await expect(

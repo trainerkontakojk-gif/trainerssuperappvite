@@ -867,7 +867,7 @@ test("history includes every page and never returns partial success", async () =
   }
 });
 
-test("the history list carries only what the list shows, and one session opens in full", async () => {
+test("the history list carries only what the list shows (score and aspect breakdown for the landing), and one session opens in full", async () => {
   const id = await insertHistory({
     evaluation_status: "completed",
     evaluation,
@@ -880,7 +880,11 @@ test("the history list carries only what the list shows, and one session opens i
   expect(row).toMatchObject({
     detail: "summary",
     evaluation_status: "completed",
-    evaluation: { score: evaluation.score },
+    // The landing's aspect profile needs the per-aspect breakdown, nothing more.
+    evaluation: {
+      score: evaluation.score,
+      scoreBreakdown: evaluation.scoreBreakdown,
+    },
     emails: [{ subject: reply.subject }],
     config: { scenarios: [{ id: scenario.id, title: scenario.title }] },
   });

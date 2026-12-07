@@ -34,13 +34,19 @@ export const landingBarTransitionClass =
 export const landingChevronClass =
   "size-4 text-fg3 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-[cubic-bezier(0.23,1,0.32,1)] motion-safe:group-hover:translate-x-0.5";
 
-export function LandingLoadProblem({ onRetry }: { onRetry: () => void }) {
+export function LandingLoadProblem({
+  onRetry,
+  message = "Riwayat belum bisa dimuat.",
+}: {
+  onRetry: () => void;
+  message?: string;
+}) {
   return (
     <div
       role="alert"
       className="flex flex-wrap items-center justify-between gap-3 py-3 text-[13px] text-foreground"
     >
-      Riwayat belum bisa dimuat.
+      {message}
       <Button
         type="button"
         variant="outline"
@@ -86,7 +92,7 @@ export function ResultFilter({
           aria-pressed={value === option}
           onClick={() => onChange(option)}
           className={cn(
-            "min-h-[36px] rounded-md px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+            "min-h-[44px] rounded-md px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring",
             value === option
               ? "bg-surface text-foreground"
               : "text-fg2 pointer-fine:hover:text-foreground",
@@ -109,7 +115,7 @@ export function ResultsTableScroller({ children }: { children: ReactNode }) {
       role="region"
       aria-label="Tabel hasil telaah"
       tabIndex={0}
-      className="overflow-x-auto rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="@container overflow-x-auto rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       {children}
     </div>

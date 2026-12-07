@@ -53,7 +53,7 @@ export function SampleCaseTabs({ label, cases, tabs }: SampleCaseTabsProps) {
               onClick={() => select(index)}
               onKeyDown={onKeyDown}
               className={cn(
-                "relative grid min-h-[44px] w-56 flex-none gap-0.5 border-r border-border px-3.5 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring sm:w-full sm:border-r-0 sm:border-b",
+                "relative grid min-h-[44px] w-56 flex-none grid-cols-[minmax(0,1fr)] gap-0.5 border-r border-border px-3.5 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring sm:w-full sm:border-r-0 sm:border-b",
                 "aria-selected:after:absolute aria-selected:after:inset-x-0 aria-selected:after:bottom-0 aria-selected:after:border-b-2 aria-selected:after:border-foreground aria-selected:after:content-['']",
                 "sm:aria-selected:after:inset-x-auto sm:aria-selected:after:inset-y-0 sm:aria-selected:after:start-0 sm:aria-selected:after:border-b-0 sm:aria-selected:after:border-s-2",
                 isActive
@@ -64,7 +64,7 @@ export function SampleCaseTabs({ label, cases, tabs }: SampleCaseTabsProps) {
               <span className="flex justify-between gap-2">
                 <span
                   className={cn(
-                    "truncate text-[13px] font-semibold",
+                    "min-w-0 truncate text-[13px] font-semibold",
                     isActive ? "text-foreground" : "text-fg2",
                   )}
                 >

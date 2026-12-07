@@ -1,26 +1,21 @@
 import type {
-  PdktDimensionKey,
   PdktEvaluationScoreBreakdown,
   PdktMailboxListItem,
 } from "@trainers/types";
-import { PDKT_DIMENSION_LABELS } from "../../../lib/pdkt-dimensions";
+import {
+  PDKT_DIMENSION_LABELS,
+  PDKT_DIMENSION_SCORE_FIELDS,
+} from "../../../lib/pdkt-dimensions";
 import { PDKT_NO_SUBJECT } from "./emailDisplay";
 import { formatPdktSubjectLabel, type SessionHistory } from "./sessionHistory";
 
-/** Jumlah sesi telaah terbaru yang dipakai untuk rata-rata dan fokus. */
+/** Jumlah sesi telaah terbaru yang dipakai untuk rata-rata dan profil aspek. */
 export const PDKT_LANDING_REVIEW_WINDOW = 5;
+/** Batas email belum dibalas dan telaah gagal di "Perlu tindak lanjut". */
 const LIST_LIMIT = 3;
+const RECENT_LIMIT = 5;
 
-const BREAKDOWN_KEYS: Record<
-  PdktDimensionKey,
-  keyof PdktEvaluationScoreBreakdown
-> = {
-  recipientDirection: "recipientDirectionScore",
-  normative: "normativeResponseScore",
-  clarity: "clarityScore",
-  typo: "typoScore",
-  template: "templateComplianceScore",
-};
+type PdktAspectAverage = { label: string; score: number };
 
 export interface PdktUnrepliedEmail {
   id: string;
@@ -35,6 +30,15 @@ export interface PdktReviewedSession {
   subjectLabel: string;
   timestamp: string;
   score: number;
+  /** Aspek dengan skor terendah di sesi ini, bila rinciannya ada. */
+  lowestAspect: string | null;
+}
+
+export interface PdktFailedReview {
+  session: SessionHistory;
+  subject: string;
+  subjectLabel: string;
+  timestamp: string;
 }
 
 export interface PdktLandingSummary {
@@ -42,13 +46,26 @@ export interface PdktLandingSummary {
   average: { score: number; sessions: number } | null;
   reviewing: number;
   unreplied: PdktUnrepliedEmail[];
-  focus: { label: string; score: number } | null;
+  /** Telaah AI yang gagal, terbaru dulu. */
+  failed: PdktFailedReview[];
+  /** Rata-rata tiap aspek atas jendela telaah yang sama dengan `average`. */
+  aspects: PdktAspectAverage[];
+  /** Sesi di jendela itu yang punya rincian skor (dasar `aspects`). */
+  aspectSessions: number;
+  /** Aspek dengan rata-rata terendah di `aspects`. */
+  focus: PdktAspectAverage | null;
   recent: PdktReviewedSession[];
 }
 
 function toTime(value: string | Date | null | undefined): number {
   const time = value ? new Date(value).getTime() : Number.NaN;
   return Number.isFinite(time) ? time : 0;
+}
+
+/** Waktu ISO untuk tampilan; kosong bila tidak terbaca (tampil sebagai "-"). */
+function isoTime(value: string | Date | null | undefined): string {
+  const time = toTime(value);
+  return time ? new Date(time).toISOString() : "";
 }
 
 function readScore(session: SessionHistory): number | null {
@@ -84,25 +101,38 @@ function mailboxMeta(item: PdktMailboxListItem): string {
   return creator ? `Dibuat oleh ${creator}` : "Latihan mandiri";
 }
 
-function lowestDimension(
-  sessions: SessionHistory[],
-): PdktLandingSummary["focus"] {
-  let lowest: PdktLandingSummary["focus"] = null;
-  for (const [dimension, key] of Object.entries(BREAKDOWN_KEYS) as Array<
-    [PdktDimensionKey, keyof PdktEvaluationScoreBreakdown]
-  >) {
+/**
+ * Rata-rata tiap aspek atas `sessions`, dalam urutan tampilan
+ * `PDKT_DIMENSION_SCORE_FIELDS`. Aspek tanpa nilai di semua sesi dilewati.
+ */
+function aspectAverages(
+  sessions: readonly SessionHistory[],
+): PdktAspectAverage[] {
+  const averages: PdktAspectAverage[] = [];
+  for (const [dimension, key] of PDKT_DIMENSION_SCORE_FIELDS) {
     const values = sessions
       .map((session) => readBreakdown(session)?.[key])
       .filter((value): value is number => typeof value === "number");
     if (values.length === 0) continue;
-    const score = Math.round(
-      values.reduce((total, value) => total + value, 0) / values.length,
-    );
-    if (!lowest || score < lowest.score) {
-      lowest = { label: PDKT_DIMENSION_LABELS[dimension], score };
-    }
+    averages.push({
+      label: PDKT_DIMENSION_LABELS[dimension],
+      score: Math.round(
+        values.reduce((total, value) => total + value, 0) / values.length,
+      ),
+    });
   }
-  return lowest;
+  return averages;
+}
+
+/** Aspek terendah; seri dimenangkan aspek yang tampil lebih dulu. */
+function lowestAspect(
+  aspects: readonly PdktAspectAverage[],
+): PdktAspectAverage | null {
+  return aspects.reduce<PdktAspectAverage | null>(
+    (lowest, aspect) =>
+      !lowest || aspect.score < lowest.score ? aspect : lowest,
+    null,
+  );
 }
 
 /**
@@ -125,6 +155,7 @@ export function summarizePdktLanding(
     )
     .sort((a, b) => toTime(b.timestamp) - toTime(a.timestamp));
   const window = reviewed.slice(0, PDKT_LANDING_REVIEW_WINDOW);
+  const aspects = aspectAverages(window);
   const average = window.length
     ? {
         score: Math.round(
@@ -149,13 +180,26 @@ export function summarizePdktLanding(
       meta: mailboxMeta(item),
       createdAt: item.created_at,
     })),
-    focus: lowestDimension(window),
-    recent: reviewed.slice(0, LIST_LIMIT).map((session) => ({
+    failed: history
+      .filter((session) => session.evaluationStatus === "failed")
+      .sort((a, b) => toTime(b.timestamp) - toTime(a.timestamp))
+      .slice(0, LIST_LIMIT)
+      .map((session) => ({
+        session,
+        subject: sessionSubject(session),
+        subjectLabel: formatPdktSubjectLabel(session.simulationSubject),
+        timestamp: isoTime(session.timestamp),
+      })),
+    aspects,
+    aspectSessions: window.filter((session) => readBreakdown(session)).length,
+    focus: lowestAspect(aspects),
+    recent: reviewed.slice(0, RECENT_LIMIT).map((session) => ({
       session,
       subject: sessionSubject(session),
       subjectLabel: formatPdktSubjectLabel(session.simulationSubject),
-      timestamp: new Date(session.timestamp).toISOString(),
+      timestamp: isoTime(session.timestamp),
       score: readScore(session)!,
+      lowestAspect: lowestAspect(aspectAverages([session]))?.label ?? null,
     })),
   };
 }

@@ -455,7 +455,7 @@ test.describe("PDKT navigation acceptance", () => {
       apiMocks: pdktNavigationMocks([], [OPEN_MAIL]),
     });
     await page
-      .getByRole("region", { name: "Belum dibalas" })
+      .getByRole("region", { name: "Perlu tindak lanjut" })
       .getByRole("button", { name: new RegExp(OPEN_MAIL.list.subject) })
       .click();
     await expect(page.getByRole("article")).toBeVisible();

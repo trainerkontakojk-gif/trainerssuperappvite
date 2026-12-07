@@ -10,9 +10,10 @@ import {
 const HISTORY_COLUMNS =
   "id,user_id,timestamp,config,emails,evaluation,evaluation_status,evaluation_error,evaluation_started_at,evaluation_completed_at,time_taken,created_at,simulation_subject_type,simulation_subject_peserta_id,simulation_subject_name,simulation_subject_batch_name,simulation_subject_team";
 
-// The list shows only these; `GET /history/:id` returns one full session.
+// The list shows only these (the landing also reads the per-aspect breakdown);
+// `GET /history/:id` returns one full session.
 const HISTORY_LIST_COLUMNS =
-  "id,user_id,timestamp,evaluation_status,evaluation_error,evaluation_started_at,evaluation_completed_at,time_taken,created_at,simulation_subject_type,simulation_subject_peserta_id,simulation_subject_name,simulation_subject_batch_name,simulation_subject_team,score:evaluation->score,scenario_id:config->scenarios->0->>id,scenario_title:config->scenarios->0->>title,last_subject:emails->-1->>subject";
+  "id,user_id,timestamp,evaluation_status,evaluation_error,evaluation_started_at,evaluation_completed_at,time_taken,created_at,simulation_subject_type,simulation_subject_peserta_id,simulation_subject_name,simulation_subject_batch_name,simulation_subject_team,score:evaluation->score,score_breakdown:evaluation->scoreBreakdown,scenario_id:config->scenarios->0->>id,scenario_title:config->scenarios->0->>title,last_subject:emails->-1->>subject";
 
 export type PdktHistoryView = "full" | "list";
 
@@ -28,17 +29,32 @@ function toFullRow(row: Record<string, any>) {
 
 /**
  * Same keys the UI reads from a full row (last email subject, first scenario,
- * score), so list helpers work unchanged; `detail: "summary"` tells the UI to
+ * score and its per-aspect breakdown), so list helpers work unchanged; `detail: "summary"` tells the UI to
  * load the full session before showing it.
  */
 function toListRow(row: Record<string, any>) {
-  const { score, scenario_id, scenario_title, last_subject, ...rest } = row;
+  const {
+    score,
+    score_breakdown,
+    scenario_id,
+    scenario_title,
+    last_subject,
+    ...rest
+  } = row;
   return {
     ...rest,
     detail: "summary" as const,
     config: { scenarios: [{ id: scenario_id, title: scenario_title }] },
     emails: [{ subject: last_subject }],
-    evaluation: typeof score === "number" ? { score } : null,
+    evaluation:
+      typeof score === "number"
+        ? {
+            score,
+            ...(score_breakdown && typeof score_breakdown === "object"
+              ? { scoreBreakdown: score_breakdown }
+              : {}),
+          }
+        : null,
   };
 }
 

@@ -19,12 +19,18 @@ import {
   waitForMockedApi,
 } from "./helpers/hermeticShell";
 import { assertLocalDevOnlyTargetAt as assertLocalDevOnlyTarget } from "./helpers/sidakJadwalShiftingHarness";
+import {
+  expectAccessibleSampleTabs,
+  expectScrollableResultsTable,
+} from "./helpers/sampleCaseTabs";
+import { findLowContrastText, setDocumentTheme } from "./helpers/textContrast";
 import type { SessionHistory } from "../src/routes/pdkt/utils/sessionHistory";
 import {
   OPEN_MAIL,
   NEWER_OPEN_MAIL,
   REPLIED_MAIL,
   EVALUATED_HISTORY,
+  HISTORY_PAGE_SESSIONS,
   COMPANY_SCENARIO,
   OJK_SCENARIO,
   SAVED_SETTINGS,
@@ -41,7 +47,7 @@ test.describe("PDKT (hermetic)", () => {
     await assertLocalDevOnlyTarget(APP_ORIGIN);
   });
 
-  test("landing PDKT menampilkan hero, aksi, dan keadaan kosong", async ({
+  test("landing PDKT: hero, menu modul di header, contoh telaah, dan keadaan kosong", async ({
     page,
   }) => {
     const audit = await openHermeticShell(page, {
@@ -67,28 +73,105 @@ test.describe("PDKT (hermetic)", () => {
     await expect(page.getByText("PDKT · Simulasi email konsumen")).toHaveCount(
       0,
     );
-    // Daftar centang "janji" di hero dihapus: salah satunya tidak benar untuk
-    // skenario email tetap.
-    for (const point of [
-      "Kasus selalu baru",
-      "Tanpa bocoran jawaban",
-      "Ditelaah AI",
-    ]) {
-      await expect(page.getByText(point, { exact: true })).toHaveCount(0);
-    }
-    const nav = page.getByRole("navigation", { name: "Menu PDKT" });
-    for (const label of ["Riwayat", "Pemakaian AI", "Pengaturan"]) {
-      await expect(
-        nav.getByRole("button", { name: new RegExp(`^${label}`) }),
-      ).toBeVisible();
-    }
     await expect(
       page.getByRole("button", { name: /^Mulai simulasi/ }),
     ).toBeVisible();
-    // "Atur skenario" sama dengan "Pengaturan" di menu; hanya satu yang tersisa.
     await expect(
       page.getByRole("button", { name: "Atur skenario" }),
     ).toHaveCount(0);
+    // Animasi tiga tahap diganti contoh telaah statis.
+    await expect(page.getByTestId("pdkt-stage-demo")).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Jeda animasi" }),
+    ).toHaveCount(0);
+
+    // Menu modul duduk di header aplikasi, sebaris dengan breadcrumb, dan
+    // tetap satu baris di ponsel (ikon saja, nama tetap terbaca pembaca layar).
+    const menu = page.getByRole("navigation", { name: "Menu PDKT" });
+    for (const label of ["Riwayat", "Pemakaian AI", "Pengaturan"]) {
+      await expect(
+        menu.getByRole("button", { name: new RegExp(`^${label}`) }),
+        `menu "${label}" tidak tampil`,
+      ).toBeVisible();
+    }
+    const breadcrumb = page.getByRole("navigation", { name: "Breadcrumb" });
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      const crumbBox = await breadcrumb.boundingBox();
+      const menuBox = await menu.boundingBox();
+      expect(
+        crumbBox && menuBox,
+        `breadcrumb/menu tidak tampil di ${width}`,
+      ).toBeTruthy();
+      const crumbMid = crumbBox!.y + crumbBox!.height / 2;
+      expect(
+        Math.abs(menuBox!.y + menuBox!.height / 2 - crumbMid),
+      ).toBeLessThan(4);
+      expect(menuBox!.x).toBeGreaterThan(crumbBox!.x + crumbBox!.width);
+      expect(menuBox!.x + menuBox!.width).toBeLessThanOrEqual(width);
+      await expect(
+        menu.getByRole("button", { name: "Pengaturan", exact: true }),
+      ).toBeVisible();
+    }
+    await page.setViewportSize({ width: 1280, height: 900 });
+
+    // Contoh telaah: data contoh, tablist yang bisa dipakai keyboard.
+    const preview = page.getByRole("region", { name: "Contoh telaah" });
+    const cases = preview.getByRole("tablist", { name: "Contoh email" });
+    const panel = preview.getByRole("tabpanel");
+    await expect(
+      cases.getByRole("tab", { name: /Penagihan Kasar Debt Collector/ }),
+    ).toHaveAttribute("aria-selected", "true");
+    await expect(panel).toContainText("Cukup");
+    await expect(panel).toContainText("perusahan");
+    await expect(
+      panel
+        .getByRole("list", { name: "Unsur jawaban OJK" })
+        .getByRole("listitem"),
+    ).toHaveText([
+      /^Kronologi.*ada/,
+      /^Solusi.*ada/,
+      /^Batas waktu.*belum ada/,
+    ]);
+    await expect(
+      panel.getByRole("list", { name: "Aspek balasan" }).getByRole("listitem"),
+    ).toHaveText([
+      /^Arah penerima/,
+      /^Kualitas OJK/,
+      /^Kejelasan/,
+      /^Ejaan/,
+      /^Format balasan/,
+    ]);
+    await cases
+      .getByRole("tab", { name: /Klaim Asuransi Kesehatan Ditolak/ })
+      .click();
+    await expect(panel).toContainText("Pecah menjadi dua");
+    await page.keyboard.press("ArrowDown");
+    const saldo = cases.getByRole("tab", { name: /Saldo Tabungan Berkurang/ });
+    await expect(saldo).toBeFocused();
+    await expect(saldo).toHaveAttribute("aria-selected", "true");
+    await expect(panel).toContainText("Sudah tepat");
+    await expectAccessibleSampleTabs(page, "Contoh email");
+
+    // Keyboard selection scrolls across the tab strip even if its top edge
+    // is clipped by the app header. It must leave the page's scroll alone.
+    await page.setViewportSize({ width: 390, height: 900 });
+    await cases.evaluate((list) => {
+      list.scrollIntoView({ block: "start" });
+      list.closest("#konten-halaman")?.scrollBy(0, 16);
+      list.querySelector("button")?.focus({ preventScroll: true });
+    });
+    const top = await cases.evaluate(
+      (list) => list.getBoundingClientRect().top,
+    );
+    await page.keyboard.press("End");
+    await expect(cases.getByRole("tab").last()).toBeFocused();
+    await expect
+      .poll(() => cases.evaluate((list) => list.scrollLeft))
+      .toBeGreaterThan(0);
+    expect(
+      await cases.evaluate((list) => list.getBoundingClientRect().top),
+    ).toBe(top);
 
     // Pengguna baru: satu blok penjelasan, bukan deretan bagian kosong.
     await waitForMockedApi(audit, ["/pdkt/history", "/pdkt/mailbox"]);
@@ -105,6 +188,8 @@ test.describe("PDKT (hermetic)", () => {
     ]) {
       await expect(page.getByRole("region", { name: section })).toHaveCount(0);
     }
+    // Tanpa email yang menunggu, hero tidak menulis baris kotak masuk.
+    await expect(page.getByTestId("pdkt-mailbox-status")).toHaveCount(0);
     await start.getByRole("button", { name: "Buka kotak masuk" }).click();
     await enterWorkspace(page);
 
@@ -128,7 +213,19 @@ test.describe("PDKT (hermetic)", () => {
     expectHermetic(audit);
   });
 
-  test("landing PDKT merangkum progres dan membuka email yang belum dibalas", async ({
+  test("Lihat riwayat di hero membuka halaman riwayat", async ({ page }) => {
+    const audit = await openHermeticShell(page, {
+      path: "/pdkt",
+      apiMocks: pdktMocks([]),
+    });
+    await page
+      .getByRole("button", { name: "Lihat riwayat" })
+      .click({ timeout: 20000 });
+    await expect(page).toHaveURL(/\/pdkt\/history$/);
+    expectHermetic(audit);
+  });
+
+  test("landing PDKT merangkum progres, profil aspek, tindak lanjut, dan hasil terbaru", async ({
     page,
   }) => {
     const reviewing = {
@@ -137,6 +234,10 @@ test.describe("PDKT (hermetic)", () => {
       evaluation: null,
       evaluationStatus: "processing",
     } as SessionHistory;
+    // Bentuk respons API, termasuk `evaluation_status: "failed"`.
+    const failed = HISTORY_PAGE_SESSIONS.find(
+      (session) => session.id === "pdkt-failed-1",
+    )!;
     const audit = await openHermeticShell(page, {
       path: "/pdkt",
       // Urutan API mengikuti aktivitas terbaru; email terlama tampil paling atas.
@@ -149,40 +250,94 @@ test.describe("PDKT (hermetic)", () => {
             emails: [REPLIED_MAIL.detail.inbound_email],
           },
           reviewing,
+          failed,
         ],
         [NEWER_OPEN_MAIL, OPEN_MAIL, REPLIED_MAIL],
       ),
     });
     await waitForMockedApi(audit, ["/pdkt/history", "/pdkt/mailbox"]);
 
-    // Ringkasan progres berupa satu baris kalimat, bukan kartu statistik.
+    await expect(page.getByTestId("pdkt-mailbox-status")).toContainText(
+      "Kotak masuk: 2 email belum dibalas",
+      { timeout: 20000 },
+    );
+
+    // Ringkasan progres berupa kalimat dengan angka tebal, bukan kartu statistik.
     const progress = page.getByRole("region", { name: "Progres latihan" });
     const summary = progress.getByTestId("pdkt-progress-summary");
-    await expect(summary).toContainText("2 email belum dibalas", {
-      timeout: 20000,
-    });
-    await expect(summary).toContainText("85 rata-rata skor dari sesi terakhir");
-    await expect(summary).toContainText("1 sedang ditelaah AI");
+    await expect(summary).toContainText(
+      "Rata-rata skor 85 dari balasan terakhir.",
+    );
+    await expect(summary).toContainText("Aspek terendah: Kualitas OJK (80).");
+    await expect(summary).toContainText("2 email menunggu dibalas");
+    await expect(summary).toContainText("1 balasan sedang ditelaah AI");
     await expect(page.getByTestId(/^pdkt-stat-/)).toHaveCount(0);
     await expect(
       page.getByRole("region", { name: "Belum ada latihan" }),
     ).toHaveCount(0);
 
-    const unreplied = page.getByRole("region", { name: "Belum dibalas" });
-    const rows = unreplied.getByRole("button", { name: /Transaksi gagal/ });
-    await expect(rows).toHaveCount(2);
-    await expect(rows.nth(0)).toContainText(OPEN_MAIL.list.subject);
-    await expect(rows.nth(1)).toContainText(NEWER_OPEN_MAIL.list.subject);
+    const aspects = progress.getByRole("list", { name: /Rata-rata per aspek/ });
+    await expect(aspects.getByRole("listitem")).toHaveText([
+      /Arah penerima.*90/,
+      /Kualitas OJK.*terendah.*80/,
+      /Kejelasan.*85/,
+      /Ejaan.*88/,
+      /Format balasan.*82/,
+    ]);
 
-    // Aspek terendah EVALUATED_HISTORY adalah Kualitas OJK (80).
-    const focus = page.getByRole("region", { name: "Fokus berikutnya" });
-    await expect(focus).toContainText("Kualitas OJK");
-    await expect(focus).toContainText("80");
+    // "Belum dibalas" dan "Fokus berikutnya" tidak lagi jadi bagian sendiri.
+    for (const section of ["Belum dibalas", "Fokus berikutnya"]) {
+      await expect(page.getByRole("region", { name: section })).toHaveCount(0);
+    }
+    const followUp = page.getByRole("region", { name: "Perlu tindak lanjut" });
+    const rows = followUp.getByRole("button");
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(0)).toContainText(OPEN_MAIL.list.subject);
+    await expect(rows.nth(0)).toContainText("Belum dibalas");
+    await expect(rows.nth(1)).toContainText(NEWER_OPEN_MAIL.list.subject);
+    await expect(rows.nth(2)).toContainText("Kartu terblokir");
+    await expect(rows.nth(2)).toContainText("Telaah gagal");
 
     const recent = page.getByRole("region", { name: "Hasil telaah terbaru" });
     await expect(recent.getByRole("row")).toHaveCount(2); // header + 1 sesi
-    await expect(recent).toContainText(REPLIED_MAIL.list.subject);
-    await expect(recent).toContainText("85");
+    const firstRow = recent.getByRole("row").nth(1);
+    await expect(firstRow).toContainText(REPLIED_MAIL.list.subject);
+    await expect(firstRow).toContainText("Kualitas OJK");
+    await expect(firstRow).toContainText("85");
+    await expect(firstRow).toContainText("Baik");
+    await expectScrollableResultsTable(page);
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(firstRow.getByText("Baik", { exact: true })).toBeVisible();
+      await expect(firstRow.getByRole("rowheader")).toContainText(
+        "Kualitas OJK",
+      );
+    }
+
+    // Artefak visual landing lengkap di desktop dan ponsel, kedua tema.
+    for (const width of [1280, 390]) {
+      // Layout menggulir kontainer dalam, jadi viewport dibuat setinggi landing.
+      await page.setViewportSize({ width, height: 2600 });
+      for (const theme of ["light", "dark"] as const) {
+        await setDocumentTheme(page, theme);
+        await page.screenshot({
+          path: test.info().outputPath(`landing-${width}-${theme}.png`),
+        });
+      }
+    }
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await setDocumentTheme(page, "light");
+
+    // Saring "Perbaiki dulu" memakai ambang 75; skor 85 lolos, jadi tabel menjelaskan kosongnya.
+    const filter = recent.getByRole("group", { name: "Saring hasil" });
+    await filter.getByRole("button", { name: "Perbaiki dulu" }).click();
+    await expect(
+      filter.getByRole("button", { name: "Perbaiki dulu" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(recent).toContainText(
+      "Tidak ada balasan dengan skor di bawah 75.",
+    );
+    await filter.getByRole("button", { name: "Semua" }).click();
 
     // Membuka email terlama: kotak masuk terbuka dengan email itu terpilih,
     // bukan email pertama yang dipilih otomatis.
@@ -198,33 +353,93 @@ test.describe("PDKT (hermetic)", () => {
     expectHermetic(audit);
   });
 
-  test("animasi tahap PDKT bisa dijeda", async ({ page }) => {
+  test("riwayat dan kotak masuk yang gagal dimuat bisa dicoba lagi per bagian", async ({
+    page,
+  }) => {
+    const failure = {
+      status: 500,
+      body: {
+        success: false,
+        error: { code: "DATABASE_ERROR", message: "Gagal." },
+      },
+    };
     const audit = await openHermeticShell(page, {
       path: "/pdkt",
-      apiMocks: pdktMocks([]),
+      apiMocks: [
+        { method: "GET", path: "/api/v1/pdkt/history", ...failure },
+        { method: "GET", path: "/api/v1/pdkt/mailbox", ...failure },
+        ...pdktMocks([]).filter(
+          (mock) =>
+            mock.path !== "/api/v1/pdkt/history" &&
+            mock.path !== "/api/v1/pdkt/mailbox",
+        ),
+      ],
     });
-    const pause = page.getByRole("button", { name: "Jeda animasi" });
-    await expect(pause).toBeVisible({ timeout: 20000 });
-    // Tombol jeda 44px harus muat di bar judulnya (h-11 hanya 38,5px di root
-    // 14px), bukan menonjol keluar bar.
-    // Ukuran layout (offset*), bukan boundingBox: animasi masuk halaman memakai
-    // transform sehingga posisi visual bisa bergeser selama diukur.
-    const fit = await pause.evaluate((button: HTMLElement) => ({
-      button: button.offsetHeight,
-      bar: (button.parentElement as HTMLElement).offsetHeight,
-      top: button.offsetTop - (button.parentElement as HTMLElement).offsetTop,
-    }));
-    expect(fit.button).toBeGreaterThanOrEqual(44);
-    expect(fit.bar).toBeGreaterThanOrEqual(fit.button);
-    expect(fit.top).toBeGreaterThanOrEqual(0);
-    await pause.click();
-    await expect(
-      page.getByRole("button", { name: "Putar animasi" }),
-    ).toBeVisible();
-    await expect(page.getByTestId("pdkt-stage-demo")).toHaveAttribute(
-      "data-paused",
-      "true",
+    const recent = page.getByRole("region", { name: "Hasil telaah terbaru" });
+    await expect(recent.getByRole("alert")).toContainText(
+      "Riwayat belum bisa dimuat",
+      { timeout: 20000 },
     );
+    const followUp = page.getByRole("region", { name: "Perlu tindak lanjut" });
+    await expect(followUp.getByRole("alert")).toContainText(
+      "Kotak masuk belum bisa dimuat",
+    );
+    // Tiap bagian mencoba lagi sumbernya sendiri.
+    for (const [region, path] of [
+      [followUp, "/pdkt/mailbox"],
+      [recent, "/pdkt/history?view=list"],
+    ] as const) {
+      const calls = () =>
+        audit.mockedApi.filter((entry) => entry.endsWith(path)).length;
+      const before = calls();
+      await region
+        .getByRole("alert")
+        .getByRole("button", { name: "Coba lagi" })
+        .click();
+      await expect.poll(calls).toBeGreaterThan(before);
+    }
+    expectHermetic(audit);
+  });
+
+  test("tombol, aksen PDKT, kartu progres, dan contoh telaah memenuhi kontras WCAG di tema terang dan gelap", async ({
+    page,
+  }) => {
+    const audit = await openHermeticShell(page, {
+      path: "/pdkt",
+      apiMocks: pdktMocks(EVALUATED_HISTORY, [OPEN_MAIL, REPLIED_MAIL]),
+    });
+    const start = page.getByRole("button", { name: /^Mulai simulasi/ });
+    await expect(start).toBeVisible({ timeout: 20000 });
+    await expect(page.getByTestId("pdkt-progress-summary")).toBeVisible();
+
+    for (const theme of ["light", "dark"] as const) {
+      await setDocumentTheme(page, theme);
+      const buttons = await findLowContrastText(start.locator(".."), {
+        selector: "button",
+      });
+      expect(buttons, `${theme}: ${buttons.join("\n")}`).toEqual([]);
+      const main = page.locator("main").first();
+      const hero = await findLowContrastText(main, {
+        selector: "h1 .text-module-pdkt",
+        minRatio: 3,
+      });
+      expect(hero, `${theme}: ${hero.join("\n")}`).toEqual([]);
+      // Kartu progres mengikuti tema: latar surface-elevated tema aktif.
+      const card = page.getByRole("region", { name: "Progres latihan" });
+      await expect(card).toHaveCSS(
+        "background-color",
+        theme === "light" ? "rgb(255, 255, 255)" : "rgb(31, 31, 35)",
+      );
+      const cardText = await findLowContrastText(card, {
+        selector: "p, span, h2, h3, button",
+      });
+      expect(cardText, `${theme}: ${cardText.join("\n")}`).toEqual([]);
+      const preview = await findLowContrastText(
+        page.getByRole("region", { name: "Contoh telaah" }),
+        { selector: "p, span, button, li" },
+      );
+      expect(preview, `${theme}: ${preview.join("\n")}`).toEqual([]);
+    }
     expectHermetic(audit);
   });
 

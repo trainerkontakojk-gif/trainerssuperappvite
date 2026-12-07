@@ -58,6 +58,23 @@ export async function expectAccessibleSampleTabs(
       await expect(tabs.nth(index)).not.toHaveAttribute("aria-controls");
     }
 
+    // Judul panjang terpotong di dalam tabnya: skor tidak menimpa judul dan
+    // tidak keluar dari tab.
+    const overlaps = await tabs.evaluateAll((elements) =>
+      elements.flatMap((tab) => {
+        const [title, score] = Array.from(
+          tab.firstElementChild?.children ?? [],
+        ).map((child) => child.getBoundingClientRect());
+        const box = tab.getBoundingClientRect();
+        return title &&
+          score &&
+          (title.right > score.left + 0.5 || score.right > box.right + 0.5)
+          ? [tab.textContent ?? ""]
+          : [];
+      }),
+    );
+    expect(overlaps, `judul/skor bertumpuk di ${width}`).toEqual([]);
+
     // Penanda bentuk: garis 2px di sisi awal (vertikal) atau bawah (ponsel).
     for (const tab of await readIndicators(tabs)) {
       const [edge, other] = phone

@@ -51,9 +51,16 @@ export function useSampleCaseTabs(count: number) {
   const select = useCallback((index: number, focus = false) => {
     setSelected(index);
     const tab = tabRefs.current[index];
-    if (focus) tab?.focus();
-    // Hanya menggulir daftar bila tab terpilih terpotong, bukan halamannya.
-    tab?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const list = tab?.parentElement;
+    if (!tab || !list) return;
+    if (focus) tab.focus({ preventScroll: true });
+    if (list.scrollWidth <= list.clientWidth) return;
+
+    const tabBounds = tab.getBoundingClientRect();
+    const listBounds = list.getBoundingClientRect();
+    const left = Math.min(0, tabBounds.left - listBounds.left);
+    const right = Math.max(0, tabBounds.right - listBounds.right);
+    list.scrollBy({ left: left || right, behavior: "instant" });
   }, []);
 
   const onKeyDown = useCallback(
