@@ -5,7 +5,13 @@ import { useAuthStore } from "../store/authStore";
 import { signOutLocalSession } from "../lib/session-logout";
 import { isPublicRoute } from "../lib/publicRoutes";
 import { useThemeMode } from "../hooks/useThemeMode";
-import { Sidebar, AppHeader, MobileTabBar, MobileDrawer } from "./layout/index";
+import {
+  Sidebar,
+  AppHeader,
+  HeaderActionsTargetProvider,
+  MobileTabBar,
+  MobileDrawer,
+} from "./layout/index";
 import { useRouteFocus } from "./layout/useRouteFocus";
 import { NavBadgeProvider, useNavBadges } from "./layout/nav-badges";
 
@@ -18,6 +24,7 @@ function DashboardLayoutContent() {
   const contentRef = useRef<HTMLElement>(null);
 
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [headerActions, setHeaderActions] = useState<HTMLElement | null>(null);
   // Halaman publik mengatur judul sendiri, tanpa shell.
   useRouteFocus(pathname, contentRef, !isPublicRoute(pathname));
   const navBadges = useNavBadges(
@@ -82,7 +89,10 @@ function DashboardLayoutContent() {
         <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden pb-[calc(44px+env(safe-area-inset-bottom,0px))] lg:pb-0">
           {/* Sticky Glass Header */}
           {!pathname.startsWith("/profiler") && (
-            <AppHeader onOpenMobileMenu={() => setMobileDrawerOpen(true)} />
+            <AppHeader
+              onOpenMobileMenu={() => setMobileDrawerOpen(true)}
+              actionsRef={setHeaderActions}
+            />
           )}
 
           {/* Scrollable Workspace Content */}
@@ -101,7 +111,9 @@ function DashboardLayoutContent() {
                 </div>
               }
             >
-              <Outlet />
+              <HeaderActionsTargetProvider value={headerActions}>
+                <Outlet />
+              </HeaderActionsTargetProvider>
             </Suspense>
           </section>
         </main>

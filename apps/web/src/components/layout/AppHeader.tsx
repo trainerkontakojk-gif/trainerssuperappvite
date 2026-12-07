@@ -5,9 +5,11 @@ import { useAuthStore } from "../../store/authStore";
 
 interface AppHeaderProps {
   onOpenMobileMenu: () => void;
+  /** Slot kanan untuk aksi halaman; diisi lewat `HeaderActions`. */
+  actionsRef: (node: HTMLDivElement | null) => void;
 }
 
-export function AppHeader({ onOpenMobileMenu }: AppHeaderProps) {
+export function AppHeader({ onOpenMobileMenu, actionsRef }: AppHeaderProps) {
   const { pathname } = useLocation();
   const role = useAuthStore((s) => s.profile?.role);
   const crumbs = buildBreadcrumb(pathname, role);
@@ -15,7 +17,10 @@ export function AppHeader({ onOpenMobileMenu }: AppHeaderProps) {
   return (
     <header
       className="sticky top-0 z-30 shrink-0 border-b bg-bg"
-      style={{ borderColor: "var(--border)", height: "var(--header-height, 48px)" }}
+      style={{
+        borderColor: "var(--border)",
+        height: "var(--header-height, 48px)",
+      }}
     >
       <div className="flex h-full items-center px-4 lg:px-6">
         {/* Mobile hamburger */}
@@ -35,7 +40,12 @@ export function AppHeader({ onOpenMobileMenu }: AppHeaderProps) {
         >
           {crumbs.map((crumb, i) => (
             <span key={i} className="flex items-center gap-1 min-w-0">
-              {i > 0 && <ChevronRight className="h-3 w-3 shrink-0" style={{ color: "var(--fg3)" }} />}
+              {i > 0 && (
+                <ChevronRight
+                  className="h-3 w-3 shrink-0"
+                  style={{ color: "var(--fg3)" }}
+                />
+              )}
               {crumb.href ? (
                 <Link
                   to={crumb.href as any}
@@ -57,8 +67,11 @@ export function AppHeader({ onOpenMobileMenu }: AppHeaderProps) {
           ))}
         </nav>
 
-        {/* Right side — spacer for future actions */}
-        <div className="ml-auto" />
+        {/* Aksi halaman (HeaderActions) */}
+        <div
+          ref={actionsRef}
+          className="ml-auto flex shrink-0 items-center pl-3"
+        />
       </div>
     </header>
   );

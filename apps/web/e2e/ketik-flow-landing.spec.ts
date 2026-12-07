@@ -152,6 +152,29 @@ test.describe("KETIK landing (hermetic)", () => {
       ).toBeVisible();
     }
 
+    // Menu modul duduk di header aplikasi, sebaris dengan breadcrumb "KETIK",
+    // dan tetap satu baris di ponsel (ikon saja, nama tetap terbaca pembaca layar).
+    const breadcrumb = page.getByRole("navigation", { name: "Breadcrumb" });
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      const crumbBox = await breadcrumb.boundingBox();
+      const menuBox = await menu.boundingBox();
+      expect(
+        crumbBox && menuBox,
+        `breadcrumb/menu tidak tampil di ${width}`,
+      ).toBeTruthy();
+      const crumbMid = crumbBox!.y + crumbBox!.height / 2;
+      expect(
+        Math.abs(menuBox!.y + menuBox!.height / 2 - crumbMid),
+      ).toBeLessThan(4);
+      expect(menuBox!.x).toBeGreaterThan(crumbBox!.x + crumbBox!.width);
+      expect(menuBox!.x + menuBox!.width).toBeLessThanOrEqual(width);
+      await expect(
+        menu.getByRole("button", { name: "Pengaturan", exact: true }),
+      ).toBeVisible();
+    }
+    await page.setViewportSize({ width: 1280, height: 900 });
+
     // Contoh telaah: data contoh berlabel, tablist vertikal yang bisa dipakai keyboard.
     const preview = page.getByRole("region", { name: "Contoh telaah" });
     const cases = preview.getByRole("tablist", { name: "Contoh skenario" });

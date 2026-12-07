@@ -37,6 +37,7 @@ import {
   useKetikLandingSummary,
 } from "./hooks/useKetikHistoryDetail";
 import { UsagePopover } from "../../components/simulation/UsagePopover";
+import { HeaderActions } from "../../components/layout/HeaderActions";
 import { SimulationSubjectPicker } from "../../components/simulation/SimulationSubjectPicker";
 import { Button } from "../../components/ui/button";
 import { Card } from "../../components/ui/card";
@@ -55,8 +56,10 @@ const KETIK_EXPANDED_TITLE =
   APP_MODULES.find((module) => module.id === "ketik")?.expandedTitle ??
   "Kelas Etika & Trik Komunikasi";
 
+/** Menu di header aplikasi: ikon saja di ponsel supaya tetap satu baris. */
 const navButtonClass =
-  "min-h-[44px] shrink-0 gap-2 px-3 text-[13px] text-fg2 hover:text-foreground";
+  "min-h-[44px] min-w-[44px] shrink-0 gap-2 px-3 text-[13px] text-fg2 hover:text-foreground max-sm:px-0";
+const navLabelClass = "max-sm:sr-only";
 
 /** Umpan balik tekan: tombol mengecil sedikit, tidak bergeser (tanpa gerak saat reduced motion). */
 const pressClass =
@@ -385,64 +388,60 @@ export default function KetikLanding() {
             transition={shouldReduceMotion ? { duration: 0 } : undefined}
             className="relative z-10"
           >
-            <div className="px-4 pt-5 sm:px-6">
-              <header className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-start gap-x-4 gap-y-1 border-b border-border pb-2 sm:justify-end">
-                <nav
-                  aria-label="Menu KETIK"
-                  className="-mx-1 flex max-w-full gap-0.5 overflow-x-auto px-1 [scrollbar-width:none]"
+            <HeaderActions>
+              <nav aria-label="Menu KETIK" className="flex gap-0.5">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={openHistory}
+                  className={navButtonClass}
                 >
+                  <History data-icon="inline-start" />
+                  <span className={navLabelClass}>Riwayat</span>
+                </Button>
+                {can(normalizedRole, "ketik.assignments.write") && (
                   <Button
                     type="button"
                     variant="ghost"
-                    onClick={openHistory}
                     className={navButtonClass}
-                  >
-                    <History data-icon="inline-start" />
-                    Riwayat
-                  </Button>
-                  {can(normalizedRole, "ketik.assignments.write") && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      className={navButtonClass}
-                      onClick={() => setAssignmentOpen(true)}
-                      disabled={settingsState !== "ready"}
-                    >
-                      <ClipboardList data-icon="inline-start" />
-                      Penugasan
-                    </Button>
-                  )}
-                  <UsagePopover
-                    module="ketik"
-                    triggerClassName={cn(
-                      navButtonClass,
-                      "border-transparent bg-transparent dark:border-transparent dark:bg-transparent",
-                    )}
-                    sessionDelta={sessionDelta}
-                    sessionDeltaPending={sessionDeltaPending}
-                    triggerBadge={
-                      hasSessionDelta &&
-                      sessionDelta && (
-                        <span className="text-xs font-semibold text-module-ketik">
-                          <span className="sr-only">Sesi terakhir </span>
-                          {formatUsageDeltaLabel(sessionDelta)}
-                        </span>
-                      )
-                    }
-                  />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={() => setIsSettingsOpen(true)}
+                    onClick={() => setAssignmentOpen(true)}
                     disabled={settingsState !== "ready"}
-                    className={navButtonClass}
                   >
-                    <SlidersHorizontal data-icon="inline-start" />
-                    Pengaturan
+                    <ClipboardList data-icon="inline-start" />
+                    <span className={navLabelClass}>Penugasan</span>
                   </Button>
-                </nav>
-              </header>
-            </div>
+                )}
+                <UsagePopover
+                  module="ketik"
+                  labelClassName={navLabelClass}
+                  triggerClassName={cn(
+                    navButtonClass,
+                    "border-transparent bg-transparent dark:border-transparent dark:bg-transparent",
+                  )}
+                  sessionDelta={sessionDelta}
+                  sessionDeltaPending={sessionDeltaPending}
+                  triggerBadge={
+                    hasSessionDelta &&
+                    sessionDelta && (
+                      <span className="text-xs font-semibold text-module-ketik">
+                        <span className="sr-only">Sesi terakhir </span>
+                        {formatUsageDeltaLabel(sessionDelta)}
+                      </span>
+                    )
+                  }
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => setIsSettingsOpen(true)}
+                  disabled={settingsState !== "ready"}
+                  className={navButtonClass}
+                >
+                  <SlidersHorizontal data-icon="inline-start" />
+                  <span className={navLabelClass}>Pengaturan</span>
+                </Button>
+              </nav>
+            </HeaderActions>
 
             <section
               aria-labelledby="ketik-hero-title"
