@@ -514,6 +514,8 @@ test.describe("Forecast SIDAK (hermetic)", () => {
   test("q opsi folder anak tetap tampil setelah dashboard dimuat ulang dengan folder terbatas", async ({
     page,
   }) => {
+    // Start with a narrower range so "Semua bulan" always reloads the scope.
+    await page.clock.setFixedTime(new Date("2026-10-05T05:00:00Z"));
     await open(page);
     const folder = page.getByRole("combobox", { name: "Tim", exact: true });
     const child = page.getByRole("option", { name: "↳ Tim Call - QA" });
@@ -538,7 +540,7 @@ test.describe("Forecast SIDAK (hermetic)", () => {
       });
     });
     await page.getByRole("button", { name: /^Rentang bulan/ }).click();
-    await page.getByRole("button", { name: "Semua bulan" }).click();
+    await page.getByRole("button", { name: "Semua bulan", exact: true }).click();
     await expect.poll(() => scopedLoads).toBeGreaterThan(0);
     await expect(page.getByText("Rina Nama 1")).toBeVisible();
 

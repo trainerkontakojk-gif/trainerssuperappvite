@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-07
 
+- test(sidak): pastikan skenario filter tim Forecast selalu memulai dari rentang sebelum Desember dan memasang locator tombol Semua bulan yang tepat
 - fix(sidak): forecast hanya memakai periode QA selesai, menutup Desember pada akhir tanggal 15 WIB, dan menandai periode berjalan dengan titik terpisah
 - test(sidak): harness hermetic Heatmap (analytics polish) me-mock `GET /sidak/heatmap/time-profile`, dan test Dashboard menunggu `/sidak/heatmap?` karena `mode` kini di akhir query; 7 test yang gagal sejak `3e49f084` lulus lagi
 - fix(sidak): Heatmap kembali menyatakan terang-terangan bila rentang bulan/tim dari cakupan bersama diabaikan (hilang di redesign distill), dan penyebut "Hari dengan temuan" memakai jumlah hari kalender tahun itu
