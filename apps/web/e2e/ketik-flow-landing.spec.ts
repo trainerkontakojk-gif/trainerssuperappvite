@@ -341,11 +341,16 @@ test.describe("KETIK landing (hermetic)", () => {
         minRatio: 3,
       });
       expect(hero, `${theme}: ${hero.join("\n")}`).toEqual([]);
-      // Pita progres selalu gelap: semua teks di dalamnya tetap ≥4.5:1.
-      const band = await findLowContrastText(
-        page.getByRole("region", { name: "Progres latihan" }),
-        { selector: "p, span, h2, h3, button" },
+      // Pita progres mengikuti tema (bukan pulau gelap): latar surface-elevated
+      // tema aktif, dan semua teks di dalamnya tetap ≥4.5:1.
+      const bandRegion = page.getByRole("region", { name: "Progres latihan" });
+      await expect(bandRegion).toHaveCSS(
+        "background-color",
+        theme === "light" ? "rgb(255, 255, 255)" : "rgb(31, 31, 35)",
       );
+      const band = await findLowContrastText(bandRegion, {
+        selector: "p, span, h2, h3, button",
+      });
       expect(band, `${theme}: ${band.join("\n")}`).toEqual([]);
       const preview = await findLowContrastText(
         page.getByRole("region", { name: "Contoh telaah" }),

@@ -27,7 +27,7 @@
 
 /* Warna memakai `inline`: utility langsung menulis var(--token), jadi token
    dibaca di elemen pemakai. Dengan begitu `class="dark"` pada satu bagian
-   (mis. pita progres KETIK) menjadikannya pulau tema gelap. */
+   menjadikannya pulau tema gelap. */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

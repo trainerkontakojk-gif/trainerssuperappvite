@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-07
 
+- fix(ketik): kartu Progres latihan di halaman awal KETIK mengikuti tema (putih bergaris di tema terang), bukan lagi pita gelap di kedua tema
 - feat(ketik): menu modul KETIK pindah ke header aplikasi, sebaris dengan breadcrumb, lewat slot `HeaderActions`
 - feat(ketik): rombak halaman awal KETIK (bar menu modul, Contoh telaah interaktif, pita Progres latihan dengan profil lima aspek, saring "Perbaiki dulu") dan tambahkan `aspects` ke ringkasan riwayat
 - feat(simulasi): Unduh PDF telaah KETIK, PDKT, dan Telefun mencetak tampilan aplikasi lewat dialog cetak, menggantikan PDF jsPDF

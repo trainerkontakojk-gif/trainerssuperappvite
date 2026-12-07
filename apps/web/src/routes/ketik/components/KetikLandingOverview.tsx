@@ -208,10 +208,9 @@ export function KetikLandingOverview({
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-12 px-4 pt-12 pb-16 sm:px-6">
-      {/* `.dark` menjadikan pita ini pulau token gelap di kedua tema. */}
       <section
         aria-labelledby="ketik-progress-title"
-        className="dark grid gap-x-10 gap-y-6 rounded-xl bg-surface-elevated p-5 text-foreground sm:p-7 lg:grid-cols-2"
+        className="grid gap-x-10 gap-y-6 rounded-xl border border-border bg-surface-elevated p-5 text-foreground sm:p-7 lg:grid-cols-2"
       >
         <div>
           <h2 id="ketik-progress-title" className={headingClass}>
