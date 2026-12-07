@@ -1,11 +1,12 @@
 # Changelog
 
-Every commit that changes the repository adds one entry here, in the same commit. Policy: [`docs/AGENT_WORKFLOW.md`](docs/AGENT_WORKFLOW.md) §4 "Changelog gate". Enforced by `.githooks/pre-commit` locally and `scripts/check-changelog.mjs` in CI.
+Every commit that changes the repository adds one entry here, in the same commit. Enforced by `.githooks/pre-commit` locally and `scripts/check-changelog.mjs` in CI.
 
 Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scope): summary` bullet per commit. Entries before 2026-10-17 were backfilled from `git log` and carry the short commit hash.
 
 ## 2026-12-07
 
+- chore(agents): ganti aturan prosa agent dengan pemeriksaan otomatis (`scripts/check-agent-rules.mjs` di pre-commit dan CI, lint akses Supabase langsung dari web, hook perintah dan edit-penilai) lalu pangkas AGENTS.md, AGENT_WORKFLOW.md, dan skill ke aturan yang tidak bisa dicek mesin
 - chore(gitignore): abaikan penanda sesi `.taste-skill/`
 - style(pdkt): rapikan format Prettier di `PdktStageNav`, `PdktIdentityTab`, dan `pdktSettings` tanpa perubahan perilaku
 - feat(simulasi): riwayat latihan hanya-baca lintas akun Admin dan Trainer di KETIK, PDKT, dan Telefun (view `practice_staff_history` + rollback)

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Verification trailer gate (docs/AGENT_WORKFLOW.md §4 "Verification trailer").
+# Verification trailer gate (see the error text below).
 # Every non-merge commit states how it was verified in a `Verified:` trailer in
 # the last paragraph of the message, for example:
 #   Verified: e2e ketik-flow-chat.spec.ts "sends a turn"; pnpm typecheck; pnpm lint
@@ -55,7 +55,7 @@ commit-msg: $problem.
   Add a trailer to the last paragraph of the message, next to Co-Authored-By:
     Verified: <checks that ran, e.g. e2e <spec> "<test>"; pnpm typecheck>
     Verified: none - <why no check applies>
-  Policy: docs/AGENT_WORKFLOW.md §4 "Verification trailer".
+  Query later: git log --format="%h %s%n  %(trailers:key=Verified,valueonly)"
 EOF
 
 if [[ "$mode" == enforce ]]; then

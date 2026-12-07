@@ -4,6 +4,24 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
 import globals from 'globals';
 
+const MODEL_ID_SELECTORS = [
+  {
+    selector: 'Literal[value=/^(gemini|gpt|claude|mimo)-(?!live$)/]',
+    message:
+      'Jangan tulis model id langsung. Ambil dari AI_TASK_DEFINITIONS (packages/types/src/ai-model-policy.ts) atau helper di apps/api/src/lib/ai-models.ts, supaya kebijakan model dan monitoring biaya tetap satu sumber.',
+  },
+  {
+    selector: 'TemplateElement[value.raw=/^(gemini|gpt|claude|mimo)-(?!live$)/]',
+    message:
+      'Jangan tulis model id langsung. Ambil dari AI_TASK_DEFINITIONS (packages/types/src/ai-model-policy.ts) atau helper di apps/api/src/lib/ai-models.ts, supaya kebijakan model dan monitoring biaya tetap satu sumber.',
+  },
+];
+
+const TEST_FILES = ['**/*.{test,spec,e2e}.{ts,tsx}', '**/__tests__/**', '**/e2e/**'];
+
+const SUPABASE_DIRECT_MESSAGE =
+  'apps/web membaca dan menulis data lewat API (Hono RPC), bukan langsung ke Supabase: validasi, otorisasi, dan logika bisnis ada di backend. Tambahkan route di apps/api lalu panggil dari @/lib/api/rpc-client.';
+
 export default tseslint.config(
   // Global ignores
   {
@@ -148,17 +166,33 @@ export default tseslint.config(
       '**/e2e/**',
     ],
     rules: {
+      'no-restricted-syntax': ['error', ...MODEL_ID_SELECTORS],
+    },
+  },
+
+  // Direct Supabase table/RPC/storage access from the browser is limited to
+  // the auth bootstrap files and the approved Telefun recording upload.
+  {
+    files: ['apps/web/src/**/*.{ts,tsx}'],
+    ignores: [
+      ...TEST_FILES,
+      'apps/web/src/lib/fetchAuthProfile.ts',
+      'apps/web/src/hooks/useAccessStatus.ts',
+      'apps/web/src/routes/account.tsx',
+      'apps/web/src/routes/waiting-approval.tsx',
+      'apps/web/src/routes/telefun/sessionFinalizer.ts',
+    ],
+    rules: {
       'no-restricted-syntax': [
         'error',
+        ...MODEL_ID_SELECTORS,
         {
-          selector: 'Literal[value=/^(gemini|gpt|claude|mimo)-(?!live$)/]',
-          message:
-            'Jangan tulis model id langsung. Ambil dari AI_TASK_DEFINITIONS (packages/types/src/ai-model-policy.ts) atau helper di apps/api/src/lib/ai-models.ts, supaya kebijakan model dan monitoring biaya tetap satu sumber.',
+          selector: "CallExpression[callee.object.name='supabase'][callee.property.name=/^(from|rpc|schema)$/]",
+          message: SUPABASE_DIRECT_MESSAGE,
         },
         {
-          selector: 'TemplateElement[value.raw=/^(gemini|gpt|claude|mimo)-(?!live$)/]',
-          message:
-            'Jangan tulis model id langsung. Ambil dari AI_TASK_DEFINITIONS (packages/types/src/ai-model-policy.ts) atau helper di apps/api/src/lib/ai-models.ts, supaya kebijakan model dan monitoring biaya tetap satu sumber.',
+          selector: "MemberExpression[object.name='supabase'][property.name='storage']",
+          message: SUPABASE_DIRECT_MESSAGE,
         },
       ],
     },

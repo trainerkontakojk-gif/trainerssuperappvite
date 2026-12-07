@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Every commit must add a CHANGELOG.md entry (docs/AGENT_WORKFLOW.md §4).
+# Every commit must add a CHANGELOG.md entry (scripts/check-changelog.mjs runs the same rule in CI).
 # Enabled by `git config core.hooksPath .githooks` (pnpm install does it).
 staged=$(git diff --cached --name-only)
 [[ -z "$staged" ]] && exit 0
@@ -10,3 +10,6 @@ if ! git diff --cached --unified=0 -- CHANGELOG.md | grep -qE '^\+- \S'; then
   echo "'## YYYY-MM-DD' heading in CHANGELOG.md and stage it." >&2
   exit 1
 fi
+# Mechanical repo rules (flaky E2E patterns, frozen unit manifests, migration
+# immutability/order, live paths in agent instructions).
+node scripts/check-agent-rules.mjs --staged || exit 1

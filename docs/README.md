@@ -38,7 +38,7 @@ This file is navigation, not a second workflow or tool-policy source. Use the ow
 
 ## Verification navigation
 
-Command meanings only; E2E policy, target-safety checks, tier exceptions, and verification gates live in [`docs/AGENT_WORKFLOW.md`](AGENT_WORKFLOW.md) §7.
+Command meanings only; E2E policy, target-safety checks, tier exceptions, and verification gates live in [`docs/AGENT_WORKFLOW.md`](AGENT_WORKFLOW.md) §4.
 
 - **E2E harnesses and fixture rules** — [`e2e-testing.md`](e2e-testing.md): the two sanctioned patterns, the `mockAuth` UI-only contract, and the measurement/fixture traps.
 - **Runtime behavior** — focused Playwright E2E: `pnpm --dir apps/web exec playwright test <spec-file> -g "<test name>" --reporter=line --workers=1`. Run only after verifying all targets are local/test-only and disposable. Do not use `test:e2e -- …`; it drops the `-g` filter.

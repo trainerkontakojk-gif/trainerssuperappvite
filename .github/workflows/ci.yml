@@ -95,6 +95,24 @@ jobs:
           fi
           node scripts/check-changelog.mjs "$BASE"
 
+  agent-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # Rules that used to be agent prose, now mechanical
+      # (scripts/check-agent-rules.mjs explains each failure's fix).
+      - name: Repo rules (E2E flakiness, unit manifests, migrations, instruction paths)
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+        run: |
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
+            BASE=HEAD~1
+          fi
+          node scripts/check-agent-rules.mjs "$BASE"
+
   migrations:
     runs-on: ubuntu-latest
     steps:

@@ -22,7 +22,7 @@ export default defineConfig({
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   // No retries: a test that passes only on a retry is flaky and must fail
-  // visibly (docs/AGENT_WORKFLOW.md §7 "Flaky tests").
+  // visibly (scripts/check-agent-rules.mjs enforces it).
   retries: 0,
   workers: 1,
   reporter: "list",
