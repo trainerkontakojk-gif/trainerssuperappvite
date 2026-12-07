@@ -623,7 +623,8 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
         500,
       ),
     });
-    await waitForMockedApi(audit, ["/sidak/heatmap?mode=agent"]);
+    // `mode` dikirim di akhir query sejak 3e49f084; cukup tunggu request heatmap.
+    await waitForMockedApi(audit, ["/sidak/heatmap?"]);
 
     const heatmap = page.getByRole("region", { name: "Pola temuan mingguan" });
     await expect(heatmap.getByRole("alert")).toContainText(
@@ -663,7 +664,8 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
         data: { ...HEATMAP_DATA, days: [], totalFindings: 0 },
       }),
     });
-    await waitForMockedApi(audit, ["/sidak/heatmap?mode=agent"]);
+    // `mode` dikirim di akhir query sejak 3e49f084; cukup tunggu request heatmap.
+    await waitForMockedApi(audit, ["/sidak/heatmap?"]);
 
     const heatmap = page.getByRole("region", { name: "Pola temuan mingguan" });
     await expect(

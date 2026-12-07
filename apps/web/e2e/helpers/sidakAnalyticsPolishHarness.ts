@@ -92,6 +92,19 @@ function heatmapBody() {
   };
 }
 
+function emptyTimeProfile(year: number) {
+  return {
+    year,
+    serviceType: null,
+    countBy: "parameter",
+    agentId: null,
+    hours: null,
+    hoursByService: [],
+    durations: null,
+    notApplicable: 0,
+  };
+}
+
 export async function openHeatmapPage(
   page: Page,
   options: { fail?: boolean } = {},
@@ -111,6 +124,12 @@ export async function openHeatmapPage(
             },
           }
         : { method: "GET", path: "/api/v1/sidak/heatmap", body: heatmapBody() },
+      // Profil jam/durasi (sejak 3e49f084) dimuat bersama kalender di mode Agent.
+      {
+        method: "GET",
+        path: "/api/v1/sidak/heatmap/time-profile",
+        body: { success: true, data: emptyTimeProfile(2026) },
+      },
     ],
   });
   await waitForMockedApi(audit, ["/sidak/heatmap?"]);

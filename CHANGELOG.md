@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-07
 
+- test(sidak): harness hermetic Heatmap (analytics polish) me-mock `GET /sidak/heatmap/time-profile`, dan test Dashboard menunggu `/sidak/heatmap?` karena `mode` kini di akhir query; 7 test yang gagal sejak `3e49f084` lulus lagi
 - fix(sidak): Heatmap kembali menyatakan terang-terangan bila rentang bulan/tim dari cakupan bersama diabaikan (hilang di redesign distill), dan penyebut "Hari dengan temuan" memakai jumlah hari kalender tahun itu
 - fix(sidak): Heatmap "Per hari" dan "Profil waktu temuan" jadi grup berlabel, bukan landmark region; tabel jam diberi nama lewat `<caption>`; bar hari Dashboard tanpa tooltip `title` yang mengulang angka
 - fix(sidak): durasi Call di Heatmap tampil sebagai empat bar kategori yang selalu terbuka (bukan satu garis tipis terlipat); bar hari, jam, dan durasi menjadi daftar beraksesibilitas tanpa `title`, angka per kategori jam terlihat, tombol ⓘ terbuka juga saat hover, petunjuk kalender bisa dibuka lewat ⓘ (mengikuti modern-web-guidance)
