@@ -1,6 +1,13 @@
 import type { ReactNode } from "react";
-import { useId } from "react";
-import { AlertCircle, Info, Loader2, RotateCcw, Trash2 } from "lucide-react";
+import { useId, useRef } from "react";
+import {
+  AlertCircle,
+  Download,
+  Info,
+  Loader2,
+  RotateCcw,
+  Trash2,
+} from "lucide-react";
 import { cn } from "cn";
 import type {
   PdktEvaluationResult,
@@ -9,6 +16,8 @@ import type {
 import { Button } from "../../../components/ui/button";
 import { Alert, AlertDescription } from "../../../components/ui/alert";
 import { CopyInlineButton } from "../../../components/PdktEducationSections";
+import { ReviewPrintHeader } from "../../../components/ReviewPrintHeader";
+import { printReviewPage } from "../../../lib/printReviewPage";
 import { PDKT_DIMENSION_LABELS } from "../../../lib/pdkt-dimensions";
 import {
   placeReplyAnnotations,
@@ -20,12 +29,12 @@ import {
   type PlacedConsumerPoint,
   renderHighlights,
 } from "../../../lib/pdkt-reply-marks";
-import { PdktReviewPdfButton } from "./PdktReviewPdfButton";
 import { PdktScoreBreakdown } from "./PdktScoreBreakdown";
 import { EmailAttachments } from "./EmailAttachments";
 import { EmailBody } from "./EmailDetailPane";
 import type { MailboxReviewState } from "./MailboxSidebar";
 import {
+  formatPdktEmailDate,
   PDKT_NO_SUBJECT,
   readAgentReply,
   readInboundEmail,
@@ -810,6 +819,7 @@ export function PdktReviewStage({
   const rewrite = completed ? result.edu?.suggestedRewrite : null;
   const consumerIdBase = useId();
   const replyIdBase = useId();
+  const root = useRef<HTMLDivElement>(null);
   const consumerMarks = placeConsumerPoints(
     completed ? result.consumerPoints : undefined,
     readInboundEmail(item).body,
@@ -848,8 +858,13 @@ export function PdktReviewStage({
   );
 
   return (
-    <div data-review-scroll className="flex-1 overflow-y-auto">
-      <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 py-8 md:px-6">
+    <div ref={root} data-review-scroll className="flex-1 overflow-y-auto">
+      <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 py-8 md:px-6 print:p-0">
+        <ReviewPrintHeader
+          module="PDKT"
+          subject={item.simulationSubject}
+          date={formatPdktEmailDate(item.replied_at ?? item.created_at)}
+        />
         <div className="flex flex-wrap items-end justify-between gap-3">
           <h2 className="flex min-w-0 flex-col gap-1">
             <span className="text-xs font-medium text-muted-foreground">
@@ -859,7 +874,24 @@ export function PdktReviewStage({
               {item.subject || PDKT_NO_SUBJECT}
             </span>
           </h2>
-          <PdktReviewPdfButton item={item} result={completed ? result : null} />
+          <Button
+            type="button"
+            variant="outline"
+            disabled={!completed}
+            onClick={() => {
+              if (root.current && completed)
+                printReviewPage(
+                  root.current,
+                  `pdkt_telaah_${item.history_id ?? item.id}`,
+                );
+            }}
+            className="min-h-[44px] min-w-[44px] gap-2 px-3 text-[13px] print:hidden"
+          >
+            <Download data-icon="inline-start" />
+            <span>
+              <span className="max-sm:sr-only">Unduh </span>PDF
+            </span>
+          </Button>
         </div>
 
         {completed ? (
@@ -931,7 +963,7 @@ export function PdktReviewStage({
                   "rounded bg-chart-green/15 px-0.5 text-foreground",
                 )}
               </p>
-              <div>
+              <div className="print:hidden">
                 <CopyInlineButton
                   text={[
                     rewrite.subject ? `Subjek: ${rewrite.subject}` : "",
@@ -945,7 +977,7 @@ export function PdktReviewStage({
           </details>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-6 print:hidden">
           {onDelete ? (
             <Button
               type="button"
@@ -986,7 +1018,10 @@ export function PdktReviewStage({
           </div>
         </div>
         {practiceUnavailableReason && (
-          <p id={practiceReasonId} className="text-sm text-muted-foreground">
+          <p
+            id={practiceReasonId}
+            className="text-sm text-muted-foreground print:hidden"
+          >
             {practiceUnavailableReason}
           </p>
         )}

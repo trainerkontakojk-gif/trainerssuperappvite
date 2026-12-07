@@ -1,4 +1,5 @@
 import { Fragment, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import {
   ArrowLeft,
   Download,
@@ -15,16 +16,17 @@ import type {
 } from "@trainers/types";
 import { cn } from "cn";
 import { ConfirmDialog } from "../../../components/ConfirmDialog";
+import { ReviewPrintHeader } from "../../../components/ReviewPrintHeader";
 import { Button } from "../../../components/ui/button";
 import { formatSimulationSubjectLabel } from "../../../lib/simulation-subject-display";
-import { useKetikReviewPdf } from "../hooks/useKetikReviewPdf";
+import { printReviewPage } from "../../../lib/printReviewPage";
 import { notify } from "../../../lib/toast";
 import { normalizeMessagesForDisplay } from "../lib/message-utils";
 import {
   useKetikReviewStatus,
   type KetikReviewFailure,
 } from "../hooks/useKetikReviewStatus";
-import { numberMessages } from "../utils/reviewDisplay";
+import { formatKetikDate, numberMessages } from "../utils/reviewDisplay";
 import {
   formatMessageClock,
   formatResponseGap,
@@ -92,18 +94,14 @@ export function KetikReviewStage({
   const hasConsumerGap = [...gaps.values()].some(
     (gap) => gap.sender === "consumer",
   );
-  const pdf = useKetikReviewPdf(
-    review.phase === "ready" && !review.rerunFailed
-      ? {
-          session,
-          review: review.review,
-          typos: review.typos,
-          previousScore,
-          numbers,
-          canRerun: canStartReview,
-        }
-      : null,
-  );
+  const canPrint =
+    review.phase === "ready" && !!review.review && !review.rerunFailed;
+  const printReview = () => {
+    if (!layer || !canPrint) return;
+    // Panel telaah yang sedang disembunyikan tetap ikut tercetak.
+    flushSync(() => setReviewVisible(true));
+    printReviewPage(layer, `ketik_telaah_${session.id}`);
+  };
   const typosByMessage = useMemo(() => {
     const map = new Map<string, string[]>();
     for (const typo of review.typos) {
@@ -177,7 +175,7 @@ export function KetikReviewStage({
       data-module="ketik"
       className="fixed inset-0 z-[100] flex flex-col bg-background"
     >
-      <header className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-surface-elevated px-4 py-2 sm:px-6">
+      <header className="flex shrink-0 flex-wrap print:hidden items-center gap-x-4 gap-y-2 border-b border-border bg-surface-elevated px-4 py-2 sm:px-6">
         <Button
           type="button"
           variant="ghost"
@@ -225,13 +223,8 @@ export function KetikReviewStage({
           <Button
             type="button"
             variant="outline"
-            disabled={
-              pdf.status === "generating" ||
-              review.phase !== "ready" ||
-              !review.review ||
-              review.rerunFailed
-            }
-            onClick={() => void pdf.run()}
+            disabled={!canPrint}
+            onClick={printReview}
             className="min-h-[44px] min-w-[44px] gap-2 px-3 text-[13px]"
           >
             <Download data-icon="inline-start" />
@@ -248,6 +241,11 @@ export function KetikReviewStage({
           </Button>
         </div>
       </header>
+      <ReviewPrintHeader
+        module="KETIK"
+        subject={session.simulationSubject}
+        date={formatKetikDate(session.date)}
+      />
 
       <div
         data-review-scroll
@@ -443,7 +441,7 @@ export function KetikReviewStage({
         {!reviewVisible && (
           <aside
             aria-label="Telaah disembunyikan"
-            className="order-first flex shrink-0 items-center justify-between gap-2 border-border bg-surface-elevated p-3 lg:order-last lg:w-20 lg:flex-col lg:justify-start lg:border-l"
+            className="order-first flex shrink-0 items-center justify-between gap-2 border-border bg-surface-elevated p-3 print:hidden lg:order-last lg:w-20 lg:flex-col lg:justify-start lg:border-l"
           >
             {review.phase === "ready" && (
               <p className="flex items-baseline gap-2 text-[13px] text-fg2 lg:flex-col lg:items-center">

@@ -165,7 +165,7 @@ function AnnotationItem({
           size="icon"
           onClick={() => void onDelete(annotation.id)}
           aria-label={`Hapus catatan ${number}`}
-          className="-my-1.5 size-[44px] shrink-0 text-muted-foreground hover:text-destructive"
+          className="-my-1.5 size-[44px] shrink-0 text-muted-foreground hover:text-destructive print:hidden"
         >
           <Trash2 data-icon="inline" />
         </Button>
@@ -360,7 +360,7 @@ export const ReplayAnnotator: React.FC<ReplayAnnotatorProps> = ({
         )}
       </section>
 
-      <section className="flex flex-col gap-4 border-t border-border pt-5">
+      <section className="flex flex-col gap-4 border-t border-border pt-5 print:hidden">
         <fieldset disabled={isSubmitting} className="contents">
           <h3 className={sectionTitle}>Tambah catatan</h3>
 

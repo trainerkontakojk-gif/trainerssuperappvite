@@ -290,7 +290,9 @@
   }
 
   .dark {
-    --sidak-heatmap-0: var(--border); /* --muted sama dengan permukaan kalender */
+    --sidak-heatmap-0: var(
+      --border
+    ); /* --muted sama dengan permukaan kalender */
     --sidak-heatmap-1: oklch(27.1% 0.105 12.094);
     --sidak-heatmap-1-text: oklch(94.1% 0.03 12.58);
     --sidak-heatmap-2: oklch(45.5% 0.188 13.697);
@@ -1472,4 +1474,49 @@
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/*
+ * Cetak halaman telaah simulasi (`src/lib/printReviewPage.ts`). Selama
+ * `data-print-root` terpasang, hanya elemen itu yang tercetak: elemen lain
+ * yang bukan leluhurnya disembunyikan, dan leluhur maupun panel gulir di
+ * dalamnya dilepas dari tinggi layar supaya seluruh isi mengalir ke halaman.
+ */
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+  body:has([data-print-root])
+    *:not([data-print-root], [data-print-root] *, :has([data-print-root])) {
+    display: none !important;
+  }
+  :is(html, body, *):has([data-print-root]),
+  [data-print-root] {
+    position: static !important;
+    inset: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  [data-print-root],
+  [data-print-root] * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  [data-print-root]
+    :is([class*="overflow-"], [class*="max-h-"]):not(img, .sr-only) {
+    overflow: visible !important;
+    max-height: none !important;
+  }
+  [data-print-root] .sticky {
+    position: static !important;
+  }
+  [data-print-root] :is(li, figure, img, blockquote, summary) {
+    break-inside: avoid;
+  }
+  [data-print-root] :is(h2, h3, h4) {
+    break-after: avoid;
+  }
 }

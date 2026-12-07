@@ -153,7 +153,7 @@ export function ReviewResult({
             type="button"
             variant="outline"
             onClick={onRerun}
-            className="ml-auto min-h-[44px] gap-2 px-3 text-[13px]"
+            className="ml-auto min-h-[44px] gap-2 px-3 text-[13px] print:hidden"
           >
             <RotateCcw data-icon="inline-start" />
             Telaah ulang
@@ -218,7 +218,7 @@ export function ReviewResult({
       {navigation.length > 0 && (
         <nav
           aria-label="Lompat ke bagian"
-          className="sticky top-0 z-10 flex gap-1 overflow-x-auto border-b border-border bg-surface-elevated py-2"
+          className="sticky top-0 z-10 flex gap-1 overflow-x-auto border-b print:hidden border-border bg-surface-elevated py-2"
         >
           {navigation.map((item) => (
             <button

@@ -166,7 +166,7 @@ export function ReviewResult({
               variant="outline"
               disabled={rerunStartedAt !== null}
               onClick={onRerun}
-              className="ml-auto min-h-[44px] gap-2 px-3 text-[13px]"
+              className="ml-auto min-h-[44px] gap-2 px-3 text-[13px] print:hidden"
             >
               <RotateCcw data-icon="inline-start" />
               {rerunStartedAt !== null ? "Menelaah ulang…" : "Telaah ulang"}
@@ -238,7 +238,7 @@ export function ReviewResult({
           root.current = element?.parentElement ?? null;
         }}
         aria-label="Lompat ke bagian"
-        className="sticky top-0 z-10 flex shrink-0 gap-1 overflow-x-auto border-b border-border bg-surface-elevated py-2"
+        className="sticky top-0 z-10 flex shrink-0 gap-1 overflow-x-auto border-b border-border bg-surface-elevated py-2 print:hidden"
       >
         {navigation
           .filter((item) => item.show)

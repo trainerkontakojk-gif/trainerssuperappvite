@@ -1,5 +1,4 @@
 import { expect, test, type Page } from "@playwright/test";
-import { readFile } from "node:fs/promises";
 import {
   APP_ORIGIN,
   expectHermetic,
@@ -18,13 +17,12 @@ import {
   type TelefunRow,
 } from "./helpers/telefunFixtures";
 import {
-  expectPageFooters,
-  expectTextBasedPdf,
-  printedReadBack,
-  readPdfInfo,
-  readPdfPages,
-  recordDownloadBlobs,
-} from "./helpers/pdfReadback";
+  capturePrintedReview,
+  finishPrint,
+  printCalls,
+  squash,
+  stubPrint,
+} from "./helpers/reviewPrint";
 
 const id = REVIEWED_ROW.id;
 const annotatedRow = {
@@ -103,7 +101,7 @@ async function open(
     beforeNavigate: (p) => serveRecording(p),
   });
 }
-async function download(page: Page) {
+async function printReview(page: Page) {
   const result = page.getByRole("region", { name: "Hasil telaah" });
   await expect(result.getByTestId("telefun-voice-score")).toHaveText("7,6", {
     timeout: 20_000,
@@ -114,124 +112,88 @@ async function download(page: Page) {
     const box = await button.boundingBox();
     expect(box?.width).toBeGreaterThanOrEqual(44);
     expect(box?.height).toBeGreaterThanOrEqual(44);
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= innerWidth,
-      ),
-    ).toBe(true);
-    await page.screenshot({
-      path: test.info().outputPath(`pdf-button-${width}.png`),
-    });
   }
-  const blobReader = await recordDownloadBlobs(page);
-  const pending = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Unduh PDF" }).click();
-  const file = await pending;
-  return {
-    file,
-    bytes: await readFile((await file.path())!),
-    blobs: await blobReader(),
-    result,
-  };
+  await stubPrint(page);
+  await button.click();
+  await expect.poll(async () => (await printCalls(page)).length).toBe(1);
+  return { result, call: (await printCalls(page))[0] };
 }
 test.beforeAll(async () => {
   await assertLocalDevOnlyTargetAt(APP_ORIGIN);
 });
-test("PDF Telefun memuat skor, catatan trainer dan transkrip lengkap", async ({
+test("PDF Telefun mencetak tampilan telaah, catatan trainer, dan transkrip lengkap", async ({
   page,
-}, info) => {
+}) => {
   const audit = await open(page);
   expect(audit.mockedApi.some((x) => x.includes("/telefun/annotations/"))).toBe(
     false,
   );
-  const { file, bytes, blobs, result } = await download(page);
-  expect(file.suggestedFilename()).toBe(`telefun_telaah_${id}.pdf`);
-  expect(bytes.subarray(0, 5).toString()).toBe("%PDF-");
-  expect(
-    blobs.some((b) => b.type === "application/pdf" && b.size === bytes.length),
-  ).toBe(true);
-  const metadata = readPdfInfo(bytes);
-  expect(metadata.Title).toContain("Telefun");
-  expect(metadata.Author).toBe("Telefun");
-  expect(metadata.Creator).toBe("Trainers SuperApp - Hasil Telaah Telefun");
-  expect(bytes.toString("latin1")).toMatch(
-    /\/MediaBox\s*\[\s*0\s+0\s+595\.\d+\s+841\.\d+/,
+  const title = await page.title();
+  const { call } = await printReview(page);
+  expect(call).toEqual({
+    title: `telefun_telaah_${id}`,
+    rooted: true,
+    dark: false,
+  });
+  // Catatan trainer dimuat dulu supaya ikut tercetak.
+  expect(audit.mockedApi.some((x) => x.includes("/telefun/annotations/"))).toBe(
+    true,
   );
-  const pages = readPdfPages(bytes);
-  expect(pages.texts.length).toBeGreaterThanOrEqual(2);
-  expectTextBasedPdf(bytes, pages);
-  expectPageFooters(pages.texts);
-  const text = printedReadBack(pages.texts);
+  const { pages, text } = await capturePrintedReview(page, "telefun-telaah");
+  expect(pages.length).toBeGreaterThanOrEqual(2);
+  const printed = squash(text);
   for (const part of [
+    "Telaah Telefun",
     "Sinta Maharani",
+    "Batch 7",
     "7,6",
-    "Baik",
-    "Ringkasan",
     "Perbaiki dulu",
     "Pertanyaan konsumen",
-    "Alasan skor",
     "Sudah baik",
     "Catatan trainer",
     "Catatan trainer: ganti eee dengan jeda.",
     "Latihan memberi estimasi.",
     "Kecepatan bicara",
-    "Intonasi",
-    "Filler",
-    "Konsumen",
-    "Agen",
     "klaim asuransi saya ditolak",
     "Terus saya harus ngapain sekarang?",
-    "[U+1F600]",
-    "Percakapan dengan AI",
   ])
-    expect(text).toContain(part);
-  // Percakapan dengan AI tampil sesudah ringkasan dan sebelum rincian telaah.
-  const conversationAt = text.indexOf("Percakapan dengan AI");
-  expect(text.indexOf("Ringkasan")).toBeLessThan(conversationAt);
-  expect(conversationAt).toBeLessThan(text.indexOf("Perbaiki dulu"));
-  const conversation = text
-    .slice(conversationAt, text.indexOf("Perbaiki dulu"))
-    .replace(/\s+/g, " ");
-  for (const part of [
-    "Pesan 1 · Konsumen AI · Rina Susanti · 00.04",
-    "Pesan 2 · Agen · Sinta Maharani · 00.11",
-    "Terus saya harus ngapain sekarang?",
-    "Poin A · Sebagian: Alasan klaim ditolak",
-    "Poin B · Belum terjawab: Langkah berikutnya",
-    "Catatan 1 · Sudah tepat: Menggali data perusahaan sebelum menjawab.",
-    "Catatan 2 · Perlu diperbaiki: Konsumen tidak tahu berapa lama harus menunggu.",
-    "Menjawab poin A",
-    "Trainer · Perlu diperbaiki · Jeda panjang: Catatan trainer: ganti eee dengan jeda.",
+    expect(printed).toContain(squash(part));
+  for (const chrome of [
+    "Latihan lagi",
+    "Sembunyikan telaah",
+    "Unduh transkrip",
+    "Tambah catatan",
+    "Telaah ulang",
   ])
-    expect(conversation).toContain(part);
-  expect(conversation).toMatch(
-    /Hold \d\d\.\d\d – \d\d\.\d\d · 27 detik · dalam batas/,
+    expect(printed).not.toContain(squash(chrome));
+  await finishPrint(page);
+  expect(await page.title()).toBe(title);
+  expectHermetic(audit);
+});
+test("telaah yang disembunyikan tetap tercetak", async ({ page }) => {
+  const audit = await open(page);
+  await expect(page.getByTestId("telefun-voice-score")).toBeVisible({
+    timeout: 20_000,
+  });
+  await page.getByRole("button", { name: "Sembunyikan telaah" }).click();
+  await stubPrint(page);
+  await page.getByRole("button", { name: "Unduh PDF" }).click();
+  await expect.poll(async () => (await printCalls(page)).length).toBe(1);
+  const { text } = await capturePrintedReview(page, "telefun-tersembunyi");
+  expect(squash(text)).toContain(
+    squash("Catatan trainer: ganti eee dengan jeda."),
   );
-  // Catatan trainer menempel pada baris 00.36, bukan di akhir percakapan.
-  expect(conversation.indexOf("Catatan trainer: ganti eee")).toBeLessThan(
-    conversation.indexOf("Pesan 5 · Agen"),
-  );
-  const runs = pages.runs.flat().map((run) => run.text);
-  const firstLine = runs.findIndex((run) =>
-    run.includes("Halo, saya mau tanya"),
-  );
-  expect(firstLine).toBeGreaterThanOrEqual(0);
-  expect(runs[firstLine + 1]).toContain("Mohon bantu [U+1F600]");
-  await expect(result.getByText("Baik", { exact: true }).first()).toBeVisible();
-  expect(audit.mockedApi.some((x) => x.includes("/telefun/annotations/"))).toBe(
-    true,
-  );
-  await file.saveAs(info.outputPath("telefun-sample.pdf"));
+  await finishPrint(page);
   expectHermetic(audit);
 });
 test("telaah lama tanpa anotasi tetap menyajikan penjelasan jujur", async ({
   page,
 }) => {
   const audit = await open(page, REVIEWED_ROW);
-  const { bytes } = await download(page);
-  expect(printedReadBack(readPdfPages(bytes).texts)).toContain(
-    "Belum tersedia",
-  );
+  await printReview(page);
+  const { text } = await capturePrintedReview(page, "telefun-lama");
+  expect(squash(text)).toContain(squash("Belum tersedia"));
+  await finishPrint(page);
   expectHermetic(audit);
 });
 for (const row of [
@@ -258,7 +220,7 @@ for (const row of [
     if (await button.count()) await expect(button).toBeDisabled();
     expectHermetic(audit);
   });
-test("gagal memuat catatan membatalkan unduhan dan tombol pulih", async ({
+test("gagal memuat catatan membatalkan cetak dan tombol pulih", async ({
   page,
 }) => {
   const failing = notes.map((n, i) =>
@@ -274,63 +236,31 @@ test("gagal memuat catatan membatalkan unduhan dan tombol pulih", async ({
   await expect(page.getByTestId("telefun-voice-score")).toBeVisible({
     timeout: 20_000,
   });
-  let downloads = 0;
-  page.on("download", () => {
-    downloads++;
-  });
+  await stubPrint(page);
   const button = page.getByRole("button", { name: "Unduh PDF" });
   await button.click();
   await expect(
     page.getByText("Catatan trainer belum bisa dimuat. Coba lagi."),
   ).toBeVisible();
   await expect(button).toBeEnabled();
-  expect(downloads).toBe(0);
-  expectHermetic(audit);
-});
-test("gagal mengimpor jsPDF membatalkan unduhan", async ({ page }) => {
-  const audit = await open(page);
-  await expect(page.getByTestId("telefun-voice-score")).toBeVisible({
-    timeout: 20_000,
-  });
-  let blocked = 0;
-  await page.route("**/*jspdf*", async (route) => {
-    blocked++;
-    await route.abort();
-  });
-  let downloads = 0;
-  page.on("download", () => {
-    downloads++;
-  });
-  const button = page.getByRole("button", { name: "Unduh PDF" });
-  await button.click();
-  await expect(
-    page.getByText("PDF belum bisa dibuat. Coba lagi."),
-  ).toBeVisible();
-  await expect(button).toBeEnabled();
-  expect(blocked).toBeGreaterThan(0);
-  expect(downloads).toBe(0);
+  expect(await printCalls(page)).toEqual([]);
   expectHermetic(audit);
 });
 
-test("panggilan lama yang hanya memiliki skor tetap dapat diunduh secara jujur", async ({
+test("panggilan lama yang hanya memiliki skor tetap dapat dicetak secara jujur", async ({
   page,
 }) => {
   const audit = await open(page, { ...REVIEWED_ROW, voice_assessment: null });
-  await expect(page.getByTestId("telefun-voice-score")).toHaveText("7,6", {
-    timeout: 20_000,
-  });
-  const pending = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Unduh PDF" }).click();
-  const bytes = await readFile((await (await pending).path())!);
-  const text = printedReadBack(readPdfPages(bytes).texts);
-  expect(text).toContain(
-    "Rincian per aspek tidak tersimpan untuk panggilan lama ini.",
+  await printReview(page);
+  const { text } = await capturePrintedReview(page, "telefun-skor-saja");
+  expect(squash(text)).toContain(
+    squash("Rincian per aspek tidak tersimpan untuk panggilan lama ini."),
   );
-  expect(text).toContain("Catatan trainer: ganti eee dengan jeda.");
+  await finishPrint(page);
   expectHermetic(audit);
 });
 
-test("PDF lama tidak diunduh bila telaah ulang dimulai saat catatan dimuat", async ({
+test("cetak dibatalkan bila telaah ulang dimulai saat catatan dimuat", async ({
   page,
 }) => {
   const audit = await open(page);
@@ -353,10 +283,7 @@ test("PDF lama tidak diunduh bila telaah ulang dimulai saat catatan dimuat", asy
     });
     await route.fulfill({ status: 500, json: { success: false } });
   });
-  let downloads = 0;
-  page.on("download", () => {
-    downloads++;
-  });
+  await stubPrint(page);
   try {
     await page.getByRole("button", { name: "Unduh PDF" }).click();
     await expect.poll(() => noteRequested).toBe(true);
@@ -373,12 +300,12 @@ test("PDF lama tidak diunduh bila telaah ulang dimulai saat catatan dimuat", asy
     ).toBeVisible();
     releaseNotes?.();
     await expect(
+      page.getByText("Catatan trainer: ganti eee dengan jeda."),
+    ).toBeVisible();
+    await expect(
       page.getByRole("button", { name: "Unduh PDF" }),
     ).toBeDisabled();
-    await expect(
-      page.waitForEvent("download", { timeout: 1500 }),
-    ).rejects.toThrow();
-    expect(downloads).toBe(0);
+    expect(await printCalls(page)).toEqual([]);
     expectHermetic(audit);
   } finally {
     releaseNotes?.();

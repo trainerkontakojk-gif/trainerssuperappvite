@@ -5,9 +5,11 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useReducer,
   useRef,
   useState,
 } from "react";
+import { flushSync } from "react-dom";
 import { ArrowLeft, Download, PanelRightOpen } from "lucide-react";
 import { can } from "@trainers/types";
 import type {
@@ -17,10 +19,12 @@ import type {
 } from "@trainers/types";
 import { cn } from "cn";
 import { ConfirmDialog } from "../../../components/ConfirmDialog";
+import { ReviewPrintHeader } from "../../../components/ReviewPrintHeader";
 import { withQuoteMarks } from "../../../components/simulation/quoteMarks";
 import { Button } from "../../../components/ui/button";
 import { useApi } from "../../../hooks/useApi";
 import { ApiError, telefunClient, unwrapResponse } from "../../../lib/api";
+import { printReviewPage } from "../../../lib/printReviewPage";
 import { formatSimulationSubjectLabel } from "../../../lib/simulation-subject-display";
 import { notify } from "../../../lib/toast";
 import { useAuthStore } from "../../../store/authStore";
@@ -41,6 +45,7 @@ import {
   formatCallDuration,
   formatClock,
   formatHoldLine,
+  formatTelefunDate,
   formatTelefunScore,
   holdIntervals,
   readTelefunScore,
@@ -80,6 +85,27 @@ interface TelefunReviewStageProps {
 
 const sectionTitle =
   "font-display text-lg leading-7 font-bold tracking-tight text-foreground";
+
+/**
+ * Cetak menunggu catatan trainer termuat dan tampil, karena catatan dimuat
+ * hanya saat bagiannya dibuka.
+ */
+type PrintState = { status: "idle" } | { status: "preparing" };
+type PrintEvent = { type: "prepare" } | { type: "settle" };
+function printReducer(state: PrintState, event: PrintEvent): PrintState {
+  switch (event.type) {
+    case "prepare":
+      return state.status === "idle" ? { status: "preparing" } : state;
+    case "settle":
+      return { status: "idle" };
+  }
+}
+
+/** Menandai bahwa komponen lazy di batas Suspense yang sama sudah tampil. */
+function Mounted({ onMount }: { onMount: () => void }) {
+  useEffect(onMount, [onMount]);
+  return null;
+}
 
 function previousScore(
   record: CallRecord,
@@ -163,8 +189,9 @@ export function TelefunReviewStage({
   // Dialog di atas lapisan `fixed z-[100]` harus dirender di dalamnya.
   const [layer, setLayer] = useState<HTMLDivElement | null>(null);
   const [reviewVisible, setReviewVisible] = useState(true);
-  const [downloadingPdf, setDownloadingPdf] = useState(false);
-  const pdfContext = useRef({ record, ready: false });
+  const [print, dispatchPrint] = useReducer(printReducer, { status: "idle" });
+  const [annotatorMounted, setAnnotatorMounted] = useState(false);
+  const markAnnotatorMounted = useCallback(() => setAnnotatorMounted(true), []);
   const [notesOpen, setNotesOpen] = useState(false);
   const [notesLoaded, setNotesLoaded] = useState(false);
   const openNotes = useCallback((open: boolean) => {
@@ -204,12 +231,6 @@ export function TelefunReviewStage({
   const voiceScore = readTelefunScore(record);
   const pdfReady =
     state === "scored" && rerunStartedAt === null && !rerunFailed;
-  useEffect(() => {
-    pdfContext.current = { record, ready: pdfReady };
-    return () => {
-      pdfContext.current.ready = false;
-    };
-  }, [record, pdfReady]);
   const fillerPattern = useMemo(
     () => buildFillerPattern(assessment?.fillerWords.examples ?? []),
     [assessment],
@@ -269,6 +290,47 @@ export function TelefunReviewStage({
   const summary = useApi<TelefunCoachingSummary>(
     notesLoaded ? `/telefun/coaching-summary/${record.id}` : null,
   );
+  const annotationsPath = `/telefun/annotations/${record.id}`;
+  const summaryPath = `/telefun/coaching-summary/${record.id}`;
+  const notesFailed =
+    annotations.errorPath === annotationsPath ||
+    summary.errorPath === summaryPath;
+  const notesShown =
+    annotatorMounted &&
+    !annotations.loading &&
+    !summary.loading &&
+    annotations.dataPath === annotationsPath &&
+    summary.dataPath === summaryPath;
+  useEffect(() => {
+    if (print.status !== "preparing") return;
+    if (!pdfReady) {
+      dispatchPrint({ type: "settle" });
+    } else if (notesFailed) {
+      dispatchPrint({ type: "settle" });
+      notify.error("Catatan trainer belum bisa dimuat. Coba lagi.");
+    } else if (notesShown && layer) {
+      dispatchPrint({ type: "settle" });
+      printReviewPage(layer, `telefun_telaah_${record.id}`);
+    }
+  }, [print.status, pdfReady, notesFailed, notesShown, layer, record.id]);
+  const startPrint = () => {
+    if (!pdfReady || !layer) return;
+    // Panel telaah yang sedang disembunyikan tetap ikut tercetak.
+    flushSync(() => setReviewVisible(true));
+    // Panggilan lama tanpa rincian tidak menampilkan catatan trainer.
+    if (!assessment) {
+      printReviewPage(layer, `telefun_telaah_${record.id}`);
+      return;
+    }
+    // Catatan yang gagal dimuat sebelumnya dimuat ulang untuk cetak ini.
+    if (notesFailed) {
+      void annotations.refetch();
+      void summary.refetch();
+    }
+    openNotes(true);
+    dispatchPrint({ type: "prepare" });
+  };
+
   const annotationItems = useMemo(
     () => (annotations.data ?? []).map(mapAnnotation),
     [annotations.data],
@@ -449,62 +511,6 @@ export function TelefunReviewStage({
           .filter((entry) => lineStart(entry.startMs) <= currentMs)
           .at(-1)?.startMs ?? null)
       : null;
-  const handleDownloadPdf = async () => {
-    if (downloadingPdf || !pdfContext.current.ready) return;
-    setDownloadingPdf(true);
-    try {
-      let pdfAnnotations: TelefunReplayAnnotation[];
-      let pdfSummary: TelefunCoachingSummary | null;
-      try {
-        const [annotationsResponse, summaryResponse] = await Promise.all([
-          telefunClient.annotations[":id"].$get({ param: { id: record.id } }),
-          telefunClient["coaching-summary"][":id"].$get({
-            param: { id: record.id },
-          }),
-        ]);
-        [pdfAnnotations, pdfSummary] = await Promise.all([
-          unwrapResponse(annotationsResponse) as Promise<
-            TelefunReplayAnnotation[]
-          >,
-          unwrapResponse(
-            summaryResponse,
-          ) as Promise<TelefunCoachingSummary | null>,
-        ]);
-      } catch {
-        notify.error("Catatan trainer belum bisa dimuat. Coba lagi.");
-        return;
-      }
-      const [{ generateTelefunReviewPdf }, { downloadPdf }] = await Promise.all(
-        [
-          import("../utils/telefunReviewPdf"),
-          import("../../../utils/sessionReviewPdf"),
-        ],
-      );
-      const bytes = await generateTelefunReviewPdf({
-        record,
-        assessment,
-        previous: previousScore(record, history),
-        transcript,
-        annotations: pdfAnnotations,
-        summary: pdfSummary,
-        clockOf,
-        lineStart,
-        holds: holds.map((hold, index) => ({
-          atMs: hold.startedAtMs,
-          text: formatHoldLine(hold, holdWindows[index]),
-        })),
-        canRerun,
-      });
-      if (pdfContext.current.record !== record || !pdfContext.current.ready)
-        return;
-      downloadPdf(bytes, `telefun_telaah_${record.id}.pdf`);
-    } catch {
-      notify.error("PDF belum bisa dibuat. Coba lagi.");
-    } finally {
-      setDownloadingPdf(false);
-    }
-  };
-
   const participant =
     record.simulationSubject?.type === "participant"
       ? formatSimulationSubjectLabel(record.simulationSubject, {
@@ -518,7 +524,7 @@ export function TelefunReviewStage({
       data-module="telefun"
       className="fixed inset-0 z-[100] flex flex-col bg-background"
     >
-      <header className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-surface-elevated px-4 py-2 sm:px-6">
+      <header className="flex shrink-0 flex-wrap print:hidden items-center gap-x-4 gap-y-2 border-b border-border bg-surface-elevated px-4 py-2 sm:px-6">
         <Button
           type="button"
           variant="ghost"
@@ -553,8 +559,8 @@ export function TelefunReviewStage({
           <Button
             type="button"
             variant="outline"
-            disabled={downloadingPdf || !pdfReady}
-            onClick={() => void handleDownloadPdf()}
+            disabled={print.status === "preparing" || !pdfReady}
+            onClick={startPrint}
             className="min-h-[44px] min-w-[44px] gap-2 px-3 text-[13px]"
           >
             <Download data-icon="inline-start" />
@@ -571,6 +577,11 @@ export function TelefunReviewStage({
           </Button>
         </div>
       </header>
+      <ReviewPrintHeader
+        module="Telefun"
+        subject={record.simulationSubject}
+        date={formatTelefunDate(record.date)}
+      />
 
       <div
         data-review-scroll
@@ -596,19 +607,21 @@ export function TelefunReviewStage({
                   .join(" · ")}
               </p>
             </div>
-            <TelefunCallPlayer
-              ref={playerRef}
-              source={recording.source}
-              analysis={analysis}
-              onRetry={recording.retry}
-              fallbackDurationMs={record.duration * 1000}
-              holdWindows={holdWindows}
-              onDurationChange={setRecordingMs}
-              notes={notes}
-              downloadName={`Telefun_${record.consumerName || "rekaman"}_${record.id}.webm`}
-              onTimeChange={setCurrentMs}
-              onSelectNote={(id) => pointTo(annotationItemId(id), true)}
-            />
+            <div className="print:hidden">
+              <TelefunCallPlayer
+                ref={playerRef}
+                source={recording.source}
+                analysis={analysis}
+                onRetry={recording.retry}
+                fallbackDurationMs={record.duration * 1000}
+                holdWindows={holdWindows}
+                onDurationChange={setRecordingMs}
+                notes={notes}
+                downloadName={`Telefun_${record.consumerName || "rekaman"}_${record.id}.webm`}
+                onTimeChange={setCurrentMs}
+                onSelectNote={(id) => pointTo(annotationItemId(id), true)}
+              />
+            </div>
           </div>
 
           {transcript.length === 0 ? (
@@ -721,6 +734,7 @@ export function TelefunReviewStage({
                         </p>
                       }
                     >
+                      <Mounted onMount={markAnnotatorMounted} />
                       <ReplayAnnotator
                         sessionId={record.id}
                         annotations={annotationItems}
@@ -763,7 +777,7 @@ export function TelefunReviewStage({
         {!reviewVisible && (
           <aside
             aria-label="Telaah disembunyikan"
-            className="order-first flex shrink-0 items-center justify-between gap-2 border-border bg-surface-elevated p-3 lg:order-last lg:w-20 lg:flex-col lg:justify-start lg:border-l"
+            className="order-first flex shrink-0 items-center justify-between gap-2 border-border bg-surface-elevated p-3 print:hidden lg:order-last lg:w-20 lg:flex-col lg:justify-start lg:border-l"
           >
             {state === "scored" && voiceScore !== null && (
               <p className="flex items-baseline gap-2 text-[13px] text-fg2 lg:flex-col lg:items-center">

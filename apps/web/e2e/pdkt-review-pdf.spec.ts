@@ -1,5 +1,4 @@
 import { expect, test, type Page } from "@playwright/test";
-import { readFile } from "node:fs/promises";
 import {
   APP_ORIGIN,
   expectHermetic,
@@ -8,13 +7,12 @@ import {
 } from "./helpers/hermeticShell";
 import { assertLocalDevOnlyTargetAt } from "./helpers/sidakJadwalShiftingHarness";
 import {
-  expectPageFooters,
-  expectTextBasedPdf,
-  printedReadBack,
-  readPdfInfo,
-  readPdfPages,
-  recordDownloadBlobs,
-} from "./helpers/pdfReadback";
+  capturePrintedReview,
+  finishPrint,
+  printCalls,
+  squash,
+  stubPrint,
+} from "./helpers/reviewPrint";
 
 const MAIL_AT = "2026-09-15T08:00:00.000Z";
 const HISTORY_ID = "pdkt-pdf-history-1";
@@ -237,7 +235,7 @@ async function open(page: Page, status: Status = "completed") {
 }
 const pdfButton = (page: Page) =>
   page.getByRole("button", { name: "Unduh PDF" });
-async function download(page: Page) {
+async function printReview(page: Page) {
   await expect(
     page
       .getByRole("region", { name: "Ringkasan skor" })
@@ -248,107 +246,61 @@ async function download(page: Page) {
     const box = await pdfButton(page).boundingBox();
     expect(box?.width).toBeGreaterThanOrEqual(44);
     expect(box?.height).toBeGreaterThanOrEqual(44);
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= innerWidth,
-      ),
-    ).toBe(true);
-    await page.screenshot({
-      path: test.info().outputPath(`pdf-button-${width}.png`),
-    });
   }
-  const blobReader = await recordDownloadBlobs(page);
-  const pending = page.waitForEvent("download");
+  await stubPrint(page);
   await pdfButton(page).click();
-  const file = await pending;
-  return {
-    file,
-    bytes: await readFile((await file.path())!),
-    blobs: await blobReader(),
-  };
+  await expect.poll(async () => (await printCalls(page)).length).toBe(1);
+  return (await printCalls(page))[0];
 }
 test.beforeAll(async () => {
   await assertLocalDevOnlyTargetAt(APP_ORIGIN);
 });
-test("PDF PDKT memuat skor, email konsumen dari AI, dan balasan peserta", async ({
+test("PDF PDKT mencetak tampilan telaah, email konsumen, dan balasan peserta", async ({
   page,
-}, info) => {
+}) => {
   const audit = await open(page);
-  const { file, bytes, blobs } = await download(page);
-  expect(file.suggestedFilename()).toBe(`pdkt_telaah_${HISTORY_ID}.pdf`);
-  expect(bytes.subarray(0, 5).toString()).toBe("%PDF-");
-  expect(
-    blobs.some((b) => b.type === "application/pdf" && b.size === bytes.length),
-  ).toBe(true);
-  const metadata = readPdfInfo(bytes);
-  expect(metadata.Title).toContain("PDKT");
-  expect(metadata.Author).toBe("PDKT");
-  expect(metadata.Subject).toBe(`Telaah sesi ${HISTORY_ID}`);
-  expect(metadata.Creator).toBe("Trainers SuperApp - Hasil Telaah PDKT");
-  expect(bytes.toString("latin1")).toMatch(
-    /\/MediaBox\s*\[\s*0\s+0\s+595\.\d+\s+841\.\d+/,
-  );
-  const pages = readPdfPages(bytes);
-  expect(pages.texts.length).toBeGreaterThanOrEqual(2);
-  expectTextBasedPdf(bytes, pages);
-  expectPageFooters(pages.texts);
-  const text = printedReadBack(pages.texts);
+  const rewrite = page.locator("details", {
+    hasText: "Lihat contoh balasan yang lebih baik",
+  });
+  await expect(rewrite).not.toHaveAttribute("open", "");
+  const title = await page.title();
+  expect(await printReview(page)).toEqual({
+    title: `pdkt_telaah_${HISTORY_ID}`,
+    rooted: true,
+    dark: false,
+  });
+  const { pages, text } = await capturePrintedReview(page, "pdkt-telaah");
+  expect(pages.length).toBeGreaterThanOrEqual(2);
+  const printed = squash(text);
   for (const part of [
+    "Telaah PDKT",
     "Budi Pembalas",
     "Batch 9",
+    "Balasan untuk Rina",
     "Transaksi gagal",
-    "85 dari 100 · Baik",
     "Hampir sesuai",
     "Solusi benar tetapi tanpa batas waktu.",
-    "Rincian skor",
     "Jawaban relevan dan jelas.",
-    "Perbaiki dulu",
     "Sebut kanal pengaduan resmi.",
-    "Silakan hubungi 157.",
-    "Poin konsumen",
-    "Catatan pada balasan",
+    "Email konsumen",
+    "Saldo terpotong tetapi transaksi gagal.",
+    "Kapan saldo kembali?",
+    "Terima kasih, kami cek transaksinya.",
+    "Kami kabari paling lambat 2 hari kerja.",
     "Tambahkan pengantar sebelum masuk ke topik transaksi.",
     "Temuan lain",
     "Belum menyebut kanal pengaduan resmi",
-    "Contoh balasan yang lebih baik",
+    // Contoh balasan ada di <details> tertutup; tetap tercetak.
     "Terima kasih, kami cek transaksi Ibu dalam 2 hari kerja.",
-    "Waktu pengerjaan",
-    "3 menit 45 detik",
-    "[U+1F600]",
   ])
-    expect(text).toContain(part);
+    expect(printed).toContain(squash(part));
   // Pembalas yang dipilih, bukan pembuat email.
-  expect(text).not.toContain("Siti Pembuat");
-  // Interaksi dengan AI: email konsumen buatan AI dan balasan peserta, utuh.
-  const conversationAt = text.indexOf("Percakapan dengan AI");
-  expect(conversationAt).toBeGreaterThan(-1);
-  expect(conversationAt).toBeLessThan(text.indexOf("Perbaiki dulu"));
-  const conversation = text
-    .slice(conversationAt, text.indexOf("Perbaiki dulu"))
-    .replace(/\s+/g, " ");
-  for (const part of [
-    "Email konsumen AI · Rina",
-    "Saldo terpotong tetapi transaksi gagal.",
-    "Kapan saldo kembali? Mohon nomor tiket.",
-    "Lampiran (1): Lampiran 1 (gambar)",
-    "Poin A · Terjawab: Transaksi gagal",
-    "Poin B · Sebagian: Waktu pengembalian saldo",
-    "Poin C · Belum terjawab: Nomor tiket pengaduan",
-    "Balasan · Agen · Budi Pembalas",
-    "Terima kasih, kami cek transaksinya.",
-    "Kami kabari paling lambat 2 hari kerja.",
-    "Catatan 1 · Kalimat penghubung: Tambahkan pengantar sebelum masuk ke topik transaksi.",
-    "Menjawab poin A, B",
-  ])
-    expect(conversation).toContain(part);
-  // Baris baru di balasan dipertahankan.
-  const runs = pages.runs.flat().map((run) => run.text);
-  const replyLine = runs.findIndex((run) =>
-    run.includes("Terima kasih, kami cek transaksinya."),
-  );
-  expect(replyLine).toBeGreaterThanOrEqual(0);
-  expect(runs[replyLine + 1]).toContain("Kami kabari paling lambat");
-  await file.saveAs(info.outputPath("pdkt-sample.pdf"));
+  expect(printed).not.toContain("SitiPembuat");
+  for (const chrome of ["Unduh PDF", "Kembali ke kotak masuk", "Hapus email"])
+    expect(printed).not.toContain(squash(chrome));
+  await finishPrint(page);
+  expect(await page.title()).toBe(title);
+  await expect(rewrite).not.toHaveAttribute("open", "");
   expectHermetic(audit);
 });
 for (const status of ["processing", "failed"] as const) {
@@ -361,30 +313,3 @@ for (const status of ["processing", "failed"] as const) {
     expectHermetic(audit);
   });
 }
-test("gagal memuat jsPDF menampilkan error tanpa unduhan dan tombol pulih", async ({
-  page,
-}) => {
-  const audit = await open(page);
-  await expect(
-    page
-      .getByRole("region", { name: "Ringkasan skor" })
-      .getByTestId("pdkt-review-score"),
-  ).toHaveText("85", { timeout: 20_000 });
-  let blocked = 0;
-  await page.route("**/*jspdf*", async (route) => {
-    blocked++;
-    await route.abort("failed");
-  });
-  let downloaded = false;
-  page.on("download", () => {
-    downloaded = true;
-  });
-  await pdfButton(page).click();
-  await expect(page.getByText("PDF belum bisa dibuat. Coba lagi.")).toBeVisible(
-    { timeout: 20_000 },
-  );
-  await expect(pdfButton(page)).toBeEnabled();
-  expect(blocked).toBeGreaterThan(0);
-  expect(downloaded).toBe(false);
-  expectHermetic(audit);
-});

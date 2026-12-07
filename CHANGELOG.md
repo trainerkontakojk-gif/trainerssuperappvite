@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-07
 
+- feat(simulasi): Unduh PDF telaah KETIK, PDKT, dan Telefun mencetak tampilan aplikasi lewat dialog cetak, menggantikan PDF jsPDF
 - feat(telefun): kembalikan catatan nada per giliran (varian C) untuk konsumen marah dan pasrah, tanpa kata aksi
 
 ## 2026-12-06

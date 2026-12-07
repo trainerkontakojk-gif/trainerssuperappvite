@@ -1,6 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
 import { DEFAULT_KETIK_SETTINGS } from "@trainers/types";
-import { readFile } from "node:fs/promises";
 import {
   openHermeticShell,
   expectHermetic,
@@ -8,13 +7,12 @@ import {
 } from "./helpers/hermeticShell";
 import { assertLocalDevOnlyTarget } from "./helpers/sidakJadwalShiftingHarness";
 import {
-  expectPageFooters,
-  expectTextBasedPdf,
-  printedReadBack,
-  readPdfInfo,
-  readPdfPages,
-  recordDownloadBlobs,
-} from "./helpers/pdfReadback";
+  capturePrintedReview,
+  finishPrint,
+  printCalls,
+  squash,
+  stubPrint,
+} from "./helpers/reviewPrint";
 
 const id = "33000000-0000-4000-8000-000000000001";
 const date = "2026-10-20T02:00:00.000Z";
@@ -92,6 +90,18 @@ const education = {
       diagnosis: "Kurang menggali.",
       howToFix: "Tanyakan rincian.",
       exampleRewrite: "Kapan transaksi?",
+    },
+    {
+      key: "typo",
+      label: "Ejaan",
+      score: 90,
+      verdict: "Baik",
+      priorityRank: 2,
+      source: "transcript",
+      evidence: [{ messageId: "m2", quote: "Baik Bu" }],
+      diagnosis: "Ejaan rapi di hampir semua pesan.",
+      howToFix: "Pertahankan.",
+      exampleRewrite: null,
     },
   ],
   overallNextSteps: ["Konfirmasi data sebelum solusi."],
@@ -271,7 +281,7 @@ async function open(
     apiMocks: mocks(status, legacy, participantName),
   });
 }
-async function download(page: Page) {
+async function printReview(page: Page) {
   const result = page.getByRole("region", { name: "Hasil telaah" });
   await expect(result.getByTestId("ketik-final-score")).toHaveText("82", {
     timeout: 20_000,
@@ -282,140 +292,99 @@ async function download(page: Page) {
     const box = await button.boundingBox();
     expect(box?.height).toBeGreaterThanOrEqual(44);
     expect(box?.width).toBeGreaterThanOrEqual(44);
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= window.innerWidth,
-      ),
-    ).toBe(true);
-    await page.screenshot({
-      path: test.info().outputPath(`pdf-button-${width}.png`),
-    });
   }
-  const blobs = await recordDownloadBlobs(page);
-  const pending = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Unduh PDF" }).click();
-  const file = await pending;
-  return {
-    file,
-    bytes: await readFile((await file.path())!),
-    blobs: await blobs(),
-    result,
-  };
+  await stubPrint(page);
+  await button.click();
+  await expect.poll(async () => (await printCalls(page)).length).toBe(1);
+  return { result, call: (await printCalls(page))[0] };
 }
 test.beforeAll(async () => {
   await assertLocalDevOnlyTarget();
 });
-test("PDF sesi memuat telaah dan transkrip dengan skor yang sama", async ({
+test("PDF sesi mencetak tampilan telaah dan percakapan seperti di aplikasi", async ({
   page,
-}, testInfo) => {
+}) => {
   const audit = await open(page);
-  const { file, bytes, blobs, result } = await download(page);
-  expect(file.suggestedFilename()).toBe(`ketik_telaah_${id}.pdf`);
-  expect(bytes.subarray(0, 5).toString()).toBe("%PDF-");
-  expect(
-    blobs.some(
-      (blob) => blob.type === "application/pdf" && blob.size === bytes.length,
-    ),
-  ).toBe(true);
-  const info = readPdfInfo(bytes);
-  expect(info.Title).toContain("KETIK");
-  expect(info.Author).toBe("KETIK");
-  expect(info.Subject).toBe(`Telaah sesi ${id}`);
-  expect(info.Creator).toBe("Trainers SuperApp - Hasil Telaah KETIK");
-  expect(bytes.toString("latin1")).toMatch(
-    /\/MediaBox\s*\[\s*0\s+0\s+595\.\d+\s+841\.\d+/,
-  );
-  const pages = readPdfPages(bytes);
-  expect(pages.texts.length).toBeGreaterThanOrEqual(2);
-  expectTextBasedPdf(bytes, pages);
-  expectPageFooters(pages.texts);
-  const text = printedReadBack(pages.texts);
+  // Bagian alasan skor yang tertutup tetap harus ikut tercetak.
+  await expect(
+    page.locator("details", { hasText: "Ejaan rapi di hampir semua pesan." }),
+  ).not.toHaveAttribute("open", "");
+  const title = await page.title();
+  const { call, result } = await printReview(page);
+  expect(call).toEqual({
+    title: `ketik_telaah_${id}`,
+    rooted: true,
+    dark: false,
+  });
+  const { pages, text } = await capturePrintedReview(page, "ketik-telaah");
+  expect(pages.length).toBeGreaterThanOrEqual(2);
+  const printed = squash(text);
   for (const value of [
     "Andi Peserta",
-    "82",
-    "Baik",
-    "Ringkasan",
+    "Tagihan ganda",
+    "Agen empatik, verifikasi terlambat.",
     "Perbaiki dulu",
     "Pertanyaan konsumen",
     "Verifikasi data",
     "Sudah baik",
-    "Ejaan",
-    "Alasan skor",
     "Langkah berikutnya",
-    "Percakapan dengan AI",
-    "saya cek tagihn Ibu",
-    "Sebaiknya: Saya kabari dalam 10 menit.",
-    "Sebagian",
-    "Belum terjawab",
-    "tagihn",
-    "tagihan",
     "Konfirmasi data sebelum solusi.",
-    "Pesan tambahan 27",
-    "[Gambar: Bukti tagihan]",
-    "Sesi berlanjut.",
-    "[U+1F600]",
+    "Ejaan rapi di hampir semua pesan.",
+    "Percakapan",
+    "Tagihan saya dobel.",
+    "Baik Bu, saya cek tagihn Ibu.",
+    "Pesan tambahan 27 untuk lampiran percakapan.",
   ])
-    expect(text).toContain(value);
-  // Percakapan dengan AI tampil sesudah ringkasan dan sebelum rincian telaah.
-  const pageOf = (fact: string) =>
-    pages.texts.findIndex((pageText) => pageText.includes(fact));
-  const conversationPage = pageOf("Percakapan dengan AI");
-  expect(conversationPage).toBeGreaterThan(-1);
-  expect(text.indexOf("Ringkasan")).toBeLessThan(
-    text.indexOf("Percakapan dengan AI"),
-  );
-  expect(text.indexOf("Percakapan dengan AI")).toBeLessThan(
-    text.indexOf("Perbaiki dulu"),
-  );
-  const conversation = text.slice(
-    text.indexOf("Percakapan dengan AI"),
-    text.indexOf("Perbaiki dulu"),
-  );
-  expect(conversation).toMatch(/Pesan 1 · Konsumen AI · Bu Rina/);
-  expect(conversation).toMatch(/Pesan 2 · Agen · Andi Peserta/);
-  expect(conversation).toMatch(/Sesi berlanjut/);
-  expect(conversation).toMatch(/Bukti transaksi \[Gambar: Bukti tagihan\]/);
-  expect(conversation).toContain("Pesan tambahan 27");
-  // Temuan telaah ditempel di bawah pesan yang dimaksud.
-  for (const tag of [
-    "Poin A · Sebagian: Tagihan ganda",
-    "Poin B · Belum terjawab: Penanganan cepat",
-    "Catatan 1 · Perlu diperbaiki: Belum ada estimasi.",
-    "Catatan 3 · Sudah tepat: Sapaan sopan.",
-    "Menjawab poin A",
-    "Ejaan: tagihn ke tagihan",
-    "Data tidak sesuai seharusnya dikonfirmasi di sini",
+    expect(printed).toContain(squash(value));
+  // Kontrol aplikasi tidak ikut tercetak.
+  for (const chrome of [
+    "Latihan lagi",
+    "Putar ulang chat",
+    "Sembunyikan telaah",
+    "Unduh transkrip",
+    "Lompat ke bagian",
   ])
-    expect(conversation.replace(/\s+/g, " ")).toContain(tag);
-  // Konsumen AI di kiri, agen di kanan, seperti layar percakapan.
-  const xOf = (fact: string) => {
-    for (const content of pages.contents)
-      for (const match of content.matchAll(
-        /([-\d.]+)\s+([-\d.]+)\s+Td\s*\(([^)]*)\)\s*Tj/g,
-      ))
-        if (match[3] === fact) return Number(match[1]);
-    throw new Error(`Teks tidak tercetak: ${fact}`);
-  };
-  expect(xOf("Baik Bu, saya cek tagihn Ibu.")).toBeGreaterThan(
-    xOf("Tolong cepat ya.") + 60,
+    expect(printed).not.toContain(squash(chrome));
+  // Seluruh percakapan tercetak, tidak terpotong panel gulir.
+  expect(printed.indexOf(squash("Pesan tambahan 0 untuk"))).toBeLessThan(
+    printed.indexOf(squash("Pesan tambahan 27 untuk")),
   );
-  const runs = pages.runs.flat().map((run) => run.text);
-  const firstLine = runs.findIndex((run) => run === "Tagihan saya dobel.");
-  expect(firstLine).toBeGreaterThanOrEqual(0);
-  expect(runs[firstLine + 1]).toContain("Mohon cek");
-  expect(await result.getByTestId("ketik-final-score").innerText()).toBe("82");
-  await expect(result.getByText("Baik", { exact: true }).first()).toBeVisible();
-  await file.saveAs(testInfo.outputPath("ketik-sample.pdf"));
+  await finishPrint(page);
+  expect(await page.title()).toBe(title);
+  await expect(
+    page.locator("details", { hasText: "Ejaan rapi di hampir semua pesan." }),
+  ).not.toHaveAttribute("open", "");
+  await expect(result.getByTestId("ketik-final-score")).toHaveText("82");
   expectHermetic(audit);
 });
-test("telaah lama tetap diunduh dengan penjelasan yang jujur", async ({
+test("telaah yang disembunyikan tetap tercetak dalam tema terang", async ({
+  page,
+}) => {
+  const audit = await open(page);
+  await expect(page.getByTestId("ketik-final-score")).toHaveText("82", {
+    timeout: 20_000,
+  });
+  await page.getByRole("button", { name: "Sembunyikan telaah" }).click();
+  await expect(page.getByRole("region", { name: "Hasil telaah" })).toBeHidden();
+  await page.evaluate(() => document.documentElement.classList.add("dark"));
+  await stubPrint(page);
+  await page.getByRole("button", { name: "Unduh PDF" }).click();
+  await expect.poll(async () => (await printCalls(page)).length).toBe(1);
+  expect((await printCalls(page))[0].dark).toBe(false);
+  const { text } = await capturePrintedReview(page, "ketik-telaah-tersembunyi");
+  expect(squash(text)).toContain(squash("Agen empatik, verifikasi terlambat."));
+  await finishPrint(page);
+  await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+  expectHermetic(audit);
+});
+test("telaah lama tetap dicetak dengan penjelasan yang jujur", async ({
   page,
 }) => {
   const audit = await open(page, "completed", true);
-  const { bytes } = await download(page);
-  expect(printedReadBack(readPdfPages(bytes).texts)).toContain(
-    "Belum tersedia untuk telaah ini",
-  );
+  await printReview(page);
+  const { text } = await capturePrintedReview(page, "ketik-telaah-lama");
+  expect(squash(text)).toContain(squash("Agen empatik, verifikasi terlambat."));
+  await finishPrint(page);
   expectHermetic(audit);
 });
 for (const status of ["pending", "processing", "failed"])
@@ -438,162 +407,6 @@ for (const status of ["pending", "processing", "failed"])
     if (await button.count()) await expect(button).toBeDisabled();
     expectHermetic(audit);
   });
-test("PDF generation stays single-flight and allows another download after completion", async ({
-  page,
-}) => {
-  const audit = await open(page);
-  const button = page.getByRole("button", { name: "Unduh PDF" });
-  await expect(button).toBeEnabled({ timeout: 20000 });
-  let release!: () => void;
-  const gate = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  let started = false;
-  let downloads = 0;
-  page.on("download", () => {
-    downloads++;
-  });
-  await page.route(
-    "**/src/routes/ketik/utils/ketikReviewPdf.ts*",
-    async (route) => {
-      started = true;
-      await gate;
-      await route.fallback();
-    },
-  );
-  try {
-    const first = page.waitForEvent("download");
-    await button.click();
-    await expect.poll(() => started).toBe(true);
-    await expect(button).toBeDisabled();
-    await page.keyboard.press("Enter");
-    expect(downloads).toBe(0);
-    release();
-    const file = await first;
-    expect(
-      (await readFile((await file.path())!)).subarray(0, 5).toString(),
-    ).toBe("%PDF-");
-    await expect(button).toBeEnabled();
-    expect(downloads).toBe(1);
-    const second = page.waitForEvent("download");
-    await button.click();
-    expect((await second).suggestedFilename()).toBe(`ketik_telaah_${id}.pdf`);
-    await expect(button).toBeEnabled();
-    expect(downloads).toBe(2);
-    expectHermetic(audit);
-  } finally {
-    release();
-  }
-});
-
-test("gagal memuat generator menampilkan error dan tidak mengunduh", async ({
-  page,
-}) => {
-  const audit = await open(page);
-  await expect(page.getByTestId("ketik-final-score")).toHaveText("82", {
-    timeout: 20_000,
-  });
-  await page.route("**/src/routes/ketik/utils/ketikReviewPdf.ts*", (route) =>
-    route.fulfill({ status: 500, body: "" }),
-  );
-  let downloads = 0;
-  page.on("download", () => {
-    downloads++;
-  });
-  const button = page.getByRole("button", { name: "Unduh PDF" });
-  await button.click();
-  await expect(
-    page.getByText("PDF belum bisa dibuat. Coba lagi."),
-  ).toBeVisible();
-  await expect(button).toBeEnabled();
-  expect(downloads).toBe(0);
-  expectHermetic(audit);
-});
-
-test("late PDF module failure after leaving the review has no stale error or download", async ({
-  page,
-}) => {
-  const audit = await open(page);
-  const button = page.getByRole("button", { name: "Unduh PDF" });
-  await expect(button).toBeEnabled({ timeout: 20000 });
-  // Resolve the independent downloader import first, so the delayed generator
-  // failure is the only outstanding asset when the review is left.
-  await page.evaluate(async () => {
-    const path = "/src/utils/sessionReviewPdf.ts";
-    await import(path);
-  });
-  let release!: () => void;
-  const gate = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  let started = false;
-  let downloads = 0;
-  page.on("download", () => {
-    downloads++;
-  });
-  await page.route(
-    "**/src/routes/ketik/utils/ketikReviewPdf.ts*",
-    async (route) => {
-      started = true;
-      await gate;
-      await route.fulfill({
-        contentType: "text/javascript",
-        body: "globalThis.__ketikPdfAssetEvaluated = true; throw new Error('PDF_ASSET_FAILED');",
-      });
-    },
-  );
-  try {
-    await button.click();
-    await expect.poll(() => started).toBe(true);
-    await expect(button).toBeDisabled();
-    await page.getByRole("button", { name: "KETIK", exact: true }).click();
-    await expect(
-      page.getByRole("heading", { name: /Pahami konsumennya/ }),
-    ).toBeVisible();
-    const late = page.waitForResponse((response) =>
-      response.url().includes("/src/routes/ketik/utils/ketikReviewPdf.ts"),
-    );
-    release();
-    await late;
-    await page.waitForFunction(
-      () => Reflect.get(globalThis, "__ketikPdfAssetEvaluated") === true,
-    );
-    await page.waitForTimeout(1000);
-    await expect(
-      page.getByText("PDF belum bisa dibuat. Coba lagi.", { exact: true }),
-    ).toHaveCount(0);
-    expect(downloads).toBe(0);
-    expectHermetic(audit);
-  } finally {
-    release();
-  }
-});
-
-test("gagal memuat jsPDF tidak menghasilkan unduhan", async ({ page }) => {
-  const audit = await open(page);
-  await expect(page.getByTestId("ketik-final-score")).toHaveText("82", {
-    timeout: 20_000,
-  });
-  let blocked = 0;
-  await page.route("**/*jspdf*", async (route) => {
-    blocked++;
-    await route.abort("failed");
-  });
-  let downloads = 0;
-  page.on("download", () => {
-    downloads++;
-  });
-  const button = page.getByRole("button", { name: "Unduh PDF" });
-  await button.click();
-  await expect(
-    page.getByText("PDF belum bisa dibuat. Coba lagi."),
-  ).toBeVisible();
-  await expect(button).toBeEnabled();
-  expect(blocked).toBeGreaterThan(0);
-  expect(downloads).toBe(0);
-  expectHermetic(audit);
-});
-
 test("unduhan nonaktif selama telaah ulang berjalan", async ({ page }) => {
   const audit = await open(page);
   await expect(page.getByTestId("ketik-final-score")).toHaveText("82", {
@@ -632,26 +445,6 @@ test("unduhan nonaktif selama telaah ulang berjalan", async ({ page }) => {
   } finally {
     release?.();
   }
-});
-
-test("header PDF menjaga jarak saat nama peserta panjang", async ({ page }) => {
-  const participantName = "Peserta Latihan ".repeat(25).trim();
-  const audit = await open(page, "completed", false, participantName);
-  const { bytes } = await download(page);
-  const pages = readPdfPages(bytes);
-  for (const content of pages.contents) {
-    const positions = [
-      ...content.matchAll(
-        /BT\s+[\s\S]*?([-\d.]+)\s+([-\d.]+)\s+Td\s*\([^)]*\)\s*Tj\s*ET/g,
-      ),
-    ];
-    expect(positions.length).toBeGreaterThanOrEqual(2);
-    expect(Number(positions[1][1])).toBeGreaterThan(150);
-  }
-  expect(printedReadBack(pages.texts).replace(/\s+/g, "")).toContain(
-    participantName.replace(/\s+/g, ""),
-  );
-  expectHermetic(audit);
 });
 
 test("hasil lama yang dipertahankan setelah telaah ulang gagal tidak dapat diunduh", async ({
