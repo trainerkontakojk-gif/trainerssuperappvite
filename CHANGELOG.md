@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-08
 
+- test(sidak): hapus dua unit test forecast agen yang memeriksa aturan regresi lama (slope ±0,5, satu periode = Pantauan); kontrak penggantinya dibuktikan `sidak-forecast-method-api.spec.ts` dan `sidak-forecast-periods-api.spec.ts`
 - test(sidak): spec Dashboard insights mengunci jam browser ke 15 Juni 2026 (data fixture April–Mei, proyeksi Juni–Agustus) sehingga tidak gagal di Desember saat rentang default menjadi "Semua bulan"; ikut menyesuaikan dua assertion usang yang sebelumnya tertutup kegagalan itu (request heatmap dengan `mode` di akhir query, label bar hari yang kini memuat persentase)
 - feat(sidak): forecast layanan dan agen memakai exponential smoothing (α 0,4) menggantikan regresi linear, sesuai backtest prod Jan–Nov 2026; arah Membaik/Memburuk hanya muncul bila pergeseran level melebihi galat backtest, agen < 3 periode masuk Pantauan, API mengirim `expectedError` per titik proyeksi, `findingsSlope` menjadi `findingsTrend`, dan snapshot lama dianggap usang
 - fix(deps): override unzipper ke 0.12.5 (GHSA-2756-j7rr-9464, jalur exceljs) supaya `pnpm audit --prod` di CI lolos lagi

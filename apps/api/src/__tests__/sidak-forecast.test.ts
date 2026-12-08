@@ -3,7 +3,6 @@ import { generateSidakAgentForecast } from "../services/sidak/forecast";
 import * as periodService from "../services/sidak/period-indicator";
 import * as accessScope from "../services/sidak/access-scope";
 import { supabaseAdmin } from "../lib/supabase";
-import { fetchAllPages } from "../lib/supabase-pagination";
 
 const queryCalls: Array<{ method: string; args: any[] }> = [];
 
@@ -209,56 +208,6 @@ describe("sidak agent forecast service", () => {
       selectedFolders: [],
       filterNames: [],
     });
-  });
-
-  it("classifies agents by findings slope only", async () => {
-    const result = await generateSidakAgentForecast({
-      request: {
-        year: 2026,
-        serviceType: "call",
-        horizonMonths: 3,
-      },
-      accessibleAgentIds: ["agent-a", "agent-b", "agent-c"],
-    });
-
-    const improving = result.improvingAgents.find(
-      (entry) => entry.nama === "Agent A",
-    );
-    const declining = result.decliningAgents.find(
-      (entry) => entry.nama === "Agent B",
-    );
-
-    expect(improving?.findingsTrend).toBeLessThan(-0.5);
-    expect(declining?.findingsTrend).toBeGreaterThan(0.5);
-    expect(improving?.forecastStatus).toBe("improving");
-    expect(declining?.forecastStatus).toBe("declining");
-    expect(result.watchlistAgents.map((entry) => entry.nama)).toContain(
-      "Agent C",
-    );
-  });
-
-  it("marks a one-period agent as insufficient_data", async () => {
-    vi.mocked(fetchAllPages).mockResolvedValueOnce([
-      temuanRows[0],
-      temuanRows[2],
-      temuanRows[4],
-    ] as any);
-
-    const result = await generateSidakAgentForecast({
-      request: {
-        year: 2026,
-        serviceType: "call",
-        horizonMonths: 3,
-      },
-      accessibleAgentIds: ["agent-a", "agent-c"],
-    });
-
-    expect(result.watchlistAgents).toHaveLength(1);
-    expect(
-      result.watchlistAgents.every(
-        (entry) => entry.forecastStatus === "insufficient_data",
-      ),
-    ).toBe(true);
   });
 
   it("forwards service, folder, month, and access filters to the query", async () => {
