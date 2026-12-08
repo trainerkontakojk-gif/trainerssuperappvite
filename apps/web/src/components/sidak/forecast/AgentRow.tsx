@@ -16,9 +16,11 @@ import {
 export default function AgentRow({
   entry,
   showContext,
+  hideStatus = false,
 }: {
   entry: SidakAgentForecastEntry;
   showContext: boolean;
+  hideStatus?: boolean;
 }) {
   const meta = FORECAST_STATUS[statusFromAgent(entry.forecastStatus)];
   const StatusIcon = meta.icon;
@@ -47,9 +49,9 @@ export default function AgentRow({
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
           <div className="min-w-0">
-            <h4 className="truncate font-heading text-sm font-semibold tracking-tight text-foreground">
+            <h3 className="truncate font-heading text-sm font-semibold tracking-tight text-foreground">
               {entry.nama}
-            </h4>
+            </h3>
             {showContext && contextLabel ? (
               <p className="mt-1 break-words text-[12px] leading-4 text-muted-foreground">
                 {contextLabel}
@@ -57,6 +59,7 @@ export default function AgentRow({
             ) : null}
           </div>
 
+          {hideStatus ? null : (
           <span
             aria-label={`Status ${meta.label}`}
             className={cn(
@@ -67,6 +70,7 @@ export default function AgentRow({
             <StatusIcon aria-hidden="true" className="size-3.5" />
             <span>{meta.label}</span>
           </span>
+          )}
         </div>
 
         <div className="mt-3 border-t border-border/70 pt-2.5">

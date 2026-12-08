@@ -28,7 +28,7 @@ export default function ForecastSeriesPicker({
   ];
 
   return (
-    <div className="flex flex-col gap-2 border-b border-border pb-3 sm:flex-row sm:items-end">
+    <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
       <div className="flex min-w-0 flex-col sm:w-72">
         <Label
           htmlFor="sidak-forecast-series"
@@ -64,10 +64,10 @@ export default function ForecastSeriesPicker({
       {selected !== FORECAST_TOTAL_SERIES ? (
         <Button
           type="button"
-          variant="outline"
+          variant="ghost"
           size="lg"
           onClick={() => onSelect(FORECAST_TOTAL_SERIES)}
-          className="h-[44px] w-full sm:w-auto"
+          className="h-[44px] w-fit"
         >
           Kembali ke total
         </Button>

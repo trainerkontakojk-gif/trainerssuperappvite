@@ -5,10 +5,10 @@ import {
 } from "../../../utils/forecastFormat";
 
 function dataStatusSentence(status?: SidakForecastLookupResult["status"]) {
-  if (status === "fresh") return "Data terbaru siap dipakai.";
-  if (status === "stale") return "Data berubah. Perbarui proyeksi.";
+  if (status === "stale") return "Data berubah. Tekan Perbarui untuk menghitung ulang.";
   if (status === "missing") return "Belum ada data proyeksi.";
-  return "Menunggu data proyeksi.";
+  if (status === undefined) return "Menunggu data proyeksi.";
+  return null;
 }
 
 function KeyFigure({
@@ -27,7 +27,7 @@ function KeyFigure({
       <dt className="text-xs text-muted-foreground">{term}</dt>
       <dd
         data-testid={testId}
-        className={`text-lg font-semibold tabular-nums ${valueClassName ?? "text-foreground"}`}
+        className={`text-base font-semibold tabular-nums ${valueClassName ?? "text-foreground"}`}
       >
         {formatCount(value)}
       </dd>
@@ -52,20 +52,21 @@ export default function ForecastVerdict({
   const verdict = buildForecastVerdict(serviceLabel, series);
   const lastCompleted = series?.historical.at(-1);
   const lastForecast = series?.forecast.at(-1);
+  const statusSentence = dataStatusSentence(lookup?.status);
 
   return (
     <div className="mt-2 flex flex-col gap-2">
       {verdict ? (
         <p
           data-testid="forecast-verdict"
-          className="text-base font-semibold text-foreground"
+          className="text-lg font-semibold leading-snug text-foreground text-pretty sm:text-xl"
         >
           {verdict}
         </p>
       ) : null}
-      <p className="text-sm text-muted-foreground">
-        {dataStatusSentence(lookup?.status)}
-      </p>
+      {statusSentence ? (
+        <p className="text-sm text-muted-foreground">{statusSentence}</p>
+      ) : null}
       {lastCompleted && lastForecast ? (
         <dl
           data-testid="forecast-key-figures"
@@ -85,7 +86,7 @@ export default function ForecastVerdict({
             />
           ) : null}
           <KeyFigure
-            term="Perkiraan per bulan"
+            term={`Perkiraan (${lastForecast.label})`}
             value={lastForecast.value}
             testId="forecast-month-value"
           />

@@ -31,7 +31,7 @@ function ParameterRow({
       aria-pressed={selected}
       onClick={() => onSelect(item.label)}
       className={cn(
-        "flex min-h-[44px] w-full flex-col justify-center gap-0.5 border-b border-border px-1 py-2 text-left transition-colors duration-150 ease-out hover:bg-muted active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+        "flex min-h-[44px] w-full flex-col justify-center gap-0.5 border-b border-border px-1 py-2 text-left transition-colors duration-150 ease-out hover:bg-muted active:bg-muted motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
         selected && "bg-muted",
       )}
     >

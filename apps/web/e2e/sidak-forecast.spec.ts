@@ -234,7 +234,9 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     await expect(section.getByTestId("forecast-verdict")).toHaveText(
       "Temuan Call diperkirakan turun ke sekitar 5 per bulan hingga Jun 26.",
     );
-    await expect(section.getByText("Data terbaru siap dipakai.")).toBeVisible();
+    // Data segar tidak diberi baris status; hanya stale/missing yang bicara.
+    await expect(section.getByText("Data terbaru siap dipakai.")).toHaveCount(0);
+    await expect(section.getByText(/Data berubah|Belum ada data proyeksi/)).toHaveCount(0);
     await expect(section.getByTestId("forecast-summary")).toHaveCount(0);
     await expect(section).not.toContainText("exponential-smoothing");
     await openDetails(page);
@@ -254,6 +256,17 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     );
   });
 
+  test("b4 data stale menampilkan kalimat Perbarui; label perkiraan memuat bulan akhir", async ({
+    page,
+  }) => {
+    await open(page, forecastMocks({ service: { ...SERVICE_FORECAST, status: "stale" } as typeof SERVICE_FORECAST }));
+    const section = trendSection(page);
+    await expect(
+      section.getByText("Data berubah. Tekan Perbarui untuk menghitung ulang."),
+    ).toBeVisible();
+    await expect(section.getByTestId("forecast-key-figures")).toContainText("Perkiraan (Jun 26)");
+  });
+
   test("b3 strip angka kunci: bulan selesai terakhir dan perkiraan per bulan; tanpa periode berjalan bila tidak ada", async ({
     page,
   }) => {
@@ -262,6 +275,8 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     await expect(strip).toBeVisible();
     expect(await strip.evaluate((el) => el.tagName)).toBe("DL");
     await expect(strip).toContainText("Mar 26");
+    await expect(strip).toContainText("Perkiraan (Jun 26)");
+    await expect(strip).not.toContainText("Perkiraan per bulan");
     await expect(strip.getByTestId("forecast-last-value")).toHaveText("8");
     await expect(strip.getByTestId("forecast-month-value")).toHaveText("5");
     await expect(strip.getByTestId("forecast-running-value")).toHaveCount(0);
@@ -304,6 +319,11 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     expect(labels.filter((label) => /\bagents?\b|watchlist/i.test(label))).toEqual([]);
     await agentTab(page, "Membaik").click();
     await expect(agentPanel(page)).toHaveAccessibleName(/^Membaik \d+$/);
+    // Urutan judul: Prioritas agen (h2) lalu nama agen (h3).
+    await expect(
+      agentPanel(page).getByRole("heading", { level: 3, name: "Rina Nama 1", exact: true }),
+    ).toBeVisible();
+    await expect(agentPanel(page).getByRole("heading", { level: 4 })).toHaveCount(0);
   });
 
   test("e pemilih seri: satu pemilih Tampilkan berisi Total temuan dan semua parameter; chip, batas 2 seri, toggle prediksi hilang", async ({
@@ -721,9 +741,37 @@ test.describe("Forecast SIDAK (hermetic)", () => {
       expect(low, `kontras ${theme}`).toEqual([]);
       await expect(agentTab(page, "Pantauan")).toBeVisible();
       await agentTab(page, "Membaik").click();
-      await expect(
-        page.getByRole("article").filter({ hasText: "Rina Nama 1" }).getByText("Membaik"),
-      ).toBeVisible();
+      // Label tab netral; hanya titik yang berwarna status.
+      await expect(agentTab(page, "Membaik")).toHaveAttribute("aria-selected", "true");
+      // Warna tab bertransisi saat dipilih; poll sampai nilai akhirnya.
+      const labelColors = () =>
+        agentTabs(page)
+          .getByRole("tab")
+          .evaluateAll((tabs) =>
+            tabs.map((tab) => ({
+              selected: tab.getAttribute("aria-selected") === "true",
+              color: getComputedStyle(tab.querySelector("span:not([data-testid])")!).color,
+            })),
+          );
+      await expect
+        .poll(
+          async () =>
+            new Set((await labelColors()).filter((label) => !label.selected).map((label) => label.color)).size,
+          { message: `label tab tidak aktif satu warna netral (${theme})` },
+        )
+        .toBe(1);
+      await expect
+        .poll(
+          async () => {
+            const all = await labelColors();
+            const idle = all.find((label) => !label.selected)!.color;
+            return all.filter((label) => label.selected).map((label) => label.color !== idle);
+          },
+          { message: `label tab aktif beda dari tidak aktif (${theme})` },
+        )
+        .toEqual([true]);
+      const row = page.getByRole("article").filter({ hasText: "Rina Nama 1" });
+      await expect(row.getByText("Skor", { exact: false }).first()).toBeVisible();
     }
   });
 
@@ -995,7 +1043,7 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     const row = page
       .getByRole("article")
       .filter({ has: page.getByRole("heading", { name: "Rina Nama 1", exact: true }) });
-    await expect(row.getByText("Membaik")).toBeVisible();
+    await expect(row.getByText("Membaik")).toHaveCount(0);
     await expect(row.getByText("#1")).toHaveCount(0);
   });
 
