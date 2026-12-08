@@ -9,6 +9,31 @@ Proyeksi layanan dan agen menggunakan periode QA yang sudah selesai dalam waktu 
 
 Proyeksi layanan membutuhkan minimal dua periode selesai dengan data dalam filter terpilih. Grafik Forecast, Dashboard SIDAK, dan Beranda menandai angka periode berjalan dengan titik kosong yang terpisah dari garis aktual. Jika bulan tersebut punya proyeksi, kedua titik memakai posisi bulan yang sama. Snapshot perlu diperbarui dari Forecast jika data periode selesai yang dipakai model berubah.
 
+## Metode saat ini: exponential smoothing (sejak 8 Desember 2026)
+
+Proyeksi layanan (total dan per parameter) dan proyeksi agen (skor, temuan, temuan kritis) memakai simple exponential smoothing (SES) dengan α = 0,4 (`apps/api/src/services/sidak/forecast-method.ts`). Nilai proyeksi adalah level terakhir yang dihaluskan. Nilai ini sama untuk setiap bulan horizon.
+
+- **Galat yang diharapkan.** `expectedError` adalah rata-rata galat absolut backtest rolling-origin. Setiap titik masa lalu diperkirakan hanya dari periode sebelumnya. Nilai ini dikirim di setiap titik proyeksi dan di ringkasan (1 bulan ke depan). Nilainya `null` bila periodenya kurang dari tiga. Pita "Kisaran perkiraan" nanti memakai nilai ini.
+- **Arah.** Pergeseran level = level SES sekarang dikurangi rata-rata nilai sebelum tiga periode terakhir. Arah `up/down` (agen: `declining/improving`) hanya diberikan bila pergeseran ini lebih besar daripada galat 1 bulan. Selain itu arahnya `stable`. Lonjakan sekali tidak mengubah arah. `projectedChange` layanan dan `findingsTrend` agen berisi pergeseran ini, sehingga tandanya selalu searah dengan arah.
+- **Pantauan.** Agen dengan kurang dari tiga periode belum punya galat backtest, sehingga masuk Pantauan. Layanan tetap diproyeksikan mulai dua periode, dengan arah `stable` dan keyakinan rendah.
+- **Horizon.** Proyeksi SES datar, jadi pilihan horizon tidak mengubah angka proyeksi agen. Untuk layanan, horizon hanya menentukan jumlah titik dan `expectedError` di setiap titik.
+- **Keyakinan.** n < 4 rendah, n ≥ 8 tinggi, selain itu sedang. Keyakinan turun satu tingkat bila galat 1 bulan lebih dari 40% rata-rata nilai.
+
+### Backtest yang mendasari (8 Desember 2026)
+
+Backtest memakai data prod Jan–Nov 2026: temuan countable, bukan phantom, staf SIDAK dikeluarkan. Angka adalah galat relatif terhadap metode naif "bulan depan = bulan terakhir"; di bawah 1,00× berarti lebih baik.
+
+| Metode | Layanan, 1 bln | Layanan, 3 bln | Agen (45), 1 bln | Agen, 3 bln |
+|---|---|---|---|---|
+| Regresi linear (metode lama) | 1,03× | 1,24× | 1,04× | 1,29× |
+| SES α 0,4 | 0,83× | 0,89× | 0,82× | 0,80× |
+| Rata-rata semua bulan | 0,81× | 0,91× | 0,80× | 0,77× |
+| Rata-rata 3 bulan | 0,86× | 0,96× | 0,84× | 0,82× |
+| Holt (tren diredam) | 0,92× | 1,12× | 0,97× | 1,11× |
+| Theil–Sen | 1,05× | 1,30× | 1,08× | 1,32× |
+
+Call adalah pengecualian. Temuannya naik tajam sejak Juli 2026, dan untuk 3 bulan ke depan tidak ada metode yang lebih baik dari metode naif. Ulangi backtest ini setelah data mencapai 18 bulan atau lebih, karena dengan 11 periode pola musiman belum terbaca.
+
 ## Data Historis CALL (Jan–Jun 2026)
 
 ### Sumber Data
@@ -34,7 +59,7 @@ Juni 2026 menunjukkan lonjakan signifikan (156) setelah tren menurun dari Jan–
 
 ## Metode Forecasting: Evaluasi & Perbandingan
 
-### 1. Regresi Linear (Metode Saat Ini)
+### 1. Regresi Linear (metode lama, sampai 8 Desember 2026)
 
 **Rumus:** `y = a + bx`
 
@@ -90,33 +115,6 @@ Juni 2026 menunjukkan lonjakan signifikan (156) setelah tren menurun dari Jan–
 
 ---
 
-## Evaluasi Dashboard Saat Ini
+## Evaluasi lama (Juli 2026)
 
-### Yang Jalan Baik ✅
-- Agregasi membaca kolom `qa_temuan.is_countable` untuk menghitung temuan.
-- Linear regression sebagai *baseline* sederhana
-- Confidence level dengan penalti (error > 40% → downgrade)
-
-### Yang Bisa Ditingkatkan 🔧
-1. **Error bounds** — tampilkan rentang prediksi (± error), bukan cuma nilai tunggal
-2. **Anomaly flagging** — deteksi otomatis lonjakan/drop signifikan
-3. **MA line** — tampilkan MA-3 sebagai secondary line di chart
-4. **R² display** — kasih indikator seberapa bisa diandalkan model
-5. **Metode adaptif** — pilih regresi atau MA berdasarkan pola data
-
-### Catatan untuk Developer
-- Dashboard meneruskan `row.is_countable` ke agregasi tren.
-- `calculateLinearForecast()` ada di `dashboard-forecast.ts`
-- `periodMetrics.total` menghitung baris dengan `is_countable` aktif.
-- Data points ≥ 8 untuk confidence "high"
-- Slope dihitung dari `n * sumXY - sumX * sumY / (n * sumXX - sumX²)`
-
----
-
-## Rekomendasi ke Depan
-
-1. **Jangan ganti regresi linear sepenuhnya** — cukup untuk early warning
-2. **Tambahkan MA-3 sebagai pembanding** — murah komputasi, mudah dipahami
-3. **Lanjutkan collect data** — makin banyak titik, makin akurat
-4. **Evaluasi ulang setelah data ≥ 12 bulan** — baru bisa liat seasonal pattern
-5. **Kalau mau lebih advanced:** pertimbangkan Exponential Smoothing atau ARIMA untuk data dengan musiman
+Bagian di atas mencatat evaluasi awal sebelum backtest. Keputusan dan kontrak yang berlaku ada di "Metode saat ini".

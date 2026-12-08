@@ -43,7 +43,7 @@ const FORECAST_COPY: Record<
   },
   insufficient_data: {
     label: "Data belum cukup",
-    supportingText: "Butuh minimal 2 periode audit",
+    supportingText: "Butuh minimal 3 periode audit",
   },
 };
 
@@ -83,10 +83,8 @@ function mapForecastEntry(
   return {
     status: entry.forecastStatus,
     ...copy,
-    findingsSlope:
-      entry.forecastStatus === "insufficient_data" && entry.sourcePointCount < 2
-        ? null
-        : entry.findingsSlope,
+    findingsTrend:
+      entry.forecastStatus === "insufficient_data" ? null : entry.findingsTrend,
     sourcePointCount: entry.sourcePointCount,
     confidence: entry.confidence,
     horizonMonths: 3,

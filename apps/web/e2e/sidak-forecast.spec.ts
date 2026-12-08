@@ -138,9 +138,9 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     await expect(section.getByText("Membaik", { exact: true })).toBeVisible();
     await expect(section.getByText("Data terbaru siap dipakai.")).toBeVisible();
     const summary = section.getByTestId("forecast-summary");
-    await expect(summary.getByText(/Regresi Linear/)).toBeVisible();
+    await expect(summary.getByText(/Pemulusan eksponensial/)).toBeVisible();
     await expect(summary.getByText(/3 titik data/)).toBeVisible();
-    await expect(section).not.toContainText("linear-regression");
+    await expect(section).not.toContainText("exponential-smoothing");
     await expect(section.getByTestId("forecast-insight-panel")).toBeVisible();
   });
 

@@ -34,9 +34,9 @@ vi.mock("../hooks/useApi", () => ({
 // halaman bisa dirender tanpa RouterProvider.
 vi.mock("../hooks/useSidakScope", async () => {
   const { useCallback, useState } = await import("react");
-  const actual = await vi.importActual<
-    typeof import("../hooks/useSidakScope")
-  >("../hooks/useSidakScope");
+  const actual = await vi.importActual<typeof import("../hooks/useSidakScope")>(
+    "../hooks/useSidakScope",
+  );
   return {
     ...actual,
     useSidakScope: () => {
@@ -128,14 +128,20 @@ describe("SidakDashboardPage forecast state", () => {
         scope: { type: "total", label: "Total Temuan" },
         historical: [],
         forecast: [
-          { label: "Apr 26", date: "2026-04-01T00:00:00.000Z", value: 4 },
+          {
+            label: "Apr 26",
+            date: "2026-04-01T00:00:00.000Z",
+            value: 4,
+            expectedError: null,
+          },
         ],
         summary: {
           direction: "up",
           projectedChange: 1,
           projectedChangePercent: 33.3,
           confidence: "low",
-          method: "linear-regression",
+          method: "exponential-smoothing",
+          expectedError: null,
           sourcePointCount: 3,
         },
         status: "ready",
@@ -163,14 +169,20 @@ describe("SidakDashboardPage forecast state", () => {
       },
       historical: [],
       forecast: [
-        { label: "Apr 26", date: "2026-04-01T00:00:00.000Z", value: 5 },
+        {
+          label: "Apr 26",
+          date: "2026-04-01T00:00:00.000Z",
+          value: 5,
+          expectedError: null,
+        },
       ],
       summary: {
         direction: "up",
         projectedChange: 2,
         projectedChangePercent: 66.7,
         confidence: "low",
-        method: "linear-regression",
+        method: "exponential-smoothing",
+        expectedError: null,
         sourcePointCount: 3,
       },
       status: "ready",
@@ -183,14 +195,20 @@ describe("SidakDashboardPage forecast state", () => {
       },
       historical: [],
       forecast: [
-        { label: "Apr 26", date: "2026-04-01T00:00:00.000Z", value: 3 },
+        {
+          label: "Apr 26",
+          date: "2026-04-01T00:00:00.000Z",
+          value: 3,
+          expectedError: null,
+        },
       ],
       summary: {
         direction: "up",
         projectedChange: 1,
         projectedChangePercent: 50,
         confidence: "low",
-        method: "linear-regression",
+        method: "exponential-smoothing",
+        expectedError: null,
         sourcePointCount: 3,
       },
       status: "ready",
@@ -260,9 +278,7 @@ describe("SidakDashboardPage forecast state", () => {
     });
 
     const chartProps = screen.getByTestId("param-trend-chart-props");
-    await waitFor(() =>
-      expect(chartProps).toHaveTextContent('"type":"total"'),
-    );
+    await waitFor(() => expect(chartProps).toHaveTextContent('"type":"total"'));
 
     const forecastLine = screen.getByRole("button", { name: "Garis proyeksi" });
     await userEvent.click(forecastLine);
@@ -279,8 +295,7 @@ describe("SidakDashboardPage forecast state", () => {
 
   it("clears an old forecast immediately while changed data is being checked", async () => {
     let resolveLookup:
-      | ((value: { status: "stale"; snapshot: null }) => void)
-      | undefined;
+      ((value: { status: "stale"; snapshot: null }) => void) | undefined;
     const pendingLookup = new Promise<{ status: "stale"; snapshot: null }>(
       (resolve) => {
         resolveLookup = resolve;
@@ -297,9 +312,7 @@ describe("SidakDashboardPage forecast state", () => {
     const view = render(<SidakDashboardPage />);
 
     const chartProps = screen.getByTestId("param-trend-chart-props");
-    await waitFor(() =>
-      expect(chartProps).toHaveTextContent('"type":"total"'),
-    );
+    await waitFor(() => expect(chartProps).toHaveTextContent('"type":"total"'));
 
     vi.mocked(useApi).mockReturnValue({
       data: {
@@ -321,9 +334,9 @@ describe("SidakDashboardPage forecast state", () => {
 
     // Proyeksi lama langsung dibuang selama data baru dicek.
     await waitFor(() =>
-      expect(
-        screen.getByTestId("param-trend-chart-props"),
-      ).toHaveTextContent('"forecastScopes":[]'),
+      expect(screen.getByTestId("param-trend-chart-props")).toHaveTextContent(
+        '"forecastScopes":[]',
+      ),
     );
 
     resolveLookup?.({ status: "stale", snapshot: null });

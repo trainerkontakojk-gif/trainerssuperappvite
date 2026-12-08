@@ -1,0 +1,93 @@
+/**
+ * Forecast method shared by the SIDAK service and agent forecasts.
+ *
+ * Simple exponential smoothing (SES) with alpha 0.4. A rolling-origin
+ * backtest on Jan–Nov 2026 production data (docs/forecasting-sidak.md)
+ * found linear regression less accurate than repeating the last month,
+ * while SES beat it for services and agents alike. The projection is the
+ * last smoothed level, the same for every month of the horizon.
+ */
+
+export const SES_ALPHA = 0.4;
+
+/** Periods that form the "recent" window when judging a level shift. */
+const RECENT_PERIODS = 3;
+
+/** A backtest needs at least this many training points per forecast. */
+const MIN_TRAINING_POINTS = 2;
+
+export type ForecastDirection = "up" | "down" | "stable";
+export type ForecastConfidence = "low" | "medium" | "high";
+
+/** Smoothed level after each observation. */
+export function smoothLevels(values: number[]): number[] {
+  const levels: number[] = [];
+  for (const value of values) {
+    const previous = levels.at(-1);
+    levels.push(
+      previous === undefined
+        ? value
+        : SES_ALPHA * value + (1 - SES_ALPHA) * previous,
+    );
+  }
+  return levels;
+}
+
+/** The projected value: the last smoothed level, or 0 without data. */
+export function projectLevel(values: number[]): number {
+  return Math.max(0, smoothLevels(values).at(-1) ?? 0);
+}
+
+/**
+ * Mean absolute error of rolling-origin SES forecasts `horizon` periods
+ * ahead, each made from the points before it. `null` when the series is too
+ * short to test even once.
+ */
+export function backtestMae(values: number[], horizon: number): number | null {
+  const errors: number[] = [];
+  for (
+    let trained = MIN_TRAINING_POINTS;
+    trained + horizon <= values.length;
+    trained++
+  ) {
+    const predicted = projectLevel(values.slice(0, trained));
+    errors.push(Math.abs(predicted - values[trained + horizon - 1]));
+  }
+  if (errors.length === 0) return null;
+  return errors.reduce((sum, error) => sum + error, 0) / errors.length;
+}
+
+/**
+ * How far the current level sits from the average of the periods before the
+ * recent window. A single spike moves the smoothed level only partly and
+ * fades, so it rarely outgrows the backtest error; a sustained change does.
+ */
+export function levelShift(values: number[]): { shift: number; baseline: number } {
+  if (values.length < 2) return { shift: 0, baseline: values[0] ?? 0 };
+  const recent = Math.min(RECENT_PERIODS, values.length - 1);
+  const earlier = values.slice(0, values.length - recent);
+  const baseline = earlier.reduce((sum, value) => sum + value, 0) / earlier.length;
+  return { shift: projectLevel(values) - baseline, baseline };
+}
+
+/** A direction only when the shift exceeds the one-step backtest error. */
+export function classifyLevelShift(
+  shift: number,
+  oneStepError: number | null,
+): ForecastDirection {
+  if (oneStepError === null || Math.abs(shift) <= oneStepError) return "stable";
+  return shift > 0 ? "up" : "down";
+}
+
+export function forecastConfidence(
+  values: number[],
+  oneStepError: number | null,
+): ForecastConfidence {
+  if (oneStepError === null || values.length < 4) return "low";
+  const confidence: ForecastConfidence = values.length >= 8 ? "high" : "medium";
+  const average = values.reduce((sum, value) => sum + value, 0) / values.length;
+  if (average > 0 && oneStepError / average > 0.4) {
+    return confidence === "high" ? "medium" : "low";
+  }
+  return confidence;
+}

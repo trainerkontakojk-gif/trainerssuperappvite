@@ -156,7 +156,7 @@ function forecastEntry(
     projectedScoreChange: -2,
     projectedFindings: 5,
     projectedFindingsChange: 1,
-    findingsSlope: 1,
+    findingsTrend: 1,
     projectedCriticalFindings: 1,
     projectedCriticalFindingsChange: 0,
     sourcePointCount: 6,

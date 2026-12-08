@@ -259,7 +259,7 @@ export function richQuickviewPayload() {
       status: "declining",
       label: "Memburuk",
       supportingText: "Temuan diperkirakan naik dalam 3 bulan ke depan.",
-      findingsSlope: 0.6,
+      findingsTrend: 0.6,
       sourcePointCount: 6,
       confidence: "medium",
       horizonMonths: 3,

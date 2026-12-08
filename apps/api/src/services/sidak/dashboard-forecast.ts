@@ -18,6 +18,13 @@ import { resolveAiThinkingLevel } from "../../lib/ai-thinking-policy";
 import { roundTo } from "../../lib/math-utils";
 import { getDashboardData } from "./dashboard-data";
 import {
+  backtestMae,
+  classifyLevelShift,
+  forecastConfidence,
+  levelShift,
+  projectLevel,
+} from "./forecast-method";
+import {
   findForecastSnapshot,
   listForecastFingerprints,
   saveForecastSnapshot,
@@ -38,7 +45,7 @@ const MONTHS_SHORT = [
   "Des",
 ];
 
-const FORECAST_CONTRACT_VERSION = "finding-delta-semantics-v2";
+const FORECAST_CONTRACT_VERSION = "exponential-smoothing-v3";
 
 export interface SidakTrendForecastRequest {
   filters: {
@@ -224,7 +231,7 @@ function buildForecastSeries(
   historical: SidakForecastHistoricalPoint[],
   horizonMonths: number,
 ): SidakForecastSeries {
-  const { forecast, summary } = calculateLinearForecast(
+  const { forecast, summary } = calculateForecast(
     historical,
     horizonMonths,
   );
@@ -237,22 +244,15 @@ function buildForecastSeries(
   };
 }
 
-function calculateLinearForecast(
+function calculateForecast(
   historical: Array<{ value: number; label: string }>,
   horizon: number,
 ) {
-  const n = historical.length;
-  const x = Array.from({ length: n }, (_, index) => index);
-  const y = historical.map((point) => point.value);
-  const sumX = x.reduce((sum, value) => sum + value, 0);
-  const sumY = y.reduce((sum, value) => sum + value, 0);
-  const sumXY = x.reduce((sum, value, index) => sum + value * y[index], 0);
-  const sumXX = x.reduce((sum, value) => sum + value * value, 0);
-  const denominator = n * sumXX - sumX * sumX;
-  const slope = denominator === 0 ? 0 : (n * sumXY - sumX * sumY) / denominator;
-  const intercept = (sumY - slope * sumX) / n;
+  const values = historical.map((point) => point.value);
+  const projected = roundTo(projectLevel(values), 1);
+  const oneStepError = backtestMae(values, 1);
 
-  const lastLabel = historical[n - 1].label;
+  const lastLabel = historical[historical.length - 1].label;
   const [lastMonthLabel, lastYearLabel] = lastLabel.split(" ");
   let month = MONTHS_SHORT.indexOf(lastMonthLabel) + 1;
   let year = 2000 + Number.parseInt(lastYearLabel, 10);
@@ -264,43 +264,34 @@ function calculateLinearForecast(
       month = 1;
       year++;
     }
+    const expectedError = backtestMae(values, step);
     forecast.push({
       label: `${MONTHS_SHORT[month - 1]} ${String(year).slice(-2)}`,
       date: new Date(Date.UTC(year, month - 1, 1)).toISOString(),
-      value: roundTo(Math.max(0, slope * (n + step - 1) + intercept), 1),
+      value: projected,
+      expectedError: expectedError === null ? null : roundTo(expectedError, 1),
     });
   }
 
-  const projectedChange = forecast[horizon - 1].value - historical[n - 1].value;
+  // The change is measured from the earlier baseline, the same shift that
+  // decides the direction, so the sign always agrees with it.
+  // Direction is judged on the rounded numbers the API returns.
+  const { shift, baseline } = levelShift(values);
+  const projectedChange = roundTo(shift, 1);
+  const summaryError = oneStepError === null ? null : roundTo(oneStepError, 1);
   const projectedChangePercent =
-    historical[n - 1].value === 0
-      ? null
-      : roundTo((projectedChange / historical[n - 1].value) * 100, 1);
-  const errors = y.map((value, index) =>
-    Math.abs(value - (slope * index + intercept)),
-  );
-  const averageError = errors.reduce((sum, value) => sum + value, 0) / n;
-  const averageValue = sumY / n;
-  let confidence: "low" | "medium" | "high" =
-    n < 4 ? "low" : n >= 8 ? "high" : "medium";
-  if (averageValue > 0 && averageError / averageValue > 0.4) {
-    confidence = confidence === "high" ? "medium" : "low";
-  }
+    baseline === 0 ? null : roundTo((shift / baseline) * 100, 1);
 
   return {
     forecast,
     summary: {
-      direction:
-        Math.abs(projectedChange) < 0.1
-          ? ("stable" as const)
-          : projectedChange > 0
-            ? ("up" as const)
-            : ("down" as const),
-      projectedChange: roundTo(projectedChange, 1),
+      direction: classifyLevelShift(projectedChange, summaryError),
+      projectedChange,
       projectedChangePercent,
-      confidence,
-      method: "linear-regression" as const,
-      sourcePointCount: n,
+      confidence: forecastConfidence(values, oneStepError),
+      method: "exponential-smoothing" as const,
+      expectedError: summaryError,
+      sourcePointCount: values.length,
     },
   };
 }
@@ -379,32 +370,23 @@ ${parameterSummary || "- Tidak ada parameter."}`,
   };
 }
 
-function describeFindingChange(change: number): string {
-  if (change < -0.1) {
-    return "membaik";
-  }
-  if (change > 0.1) {
-    return "berisiko";
-  }
-  return "stabil";
-}
-
 function buildParameterSummary(
   parameters: Record<string, SidakForecastSeries>,
 ): string {
   const entries = Object.values(parameters).map((series) => ({
     label: series.scope.label,
     change: series.summary.projectedChange,
+    direction: series.summary.direction,
   }));
 
   const improving = entries
-    .filter((entry) => entry.change < -0.1)
+    .filter((entry) => entry.direction === "down")
     .sort((a, b) => a.change - b.change);
   const risky = entries
-    .filter((entry) => entry.change > 0.1)
+    .filter((entry) => entry.direction === "up")
     .sort((a, b) => b.change - a.change);
   const stable = entries
-    .filter((entry) => Math.abs(entry.change) <= 0.1)
+    .filter((entry) => entry.direction === "stable")
     .sort((a, b) => a.label.localeCompare(b.label));
 
   return [
@@ -417,14 +399,14 @@ function buildParameterSummary(
 function formatParameterBlock(
   title: string,
   entries: Array<{ label: string; change: number }>,
-  defaultStatus: string,
+  status: string,
 ): string {
   const lines = entries.length
     ? entries.map(
         (entry) =>
-          `- ${entry.label} (${formatFindingDelta(entry.change)}): ${describeFindingChange(entry.change)}`,
+          `- ${entry.label} (${formatFindingDelta(entry.change)}): ${status}`,
       )
-    : [`- Tidak ada parameter ${defaultStatus}.`];
+    : [`- Tidak ada parameter ${status}.`];
 
   return `**${title}:**\n${lines.join("\n")}`;
 }

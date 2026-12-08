@@ -111,7 +111,7 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
       forecast.getByText("Meningkat", { exact: true }),
     ).toBeVisible();
     await expect(
-      forecast.getByText("+12 temuan (+25%) dalam 3 bulan"),
+      forecast.getByText("+12 temuan (+25%) dibanding rata-rata sebelumnya"),
     ).toBeVisible();
     await expect(forecast.getByText("Kepercayaan sedang")).toBeVisible();
     await expect(forecast.locator("details")).toHaveCount(0);

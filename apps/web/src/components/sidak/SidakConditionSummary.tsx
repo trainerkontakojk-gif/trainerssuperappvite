@@ -171,12 +171,12 @@ function Forecast({ forecast }: { forecast: ForecastState }) {
         : "text-foreground";
   const change = summary
     ? summary.direction === "stable"
-      ? `Tidak ada perubahan berarti dalam ${forecast.horizonMonths} bulan`
+      ? "Tidak ada perubahan berarti dibanding bulan-bulan sebelumnya"
       : `${SIGNED.format(summary.projectedChange)} temuan${
           summary.projectedChangePercent === null
             ? ""
             : ` (${SIGNED.format(summary.projectedChangePercent)}%)`
-        } dalam ${forecast.horizonMonths} bulan`
+        } dibanding rata-rata sebelumnya`
     : null;
 
   return (

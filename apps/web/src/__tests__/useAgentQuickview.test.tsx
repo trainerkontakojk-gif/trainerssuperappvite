@@ -34,7 +34,7 @@ const quickviewFixture: SidakAgentQuickviewResponse = {
     status: "improving",
     label: "Membaik",
     supportingText: "Temuan diproyeksikan turun",
-    findingsSlope: -1.25,
+    findingsTrend: -1.25,
     sourcePointCount: 5,
     confidence: "high",
     horizonMonths: 3,

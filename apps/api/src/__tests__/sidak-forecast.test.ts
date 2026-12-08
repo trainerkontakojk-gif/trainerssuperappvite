@@ -228,8 +228,8 @@ describe("sidak agent forecast service", () => {
       (entry) => entry.nama === "Agent B",
     );
 
-    expect(improving?.findingsSlope).toBeLessThan(-0.5);
-    expect(declining?.findingsSlope).toBeGreaterThan(0.5);
+    expect(improving?.findingsTrend).toBeLessThan(-0.5);
+    expect(declining?.findingsTrend).toBeGreaterThan(0.5);
     expect(improving?.forecastStatus).toBe("improving");
     expect(declining?.forecastStatus).toBe("declining");
     expect(result.watchlistAgents.map((entry) => entry.nama)).toContain(

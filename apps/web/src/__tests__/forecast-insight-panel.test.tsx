@@ -32,13 +32,16 @@ const mockForecastResult = {
     total: {
       scope: { type: "total" as const, label: "Total Temuan" },
       historical: [],
-      forecast: [{ label: "Mar 26", date: "2026-03-01", value: 10 }],
+      forecast: [
+        { label: "Mar 26", date: "2026-03-01", value: 10, expectedError: null },
+      ],
       summary: {
         direction: "down" as const,
         projectedChange: -42.5,
         projectedChangePercent: -53.1,
         confidence: "medium" as const,
-        method: "linear-regression" as const,
+        method: "exponential-smoothing" as const,
+        expectedError: null,
         sourcePointCount: 6,
       },
       status: "ready" as const,

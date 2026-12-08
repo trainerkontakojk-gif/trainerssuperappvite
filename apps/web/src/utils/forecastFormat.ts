@@ -64,7 +64,7 @@ export function safeLabel(label?: string | null) {
 }
 
 export function forecastMethodLabel(method?: string | null) {
-  if (!method || method === "linear-regression") return "Regresi Linear";
+  if (!method || method === "exponential-smoothing") return "Pemulusan eksponensial";
   return safeLabel(method);
 }
 

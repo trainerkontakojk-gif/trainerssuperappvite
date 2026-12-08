@@ -742,12 +742,21 @@ export interface SidakForecastHistoricalPoint extends SidakForecastPoint {
   periodId: string;
 }
 
+export interface SidakForecastProjectionPoint extends SidakForecastPoint {
+  /** Mean absolute backtest error this many months ahead; null with too little history. */
+  expectedError: number | null;
+}
+
 export interface SidakForecastSummary {
+  /** Set only when `projectedChange` outgrows `expectedError`. */
   direction: "up" | "down" | "stable";
+  /** Projected level minus the mean of the periods before the last three. */
   projectedChange: number;
   projectedChangePercent: number | null;
   confidence: "low" | "medium" | "high";
-  method: "linear-regression";
+  method: "exponential-smoothing";
+  /** Mean absolute one-month-ahead backtest error; null with too little history. */
+  expectedError: number | null;
   sourcePointCount: number;
 }
 
@@ -758,7 +767,7 @@ export interface SidakForecastSeries {
     label: string;
   };
   historical: SidakForecastHistoricalPoint[];
-  forecast: SidakForecastPoint[];
+  forecast: SidakForecastProjectionPoint[];
   summary: SidakForecastSummary;
   status: "ready";
 }
@@ -820,7 +829,8 @@ export interface SidakAgentForecastEntry {
   projectedScoreChange: number;
   projectedFindings: number;
   projectedFindingsChange: number;
-  findingsSlope: number;
+  /** Smoothed findings level minus the mean of the periods before the last three. */
+  findingsTrend: number;
   projectedCriticalFindings: number;
   projectedCriticalFindingsChange: number;
   sourcePointCount: number;
@@ -858,7 +868,7 @@ export interface SidakAgentForecastQuickview {
   status: "improving" | "declining" | "stable" | "insufficient_data";
   label: "Membaik" | "Memburuk" | "Stabil/Stagnan" | "Data belum cukup";
   supportingText: string;
-  findingsSlope: number | null;
+  findingsTrend: number | null;
   sourcePointCount: number;
   confidence: "low" | "medium" | "high" | null;
   horizonMonths: 3;

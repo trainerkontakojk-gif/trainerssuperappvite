@@ -84,7 +84,7 @@ export default function AgentRow({
             <p className="text-muted-foreground">
               <span>Temuan </span>
               <span className="font-semibold tabular-nums text-foreground">
-                {formatSigned(entry.findingsSlope, 2)}/periode
+                {formatSigned(entry.findingsTrend, 1)} dari biasanya
               </span>
             </p>
           </div>

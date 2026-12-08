@@ -12,6 +12,13 @@ import {
 import { resolveFolderFiltersByIds } from "./access-scope";
 import { isAgentExcluded } from "./agent-directory";
 import {
+  backtestMae,
+  classifyLevelShift,
+  forecastConfidence,
+  levelShift,
+  projectLevel,
+} from "./forecast-method";
+import {
   formatSidakForecastPeriod,
   getSidakCalendarMonth,
   getSidakOpenForecastPeriod,
@@ -50,10 +57,6 @@ type ForecastContext = {
   allowedServiceTypes?: ServiceType[] | null;
 };
 
-/** Slope ambang batas untuk klasifikasi status forecast agent.
- *  ±0.5 temuan per periode — perubahan di bawah ini dianggap stabil. */
-const FINDINGS_SLOPE_STATUS_THRESHOLD = 0.5;
-
 export async function generateSidakAgentForecast(
   context: ForecastContext,
 ): Promise<SidakAgentForecastResponse> {
@@ -61,7 +64,6 @@ export async function generateSidakAgentForecast(
   const current = getSidakCalendarMonth(now);
   const cutoff = getSidakOpenForecastPeriod(now);
   const year = context.request.year ?? current.year;
-  const horizonMonths = clampHorizon(context.request.horizonMonths ?? 3);
   const serviceType = normalizeServiceType(
     context.request.serviceType ?? "call",
   );
@@ -193,22 +195,13 @@ export async function generateSidakAgentForecast(
     if (historical.length === 0) continue;
 
     const latest = historical[historical.length - 1];
-    const scoreProjection = buildProjection(
-      historical.map((point) => point.score),
-      horizonMonths,
+    const projectedScore = clampScore(
+      projectLevel(historical.map((point) => point.score)),
     );
-    const findingsProjection = buildProjection(
-      findingsTrendValues,
-      horizonMonths,
+    const projectedFindings = clampCount(projectLevel(findingsTrendValues));
+    const projectedCriticalFindings = clampCount(
+      projectLevel(historical.map((point) => point.criticalFindingsCount)),
     );
-    const criticalProjection = buildProjection(
-      historical.map((point) => point.criticalFindingsCount),
-      horizonMonths,
-    );
-
-    const projectedScore = clampScore(scoreProjection.value);
-    const projectedFindings = clampCount(findingsProjection.value);
-    const projectedCriticalFindings = clampCount(criticalProjection.value);
     const projectedScoreChange = roundTo(projectedScore - latest.score, 2);
     const projectedFindingsChange = roundTo(
       projectedFindings - latest.findingsCount,
@@ -219,12 +212,16 @@ export async function generateSidakAgentForecast(
       2,
     );
 
-    const confidence = findingsProjection.confidence;
-
-    const forecastStatus = classifyStatus({
-      findingsSlope: findingsProjection.slope,
-      historicalCount: historical.length,
-    });
+    const rawFindingsError = backtestMae(findingsTrendValues, 1);
+    const findingsError =
+      rawFindingsError === null ? null : roundTo(rawFindingsError, 2);
+    const findingsTrend = roundTo(levelShift(findingsTrendValues).shift, 2);
+    const confidence = forecastConfidence(findingsTrendValues, findingsError);
+    const forecastStatus = classifyStatus(
+      findingsTrend,
+      findingsError,
+      historical.length,
+    );
 
     entries.push({
       agentId,
@@ -241,7 +238,7 @@ export async function generateSidakAgentForecast(
       projectedScoreChange,
       projectedFindings,
       projectedFindingsChange,
-      findingsSlope: findingsProjection.slope,
+      findingsTrend,
       projectedCriticalFindings,
       projectedCriticalFindingsChange,
       sourcePointCount: historical.length,
@@ -253,15 +250,15 @@ export async function generateSidakAgentForecast(
 
   const improvingAgents = entries
     .filter((entry) => entry.forecastStatus === "improving")
-    .sort((left, right) => left.findingsSlope - right.findingsSlope);
+    .sort((left, right) => left.findingsTrend - right.findingsTrend);
   const decliningAgents = entries
     .filter((entry) => entry.forecastStatus === "declining")
-    .sort((left, right) => right.findingsSlope - left.findingsSlope);
+    .sort((left, right) => right.findingsTrend - left.findingsTrend);
   const stableAgents = entries
     .filter((entry) => entry.forecastStatus === "stable")
     .sort(
       (left, right) =>
-        Math.abs(left.findingsSlope) - Math.abs(right.findingsSlope),
+        Math.abs(left.findingsTrend) - Math.abs(right.findingsTrend),
     );
   const watchlistAgents = entries
     .filter((entry) => entry.forecastStatus === "insufficient_data")
@@ -283,62 +280,25 @@ export async function generateSidakAgentForecast(
   };
 }
 
-function classifyStatus(params: {
-  findingsSlope: number;
-  historicalCount: number;
-}): SidakAgentForecastEntry["forecastStatus"] {
-  if (params.historicalCount < 2) {
+/** Scored periods an agent needs before a direction is called. */
+const MIN_STATUS_PERIODS = 3;
+
+/**
+ * Findings that rise are a decline. Without three scored periods (and so a
+ * backtest error) there is not enough history to call a direction.
+ */
+function classifyStatus(
+  findingsTrend: number,
+  findingsError: number | null,
+  scoredPeriods: number,
+): SidakAgentForecastEntry["forecastStatus"] {
+  if (findingsError === null || scoredPeriods < MIN_STATUS_PERIODS) {
     return "insufficient_data";
   }
-
-  if (params.findingsSlope > FINDINGS_SLOPE_STATUS_THRESHOLD) {
-    return "declining";
-  }
-
-  if (params.findingsSlope < -FINDINGS_SLOPE_STATUS_THRESHOLD) {
-    return "improving";
-  }
-
+  const direction = classifyLevelShift(findingsTrend, findingsError);
+  if (direction === "up") return "declining";
+  if (direction === "down") return "improving";
   return "stable";
-}
-
-function buildProjection(values: number[], horizonMonths: number): {
-  value: number;
-  confidence: SidakAgentForecastEntry["confidence"];
-  slope: number;
-} {
-  const n = values.length;
-  if (n === 0) {
-    return { value: 0, confidence: "low", slope: 0 };
-  }
-
-  const x = Array.from({ length: n }, (_, index) => index);
-  const sumX = x.reduce((sum, value) => sum + value, 0);
-  const sumY = values.reduce((sum, value) => sum + value, 0);
-  const sumXY = x.reduce((sum, value, index) => sum + value * values[index], 0);
-  const sumXX = x.reduce((sum, value) => sum + value * value, 0);
-  const denominator = n * sumXX - sumX * sumX;
-  const slope = denominator === 0 ? 0 : (n * sumXY - sumX * sumY) / denominator;
-  const intercept = (sumY - slope * sumX) / n;
-
-  const projected = Math.max(0, slope * (n + horizonMonths - 1) + intercept);
-  const errors = values.map((value, index) =>
-    Math.abs(value - (slope * index + intercept)),
-  );
-  const averageError = errors.reduce((sum, value) => sum + value, 0) / n;
-  const averageValue = sumY / n;
-
-  let confidence: SidakAgentForecastEntry["confidence"] =
-    n < 4 ? "low" : n >= 8 ? "high" : "medium";
-  if (averageValue > 0 && averageError / averageValue > 0.4) {
-    confidence = confidence === "high" ? "medium" : "low";
-  }
-
-  return {
-    value: roundTo(projected, 2),
-    confidence,
-    slope: roundTo(slope, 4),
-  };
 }
 
 function clampScore(value: number): number {
@@ -347,11 +307,6 @@ function clampScore(value: number): number {
 
 function clampCount(value: number): number {
   return roundTo(Math.max(0, value), 2);
-}
-
-function clampHorizon(value: number): number {
-  if (!Number.isFinite(value)) return 3;
-  return Math.max(1, Math.min(6, Math.trunc(value)));
 }
 
 function normalizeServiceType(serviceType: string): ServiceType {

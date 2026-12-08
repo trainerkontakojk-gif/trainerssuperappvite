@@ -6,6 +6,7 @@ import type {
 } from "@trainers/types";
 import { cn } from "cn";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { forecastMethodLabel } from "../../utils/forecastFormat";
 import {
   parseForecastInsightText,
   splitParameterItem,
@@ -302,7 +303,7 @@ export default function ForecastInsightPanel({
               <span>{direction.label}</span>
             </p>
           </MetricCell>
-          <MetricCell label="Proyeksi perubahan">
+          <MetricCell label="Pergeseran dari rata-rata sebelumnya">
             <p
               className={cn(
                 "text-sm font-semibold tabular-nums",
@@ -318,7 +319,7 @@ export default function ForecastInsightPanel({
           </MetricCell>
           <MetricCell label="Metode">
             <p className="text-sm font-semibold text-foreground">
-              Regresi Linear
+              {forecastMethodLabel(summary.method)}
             </p>
             <p className="mt-0.5 text-sm text-muted-foreground">
               {summary.sourcePointCount} titik data

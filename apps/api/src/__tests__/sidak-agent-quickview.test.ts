@@ -132,7 +132,7 @@ function forecastEntry(
     projectedScoreChange: 2,
     projectedFindings: 0,
     projectedFindingsChange: -1,
-    findingsSlope: -1.25,
+    findingsTrend: -1.25,
     projectedCriticalFindings: 0,
     projectedCriticalFindingsChange: 0,
     sourcePointCount: 5,
@@ -247,7 +247,7 @@ describe("SIDAK agent quickview contract", () => {
         status: "improving",
         label: "Membaik",
         supportingText: "Temuan diproyeksikan turun",
-        findingsSlope: -1.25,
+        findingsTrend: -1.25,
         sourcePointCount: 5,
         confidence: "high",
         horizonMonths: 3,
@@ -410,7 +410,7 @@ describe("getSidakAgentQuickview", () => {
     [
       "insufficient_data",
       "Data belum cukup",
-      "Butuh minimal 2 periode audit",
+      "Butuh minimal 3 periode audit",
       null,
       1,
     ],
@@ -420,7 +420,7 @@ describe("getSidakAgentQuickview", () => {
       vi.mocked(generateSidakAgentForecast).mockResolvedValue(
         forecastResponse(
           forecastEntry(status, {
-            findingsSlope:
+            findingsTrend:
               status === "declining" ? 1.25 : status === "stable" ? 0.1 : -1.25,
             sourcePointCount,
             confidence: sourcePointCount < 2 ? "low" : "high",
@@ -434,7 +434,7 @@ describe("getSidakAgentQuickview", () => {
         status,
         label,
         supportingText,
-        findingsSlope: expectedSlope,
+        findingsTrend: expectedSlope,
         sourcePointCount,
         confidence: sourcePointCount < 2 ? "low" : "high",
         horizonMonths: 3,

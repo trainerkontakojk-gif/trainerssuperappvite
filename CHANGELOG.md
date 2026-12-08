@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-08
 
+- feat(sidak): forecast layanan dan agen memakai exponential smoothing (α 0,4) menggantikan regresi linear, sesuai backtest prod Jan–Nov 2026; arah Membaik/Memburuk hanya muncul bila pergeseran level melebihi galat backtest, agen < 3 periode masuk Pantauan, API mengirim `expectedError` per titik proyeksi, `findingsSlope` menjadi `findingsTrend`, dan snapshot lama dianggap usang
 - fix(deps): override unzipper ke 0.12.5 (GHSA-2756-j7rr-9464, jalur exceljs) supaya `pnpm audit --prod` di CI lolos lagi
 - test(sidak): spec stub periode Forecast mengisi `OPENAI_API_KEY` dummy seperti spec stub lain, sehingga api-e2e CI tidak crash lagi tanpa `.env.local` dan deploy Coolify untuk perubahan forecast tidak di-skip
 
