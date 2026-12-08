@@ -18,7 +18,14 @@ import AgentFindingsSparkline from "./AgentFindingsSparkline";
 const AGENT_ROW_GRID =
   "lg:grid lg:grid-cols-[minmax(13rem,1.8fr)_repeat(4,minmax(6.5rem,1fr))_7rem] lg:items-center lg:gap-x-4";
 
-const COLUMNS = ["Agen", "Temuan", "vs biasanya", "Skor", "Data", "Tren"];
+const TREND_COLUMN = "Tren temuan";
+const SHIFT_LABEL = "vs rata-rata lama";
+// Sama dengan `levelShift` di API: level SES sekarang dikurangi rata-rata
+// nilai sebelum tiga periode terakhir; dipakai untuk menentukan status tab.
+const SHIFT_EXPLANATION =
+  "Temuan sekarang dibanding rata-rata bulan sebelum 3 bulan terakhir. Angka ini menentukan tab Memburuk atau Membaik.";
+
+const COLUMNS = ["Agen", "Temuan", SHIFT_LABEL, "Skor", "Data", TREND_COLUMN];
 
 /** Header kolom, hanya di desktop; di layar sempit tiap sel membawa labelnya. */
 export function AgentRowHeader() {
@@ -32,7 +39,7 @@ export function AgentRowHeader() {
       )}
     >
       {COLUMNS.map((column) => (
-        <span key={column} className={column === "Tren" ? "text-right" : undefined}>
+        <span key={column} className={column === TREND_COLUMN ? "text-right" : undefined}>
           {column}
         </span>
       ))}
@@ -126,7 +133,12 @@ export default function AgentRow({
         <Arrow />
         {formatCount(entry.projectedFindings)}
       </Cell>
-      <Cell label="vs biasanya">{formatSignedCount(entry.findingsTrend)}</Cell>
+      <Cell label={SHIFT_LABEL} testId="agent-findings-shift">
+        <span title={SHIFT_EXPLANATION}>
+          {formatSignedCount(entry.findingsTrend)}
+          <span className="font-normal text-muted-foreground"> temuan</span>
+        </span>
+      </Cell>
       <Cell label="Skor">
         {formatCount(entry.latestScore)}
         <Arrow />

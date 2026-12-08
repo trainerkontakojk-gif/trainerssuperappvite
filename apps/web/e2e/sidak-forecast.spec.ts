@@ -1109,7 +1109,8 @@ test.describe("Forecast SIDAK (hermetic)", () => {
 
     const header = panel.getByTestId("agent-row-header");
     await expect(header).toBeVisible();
-    await expect(header).toHaveText(/Agen.*Temuan.*vs biasanya.*Skor.*Data.*Tren/);
+    await expect(header).toHaveText(/Agen.*Temuan.*vs rata-rata lama.*Skor.*Data.*Tren temuan$/);
+    await expect(header).not.toContainText("vs biasanya");
 
     const rows = panel.getByRole("article");
     await expect(rows).toHaveCount(3);
@@ -1129,6 +1130,13 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     await expect(rows.first().getByTestId("agent-findings")).toHaveText(
       /Temuan\s*3\s*→\s*menjadi\s*2/,
     );
+    // Selisih dari rata-rata lama bersatuan temuan dan menjelaskan dirinya.
+    const shift = rows.first().getByTestId("agent-findings-shift");
+    await expect(shift).toContainText("+0,8 temuan");
+    await expect(shift.locator("[title]")).toHaveAttribute(
+      "title",
+      "Temuan sekarang dibanding rata-rata bulan sebelum 3 bulan terakhir. Angka ini menentukan tab Memburuk atau Membaik.",
+    );
     // Jumlah data disebut dalam bulan, bukan "titik".
     await expect(rows.first()).toContainText("3 bulan · s.d. Mar 26");
     await expect(rows.first()).not.toContainText("titik");
@@ -1139,7 +1147,7 @@ test.describe("Forecast SIDAK (hermetic)", () => {
 
     await page.setViewportSize({ width: 390, height: 900 });
     await expect(header).toBeHidden();
-    await expect(rows.first().getByText("vs biasanya", { exact: true })).toBeVisible();
+    await expect(rows.first().getByText("vs rata-rata lama", { exact: true })).toBeVisible();
   });
 
   test("u daftar agen penuh tanpa area gulir dalam, tanpa badge peringkat lokal", async ({
