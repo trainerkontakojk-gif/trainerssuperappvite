@@ -29,9 +29,9 @@ Hanya web. Snapshot forecast sudah membawa `series.parameters` per parameter (ni
 
 ## Tasklist (satu commit per bagian)
 
-- [ ] A. Kesimpulan + strip + pemilih seri + pita parameter + amber + details. RED: `apps/web/e2e/sidak-forecast.spec.ts`.
-- [ ] B. Panel parameter. RED dulu.
-- [ ] C. Agen bertab. RED dulu.
-- [ ] Ekspektasi E2E lama yang menguji tata letak lama (chip seri, 4 lajur, `forecast-summary`) disesuaikan; ini memang bagian tugas dan disebut di commit.
-- [ ] Docs `docs/design.md` / `docs/forecasting-sidak.md` bila perilaku yang terdokumentasi berubah; changelog per commit.
-- [ ] thermo-nuclear + impeccable audit, lalu `pnpm typecheck`, `pnpm lint`, `pnpm build`, spec forecast browser.
+- [x] A. Kesimpulan + strip + pemilih seri + pita parameter + amber + details. RED: `apps/web/e2e/sidak-forecast.spec.ts`.
+- [x] B. Panel parameter. RED dulu.
+- [x] C. Agen bertab. RED dulu.
+- [x] Ekspektasi E2E lama yang menguji tata letak lama (chip seri, 4 lajur, `forecast-summary`) disesuaikan; ini memang bagian tugas dan disebut di commit.
+- [x] Docs `docs/design.md` / `docs/forecasting-sidak.md` bila perilaku yang terdokumentasi berubah; changelog per commit.
+- [x] thermo-nuclear + impeccable audit, lalu `pnpm typecheck`, `pnpm lint`, `pnpm build`, spec forecast browser.
