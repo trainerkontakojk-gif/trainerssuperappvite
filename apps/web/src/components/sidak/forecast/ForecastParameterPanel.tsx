@@ -11,6 +11,15 @@ import {
 import { FORECAST_STATUS, type ForecastStatusKey } from "../forecast-status";
 
 const COLLAPSED_LIMIT = 3;
+// Satu kelompok saja: barisnya dua kolom (md+), jadi ringkasannya dua kali lipat.
+const WIDE_COLLAPSED_LIMIT = COLLAPSED_LIMIT * 2;
+// Kolom kelompok mengikuti jumlah kelompok yang tampil agar panel tidak
+// menyisakan kolom kosong di desktop.
+const GROUP_GRID_CLASS = {
+  1: "",
+  2: "md:grid-cols-2",
+  3: "md:grid-cols-2 xl:grid-cols-3",
+} as const;
 
 function ParameterRow({
   item,
@@ -61,6 +70,7 @@ function Group({
   status,
   items,
   expanded,
+  wide,
   selectedLabel,
   onSelect,
 }: {
@@ -68,12 +78,14 @@ function Group({
   status: ForecastStatusKey;
   items: MovingParameter[];
   expanded: boolean;
+  wide: boolean;
   selectedLabel: string;
   onSelect: (label: string) => void;
 }) {
   if (items.length === 0) return null;
-  const shown = expanded ? items : items.slice(0, COLLAPSED_LIMIT);
-  const hidden = expanded ? [] : items.slice(COLLAPSED_LIMIT);
+  const limit = wide ? WIDE_COLLAPSED_LIMIT : COLLAPSED_LIMIT;
+  const shown = expanded ? items : items.slice(0, limit);
+  const hidden = expanded ? [] : items.slice(limit);
   return (
     <div className="min-w-0">
       <h3 className="flex items-center gap-2 pb-1 text-sm font-semibold text-foreground">
@@ -84,7 +96,7 @@ function Group({
         {title}
         <span className="font-normal tabular-nums text-muted-foreground">{items.length}</span>
       </h3>
-      <div className="border-t border-border">
+      <div className={cn("border-t border-border", wide && "md:grid md:grid-cols-2 md:gap-x-8")}>
         {shown.map((item) => (
           <ParameterRow
             key={item.label}
@@ -127,12 +139,15 @@ export default function ForecastParameterPanel({
   );
   if (groups.total === 0) return null;
 
+  const visibleGroups = [groups.up, groups.down, expanded ? groups.stable : []].filter(
+    (items) => items.length > 0,
+  ).length as 1 | 2 | 3;
+  const wide = visibleGroups === 1;
+  const limit = wide ? WIDE_COLLAPSED_LIMIT : COLLAPSED_LIMIT;
   const hasHidden =
-    groups.up.length > COLLAPSED_LIMIT ||
-    groups.down.length > COLLAPSED_LIMIT ||
-    groups.stable.length > 0;
+    groups.up.length > limit || groups.down.length > limit || groups.stable.length > 0;
   const stableNames = groups.stable.map((item) => item.label).join(", ");
-  const groupProps = { expanded, selectedLabel, onSelect };
+  const groupProps = { expanded, wide, selectedLabel, onSelect };
 
   return (
     <section
@@ -157,7 +172,7 @@ export default function ForecastParameterPanel({
         </p>
       </header>
 
-      <div className="grid gap-x-8 gap-y-6 pt-4 md:grid-cols-2 xl:grid-cols-3">
+      <div className={cn("grid gap-x-8 gap-y-6 pt-4", GROUP_GRID_CLASS[visibleGroups])}>
         <Group
           title="Naik, perlu perhatian"
           status="declining"

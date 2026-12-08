@@ -625,6 +625,47 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     await expect(panelRows(page)).toHaveCount(2);
   });
 
+  test("pf panel memakai lebar penuh di desktop: kolom mengikuti jumlah kelompok yang tampil", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const rightEdge = async (locator: Locator) => {
+      const box = await locator.boundingBox();
+      if (!box) throw new Error("elemen tidak punya bounding box");
+      return box.x + box.width;
+    };
+
+    // Hanya kelompok Naik: barisnya dua kolom dan menjangkau sisi kanan panel.
+    await open(
+      page,
+      movingParamMocks([
+        { label: "P1", change: 9, level: 20 },
+        { label: "P2", change: 8, level: 20 },
+        { label: "P3", change: 7, level: 20 },
+        { label: "P4", change: 6, level: 20 },
+        { label: "P5", change: 5, level: 20 },
+        { label: "P6", change: 4, level: 20 },
+        { label: "P7", change: 3, level: 20 },
+        { label: "P8", change: 2, level: 20 },
+        { label: "Tetap", change: 0, level: 5 },
+      ]),
+    );
+    const panel = panelRegion(page);
+    await expect(panelRows(page)).toHaveCount(6);
+    await expect(panel).toContainText("+2 lainnya: P7, P8");
+    expect(await top(panelRows(page).nth(1))).toBe(await top(panelRows(page).nth(0)));
+    expect(await rightEdge(panelRows(page).nth(1))).toBeGreaterThan(
+      (await rightEdge(panel)) - 4,
+    );
+
+    // Naik dan Turun: dua kolom kelompok, Turun menjangkau sisi kanan panel.
+    await open(page, movingParamMocks());
+    await expect(panelRows(page)).toHaveCount(6);
+    expect(await rightEdge(panelRows(page).nth(3))).toBeGreaterThan(
+      (await rightEdge(panelRegion(page))) - 4,
+    );
+  });
+
   test("pd tanpa parameter di snapshot panel tidak tampil", async ({ page }) => {
     await open(
       page,
