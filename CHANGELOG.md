@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-08
 
+- test(sidak): kontrak state forecast Dashboard SIDAK (label data usang, Perbarui Prediksi memaksa refresh, "Garis proyeksi" tanpa lookup ulang, proyeksi lama dibuang saat data berubah, prediksi Total + satu parameter) kini dibuktikan `sidak-dashboard-forecast-state.spec.ts` (hermetik); unit test `sidak-dashboard-forecast-state.test.tsx` yang ketujuh test-nya gagal sejak redesain SIDAK (`folders is not iterable`) dihapus
 - docs(sidak): tandai tasklist rencana redesain Forecast (kesimpulan, parameter, agen bertab) selesai
 - style(sidak): rapikan Forecast setelah audit desain: kalimat kesimpulan lebih besar dari angka kunci, label "Perkiraan ({bulan})", baris status data hanya saat usang atau belum ada, label tab agen netral dengan hover dan pudar tepi di layar sempit, baris agen di tab tanpa lencana status berulang dan nama agen `h3`, "Kembali ke total" bergaya ghost, baris parameter tanpa efek skala saat ditekan
 - feat(sidak): "Prioritas agen" di Forecast memakai tab Memburuk (bawaan), Membaik, Stabil/stagnan, Pantauan dengan jumlah per tab, menggantikan empat lajur berdampingan dan area gulir desktop; ekspektasi E2E tata letak lajur lama ditulis ulang ke tab karena memang diganti
