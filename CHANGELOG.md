@@ -4,6 +4,10 @@ Every commit that changes the repository adds one entry here, in the same commit
 
 Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scope): summary` bullet per commit. Entries before 2026-10-17 were backfilled from `git log` and carry the short commit hash.
 
+## 2026-12-08
+
+- test(sidak): spec stub periode Forecast mengisi `OPENAI_API_KEY` dummy seperti spec stub lain, sehingga api-e2e CI tidak crash lagi tanpa `.env.local` dan deploy Coolify untuk perubahan forecast tidak di-skip
+
 ## 2026-12-07
 
 - test(sidak): pastikan skenario filter tim Forecast selalu memulai dari rentang sebelum Desember dan memasang locator tombol Semua bulan yang tepat

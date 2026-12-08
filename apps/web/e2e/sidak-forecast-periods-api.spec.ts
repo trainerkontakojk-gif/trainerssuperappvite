@@ -139,6 +139,7 @@ test.beforeAll(async () => {
     SUPABASE_ANON_KEY: "e2e-only",
     SUPABASE_SERVICE_ROLE_KEY: "e2e-only",
     GEMINI_API_KEY: "e2e-only",
+    OPENAI_API_KEY: "e2e-only",
   });
   const { sidak } = await import("../../api/src/routes/sidak");
   delete process.env.GEMINI_API_KEY;
