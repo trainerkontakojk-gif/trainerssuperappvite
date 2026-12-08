@@ -4,16 +4,6 @@ import {
   formatCount,
 } from "../../../utils/forecastFormat";
 
-/** Angka proyeksi selalu terkini; status hanya menyangkut penjelasan AI. */
-function dataStatusSentence(status?: SidakForecastLookupResult["status"]) {
-  if (status === "stale")
-    return "Data berubah sejak penjelasan AI terakhir. Tekan Perbarui untuk memperbaruinya.";
-  if (status === "missing")
-    return "Penjelasan AI belum dibuat untuk filter ini. Tekan Perbarui.";
-  if (status === undefined) return "Menunggu data proyeksi.";
-  return null;
-}
-
 function KeyFigure({
   term,
   value,
@@ -39,7 +29,8 @@ function KeyFigure({
 }
 
 /**
- * Kesimpulan proyeksi layanan: satu kalimat, satu baris status data, dan strip
+ * Kesimpulan proyeksi layanan: satu kalimat (atau "Menunggu data proyeksi."
+ * selama lookup belum ada) dan strip
  * angka kunci. Periode berjalan hanya tampil bila ada periode QA yang berjalan.
  */
 export default function ForecastVerdict({
@@ -55,7 +46,6 @@ export default function ForecastVerdict({
   const verdict = buildForecastVerdict(serviceLabel, series);
   const lastCompleted = series?.historical.at(-1);
   const lastForecast = series?.forecast.at(-1);
-  const statusSentence = dataStatusSentence(lookup?.status);
 
   return (
     <div className="mt-2 flex flex-col gap-2">
@@ -67,9 +57,9 @@ export default function ForecastVerdict({
           {verdict}
         </p>
       ) : null}
-      {statusSentence ? (
-        <p className="text-sm text-muted-foreground">{statusSentence}</p>
-      ) : null}
+      {lookup ? null : (
+        <p className="text-sm text-muted-foreground">Menunggu data proyeksi.</p>
+      )}
       {lastCompleted && lastForecast ? (
         <dl
           data-testid="forecast-key-figures"

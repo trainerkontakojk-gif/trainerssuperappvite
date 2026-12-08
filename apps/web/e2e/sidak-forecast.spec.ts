@@ -73,11 +73,6 @@ async function open(
 
 const trendSection = (page: Page) =>
   page.getByRole("region", { name: "Tren layanan", exact: true });
-const detailsOf = (page: Page) => trendSection(page).locator("details");
-async function openDetails(page: Page) {
-  await detailsOf(page).getByText("Cara membaca perkiraan", { exact: true }).click();
-  await expect(detailsOf(page)).toHaveJSProperty("open", true);
-}
 async function pickSeries(page: Page, name: string) {
   await trendSection(page).getByRole("combobox", { name: "Tampilkan" }).click();
   await page.getByRole("option", { name, exact: true }).click();
@@ -233,7 +228,7 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     expectHermetic(audit);
   });
 
-  test("b kesimpulan proyeksi (kalimat, status data) di atas grafik; metode ada di dalam details", async ({
+  test("b kesimpulan proyeksi di atas grafik; metode dan penjelasan AI langsung tampil tanpa details", async ({
     page,
   }) => {
     await open(page);
@@ -243,19 +238,18 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     await expect(section.getByTestId("forecast-verdict")).toHaveText(
       "Temuan Call diperkirakan turun ke sekitar 5 per bulan hingga Jun 26.",
     );
-    // Data segar tidak diberi baris status; hanya stale/missing yang bicara.
     await expect(section.getByText("Data terbaru siap dipakai.")).toHaveCount(0);
-    await expect(section.getByText(/Data berubah|Penjelasan AI belum/)).toHaveCount(0);
     await expect(section.getByTestId("forecast-summary")).toHaveCount(0);
     await expect(section).not.toContainText("exponential-smoothing");
-    await openDetails(page);
+    await expect(section.locator("details")).toHaveCount(0);
+    await expect(section).not.toContainText("Cara membaca perkiraan");
     await expect(
-      detailsOf(page).getByText(/^Pemulusan eksponensial · 3 bulan data/),
+      section.getByText(/^Pemulusan eksponensial · 3 bulan data/),
     ).toBeVisible();
     await expect(section.getByTestId("forecast-insight-panel")).toBeVisible();
   });
 
-  test("b6 di bawah grafik tertulis metode sekarang dan metode sebelumnya, tanpa membuka details", async ({
+  test("b6 di bawah grafik tertulis metode sekarang dan metode sebelumnya, di atas penjelasan proyeksi", async ({
     page,
   }) => {
     await open(page);
@@ -265,12 +259,12 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     await expect(note).toHaveText(
       "Metode: SES (Simple Exponential Smoothing) atau pemulusan eksponensial sederhana. Sebelum 8 Desember 2026: regresi linear sederhana.",
     );
-    // Catatan ada di bawah grafik, di atas details "Cara membaca perkiraan".
+    // Catatan ada di bawah grafik, di atas penjelasan proyeksi.
     const chart = await trendSection(page).locator(".recharts-wrapper").boundingBox();
     const noteBox = await note.boundingBox();
-    const details = await detailsOf(page).boundingBox();
+    const insight = await trendSection(page).getByTestId("forecast-insight-panel").boundingBox();
     expect(noteBox!.y).toBeGreaterThan(chart!.y + chart!.height);
-    expect(noteBox!.y).toBeLessThan(details!.y);
+    expect(noteBox!.y).toBeLessThan(insight!.y);
   });
 
   test("b2 kesimpulan memakai kisaran proyeksi ± expectedError titik terakhir, bawah tidak negatif", async ({
@@ -283,16 +277,13 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     );
   });
 
-  test("b4 data stale menampilkan kalimat Perbarui; label perkiraan memuat bulan akhir", async ({
+  test("b4 data stale tanpa kalimat status di bawah kesimpulan; label perkiraan memuat bulan akhir", async ({
     page,
   }) => {
     await open(page, forecastMocks({ service: { ...SERVICE_FORECAST, status: "stale" } }));
     const section = trendSection(page);
-    await expect(
-      section.getByText(
-        "Data berubah sejak penjelasan AI terakhir. Tekan Perbarui untuk memperbaruinya.",
-      ),
-    ).toBeVisible();
+    await expect(section.getByTestId("forecast-verdict")).toBeVisible();
+    await expect(section).not.toContainText("Data berubah sejak penjelasan AI terakhir");
     await expect(section.getByTestId("forecast-key-figures")).toContainText("Perkiraan (Jun 26)");
   });
 
@@ -313,12 +304,9 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     await expect(section.getByTestId("forecast-verdict")).toHaveText(
       "Temuan Call diperkirakan turun ke sekitar 5 per bulan hingga Jun 26.",
     );
-    await expect(
-      section.getByText("Penjelasan AI belum dibuat untuk filter ini. Tekan Perbarui."),
-    ).toBeVisible();
+    await expect(section).not.toContainText("Penjelasan AI belum dibuat untuk filter ini");
     await expect(section.getByTestId("forecast-month-value")).toHaveText("5");
     await expect(panelRows(page).first()).toBeVisible();
-    await openDetails(page);
     await expect(
       section.getByText("Penjelasan AI belum tersedia untuk data ini. Tekan Perbarui."),
     ).toBeVisible();
@@ -451,29 +439,13 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     await expect(section.getByRole("button", { name: "Kembali ke total" })).toHaveCount(0);
   });
 
-  test("e4 details Cara membaca perkiraan tertutup bawaan, berisi metode dan insight", async ({
+  test("e4 metode, jumlah bulan data, dan penjelasan proyeksi langsung tampil tanpa tombol buka", async ({
     page,
   }) => {
     await open(page);
     const section = trendSection(page);
-    const details = detailsOf(page);
-    await expect(details).toHaveCount(1);
-    await expect(details).toHaveJSProperty("open", false);
-    await expect(section.getByTestId("forecast-insight-panel")).toBeHidden();
-    await expect(section.getByText(/^Pemulusan eksponensial · 3 bulan data/)).toBeHidden();
-
-    const summary = details.locator("summary");
-    await expect(summary).toHaveText("Cara membaca perkiraan");
-    expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
-    await summary.focus();
-    const outline = await summary.evaluate((el) => {
-      const style = getComputedStyle(el);
-      return style.outlineStyle !== "none" || style.boxShadow !== "none";
-    });
-    expect(outline).toBe(true);
-
-    await openDetails(page);
-    await expect(details).toContainText(
+    await expect(section.locator("details, summary")).toHaveCount(0);
+    await expect(section).toContainText(
       "Pemulusan eksponensial · 3 bulan data · proyeksi 3 bulan · periode terakhir Mar 26",
     );
     await expect(section.getByTestId("forecast-insight-panel")).toBeVisible();
@@ -1039,7 +1011,6 @@ test.describe("Forecast SIDAK (hermetic)", () => {
 
     await page.waitForTimeout(2000);
     await expect(page.getByText("Budi Nama 1", { exact: true })).toBeVisible();
-    await openDetails(page);
     await expect(trendSection(page).getByTestId("forecast-insight-panel")).toBeVisible();
     expect({ service: service.length, agents: agents.length }).toEqual(before);
   });
@@ -1255,7 +1226,6 @@ test.describe("Forecast SIDAK (hermetic)", () => {
         },
       }),
     );
-    await openDetails(page);
     const rows = trendSection(page).getByTestId("insight-parameter-row");
     await expect(rows).toHaveCount(3);
     const read = (index: number) =>
@@ -1289,7 +1259,6 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     await open(page);
     await expect(page.locator("main [data-slot='card']")).toHaveCount(0);
     await expect(page.locator("main .lucide-sparkles")).toHaveCount(0);
-    await openDetails(page);
     await expect(page.getByText("Penjelasan proyeksi")).toBeVisible();
   });
 

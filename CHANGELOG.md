@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-08
 
+- feat(sidak): Forecast tidak lagi menampilkan kalimat status penjelasan AI ("Data berubah sejak penjelasan AI terakhir…", "Penjelasan AI belum dibuat…") di bawah kesimpulan, dan isi "Cara membaca perkiraan" (metode · bulan data · horizon · periode terakhir, penjelasan proyeksi AI) langsung tampil di bawah grafik tanpa `<details>`; `docs/design.md` disesuaikan
 - style(sidak): tab Prioritas agen di Forecast (Memburuk, Membaik, Stabil/stagnan, Pantauan) tanpa titik warna status; warnanya tidak dipakai di baris agen sehingga hanya hiasan, tab aktif tetap ditandai warna label dan garis bawah
 - fix(sidak): catatan metode di bawah grafik Forecast kini hanya menyebut "SES (Simple Exponential Smoothing) atau pemulusan eksponensial sederhana" dan "Sebelum 8 Desember 2026: regresi linear sederhana"; jumlah data di baris agen, "Cara membaca perkiraan", dan panel penjelasan proyeksi ditulis dalam "bulan" (mis. "3 bulan · s.d. Nov 26"), bukan "titik"
 - fix(sidak): panel "Parameter yang bergerak" di Forecast tidak lagi menyisakan kolom kosong di desktop: jumlah kolom mengikuti jumlah kelompok yang tampil, dan bila hanya satu kelompok barisnya dibuat dua kolom dengan ringkasan 6 baris
