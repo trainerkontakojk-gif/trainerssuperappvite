@@ -265,7 +265,7 @@ export default function ForecastInsightPanel({
   return (
     <section
       data-testid="forecast-insight-panel"
-      className="border-y border-border py-4 sm:py-5 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-2 motion-safe:duration-300"
+      className="border-y border-border py-4 sm:py-5"
       aria-labelledby="forecast-insight-title"
     >
       <header className="flex flex-wrap items-center justify-between gap-3 pb-0">

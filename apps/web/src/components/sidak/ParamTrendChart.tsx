@@ -37,6 +37,8 @@ interface Props {
   forecastYear?: number;
   /** Use image semantics when the surrounding view provides the data in text. */
   accessibleSummary?: { label: string; descriptionId: string };
+  /** Gambar pita kisaran juga untuk seri parameter (halaman Forecast, satu seri tampil). */
+  parameterRange?: boolean;
 }
 
 const VALUE_FORMAT = new Intl.NumberFormat("id-ID", {
@@ -126,6 +128,7 @@ export default function ParamTrendChart({
   forecastResults,
   forecastYear,
   accessibleSummary,
+  parameterRange = false,
 }: Props) {
   const [mounted, setMounted] = useState(false);
   const [containerReady, setContainerReady] = useState(false);
@@ -171,7 +174,8 @@ export default function ParamTrendChart({
 
   const chartData = useMemo(() => {
     const rows = new Map<string, ChartRow>();
-    let hasRange = false;
+    const bandAllowed = (series: SidakForecastSeries) =>
+      series.scope.type === "total" || parameterRange;
     labels.forEach((name, index) => {
       const offset = forecastYear === undefined ? null : getSidakForecastMonthOffset(name, forecastYear);
       if (cutoff !== null && offset !== null && offset > cutoff) return;
@@ -185,6 +189,7 @@ export default function ParamTrendChart({
     });
 
     for (const series of normalizedForecastResults) {
+      let seriesHasRange = false;
       const index = datasets.findIndex((ds) =>
         series.scope.type === "total" ? ds.isTotal : ds.label === series.scope.parameterId,
       );
@@ -204,17 +209,18 @@ export default function ParamTrendChart({
         };
         row.isForecast = 1;
         row[forecastKey] = point.value;
-        // Band hanya untuk total; titik tanpa expectedError tidak diberi nilai.
-        if (series.scope.type === "total" && point.expectedError !== null) {
+        // Band untuk total, atau parameter bila parameterRange; titik tanpa
+        // expectedError tidak diberi nilai.
+        if (bandAllowed(series) && point.expectedError != null) {
           row[RANGE_KEY] = [
             Math.max(0, point.value - point.expectedError),
             point.value + point.expectedError,
           ];
-          hasRange = true;
+          seriesHasRange = true;
         }
         rows.set(point.label, row);
       }
-      if (hasRange && series.scope.type === "total" && anchorRow) {
+      if (seriesHasRange && anchorRow) {
         const anchorValue = anchorRow[`actual_dataset_${index}`];
         if (typeof anchorValue === "number") {
           anchorRow[RANGE_KEY] = [anchorValue, anchorValue];
@@ -226,9 +232,13 @@ export default function ParamTrendChart({
       typeof a.offset === "number" && typeof b.offset === "number"
         ? a.offset - b.offset : 0,
     );
-  }, [labels, datasets, normalizedForecastResults, cutoff, forecastYear]);
+  }, [labels, datasets, normalizedForecastResults, cutoff, forecastYear, parameterRange]);
 
   const hasRange = chartData.some((row) => row.isForecast === 1 && Array.isArray(row[RANGE_KEY]));
+  // Band total ikut tersembunyi bersama total; band parameter hanya bila parameterRange.
+  const bandVisible =
+    hasRange &&
+    (!hideTotal || normalizedForecastResults.some((series) => series.scope.type !== "total"));
   const hasPartial = chartData.some((row) => row.isPartial === 1);
 
   const forecastedDatasetKeys = useMemo(
@@ -279,7 +289,7 @@ export default function ParamTrendChart({
     return defaultColors[i % defaultColors.length];
   };
   const animationEnabled = !prefersReducedMotion;
-  const partialPoint = (label: string, index: number, color: string) => hasPartial && (
+  const partialPoint = (label: string, index: number) => hasPartial && (
     <Area
       name={`${label} (berjalan)`}
       dataKey={`partial_dataset_${index}`}
@@ -287,7 +297,7 @@ export default function ParamTrendChart({
       fill="none"
       activeDot={false}
       isAnimationActive={false}
-      dot={{ r: 4, fill: "var(--card)", stroke: color, strokeWidth: 1.5, className: "sidak-chart-partial-dot" }}
+      dot={{ r: 4, fill: "var(--card)", stroke: "var(--warning)", strokeWidth: 1.5, className: "sidak-chart-partial-dot" }}
     />
   );
 
@@ -373,6 +383,21 @@ export default function ParamTrendChart({
 
               return (
                 <g key={`param-group-${i}`}>
+                  {hasRange && isForecastingThis && (
+                    <Area
+                      key={`param-range-${i}`}
+                      className="forecast-range-band"
+                      name={RANGE_LABEL}
+                      type="monotone"
+                      dataKey={RANGE_KEY}
+                      stroke="none"
+                      fill="var(--primary)"
+                      fillOpacity={0.14}
+                      isAnimationActive={false}
+                      dot={false}
+                      activeDot={false}
+                    />
+                  )}
                   <Area
                     key={`param-${i}`}
                     name={ds.label}
@@ -394,7 +419,7 @@ export default function ParamTrendChart({
                       />
                     ) : null}
                   </Area>
-                  {partialPoint(ds.label, i, color)}
+                  {partialPoint(ds.label, i)}
                   {isForecastingThis && (
                     <Area
                       key={`param-forecast-${i}`}
@@ -463,7 +488,7 @@ export default function ParamTrendChart({
                     content={pointLabel("actual", chartData, `actual_dataset_${i}`)}
                   />
                 </Area>
-                {partialPoint(ds.label, i, "var(--primary)")}
+                {partialPoint(ds.label, i)}
                 {isForecastingTotal && (
                   <Area
                     key={`total-forecast-${i}`}
@@ -501,7 +526,7 @@ export default function ParamTrendChart({
           </span>
           {hasPartial && (
             <span className="inline-flex items-center gap-1.5">
-              <span aria-hidden="true" className="size-2 rounded-full border border-current" />
+              <span aria-hidden="true" className="size-2 rounded-full border border-warning" />
               Periode berjalan
             </span>
           )}
@@ -514,7 +539,7 @@ export default function ParamTrendChart({
               Proyeksi
             </span>
           )}
-          {projectionRange && hasRange && !hideTotal && (
+          {projectionRange && bandVisible && (
             <span className="inline-flex items-center gap-1.5">
               <span aria-hidden="true" className="h-2 w-4 rounded-sm bg-primary/15" />
               Kisaran perkiraan

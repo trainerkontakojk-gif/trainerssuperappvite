@@ -14,7 +14,6 @@ import { useApi } from "../../hooks/useApi";
 import { sidakClient, unwrapResponse } from "../../lib/api";
 import { notify } from "../../lib/toast";
 import ParamTrendChart from "../../components/sidak/ParamTrendChart";
-import ForecastInsightPanel from "../../components/sidak/ForecastInsightPanel";
 import QaStatePanel from "../../components/sidak/QaStatePanel";
 import {
   SidakPageHeader,
@@ -24,10 +23,11 @@ import { SIDAK_ALL_TEAMS, useSidakScope } from "../../hooks/useSidakScope";
 import { useSidakDefaultTeam } from "../../hooks/useSidakDefaultTeam";
 import ForecastFilterBar from "../../components/sidak/forecast/ForecastFilterBar";
 import ForecastLane from "../../components/sidak/forecast/ForecastLane";
-import ForecastSummary from "../../components/sidak/forecast/ForecastSummary";
-import SeriesControls from "../../components/sidak/forecast/SeriesControls";
+import ForecastVerdict from "../../components/sidak/forecast/ForecastVerdict";
+import ForecastSeriesPicker from "../../components/sidak/forecast/ForecastSeriesPicker";
+import ForecastReadingGuide from "../../components/sidak/forecast/ForecastReadingGuide";
 import { useForecastSeries } from "../../components/sidak/forecast/useForecastSeries";
-import { DEFAULT_SERVICE_FOLDER_MAP } from "../../lib/scoring";
+import { DEFAULT_SERVICE_FOLDER_MAP, SERVICE_LABELS } from "../../lib/scoring";
 import {
   findPrimarySidakFolderByName,
   normalizeSidakFolderOptions,
@@ -136,21 +136,13 @@ export default function SidakForecastPage() {
     [data?.paramTrend.datasets],
   );
   const serviceForecastSnapshot = serviceForecastLookup?.snapshot ?? null;
-  const serviceForecastSeries = serviceForecastSnapshot?.series.total ?? null;
   const series = useForecastSeries({
     datasets: data?.paramTrend.datasets,
     snapshot: serviceForecastSnapshot,
     resetKey: dashboardQuery,
   });
-  const {
-    showTotalTrend,
-    showForecastPrediction,
-    serviceTrendDatasets,
-    serviceParameterDatasets,
-    activeHiddenParams,
-    canActivateMoreParams,
-    visibleServiceForecastResults,
-  } = series;
+  const { selectedSeries, selectSeries, parameterLabels, chartDatasets, forecastResults } =
+    series;
 
   useEffect(() => {
     if (!data) return;
@@ -351,8 +343,6 @@ export default function SidakForecastPage() {
     }
   };
 
-  const serviceSummary = serviceForecastSeries?.summary;
-
   const improvementLane = agentForecastResult?.improvingAgents ?? [];
   const decliningLane = agentForecastResult?.decliningAgents ?? [];
   const stableLane = agentForecastResult?.stableAgents ?? [];
@@ -390,6 +380,14 @@ export default function SidakForecastPage() {
   const hasOpenPeriod = data?.paramTrend.labels.some(
     (label) => getSidakForecastMonthOffset(label, selectedYear) === cutoffOffset,
   );
+  const runningIndex = data?.paramTrend.labels.findIndex(
+    (label) => getSidakForecastMonthOffset(label, selectedYear) === cutoffOffset,
+  ) ?? -1;
+  const runningValue = runningIndex >= 0 ? activeTotalDataset?.data[runningIndex] : undefined;
+  const runningPeriod =
+    runningIndex >= 0 && runningValue !== undefined && data
+      ? { label: data.paramTrend.labels[runningIndex], value: runningValue }
+      : null;
   const showTrend = Boolean(activeTotalDataset) && (hasForecastHistory || hasOpenPeriod);
 
   return (
@@ -470,29 +468,22 @@ export default function SidakForecastPage() {
                 Proyeksi membutuhkan minimal 2 periode QA yang sudah selesai.
               </p>
             ) : (
-              <ForecastSummary
+              <ForecastVerdict
                 lookup={serviceForecastLookup}
-                horizonMonths={selectedHorizon}
+                serviceLabel={
+                  SERVICE_LABELS[effectiveService as ServiceType] ?? effectiveService
+                }
+                runningPeriod={runningPeriod}
               />
             )}
           </header>
 
           <div className="flex flex-col gap-4 pt-4">
             {showTrend ? (
-              <SeriesControls
-                showTotal={showTotalTrend}
-                canShowTotal={series.canShowTotalTrend}
-                onToggleTotal={series.toggleTotal}
-                parameterLabels={serviceParameterDatasets.map(
-                  (dataset) => dataset.label,
-                )}
-                hiddenParams={activeHiddenParams}
-                canActivateMore={canActivateMoreParams}
-                limitReached={series.limitReached}
-                onToggleParameter={series.toggleParameter}
-                showPredictionToggle={Boolean(serviceForecastSnapshot)}
-                showPrediction={showForecastPrediction}
-                onTogglePrediction={series.togglePrediction}
+              <ForecastSeriesPicker
+                selected={selectedSeries}
+                parameterLabels={parameterLabels}
+                onSelect={selectSeries}
               />
             ) : null}
 
@@ -539,22 +530,20 @@ export default function SidakForecastPage() {
                   <ParamTrendChart
                     forecastYear={selectedYear}
                     labels={data?.paramTrend.labels ?? []}
-                    datasets={serviceTrendDatasets}
+                    datasets={chartDatasets}
                     showParameters={true}
-                    hiddenKeys={activeHiddenParams}
-                    forecastResults={visibleServiceForecastResults}
-                    hideTotal={!showTotalTrend}
-                    colorMap={{ "Total Temuan": "var(--foreground)" }}
+                    forecastResults={forecastResults}
+                    parameterRange
+                    colorMap={{
+                      "Total Temuan": "var(--foreground)",
+                      [selectedSeries]: "var(--primary)",
+                    }}
                   />
                 </div>
 
-                {showForecastPrediction &&
-                showTotalTrend &&
-                serviceForecastSnapshot &&
-                serviceSummary ? (
-                  <ForecastInsightPanel
-                    forecastResult={serviceForecastSnapshot}
-                    summary={serviceSummary}
+                {serviceForecastSnapshot ? (
+                  <ForecastReadingGuide
+                    snapshot={serviceForecastSnapshot}
                     horizonMonths={selectedHorizon}
                   />
                 ) : null}

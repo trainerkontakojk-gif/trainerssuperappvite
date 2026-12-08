@@ -64,6 +64,15 @@ async function open(
 
 const trendSection = (page: Page) =>
   page.getByRole("region", { name: "Tren layanan", exact: true });
+const detailsOf = (page: Page) => trendSection(page).locator("details");
+async function openDetails(page: Page) {
+  await detailsOf(page).getByText("Cara membaca perkiraan", { exact: true }).click();
+  await expect(detailsOf(page)).toHaveJSProperty("open", true);
+}
+async function pickSeries(page: Page, name: string) {
+  await trendSection(page).getByRole("combobox", { name: "Tampilkan" }).click();
+  await page.getByRole("option", { name, exact: true }).click();
+}
 const prioritySection = (page: Page) =>
   page.getByRole("region", { name: "Prioritas agen", exact: true });
 const lane = (page: Page, name: string) =>
@@ -77,6 +86,26 @@ async function top(locator: Locator) {
 }
 
 test.describe("Forecast SIDAK (hermetic)", () => {
+  const serviceWithErrors = (errors: (number | null)[]) => {
+    const total = SERVICE_FORECAST.snapshot.series.total;
+    return {
+      ...SERVICE_FORECAST,
+      snapshot: {
+        ...SERVICE_FORECAST.snapshot,
+        series: {
+          ...SERVICE_FORECAST.snapshot.series,
+          total: {
+            ...total,
+            forecast: total.forecast.map((point, index) => ({
+              ...point,
+              expectedError: errors[index],
+            })),
+          },
+        },
+      },
+    };
+  };
+
   test("a urutan: judul, filter, Tren layanan, lalu Prioritas agen; tanpa blok lama dan header sticky", async ({
     page,
   }) => {
@@ -128,20 +157,47 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     expectHermetic(audit);
   });
 
-  test("b ringkasan proyeksi (arah, status data, metode) ada di dalam Tren layanan", async ({
+  test("b kesimpulan proyeksi (kalimat, status data) di atas grafik; metode ada di dalam details", async ({
     page,
   }) => {
     await open(page);
     const section = trendSection(page);
 
     await expect(section).toBeVisible();
-    await expect(section.getByText("Membaik", { exact: true })).toBeVisible();
+    await expect(section.getByTestId("forecast-verdict")).toHaveText(
+      "Temuan Call diperkirakan turun ke sekitar 5 per bulan hingga Jun 26.",
+    );
     await expect(section.getByText("Data terbaru siap dipakai.")).toBeVisible();
-    const summary = section.getByTestId("forecast-summary");
-    await expect(summary.getByText(/Pemulusan eksponensial/)).toBeVisible();
-    await expect(summary.getByText(/3 titik data/)).toBeVisible();
+    await expect(section.getByTestId("forecast-summary")).toHaveCount(0);
     await expect(section).not.toContainText("exponential-smoothing");
+    await openDetails(page);
+    await expect(
+      detailsOf(page).getByText(/^Pemulusan eksponensial · 3 titik data/),
+    ).toBeVisible();
     await expect(section.getByTestId("forecast-insight-panel")).toBeVisible();
+  });
+
+  test("b2 kesimpulan memakai kisaran proyeksi ± expectedError titik terakhir, bawah tidak negatif", async ({
+    page,
+  }) => {
+    await open(page, forecastMocks({ service: serviceWithErrors([1, 2, 7]) }));
+    // Titik terakhir 5 ± 7: batas bawah dipangkas ke 0.
+    await expect(trendSection(page).getByTestId("forecast-verdict")).toHaveText(
+      "Temuan Call diperkirakan turun ke sekitar 0–12 per bulan hingga Jun 26.",
+    );
+  });
+
+  test("b3 strip angka kunci: bulan selesai terakhir dan perkiraan per bulan; tanpa periode berjalan bila tidak ada", async ({
+    page,
+  }) => {
+    await open(page);
+    const strip = trendSection(page).getByTestId("forecast-key-figures");
+    await expect(strip).toBeVisible();
+    expect(await strip.evaluate((el) => el.tagName)).toBe("DL");
+    await expect(strip).toContainText("Mar 26");
+    await expect(strip.getByTestId("forecast-last-value")).toHaveText("8");
+    await expect(strip.getByTestId("forecast-month-value")).toHaveText("5");
+    await expect(strip.getByTestId("forecast-running-value")).toHaveCount(0);
   });
 
   test("c jumlah status hanya di header lane; ada satu baris ringkas agen siap", async ({
@@ -188,68 +244,101 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     ).toBeVisible();
   });
 
-  test("e kontrol seri: Total temuan toggle on/off, total + 1 parameter, batas 2 seri, grafik tidak pernah kosong", async ({
+  test("e pemilih seri: satu pemilih Tampilkan berisi Total temuan dan semua parameter; chip, batas 2 seri, toggle prediksi hilang", async ({
     page,
   }) => {
     await open(page);
     const section = trendSection(page);
-    const total = section.getByRole("button", { name: "Total temuan" });
-    const greeting = section.getByRole("button", { name: "Greeting" });
-    const critical = section.getByRole("button", { name: "Critical" });
-    const empati = section.getByRole("button", { name: "Empati" });
-    const limitText = section.getByText(/Maksimal 2 data/);
+    const picker = section.getByRole("combobox", { name: "Tampilkan" });
 
-    // Awal: hanya total; chip parameter selalu terlihat; batas belum tercapai.
-    await expect(total).toHaveAttribute("aria-pressed", "true");
-    for (const chip of [greeting, critical, empati]) {
-      await expect(chip).toHaveAttribute("aria-pressed", "false");
-      await expect(chip).toBeEnabled();
+    await expect(picker).toContainText("Total temuan");
+    await picker.click();
+    await expect(page.getByRole("option")).toHaveText([
+      "Total temuan",
+      "Greeting",
+      "Critical",
+      "Empati",
+    ]);
+    await page.keyboard.press("Escape");
+
+    for (const gone of ["Total temuan", "Greeting", "Sembunyikan prediksi", "Tampilkan prediksi"]) {
+      await expect(section.getByRole("button", { name: gone })).toHaveCount(0);
     }
-    await expect(section.getByRole("tab")).toHaveCount(0);
-    await expect(limitText).toHaveCount(0);
-
-    // Total + 1 parameter bisa dipilih; seri ke-3 diblokir dengan teks batas.
-    await greeting.click();
-    await expect(greeting).toHaveAttribute("aria-pressed", "true");
-    await expect(total).toHaveAttribute("aria-pressed", "true");
-    await expect(critical).toBeDisabled();
-    await expect(empati).toBeDisabled();
-    await expect(limitText).toBeVisible();
-    await expect(section.getByTestId("forecast-insight-panel")).toBeVisible();
-
-    // Total dimatikan: 2 parameter diperbolehkan, total tidak bisa dinyalakan
-    // lagi saat batas tercapai.
-    await total.click();
-    await expect(total).toHaveAttribute("aria-pressed", "false");
-    await expect(limitText).toHaveCount(0);
-    await expect(critical).toBeEnabled();
-    await critical.click();
-    await expect(critical).toHaveAttribute("aria-pressed", "true");
-    await expect(limitText).toBeVisible();
-    await expect(empati).toBeDisabled();
-    await expect(total).toBeDisabled();
-    await expect(section.getByTestId("forecast-insight-panel")).toHaveCount(0);
-
-    // Melepas satu parameter membuka kembali total dan chip lain.
-    await greeting.click();
-    await expect(limitText).toHaveCount(0);
-    await expect(total).toBeEnabled();
-    await expect(empati).toBeEnabled();
+    await expect(section.getByText(/Maksimal 2 data/)).toHaveCount(0);
+    await expect(section.getByRole("button", { name: "Kembali ke total" })).toHaveCount(0);
+    // Prediksi selalu tampil bila snapshot ada.
+    await expect(section.locator("[data-chart-label=forecast]").first()).toBeVisible();
   });
 
-  test("e2 grafik tidak pernah kosong: mematikan total tanpa parameter menyalakan parameter pertama", async ({
+  test("e2 memilih parameter menampilkan hanya seri itu dengan proyeksi dan band; Kembali ke total memulihkan total", async ({
     page,
   }) => {
     await open(page);
     const section = trendSection(page);
-    const total = section.getByRole("button", { name: "Total temuan" });
+    const actual = () =>
+      section
+        .locator('[data-chart-label="actual"]')
+        .evaluateAll((nodes) => nodes.map((node) => node.textContent?.trim()));
+    const forecast = () =>
+      section
+        .locator('[data-chart-label="forecast"]')
+        .evaluateAll((nodes) => nodes.map((node) => node.textContent?.trim()));
 
-    await total.click();
-    await expect(total).toHaveAttribute("aria-pressed", "false");
-    await expect(
-      section.getByRole("button", { name: "Greeting" }),
-    ).toHaveAttribute("aria-pressed", "true");
-    await expect(section.getByText(/Maksimal 2 data/)).toHaveCount(0);
+    await pickSeries(page, "Greeting");
+    await expect(section.getByRole("combobox", { name: "Tampilkan" })).toContainText("Greeting");
+    // Greeting [4,4,3]: terakhir 3, tertinggi 4; total (12, 8) tidak tampil.
+    await expect.poll(actual).toEqual(["4", "3"]);
+    await expect.poll(forecast).toEqual(["7", "6", "5"]);
+    await expect(section.locator(".forecast-range-band")).toHaveCount(1);
+    await expect(section.getByTestId("chart-legend")).toContainText("Kisaran perkiraan");
+
+    const back = section.getByRole("button", { name: "Kembali ke total" });
+    await expect(back).toBeVisible();
+    expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
+    await back.click();
+    await expect(back).toHaveCount(0);
+    await expect(section.getByRole("combobox", { name: "Tampilkan" })).toContainText("Total temuan");
+    await expect.poll(actual).toEqual(["12", "8"]);
+  });
+
+  test("e3 parameter terpilih kembali ke total saat filter berubah", async ({ page }) => {
+    await open(page);
+    const section = trendSection(page);
+    await pickSeries(page, "Empati");
+    await expect(section.getByRole("button", { name: "Kembali ke total" })).toBeVisible();
+    await page.getByRole("combobox", { name: "Layanan" }).click();
+    await page.getByRole("option", { name: "Chat", exact: true }).click();
+    await expect(section.getByRole("combobox", { name: "Tampilkan" })).toContainText("Total temuan");
+    await expect(section.getByRole("button", { name: "Kembali ke total" })).toHaveCount(0);
+  });
+
+  test("e4 details Cara membaca perkiraan tertutup bawaan, berisi metode dan insight", async ({
+    page,
+  }) => {
+    await open(page);
+    const section = trendSection(page);
+    const details = detailsOf(page);
+    await expect(details).toHaveCount(1);
+    await expect(details).toHaveJSProperty("open", false);
+    await expect(section.getByTestId("forecast-insight-panel")).toBeHidden();
+    await expect(section.getByText(/^Pemulusan eksponensial · 3 titik data/)).toBeHidden();
+
+    const summary = details.locator("summary");
+    await expect(summary).toHaveText("Cara membaca perkiraan");
+    expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
+    await summary.focus();
+    const outline = await summary.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return style.outlineStyle !== "none" || style.boxShadow !== "none";
+    });
+    expect(outline).toBe(true);
+
+    await openDetails(page);
+    await expect(details).toContainText(
+      "Pemulusan eksponensial · 3 titik data · proyeksi 3 bulan · periode terakhir Mar 26",
+    );
+    await expect(section.getByTestId("forecast-insight-panel")).toBeVisible();
+    await expect(section.getByText("Penjelasan proyeksi")).toBeVisible();
   });
 
   test("f empat titik lane berwarna berbeda", async ({ page }) => {
@@ -282,7 +371,7 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     }
   });
 
-  test("g2 kontrol seri, bulan, dan aksi >= 44px, teks halaman >= 12px", async ({
+  test("g2 pemilih seri, bulan, dan aksi >= 44px, teks halaman >= 12px", async ({
     page,
   }) => {
     await open(page);
@@ -291,8 +380,7 @@ test.describe("Forecast SIDAK (hermetic)", () => {
       const controls: Locator[] = [
         page.getByRole("button", { name: "Perbarui" }),
         page.getByRole("combobox", { name: "Periode proyeksi" }),
-        trendSection(page).getByRole("button", { name: "Total temuan" }),
-        trendSection(page).getByRole("button", { name: "Greeting" }),
+        trendSection(page).getByRole("combobox", { name: "Tampilkan" }),
       ];
       for (const control of controls) {
         const box = await control.boundingBox();
@@ -507,6 +595,7 @@ test.describe("Forecast SIDAK (hermetic)", () => {
 
     await page.waitForTimeout(2000);
     await expect(page.getByText("Rina Nama 1")).toBeVisible();
+    await openDetails(page);
     await expect(trendSection(page).getByTestId("forecast-insight-panel")).toBeVisible();
     expect({ service: service.length, agents: agents.length }).toEqual(before);
   });
@@ -691,6 +780,7 @@ test.describe("Forecast SIDAK (hermetic)", () => {
         },
       }),
     );
+    await openDetails(page);
     const rows = trendSection(page).getByTestId("insight-parameter-row");
     await expect(rows).toHaveCount(3);
     const read = (index: number) =>
@@ -724,28 +814,9 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     await open(page);
     await expect(page.locator("main [data-slot='card']")).toHaveCount(0);
     await expect(page.locator("main .lucide-sparkles")).toHaveCount(0);
+    await openDetails(page);
     await expect(page.getByText("Penjelasan proyeksi")).toBeVisible();
   });
-
-  const serviceWithErrors = (errors: (number | null)[]) => {
-    const total = SERVICE_FORECAST.snapshot.series.total;
-    return {
-      ...SERVICE_FORECAST,
-      snapshot: {
-        ...SERVICE_FORECAST.snapshot,
-        series: {
-          ...SERVICE_FORECAST.snapshot.series,
-          total: {
-            ...total,
-            forecast: total.forecast.map((point, index) => ({
-              ...point,
-              expectedError: errors[index],
-            })),
-          },
-        },
-      },
-    };
-  };
 
   async function hoverMonth(page: Page, label: string) {
     const chart = trendSection(page).locator(".recharts-wrapper");
@@ -773,6 +844,36 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     await expect(tooltip).toContainText("4–8");
     await hoverMonth(page, "Jun 26");
     await expect(tooltip).toContainText("2–8");
+  });
+
+  test("z3 parameter tanpa expectedError tidak diberi band", async ({ page }) => {
+    const greeting = SERVICE_FORECAST.snapshot.series.parameters.Greeting;
+    await open(
+      page,
+      forecastMocks({
+        service: {
+          ...SERVICE_FORECAST,
+          snapshot: {
+            ...SERVICE_FORECAST.snapshot,
+            series: {
+              ...SERVICE_FORECAST.snapshot.series,
+              parameters: {
+                ...SERVICE_FORECAST.snapshot.series.parameters,
+                Greeting: {
+                  ...greeting,
+                  forecast: greeting.forecast.map((point) => ({ ...point, expectedError: null })),
+                },
+              },
+            },
+          },
+        },
+      }),
+    );
+    const section = trendSection(page);
+    await pickSeries(page, "Greeting");
+    await expect(section.locator("[data-chart-label=forecast]").first()).toBeVisible();
+    await expect(section.locator(".forecast-range-band")).toHaveCount(0);
+    await expect(section.getByTestId("chart-legend")).not.toContainText("Kisaran perkiraan");
   });
 
   test("z2 tanpa expectedError tidak ada band dan tidak ada baris Kisaran perkiraan", async ({
@@ -833,6 +934,15 @@ test("grafik layanan memisahkan periode berjalan dari garis aktual", async ({ pa
   const chart = trendSection(page);
   await expect(chart.getByText("Periode berjalan", { exact: true })).toBeVisible();
   await expect(chart.locator("circle.sidak-chart-partial-dot")).toHaveCount(1);
+  await expect(chart.locator("circle.sidak-chart-partial-dot")).toHaveAttribute("stroke", "var(--warning)");
+  await expect(chart.getByTestId("chart-legend").locator("span.border-warning")).toHaveCount(1);
+  const strip = chart.getByTestId("forecast-key-figures");
+  await expect(strip).toContainText("Nov 26");
+  await expect(strip.getByTestId("forecast-last-value")).toHaveText("12");
+  await expect(strip.getByTestId("forecast-running-value")).toHaveText("2");
+  await expect(strip.locator("dt").filter({ hasText: /^Des 26$/ })).toHaveCount(1);
+  await expect(strip.getByTestId("forecast-running-value")).toHaveClass(/text-warning/);
+  await expect(strip.getByTestId("forecast-month-value")).toHaveText("18");
   await expect(chart.locator("svg text").filter({ hasText: /^Des 26$/ })).toHaveCount(1);
   await expect(chart.locator("[data-chart-label=actual]").filter({ hasText: /^2$/ })).toHaveCount(0);
   await expect(chart.locator("[data-chart-label=forecast]").filter({ hasText: /^14$/ })).toBeVisible();

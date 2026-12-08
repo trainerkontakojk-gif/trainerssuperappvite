@@ -1,10 +1,10 @@
 /** Util murni untuk halaman Forecast SIDAK: format angka, label, query periode. */
 
 import { getSidakForecastMonthOffset, getSidakOpenForecastPeriod } from "@trainers/types";
+import type { SidakForecastSeries } from "@trainers/types";
 import { SERVICE_LABELS } from "../lib/scoring";
 
 export const MONTH_OPTIONS = [1, 2, 3, 4, 5, 6] as const;
-export const MAX_VISIBLE_PARAMETER_SERIES = 2;
 
 export function normalizeAvailableServices(
   services: string[] | undefined,
@@ -87,4 +87,34 @@ export function hasSidakForecastHistory(labels: readonly string[], year: number)
     const month = getSidakForecastMonthOffset(label, year);
     return month !== null && month < cutoff;
   }).length >= 2;
+}
+
+const NUMBER_ID = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 });
+
+const VERDICT_DIRECTION: Record<SidakForecastSeries["summary"]["direction"], string> = {
+  up: "naik ke",
+  down: "turun ke",
+  stable: "tetap di",
+};
+
+/**
+ * Kalimat kesimpulan proyeksi total layanan. Kisaran = nilai titik proyeksi
+ * terakhir ± expectedError (bawah tidak kurang dari 0); tanpa expectedError
+ * hanya nilainya. Null bila seri belum punya titik proyeksi.
+ */
+export function buildForecastVerdict(
+  serviceLabel: string,
+  series: SidakForecastSeries | null,
+): string | null {
+  const last = series?.forecast.at(-1);
+  if (!series || !last) return null;
+  const level =
+    last.expectedError == null
+      ? NUMBER_ID.format(last.value)
+      : `${NUMBER_ID.format(Math.max(0, last.value - last.expectedError))}–${NUMBER_ID.format(last.value + last.expectedError)}`;
+  return `Temuan ${serviceLabel} diperkirakan ${VERDICT_DIRECTION[series.summary.direction]} sekitar ${level} per bulan hingga ${safeLabel(last.label)}.`;
+}
+
+export function formatCount(value: number) {
+  return NUMBER_ID.format(value);
 }

@@ -75,7 +75,8 @@ Kartu per entitas diperbolehkan ketika setiap kartu adalah target navigasi yang 
 
 ### Grafik tren dan forecast (SIDAK)
 
-- Garis putus-putus proyeksi total diberi pita "Kisaran perkiraan" dari `expectedError` (rata-rata galat mutlak backtest), bukan interval kepercayaan 95%. Pita hanya ada di seri total, mulai selebar nol di titik aktual terakhir, dan hilang bila `expectedError` null. Titik "berjalan" tetap berupa titik kosong terpisah dari garis aktual.
+- Garis putus-putus proyeksi total diberi pita "Kisaran perkiraan" dari `expectedError` (rata-rata galat mutlak backtest), bukan interval kepercayaan 95%. Pita ada di seri total, dan di seri parameter hanya bila pemanggil menyalakan `parameterRange` (halaman Forecast, satu seri tampil). Pita mulai selebar nol di titik aktual terakhir dan hilang bila `expectedError` null. Titik "berjalan" tetap berupa titik kosong terpisah dari garis aktual, berwarna `--warning` (amber), tanpa teks penjelasan tambahan.
+- Halaman Forecast dibuka dengan satu kalimat kesimpulan ("Temuan {layanan} diperkirakan … sekitar {kisaran} per bulan hingga {bulan}") dan strip angka kunci (bulan selesai terakhir, periode berjalan berwarna amber berlabel bulannya saja, perkiraan per bulan). Grafik menampilkan satu seri lewat pemilih "Tampilkan" (Total temuan atau satu parameter). Metode dan insight AI ada di `<details>` "Cara membaca perkiraan" yang tertutup bawaan.
 
 ### Heatmap (SIDAK)
 
