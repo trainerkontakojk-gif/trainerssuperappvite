@@ -43,7 +43,13 @@ const VALUE_FORMAT = new Intl.NumberFormat("id-ID", {
   maximumFractionDigits: 1,
 });
 
-type ChartRow = Record<string, string | number | null>;
+type ChartRow = Record<string, string | number | number[] | null>;
+
+const RANGE_KEY = "forecast_range";
+const RANGE_LABEL = "Kisaran perkiraan";
+
+const formatRange = (range: readonly number[]) =>
+  `${VALUE_FORMAT.format(range[0])}–${VALUE_FORMAT.format(range[1])}`;
 
 interface PointLabelProps {
   x?: number | string;
@@ -165,6 +171,7 @@ export default function ParamTrendChart({
 
   const chartData = useMemo(() => {
     const rows = new Map<string, ChartRow>();
+    let hasRange = false;
     labels.forEach((name, index) => {
       const offset = forecastYear === undefined ? null : getSidakForecastMonthOffset(name, forecastYear);
       if (cutoff !== null && offset !== null && offset > cutoff) return;
@@ -197,7 +204,21 @@ export default function ParamTrendChart({
         };
         row.isForecast = 1;
         row[forecastKey] = point.value;
+        // Band hanya untuk total; titik tanpa expectedError tidak diberi nilai.
+        if (series.scope.type === "total" && point.expectedError !== null) {
+          row[RANGE_KEY] = [
+            Math.max(0, point.value - point.expectedError),
+            point.value + point.expectedError,
+          ];
+          hasRange = true;
+        }
         rows.set(point.label, row);
+      }
+      if (hasRange && series.scope.type === "total" && anchorRow) {
+        const anchorValue = anchorRow[`actual_dataset_${index}`];
+        if (typeof anchorValue === "number") {
+          anchorRow[RANGE_KEY] = [anchorValue, anchorValue];
+        }
       }
     }
 
@@ -207,6 +228,7 @@ export default function ParamTrendChart({
     );
   }, [labels, datasets, normalizedForecastResults, cutoff, forecastYear]);
 
+  const hasRange = chartData.some((row) => row.isForecast === 1 && Array.isArray(row[RANGE_KEY]));
   const hasPartial = chartData.some((row) => row.isPartial === 1);
 
   const forecastedDatasetKeys = useMemo(
@@ -326,6 +348,10 @@ export default function ParamTrendChart({
             formatter={(value: any, name: any, props: any) => {
               const isForecastSeries = String(props.dataKey).startsWith("forecast_");
               const isForecast = props.payload.isForecast === 1;
+              if (props.dataKey === RANGE_KEY) {
+                if (!isForecast || !Array.isArray(value)) return null;
+                return [formatRange(value), RANGE_LABEL];
+              }
               if (isForecastSeries && !isForecast) return null;
               return [
                 <span key="val" className="flex items-center gap-1.5">
@@ -402,6 +428,21 @@ export default function ParamTrendChart({
 
             return (
               <g key={`total-group-${i}`}>
+                {hasRange && isForecastingTotal && (
+                  <Area
+                    key={`total-range-${i}`}
+                    className="forecast-range-band"
+                    name={RANGE_LABEL}
+                    type="monotone"
+                    dataKey={RANGE_KEY}
+                    stroke="none"
+                    fill="var(--primary)"
+                    fillOpacity={0.14}
+                    isAnimationActive={false}
+                    dot={false}
+                    activeDot={false}
+                  />
+                )}
                 <Area
                   key={`total-${i}`}
                   name={ds.label}
@@ -471,6 +512,12 @@ export default function ParamTrendChart({
                 className="h-0 w-4 border-t-2 border-dashed border-muted-foreground"
               />
               Proyeksi
+            </span>
+          )}
+          {projectionRange && hasRange && !hideTotal && (
+            <span className="inline-flex items-center gap-1.5">
+              <span aria-hidden="true" className="h-2 w-4 rounded-sm bg-primary/15" />
+              Kisaran perkiraan
             </span>
           )}
         </p>

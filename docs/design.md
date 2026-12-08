@@ -73,6 +73,10 @@ Kartu per entitas diperbolehkan ketika setiap kartu adalah target navigasi yang 
 - Jelaskan fungsi pemilih bulan, lalu tampilkan detail skor, tiket pengurang, dan akar masalah untuk bulan yang dipilih.
 - **Bahan coaching** (`AgentCoachingBrief`) berada paling atas di Ringkasan untuk bulan terpilih: skor + status + perubahan, parameter yang paling sering muncul ("n dari m temuan"), pola akar masalah utama, dan tiga tiket pengurang terbesar yang membuka tab Temuan. Tombol `Salin ringkasan` menyalin teks yang sama. Tanpa data backend baru.
 
+### Grafik tren dan forecast (SIDAK)
+
+- Garis putus-putus proyeksi total diberi pita "Kisaran perkiraan" dari `expectedError` (rata-rata galat mutlak backtest), bukan interval kepercayaan 95%. Pita hanya ada di seri total, mulai selebar nol di titik aktual terakhir, dan hilang bila `expectedError` null. Titik "berjalan" tetap berupa titik kosong terpisah dari garis aktual.
+
 ### Heatmap (SIDAK)
 
 - Satu kalimat terlihat menyatakan dasar tanggal dan bahwa angka adalah volume temuan, bukan tingkat kesalahan; penjelasan lanjutan ada di tombol ⓘ (`InfoTip`, popover yang bisa dibuka sentuh dan keyboard). Jangan mengulang peringatan itu di setiap bagian.

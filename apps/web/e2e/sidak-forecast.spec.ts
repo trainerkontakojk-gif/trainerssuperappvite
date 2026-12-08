@@ -726,6 +726,66 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     await expect(page.locator("main .lucide-sparkles")).toHaveCount(0);
     await expect(page.getByText("Penjelasan proyeksi")).toBeVisible();
   });
+
+  const serviceWithErrors = (errors: (number | null)[]) => {
+    const total = SERVICE_FORECAST.snapshot.series.total;
+    return {
+      ...SERVICE_FORECAST,
+      snapshot: {
+        ...SERVICE_FORECAST.snapshot,
+        series: {
+          ...SERVICE_FORECAST.snapshot.series,
+          total: {
+            ...total,
+            forecast: total.forecast.map((point, index) => ({
+              ...point,
+              expectedError: errors[index],
+            })),
+          },
+        },
+      },
+    };
+  };
+
+  async function hoverMonth(page: Page, label: string) {
+    const chart = trendSection(page).locator(".recharts-wrapper");
+    await chart.scrollIntoViewIfNeeded();
+    const tick = chart.locator("svg text").filter({ hasText: new RegExp(`^${label}$`) });
+    const box = await tick.boundingBox();
+    if (!box) throw new Error(`tick ${label} tidak punya bounding box`);
+    const plot = await chart.boundingBox();
+    if (!plot) throw new Error("grafik tidak punya bounding box");
+    await page.mouse.move(box.x + box.width / 2, plot.y + plot.height / 2);
+  }
+
+  test("z1 total menampilkan band Kisaran perkiraan dari expectedError dan tooltip lo–hi", async ({
+    page,
+  }) => {
+    await open(page, forecastMocks({ service: serviceWithErrors([1, 2, 3]) }));
+    const section = trendSection(page);
+    await expect(section.locator(".forecast-range-band")).toHaveCount(1);
+    await expect(section.getByTestId("chart-legend")).toContainText("Kisaran perkiraan");
+
+    // Fixture total: Apr 7±1, Mei 6±2, Jun 5±3 (batas bawah tidak negatif).
+    await hoverMonth(page, "Mei 26");
+    const tooltip = section.locator(".recharts-tooltip-wrapper");
+    await expect(tooltip).toContainText("Kisaran perkiraan");
+    await expect(tooltip).toContainText("4–8");
+    await hoverMonth(page, "Jun 26");
+    await expect(tooltip).toContainText("2–8");
+  });
+
+  test("z2 tanpa expectedError tidak ada band dan tidak ada baris Kisaran perkiraan", async ({
+    page,
+  }) => {
+    await open(page, forecastMocks({ service: serviceWithErrors([null, null, null]) }));
+    const section = trendSection(page);
+    await expect(section.locator("[data-chart-label=forecast]").first()).toBeVisible();
+    await expect(section.locator(".forecast-range-band")).toHaveCount(0);
+    await hoverMonth(page, "Apr 26");
+    await expect(section.locator(".recharts-tooltip-wrapper")).toContainText("Prediksi");
+    await expect(section.locator(".recharts-tooltip-wrapper")).not.toContainText("Kisaran perkiraan");
+  });
 });
 
 test("grafik layanan memisahkan periode berjalan dari garis aktual", async ({ page }) => {

@@ -7,7 +7,7 @@
 
 Proyeksi layanan dan agen menggunakan periode QA yang sudah selesai dalam waktu Asia/Jakarta. Desember selesai pada akhir 15 Desember. Periode Januari berjalan dari 16 Desember hingga akhir Januari. Bulan lain selesai pada hari kalender terakhirnya.
 
-Proyeksi layanan membutuhkan minimal dua periode selesai dengan data dalam filter terpilih. Grafik Forecast, Dashboard SIDAK, dan Beranda menandai angka periode berjalan dengan titik kosong yang terpisah dari garis aktual. Jika bulan tersebut punya proyeksi, kedua titik memakai posisi bulan yang sama. Snapshot perlu diperbarui dari Forecast jika data periode selesai yang dipakai model berubah.
+Proyeksi layanan membutuhkan minimal dua periode selesai dengan data dalam filter terpilih. Grafik Forecast, Dashboard SIDAK, dan Beranda menandai angka periode berjalan dengan titik kosong yang terpisah dari garis aktual. Jika bulan tersebut punya proyeksi, kedua titik memakai posisi bulan yang sama. Snapshot perlu diperbarui dari Forecast jika data periode selesai yang dipakai model berubah. Garis proyeksi total juga memakai pita "Kisaran perkiraan" dari `expectedError` (rata-rata galat mutlak backtest, bukan interval kepercayaan 95%); pita hilang saat galat itu null dan tidak pernah dipakai untuk parameter.
 
 ## Metode saat ini: exponential smoothing (sejak 8 Desember 2026)
 
