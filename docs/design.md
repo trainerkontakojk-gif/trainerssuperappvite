@@ -77,6 +77,7 @@ Kartu per entitas diperbolehkan ketika setiap kartu adalah target navigasi yang 
 
 - Garis putus-putus proyeksi total diberi pita "Kisaran perkiraan" dari `expectedError` (rata-rata galat mutlak backtest), bukan interval kepercayaan 95%. Pita ada di seri total, dan di seri parameter hanya bila pemanggil menyalakan `parameterRange` (halaman Forecast, satu seri tampil). Pita mulai selebar nol di titik aktual terakhir dan hilang bila `expectedError` null. Titik "berjalan" tetap berupa titik kosong terpisah dari garis aktual, berwarna `--warning` (amber), tanpa teks penjelasan tambahan.
 - Halaman Forecast dibuka dengan satu kalimat kesimpulan ("Temuan {layanan} diperkirakan … sekitar {kisaran} per bulan hingga {bulan}") dan strip angka kunci (bulan selesai terakhir, periode berjalan berwarna amber berlabel bulannya saja, perkiraan per bulan). Grafik menampilkan satu seri lewat pemilih "Tampilkan" (Total temuan atau satu parameter). Metode dan insight AI ada di `<details>` "Cara membaca perkiraan" yang tertutup bawaan.
+- Panel "Parameter yang bergerak" mengelompokkan parameter menurut `summary.direction` dari API (Naik, perlu perhatian / Turun / Hampir tetap), urut |perubahan|, dengan angka bertanda dan "rata-rata {baseline} → {proyeksi}". Bawaan ringkas: maks 3 baris per kelompok naik/turun, sisanya disebut namanya dalam satu baris, hampir tetap jadi satu kalimat; tombol "Lihat semua {n} parameter" membuka semuanya. Klik baris memilih parameter itu di grafik dan menggulir ke grafik.
 
 ### Heatmap (SIDAK)
 

@@ -1,0 +1,195 @@
+import { useMemo, useState } from "react";
+import { ChevronDown } from "lucide-react";
+import type { SidakBatchForecastSnapshot } from "@trainers/types";
+import { cn } from "cn";
+import {
+  formatCount,
+  formatSignedCount,
+  groupMovingParameters,
+  type MovingParameter,
+} from "../../../utils/forecastFormat";
+import { FORECAST_STATUS, type ForecastStatusKey } from "../forecast-status";
+
+const COLLAPSED_LIMIT = 3;
+
+function ParameterRow({
+  item,
+  status,
+  selected,
+  onSelect,
+}: {
+  item: MovingParameter;
+  status: ForecastStatusKey;
+  selected: boolean;
+  onSelect: (label: string) => void;
+}) {
+  const meta = FORECAST_STATUS[status];
+  return (
+    <button
+      type="button"
+      data-testid="forecast-param-row"
+      aria-pressed={selected}
+      onClick={() => onSelect(item.label)}
+      className={cn(
+        "flex min-h-[44px] w-full flex-col justify-center gap-0.5 border-b border-border px-1 py-2 text-left transition-colors duration-150 ease-out hover:bg-muted active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+        selected && "bg-muted",
+      )}
+    >
+      <span className="flex items-baseline justify-between gap-3">
+        <span data-part="name" className="min-w-0 break-words text-sm font-medium text-foreground">
+          {item.label}
+        </span>
+        <span
+          data-part="change"
+          className={cn("shrink-0 text-sm font-semibold tabular-nums", meta.textClass)}
+        >
+          {formatSignedCount(item.change)}
+        </span>
+      </span>
+      <span className="flex items-baseline justify-between gap-3 text-xs text-muted-foreground">
+        <span data-part="note" className="tabular-nums">
+          rata-rata {formatCount(item.baseline)} → {formatCount(item.projection)}
+        </span>
+        {selected ? <span className="shrink-0 font-medium text-foreground">Di grafik</span> : null}
+      </span>
+    </button>
+  );
+}
+
+function Group({
+  title,
+  status,
+  items,
+  expanded,
+  selectedLabel,
+  onSelect,
+}: {
+  title: string;
+  status: ForecastStatusKey;
+  items: MovingParameter[];
+  expanded: boolean;
+  selectedLabel: string;
+  onSelect: (label: string) => void;
+}) {
+  if (items.length === 0) return null;
+  const shown = expanded ? items : items.slice(0, COLLAPSED_LIMIT);
+  const hidden = expanded ? [] : items.slice(COLLAPSED_LIMIT);
+  return (
+    <div className="min-w-0">
+      <h3 className="flex items-center gap-2 pb-1 text-sm font-semibold text-foreground">
+        <span
+          aria-hidden="true"
+          className={cn("size-2 shrink-0 rounded-full", FORECAST_STATUS[status].dotClass)}
+        />
+        {title}
+        <span className="font-normal tabular-nums text-muted-foreground">{items.length}</span>
+      </h3>
+      <div className="border-t border-border">
+        {shown.map((item) => (
+          <ParameterRow
+            key={item.label}
+            item={item}
+            status={status}
+            selected={item.label === selectedLabel}
+            onSelect={onSelect}
+          />
+        ))}
+      </div>
+      {hidden.length > 0 ? (
+        <p className="pt-2 text-xs text-muted-foreground">
+          +{hidden.length} lainnya: {hidden.map((item) => item.label).join(", ")}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * Panel "Parameter yang bergerak": parameter snapshot dikelompokkan menurut
+ * arah proyeksi. Klik baris memilih parameter itu di grafik Tren layanan.
+ * `selectable` = label yang punya data grafik.
+ */
+export default function ForecastParameterPanel({
+  snapshot,
+  selectable,
+  selectedLabel,
+  onSelect,
+}: {
+  snapshot: SidakBatchForecastSnapshot | null;
+  selectable: readonly string[];
+  selectedLabel: string;
+  onSelect: (label: string) => void;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const groups = useMemo(
+    () => groupMovingParameters(snapshot?.series.parameters ?? {}, selectable),
+    [snapshot, selectable],
+  );
+  if (groups.total === 0) return null;
+
+  const hasHidden =
+    groups.up.length > COLLAPSED_LIMIT ||
+    groups.down.length > COLLAPSED_LIMIT ||
+    groups.stable.length > 0;
+  const stableNames = groups.stable.map((item) => item.label).join(", ");
+  const groupProps = { expanded, selectedLabel, onSelect };
+
+  return (
+    <section
+      aria-labelledby="forecast-parameter-title"
+      className="border-y border-border py-4 sm:py-5"
+    >
+      <header>
+        <h2
+          id="forecast-parameter-title"
+          className="font-heading text-base font-semibold tracking-tight text-foreground"
+        >
+          Parameter yang bergerak
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {groups.total} parameter ·{" "}
+          <span className={FORECAST_STATUS.declining.textClass}>{groups.up.length} naik</span> ·{" "}
+          <span className={FORECAST_STATUS.improving.textClass}>{groups.down.length} turun</span> ·{" "}
+          {groups.stable.length} hampir tetap
+        </p>
+        <p className="mt-0.5 text-xs text-muted-foreground">
+          Dibanding rata-rata bulan sebelumnya · klik parameter untuk melihat trennya
+        </p>
+      </header>
+
+      <div className="grid gap-x-8 gap-y-6 pt-4 md:grid-cols-2 xl:grid-cols-3">
+        <Group
+          title="Naik, perlu perhatian"
+          status="declining"
+          items={groups.up}
+          {...groupProps}
+        />
+        <Group title="Turun" status="improving" items={groups.down} {...groupProps} />
+        {expanded ? (
+          <Group title="Hampir tetap" status="stable" items={groups.stable} {...groupProps} />
+        ) : null}
+      </div>
+
+      {!expanded && groups.stable.length > 0 ? (
+        <p className="pt-4 text-sm text-muted-foreground">
+          {groups.stable.length} parameter hampir tidak berubah: {stableNames}.
+        </p>
+      ) : null}
+
+      {hasHidden ? (
+        <button
+          type="button"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((value) => !value)}
+          className="mt-3 inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-primary transition-colors duration-150 ease-out hover:bg-muted active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
+          {expanded ? "Ringkas daftar" : `Lihat semua ${groups.total} parameter`}
+          <ChevronDown
+            aria-hidden="true"
+            className={cn("size-4 transition-transform duration-150 motion-reduce:transition-none", expanded && "rotate-180")}
+          />
+        </button>
+      ) : null}
+    </section>
+  );
+}

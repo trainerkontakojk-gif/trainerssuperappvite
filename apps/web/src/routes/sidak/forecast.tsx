@@ -25,6 +25,7 @@ import ForecastFilterBar from "../../components/sidak/forecast/ForecastFilterBar
 import ForecastLane from "../../components/sidak/forecast/ForecastLane";
 import ForecastVerdict from "../../components/sidak/forecast/ForecastVerdict";
 import ForecastSeriesPicker from "../../components/sidak/forecast/ForecastSeriesPicker";
+import ForecastParameterPanel from "../../components/sidak/forecast/ForecastParameterPanel";
 import ForecastReadingGuide from "../../components/sidak/forecast/ForecastReadingGuide";
 import { useForecastSeries } from "../../components/sidak/forecast/useForecastSeries";
 import { DEFAULT_SERVICE_FOLDER_MAP, SERVICE_LABELS } from "../../lib/scoring";
@@ -143,6 +144,19 @@ export default function SidakForecastPage() {
   });
   const { selectedSeries, selectSeries, parameterLabels, chartDatasets, forecastResults } =
     series;
+
+  const trendSectionRef = useRef<HTMLElement>(null);
+  const selectParameterFromPanel = useCallback(
+    (label: string) => {
+      selectSeries(label);
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      trendSectionRef.current?.scrollIntoView({
+        behavior: reduceMotion ? "auto" : "smooth",
+        block: "start",
+      });
+    },
+    [selectSeries],
+  );
 
   useEffect(() => {
     if (!data) return;
@@ -453,6 +467,7 @@ export default function SidakForecastPage() {
         />
 
         <section
+          ref={trendSectionRef}
           aria-labelledby="forecast-trend-title"
           className="border-y border-border py-4 sm:py-5"
         >
@@ -551,6 +566,15 @@ export default function SidakForecastPage() {
             )}
           </div>
         </section>
+
+        {showTrend ? (
+          <ForecastParameterPanel
+            snapshot={serviceForecastSnapshot}
+            selectable={parameterLabels}
+            selectedLabel={selectedSeries}
+            onSelect={selectParameterFromPanel}
+          />
+        ) : null}
 
         <section
           aria-labelledby="forecast-agent-title"

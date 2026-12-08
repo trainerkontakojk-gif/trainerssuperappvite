@@ -118,3 +118,55 @@ export function buildForecastVerdict(
 export function formatCount(value: number) {
   return NUMBER_ID.format(value);
 }
+
+/** Angka bertanda: "+" untuk positif, minus sebenarnya "−" untuk negatif. */
+export function formatSignedCount(value: number) {
+  const text = NUMBER_ID.format(Math.abs(value));
+  // Nilai yang dibulatkan ke 0 tidak diberi tanda.
+  if (text === "0") return "0";
+  return `${value > 0 ? "+" : "−"}${text}`;
+}
+
+export interface MovingParameter {
+  label: string;
+  change: number;
+  baseline: number;
+  projection: number;
+}
+
+export interface MovingParameterGroups {
+  up: MovingParameter[];
+  down: MovingParameter[];
+  stable: MovingParameter[];
+  total: number;
+}
+
+/**
+ * Mengelompokkan parameter snapshot menurut `summary.direction` (sudah
+ * diputuskan API), tiap kelompok urut |perubahan| menurun. Baseline =
+ * proyeksi − perubahan. Parameter tanpa titik proyeksi dilewati; bila
+ * `selectable` diberikan, hanya label di dalamnya yang dipakai.
+ */
+export function groupMovingParameters(
+  parameters: Record<string, SidakForecastSeries>,
+  selectable?: readonly string[],
+): MovingParameterGroups {
+  const groups: MovingParameterGroups = { up: [], down: [], stable: [], total: 0 };
+  for (const [label, series] of Object.entries(parameters)) {
+    if (selectable && !selectable.includes(label)) continue;
+    const first = series.forecast[0];
+    if (!first) continue;
+    const change = series.summary.projectedChange;
+    groups[series.summary.direction].push({
+      label,
+      change,
+      baseline: first.value - change,
+      projection: first.value,
+    });
+    groups.total += 1;
+  }
+  for (const list of [groups.up, groups.down, groups.stable]) {
+    list.sort((a, b) => Math.abs(b.change) - Math.abs(a.change));
+  }
+  return groups;
+}

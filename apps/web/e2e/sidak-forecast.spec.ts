@@ -77,6 +77,69 @@ const prioritySection = (page: Page) =>
   page.getByRole("region", { name: "Prioritas agen", exact: true });
 const lane = (page: Page, name: string) =>
   page.getByRole("region", { name, exact: true });
+
+const panelRegion = (page: Page) =>
+  page.getByRole("region", { name: "Parameter yang bergerak", exact: true });
+const panelRows = (page: Page) => panelRegion(page).getByTestId("forecast-param-row");
+
+type MovingParam = { label: string; change: number; level: number };
+// 5 naik, 4 turun, 3 hampir tetap; |perubahan| berbeda supaya urutan bisa dibuktikan.
+const MOVING_PARAMS: MovingParam[] = [
+  { label: "Empati", change: 3.2, level: 9 },
+  { label: "Pilihan Kata", change: 7.4, level: 20 },
+  { label: "Verifikasi", change: 0.8, level: 4 },
+  { label: "Salam", change: 5, level: 11 },
+  { label: "Ketepatan", change: 1.5, level: 6 },
+  { label: "Nada Suara", change: -1.1, level: 3 },
+  { label: "Etika Bertelepon", change: -12.2, level: 8 },
+  { label: "Solusi", change: -2.5, level: 5 },
+  { label: "Closing", change: -6.1, level: 7 },
+  { label: "Durasi", change: 0, level: 5 },
+  { label: "Greeting", change: 0.2, level: 4 },
+  { label: "Critical", change: -0.1, level: 2 },
+];
+
+function movingParamMocks(params: MovingParam[] = MOVING_PARAMS): ApiMock[] {
+  const base = SERVICE_FORECAST.snapshot.series.total;
+  const parameters = Object.fromEntries(
+    params.map(({ label, change, level }) => [
+      label,
+      {
+        ...base,
+        scope: { type: "parameter", parameterId: label, label },
+        forecast: base.forecast.map((point) => ({
+          ...point,
+          value: level,
+          expectedError: null,
+        })),
+        summary: {
+          ...base.summary,
+          direction: change > 0.5 ? "up" : change < -0.5 ? "down" : "stable",
+          projectedChange: change,
+        },
+      },
+    ]),
+  );
+  const dashboard = dashboardData({
+    paramTrend: {
+      labels: ["Jan 26", "Feb 26", "Mar 26"],
+      datasets: [
+        { label: "Total Temuan", data: [12, 10, 8], isTotal: true },
+        ...params.map(({ label }) => ({ label, data: [4, 4, 3] })),
+      ],
+    },
+  });
+  return forecastMocks({
+    dashboard,
+    service: {
+      ...SERVICE_FORECAST,
+      snapshot: {
+        ...SERVICE_FORECAST.snapshot,
+        series: { ...SERVICE_FORECAST.snapshot.series, parameters },
+      },
+    },
+  });
+}
 const LANES = ["Membaik", "Memburuk", "Stabil/stagnan", "Pantauan"] as const;
 
 async function top(locator: Locator) {
@@ -356,6 +419,181 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     expect(new Set(classes).size).toBe(4);
   });
 
+  test("pa panel Parameter yang bergerak: ringkas bawaan, subline, urutan, format bertanda, kalimat hampir tetap", async ({
+    page,
+  }) => {
+    await open(page, movingParamMocks());
+    const panel = panelRegion(page);
+    await expect(
+      page.getByRole("heading", { level: 2, name: "Parameter yang bergerak", exact: true }),
+    ).toBeVisible();
+    // Di antara Tren layanan dan Prioritas agen.
+    const ys = [
+      await top(page.getByRole("heading", { level: 2, name: "Tren layanan", exact: true })),
+      await top(page.getByRole("heading", { level: 2, name: "Parameter yang bergerak", exact: true })),
+      await top(page.getByRole("heading", { level: 2, name: "Prioritas agen", exact: true })),
+    ];
+    expect(ys).toEqual([...ys].sort((a, b) => a - b));
+
+    await expect(panel).toContainText("12 parameter · 5 naik · 4 turun · 3 hampir tetap");
+    await expect(panel).toContainText(
+      "Dibanding rata-rata bulan sebelumnya · klik parameter untuk melihat trennya",
+    );
+    await expect(panel.getByRole("heading", { level: 3, name: /^Naik, perlu perhatian/ })).toBeVisible();
+    await expect(panel.getByRole("heading", { level: 3, name: /^Turun/ })).toBeVisible();
+    await expect(panel.getByRole("heading", { level: 3, name: /^Hampir tetap/ })).toHaveCount(0);
+
+    // 3 baris per kelompok, urut |perubahan| menurun.
+    await expect(panelRows(page)).toHaveCount(6);
+    await expect(panelRows(page).locator("[data-part='name']")).toHaveText([
+      "Pilihan Kata",
+      "Salam",
+      "Empati",
+      "Etika Bertelepon",
+      "Closing",
+      "Solusi",
+    ]);
+    await expect(panelRows(page).locator("[data-part='change']")).toHaveText([
+      "+7,4",
+      "+5",
+      "+3,2",
+      "−12,2",
+      "−6,1",
+      "−2,5",
+    ]);
+    // baseline = proyeksi − perubahan.
+    await expect(panelRows(page).first().locator("[data-part='note']")).toHaveText(
+      "rata-rata 12,6 → 20",
+    );
+    await expect(panel).toContainText("+2 lainnya: Ketepatan, Verifikasi");
+    await expect(panel).toContainText("+1 lainnya: Nada Suara");
+    await expect(panel).toContainText(
+      "3 parameter hampir tidak berubah: Greeting, Critical, Durasi.",
+    );
+
+    const toggle = panel.getByRole("button", { name: "Lihat semua 12 parameter" });
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await toggle.click();
+    const collapse = panel.getByRole("button", { name: "Ringkas daftar" });
+    await expect(collapse).toHaveAttribute("aria-expanded", "true");
+    await expect(panelRows(page)).toHaveCount(12);
+    await expect(panel.getByRole("heading", { level: 3, name: /^Hampir tetap/ })).toBeVisible();
+    await expect(panel).not.toContainText("lainnya:");
+    await expect(panel).not.toContainText("hampir tidak berubah:");
+    await expect(panelRows(page).locator("[data-part='name']")).toHaveText([
+      "Pilihan Kata",
+      "Salam",
+      "Empati",
+      "Ketepatan",
+      "Verifikasi",
+      "Etika Bertelepon",
+      "Closing",
+      "Solusi",
+      "Nada Suara",
+      "Greeting",
+      "Critical",
+      "Durasi",
+    ]);
+    await collapse.click();
+    await expect(panelRows(page)).toHaveCount(6);
+  });
+
+  test("pb klik baris memilih parameter di grafik, bertanda Di grafik, dan menggulir ke Tren layanan", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width: 390, height: 700 });
+    await open(page, movingParamMocks());
+    const panel = panelRegion(page);
+    const row = panel.getByRole("button", { name: /^Pilihan Kata/ });
+    await expect(row).toHaveAttribute("aria-pressed", "false");
+    await expect(panel.getByText("Di grafik")).toHaveCount(0);
+
+    await panel.getByRole("heading", { level: 2 }).scrollIntoViewIfNeeded();
+    await expect(page.getByRole("heading", { level: 2, name: "Tren layanan", exact: true })).not.toBeInViewport();
+    await row.click();
+
+    await expect(row).toHaveAttribute("aria-pressed", "true");
+    await expect(row).toContainText("Di grafik");
+    await expect(panel.getByText("Di grafik")).toHaveCount(1);
+    await expect(trendSection(page).getByRole("combobox", { name: "Tampilkan" })).toContainText(
+      "Pilihan Kata",
+    );
+    await expect(
+      page.getByRole("heading", { level: 2, name: "Tren layanan", exact: true }),
+    ).toBeInViewport();
+    await expect
+      .poll(() =>
+        trendSection(page)
+          .locator('[data-chart-label="forecast"]')
+          .evaluateAll((nodes) => nodes.map((node) => node.textContent?.trim())),
+      )
+      .toEqual(["20", "20", "20"]);
+  });
+
+  test("pc kelompok kosong dihilangkan; tanpa parameter panel tersembunyi; tanpa tombol bila tidak ada yang tersembunyi", async ({
+    page,
+  }) => {
+    // Hanya 2 naik: tanpa Turun, tanpa kalimat hampir tetap, tanpa tombol.
+    await open(
+      page,
+      movingParamMocks([
+        { label: "Empati", change: 3.2, level: 9 },
+        { label: "Salam", change: 5, level: 11 },
+      ]),
+    );
+    const panel = panelRegion(page);
+    await expect(panel).toContainText("2 parameter · 2 naik · 0 turun · 0 hampir tetap");
+    await expect(panel.getByRole("heading", { level: 3, name: /^Turun/ })).toHaveCount(0);
+    await expect(panel).not.toContainText("hampir tidak berubah");
+    await expect(panel.getByRole("button", { name: /Lihat semua|Ringkas daftar/ })).toHaveCount(0);
+    await expect(panelRows(page)).toHaveCount(2);
+  });
+
+  test("pd tanpa parameter di snapshot panel tidak tampil", async ({ page }) => {
+    await open(
+      page,
+      forecastMocks({
+        service: {
+          ...SERVICE_FORECAST,
+          snapshot: {
+            ...SERVICE_FORECAST.snapshot,
+            series: { ...SERVICE_FORECAST.snapshot.series, parameters: {} },
+          },
+        },
+      }),
+    );
+    await expect(panelRegion(page)).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { level: 2, name: "Parameter yang bergerak" }),
+    ).toHaveCount(0);
+  });
+
+  test("pe panel: tanpa overflow di 320/390 dan baris, tombol >= 44px, teks >= 12px", async ({
+    page,
+  }) => {
+    await open(page, movingParamMocks());
+    const panel = panelRegion(page);
+    await panel.getByRole("button", { name: "Lihat semua 12 parameter" }).click();
+    for (const width of [320, 390, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      const overflow = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow, `overflow di ${width}px`).toBeLessThanOrEqual(0);
+      const buttons = panel.getByRole("button");
+      const count = await buttons.count();
+      expect(count).toBe(13);
+      for (let i = 0; i < count; i += 1) {
+        const box = await buttons.nth(i).boundingBox();
+        expect(box, `tombol ${i} @${width}`).not.toBeNull();
+        expect(box!.height, `tinggi tombol ${i} @${width}`).toBeGreaterThanOrEqual(43.5);
+      }
+    }
+    expect(await findTextBelowFloor(panel)).toEqual([]);
+  });
+
   test("g1 tanpa overflow horizontal di 320/390/768/1440", async ({ page }) => {
     await open(page);
     for (const width of [320, 390, 768, 1440]) {
@@ -381,6 +619,7 @@ test.describe("Forecast SIDAK (hermetic)", () => {
         page.getByRole("button", { name: "Perbarui" }),
         page.getByRole("combobox", { name: "Periode proyeksi" }),
         trendSection(page).getByRole("combobox", { name: "Tampilkan" }),
+        panelRows(page).first(),
       ];
       for (const control of controls) {
         const box = await control.boundingBox();
