@@ -22,7 +22,7 @@ import {
 import { SIDAK_ALL_TEAMS, useSidakScope } from "../../hooks/useSidakScope";
 import { useSidakDefaultTeam } from "../../hooks/useSidakDefaultTeam";
 import ForecastFilterBar from "../../components/sidak/forecast/ForecastFilterBar";
-import ForecastLane from "../../components/sidak/forecast/ForecastLane";
+import ForecastAgentTabs from "../../components/sidak/forecast/ForecastAgentTabs";
 import ForecastVerdict from "../../components/sidak/forecast/ForecastVerdict";
 import ForecastSeriesPicker from "../../components/sidak/forecast/ForecastSeriesPicker";
 import ForecastParameterPanel from "../../components/sidak/forecast/ForecastParameterPanel";
@@ -614,35 +614,31 @@ export default function SidakForecastPage() {
                 description="Semua agen saat ini masuk Pantauan karena jumlah periode yang tersedia masih terlalu sedikit."
               />
             ) : (
-              <div
-                data-testid="forecast-agent-board"
-                className="grid gap-x-6 gap-y-8 sm:grid-cols-2 xl:grid-cols-4 xl:divide-x xl:divide-border"
-              >
-                <ForecastLane
-                  status="improving"
-                  entries={improvementLane}
-                  emptyMessage="Belum ada agen yang diproyeksikan membaik."
-                  showAgentContext={showAgentContext}
-                />
-                <ForecastLane
-                  status="declining"
-                  entries={decliningLane}
-                  emptyMessage="Belum ada agen yang diproyeksikan memburuk."
-                  showAgentContext={showAgentContext}
-                />
-                <ForecastLane
-                  status="stable"
-                  entries={stableLane}
-                  emptyMessage="Belum ada agen yang stabil/stagnan pada filter ini."
-                  showAgentContext={showAgentContext}
-                />
-                <ForecastLane
-                  status="watchlist"
-                  entries={watchlistLane}
-                  emptyMessage="Belum ada agen Pantauan."
-                  showAgentContext={showAgentContext}
-                />
-              </div>
+              <ForecastAgentTabs
+                showAgentContext={showAgentContext}
+                groups={[
+                  {
+                    status: "declining",
+                    entries: decliningLane,
+                    emptyMessage: "Belum ada agen yang diproyeksikan memburuk.",
+                  },
+                  {
+                    status: "improving",
+                    entries: improvementLane,
+                    emptyMessage: "Belum ada agen yang diproyeksikan membaik.",
+                  },
+                  {
+                    status: "stable",
+                    entries: stableLane,
+                    emptyMessage: "Belum ada agen yang stabil/stagnan pada filter ini.",
+                  },
+                  {
+                    status: "watchlist",
+                    entries: watchlistLane,
+                    emptyMessage: "Belum ada agen Pantauan.",
+                  },
+                ]}
+              />
             )}
           </div>
         </section>

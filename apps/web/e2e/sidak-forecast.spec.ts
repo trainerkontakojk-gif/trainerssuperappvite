@@ -53,11 +53,11 @@ async function open(
     page.getByRole("heading", { level: 1, name: "Forecast" }),
   ).toBeVisible({ timeout: 20000 });
   if (expectLanes) {
-    // Penanda netral (nama agen dari fixture), bukan kontrak baru, supaya tiap
-    // test gagal pada asersinya sendiri.
-    await expect(page.getByText("Rina Nama 1", { exact: true })).toBeVisible({
-      timeout: 15000,
-    });
+    // Penanda netral (tablist agen sudah dimuat), bukan kontrak baru, supaya
+    // tiap test gagal pada asersinya sendiri.
+    await expect(
+      prioritySection(page).getByRole("tablist", { name: "Status agen" }),
+    ).toBeVisible({ timeout: 15000 });
   }
   return { audit, service, agents };
 }
@@ -75,8 +75,12 @@ async function pickSeries(page: Page, name: string) {
 }
 const prioritySection = (page: Page) =>
   page.getByRole("region", { name: "Prioritas agen", exact: true });
-const lane = (page: Page, name: string) =>
-  page.getByRole("region", { name, exact: true });
+const agentTabs = (page: Page) =>
+  prioritySection(page).getByRole("tablist", { name: "Status agen" });
+// Nama aksesibel tab: "<label> <jumlah>", mis. "Memburuk 1".
+const agentTab = (page: Page, name: string) =>
+  agentTabs(page).getByRole("tab", { name: new RegExp(`^${name} \\d+$`) });
+const agentPanel = (page: Page) => prioritySection(page).getByRole("tabpanel");
 
 const panelRegion = (page: Page) =>
   page.getByRole("region", { name: "Parameter yang bergerak", exact: true });
@@ -140,7 +144,7 @@ function movingParamMocks(params: MovingParam[] = MOVING_PARAMS): ApiMock[] {
     },
   });
 }
-const LANES = ["Membaik", "Memburuk", "Stabil/stagnan", "Pantauan"] as const;
+const TABS = ["Memburuk", "Membaik", "Stabil/stagnan", "Pantauan"] as const;
 
 async function top(locator: Locator) {
   const box = await locator.boundingBox();
@@ -263,7 +267,7 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     await expect(strip.getByTestId("forecast-running-value")).toHaveCount(0);
   });
 
-  test("c jumlah status hanya di header lane; ada satu baris ringkas agen siap", async ({
+  test("c jumlah status hanya di tab; ada satu baris ringkas agen siap", async ({
     page,
   }) => {
     await open(page);
@@ -271,12 +275,12 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     await expect(
       prioritySection(page).getByText("7 agen siap diproyeksikan · periode 3 bulan"),
     ).toBeVisible();
-    const counts = { Membaik: 2, Memburuk: 1, "Stabil/stagnan": 3, Pantauan: 1 };
-    for (const name of LANES) {
-      await expect(lane(page, name).getByText(`${counts[name]} agen`, { exact: true })).toBeVisible();
+    const counts = { Memburuk: 1, Membaik: 2, "Stabil/stagnan": 3, Pantauan: 1 };
+    for (const name of TABS) {
+      await expect(agentTab(page, name)).toHaveAccessibleName(`${name} ${counts[name]}`);
     }
-    // Tidak ada metrik ringkasan ganda: "N agen" persis empat kali di halaman.
-    await expect(page.getByText(/^\d+ agen$/)).toHaveCount(4);
+    // Tidak ada metrik ringkasan ganda: jumlah hanya di tab, tanpa teks "N agen".
+    await expect(page.getByText(/^\d+ agen$/)).toHaveCount(0);
     await expect(page.getByText(/agen siap diproyeksikan/i)).toHaveCount(1);
   });
 
@@ -289,12 +293,8 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     await expect(content).not.toContainText(/watchlist/i);
     await expect(content).not.toContainText(/\bagents?\b/i);
     await expect(content).not.toContainText("Stabil/Stagnan");
-    await expect(
-      page.getByRole("heading", { level: 3, name: "Pantauan", exact: true }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("heading", { level: 3, name: "Stabil/stagnan", exact: true }),
-    ).toBeVisible();
+    await expect(agentTab(page, "Pantauan")).toBeVisible();
+    await expect(agentTab(page, "Stabil/stagnan")).toBeVisible();
 
     const labels = await content.evaluate((root) =>
       Array.from(root.querySelectorAll("[aria-label]")).map(
@@ -302,9 +302,8 @@ test.describe("Forecast SIDAK (hermetic)", () => {
       ),
     );
     expect(labels.filter((label) => /\bagents?\b|watchlist/i.test(label))).toEqual([]);
-    await expect(
-      page.getByRole("region", { name: "Daftar agen membaik" }),
-    ).toBeVisible();
+    await agentTab(page, "Membaik").click();
+    await expect(agentPanel(page)).toHaveAccessibleName(/^Membaik \d+$/);
   });
 
   test("e pemilih seri: satu pemilih Tampilkan berisi Total temuan dan semua parameter; chip, batas 2 seri, toggle prediksi hilang", async ({
@@ -404,10 +403,10 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     await expect(section.getByText("Penjelasan proyeksi")).toBeVisible();
   });
 
-  test("f empat titik lane berwarna berbeda", async ({ page }) => {
+  test("f empat titik tab berwarna berbeda", async ({ page }) => {
     await open(page);
 
-    const dots = page.getByTestId("forecast-lane-dot");
+    const dots = agentTabs(page).getByTestId("forecast-tab-dot");
     await expect(dots).toHaveCount(4);
     const colors = await dots.evaluateAll((nodes) =>
       nodes.map((node) => getComputedStyle(node).backgroundColor),
@@ -632,23 +631,81 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     expect(small).toEqual([]);
   });
 
-  test("g3 lane: 4 berdampingan di 1440, 1 kolom di 390", async ({ page }) => {
+  test("g3 tab agen: satu baris berdampingan di 1440, di dalam layar di 390", async ({
+    page,
+  }) => {
     await open(page);
 
     await page.setViewportSize({ width: 1440, height: 900 });
-    const wide = await Promise.all(
-      LANES.map((name) => lane(page, name).boundingBox()),
-    );
+    const wide = await Promise.all(TABS.map((name) => agentTab(page, name).boundingBox()));
     wide.forEach((box) => expect(box).not.toBeNull());
     expect(new Set(wide.map((box) => Math.round(box!.y))).size).toBe(1);
     expect(new Set(wide.map((box) => Math.round(box!.x))).size).toBe(4);
 
     await page.setViewportSize({ width: 390, height: 900 });
-    const narrow = await Promise.all(
-      LANES.map((name) => lane(page, name).boundingBox()),
+    const list = await agentTabs(page).boundingBox();
+    expect(list!.x).toBeGreaterThanOrEqual(0);
+    expect(list!.x + list!.width).toBeLessThanOrEqual(390);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
-    expect(new Set(narrow.map((box) => Math.round(box!.x))).size).toBe(1);
-    narrow.forEach((box) => expect(box!.x + box!.width).toBeLessThanOrEqual(390));
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+
+  test("tab agen: empat tab berurutan dengan jumlah, Memburuk terpilih bawaan", async ({
+    page,
+  }) => {
+    await open(page);
+
+    const tabs = agentTabs(page).getByRole("tab");
+    await expect(tabs).toHaveText([
+      /^Memburuk\s*1$/,
+      /^Membaik\s*2$/,
+      /^Stabil\/stagnan\s*3$/,
+      /^Pantauan\s*1$/,
+    ]);
+    await expect(agentTab(page, "Memburuk")).toHaveAttribute("aria-selected", "true");
+    const panel = agentPanel(page);
+    await expect(panel.getByRole("heading", { name: "Budi Nama 1", exact: true })).toBeVisible();
+    await expect(panel.getByRole("heading", { name: "Rina Nama 1", exact: true })).toHaveCount(0);
+    await expect(panel.getByText("Skor turun atau temuan naik.")).toBeVisible();
+  });
+
+  test("tab agen: klik dan panah kanan berpindah tab dan mengganti daftar", async ({
+    page,
+  }) => {
+    await open(page);
+
+    await agentTab(page, "Membaik").click();
+    await expect(agentTab(page, "Membaik")).toHaveAttribute("aria-selected", "true");
+    await expect(agentPanel(page).getByRole("heading", { name: "Rina Nama 1", exact: true })).toBeVisible();
+    await expect(agentPanel(page).getByRole("heading", { name: "Rina Nama 2", exact: true })).toBeVisible();
+    await expect(agentPanel(page).getByRole("heading", { name: "Budi Nama 1", exact: true })).toHaveCount(0);
+
+    await agentTab(page, "Memburuk").focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(agentTab(page, "Membaik")).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("ArrowRight");
+    await expect(agentTab(page, "Stabil/stagnan")).toHaveAttribute("aria-selected", "true");
+    await expect(agentPanel(page).getByRole("heading", { name: "Sari Nama 1", exact: true })).toBeVisible();
+  });
+
+  test("tab agen: pemicu >= 44px dan tanpa overflow halaman di 320/390", async ({
+    page,
+  }) => {
+    await open(page);
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const name of TABS) {
+        const box = await agentTab(page, name).boundingBox();
+        expect(box, `tab ${name} @${width}`).not.toBeNull();
+        expect(box!.height, `tinggi tab ${name} @${width}`).toBeGreaterThanOrEqual(43.5);
+      }
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow, `overflow di ${width}px`).toBeLessThanOrEqual(0);
+    }
   });
 
   test("h warna status terbaca (kontras >= 4.5) di mode terang dan gelap", async ({
@@ -662,9 +719,8 @@ test.describe("Forecast SIDAK (hermetic)", () => {
         leafOnly: true,
       });
       expect(low, `kontras ${theme}`).toEqual([]);
-      await expect(
-        page.getByRole("heading", { level: 3, name: "Pantauan", exact: true }),
-      ).toBeVisible();
+      await expect(agentTab(page, "Pantauan")).toBeVisible();
+      await agentTab(page, "Membaik").click();
       await expect(
         page.getByRole("article").filter({ hasText: "Rina Nama 1" }).getByText("Membaik"),
       ).toBeVisible();
@@ -713,7 +769,7 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     await expect.poll(() => calls).toBeGreaterThan(0);
   });
 
-  test("k state: semua agen Pantauan dan lane kosong memakai istilah baru", async ({
+  test("k state: semua agen Pantauan dan tab kosong memakai istilah baru", async ({
     page,
   }) => {
     await open(
@@ -732,15 +788,16 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     await expect(page.locator("main")).not.toContainText(/watchlist/i);
   });
 
-  test("l state: lane kosong menampilkan pesan agen", async ({ page }) => {
+  test("l state: tab kosong menampilkan pesan agen dan jumlah 0", async ({ page }) => {
     await open(
       page,
       forecastMocks({ agents: agentForecast({ declining: 0 }) }),
     );
+    await expect(agentTab(page, "Memburuk")).toHaveAccessibleName("Memburuk 0");
+    await expect(agentTab(page, "Memburuk")).toHaveAttribute("aria-selected", "true");
     await expect(
-      lane(page, "Memburuk").getByText("Belum ada agen yang diproyeksikan memburuk."),
+      agentPanel(page).getByText("Belum ada agen yang diproyeksikan memburuk."),
     ).toBeVisible();
-    await expect(lane(page, "Memburuk").getByText("0 agen", { exact: true })).toBeVisible();
   });
 
   test("m kontrak data: lookup cache, horizon, Perbarui memaksa refresh", async ({
@@ -833,7 +890,7 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     const before = { service: service.length, agents: agents.length };
 
     await page.waitForTimeout(2000);
-    await expect(page.getByText("Rina Nama 1")).toBeVisible();
+    await expect(page.getByText("Budi Nama 1", { exact: true })).toBeVisible();
     await openDetails(page);
     await expect(trendSection(page).getByTestId("forecast-insight-panel")).toBeVisible();
     expect({ service: service.length, agents: agents.length }).toEqual(before);
@@ -870,7 +927,7 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     await page.getByRole("button", { name: /^Rentang bulan/ }).click();
     await page.getByRole("button", { name: "Semua bulan", exact: true }).click();
     await expect.poll(() => scopedLoads).toBeGreaterThan(0);
-    await expect(page.getByText("Rina Nama 1")).toBeVisible();
+    await expect(page.getByText("Budi Nama 1", { exact: true })).toBeVisible();
 
     await folder.click();
     await expect(child).toBeVisible();
@@ -924,27 +981,16 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     ).toBeVisible();
   });
 
-  test("u scroll lane hanya di desktop, tanpa badge peringkat lokal", async ({
+  test("u daftar agen penuh tanpa area gulir dalam, tanpa badge peringkat lokal", async ({
     page,
   }) => {
     await open(
       page,
       forecastMocks({ agents: agentForecast({ improving: 12 }) }),
     );
-    const areas = page.locator("main [data-slot='scroll-area']");
-    await expect(areas).toHaveCount(4);
-    for (let i = 0; i < 4; i += 1) {
-      await expect(areas.nth(i)).toHaveAttribute("role", "region");
-      await expect(areas.nth(i)).toHaveAttribute("aria-label", /^Daftar agen /);
-    }
-
-    const improving = page.getByRole("region", { name: "Daftar agen membaik" });
-    await page.setViewportSize({ width: 1440, height: 900 });
-    const wide = await improving.boundingBox();
-    expect(wide!.height).toBeLessThanOrEqual(23 * 14 + 2);
-    await page.setViewportSize({ width: 390, height: 900 });
-    const narrow = await improving.boundingBox();
-    expect(narrow!.height).toBeGreaterThan(23 * 14 + 2);
+    await agentTab(page, "Membaik").click();
+    await expect(page.locator("main [data-slot='scroll-area']")).toHaveCount(0);
+    await expect(agentPanel(page).getByRole("article")).toHaveCount(12);
 
     const row = page
       .getByRole("article")
