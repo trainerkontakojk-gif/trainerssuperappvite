@@ -14,10 +14,6 @@ import type {
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
-/** Arah peringkat detail agen sengaja kebalikan halaman Ranking. */
-const RANKING_BASIS_NOTE =
-  "Semakin tinggi peringkat, semakin sedikit temuan YTD. Bila jumlah temuan sama, yang lebih sedikit temuan kritikal lalu skor QA lebih tinggi berada di atas.";
-
 /** Satu baris sidebar: label di kiri, nilai di kanan. */
 function MetricRow({
   label,
@@ -207,11 +203,6 @@ export default function AgentPerformanceQuickview({
           />
           <ForecastMetric forecast={data.forecast} />
         </div>
-        <p className="pt-1 text-xs leading-relaxed text-muted-foreground">
-          {RANKING_BASIS_NOTE} Bila semua angka kinerja sama, nama A–Z lalu ID agen
-          menentukan urutan; nama bukan ukuran kinerja.
-          {scopeLabel ? ` Cakupan ${scopeLabel}.` : null}
-        </p>
       </>
     );
   } else if (loading) {

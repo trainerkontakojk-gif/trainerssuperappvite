@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-08
 
+- feat(sidak): detail agen: catatan dasar peringkat ("Semakin tinggi peringkat…") di sidebar dihapus, dan skor di "Bahan coaching" diberi tombol ⓘ "Tentang skor ini" (hover/ketuk) yang menjelaskan skor dihitung SuperApp dari data temuan SIDAK sehingga bisa berbeda dengan skor di rekap QA; ekspektasi E2E catatan peringkat yang selalu terlihat dibalik karena memang diganti
 - feat(sidak): baris agen Forecast: kolom "vs biasanya" menjadi "vs rata-rata lama" dengan nilai bersatuan ("+0,8 temuan") dan penjelasan di `title` (selisih terhadap rata-rata bulan sebelum 3 bulan terakhir, penentu tab Memburuk/Membaik); kolom "Tren" menjadi "Tren temuan"; `docs/design.md` disesuaikan
 - feat(sidak): Forecast tidak lagi menampilkan kalimat status penjelasan AI ("Data berubah sejak penjelasan AI terakhir…", "Penjelasan AI belum dibuat…") di bawah kesimpulan, dan isi "Cara membaca perkiraan" (metode · bulan data · horizon · periode terakhir, penjelasan proyeksi AI) langsung tampil di bawah grafik tanpa `<details>`; `docs/design.md` disesuaikan
 - style(sidak): tab Prioritas agen di Forecast (Memburuk, Membaik, Stabil/stagnan, Pantauan) tanpa titik warna status; warnanya tidak dipakai di baris agen sehingga hanya hiasan, tab aktif tetap ditandai warna label dan garis bawah

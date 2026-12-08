@@ -4,6 +4,7 @@ import type { RootCauseResult } from "@trainers/types";
 import { Button } from "@/components/ui/button";
 import { cn } from "cn";
 import { notify } from "../../lib/toast";
+import { InfoTip } from "./InfoTip";
 import { topTicketLabel } from "./rootCauseTicketUtils";
 import {
   SIDAK_QA_TARGET,
@@ -143,7 +144,13 @@ export default function AgentCoachingBrief({
 
       <div className="grid gap-px overflow-hidden rounded-xl border border-border bg-border md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-1 bg-surface-elevated p-4">
-          <span className="text-sm text-fg2">Skor {monthTitle}</span>
+          <span className="flex items-center gap-1 text-sm text-fg2">
+            Skor {monthTitle}
+            <InfoTip label="Tentang skor ini" className="-my-1">
+              Skor dihitung SuperApp dari data temuan SIDAK, jadi bisa berbeda
+              dengan skor di rekap QA.
+            </InfoTip>
+          </span>
           <span className="font-mono text-4xl leading-none font-bold tracking-tight text-foreground tabular-nums">
             {score.toFixed(1)}
             <span className="ml-0.5 text-sm font-medium text-fg2">%</span>

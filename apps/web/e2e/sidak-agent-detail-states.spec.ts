@@ -99,7 +99,7 @@ test.describe("Detail agent — profil dan rail bulan", () => {
 test.describe("Detail agent — quickview performa", () => {
   test.slow();
 
-  test("dua peringkat, forecast, dan catatan dasar peringkat", async ({
+  test("dua peringkat dan forecast, tanpa catatan dasar peringkat", async ({
     page,
   }) => {
     await open(page);
@@ -117,8 +117,8 @@ test.describe("Detail agent — quickview performa", () => {
     await expect(
       strip.getByText("Temuan diperkirakan naik dalam 3 bulan ke depan."),
     ).toBeVisible();
-    // Catatan dasar peringkat selalu terlihat, tanpa tombol buka-tutup.
-    await expect(strip.getByText(RANKING_NOTE)).toBeVisible();
+    // Catatan dasar peringkat tidak lagi ditampilkan.
+    await expect(strip.getByText(RANKING_NOTE)).toHaveCount(0);
     await expect(
       strip.getByRole("button", { name: "Cara membaca peringkat" }),
     ).toHaveCount(0);
@@ -317,7 +317,7 @@ test.describe("Detail agent — quickview performa", () => {
       }),
     ).toBeVisible();
     await expect(profile(page).getByText(/Berbagi\s+peringkat/)).toHaveCount(0);
-    await expect(profile(page).getByText(RANKING_NOTE)).toBeVisible();
+    await expect(profile(page).getByText(RANKING_NOTE)).toHaveCount(0);
   });
 
   test("peringkat unik mengabaikan daftar peer lama tanpa disclosure", async ({

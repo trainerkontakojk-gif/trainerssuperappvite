@@ -287,7 +287,7 @@ test.describe("Tata letak detail agent", () => {
         height === 768 ? "false" : "true",
       );
       // Isi paling bawah selalu bisa dicapai dengan scroll halaman biasa.
-      const lastItem = aside.getByText("Semakin tinggi peringkat, semakin sedikit temuan YTD. Bila jumlah temuan sama, yang lebih sedikit temuan kritikal lalu skor QA lebih tinggi berada di atas.");
+      const lastItem = aside.getByRole("group", { name: /^Forecast:/ });
       await lastItem.scrollIntoViewIfNeeded();
       await expect(lastItem).toBeInViewport();
     }
@@ -409,6 +409,13 @@ test.describe("Tata letak detail agent", () => {
     await expect(brief).toContainText("84.1");
     await expect(brief).toContainText("Perlu perhatian");
     await expect(brief).toContainText("Naik 4.3 poin dari Mei");
+    // Skor dihitung aplikasi, jadi ada penjelasan bahwa angka bisa beda dari QA.
+    const scoreInfo = brief.getByRole("button", { name: "Tentang skor ini" });
+    await scoreInfo.click();
+    await expect(
+      page.getByRole("dialog", { name: "Tentang skor ini" }),
+    ).toContainText("bisa berbeda dengan skor di rekap QA");
+    await page.keyboard.press("Escape");
     // Parameter paling sering muncul bulan ini: Kesesuaian Data, 2 dari 5.
     await expect(brief).toContainText("Kesesuaian Data");
     await expect(brief).toContainText("2 dari 5 temuan");
@@ -558,7 +565,7 @@ test.describe("Tata letak detail agent", () => {
     await expect(group).toBeInViewport();
   });
 
-  test("sidebar ringkas: skor, dua peringkat, forecast sebaris, catatan terlihat", async ({
+  test("sidebar ringkas: skor, dua peringkat, forecast sebaris, tanpa catatan peringkat", async ({
     page,
   }) => {
     await openRichDetail(page, { width: 1440, height: 1000 });
@@ -577,7 +584,8 @@ test.describe("Tata letak detail agent", () => {
     await sameRow(leader.getByText("Peringkat Tim Leader Andika"), leader.getByText("3 / 12"));
     const forecast = aside.getByRole("group", { name: "Forecast: Memburuk" });
     await sameRow(forecast.getByText("Forecast 3 bulan"), forecast.getByText("Memburuk", { exact: true }));
-    await expect(aside.getByText("Semakin tinggi peringkat, semakin sedikit temuan YTD. Bila jumlah temuan sama, yang lebih sedikit temuan kritikal lalu skor QA lebih tinggi berada di atas.")).toBeVisible();
+    // Catatan dasar peringkat sudah dihapus dari sidebar.
+    await expect(aside.getByText(/Semakin tinggi peringkat/)).toHaveCount(0);
     await expect(aside.getByRole("button", { name: "Cara membaca peringkat" })).toHaveCount(0);
   });
 
