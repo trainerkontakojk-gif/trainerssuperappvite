@@ -2,7 +2,14 @@
 import { type Page } from "@playwright/test";
 import { type ApiMock } from "./hermeticShell";
 
-export const YEAR = new Date().getFullYear();
+/**
+ * The fixture holds April and May with a June–August projection, so the
+ * browser clock is pinned inside June (12:00 WIB). A real clock made the
+ * default month range a full year in December, which the UI labels
+ * "Semua bulan".
+ */
+export const FIXED_NOW = new Date("2026-06-15T05:00:00.000Z");
+export const YEAR = FIXED_NOW.getUTCFullYear();
 
 export const PREVIOUS_LABEL = `Apr ${String(YEAR).slice(-2)}`;
 
@@ -333,7 +340,7 @@ export const MONTH_SHORT = [
   "Des",
 ];
 
-export const SCOPE_LINE = `Call · Tim Call · Jan–${MONTH_SHORT[new Date().getMonth()]} ${YEAR}`;
+export const SCOPE_LINE = `Call · Tim Call · Jan–${MONTH_SHORT[FIXED_NOW.getUTCMonth()]} ${YEAR}`;
 
 export async function measureLayout(page: Page) {
   return page

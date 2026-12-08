@@ -7,6 +7,7 @@ import {
 } from "./helpers/hermeticShell";
 import { assertLocalDevOnlyTarget } from "./helpers/sidakJadwalShiftingHarness";
 import {
+  FIXED_NOW,
   YEAR,
   PREVIOUS_LABEL,
   LATEST_LABEL,
@@ -20,6 +21,10 @@ import {
 test.describe("Dashboard SIDAK insights (hermetic)", () => {
   test.beforeAll(async () => {
     await assertLocalDevOnlyTarget();
+  });
+
+  test.beforeEach(async ({ page }) => {
+    await page.clock.setFixedTime(FIXED_NOW);
   });
 
   test("menjelaskan kondisi dari data aktif dan memuat ulang dashboard", async ({
@@ -45,7 +50,10 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
     await expect(page.getByText(SCOPE_LINE, { exact: true })).toBeVisible();
 
     // Default filters: Call, current year, January through the current month.
-    const currentMonth = new Date().toLocaleString("id-ID", { month: "long" });
+    const currentMonth = FIXED_NOW.toLocaleString("id-ID", {
+      month: "long",
+      timeZone: "Asia/Jakarta",
+    });
     await expect(page.getByRole("combobox", { name: "Layanan" })).toContainText(
       "Call",
     );
@@ -63,7 +71,9 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
     expect(dashboardRequest).toContain(`year=${YEAR}`);
     expect(dashboardRequest).toContain("service_type=call");
     expect(dashboardRequest).toContain("startMonth=1");
-    expect(dashboardRequest).toContain(`endMonth=${new Date().getMonth() + 1}`);
+    expect(dashboardRequest).toContain(
+      `endMonth=${FIXED_NOW.getUTCMonth() + 1}`,
+    );
 
     // KPI strip: one region, four indicators, values preserved. Findings are
     // counted per parameter and per ticket; the per-agent average is gone.
@@ -174,9 +184,10 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
       parameters.getByText("1 parameter menyumbang 100% dari 24 temuan."),
     ).toBeVisible();
 
-    await waitForMockedApi(audit, ["/sidak/heatmap?mode=agent"]);
-    const heatmapRequest = audit.mockedApi.find((entry) =>
-      entry.includes("/sidak/heatmap?mode=agent"),
+    await waitForMockedApi(audit, ["/sidak/heatmap?"]);
+    const heatmapRequest = audit.mockedApi.find(
+      (entry) =>
+        entry.includes("/sidak/heatmap?") && entry.includes("mode=agent"),
     );
     expect(heatmapRequest).toContain(`year=${YEAR}`);
     expect(heatmapRequest).toContain("service_type=call");
@@ -184,7 +195,9 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
     // memakai tim yang sama dengan dashboard.
     expect(heatmapRequest).toContain("folder_ids=team-call");
     expect(heatmapRequest).toContain("start_month=1");
-    expect(heatmapRequest).toContain(`end_month=${new Date().getMonth() + 1}`);
+    expect(heatmapRequest).toContain(
+      `end_month=${FIXED_NOW.getUTCMonth() + 1}`,
+    );
     const heatmap = page.getByRole("region", { name: "Pola temuan mingguan" });
     await expect(
       heatmap.getByText(`Puncak: 2 Mei ${YEAR} · 8 temuan`),
@@ -195,7 +208,10 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
     // Weekday distribution, not a second monthly chart next to Tren temuan.
     await expect(
       heatmap.getByRole("img", {
-        name: `Temuan per hari dalam minggu ${YEAR}: Senin: 0 temuan, Selasa: 0 temuan, Rabu: 3 temuan, Kamis: 0 temuan, Jumat: 0 temuan, Sabtu: 8 temuan, Minggu: 4 temuan`,
+        // Each day also carries its share of the week, e.g. "(20%)".
+        name: new RegExp(
+          `^Temuan per hari dalam minggu ${YEAR}: Senin: 0 temuan.*Selasa: 0 temuan.*Rabu: 3 temuan.*Kamis: 0 temuan.*Jumat: 0 temuan.*Sabtu: 8 temuan.*Minggu: 4 temuan`,
+        ),
       }),
     ).toBeVisible();
     await expect(heatmap.getByRole("img", { name: /Mei:/ })).toHaveCount(0);

@@ -12,6 +12,7 @@ import { findLowContrastText, setDocumentTheme } from "./helpers/textContrast";
 import { MIN_TEXT_PX, findTextBelowFloor } from "./helpers/typographyFloor";
 import { pickSelect } from "./helpers/pickSelect";
 import {
+  FIXED_NOW,
   YEAR,
   PREVIOUS_LABEL,
   LATEST_LABEL,
@@ -30,6 +31,10 @@ import {
 test.describe("Dashboard SIDAK insights (hermetic)", () => {
   test.beforeAll(async () => {
     await assertLocalDevOnlyTarget();
+  });
+
+  test.beforeEach(async ({ page }) => {
+    await page.clock.setFixedTime(FIXED_NOW);
   });
 
   test("filter tim/bulan heatmap dan badge KPI memakai periode terbaru", async ({
