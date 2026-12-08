@@ -25,6 +25,7 @@ Proyeksi layanan (total dan per parameter) dan proyeksi agen (skor, temuan, temu
 - **Arah.** Pergeseran level = level SES sekarang dikurangi rata-rata nilai sebelum tiga periode terakhir. Arah `up/down` (agen: `declining/improving`) hanya diberikan bila pergeseran ini lebih besar daripada galat 1 bulan. Selain itu arahnya `stable`. Lonjakan sekali tidak mengubah arah. `projectedChange` layanan dan `findingsTrend` agen berisi pergeseran ini, sehingga tandanya selalu searah dengan arah.
 - **Pantauan.** Agen dengan kurang dari tiga periode belum punya galat backtest, sehingga masuk Pantauan. Layanan tetap diproyeksikan mulai dua periode, dengan arah `stable` dan keyakinan rendah.
 - **Horizon.** Proyeksi SES datar, jadi pilihan horizon tidak mengubah angka proyeksi agen. Untuk layanan, horizon hanya menentukan jumlah titik dan `expectedError` di setiap titik.
+- **Di halaman.** Di bawah grafik Tren layanan, Forecast menampilkan nama metode, artinya, dan metode sebelumnya (regresi linear) beserta alasan penggantiannya.
 - **Keyakinan.** n < 4 rendah, n ≥ 8 tinggi, selain itu sedang. Keyakinan turun satu tingkat bila galat 1 bulan lebih dari 40% rata-rata nilai.
 
 ### Backtest yang mendasari (8 Desember 2026)

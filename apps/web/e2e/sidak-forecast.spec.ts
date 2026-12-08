@@ -255,6 +255,23 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     await expect(section.getByTestId("forecast-insight-panel")).toBeVisible();
   });
 
+  test("b6 di bawah grafik tertulis metode sekarang dan metode sebelumnya, tanpa membuka details", async ({
+    page,
+  }) => {
+    await open(page);
+    const note = trendSection(page).getByTestId("forecast-method-note");
+    await expect(note).toBeVisible();
+    await expect(note).toContainText("Metode: pemulusan eksponensial");
+    await expect(note).toContainText("bobot lebih besar ke bulan terbaru");
+    await expect(note).toContainText("Sebelum 8 Desember 2026: regresi linear");
+    // Catatan ada di bawah grafik, di atas details "Cara membaca perkiraan".
+    const chart = await trendSection(page).locator(".recharts-wrapper").boundingBox();
+    const noteBox = await note.boundingBox();
+    const details = await detailsOf(page).boundingBox();
+    expect(noteBox!.y).toBeGreaterThan(chart!.y + chart!.height);
+    expect(noteBox!.y).toBeLessThan(details!.y);
+  });
+
   test("b2 kesimpulan memakai kisaran proyeksi ± expectedError titik terakhir, bawah tidak negatif", async ({
     page,
   }) => {
