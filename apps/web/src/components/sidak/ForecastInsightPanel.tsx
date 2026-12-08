@@ -323,7 +323,7 @@ export default function ForecastInsightPanel({
               {forecastMethodLabel(summary.method)}
             </p>
             <p className="mt-0.5 text-sm text-muted-foreground">
-              {summary.sourcePointCount} titik data
+              {summary.sourcePointCount} bulan data
             </p>
           </MetricCell>
         </dl>

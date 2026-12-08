@@ -6,7 +6,7 @@ import type {
 import { forecastMethodLabel, safeLabel } from "../../../utils/forecastFormat";
 import ForecastInsightPanel from "../ForecastInsightPanel";
 
-/** "Cara membaca perkiraan": metode, jumlah titik, dan insight AI, tertutup bawaan. */
+/** "Cara membaca perkiraan": metode, jumlah bulan data, dan insight AI, tertutup bawaan. */
 export default function ForecastReadingGuide({
   total,
   snapshot,
@@ -30,7 +30,7 @@ export default function ForecastReadingGuide({
         <p className="text-xs leading-5 text-muted-foreground">
           {[
             forecastMethodLabel(total.summary.method),
-            `${total.summary.sourcePointCount ?? 0} titik data`,
+            `${total.summary.sourcePointCount ?? 0} bulan data`,
             `proyeksi ${horizonMonths} bulan`,
             `periode terakhir ${safeLabel(total.historical.at(-1)?.label)}`,
           ].join(" · ")}

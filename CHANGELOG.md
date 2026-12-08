@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-08
 
+- fix(sidak): catatan metode di bawah grafik Forecast kini hanya menyebut "SES (Simple Exponential Smoothing) atau pemulusan eksponensial sederhana" dan "Sebelum 8 Desember 2026: regresi linear sederhana"; jumlah data di baris agen, "Cara membaca perkiraan", dan panel penjelasan proyeksi ditulis dalam "bulan" (mis. "3 bulan · s.d. Nov 26"), bukan "titik"
 - fix(sidak): panel "Parameter yang bergerak" di Forecast tidak lagi menyisakan kolom kosong di desktop: jumlah kolom mengikuti jumlah kelompok yang tampil, dan bila hanya satu kelompok barisnya dibuat dua kolom dengan ringkasan 6 baris
 - feat(sidak): baris agen di Prioritas agen (Forecast) memakai kolom sejajar di desktop dengan header Agen, Temuan (terakhir → prediksi), vs biasanya, Skor, Data, dan grafik kecil tren temuan per bulan sampai prediksi; di layar sempit nama + grafik kecil di atas, tiga angka sebaris, lalu baris data; angka memakai format Indonesia dan label status berulang di tiap baris dihapus
 - feat(sidak): di bawah grafik Tren layanan Forecast tampil catatan metode (pemulusan eksponensial, artinya, dan bahwa sebelum 8 Desember 2026 dipakai regresi linear beserta alasan penggantiannya); teks memuat forecast agen tidak lagi menyebut "regresi"

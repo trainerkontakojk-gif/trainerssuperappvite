@@ -138,7 +138,7 @@ export default function AgentRow({
           {confidence.label}
         </span>
         <span className="text-xs text-muted-foreground lg:block">
-          {entry.sourcePointCount} titik · s.d. {entry.latestPeriodLabel}
+          {entry.sourcePointCount} bulan · s.d. {entry.latestPeriodLabel}
         </span>
       </p>
       <div className="order-1 flex items-center justify-end lg:order-none">

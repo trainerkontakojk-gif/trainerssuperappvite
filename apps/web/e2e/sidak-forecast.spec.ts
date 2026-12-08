@@ -250,7 +250,7 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     await expect(section).not.toContainText("exponential-smoothing");
     await openDetails(page);
     await expect(
-      detailsOf(page).getByText(/^Pemulusan eksponensial · 3 titik data/),
+      detailsOf(page).getByText(/^Pemulusan eksponensial · 3 bulan data/),
     ).toBeVisible();
     await expect(section.getByTestId("forecast-insight-panel")).toBeVisible();
   });
@@ -261,9 +261,10 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     await open(page);
     const note = trendSection(page).getByTestId("forecast-method-note");
     await expect(note).toBeVisible();
-    await expect(note).toContainText("Metode: pemulusan eksponensial");
-    await expect(note).toContainText("bobot lebih besar ke bulan terbaru");
-    await expect(note).toContainText("Sebelum 8 Desember 2026: regresi linear");
+    // Hanya nama metode sekarang dan sebelumnya, tanpa penjelasan panjang.
+    await expect(note).toHaveText(
+      "Metode: SES (Simple Exponential Smoothing) atau pemulusan eksponensial sederhana. Sebelum 8 Desember 2026: regresi linear sederhana.",
+    );
     // Catatan ada di bawah grafik, di atas details "Cara membaca perkiraan".
     const chart = await trendSection(page).locator(".recharts-wrapper").boundingBox();
     const noteBox = await note.boundingBox();
@@ -459,7 +460,7 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     await expect(details).toHaveCount(1);
     await expect(details).toHaveJSProperty("open", false);
     await expect(section.getByTestId("forecast-insight-panel")).toBeHidden();
-    await expect(section.getByText(/^Pemulusan eksponensial · 3 titik data/)).toBeHidden();
+    await expect(section.getByText(/^Pemulusan eksponensial · 3 bulan data/)).toBeHidden();
 
     const summary = details.locator("summary");
     await expect(summary).toHaveText("Cara membaca perkiraan");
@@ -473,7 +474,7 @@ test.describe("Forecast SIDAK (hermetic)", () => {
 
     await openDetails(page);
     await expect(details).toContainText(
-      "Pemulusan eksponensial · 3 titik data · proyeksi 3 bulan · periode terakhir Mar 26",
+      "Pemulusan eksponensial · 3 bulan data · proyeksi 3 bulan · periode terakhir Mar 26",
     );
     await expect(section.getByTestId("forecast-insight-panel")).toBeVisible();
     await expect(section.getByText("Penjelasan proyeksi")).toBeVisible();
@@ -1165,6 +1166,9 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     await expect(rows.first().getByTestId("agent-findings")).toHaveText(
       /Temuan\s*3\s*→\s*menjadi\s*2/,
     );
+    // Jumlah data disebut dalam bulan, bukan "titik".
+    await expect(rows.first()).toContainText("3 bulan · s.d. Mar 26");
+    await expect(rows.first()).not.toContainText("titik");
     // Sparkline mengisi ujung kanan, bukan sisa ruang kosong.
     const panelBox = (await panel.boundingBox())!;
     const spark = (await rows.first().getByRole("img", { name: /^Tren temuan/ }).boundingBox())!;
