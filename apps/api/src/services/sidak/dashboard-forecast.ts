@@ -6,17 +6,25 @@ import type {
   SidakForecastHistoricalPoint,
   SidakForecastSeries,
   SidakForecastLookupResult,
+  SidakForecastRefreshAllResult,
 } from "@trainers/types";
 import {
   getSidakCalendarMonth,
   getSidakOpenForecastPeriod,
+  isBeforeSidakPeriod,
+  VALID_SERVICE_TYPES,
 } from "@trainers/types";
 import { SIDAK_FORECAST_MODEL } from "../../lib/ai-models";
 import { resolveTaskModel } from "../../lib/ai-model-policy";
 import { generateGeminiContent } from "../../lib/gemini";
 import { resolveAiThinkingLevel } from "../../lib/ai-thinking-policy";
 import { roundTo } from "../../lib/math-utils";
+import { supabaseAdmin } from "../../lib/supabase";
+import { fetchAllPages } from "../../lib/supabase-pagination";
+import { applyPesertaScope, pesertaScopeFromIds } from "../access/scope";
 import { getDashboardData } from "./dashboard-data";
+import { folderBatchNames, getAllFolders } from "./access-scope";
+import { getPeriods } from "./period-indicator";
 import {
   backtestMae,
   classifyLevelShift,
@@ -93,17 +101,13 @@ export async function generateSidakTrendForecast(
       : listForecastFingerprints({ filterKey, horizonMonths }),
   ]);
 
+  const missStatus = stored.fingerprints.length > 0 ? "stale" : "missing";
   const totalHistorical = extractTotalHistorical(dashboardData);
   if (totalHistorical.length < 2) {
     if (req.cacheOnly && !req.forceRefresh) {
-      return {
-        status: stored.fingerprints.length > 0 ? "stale" : "missing",
-        snapshot: null,
-      };
+      return { status: missStatus, snapshot: null, series: null };
     }
-    throw new Error(
-      "Data historis tidak cukup untuk melakukan prediksi (minimal 2 periode QA selesai).",
-    );
+    throw new ForecastHistoryInsufficientError();
   }
 
   const parameterHistorical = extractParameterHistorical(dashboardData);
@@ -131,16 +135,13 @@ export async function generateSidakTrendForecast(
           ...cached,
           cache: { ...cached.cache, status: "hit" },
         },
-      };
-    }
-    if (req.cacheOnly) {
-      return {
-        status: stored.fingerprints.length > 0 ? "stale" : "missing",
-        snapshot: null,
+        series: cached.series,
       };
     }
   }
 
+  // The projection is deterministic and cheap, so it is always sent; only the
+  // AI narration waits for "Perbarui".
   const total = buildForecastSeries(
     { type: "total", label: "Total Temuan" },
     totalHistorical,
@@ -156,11 +157,15 @@ export async function generateSidakTrendForecast(
       ),
     ]),
   );
+  const series = { total, parameters };
+  if (req.cacheOnly && !req.forceRefresh) {
+    return { status: missStatus, snapshot: null, series };
+  }
 
   const insight = await generateBatchInsight(total, parameters, req.userId);
   const generatedAt = new Date().toISOString();
   const payload: SidakBatchForecastSnapshot = {
-    series: { total, parameters },
+    series,
     insight,
     cache: {
       status: req.forceRefresh ? "refreshed" : "generated",
@@ -181,7 +186,212 @@ export async function generateSidakTrendForecast(
   return {
     status: "fresh",
     snapshot: payload,
+    series,
   };
+}
+
+/** Fewer than 2 completed periods: nothing to project for this filter. */
+export class ForecastHistoryInsufficientError extends Error {
+  constructor() {
+    super(
+      "Data historis tidak cukup untuk melakukan prediksi (minimal 2 periode QA selesai).",
+    );
+    this.name = "ForecastHistoryInsufficientError";
+  }
+}
+
+export interface SidakForecastRefreshAllRequest {
+  filters: Omit<
+    SidakTrendForecastRequest["filters"],
+    "periodIds" | "batchNames" | "serviceType"
+  > & { serviceType: ServiceType };
+  horizonMonths?: number;
+  userId: string;
+}
+
+/** Narrations generated at once; each one is a model call. */
+const REFRESH_CONCURRENCY = 3;
+
+/**
+ * One "Perbarui": regenerate the selected filter, then make sure every
+ * service × team (all teams, then each folder) with findings in at least 2
+ * completed periods has a fresh narration. Fresh snapshots are reused, so
+ * the model is only called where the data changed.
+ */
+export async function refreshSidakForecastTargets(
+  req: SidakForecastRefreshAllRequest,
+): Promise<SidakForecastRefreshAllResult> {
+  const current = await generateSidakTrendForecast({
+    filters: req.filters,
+    horizonMonths: req.horizonMonths,
+    forceRefresh: true,
+    userId: req.userId,
+  });
+
+  const currentKey = targetKey({
+    serviceType: req.filters.serviceType,
+    folderId: req.filters.folderIds?.length === 1 ? req.filters.folderIds[0] : null,
+  });
+  const targets = (await listForecastTargets(req.filters)).filter(
+    (target) => targetKey(target) !== currentKey,
+  );
+
+  const outcomes = await mapWithConcurrency(
+    targets,
+    REFRESH_CONCURRENCY,
+    async (target) => {
+      try {
+        const result = await generateSidakTrendForecast({
+          filters: {
+            ...req.filters,
+            serviceType: target.serviceType,
+            folderIds: target.folderId ? [target.folderId] : undefined,
+          },
+          horizonMonths: req.horizonMonths,
+          userId: req.userId,
+        });
+        return result.snapshot?.cache.status === "hit" ? "reused" : "generated";
+      } catch (error) {
+        if (error instanceof ForecastHistoryInsufficientError) return "skipped";
+        console.error("[sidak-forecast] refresh target failed", {
+          serviceType: target.serviceType,
+          folderId: target.folderId,
+          message: error instanceof Error ? error.message : String(error),
+        });
+        return "failed";
+      }
+    },
+  );
+  const count = (outcome: string) =>
+    outcomes.filter((item) => item === outcome).length;
+
+  return {
+    current,
+    summary: {
+      targets: 1 + outcomes.length - count("skipped"),
+      generated: 1 + count("generated"),
+      reused: count("reused"),
+      failed: count("failed"),
+    },
+  };
+}
+
+type ForecastTarget = { serviceType: ServiceType; folderId: string | null };
+
+function targetKey(target: ForecastTarget): string {
+  return `${target.serviceType}:${target.folderId ?? "*"}`;
+}
+
+/**
+ * Service × team combinations with findings in at least 2 completed periods,
+ * read from one scoped `qa_temuan` query. `folderId: null` is "all teams".
+ */
+async function listForecastTargets(
+  filters: SidakForecastRefreshAllRequest["filters"],
+): Promise<ForecastTarget[]> {
+  const now = new Date();
+  const cutoff = getSidakOpenForecastPeriod(now);
+  const year = filters.year ?? getSidakCalendarMonth(now).year;
+  const completed = new Set(
+    (await getPeriods())
+      .filter(
+        (period) =>
+          period.year === year &&
+          isBeforeSidakPeriod(period, cutoff) &&
+          (filters.startMonth == null || period.month >= filters.startMonth) &&
+          (filters.endMonth == null || period.month <= filters.endMonth),
+      )
+      .map((period) => period.id),
+  );
+  const services =
+    filters.allowedServiceTypes && filters.allowedServiceTypes.length > 0
+      ? filters.allowedServiceTypes
+      : VALID_SERVICE_TYPES;
+
+  const [rows, folders] = await Promise.all([
+    fetchAllPages<PresenceRow>({
+      build: ({ from, to }) =>
+        applyPesertaScope(
+          supabaseAdmin
+            .from("qa_temuan")
+            .select("service_type, period_id, profiler_peserta!inner(batch_name)")
+            .eq("tahun", year)
+            .eq("is_phantom_padding", false)
+            .in("service_type", services)
+            .order("id", { ascending: true })
+            .range(from, to),
+          pesertaScopeFromIds(filters.agentIds),
+        ) as unknown as PromiseLike<{
+          data: PresenceRow[] | null;
+          error: { message: string } | null;
+        }>,
+    }),
+    getAllFolders(),
+  ]);
+
+  // service -> batch -> completed periods with findings
+  const presence = new Map<string, Map<string, Set<string>>>();
+  for (const row of rows) {
+    if (!completed.has(row.period_id) || !row.service_type) continue;
+    const batch = row.profiler_peserta?.batch_name ?? "";
+    const byBatch = presence.get(row.service_type) ?? new Map();
+    presence.set(row.service_type, byBatch);
+    const periodIds = byBatch.get(batch) ?? new Set<string>();
+    byBatch.set(batch, periodIds);
+    periodIds.add(row.period_id);
+  }
+
+  const periodCount = (service: string, batches: string[] | null) => {
+    const byBatch = presence.get(service);
+    if (!byBatch) return 0;
+    const union = new Set<string>();
+    for (const [batch, periodIds] of byBatch) {
+      if (batches && !batches.includes(batch)) continue;
+      for (const id of periodIds) union.add(id);
+    }
+    return union.size;
+  };
+
+  const folderBatches = folders.map((folder) => ({
+    folderId: folder.id,
+    batches: folderBatchNames([folder], folders),
+  }));
+  const targets: ForecastTarget[] = [];
+  for (const serviceType of services) {
+    if (periodCount(serviceType, null) < 2) continue;
+    targets.push({ serviceType, folderId: null });
+    for (const { folderId, batches } of folderBatches) {
+      if (periodCount(serviceType, batches) >= 2) {
+        targets.push({ serviceType, folderId });
+      }
+    }
+  }
+  return targets;
+}
+
+type PresenceRow = {
+  service_type: string | null;
+  period_id: string;
+  profiler_peserta: { batch_name: string | null } | null;
+};
+
+async function mapWithConcurrency<T, R>(
+  items: T[],
+  limit: number,
+  run: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const index = next++;
+      results[index] = await run(items[index]);
+    }
+  };
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, worker),
+  );
+  return results;
 }
 
 function extractTotalHistorical(

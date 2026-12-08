@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { ChevronDown } from "lucide-react";
-import type { SidakBatchForecastSnapshot } from "@trainers/types";
+import type { SidakForecastSeriesSet } from "@trainers/types";
 import { cn } from "cn";
 import {
   formatCount,
@@ -105,25 +105,25 @@ function Group({
 }
 
 /**
- * Panel "Parameter yang bergerak": parameter snapshot dikelompokkan menurut
+ * Panel "Parameter yang bergerak": parameter proyeksi dikelompokkan menurut
  * arah proyeksi. Klik baris memilih parameter itu di grafik Tren layanan.
  * `selectable` = label yang punya data grafik.
  */
 export default function ForecastParameterPanel({
-  snapshot,
+  series,
   selectable,
   selectedLabel,
   onSelect,
 }: {
-  snapshot: SidakBatchForecastSnapshot | null;
+  series: SidakForecastSeriesSet | null;
   selectable: readonly string[];
   selectedLabel: string;
   onSelect: (label: string) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
   const groups = useMemo(
-    () => groupMovingParameters(snapshot?.series.parameters ?? {}, selectable),
-    [snapshot, selectable],
+    () => groupMovingParameters(series?.parameters ?? {}, selectable),
+    [series, selectable],
   );
   if (groups.total === 0) return null;
 

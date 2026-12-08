@@ -6,6 +6,7 @@ import {
   type DashboardData,
   type SidakAgentForecastResponse,
   type SidakForecastLookupResult,
+  type SidakForecastRefreshAllResult,
 } from "@trainers/types";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
@@ -137,9 +138,10 @@ export default function SidakForecastPage() {
     [data?.paramTrend.datasets],
   );
   const serviceForecastSnapshot = serviceForecastLookup?.snapshot ?? null;
+  const serviceForecastSeries = serviceForecastLookup?.series ?? null;
   const series = useForecastSeries({
     datasets: data?.paramTrend.datasets,
-    snapshot: serviceForecastSnapshot,
+    series: serviceForecastSeries,
     resetKey: dashboardQuery,
   });
   const { selectedSeries, selectSeries, parameterLabels, chartDatasets, forecastResults } =
@@ -242,8 +244,13 @@ export default function SidakForecastPage() {
   const hasForecastHistory = Boolean(activeTotalDataset) &&
     hasSidakForecastHistory(data?.paramTrend.labels ?? [], selectedYear);
 
+  /**
+   * Lookup biasa (`refreshAll: false`) membaca snapshot dan selalu membawa
+   * angka proyeksi terkini. `refreshAll` membuat ulang penjelasan AI filter
+   * ini dan melengkapi semua layanan × tim yang punya data.
+   */
   const requestServiceForecast = useCallback(
-    async (options: { forceRefresh?: boolean; cacheOnly?: boolean }) => {
+    async (options: { refreshAll: boolean }) => {
       if (!hasForecastHistory) {
         setServiceForecastLookup(null);
         return null;
@@ -252,21 +259,38 @@ export default function SidakForecastPage() {
       const requestId = ++forecastRequestId.current;
       setServiceForecastLoading(true);
       try {
-        const response = await sidakClient.dashboard.forecast.$post({
-          json: {
-            filters: serviceForecastFilters,
-            horizonMonths: selectedHorizon,
-            forceRefresh: options.forceRefresh ?? false,
-            cacheOnly: options.cacheOnly ?? false,
-          },
-        });
-        const result = (await unwrapResponse(
-          response,
-        )) as SidakForecastLookupResult;
-        if (requestId === forecastRequestId.current) {
-          setServiceForecastLookup(result);
+        let lookup: SidakForecastLookupResult;
+        let refreshed: SidakForecastRefreshAllResult | null = null;
+        if (options.refreshAll) {
+          const response = await sidakClient.dashboard.forecast[
+            "refresh-all"
+          ].$post({
+            json: {
+              filters: serviceForecastFilters,
+              horizonMonths: selectedHorizon,
+            },
+          });
+          refreshed = (await unwrapResponse(
+            response,
+          )) as SidakForecastRefreshAllResult;
+          lookup = refreshed.current;
+        } else {
+          const response = await sidakClient.dashboard.forecast.$post({
+            json: {
+              filters: serviceForecastFilters,
+              horizonMonths: selectedHorizon,
+              forceRefresh: false,
+              cacheOnly: true,
+            },
+          });
+          lookup = (await unwrapResponse(
+            response,
+          )) as SidakForecastLookupResult;
         }
-        return result;
+        if (requestId === forecastRequestId.current) {
+          setServiceForecastLookup(lookup);
+        }
+        return refreshed;
       } finally {
         if (requestId === forecastRequestId.current) {
           setServiceForecastLoading(false);
@@ -318,7 +342,7 @@ export default function SidakForecastPage() {
       return;
     }
 
-    void requestServiceForecast({ cacheOnly: true }).catch((err: any) => {
+    void requestServiceForecast({ refreshAll: false }).catch((err: any) => {
       console.error("Service forecast lookup error:", err);
     });
   }, [
@@ -348,10 +372,22 @@ export default function SidakForecastPage() {
     }
 
     try {
-      await Promise.all([
-        requestServiceForecast({ forceRefresh: true }),
+      const [refreshed] = await Promise.all([
+        requestServiceForecast({ refreshAll: true }),
         requestAgentForecast(),
       ]);
+      if (refreshed) {
+        const { targets, failed } = refreshed.summary;
+        if (failed > 0) {
+          notify.error(
+            `Penjelasan AI gagal dibuat untuk ${failed} dari ${targets} kombinasi layanan dan tim.`,
+          );
+        } else {
+          notify.success(
+            `Penjelasan AI siap untuk ${targets} kombinasi layanan dan tim.`,
+          );
+        }
+      }
     } catch (err: any) {
       notify.error(err?.message || "Gagal memperbarui forecast.");
     }
@@ -556,8 +592,9 @@ export default function SidakForecastPage() {
                   />
                 </div>
 
-                {serviceForecastSnapshot ? (
+                {serviceForecastSeries ? (
                   <ForecastReadingGuide
+                    total={serviceForecastSeries.total}
                     snapshot={serviceForecastSnapshot}
                     horizonMonths={selectedHorizon}
                   />
@@ -569,7 +606,7 @@ export default function SidakForecastPage() {
 
         {showTrend ? (
           <ForecastParameterPanel
-            snapshot={serviceForecastSnapshot}
+            series={serviceForecastSeries}
             selectable={parameterLabels}
             selectedLabel={selectedSeries}
             onSelect={selectParameterFromPanel}

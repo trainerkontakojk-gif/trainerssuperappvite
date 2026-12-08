@@ -18,6 +18,7 @@ import {
   AGENT_FORECAST_PATH,
   SERVICE_FORECAST,
   SERVICE_FORECAST_PATH,
+  SERVICE_FORECAST_REFRESH_PATH,
   agentForecast,
   dashboardData,
   forecastMocks,
@@ -36,14 +37,22 @@ async function open(
   page: Page,
   mocks: readonly ApiMock[] = forecastMocks(),
   expectLanes = true,
-): Promise<{ audit: ShellAudit; service: PostBody[]; agents: PostBody[] }> {
+): Promise<{
+  audit: ShellAudit;
+  service: PostBody[];
+  agents: PostBody[];
+  refreshAll: PostBody[];
+}> {
   const service: PostBody[] = [];
   const agents: PostBody[] = [];
+  const refreshAll: PostBody[] = [];
   page.on("request", (request) => {
     if (request.method() !== "POST") return;
     const { pathname } = new URL(request.url());
     if (pathname === SERVICE_FORECAST_PATH) service.push(request.postDataJSON());
     if (pathname === AGENT_FORECAST_PATH) agents.push(request.postDataJSON());
+    if (pathname === SERVICE_FORECAST_REFRESH_PATH)
+      refreshAll.push(request.postDataJSON());
   });
   const audit = await openHermeticShell(page, {
     path: "/sidak/forecast",
@@ -59,7 +68,7 @@ async function open(
       prioritySection(page).getByRole("tablist", { name: "Status agen" }),
     ).toBeVisible({ timeout: 15000 });
   }
-  return { audit, service, agents };
+  return { audit, service, agents, refreshAll };
 }
 
 const trendSection = (page: Page) =>
@@ -236,7 +245,7 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     );
     // Data segar tidak diberi baris status; hanya stale/missing yang bicara.
     await expect(section.getByText("Data terbaru siap dipakai.")).toHaveCount(0);
-    await expect(section.getByText(/Data berubah|Belum ada data proyeksi/)).toHaveCount(0);
+    await expect(section.getByText(/Data berubah|Penjelasan AI belum/)).toHaveCount(0);
     await expect(section.getByTestId("forecast-summary")).toHaveCount(0);
     await expect(section).not.toContainText("exponential-smoothing");
     await openDetails(page);
@@ -259,12 +268,42 @@ test.describe("Forecast SIDAK (hermetic)", () => {
   test("b4 data stale menampilkan kalimat Perbarui; label perkiraan memuat bulan akhir", async ({
     page,
   }) => {
-    await open(page, forecastMocks({ service: { ...SERVICE_FORECAST, status: "stale" } as typeof SERVICE_FORECAST }));
+    await open(page, forecastMocks({ service: { ...SERVICE_FORECAST, status: "stale" } }));
     const section = trendSection(page);
     await expect(
-      section.getByText("Data berubah. Tekan Perbarui untuk menghitung ulang."),
+      section.getByText(
+        "Data berubah sejak penjelasan AI terakhir. Tekan Perbarui untuk memperbaruinya.",
+      ),
     ).toBeVisible();
     await expect(section.getByTestId("forecast-key-figures")).toContainText("Perkiraan (Jun 26)");
+  });
+
+  test("b5 tanpa snapshot (pindah layanan/tim): proyeksi tetap tampil, hanya penjelasan AI menunggu Perbarui", async ({
+    page,
+  }) => {
+    await open(
+      page,
+      forecastMocks({
+        service: {
+          status: "missing",
+          snapshot: null,
+          series: SERVICE_FORECAST.snapshot.series,
+        },
+      }),
+    );
+    const section = trendSection(page);
+    await expect(section.getByTestId("forecast-verdict")).toHaveText(
+      "Temuan Call diperkirakan turun ke sekitar 5 per bulan hingga Jun 26.",
+    );
+    await expect(
+      section.getByText("Penjelasan AI belum dibuat untuk filter ini. Tekan Perbarui."),
+    ).toBeVisible();
+    await expect(section.getByTestId("forecast-month-value")).toHaveText("5");
+    await expect(panelRows(page).first()).toBeVisible();
+    await openDetails(page);
+    await expect(
+      section.getByText("Penjelasan AI belum tersedia untuk data ini. Tekan Perbarui."),
+    ).toBeVisible();
   });
 
   test("b3 strip angka kunci: bulan selesai terakhir dan perkiraan per bulan; tanpa periode berjalan bila tidak ada", async ({
@@ -848,10 +887,10 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     ).toBeVisible();
   });
 
-  test("m kontrak data: lookup cache, horizon, Perbarui memaksa refresh", async ({
+  test("m kontrak data: lookup cache, horizon, Perbarui mengisi semua layanan dan tim", async ({
     page,
   }) => {
-    const { audit, service, agents } = await open(page);
+    const { audit, service, agents, refreshAll } = await open(page);
     await waitForMockedApi(audit, [SERVICE_FORECAST_PATH, AGENT_FORECAST_PATH]);
 
     // Folder default (Tim Call) terpasang setelah dashboard pertama dimuat,
@@ -869,10 +908,20 @@ test.describe("Forecast SIDAK (hermetic)", () => {
 
     const before = { service: service.length, agents: agents.length };
     await page.getByRole("button", { name: "Perbarui" }).click();
-    await expect
-      .poll(() => service.some((body) => body.forceRefresh === true))
-      .toBe(true);
+    await expect.poll(() => refreshAll.length).toBe(1);
+    expect(refreshAll[0]).toEqual({
+      filters: expect.objectContaining({
+        serviceType: "call",
+        folderIds: ["folder-call"],
+      }),
+      horizonMonths: 3,
+    });
+    await expect(
+      page.getByText("Penjelasan AI siap untuk 4 kombinasi layanan dan tim."),
+    ).toBeVisible();
     await expect.poll(() => agents.length).toBeGreaterThan(before.agents);
+    // Lookup biasa tidak pernah memaksa pembuatan narasi.
+    expect(service.every((body) => body.cacheOnly && !body.forceRefresh)).toBe(true);
 
     await page.getByRole("combobox", { name: "Periode proyeksi" }).click();
     await page.getByRole("option", { name: "6 bulan" }).click();

@@ -12,6 +12,8 @@ const YEAR = new Date().getFullYear();
 
 export const DASHBOARD_PATH = /^\/api\/v1\/sidak\/dashboard\?/;
 export const SERVICE_FORECAST_PATH = "/api/v1/sidak/dashboard/forecast";
+export const SERVICE_FORECAST_REFRESH_PATH =
+  "/api/v1/sidak/dashboard/forecast/refresh-all";
 export const AGENT_FORECAST_PATH = "/api/v1/sidak/forecast/agents";
 
 const PERIODS = [
@@ -162,15 +164,32 @@ export function agentForecast(
   };
 }
 
+type ServiceLookup = {
+  status: string;
+  snapshot: ({ series: unknown } & Record<string, unknown>) | null;
+  series?: unknown;
+};
+
+/**
+ * The API always sends `series`; with a matching snapshot it equals
+ * `snapshot.series`, so fixtures that only override the snapshot stay valid.
+ */
+function withLiveSeries(lookup: ServiceLookup): ServiceLookup {
+  return "series" in lookup
+    ? lookup
+    : { ...lookup, series: lookup.snapshot?.series ?? null };
+}
+
 export function forecastMocks(
   options: {
     dashboard?: unknown;
     dashboardStatus?: number;
     dashboardBody?: unknown;
     agents?: unknown;
-    service?: unknown;
+    service?: ServiceLookup;
   } = {},
 ): ApiMock[] {
+  const service = withLiveSeries(options.service ?? SERVICE_FORECAST);
   return [
     {
       method: "GET",
@@ -184,7 +203,18 @@ export function forecastMocks(
     {
       method: "POST",
       path: SERVICE_FORECAST_PATH,
-      body: { success: true, data: options.service ?? SERVICE_FORECAST },
+      body: { success: true, data: service },
+    },
+    {
+      method: "POST",
+      path: SERVICE_FORECAST_REFRESH_PATH,
+      body: {
+        success: true,
+        data: {
+          current: withLiveSeries(SERVICE_FORECAST),
+          summary: { targets: 4, generated: 2, reused: 2, failed: 0 },
+        },
+      },
     },
     {
       method: "POST",

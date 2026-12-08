@@ -1,17 +1,21 @@
 import { ChevronDown } from "lucide-react";
-import type { SidakBatchForecastSnapshot } from "@trainers/types";
+import type {
+  SidakBatchForecastSnapshot,
+  SidakForecastSeries,
+} from "@trainers/types";
 import { forecastMethodLabel, safeLabel } from "../../../utils/forecastFormat";
 import ForecastInsightPanel from "../ForecastInsightPanel";
 
 /** "Cara membaca perkiraan": metode, jumlah titik, dan insight AI, tertutup bawaan. */
 export default function ForecastReadingGuide({
+  total,
   snapshot,
   horizonMonths,
 }: {
-  snapshot: SidakBatchForecastSnapshot;
+  total: SidakForecastSeries;
+  snapshot: SidakBatchForecastSnapshot | null;
   horizonMonths: number;
 }) {
-  const total = snapshot.series.total;
 
   return (
     <details className="group border-t border-border">

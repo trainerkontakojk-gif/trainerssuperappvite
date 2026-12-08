@@ -200,9 +200,14 @@ test("forecast layanan mengabaikan Desember sampai tanggal 15 selesai dan menand
   ).toMatchObject({ status: "fresh" });
 
   mock.timers.setTime(Date.parse("2026-12-15T17:00:00.000Z"));
-  expect(
-    await forecast("dashboard/forecast", { filters, cacheOnly: true }),
-  ).toEqual({ status: "stale", snapshot: null });
+  // The stored narration is stale, but the live projection already counts
+  // December.
+  const stale = await forecast("dashboard/forecast", {
+    filters,
+    cacheOnly: true,
+  });
+  expect(stale).toMatchObject({ status: "stale", snapshot: null });
+  expect(stale.series.total.summary.sourcePointCount).toBe(3);
   const after = await forecast("dashboard/forecast", {
     filters,
     forceRefresh: true,

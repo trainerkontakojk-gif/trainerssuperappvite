@@ -772,11 +772,13 @@ export interface SidakForecastSeries {
   status: "ready";
 }
 
+export interface SidakForecastSeriesSet {
+  total: SidakForecastSeries;
+  parameters: Record<string, SidakForecastSeries>;
+}
+
 export interface SidakBatchForecastSnapshot {
-  series: {
-    total: SidakForecastSeries;
-    parameters: Record<string, SidakForecastSeries>;
-  };
+  series: SidakForecastSeriesSet;
   insight: {
     text: string | null;
     status: "generated" | "unavailable";
@@ -791,9 +793,26 @@ export interface SidakBatchForecastSnapshot {
 
 export type SidakForecastLookupStatus = "missing" | "fresh" | "stale";
 
+/**
+ * `status` describes the stored AI narration for this filter. `series` is the
+ * projection computed from the current data, sent even when no snapshot
+ * matches; `null` only when there are fewer than 2 completed periods.
+ */
 export interface SidakForecastLookupResult {
   status: SidakForecastLookupStatus;
   snapshot: SidakBatchForecastSnapshot | null;
+  series: SidakForecastSeriesSet | null;
+}
+
+/** One "Perbarui": the selected filter plus every service × team with data. */
+export interface SidakForecastRefreshAllResult {
+  current: SidakForecastLookupResult;
+  summary: {
+    targets: number;
+    generated: number;
+    reused: number;
+    failed: number;
+  };
 }
 
 export interface SidakAgentForecastRequest {

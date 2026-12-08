@@ -168,12 +168,22 @@ async function resolveFolderNamesFromFolderRows(
 ): Promise<string[]> {
   if (folders.length === 0) return [];
 
+  const childFolders = await getChildFolderRowsByParentIds(
+    folders.filter((folder) => !folder.parent_id).map((folder) => folder.id),
+  );
+  return folderBatchNames(folders, childFolders);
+}
+
+/**
+ * Batch names a folder selection filters on: a selected child is its own
+ * batch; a parent stands for its children, or for itself when it has none.
+ */
+export function folderBatchNames(
+  folders: SidakFolderRow[],
+  childFolders: SidakFolderRow[],
+): string[] {
   const parentFolders = folders.filter((folder) => !folder.parent_id);
   const selectedChildren = folders.filter((folder) => folder.parent_id);
-  const childFolders = await getChildFolderRowsByParentIds(
-    parentFolders.map((folder) => folder.id),
-  );
-
   const names = [
     ...selectedChildren.map((folder) => folder.name),
     ...parentFolders.flatMap((folder) => {

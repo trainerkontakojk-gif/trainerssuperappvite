@@ -15,7 +15,8 @@ import {
 } from "./forecast-insight-parser";
 
 interface Props {
-  forecastResult: SidakBatchForecastSnapshot;
+  /** `null` saat penjelasan AI belum dibuat untuk filter ini. */
+  forecastResult: Pick<SidakBatchForecastSnapshot, "insight"> | null;
   summary: SidakForecastSummary;
   horizonMonths: number;
 }
@@ -251,7 +252,7 @@ export default function ForecastInsightPanel({
   const direction = directionMeta(summary.direction);
   const DirectionIcon = direction.icon;
   const parsed =
-    forecastResult.insight.status === "generated" && forecastResult.insight.text
+    forecastResult?.insight.status === "generated" && forecastResult.insight.text
       ? parseForecastInsightText(forecastResult.insight.text)
       : null;
 
@@ -333,7 +334,7 @@ export default function ForecastInsightPanel({
           </p>
         ) : null}
 
-        {forecastResult.insight.status === "generated" && parsed ? (
+        {parsed ? (
           parsed.sections.map((section) => (
             <SectionBlock key={section.title} section={section} />
           ))
@@ -341,7 +342,9 @@ export default function ForecastInsightPanel({
           <Alert className="border-dashed border-border bg-muted/20">
             <AlertCircle aria-hidden="true" />
             <AlertDescription>
-              Insight naratif tidak tersedia saat ini.
+              {forecastResult
+                ? "Insight naratif tidak tersedia saat ini."
+                : "Penjelasan AI belum tersedia untuk data ini. Tekan Perbarui."}
             </AlertDescription>
           </Alert>
         )}

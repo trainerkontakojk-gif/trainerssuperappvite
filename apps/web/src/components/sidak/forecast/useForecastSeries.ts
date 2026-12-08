@@ -1,8 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import type {
-  DashboardData,
-  SidakBatchForecastSnapshot,
-} from "@trainers/types";
+import type { DashboardData, SidakForecastSeriesSet } from "@trainers/types";
 
 type Dataset = DashboardData["paramTrend"]["datasets"][number];
 
@@ -11,15 +8,15 @@ export const FORECAST_TOTAL_SERIES = "total";
 /**
  * State seri grafik Forecast: satu seri terpilih ("total" atau label
  * parameter). Direset ke total saat filter dashboard (`resetKey`) berubah.
- * Prediksi selalu ikut tampil bila snapshot ada.
+ * Prediksi selalu ikut tampil bila proyeksi ada.
  */
 export function useForecastSeries({
   datasets,
-  snapshot,
+  series,
   resetKey,
 }: {
   datasets: Dataset[] | undefined;
-  snapshot: SidakBatchForecastSnapshot | null;
+  series: SidakForecastSeriesSet | null;
   resetKey: string;
 }) {
   const [selected, setSelected] = useState<string>(FORECAST_TOTAL_SERIES);
@@ -51,13 +48,13 @@ export function useForecastSeries({
   );
 
   const forecastResults = useMemo(() => {
-    if (!snapshot) return [];
-    const series =
+    if (!series) return [];
+    const shown =
       selectedSeries === FORECAST_TOTAL_SERIES
-        ? snapshot.series.total
-        : (snapshot.series.parameters[selectedSeries] ?? null);
-    return series ? [series] : [];
-  }, [snapshot, selectedSeries]);
+        ? series.total
+        : (series.parameters[selectedSeries] ?? null);
+    return shown ? [shown] : [];
+  }, [series, selectedSeries]);
 
   return {
     selectedSeries,

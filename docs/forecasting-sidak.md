@@ -7,7 +7,15 @@
 
 Proyeksi layanan dan agen menggunakan periode QA yang sudah selesai dalam waktu Asia/Jakarta. Desember selesai pada akhir 15 Desember. Periode Januari berjalan dari 16 Desember hingga akhir Januari. Bulan lain selesai pada hari kalender terakhirnya.
 
-Proyeksi layanan membutuhkan minimal dua periode selesai dengan data dalam filter terpilih. Grafik Forecast, Dashboard SIDAK, dan Beranda menandai angka periode berjalan dengan titik kosong yang terpisah dari garis aktual. Jika bulan tersebut punya proyeksi, kedua titik memakai posisi bulan yang sama. Snapshot perlu diperbarui dari Forecast jika data periode selesai yang dipakai model berubah. Garis proyeksi total juga memakai pita "Kisaran perkiraan" dari `expectedError` (rata-rata galat mutlak backtest, bukan interval kepercayaan 95%); pita hilang saat galat itu null dan tidak pernah dipakai untuk parameter.
+Proyeksi layanan membutuhkan minimal dua periode selesai dengan data dalam filter terpilih. Grafik Forecast, Dashboard SIDAK, dan Beranda menandai angka periode berjalan dengan titik kosong yang terpisah dari garis aktual. Jika bulan tersebut punya proyeksi, kedua titik memakai posisi bulan yang sama. Garis proyeksi total juga memakai pita "Kisaran perkiraan" dari `expectedError` (rata-rata galat mutlak backtest, bukan interval kepercayaan 95%); pita hilang saat galat itu null dan tidak pernah dipakai untuk parameter.
+
+## Snapshot dan tombol Perbarui (sejak 8 Desember 2026)
+
+Angka proyeksi layanan dihitung langsung setiap kali filter berubah. Lookup `POST /sidak/dashboard/forecast` selalu mengirim `series` (total dan parameter), juga ketika snapshot belum ada atau sudah usang. `status` (`fresh`, `stale`, `missing`) hanya menyatakan keadaan penjelasan AI.
+
+Snapshot (`sidak_dashboard_forecast_snapshots`) hanya menyimpan penjelasan AI bersama angka yang dipakainya. Kuncinya adalah filter, sidik data, dan horizon. Admin dan trainer berbagi snapshot karena scope mereka sama. Snapshot leader terpisah per daftar agen dan layanan.
+
+Tombol Perbarui di halaman Forecast memanggil `POST /sidak/dashboard/forecast/refresh-all`. Endpoint ini membuat ulang penjelasan AI untuk filter yang dipilih. Untuk tahun, rentang bulan, dan horizon yang sama, endpoint ini juga memastikan setiap kombinasi layanan × (semua tim, tiap tim) yang punya temuan di minimal dua periode selesai punya snapshot segar. Snapshot yang masih segar dipakai ulang tanpa memanggil model, dan narasi dibuat paling banyak tiga sekaligus. Rentang bulan atau horizon lain tetap perlu Perbarui sendiri, tetapi angka proyeksinya sudah tampil tanpa itu. Dashboard SIDAK masih memakai Perbarui Prediksi per filter.
 
 ## Metode saat ini: exponential smoothing (sejak 8 Desember 2026)
 

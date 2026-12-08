@@ -4,9 +4,12 @@ import {
   formatCount,
 } from "../../../utils/forecastFormat";
 
+/** Angka proyeksi selalu terkini; status hanya menyangkut penjelasan AI. */
 function dataStatusSentence(status?: SidakForecastLookupResult["status"]) {
-  if (status === "stale") return "Data berubah. Tekan Perbarui untuk menghitung ulang.";
-  if (status === "missing") return "Belum ada data proyeksi.";
+  if (status === "stale")
+    return "Data berubah sejak penjelasan AI terakhir. Tekan Perbarui untuk memperbaruinya.";
+  if (status === "missing")
+    return "Penjelasan AI belum dibuat untuk filter ini. Tekan Perbarui.";
   if (status === undefined) return "Menunggu data proyeksi.";
   return null;
 }
@@ -48,7 +51,7 @@ export default function ForecastVerdict({
   serviceLabel: string;
   runningPeriod: { label: string; value: number } | null;
 }) {
-  const series = lookup?.snapshot?.series.total ?? null;
+  const series = lookup?.series?.total ?? null;
   const verdict = buildForecastVerdict(serviceLabel, series);
   const lastCompleted = series?.historical.at(-1);
   const lastForecast = series?.forecast.at(-1);

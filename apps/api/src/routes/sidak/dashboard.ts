@@ -302,7 +302,6 @@ sidakDashboard.post(
   requireCapability("sidak.forecast.generate"),
   async (c) => {
     const user = c.get("user");
-    const profile = c.get("profile");
     const body = await c.req.json();
 
     const parsed = z
@@ -332,38 +331,15 @@ sidakDashboard.post(
       );
     }
 
-    const [accessibleIds, filterScope] = await Promise.all([
-      sidakService.getAccessibleAgentIds(user.id, profile?.role ?? ""),
-      resolveSidakFilterScope(c),
-    ]);
-    if (accessibleIds && accessibleIds.length === 0) {
-      return c.json(
-        {
-          success: false,
-          error: {
-            code: "FORBIDDEN",
-            message: "Anda belum memiliki scope agent SIDAK.",
-          },
-        },
-        403,
-      );
-    }
-    const effectiveServiceType = sidakService.resolveScopedServiceType(
-      parsed.data.filters.serviceType,
-      filterScope,
-    );
+    const scope = await resolveForecastScope(c, parsed.data.filters.serviceType);
+    if (!scope) return forecastScopeForbidden(c);
 
     try {
       const result = await sidakService.generateSidakTrendForecast({
         ...parsed.data,
         forceRefresh: parsed.data.forceRefresh ?? false,
         cacheOnly: parsed.data.cacheOnly ?? false,
-        filters: {
-          ...parsed.data.filters,
-          serviceType: effectiveServiceType,
-          agentIds: accessibleIds ?? undefined,
-          allowedServiceTypes: filterScope?.allowedServices ?? undefined,
-        },
+        filters: { ...parsed.data.filters, ...scope },
         userId: user.id,
       });
       return c.json({ success: true, data: result });
@@ -379,6 +355,106 @@ sidakDashboard.post(
     }
   },
 );
+
+sidakDashboard.post(
+  "/dashboard/forecast/refresh-all",
+  requireCapability("sidak.forecast.generate"),
+  async (c) => {
+    const user = c.get("user");
+    const parsed = z
+      .object({
+        filters: z.object({
+          year: z.number().int().min(2000).max(2100).optional(),
+          serviceType: z.string().optional(),
+          folderIds: z.array(z.string().uuid()).optional(),
+          startMonth: z.number().int().min(1).max(12).optional(),
+          endMonth: z.number().int().min(1).max(12).optional(),
+        }),
+        horizonMonths: z.number().int().min(1).max(6).optional(),
+      })
+      .safeParse(await c.req.json());
+    if (!parsed.success) {
+      return c.json(
+        {
+          success: false,
+          error: { code: "VALIDATION_ERROR", message: "Data tidak valid" },
+        },
+        400,
+      );
+    }
+
+    const scope = await resolveForecastScope(c, parsed.data.filters.serviceType);
+    if (!scope) return forecastScopeForbidden(c);
+    const serviceType = serviceTypeSchema.safeParse(scope.serviceType);
+    if (!serviceType.success) {
+      return c.json(
+        {
+          success: false,
+          error: { code: "VALIDATION_ERROR", message: "Layanan tidak valid" },
+        },
+        400,
+      );
+    }
+
+    try {
+      const result = await sidakService.refreshSidakForecastTargets({
+        filters: {
+          ...parsed.data.filters,
+          ...scope,
+          serviceType: serviceType.data,
+        },
+        horizonMonths: parsed.data.horizonMonths,
+        userId: user.id,
+      });
+      return c.json({ success: true, data: result });
+    } catch (e: any) {
+      if (e instanceof ScopeUnavailableError) throw e;
+      return c.json(
+        {
+          success: false,
+          error: { code: "FORECAST_ERROR", message: e.message },
+        },
+        400,
+      );
+    }
+  },
+);
+
+/**
+ * The caller's forecast scope: service resolved against their allowed
+ * services, plus the agent and service limits that key their snapshots.
+ * `null` when the caller has no SIDAK agent scope at all.
+ */
+async function resolveForecastScope(c: any, requestedService?: string) {
+  const user = c.get("user");
+  const profile = c.get("profile");
+  const [accessibleIds, filterScope] = await Promise.all([
+    sidakService.getAccessibleAgentIds(user.id, profile?.role ?? ""),
+    resolveSidakFilterScope(c),
+  ]);
+  if (accessibleIds && accessibleIds.length === 0) return null;
+  return {
+    serviceType: sidakService.resolveScopedServiceType(
+      requestedService,
+      filterScope,
+    ),
+    agentIds: accessibleIds ?? undefined,
+    allowedServiceTypes: filterScope?.allowedServices ?? undefined,
+  };
+}
+
+function forecastScopeForbidden(c: any) {
+  return c.json(
+    {
+      success: false,
+      error: {
+        code: "FORBIDDEN",
+        message: "Anda belum memiliki scope agent SIDAK.",
+      },
+    },
+    403,
+  );
+}
 
 sidakDashboard.get(
   "/dashboard/available-years",
