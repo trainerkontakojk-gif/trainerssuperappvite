@@ -2,6 +2,7 @@ import { createServer, type Server } from "node:http";
 import { mock } from "node:test";
 import { expect, test } from "@playwright/test";
 import { Hono } from "hono";
+import { SIDAK_FORECAST_MODEL } from "../../api/src/lib/ai-models";
 import { installLoopbackFetchGuard } from "./helpers/sidakRealBackend";
 
 // Forecast SIDAK memakai simple exponential smoothing (alpha 0,4). Arah hanya
@@ -303,4 +304,68 @@ test("arah agen mengikuti pergeseran level, bukan lonjakan sekali", async () => 
     projectedFindings: 5.44,
     findingsTrend: 1.44,
   });
+});
+
+test("penjelasan AI dibuat sekali per snapshot dengan parameter dikelompokkan menurut arah", async () => {
+  const requests: Array<{ path: string; body: any }> = [];
+  const guardedFetch = globalThis.fetch;
+  // The provider is stubbed in-process; only its reply text is under test here.
+  globalThis.fetch = async (input, init) => {
+    const request = new Request(input, init);
+    const url = new URL(request.url);
+    if (url.hostname !== "generativelanguage.googleapis.com")
+      return guardedFetch(request);
+    requests.push({ path: url.pathname, body: await request.json() });
+    return Response.json({
+      candidates: [
+        {
+          content: {
+            role: "model",
+            parts: [
+              {
+                text: "### **Ringkasan Eksekutif**\nTemuan naik.\n\n### **Analisis Parameter**\nStabil\n\n### **Tindakan yang Dapat Dilakukan**\n1. **Coaching**: Fokus verifikasi.\n\n### **Disclaimer**\nEstimasi.",
+              },
+            ],
+          },
+          finishReason: "STOP",
+        },
+      ],
+    });
+  };
+  Object.assign(process.env, {
+    GEMINI_API_KEY: "e2e-only",
+    GEMINI_PROXY_URL: "",
+  });
+  try {
+    const { snapshot } = await forecast("dashboard/forecast", {
+      filters: { year, serviceType: "call" },
+      horizonMonths: 3,
+      forceRefresh: true,
+    });
+
+    expect(requests).toHaveLength(1);
+    const [{ path, body }] = requests;
+    expect(path).toContain(`/models/${SIDAK_FORECAST_MODEL}:`);
+    expect(body.generationConfig?.temperature).toBeUndefined();
+    expect(JSON.stringify(body.systemInstruction)).toContain(
+      "Susun parameter dalam tiga blok: Perbaikan Terbesar, Risiko Terbesar, dan Stabil",
+    );
+    const prompt = body.contents[0].parts[0].text;
+    expect(prompt).toContain("Total Temuan: arah up, delta +6,7 (40.8%).");
+    expect(prompt).toContain(
+      "**Risiko Terbesar:**\n- Verifikasi (+6,7): berisiko",
+    );
+    expect(prompt).toContain(
+      "**Perbaikan Terbesar:**\n- Tidak ada parameter membaik.",
+    );
+    expect(snapshot.insight.status).toBe("generated");
+    // The model's own parameter section is replaced by the computed blocks.
+    expect(snapshot.insight.text).toContain(
+      "### **Analisis Parameter**\n**Perbaikan Terbesar:**",
+    );
+    expect(snapshot.insight.text).toContain("- Verifikasi (+6,7): berisiko");
+  } finally {
+    globalThis.fetch = guardedFetch;
+    delete process.env.GEMINI_API_KEY;
+  }
 });

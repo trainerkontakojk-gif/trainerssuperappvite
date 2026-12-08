@@ -43,35 +43,6 @@ describe("Sidak Forecast Route", () => {
     vi.clearAllMocks();
   });
 
-  it("forwards filters and access scope to the deterministic agent forecast service", async () => {
-    const res = await app.request("/forecast/agents", {
-      method: "POST",
-      body: JSON.stringify({
-        year: 2026,
-        serviceType: "call",
-        folderIds: ["11111111-1111-1111-1111-111111111111"],
-        startMonth: 1,
-        endMonth: 3,
-        horizonMonths: 3,
-      }),
-      headers: { "Content-Type": "application/json" },
-    });
-
-    expect(res.status).toBe(200);
-    expect(sidakService.generateSidakAgentForecast).toHaveBeenCalledWith({
-      request: {
-        year: 2026,
-        serviceType: "call",
-        folderIds: ["11111111-1111-1111-1111-111111111111"],
-        startMonth: 1,
-        endMonth: 3,
-        horizonMonths: 3,
-      },
-      accessibleAgentIds: ["agent-1"],
-      allowedServiceTypes: ["call", "chat"],
-    });
-  });
-
   it("fails closed when a leader has no accessible agents", async () => {
     vi.mocked(sidakService.getAccessibleAgentIds).mockResolvedValueOnce([]);
 

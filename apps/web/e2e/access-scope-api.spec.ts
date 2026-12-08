@@ -166,6 +166,38 @@ test("approved leader receives only the selected participant", async () => {
   expect(denied.status).toBe(403);
 });
 
+async function post(role: string, path: string, body: object) {
+  const response = await app.request(`http://localhost/api${path}`, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${users[role]!.token}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify(body),
+  });
+  return { status: response.status, body: await response.json() };
+}
+
+test("agent forecast is limited to the leader's approved participants and service", async () => {
+  const request = { year: 2026, serviceType: "call" };
+  const empty = await post("empty", "/v1/sidak/forecast/agents", request);
+  expect(empty.status, JSON.stringify(empty.body)).toBe(403);
+
+  // The leader's group allows only chat, so a first-load "call" request is
+  // served as chat, and only the approved participant appears.
+  const scoped = await post("leader", "/v1/sidak/forecast/agents", request);
+  expect(scoped.status, JSON.stringify(scoped.body)).toBe(200);
+  const lanes = scoped.body.data;
+  const agentIds = [
+    ...lanes.improvingAgents,
+    ...lanes.decliningAgents,
+    ...lanes.stableAgents,
+    ...lanes.watchlistAgents,
+  ].map((entry: { agentId: string }) => entry.agentId);
+  expect(agentIds).toContain(participantIds[0]);
+  expect(agentIds).not.toContain(participantIds[1]);
+});
+
 test("scope RPC failure returns 503 SCOPE_UNAVAILABLE without widening access", async () => {
   const original = globalThis.fetch;
   globalThis.fetch = (async (input, init) => {

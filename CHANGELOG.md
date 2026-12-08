@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-08
 
+- test(sidak): kontrak penjelasan AI forecast (satu panggilan per snapshot, model forecast, tiga blok parameter menurut arah) kini dibuktikan `sidak-forecast-method-api.spec.ts`, dan forecast agen untuk leader (403 tanpa scope, hanya peserta dan layanan yang disetujui) dibuktikan `access-scope-api.spec.ts`; tiga unit test lama yang menguji hal sama dihapus, dan `sidak-dashboard-forecast.test.ts` me-mock pemuat kebijakan model/thinking AI sehingga tidak lagi timeout menunggu Supabase
 - test(sidak): hapus dua unit test forecast agen yang memeriksa aturan regresi lama (slope ±0,5, satu periode = Pantauan); kontrak penggantinya dibuktikan `sidak-forecast-method-api.spec.ts` dan `sidak-forecast-periods-api.spec.ts`
 - test(sidak): spec Dashboard insights mengunci jam browser ke 15 Juni 2026 (data fixture April–Mei, proyeksi Juni–Agustus) sehingga tidak gagal di Desember saat rentang default menjadi "Semua bulan"; ikut menyesuaikan dua assertion usang yang sebelumnya tertutup kegagalan itu (request heatmap dengan `mode` di akhir query, label bar hari yang kini memuat persentase)
 - feat(sidak): forecast layanan dan agen memakai exponential smoothing (α 0,4) menggantikan regresi linear, sesuai backtest prod Jan–Nov 2026; arah Membaik/Memburuk hanya muncul bila pergeseran level melebihi galat backtest, agen < 3 periode masuk Pantauan, API mengirim `expectedError` per titik proyeksi, `findingsSlope` menjadi `findingsTrend`, dan snapshot lama dianggap usang

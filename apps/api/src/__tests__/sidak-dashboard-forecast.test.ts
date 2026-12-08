@@ -19,6 +19,16 @@ vi.mock("../lib/gemini", () => ({
   generateGeminiContent: vi.fn(),
 }));
 
+// The model and thinking policies read Supabase; without these mocks the
+// first AI-path test waits on a failing connection and times out.
+vi.mock("../lib/ai-model-policy", () => ({
+  resolveTaskModel: vi.fn(async () => ({ modelId: "", source: "code" })),
+}));
+
+vi.mock("../lib/ai-thinking-policy", () => ({
+  resolveAiThinkingLevel: vi.fn(async () => undefined),
+}));
+
 describe("dashboard batch forecast service", () => {
   const dashboardData: any = {
     periods: [
@@ -58,59 +68,6 @@ describe("dashboard batch forecast service", () => {
       success: true,
       text: "Insight keseluruhan.",
     });
-  });
-
-  it("generates total and every parameter in one snapshot with one AI call", async () => {
-    const result = (await generateSidakTrendForecast({
-      filters: { year: 2026 },
-      horizonMonths: 3,
-      userId: "user-1",
-    }))!;
-
-    expect(result.status).toBe("fresh");
-    expect(
-      result.snapshot?.series.total.forecast.map((point) => point.label),
-    ).toEqual(["Apr 26", "Mei 26", "Jun 26"]);
-    expect(Object.keys(result.snapshot!.series.parameters)).toEqual([
-      "Etika Bertelepon",
-      "Verifikasi Data",
-    ]);
-    expect(
-      result.snapshot!.series.parameters["Etika Bertelepon"].summary.direction,
-    ).toBe("up");
-    expect(
-      result.snapshot!.series.parameters["Verifikasi Data"].summary.direction,
-    ).toBe("down");
-    expect(geminiLib.generateGeminiContent).toHaveBeenCalledTimes(1);
-    expect(
-      vi.mocked(geminiLib.generateGeminiContent).mock.calls[0][0],
-    ).not.toHaveProperty("temperature");
-    expect(geminiLib.generateGeminiContent).toHaveBeenCalledWith(
-      expect.objectContaining({ model: "gemini-3.8-flash" }),
-    );
-    expect(forecastStore.saveForecastSnapshot).toHaveBeenCalledTimes(1);
-    expect(result.snapshot!.cache.status).toBe("generated");
-  });
-
-  it("tells the narrative model that lower finding counts are improvements", async () => {
-    await generateSidakTrendForecast({
-      filters: { year: 2026 },
-      horizonMonths: 3,
-      userId: "user-1",
-    });
-
-    const call = vi.mocked(geminiLib.generateGeminiContent).mock.calls[0]?.[0];
-    expect(call?.systemInstruction).toContain(
-      "Susun parameter dalam tiga blok: Perbaikan Terbesar, Risiko Terbesar, dan Stabil",
-    );
-    expect(call?.contents?.[0]?.parts?.[0]?.text).toContain(
-      "Perbaikan Terbesar",
-    );
-    expect(call?.contents?.[0]?.parts?.[0]?.text).toContain("Risiko Terbesar");
-    expect(call?.contents?.[0]?.parts?.[0]?.text).toContain("Stabil");
-    expect(call?.contents?.[0]?.parts?.[0]?.text).toContain(
-      "Etika Bertelepon (",
-    );
   });
 
   it("normalizes the AI parameter section so delta details stay visible", async () => {
