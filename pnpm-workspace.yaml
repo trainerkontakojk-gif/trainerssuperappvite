@@ -38,6 +38,8 @@ overrides:
   ws@^8: 8.23.1
   # cross-spawn <7.1.0 advisory; reached only via serve>clipboardy>execa.
   cross-spawn@^7: 7.1.2
+  # GHSA-2756-j7rr-9464: unzipper >=0.12.4 (exceljs 4.4.0 pins ^0.10; Vite ships its prebuilt browser bundle).
+  unzipper: 0.12.5
 
 audit:
   ignore:
