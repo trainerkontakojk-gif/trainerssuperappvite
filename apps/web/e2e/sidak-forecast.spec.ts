@@ -480,19 +480,11 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     await expect(section.getByText("Penjelasan proyeksi")).toBeVisible();
   });
 
-  test("f empat titik tab berwarna berbeda", async ({ page }) => {
+  test("f tab agen polos: tanpa titik warna status, label dan jumlah saja", async ({ page }) => {
     await open(page);
-
-    const dots = agentTabs(page).getByTestId("forecast-tab-dot");
-    await expect(dots).toHaveCount(4);
-    const colors = await dots.evaluateAll((nodes) =>
-      nodes.map((node) => getComputedStyle(node).backgroundColor),
-    );
-    expect(new Set(colors).size).toBe(4);
-    const classes = await dots.evaluateAll((nodes) =>
-      nodes.map((node) => node.className),
-    );
-    expect(new Set(classes).size).toBe(4);
+    await expect(agentTabs(page).getByRole("tab")).toHaveCount(4);
+    await expect(agentTabs(page).locator(".rounded-full")).toHaveCount(0);
+    await expect(agentTabs(page).getByTestId("forecast-tab-dot")).toHaveCount(0);
   });
 
   test("pa panel Parameter yang bergerak: ringkas bawaan, subline, urutan, format bertanda, kalimat hampir tetap", async ({
@@ -839,7 +831,7 @@ test.describe("Forecast SIDAK (hermetic)", () => {
       expect(low, `kontras ${theme}`).toEqual([]);
       await expect(agentTab(page, "Pantauan")).toBeVisible();
       await agentTab(page, "Membaik").click();
-      // Label tab netral; hanya titik yang berwarna status.
+      // Label tab netral; tab aktif ditandai warna label dan garis bawah.
       await expect(agentTab(page, "Membaik")).toHaveAttribute("aria-selected", "true");
       // Warna tab bertransisi saat dipilih; poll sampai nilai akhirnya.
       const labelColors = () =>

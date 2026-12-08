@@ -1,5 +1,4 @@
 import type { SidakAgentForecastEntry } from "@trainers/types";
-import { cn } from "cn";
 import { useEffect, useRef, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import QaStatePanel from "../QaStatePanel";
@@ -50,19 +49,13 @@ export default function ForecastAgentTabs({
         className="w-full justify-start overflow-x-auto border-b border-border px-0.5 py-1 max-sm:[mask-image:linear-gradient(to_right,#000_calc(100%-24px),transparent)]"
       >
         {groups.map(({ status, entries }) => {
-          const meta = FORECAST_STATUS[status];
           return (
             <TabsTrigger
               key={status}
               value={status}
               className="h-[44px] flex-none rounded-md px-2 text-muted-foreground hover:bg-muted hover:text-foreground data-active:text-foreground sm:px-3 group-data-[orientation=horizontal]/tabs:after:bottom-0"
             >
-              <span
-                aria-hidden="true"
-                data-testid="forecast-tab-dot"
-                className={cn("size-2.5 shrink-0 rounded-full", meta.dotClass)}
-              />
-              <span className="font-semibold">{meta.label}</span>
+              <span className="font-semibold">{FORECAST_STATUS[status].label}</span>
               <span className="text-[12px] font-semibold tabular-nums text-muted-foreground">
                 {entries.length}
               </span>
