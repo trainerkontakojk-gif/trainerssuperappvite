@@ -1095,6 +1095,45 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     ).toBeVisible();
   });
 
+  test("v2 baris agen di desktop: kolom sejajar dengan header dan grafik kecil tren temuan; di HP bertumpuk", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, forecastMocks({ agents: agentForecast({ declining: 3 }) }));
+    const panel = agentPanel(page);
+
+    const header = panel.getByTestId("agent-row-header");
+    await expect(header).toBeVisible();
+    await expect(header).toHaveText(/Agen.*Temuan.*vs biasanya.*Skor.*Data.*Tren/);
+
+    const rows = panel.getByRole("article");
+    await expect(rows).toHaveCount(3);
+    const findingsX: number[] = [];
+    for (let i = 0; i < 3; i += 1) {
+      const row = rows.nth(i);
+      const box = (await row.boundingBox())!;
+      expect(box.height, `tinggi baris ${i}`).toBeLessThan(72);
+      findingsX.push((await row.getByTestId("agent-findings").boundingBox())!.x);
+      // Satu seri: aktual per bulan lalu prediksi, dibacakan lewat label.
+      await expect(
+        row.getByRole("img", { name: "Tren temuan per bulan: 2, 4, 3; prediksi 2" }),
+      ).toBeVisible();
+    }
+    expect(new Set(findingsX).size, "kolom Temuan sejajar").toBe(1);
+    // Terlihat "3 → 2"; pembaca layar mendengar "3 menjadi 2".
+    await expect(rows.first().getByTestId("agent-findings")).toHaveText(
+      /Temuan\s*3\s*→\s*menjadi\s*2/,
+    );
+    // Sparkline mengisi ujung kanan, bukan sisa ruang kosong.
+    const panelBox = (await panel.boundingBox())!;
+    const spark = (await rows.first().getByRole("img", { name: /^Tren temuan/ }).boundingBox())!;
+    expect(panelBox.x + panelBox.width - (spark.x + spark.width)).toBeLessThan(40);
+
+    await page.setViewportSize({ width: 390, height: 900 });
+    await expect(header).toBeHidden();
+    await expect(rows.first().getByText("vs biasanya", { exact: true })).toBeVisible();
+  });
+
   test("u daftar agen penuh tanpa area gulir dalam, tanpa badge peringkat lokal", async ({
     page,
   }) => {

@@ -131,7 +131,14 @@ export function agentEntry(
     sourcePointCount: forecastStatus === "insufficient_data" ? 1 : 3,
     forecastStatus,
     confidence,
-    historical: [],
+    historical: [2, 4, 3].map((findingsCount, index) => ({
+      periodId: `p${index + 1}`,
+      label: PERIODS[index].label,
+      date: PERIODS[index].created_at,
+      score: 88,
+      findingsCount,
+      criticalFindingsCount: 0,
+    })),
   };
 }
 

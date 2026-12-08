@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import QaStatePanel from "../QaStatePanel";
 import { FORECAST_STATUS, type ForecastStatusKey } from "../forecast-status";
-import AgentRow from "./AgentRow";
+import AgentRow, { AgentRowHeader } from "./AgentRow";
 
 export interface ForecastAgentGroup {
   status: ForecastStatusKey;
@@ -86,15 +86,17 @@ export default function ForecastAgentTabs({
               />
             </div>
           ) : (
-            <div className="mt-2 divide-y divide-border">
-              {entries.map((entry) => (
-                <AgentRow
-                  key={entry.agentId}
-                  entry={entry}
-                  showContext={showAgentContext}
-                  hideStatus
-                />
-              ))}
+            <div className="mt-3">
+              <AgentRowHeader />
+              <div className="divide-y divide-border">
+                {entries.map((entry) => (
+                  <AgentRow
+                    key={entry.agentId}
+                    entry={entry}
+                    showContext={showAgentContext}
+                  />
+                ))}
+              </div>
             </div>
           )}
         </TabsContent>
