@@ -48,7 +48,16 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
+/** Data Profiler baru dimuat setelah gerbang akses KTP terbuka. */
 export default function ProfilerLanding() {
+  return (
+    <LeaderAccessGate module="ktp" moduleLabel="KTP">
+      <ProfilerWorkspacePage />
+    </LeaderAccessGate>
+  );
+}
+
+function ProfilerWorkspacePage() {
   const { isReadOnly, role } = useProfilerAccess();
   const navigate = useNavigate();
   // Batch aktif hidup di URL (`?batch=`) supaya tahan refresh, back, dan bisa dibagikan.
@@ -384,7 +393,7 @@ export default function ProfilerLanding() {
   };
 
   return (
-    <LeaderAccessGate module="ktp" moduleLabel="KTP">
+    <>
       <div className="relative flex w-full flex-1 flex-col overflow-hidden bg-background">
         {loaded && !showsOverview && (
           <div className="flex flex-col gap-3 border-b border-border px-4 py-3 md:px-8">
@@ -464,7 +473,10 @@ export default function ProfilerLanding() {
                 onCopied={(batchName, created) => {
                   setPesertaMap((prev) =>
                     prev[batchName]
-                      ? { ...prev, [batchName]: [...prev[batchName], ...created] }
+                      ? {
+                          ...prev,
+                          [batchName]: [...prev[batchName], ...created],
+                        }
                       : prev,
                   );
                   setCounts((prev) => ({
@@ -753,7 +765,6 @@ export default function ProfilerLanding() {
           }
         />
 
-
         <Dialog open={showBirthdayModal} onOpenChange={setShowBirthdayModal}>
           <DialogContent className="max-w-md gap-0 overflow-hidden bg-card p-0">
             <DialogHeader className="border-b border-border p-5 sm:p-6">
@@ -834,6 +845,6 @@ export default function ProfilerLanding() {
           </DialogContent>
         </Dialog>
       </div>
-    </LeaderAccessGate>
+    </>
   );
 }
