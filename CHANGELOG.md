@@ -4,6 +4,10 @@ Every commit that changes the repository adds one entry here, in the same commit
 
 Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scope): summary` bullet per commit. Entries before 2026-10-17 were backfilled from `git log` and carry the short commit hash.
 
+## 2026-12-10
+
+- perf(api): cek login di API diingat paling lama 60 detik (keputusan Fajar): permintaan berulang dengan token yang sama tidak lagi bertanya ke Supabase Auth dan membaca `profiles` setiap kali; pemeriksaan status, masa aktif, dan role tetap dijalankan di setiap permintaan; akhiri-semua-login dan logout semua perangkat langsung menghapus ingatan login di instance itu, di instance lain paling lambat 60 detik; kunci cache adalah hash token, maksimal 5.000 entri; `AUTH_CACHE_TTL_MS` (0 mematikan, default 0 saat test); modul baru `apps/api/src/lib/auth-cache.ts`; spec real-backend `auth-check-cache-api.spec.ts`; rencana `plans/markdown/auth-check-cache.md`
+
 ## 2026-12-09
 
 - perf(db): migrasi `20261209160000_rls_auth_initplan_and_fk_indexes` membungkus `auth.uid()`/`auth.role()` di semua policy RLS `public` menjadi `(SELECT auth.uid())` agar Postgres menghitungnya sekali per query (InitPlan), bukan per baris (52 peringatan `auth_rls_initplan` di Performance Advisor prod); karena policy prod dan migrasi tidak identik, migrasi menulis ulang policy yang ada lewat satu blok `DO` dan gagal bila masih ada panggilan telanjang; hak akses tidak berubah; ditambah enam index foreign key yang memang dipakai mencari (`pdkt_mailbox_items.history_id`, `profiler_folders.year_id`, `qa_service_rule_indicators.rule_version_id`, `qa_temuan.rule_indicator_id`, `ketik_session_reviews.session_id`, `ketik_typo_findings.session_id`); rollback dan baris README; spec real-backend baru `rls-initplan-fk-indexes-api.spec.ts`; rencana `plans/markdown/rls-initplan-fk-indexes.md`

@@ -246,6 +246,10 @@ export default defineConfig({
       testMatch: "activity-logs-lockdown-api.spec.ts",
     },
     {
+      name: "auth-check-cache-real-backend",
+      testMatch: "auth-check-cache-api.spec.ts",
+    },
+    {
       name: "rls-initplan-fk-indexes-real-backend",
       testMatch: "rls-initplan-fk-indexes-api.spec.ts",
     },
