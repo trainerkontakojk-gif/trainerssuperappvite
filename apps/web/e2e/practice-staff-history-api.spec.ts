@@ -26,6 +26,7 @@ test("Admin and Trainer can read each other's practice history", async () => {
   const users: string[] = [];
   try {
     const app = (await import("../../api/src/app")).default as unknown as Hono;
+    const subjectName = `Peserta ${randomUUID()}`;
     const fixtures = [];
     for (const role of ["admin", "trainer", "agent", "leader"] as const) {
       const identity = await createUserWithJwt(env, role, namespace);
@@ -35,12 +36,13 @@ test("Admin and Trainer can read each other's practice history", async () => {
     expect(
       (
         await db.from("ketik_history").insert(
-          fixtures.map((fixture) => ({
+          fixtures.map((fixture, index) => ({
             id: fixture.id,
             user_id: fixture.userId,
             scenario_title: namespace,
             consumer_name: "Fixture",
             messages: [],
+            simulation_subject_name: index === 1 ? subjectName : null,
           })),
         )
       ).error,
@@ -146,6 +148,16 @@ test("Admin and Trainer can read each other's practice history", async () => {
         expect((await request(`/${admin.id}`, viewer.token)).status).toBe(403);
       }
     }
+    const bySubject = await tnaApiRequest(
+      app,
+      `http://localhost/api/v1/practice/history/ketik?q=${encodeURIComponent(subjectName)}`,
+      { headers: { Authorization: `Bearer ${admin.token}` } },
+    );
+    expect(bySubject.status).toBe(200);
+    expect(
+      (await bySubject.json()).data.items.map(({ id }: { id: string }) => id),
+    ).toEqual([trainer.id]);
+
     const userClient = createClient(env.apiUrl, env.anonKey, {
       global: { headers: { Authorization: `Bearer ${trainer.token}` } },
     });

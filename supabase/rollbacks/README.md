@@ -235,3 +235,6 @@ done
   `ON DELETE CASCADE`. No data is lost by the rollback itself, but afterwards
   deleting a folder, team, or year again deletes its participants and their QA
   findings; keep the API check (`FOLDER_NOT_EMPTY`) in place.
+- `rollback_20261209130000_practice_staff_history_search_subject.sql` restores the
+  `practice_staff_history` search text without the participant name. No data
+  is lost; the staff history search stops matching participants.

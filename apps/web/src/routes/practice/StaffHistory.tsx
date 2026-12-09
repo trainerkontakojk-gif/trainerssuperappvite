@@ -164,7 +164,8 @@ function StaffHistory({
           <input type="hidden" name="cakupan" value="staf" />
           <input
             className="rounded border bg-background px-3"
-            aria-label="Cari pelaksana atau skenario"
+            aria-label="Cari pelaksana, peserta, atau skenario"
+            placeholder="Cari pelaksana, peserta, atau skenario"
             name="q"
             type="search"
             defaultValue={q}
