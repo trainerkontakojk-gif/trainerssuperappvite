@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-09
 
+- feat(sidak): Periode QA menjadi kalender tahunan: tiap tahun 12 kotak bulan (Januari–Desember) yang mengisi lebar konten dengan jumlah kolom mengikuti container query (2/3/4/6); bulan kosong ditambah dengan satu klik "Tambah {bulan tahun}" menggantikan form Bulan/Tahun dan pesan duplikat, bulan berisi menampilkan jumlah temuan dan bar relatif, tombol hapus hanya muncul untuk bulan yang boleh dihapus, bulan berjalan bertanda "Bulan ini", dan "Buka tahun" menampilkan tahun lain dalam rentang lama; ekspektasi E2E `sidak-periods.spec.ts` ditulis ulang karena tata letak dan alur tambah memang diganti
 - feat(sidak): ⓘ "Tentang skor ini" kini ada di ketiga skor bulanan detail agen (Bahan coaching, "Skor {bulan}" di sidebar, kartu detail bulan) lewat satu komponen `ScoreSourceInfoTip`, dengan teks: skor SuperApp = rata-rata 5 tiket dengan pengurang skor terbesar, sedangkan Control Monitoring QA memakai tiket pilihan internal QA; catatan dasar peringkat juga dihapus dari ekspor HTML Statis/Interaktif
 - fix(sidak): teks ⓘ "Tentang skor ini" di Bahan coaching kini menyebut alasan beda angka: tiket yang masuk rekap QA dipilih berdasarkan keputusan internal QA
 

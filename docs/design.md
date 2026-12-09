@@ -81,6 +81,12 @@ Kartu per entitas diperbolehkan ketika setiap kartu adalah target navigasi yang 
 - "Prioritas agen" memakai tab (Memburuk bawaan, Membaik, Stabil/stagnan, Pantauan), tiap tab bertitik warna status dan jumlah agen; jumlah hanya ada di tab. Label tab netral (warna status hanya di titik), dan baris agen di dalam tab tidak mengulang lencana statusnya. Daftar tab bergulir di dalam wadahnya sendiri di layar sempit, bukan halaman.
 - Baris agen di desktop (≥ lg) memakai satu template kolom bersama header: Agen │ Temuan (terakhir → prediksi) │ vs rata-rata lama │ Skor │ Data │ Tren temuan, sehingga angka antar agen sejajar. "vs rata-rata lama" adalah selisih temuan sekarang terhadap rata-rata bulan sebelum 3 bulan terakhir, ditulis "+0,8 temuan" dengan penjelasan di `title`, dan menentukan tab Memburuk/Membaik. Tren temuan adalah grafik kecil satu seri (garis aktual bertinta teks, segmen putus-putus ke prediksi) yang dibacakan lewat `aria-label`. Di bawah lg: nama + grafik kecil, tiga angka sebaris berlabel, lalu satu baris data.
 
+### Periode QA (SIDAK)
+
+- Kalender tahunan, bukan daftar dengan form terpisah: satu bagian per tahun (terbaru dulu, tahun berjalan selalu ada) dengan `h2` tahun dan ringkasan "{n} dari 12 bulan dibuat · {total} temuan"; 12 kotak bulan Januari–Desember mengisi lebar konten, kolom lewat container query (2/3/4/6), bukan `max-w-3xl`.
+- Bulan kosong = satu tombol bergaris putus "Tambah {bulan tahun}" (klik langsung membuat periode, tanpa form). Bulan berisi = kartu dengan jumlah temuan (angka mono) dan bar relatif terhadap bulan terbanyak di tahun itu (`aria-hidden`). Tombol hapus hanya muncul bila boleh dihapus; alasan terkunci ditulis sekali di catatan bawah. "Bulan ini" ditandai titik `module-sidak` beserta teksnya.
+- Tahun lain dibuka lewat Select "Buka tahun" di kepala halaman (rentang: tahun terlama di data − 1 s.d. tahun depan).
+
 ### Heatmap (SIDAK)
 
 - Satu kalimat terlihat menyatakan dasar tanggal dan bahwa angka adalah volume temuan, bukan tingkat kesalahan; penjelasan lanjutan ada di tombol ⓘ (`InfoTip`, popover yang bisa dibuka sentuh dan keyboard). Jangan mengulang peringatan itu di setiap bagian.

@@ -3,7 +3,7 @@
  *
  * Hermetic: semua `/api` dijawab harness stateful (`sidakPeriodsHarness.ts`),
  * guard jaringan fail-closed, target dibuktikan dev-server lokal. Tidak ada
- * Supabase/produksi yang disentuh. Kontrak: `plans/markdown/sidak-periods-redesign.md`.
+ * Supabase/produksi yang disentuh. Kontrak: `plans/markdown/sidak-periods-year-grid.md`.
  */
 
 import { expect, test, type Page } from "@playwright/test";
@@ -34,7 +34,22 @@ test.beforeEach(() => {
   resetStore();
 });
 
-const currentYear = new Date().getFullYear();
+const now = new Date();
+const currentYear = now.getFullYear();
+const MONTHS = [
+  "Januari",
+  "Februari",
+  "Maret",
+  "April",
+  "Mei",
+  "Juni",
+  "Juli",
+  "Agustus",
+  "September",
+  "Oktober",
+  "November",
+  "Desember",
+];
 
 async function open(page: Page, opts: OpenPeriodsOptions = {}) {
   const audit = startAudit();
@@ -45,18 +60,21 @@ async function open(page: Page, opts: OpenPeriodsOptions = {}) {
   return audit;
 }
 
-const combo = (page: Page, name: string) =>
-  page.getByRole("combobox", { name, exact: true });
-const addButton = (page: Page) =>
-  page.getByRole("button", { name: /^(Tambah periode|Menyimpan…)$/ });
-
-async function pick(page: Page, name: "Bulan" | "Tahun", option: string) {
-  await combo(page, name).click();
-  await page.getByRole("option", { name: option, exact: true }).click();
-}
+const yearList = (page: Page, year: number) =>
+  page.getByRole("list", { name: `Periode ${year}`, exact: true });
+const monthItem = (page: Page, year: number, month: number) =>
+  yearList(page, year)
+    .getByRole("listitem")
+    .nth(month - 1);
+const addMonth = (page: Page, label: string) =>
+  page.getByRole("button", { name: `Tambah ${label}`, exact: true });
+const deleteMonth = (page: Page, label: string) =>
+  page.getByRole("button", { name: `Hapus ${label}`, exact: true });
+const openYear = (page: Page) =>
+  page.getByRole("combobox", { name: "Buka tahun", exact: true });
 
 test.describe("Periode QA (SIDAK)", () => {
-  test("a layout: h1, daftar per tahun terbaru dulu, tombol Hapus terlihat tanpa hover", async ({
+  test("a layout: satu bagian per tahun terbaru dulu, 12 bulan Januari–Desember, aksi terlihat tanpa hover", async ({
     page,
   }) => {
     const audit = await open(page);
@@ -65,106 +83,101 @@ test.describe("Periode QA (SIDAK)", () => {
       page.getByRole("heading", { level: 1, name: "Periode QA" }),
     ).toHaveCount(1);
 
-    // Subjudul tahun: 2026, 2025, 2023 (terbaru dulu).
-    const yearHeadings = page.getByRole("heading", { level: 2 });
-    await expect(yearHeadings).toHaveText(["2026", "2025", "2023"]);
+    // Tahun berjalan selalu tampil, ditambah tahun yang punya periode.
+    const years = [...new Set([2026, 2025, 2023, currentYear])].sort(
+      (a, b) => b - a,
+    );
+    await expect(page.getByRole("heading", { level: 2 })).toHaveText(
+      years.map(String),
+    );
 
-    // Baris dalam 2026: Oktober lalu Maret (terbaru dulu).
-    const rows2026 = page
-      .getByRole("list", { name: "Periode 2026" })
-      .getByRole("listitem");
-    await expect(rows2026).toHaveCount(2);
-    await expect(rows2026.nth(0)).toContainText("Oktober");
-    await expect(rows2026.nth(1)).toContainText("Maret");
+    const items2026 = yearList(page, 2026).getByRole("listitem");
+    await expect(items2026).toHaveCount(12);
+    for (const [i, name] of MONTHS.entries()) {
+      await expect(items2026.nth(i)).toContainText(name);
+    }
 
-    // Tombol hapus langsung terlihat (tanpa hover), punya nama aksesibel.
-    // Periode yang belum dipakai: tombol aktif penuh.
-    for (const label of ["Hapus Maret 2026", "Hapus Januari 2025"]) {
-      const btn = page.getByRole("button", { name: label, exact: true });
+    // Ringkasan tahun dari data pemakaian.
+    await expect(
+      page.getByText("2 dari 12 bulan dibuat · 137 temuan"),
+    ).toBeVisible();
+
+    // Bulan yang ada: tombol hapus langsung terlihat; bulan kosong: tombol tambah.
+    for (const btn of [
+      deleteMonth(page, "Maret 2026"),
+      deleteMonth(page, "Januari 2025"),
+      addMonth(page, "Agustus 2026"),
+    ]) {
       await expect(btn).toBeVisible();
       await expect(btn).toHaveCSS("opacity", "1");
     }
 
-    // Tanpa label uppercase tracking gaya lama.
+    // Penanda bulan berjalan.
+    await expect(
+      monthItem(page, currentYear, now.getMonth() + 1),
+    ).toContainText("Bulan ini");
+    await expect(page.getByText("Bulan ini")).toHaveCount(1);
+
     expect(
-      await page.locator("div.max-w-3xl .uppercase").count(),
+      await page.locator("#konten-halaman .uppercase").count(),
       "tidak ada teks uppercase di konten halaman",
     ).toBe(0);
     expectIsolation(audit);
   });
 
-  test("b tambah: pilih Bulan/Tahun menghasilkan tepat satu POST, baris baru, toast sukses", async ({
+  test("b tambah: klik bulan kosong menghasilkan tepat satu POST, bulan terisi, toast sukses", async ({
     page,
   }) => {
     const audit = await open(page);
 
-    await pick(page, "Bulan", "Agustus");
-    await pick(page, "Tahun", "2026");
-    await expect(addButton(page)).toBeEnabled();
-    await addButton(page).click();
+    await addMonth(page, "Agustus 2026").click();
 
     await expect(
       page.getByText("Periode Agustus 2026 ditambahkan."),
     ).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: "Hapus Agustus 2026", exact: true }),
-    ).toBeVisible();
+    await expect(deleteMonth(page, "Agustus 2026")).toBeVisible();
+    // Fokus pindah ke kontrol bulan yang baru dibuat, tidak jatuh ke body.
+    await expect(deleteMonth(page, "Agustus 2026")).toBeFocused();
+    await expect(addMonth(page, "Agustus 2026")).toHaveCount(0);
+    await expect(monthItem(page, 2026, 8)).toContainText("Tanpa temuan");
     expect(captured("createPeriod")).toEqual([{ month: 8, year: 2026 }]);
-    // Urutan terbaru dulu: Oktober, Agustus, Maret.
-    const rows = page
-      .getByRole("list", { name: "Periode 2026" })
-      .getByRole("listitem");
-    await expect(rows).toHaveCount(3);
-    await expect(rows.nth(1)).toContainText("Agustus");
+    await expect(
+      page.getByText("3 dari 12 bulan dibuat · 137 temuan"),
+    ).toBeVisible();
     expectIsolation(audit);
   });
 
-  test("b2 tambah gagal: toast manusiawi, tanpa pesan mentah, tanpa banner menempel", async ({
+  test("b2 tambah gagal: toast manusiawi, tanpa pesan mentah, bulan tetap kosong", async ({
     page,
   }) => {
     await open(page);
     failNext("createPeriod");
-    await pick(page, "Bulan", "Agustus");
-    await pick(page, "Tahun", "2026");
-    await addButton(page).click();
+    await addMonth(page, "Agustus 2026").click();
 
     await expect(
       page.getByText("Periode gagal ditambahkan. Coba lagi."),
     ).toBeVisible();
     await expect(page.getByText(/pg 23505|insert failed/)).toHaveCount(0);
-    await expect(
-      page.getByRole("button", { name: "Hapus Agustus 2026", exact: true }),
-    ).toHaveCount(0);
-    await expect(addButton(page)).toBeEnabled();
+    await expect(deleteMonth(page, "Agustus 2026")).toHaveCount(0);
+    await expect(addMonth(page, "Agustus 2026")).toBeEnabled();
     expect(captured("createPeriod")).toHaveLength(1);
   });
 
-  test("c duplikat: tombol nonaktif + teks 'sudah ada', tanpa POST", async ({
-    page,
-  }) => {
+  test("c bulan yang sudah ada tidak bisa ditambah lagi", async ({ page }) => {
     await open(page);
 
-    await pick(page, "Bulan", "Maret");
-    await pick(page, "Tahun", "2026");
-
-    await expect(addButton(page)).toBeDisabled();
-    await expect(page.getByText("Periode Maret 2026 sudah ada.")).toBeVisible();
-    expect(captured("createPeriod")).toHaveLength(0);
-
-    // Ganti ke kombinasi baru: pesan hilang, tombol aktif lagi.
-    await pick(page, "Bulan", "April");
+    await expect(deleteMonth(page, "Maret 2026")).toBeVisible();
+    await expect(addMonth(page, "Maret 2026")).toHaveCount(0);
+    await expect(addMonth(page, "Oktober 2026")).toHaveCount(0);
     await expect(page.getByText(/sudah ada\./)).toHaveCount(0);
-    await expect(addButton(page)).toBeEnabled();
+    expect(captured("createPeriod")).toHaveLength(0);
   });
 
   test("d hapus: dialog; Batal dan Escape tanpa DELETE + fokus kembali; Hapus = satu DELETE", async ({
     page,
   }) => {
     const audit = await open(page);
-    const trigger = page.getByRole("button", {
-      name: "Hapus Januari 2025",
-      exact: true,
-    });
+    const trigger = deleteMonth(page, "Januari 2025");
 
     await trigger.click();
     const dialog = page.getByRole("dialog", { name: "Hapus periode?" });
@@ -187,21 +200,22 @@ test.describe("Periode QA (SIDAK)", () => {
     await expect(trigger).toBeFocused();
     expect(capturedParams("deletePeriod")).toHaveLength(0);
 
-    // Hapus
+    // Hapus: bulan kembali bisa ditambah.
     await trigger.click();
     await dialog.getByRole("button", { name: "Hapus", exact: true }).click();
     await expect(page.getByText("Periode Januari 2025 dihapus.")).toBeVisible();
     await expect(trigger).toHaveCount(0);
+    await expect(addMonth(page, "Januari 2025")).toBeFocused();
     const target = SEED.find((p) => p.month === 1 && p.year === 2025)!;
     expect(capturedParams("deletePeriod")).toEqual([target.id]);
     expect(storedPeriods().some((p) => p.id === target.id)).toBe(false);
     expectIsolation(audit);
   });
 
-  test("e hapus ditolak backend: toast berbahasa Indonesia, baris tetap ada", async ({
+  test("e hapus ditolak backend: toast berbahasa Indonesia, bulan tetap ada", async ({
     page,
   }) => {
-    // Tanpa data pemakaian, tombol tetap aktif dan backend yang menolak.
+    // Tanpa data pemakaian, semua bulan bisa dicoba dihapus dan backend yang menolak.
     failAlways("periodUsage");
     await open(page);
     await expect(
@@ -209,10 +223,13 @@ test.describe("Periode QA (SIDAK)", () => {
         "Jumlah temuan per periode gagal dimuat. Penghapusan tetap dicek saat dikonfirmasi.",
       ),
     ).toBeVisible();
-    const row = page.getByRole("button", {
-      name: "Hapus Oktober 2026",
-      exact: true,
-    });
+    // Tanpa hitungan, ringkasan tahun tidak menyebut total temuan.
+    await expect(
+      page
+        .getByRole("region", { name: "2026", exact: true })
+        .getByText("2 dari 12 bulan dibuat", { exact: true }),
+    ).toBeVisible();
+    const row = deleteMonth(page, "Oktober 2026");
     await row.click();
     await page
       .getByRole("dialog", { name: "Hapus periode?" })
@@ -224,87 +241,93 @@ test.describe("Periode QA (SIDAK)", () => {
     await expect(row).toBeVisible();
     expect(capturedParams("deletePeriod")).toEqual([USED_ID]);
     expect(storedPeriods().some((p) => p.id === USED_ID)).toBe(true);
-    // Tidak ada banner error menempel di halaman.
     await expect(page.getByRole("alert")).toHaveCount(0);
   });
 
-  test("i jumlah temuan per periode; periode terpakai tidak bisa dihapus dan alasannya terbaca", async ({
+  test("i jumlah temuan per bulan; bulan terpakai tanpa tombol hapus", async ({
     page,
   }) => {
     const audit = await open(page);
 
-    const rows2026 = page
-      .getByRole("list", { name: "Periode 2026" })
-      .getByRole("listitem");
-    await expect(rows2026.nth(0)).toContainText("137 temuan");
-    await expect(rows2026.nth(1)).toContainText("Tanpa temuan");
-    const rows2025 = page
-      .getByRole("list", { name: "Periode 2025" })
-      .getByRole("listitem");
-    await expect(rows2025.nth(0)).toContainText("12 temuan");
-    await expect(
-      page.getByRole("list", { name: "Periode 2023" }).getByRole("listitem"),
-    ).toContainText("Dipakai versi parameter");
+    await expect(monthItem(page, 2026, 10)).toContainText("137 temuan");
+    await expect(monthItem(page, 2026, 3)).toContainText("Tanpa temuan");
+    await expect(monthItem(page, 2025, 2)).toContainText("12 temuan");
+    await expect(monthItem(page, 2023, 12)).toContainText(
+      "Dipakai versi parameter",
+    );
 
-    // Periode terpakai: tombol nonaktif, deskripsinya menyebut alasannya.
-    const used = page.getByRole("button", {
-      name: "Hapus Oktober 2026",
-      exact: true,
-    });
-    await expect(used).toBeDisabled();
-    await expect(used).toHaveAccessibleDescription(/137 temuan/);
-    await expect(
-      page.getByRole("button", { name: "Hapus Desember 2023", exact: true }),
-    ).toHaveAccessibleDescription(/Dipakai versi parameter/);
-    await expect(
-      page.getByRole("button", { name: "Hapus Maret 2026", exact: true }),
-    ).toBeEnabled();
+    await expect(deleteMonth(page, "Oktober 2026")).toHaveCount(0);
+    await expect(deleteMonth(page, "Februari 2025")).toHaveCount(0);
+    await expect(deleteMonth(page, "Desember 2023")).toHaveCount(0);
+    await expect(deleteMonth(page, "Maret 2026")).toBeEnabled();
 
     await expect(
       page.getByText(
-        "Periode yang sudah punya temuan atau dipakai versi parameter tidak bisa dihapus.",
+        "Bulan tanpa tombol hapus sudah punya temuan atau dipakai versi parameter.",
       ),
     ).toBeVisible();
     expect(capturedParams("deletePeriod")).toHaveLength(0);
     expectIsolation(audit);
   });
 
-  test("j 1440: isi halaman rata kiri, sejajar halaman SIDAK lain", async ({
+  test("j 1440: rata kiri dan grid bulan mengisi lebar konten", async ({
     page,
   }) => {
     await open(page, { viewport: { width: 1440, height: 900 } });
-    const main = await page.locator("main").boundingBox();
-    const h1 = await page
+    const main = (await page.locator("main").boundingBox())!;
+    const h1 = (await page
       .getByRole("heading", { level: 1, name: "Periode QA" })
-      .boundingBox();
-    // Padding konten 32px; isi yang ditengahkan akan jauh lebih ke kanan.
-    expect(h1!.x - main!.x).toBeLessThanOrEqual(40);
+      .boundingBox())!;
+    expect(h1.x - main.x).toBeLessThanOrEqual(40);
+
+    // Tanpa ruang kosong besar di kanan: grid berakhir dekat tepi kanan konten.
+    const grid = (await yearList(page, 2026).boundingBox())!;
+    expect(main.x + main.width - (grid.x + grid.width)).toBeLessThanOrEqual(48);
+    // Enam kolom di layar lebar: Januari dan Juni satu baris, Juli baris berikutnya.
+    const jan = (await monthItem(page, 2026, 1).boundingBox())!;
+    const jun = (await monthItem(page, 2026, 6).boundingBox())!;
+    const jul = (await monthItem(page, 2026, 7).boundingBox())!;
+    expect(jun.y).toBe(jan.y);
+    expect(jul.y).toBeGreaterThan(jan.y);
   });
 
-  test("f rentang tahun: tahun terlama di data - 1 s.d. tahun berjalan + 1", async ({
+  test("f buka tahun: pilihan tahun dalam rentang yang belum tampil, lalu bagiannya muncul", async ({
     page,
   }) => {
     await open(page);
-    await combo(page, "Tahun").click();
-    const options = page.getByRole("option");
-    const texts = (await options.allTextContents()).map((t) => t.trim());
+    await openYear(page).click();
+    const texts = (await page.getByRole("option").allTextContents()).map((t) =>
+      t.trim(),
+    );
     const years = texts.map(Number);
-    expect(Math.min(...years)).toBe(Math.min(2023 - 1, currentYear - 1));
-    expect(Math.max(...years)).toBe(currentYear + 1);
-    expect(texts).toContain("2022");
-    expect(texts).toContain(String(currentYear));
+    const shown = new Set([2026, 2025, 2023, currentYear]);
+    const expected: number[] = [];
+    for (
+      let y = currentYear + 1;
+      y >= Math.min(2023 - 1, currentYear - 1);
+      y -= 1
+    ) {
+      if (!shown.has(y)) expected.push(y);
+    }
+    expect(years).toEqual(expected);
+    expect(texts).toContain("2024");
     expect(texts).not.toContain("2021");
-    await page.keyboard.press("Escape");
+    expect(texts).not.toContain("2026");
+
+    await page.getByRole("option", { name: "2024", exact: true }).click();
+    await expect(yearList(page, 2024).getByRole("listitem")).toHaveCount(12);
+    await expect(addMonth(page, "Mei 2024")).toBeVisible();
+    expect(captured("createPeriod")).toHaveLength(0);
   });
 
-  test("h kosong: panel kosong + form tetap terlihat; gagal muat: pesan + Coba lagi", async ({
+  test("h kosong: pesan kosong + grid tahun berjalan untuk menambah", async ({
     page,
   }) => {
     emptyStore();
     await open(page);
     await expect(page.getByText("Belum ada periode")).toBeVisible();
-    await expect(combo(page, "Bulan")).toBeVisible();
-    await expect(addButton(page)).toBeVisible();
+    await expect(addMonth(page, `Januari ${currentYear}`)).toBeVisible();
+    await expect(openYear(page)).toBeVisible();
   });
 
   test("h2 gagal memuat daftar: pesan + Coba lagi memuat ulang", async ({
@@ -317,11 +340,10 @@ test.describe("Periode QA (SIDAK)", () => {
       page.getByRole("heading", { level: 1, name: "Periode QA" }),
     ).toBeVisible({ timeout: 20000 });
     await expect(page.getByText("Periode gagal dimuat")).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Tambah / })).toHaveCount(0);
     clearFailures();
     await page.getByRole("button", { name: "Coba lagi" }).click();
-    await expect(
-      page.getByRole("button", { name: "Hapus Oktober 2026", exact: true }),
-    ).toBeVisible();
+    await expect(deleteMonth(page, "Maret 2026")).toBeVisible();
   });
 
   for (const vp of [
@@ -343,11 +365,10 @@ test.describe("Periode QA (SIDAK)", () => {
       expect(overflow.body).toBeLessThanOrEqual(0);
 
       const targets = [
-        combo(page, "Bulan"),
-        combo(page, "Tahun"),
-        addButton(page),
-        page.getByRole("button", { name: "Hapus Oktober 2026", exact: true }),
-        page.getByRole("button", { name: "Hapus Desember 2023", exact: true }),
+        openYear(page),
+        addMonth(page, "Agustus 2026"),
+        deleteMonth(page, "Maret 2026"),
+        deleteMonth(page, "Januari 2025"),
       ];
       for (const t of targets) {
         const box = await t.boundingBox();
