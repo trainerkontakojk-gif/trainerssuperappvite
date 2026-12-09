@@ -116,3 +116,15 @@ Profil peserta (`/profiler?batch=&participant=`) mengikuti mockup, kecuali data 
   regresi semua spec Profiler hermetic + `agent-self-browser` -> 90 passed.
 - Tidak diikuti dari mockup: penyamaran data sensitif dan nomor telepon (keputusan: tetap terbuka). Terbuka: "Tim › Folder"
   di kepala dan baris "Leader" butuh field baru di `GET /profiler/me` (perubahan kontrak API), belum dibuat.
+
+## Tes phase3 yang sesekali gagal (diselidiki 2026-12-09)
+
+- Gejala: "rute lama … dialihkan" dan "leader: tanpa form tambah/impor" gagal sekali dalam batch 61 tes, lalu lulus 30/30
+  saat diulang sendiri. Keduanya satu-satunya tes di spec itu yang memuat ulang aplikasi di tengah tes (`page.goto`).
+- Ukuran: "rute lama" 13,3 detik saat santai; dengan 16 proses `yes` (CPU 4×) 27,7–29,1 detik, di ambang batas 30 detik.
+  Saat run yang gagal, sesi lain sedang menjalankan typecheck, prettier, dan Supabase CLI.
+- Perbaikan: dipecah menjadi lima tes yang masing-masing memuat aplikasi sekali -> phase3 12 passed (santai); pada CPU 4×
+  semua <= 9,2 detik.
+- Temuan terbuka: menutup context menunggu ±5 detik bila route handler mock masih berjalan (di "rute lama tim":
+  `upcoming-birthdays` belum selesai saat tes usai). `page.unrouteAll({ behavior: "ignoreErrors" })` di akhir tes
+  menurunkannya 7,9 -> 3,2 detik. Belum dipasang; tempat yang tepat adalah helper `hermeticShell` untuk semua spec.
