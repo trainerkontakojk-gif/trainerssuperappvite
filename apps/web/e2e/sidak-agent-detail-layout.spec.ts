@@ -414,7 +414,9 @@ test.describe("Tata letak detail agent", () => {
     await scoreInfo.click();
     await expect(
       page.getByRole("dialog", { name: "Tentang skor ini" }),
-    ).toContainText("bisa berbeda dengan skor di rekap QA");
+    ).toContainText(
+      "Tiket yang masuk rekap QA dipilih berdasarkan keputusan internal QA, jadi angkanya bisa berbeda.",
+    );
     await page.keyboard.press("Escape");
     // Parameter paling sering muncul bulan ini: Kesesuaian Data, 2 dari 5.
     await expect(brief).toContainText("Kesesuaian Data");

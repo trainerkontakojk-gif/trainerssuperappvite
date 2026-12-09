@@ -147,8 +147,9 @@ export default function AgentCoachingBrief({
           <span className="flex items-center gap-1 text-sm text-fg2">
             Skor {monthTitle}
             <InfoTip label="Tentang skor ini" className="-my-1">
-              Skor dihitung SuperApp dari data temuan SIDAK, jadi bisa berbeda
-              dengan skor di rekap QA.
+              Skor ini dihitung SuperApp dari temuan SIDAK. Tiket yang masuk
+              rekap QA dipilih berdasarkan keputusan internal QA, jadi angkanya
+              bisa berbeda.
             </InfoTip>
           </span>
           <span className="font-mono text-4xl leading-none font-bold tracking-tight text-foreground tabular-nums">

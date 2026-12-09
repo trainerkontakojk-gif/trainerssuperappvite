@@ -4,6 +4,10 @@ Every commit that changes the repository adds one entry here, in the same commit
 
 Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scope): summary` bullet per commit. Entries before 2026-10-17 were backfilled from `git log` and carry the short commit hash.
 
+## 2026-12-09
+
+- fix(sidak): teks ⓘ "Tentang skor ini" di Bahan coaching kini menyebut alasan beda angka: tiket yang masuk rekap QA dipilih berdasarkan keputusan internal QA
+
 ## 2026-12-08
 
 - feat(sidak): detail agen: catatan dasar peringkat ("Semakin tinggi peringkat…") di sidebar dihapus, dan skor di "Bahan coaching" diberi tombol ⓘ "Tentang skor ini" (hover/ketuk) yang menjelaskan skor dihitung SuperApp dari data temuan SIDAK sehingga bisa berbeda dengan skor di rekap QA; ekspektasi E2E catatan peringkat yang selalu terlihat dibalik karena memang diganti
