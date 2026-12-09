@@ -103,3 +103,10 @@ Profil peserta (`/profiler?batch=&participant=`) mengikuti mockup, kecuali data 
   phase1-fixes + agent-self-browser -> 43 passed. Label lama diganti: "Peserta sebelumnya/berikutnya" -> "Slide
   sebelumnya/berikutnya", "Simpan Gambar" -> "Simpan gambar", landmark "Daftar slide" -> aside "Pilih peserta".
 - KTP saya masih memakai `SlideModeControls` ("Simpan Gambar") sampai `/profiler/saya` dibangun ulang.
+
+## Ekspor (tahap 2f, 2026-12-09)
+
+- RED `profiler-export-panel.spec.ts` -> 3 failed; GREEN -> 3 passed. Regresi semua spec Profiler hermetic (15 file) +
+  `agent-self-browser` -> 89 passed. `profiler-workspace.spec.ts`: tombol "Unduh Excel (.xlsx)" -> "Unduh .xlsx", nama
+  file `Batch Pagi_peserta.xlsx` -> `KTP_2026_Tim-Call_Batch-Pagi.xlsx`.
+- Pilihan kolom hanya berlaku untuk Excel/CSV; PPTX/PDF tetap tata letak slide lengkap (termasuk data sensitif).

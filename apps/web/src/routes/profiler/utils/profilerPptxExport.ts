@@ -7,7 +7,8 @@ import { formatTanggal, hitungMasaDinas, hitungUsia, labelTim, timTheme } from "
 
 export const downloadPPTX = async (
   peserta: ProfilerPeserta[],
-  selectedBatch: string,
+  /** Nama file tanpa ekstensi, mis. `KTP_2026_Tim-Call_Batch-Pagi`. */
+  fileBase: string,
   orientation: "landscape" | "portrait",
   setGenerating: (val: string | null) => void
 ) => {
@@ -701,7 +702,7 @@ export const downloadPPTX = async (
           color: "D1D5DB",
           bold: true,
         });
-        slide.addText(`${selectedBatch.toUpperCase()} · ${p.nama?.toUpperCase()}`, {
+        slide.addText(`${(p.batch_name || "").toUpperCase()} · ${p.nama?.toUpperCase()}`, {
           x: 3.27,
           y: 11.35,
           w: 4.5,
@@ -712,7 +713,7 @@ export const downloadPPTX = async (
         });
       }
     }
-    await prs.writeFile({ fileName: `${selectedBatch}_peserta.pptx` });
+    await prs.writeFile({ fileName: `${fileBase}.pptx` });
   } catch (err: any) {
     alert("Gagal membuat PPTX: " + err.message);
   } finally {

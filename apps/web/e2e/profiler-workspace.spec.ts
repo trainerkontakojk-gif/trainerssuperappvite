@@ -427,10 +427,10 @@ test.describe("Workspace Profiler (hermetic)", () => {
     await expect(page).toHaveURL(/[?&]view=ekspor/);
     const downloadPromise = page.waitForEvent("download");
     await workspace
-      .getByRole("button", { name: "Unduh Excel (.xlsx)" })
+      .getByRole("button", { name: "Unduh .xlsx" })
       .click({ timeout: 20000 });
     const download = await downloadPromise;
-    expect(download.suggestedFilename()).toBe("Batch Pagi_peserta.xlsx");
+    expect(download.suggestedFilename()).toBe("KTP_2026_Tim-Call_Batch-Pagi.xlsx");
 
     // Ketiga tab memakai data peserta yang sudah dimuat workspace.
     expect(pesertaFetchCount()).toBe(fetchesBeforeTabs);

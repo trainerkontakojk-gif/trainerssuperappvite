@@ -3,7 +3,8 @@ import { buildSlideHTML } from "./profilerSlideHtml";
 
 export const downloadPDF = async (
   peserta: ProfilerPeserta[],
-  selectedBatch: string,
+  /** Nama file tanpa ekstensi, mis. `KTP_2026_Tim-Call_Batch-Pagi`. */
+  fileBase: string,
   orientation: "landscape" | "portrait",
   setGenerating: (val: string | null) => void
 ) => {
@@ -26,7 +27,7 @@ export const downloadPDF = async (
       const p = peserta[i];
       const container = document.createElement("div");
       container.style.cssText = `position:fixed;top:-9999px;left:-9999px;width:${pdfW}px;height:${pdfH}px;overflow:hidden;z-index:-1;--tw-ring-color:transparent;--tw-shadow:none;`;
-      container.innerHTML = buildSlideHTML(p, selectedBatch, orientation);
+      container.innerHTML = buildSlideHTML(p, p.batch_name || "", orientation);
       document.body.appendChild(container);
       const canvas = await html2canvas(container, {
         scale: 2,
@@ -45,7 +46,7 @@ export const downloadPDF = async (
       if (i > 0) pdf.addPage();
       pdf.addImage(imgData, "JPEG", 0, 0, pdfW, pdfH);
     }
-    pdf.save(`${selectedBatch}_peserta.pdf`);
+    pdf.save(`${fileBase}.pdf`);
   } catch (err: any) {
     alert("Gagal membuat PDF: " + err.message);
   } finally {

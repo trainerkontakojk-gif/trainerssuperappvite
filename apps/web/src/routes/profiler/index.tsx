@@ -512,6 +512,7 @@ export default function ProfilerLanding() {
                 peserta={batchPeserta ?? []}
                 folders={folders}
                 years={years}
+                counts={counts}
                 onPesertaChange={(next) =>
                   handlePesertaChange(activeFolder.name, next)
                 }
