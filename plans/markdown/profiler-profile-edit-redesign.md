@@ -60,5 +60,10 @@ Profil peserta (`/profiler?batch=&participant=`) mengikuti mockup, kecuali data 
 - RED API `--project profiler-folder-delete-stub` -> 5 failed; GREEN + nik-check + people-search + gate-stub -> 48 passed.
 - Web: `DeleteFolderDialog` (reducer). UI ditulis sebelum spec; RED dibuktikan dengan menjalankan spec terhadap UI lama
   (stash) -> 3 failed; GREEN -> 3 passed; regresi folder-delete, team-switcher, workspace, phase3, leader-access-race -> 42 passed.
-- Sisa: pengaman di database (FK `batch_name` -> `ON DELETE RESTRICT`) butuh migrasi + OK Fajar untuk prod; cek API
-  bersifat cek-lalu-hapus, tidak atomik.
+- Pengaman database (OK Fajar 2026-12-09): migrasi `20261209120000_profiler_peserta_batch_name_restrict`.
+  RED lokal (`--project profiler-folder-restrict-real-backend`, stack dari `scripts/integration/supabase-bootstrap.sh`)
+  -> 2 failed; GREEN setelah `supabase db reset --local` -> 4 passed; rollback diterapkan -> 2 failed ("cc");
+  migrasi diterapkan ulang -> 4 passed. 16 spec real-backend yang membuat/menghapus folder: 89 passed + 2 failed
+  (ketik-integrity: egress Gemini diblokir guard; sidak-period-usage: butuh `E2E_SUPABASE_WORKDIR`), keduanya gagal
+  sama persis dengan rollback terpasang. `monitoring-numbers-api.spec.ts` membersihkan peserta sebelum folder.
+- Produksi: belum diterapkan; hook memblokir agent, Fajar yang menerapkan (lihat CHANGELOG/laporan).

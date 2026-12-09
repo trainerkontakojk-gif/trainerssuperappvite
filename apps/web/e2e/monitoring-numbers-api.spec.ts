@@ -130,6 +130,7 @@ test.afterAll(async () => {
     env,
     `DELETE FROM ai_usage_logs WHERE user_id=${quoted(agent.userId)};
      DELETE FROM ketik_history WHERE id=${quoted(ketikId)};
+     DELETE FROM profiler_peserta WHERE batch_name=${quoted(folderName)};
      DELETE FROM profiler_folders WHERE name=${quoted(folderName)};
      DELETE FROM ai_pricing_settings WHERE model_id=${quoted(`unknown-${ns}`)};`,
   );

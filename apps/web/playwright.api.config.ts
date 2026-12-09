@@ -238,6 +238,10 @@ export default defineConfig({
       testMatch: "sidak-staff-agent-months-api.spec.ts",
     },
     {
+      name: "profiler-folder-restrict-real-backend",
+      testMatch: "profiler-folder-restrict-api.spec.ts",
+    },
+    {
       name: "activity-logs-lockdown-real-backend",
       testMatch: "activity-logs-lockdown-api.spec.ts",
     },

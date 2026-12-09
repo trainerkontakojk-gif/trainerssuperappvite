@@ -231,3 +231,7 @@ done
 - `rollback_20261207071825_practice_staff_history.sql` drops the
   `practice_staff_history` view. Revert the API `/v1/practice/history` route
   first; no data is lost.
+- `rollback_20261209120000_profiler_peserta_batch_name_restrict.sql` restores `profiler_peserta.batch_name`
+  `ON DELETE CASCADE`. No data is lost by the rollback itself, but afterwards
+  deleting a folder, team, or year again deletes its participants and their QA
+  findings; keep the API check (`FOLDER_NOT_EMPTY`) in place.
