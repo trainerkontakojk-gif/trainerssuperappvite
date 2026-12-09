@@ -103,12 +103,24 @@ profiler.delete(
         type: "delete",
       });
       return c.json({ success: true, data: null });
-    } catch (e: any) {
-      if (e instanceof ScopeUnavailableError) throw e;
-      return c.json(
-        { success: false, error: { code: "DELETE_ERROR", message: e.message } },
-        400,
-      );
+    } catch (e: unknown) {
+      if (e instanceof profilerService.FolderNotEmptyError)
+        return c.json(
+          {
+            success: false as const,
+            error: { code: "FOLDER_NOT_EMPTY", message: e.message },
+          },
+          409,
+        );
+      if (e instanceof profilerService.FolderNotFoundError)
+        return c.json(
+          {
+            success: false as const,
+            error: { code: "NOT_FOUND", message: e.message },
+          },
+          404,
+        );
+      throw e;
     }
   },
 );
@@ -188,12 +200,24 @@ profiler.delete(
         type: "delete",
       });
       return c.json({ success: true, data: null });
-    } catch (e: any) {
-      if (e instanceof ScopeUnavailableError) throw e;
-      return c.json(
-        { success: false, error: { code: "DELETE_ERROR", message: e.message } },
-        400,
-      );
+    } catch (e: unknown) {
+      if (e instanceof profilerService.FolderNotEmptyError)
+        return c.json(
+          {
+            success: false as const,
+            error: { code: "FOLDER_NOT_EMPTY", message: e.message },
+          },
+          409,
+        );
+      if (e instanceof profilerService.FolderNotFoundError)
+        return c.json(
+          {
+            success: false as const,
+            error: { code: "NOT_FOUND", message: e.message },
+          },
+          404,
+        );
+      throw e;
     }
   },
 );

@@ -101,6 +101,10 @@ export default defineConfig({
       name: "profiler-nik-check-stub",
       testMatch: "profiler-nik-check-api.spec.ts",
     },
+    {
+      name: "profiler-folder-delete-stub",
+      testMatch: "profiler-folder-delete-api.spec.ts",
+    },
     { name: "dev-database-guard", testMatch: "dev-database-guard-api.spec.ts" },
     {
       name: "telefun-idle-orphans-real-backend",

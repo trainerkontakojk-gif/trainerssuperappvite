@@ -50,3 +50,15 @@ Profil peserta (`/profiler?batch=&participant=`) mengikuti mockup, kecuali data 
   ditambahkan -> phase2 8 passed.
 - Keputusan desain: NIK ganda hanya peringatan karena folder leader dan folder tim di tahun yang sama bisa memuat
   orang yang sama; minta Fajar bila harus memblokir.
+
+## Hapus folder berisi peserta (keputusan Fajar 2026-12-09: tidak bisa)
+
+- Temuan: `profiler_peserta.batch_name` `ON DELETE CASCADE` ke folder; `qa_temuan`, `qa_dashboard_agent_period_summary`,
+  `efek_participants` `ON DELETE CASCADE` ke peserta; folder cascade ke tahun dan ke induk. `deleteFolder` lama juga
+  menghapus peserta secara eksplisit.
+- API: `deleteFolder`/`deleteYear` menghitung peserta di folder + semua turunan (atau semua folder tahun) dan menolak 409.
+- RED API `--project profiler-folder-delete-stub` -> 5 failed; GREEN + nik-check + people-search + gate-stub -> 48 passed.
+- Web: `DeleteFolderDialog` (reducer). UI ditulis sebelum spec; RED dibuktikan dengan menjalankan spec terhadap UI lama
+  (stash) -> 3 failed; GREEN -> 3 passed; regresi folder-delete, team-switcher, workspace, phase3, leader-access-race -> 42 passed.
+- Sisa: pengaman di database (FK `batch_name` -> `ON DELETE RESTRICT`) butuh migrasi + OK Fajar untuk prod; cek API
+  bersifat cek-lalu-hapus, tidak atomik.

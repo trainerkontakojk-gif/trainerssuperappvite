@@ -8,6 +8,7 @@ import {
   scopePesertaIds,
 } from "./access/scope";
 import { checkProfilerPhotoUrl } from "./profiler-photo-storage";
+import { quotedInList } from "./postgrest-filters";
 import { invalidateSidakTemuanCaches } from "./sidak/agent-directory";
 import type {
   AgentKtpSelf,
@@ -69,18 +70,6 @@ export async function getPeserta(
 /** `%`, `_`, dan `\\` bukan karakter pencarian di `ilike`. */
 function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, "\\$&");
-}
-
-/**
- * Daftar `in.(...)` PostgREST dengan setiap nilai diberi tanda kutip: supabase-js
- * hanya mengutip nilai ber-`,()` dan tidak meng-escape `"` atau `\\`, sehingga
- * nama folder seperti `Tim "A"` merusak filter.
- */
-function quotedInList(values: readonly string[]): string {
-  const quoted = values.map(
-    (value) => `"${value.replace(/[\\"]/g, "\\$&")}"`,
-  );
-  return `(${quoted.join(",")})`;
 }
 
 export const PESERTA_SEARCH_LIMIT = 20;

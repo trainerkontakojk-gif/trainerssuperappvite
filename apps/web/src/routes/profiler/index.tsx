@@ -18,11 +18,12 @@ import {
 } from "./components/workspace/batch-views";
 import { cleanYearLabel } from "./components/workspace/workspace-utils";
 import DuplicateFolderModal from "./components/DuplicateFolderModal";
+import DeleteFolderDialog from "./components/workspace/DeleteFolderDialog";
 import AddMemberPicker from "./components/AddMemberPicker";
 import ProfilerTeamsDialog from "./components/ProfilerTeamsDialog";
 import ProfilerAddForm from "./components/forms/ProfilerAddForm";
 import ProfilerImportFlow from "./components/import/ProfilerImportFlow";
-import { Cake, Loader2, Trash2 } from "lucide-react";
+import { Cake, Loader2 } from "lucide-react";
 import { useProfilerAccess } from "../../hooks/useProfilerAccess";
 import { useQueryParams } from "../../hooks/useQueryParams";
 import LeaderAccessGate from "../../components/LeaderAccessGate";
@@ -86,7 +87,6 @@ export default function ProfilerLanding() {
   const [duplicateFolder, setDuplicateFolder] = useState<ProfilerFolder | null>(
     null,
   );
-  const [deleting, setDeleting] = useState(false);
   const [showPicker, setShowPicker] = useState(false);
   const [showBirthdayModal, setShowBirthdayModal] = useState(false);
 
@@ -255,39 +255,22 @@ export default function ProfilerLanding() {
     }
   };
 
-  const handleDeleteFolder = async () => {
-    if (!confirmDeleteFolder) return;
-    setDeleting(true);
-    try {
-      await profilerApi.deleteFolder(confirmDeleteFolder.id);
-      const removedIds = new Set([
-        confirmDeleteFolder.id,
-        ...folders
-          .filter((f) => f.parent_id === confirmDeleteFolder.id)
-          .map((f) => f.id),
-      ]);
-      const removedNames = folders
-        .filter((f) => removedIds.has(f.id))
-        .map((f) => f.name);
-      setFolders((prev) => prev.filter((f) => !removedIds.has(f.id)));
-      setCounts((prev) => {
-        const next = { ...prev };
-        for (const name of removedNames) delete next[name];
-        return next;
-      });
-      setPesertaMap((prev) => {
-        const next = { ...prev };
-        for (const name of removedNames) delete next[name];
-        return next;
-      });
-      if (removedNames.includes(selectedBatch))
-        selectBatch("", { replace: true });
-    } catch (err: any) {
-      alert("Gagal hapus: " + err.message);
-    } finally {
-      setDeleting(false);
-      setConfirmDeleteFolder(null);
-    }
+  const handleFolderDeleted = (removed: ProfilerFolder[]) => {
+    const removedIds = new Set(removed.map((f) => f.id));
+    const removedNames = removed.map((f) => f.name);
+    setFolders((prev) => prev.filter((f) => !removedIds.has(f.id)));
+    setCounts((prev) => {
+      const next = { ...prev };
+      for (const name of removedNames) delete next[name];
+      return next;
+    });
+    setPesertaMap((prev) => {
+      const next = { ...prev };
+      for (const name of removedNames) delete next[name];
+      return next;
+    });
+    if (removedNames.includes(selectedBatch))
+      selectBatch("", { replace: true });
   };
 
   const batchPeserta = activeFolder ? pesertaMap[activeFolder.name] : undefined;
@@ -686,55 +669,13 @@ export default function ProfilerLanding() {
           </DialogContent>
         </Dialog>
 
-        <Dialog
-          open={Boolean(confirmDeleteFolder)}
-          onOpenChange={(open) => {
-            if (!open && !deleting) setConfirmDeleteFolder(null);
-          }}
-        >
-          <DialogContent className="bg-card sm:max-w-sm">
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2 text-destructive">
-                <Trash2 aria-hidden="true" />
-                Hapus folder?
-              </DialogTitle>
-              <DialogDescription>
-                Folder <strong>{confirmDeleteFolder?.name}</strong> dan seluruh
-                isinya akan dihapus permanen. Tindakan ini tidak dapat
-                dibatalkan.
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                size="lg"
-                onClick={() => setConfirmDeleteFolder(null)}
-                disabled={deleting}
-                className="min-h-11"
-              >
-                Batal
-              </Button>
-              <Button
-                type="button"
-                variant="destructive"
-                size="lg"
-                onClick={handleDeleteFolder}
-                disabled={deleting}
-                className="min-h-11"
-              >
-                {deleting && (
-                  <Loader2
-                    data-icon="inline-start"
-                    aria-hidden="true"
-                    className="motion-reduce:animate-none"
-                  />
-                )}
-                {deleting ? "Menghapus..." : "Ya, hapus"}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <DeleteFolderDialog
+          folder={confirmDeleteFolder}
+          folders={folders}
+          counts={counts}
+          onClose={() => setConfirmDeleteFolder(null)}
+          onDeleted={handleFolderDeleted}
+        />
 
         {duplicateFolder && (
           <DuplicateFolderModal

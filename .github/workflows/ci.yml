@@ -69,6 +69,7 @@ jobs:
           --project gate-stub
           --project profiler-people-search-stub
           --project profiler-nik-check-stub
+          --project profiler-folder-delete-stub
           --project sidak-forecast-periods-stub
           --project sidak-forecast-method-stub
           --project sidak-forecast-refresh-all-stub

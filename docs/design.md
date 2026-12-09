@@ -99,6 +99,7 @@ Kartu per entitas diperbolehkan ketika setiap kartu adalah target navigasi yang 
 - Kepala: nama, "Jabatan · Tim · NIK OJK", baris masa dinas/usia; aksi sebelumnya/berikutnya, Slide, Pindah folder, "Edit profil". Data dalam satu kartu berbagian (grid 1/2/3 kolom, kosong "—"), Akun aplikasi / Kualitas (SIDAK) / Catatan di `aside` "Ringkasan".
 - Data sensitif tetap terbuka di profil (keputusan Fajar 2026-12-09); jangan menambah penyamaran tanpa keputusan baru.
 - Edit peserta: semua bagian di satu halaman (Profil & foto, Kontak & karier, Pribadi & latar belakang, Data sensitif, Catatan) dengan `nav` "Bagian formulir" (tautan anker, disembunyikan di bawah `lg`), bukan tab. Bilah simpan menempel di bawah formulir dan menghitung perubahan ("n perubahan belum disimpan", `role="status"`). Folder tampil "Tim › Folder" dengan "Pindah folder" (nonaktif selama ada perubahan belum disimpan). NIK OJK ganda di tahun yang sama hanya diperingatkan (folder leader dan tim bisa memuat orang yang sama); gagal cek ditulis sebagai gagal. Hapus ada di kotak terpisah dan memakai dialog konfirmasi (bukan `confirm()`), dengan galat di dalam dialog.
+- Hapus folder: folder (atau tim yang subfoldernya) masih berisi peserta membuka dialog "Folder belum bisa dihapus" tanpa tombol hapus, dengan jumlah peserta dan alasannya (temuan QA ikut terhapus). Folder kosong memakai konfirmasi "Hapus folder?"; penolakan backend tampil di dialog (`role="alert"`), bukan `alert()`.
 
 ### Heatmap (SIDAK)
 

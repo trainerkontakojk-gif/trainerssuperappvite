@@ -31,7 +31,7 @@ kotak cari di tab Peserta hanya mencari di folder aktif.
 
 Profil lengkap/edit satu halaman, tambah peserta tiga cara, langkah Periksa impor, statistik/slide/ekspor
 baru, dialog pindah folder dan kelola folder sebagai laci, `/profiler/saya`. Keputusan perilaku yang masih
-menunggu Fajar: data sensitif di slide, hapus folder berisi peserta, kelengkapan data di Statistik.
+menunggu Fajar: data sensitif di slide, kelengkapan data di Statistik (hapus folder berisi peserta: diputuskan tidak bisa, 2026-12-09).
 
 ### Acceptance criteria
 
