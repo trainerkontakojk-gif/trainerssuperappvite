@@ -416,7 +416,7 @@ test.describe("Workspace Profiler (hermetic)", () => {
     await expect(workspace.getByText("Rina Kartika").first()).toBeVisible({
       timeout: 20000,
     });
-    await workspace.getByRole("button", { name: "Peserta berikutnya" }).click();
+    await workspace.getByRole("button", { name: "Slide berikutnya" }).click();
     await expect(page).toHaveURL(
       /[?&]participant=55555555-5555-5555-5555-555555555552/,
     );
@@ -449,7 +449,7 @@ test.describe("Workspace Profiler (hermetic)", () => {
     });
     const workspace = page.getByRole("region", { name: "Batch Pagi" });
     await expect(
-      workspace.getByRole("button", { name: "Peserta sebelumnya" }),
+      workspace.getByRole("button", { name: "Slide sebelumnya" }),
     ).toBeDisabled({ timeout: 20000 });
     await expect(workspace.getByText("Rina Kartika").first()).toBeVisible();
     await expect(page).toHaveURL(/[?&]view=slide/);
@@ -469,7 +469,7 @@ test.describe("Workspace Profiler (hermetic)", () => {
     });
     const workspace = page.getByRole("region", { name: "Batch Pagi" });
     await expect(
-      workspace.getByRole("button", { name: "Peserta berikutnya" }),
+      workspace.getByRole("button", { name: "Slide berikutnya" }),
     ).toBeDisabled({ timeout: 20000 });
     await expect(workspace.getByText("Dimas Prasetyo").first()).toBeVisible();
 
@@ -477,7 +477,7 @@ test.describe("Workspace Profiler (hermetic)", () => {
     await expect(
       page
         .getByRole("region", { name: "Batch Pagi" })
-        .getByRole("button", { name: "Peserta berikutnya" }),
+        .getByRole("button", { name: "Slide berikutnya" }),
     ).toBeDisabled({ timeout: 20000 });
 
     console.log("[audit]", formatAudit(audit));

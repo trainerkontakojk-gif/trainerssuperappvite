@@ -96,3 +96,10 @@ Profil peserta (`/profiler?batch=&participant=`) mengikuti mockup, kecuali data 
   menyertakan data sensitif.
 - RED `profiler-stats-panel.spec.ts` -> 1 failed; GREEN -> 1 passed. `profiler-workspace.spec.ts`: dua judul kartu
   lama ("Distribusi jabatan", "Tingkat pendidikan") diganti "Jabatan"/"Pendidikan" -> 22 passed.
+
+## Slide (tahap 2e, 2026-12-09)
+
+- RED `profiler-slide-panel.spec.ts` -> 2 failed; GREEN -> 2 passed. Regresi slide-panel + phase4 + workspace +
+  phase1-fixes + agent-self-browser -> 43 passed. Label lama diganti: "Peserta sebelumnya/berikutnya" -> "Slide
+  sebelumnya/berikutnya", "Simpan Gambar" -> "Simpan gambar", landmark "Daftar slide" -> aside "Pilih peserta".
+- KTP saya masih memakai `SlideModeControls` ("Simpan Gambar") sampai `/profiler/saya` dibangun ulang.
