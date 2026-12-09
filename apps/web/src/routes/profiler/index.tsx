@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { profilerApi } from "../../lib/profilerService";
+import { notify } from "../../lib/toast";
 import type {
   ProfilerYear,
   ProfilerFolder,
@@ -19,9 +20,8 @@ import {
 import { cleanYearLabel } from "./components/workspace/workspace-utils";
 import DuplicateFolderModal from "./components/DuplicateFolderModal";
 import DeleteFolderDialog from "./components/workspace/DeleteFolderDialog";
-import AddMemberPicker from "./components/AddMemberPicker";
 import ProfilerTeamsDialog from "./components/ProfilerTeamsDialog";
-import ProfilerAddForm from "./components/forms/ProfilerAddForm";
+import ProfilerAddPage from "./components/forms/ProfilerAddPage";
 import ProfilerImportFlow from "./components/import/ProfilerImportFlow";
 import { Cake, Loader2 } from "lucide-react";
 import { useProfilerAccess } from "../../hooks/useProfilerAccess";
@@ -87,7 +87,6 @@ export default function ProfilerLanding() {
   const [duplicateFolder, setDuplicateFolder] = useState<ProfilerFolder | null>(
     null,
   );
-  const [showPicker, setShowPicker] = useState(false);
   const [showBirthdayModal, setShowBirthdayModal] = useState(false);
 
   const selectBatch = useCallback(
@@ -426,11 +425,31 @@ export default function ProfilerLanding() {
                 Memuat Profiler…
               </div>
             ) : task === "tambah" ? (
-              <ProfilerAddForm
+              <ProfilerAddPage
                 key={selectedBatch}
-                initialBatch={activeFolder?.name ?? ""}
+                batchName={activeFolder?.name ?? null}
+                mode={queryParams.cara === "salin" ? "salin" : "manual"}
+                members={batchPeserta}
                 years={years}
                 folders={folders}
+                onModeChange={(mode) =>
+                  navigate({
+                    to: "/profiler",
+                    search:
+                      mode === "impor"
+                        ? { batch: activeFolder?.name ?? "", view: "impor" }
+                        : mode === "salin"
+                          ? {
+                              batch: activeFolder?.name ?? "",
+                              view: "tambah",
+                              cara: "salin",
+                            }
+                          : activeFolder
+                            ? { batch: activeFolder.name, view: "tambah" }
+                            : { view: "tambah" },
+                    replace: mode !== "impor",
+                  })
+                }
                 onCancel={() => selectBatch(activeFolder?.name ?? "")}
                 onSaved={(batchName, created) => {
                   setPesertaMap((prev) =>
@@ -442,6 +461,21 @@ export default function ProfilerLanding() {
                     ...prev,
                     [batchName]: (prev[batchName] ?? 0) + 1,
                   }));
+                  selectBatch(batchName);
+                }}
+                onCopied={(batchName, created) => {
+                  setPesertaMap((prev) =>
+                    prev[batchName]
+                      ? { ...prev, [batchName]: [...prev[batchName], ...created] }
+                      : prev,
+                  );
+                  setCounts((prev) => ({
+                    ...prev,
+                    [batchName]: (prev[batchName] ?? 0) + created.length,
+                  }));
+                  notify.success(
+                    `${created.length} peserta disalin ke ${batchName}`,
+                  );
                   selectBatch(batchName);
                 }}
               />
@@ -491,7 +525,16 @@ export default function ProfilerLanding() {
                 isReadOnly={isReadOnly}
                 upcomingBirthdays={upcomingBirthdays}
                 onShowBirthdays={() => setShowBirthdayModal(true)}
-                onPickPeserta={() => setShowPicker(true)}
+                onPickPeserta={() =>
+                  navigate({
+                    to: "/profiler",
+                    search: {
+                      batch: activeFolder.name,
+                      view: "tambah",
+                      cara: "salin",
+                    },
+                  })
+                }
                 onOpenTeams={() =>
                   navigate({ to: "/profiler", search: searchWith({ tim: 1 }) })
                 }
@@ -708,21 +751,6 @@ export default function ProfilerLanding() {
           }
         />
 
-        <AddMemberPicker
-          isOpen={showPicker}
-          onClose={() => setShowPicker(false)}
-          targetBatch={selectedBatch}
-          onSuccess={(newList) => {
-            setPesertaMap((prev) => ({
-              ...prev,
-              [selectedBatch]: [...(prev[selectedBatch] || []), ...newList],
-            }));
-            setCounts((prev) => ({
-              ...prev,
-              [selectedBatch]: (prev[selectedBatch] || 0) + newList.length,
-            }));
-          }}
-        />
 
         <Dialog open={showBirthdayModal} onOpenChange={setShowBirthdayModal}>
           <DialogContent className="max-w-md gap-0 overflow-hidden bg-card p-0">

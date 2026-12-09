@@ -69,3 +69,15 @@ Profil peserta (`/profiler?batch=&participant=`) mengikuti mockup, kecuali data 
 - Produksi: diterapkan Fajar 2026-12-09. Readback: `profiler_peserta_batch_name_fkey` = `FOREIGN KEY (batch_name)
   REFERENCES profiler_folders(name) ON UPDATE CASCADE ON DELETE RESTRICT`, `convalidated = true`, versi `20261209120000`
   tercatat di `supabase_migrations.schema_migrations`.
+
+## Tambah peserta satu halaman (tahap 2b, 2026-12-09)
+
+- Mockup artboard "Tambah": `?view=tambah` dengan "Cara menambah"; `&cara=salin` = salin dari folder lain di halaman
+  (menggantikan dialog `AddMemberPicker`). Tanpa perubahan API: `GET /peserta/global-pool` + `POST /peserta/copy`;
+  saring tahun dan tanda "Sudah ada" dihitung di browser dari folder dan peserta folder tujuan.
+- RED `pnpm --dir apps/web exec playwright test e2e/profiler-add-page.spec.ts` -> 3 failed; GREEN -> 3 passed
+  (dua perbaikan spec sendiri: "4 peserta" dibatasi ke region folder, mock `teams` untuk form manual).
+- Regresi phase3, phase1-fixes, workspace, ime-enter-submit, profile-page, edit-page, phase2, folder-delete:
+  run 1 -> 59 passed + 2 failed (phase3 "rute lama … dialihkan" dan "leader: tanpa form tambah/impor"; pesan galat
+  tidak tersimpan); kedua tes itu sendiri -> 2 passed; seluruh phase3 -> 9 passed; batch yang sama diulang -> 61 passed.
+  Cache dependensi Vite tidak dibangun ulang (hipotesis reload ditolak). Belum terulang; dicatat sebagai temuan terbuka.

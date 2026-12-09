@@ -129,7 +129,7 @@ interface ProfilerAddFormProps {
   onSaved: (batchName: string, created: ProfilerPeserta) => void;
 }
 
-/** Form Tambah peserta di area utama workspace (`?view=tambah`). */
+/** Isi manual di halaman Tambah peserta (`?view=tambah`). */
 export default function ProfilerAddForm({
   initialBatch,
   years,
@@ -258,27 +258,10 @@ export default function ProfilerAddForm({
   }));
 
   return (
-    <section
-      aria-labelledby="profiler-add-title"
-      className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 sm:p-6 lg:p-8"
-    >
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <p className="truncate text-sm text-muted-foreground">
-            {initialBatch || "KTP"}
-          </p>
-          <h1
-            id="profiler-add-title"
-            className="font-outfit text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
-          >
-            Tambah peserta
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Hanya kolom bertanda * yang wajib. Sisanya bisa dilengkapi nanti.
-          </p>
-        </div>
-        {actions}
-      </header>
+    <div className="flex flex-col gap-6">
+      <p className="text-sm text-muted-foreground">
+        Hanya kolom bertanda * yang wajib. Sisanya bisa dilengkapi nanti.
+      </p>
 
       <div className="flex flex-col gap-5">
           <Section
@@ -707,6 +690,6 @@ export default function ProfilerAddForm({
       <div className="flex justify-end border-t border-border pt-5">
         {actions}
       </div>
-    </section>
+    </div>
   );
 }
