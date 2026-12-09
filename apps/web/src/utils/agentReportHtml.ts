@@ -196,8 +196,6 @@ function buildStandingHtml(input: AgentReportHtmlInput): string {
     ].join("");
   };
 
-  const completeRanking =
-    quickview.combinedTeam?.rank != null && quickview.leaderTeam?.rank != null;
   const forecast = quickview.forecast;
   return [
     '<div class="section">',
@@ -212,9 +210,6 @@ function buildStandingHtml(input: AgentReportHtmlInput): string {
       escHtml(forecast?.supportingText ?? "Perkiraan belum tersedia") +
       "</small>",
     "</div>",
-    completeRanking
-      ? '<p class="standing-note">Semakin tinggi peringkat, semakin sedikit temuan YTD. Bila jumlah temuan sama, yang lebih sedikit temuan kritikal lalu skor QA lebih tinggi berada di atas. Bila semua angka kinerja sama, nama A–Z lalu ID agen menentukan urutan; nama bukan ukuran kinerja.</p>'
-      : "",
     "</dl>",
     "</div>",
   ].join("");

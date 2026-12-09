@@ -302,6 +302,12 @@ test.describe("Tata letak detail agent", () => {
     await expect(latest.getByText(/^84\.1$/)).toBeVisible();
     await expect(latest.getByText("Perlu perhatian")).toBeVisible();
     await expect(latest.getByText("Naik 4.3 poin dari Mei")).toBeVisible();
+    // Setiap skor bulanan punya ⓘ yang menjelaskan beda dengan Control Monitoring QA.
+    await latest.getByRole("button", { name: "Tentang skor ini" }).click();
+    await expect(
+      page.getByRole("dialog", { name: "Tentang skor ini" }),
+    ).toContainText("Skor Control Monitoring QA memakai tiket");
+    await page.keyboard.press("Escape");
 
     const panel = page.getByRole("tabpanel", { name: "Ringkasan" });
     await panel.getByRole("button", { name: /^Pilih bulan Feb 2026/ }).click();
@@ -316,6 +322,13 @@ test.describe("Tata letak detail agent", () => {
         .getByRole("region", { name: "Detail Januari 2026" })
         .getByText("Memenuhi target"),
     ).toBeVisible();
+    await panel
+      .getByRole("region", { name: "Detail Januari 2026" })
+      .getByRole("button", { name: "Tentang skor ini" })
+      .click();
+    await expect(
+      page.getByRole("dialog", { name: "Tentang skor ini" }),
+    ).toContainText("Skor Control Monitoring QA memakai tiket");
   });
 
   test("grafik skor: 12 slot bulan, garis target, bulan berdata bisa dipilih", async ({
@@ -415,7 +428,7 @@ test.describe("Tata letak detail agent", () => {
     await expect(
       page.getByRole("dialog", { name: "Tentang skor ini" }),
     ).toContainText(
-      "Tiket yang masuk rekap QA dipilih berdasarkan keputusan internal QA, jadi angkanya bisa berbeda.",
+      "Skor ini dihitung SuperApp dari temuan SIDAK, yaitu rata-rata 5 tiket dengan pengurang skor terbesar di bulan itu. Skor Control Monitoring QA memakai tiket yang dipilih berdasarkan keputusan internal QA, jadi angkanya bisa berbeda.",
     );
     await page.keyboard.press("Escape");
     // Parameter paling sering muncul bulan ini: Kesesuaian Data, 2 dari 5.

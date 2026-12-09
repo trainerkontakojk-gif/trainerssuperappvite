@@ -49,6 +49,7 @@ import {
   sidakScoreTone,
 } from "../../utils/sidakScoreStatus";
 import { SERVICE_LABELS } from "../../lib/scoring";
+import { ScoreSourceInfoTip } from "../../components/sidak/ScoreSourceInfoTip";
 import {
   VALID_SERVICE_TYPES,
   type ServiceType,
@@ -363,10 +364,13 @@ export default function SidakAgentDetailPage() {
             latestSummary ? (
               <section aria-label="Skor terbaru" className="py-2.5">
                 <div className="flex items-baseline justify-between gap-3">
-                  <h2 className="min-w-0 font-display text-lg font-bold tracking-tight text-foreground">
-                    Skor {monthsFull[latestSummary.month - 1]}{" "}
-                    {latestSummary.year}
-                  </h2>
+                  <div className="flex min-w-0 items-center gap-1">
+                    <h2 className="min-w-0 font-display text-lg font-bold tracking-tight text-foreground">
+                      Skor {monthsFull[latestSummary.month - 1]}{" "}
+                      {latestSummary.year}
+                    </h2>
+                    <ScoreSourceInfoTip />
+                  </div>
                   <span
                     className={`font-semibold tabular-nums ${SIDAK_SCORE_TEXT[sidakScoreTone(latestSummary.finalScore)]}`}
                   >

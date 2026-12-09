@@ -209,6 +209,10 @@ test.describe("SIDAK agent report: paritas live vs unduhan", () => {
           missingFacts(offline.state.text),
           `${label} kehilangan fakta kontrak laporan`,
         ).toEqual([]);
+        // Catatan dasar peringkat sudah dihapus dari halaman live dan unduhan.
+        expect(documentText, `${label} masih memuat catatan peringkat`).not.toContain(
+          "Semakin tinggi peringkat",
+        );
         // Teks BERBAHAYA: kalimat yang sama yang terbaca di halaman live ikut
         // terbaca di dokumen, TAPI markup-nya ter-escape di file — jadi paritas
         // di atas bukan kebetulan substring dan bukan tanda eksekusi skrip lolos.

@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-09
 
+- feat(sidak): ⓘ "Tentang skor ini" kini ada di ketiga skor bulanan detail agen (Bahan coaching, "Skor {bulan}" di sidebar, kartu detail bulan) lewat satu komponen `ScoreSourceInfoTip`, dengan teks: skor SuperApp = rata-rata 5 tiket dengan pengurang skor terbesar, sedangkan Control Monitoring QA memakai tiket pilihan internal QA; catatan dasar peringkat juga dihapus dari ekspor HTML Statis/Interaktif
 - fix(sidak): teks ⓘ "Tentang skor ini" di Bahan coaching kini menyebut alasan beda angka: tiket yang masuk rekap QA dipilih berdasarkan keputusan internal QA
 
 ## 2026-12-08

@@ -4,6 +4,7 @@ import type { RootCauseResult } from "@trainers/types";
 import { Badge } from "@/components/ui/badge";
 import TopTicketsCard from "./TopTicketsCard";
 import RootCauseCard from "./RootCauseCard";
+import { ScoreSourceInfoTip } from "./ScoreSourceInfoTip";
 import {
   SIDAK_SCORE_TEXT,
   sidakScoreLabel,
@@ -66,9 +67,12 @@ export default function AgentAuditDossier({
     >
       <div className="flex flex-col gap-4 border-b border-border px-4 py-4 sm:flex-row sm:items-end sm:justify-between sm:px-5">
         <div className="flex flex-col gap-1">
-          <h3 className="font-display text-base font-semibold tracking-tight text-foreground">
-            {title}
-          </h3>
+          <div className="flex items-center gap-1">
+            <h3 className="font-display text-base font-semibold tracking-tight text-foreground">
+              {title}
+            </h3>
+            <ScoreSourceInfoTip />
+          </div>
           <div className="flex items-baseline gap-2">
             <span
               className={`font-display text-4xl font-bold leading-none tracking-tight tabular-nums ${colors.text}`}
