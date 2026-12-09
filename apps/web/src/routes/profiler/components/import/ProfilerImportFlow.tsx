@@ -8,7 +8,11 @@ import {
   MinusCircle,
   Upload,
 } from "lucide-react";
-import type { ProfilerPeserta } from "@trainers/types";
+import type {
+  ProfilerFolder,
+  ProfilerPeserta,
+  ProfilerYear,
+} from "@trainers/types";
 import { labelJabatan } from "@trainers/types";
 import { profilerApi } from "../../../../lib/profilerService";
 import {
@@ -27,6 +31,8 @@ import {
   TableRow,
 } from "../../../../components/ui/table";
 import { cn } from "cn";
+import { locateFolder } from "../locate";
+import ProfilerBreadcrumb from "../ProfilerBreadcrumb";
 
 type Step = 1 | 2 | 3 | 4;
 type ImportPhase =
@@ -174,7 +180,7 @@ async function readRows(file: File): Promise<string[][]> {
   );
 }
 
-/** "Kolom Nama kosong, jabatan "X" tidak dikenal": satu kalimat per baris. */
+/** "Nama wajib diisi, jabatan "X" tidak dikenal": satu kalimat per baris. */
 const joinReasons = (problems: string[]) =>
   problems
     .map(
@@ -185,18 +191,46 @@ const joinReasons = (problems: string[]) =>
     )
     .join(", ");
 
+const normalize = (value: string | null | undefined) =>
+  (value ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+
+/** TTTT-BB-HH yang benar-benar ada di kalender (31 Februari ditolak). */
+function isCalendarDate(value: string) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const [, y, m, d] = match.map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  return (
+    date.getUTCFullYear() === y &&
+    date.getUTCMonth() === m - 1 &&
+    date.getUTCDate() === d
+  );
+}
+
+type Identity = { nama: string; nik: string };
+
+/** Orang yang sama: NIK OJK sama bila keduanya punya, selain itu nama sama. */
+function matchBy(a: Identity, b: Identity): "nik" | "nama" | null {
+  if (a.nik && b.nik) return a.nik === b.nik ? "nik" : null;
+  return a.nama && a.nama === b.nama ? "nama" : null;
+}
+
 /** Ubah tabel mentah jadi baris pemeriksaan; `null` jika kolomnya tidak dikenali. */
 function reviewRows(
   table: string[][],
   batchName: string,
-  existingNames: Set<string>,
+  existing: ProfilerPeserta[],
 ): ReviewRow[] | null {
   const header = (table[0] ?? []).map(
     (cell) => HEADER_ALIASES[normalizeHeader(cell)] ?? null,
   );
   if (!header.includes("nama")) return null;
 
-  const firstLineByName = new Map<string, number>();
+  const inFolder: Identity[] = existing.map((p) => ({
+    nama: normalize(p.nama),
+    nik: normalize(p.nik_ojk),
+  }));
+  const earlier: Array<Identity & { line: number }> = [];
   const rows: ReviewRow[] = [];
   table.slice(1).forEach((cells, index) => {
     const line = index + 2;
@@ -212,10 +246,10 @@ function reviewRows(
     if (nama.toLowerCase().includes("budi santoso")) return;
 
     const problems: string[] = [];
-    if (!nama) problems.push("Kolom Nama kosong");
-    if (!data.tim) problems.push("Kolom Tim kosong");
+    if (!nama) problems.push("Nama wajib diisi");
+    if (!data.tim) problems.push("Tim wajib diisi");
     if (!data.jabatan) {
-      problems.push("Kolom Jabatan kosong");
+      problems.push("Jabatan wajib diisi");
     } else {
       const jabatan = resolveJabatan(data.jabatan);
       if (jabatan) data.jabatan = jabatan;
@@ -223,8 +257,8 @@ function reviewRows(
     }
     for (const { key, label } of DATE_FIELDS) {
       const value = data[key] as string | undefined;
-      if (value && !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-        problems.push(`${label} harus berformat TTTT-BB-HH`);
+      if (value && !isCalendarDate(value)) {
+        problems.push(`${label} “${value}” tidak valid (format TTTT-BB-HH)`);
       }
     }
 
@@ -238,32 +272,41 @@ function reviewRows(
       return;
     }
 
-    const key = nama.toLowerCase();
-    const earlierLine = firstLineByName.get(key);
-    if (existingNames.has(key)) {
+    const self: Identity = { nama: normalize(nama), nik: normalize(data.nik_ojk) };
+    const folderMatch = inFolder
+      .map((other) => matchBy(self, other))
+      .find((match) => match !== null);
+    if (folderMatch) {
       rows.push({
         line,
         data,
         status: "duplicate",
-        reason: `Sudah ada di ${batchName}`,
+        reason: `Sudah ada di folder ini (${folderMatch === "nik" ? "NIK" : "nama"} sama), dilewati`,
       });
-    } else if (earlierLine) {
-      rows.push({
-        line,
-        data,
-        status: "duplicate",
-        reason: `Nama sama dengan baris ${earlierLine}`,
-      });
-    } else {
-      firstLineByName.set(key, line);
-      rows.push({ line, data, status: "ready" });
+      return;
     }
+    for (const other of earlier) {
+      const match = matchBy(self, other);
+      if (match) {
+        rows.push({
+          line,
+          data,
+          status: "duplicate",
+          reason: `${match === "nik" ? "NIK OJK" : "Nama"} sama dengan baris ${other.line}, dilewati`,
+        });
+        return;
+      }
+    }
+    earlier.push({ ...self, line });
+    rows.push({ line, data, status: "ready" });
   });
   return rows;
 }
 
 interface ProfilerImportFlowProps {
   batchName: string;
+  folders: ProfilerFolder[];
+  years: ProfilerYear[];
   onCancel: () => void;
   /** Dipanggil setelah ada peserta tersimpan, supaya daftar folder dimuat ulang. */
   onImported: (count: number) => void;
@@ -273,6 +316,8 @@ interface ProfilerImportFlowProps {
 /** Impor 4 langkah di area utama workspace (`?view=impor`). */
 export default function ProfilerImportFlow({
   batchName,
+  folders,
+  years,
   onCancel,
   onImported,
   onFinish,
@@ -292,6 +337,7 @@ export default function ProfilerImportFlow({
   const [fileError, setFileError] = useState<string | null>(null);
   const [fileName, setFileName] = useState("");
   const [rows, setRows] = useState<ReviewRow[]>([]);
+  const [onlyProblems, setOnlyProblems] = useState(false);
   const [savedCount, setSavedCount] = useState(0);
   const [failures, setFailures] = useState<SaveFailure[]>([]);
   const [hasUnknownResult, setHasUnknownResult] = useState(false);
@@ -330,10 +376,7 @@ export default function ProfilerImportFlow({
     try {
       const table = await readRows(file);
       const existing = await profilerApi.getPesertaByBatch(batchName);
-      const existingNames = new Set(
-        existing.map((p) => p.nama?.toLowerCase().trim() ?? ""),
-      );
-      const reviewed = reviewRows(table, batchName, existingNames);
+      const reviewed = reviewRows(table, batchName, existing);
       if (!reviewed) {
         transition("read-failed");
         setFileError(
@@ -363,6 +406,10 @@ export default function ProfilerImportFlow({
     (row) => row.status === "duplicate",
   ).length;
   const invalidCount = rows.filter((row) => row.status === "invalid").length;
+  const visibleRows = onlyProblems
+    ? rows.filter((row) => row.status !== "ready")
+    : rows;
+  const location = locateFolder(batchName, folders, years);
 
   const save = async () => {
     if (phase !== "review" || operationRef.current) return;
@@ -426,6 +473,7 @@ export default function ProfilerImportFlow({
 
   const restart = () => {
     setRows([]);
+    setOnlyProblems(false);
     setFileName("");
     setFailures([]);
     setHasUnknownResult(false);
@@ -446,26 +494,44 @@ export default function ProfilerImportFlow({
       aria-labelledby="profiler-import-title"
       className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 sm:p-6 lg:p-8"
     >
+<ProfilerBreadcrumb
+        yearLabel={location.yearLabel}
+        teamName={location.teamName}
+        batchName={batchName}
+        trail={[
+          {
+            label: "Tambah peserta",
+            search: { batch: batchName, view: "tambah" },
+          },
+          { label: "Impor dari Excel" },
+        ]}
+      />
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <p className="truncate text-sm text-muted-foreground">{batchName}</p>
           <h1
             id="profiler-import-title"
-            className="font-outfit text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
+            className="break-words font-outfit text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
           >
-            Impor peserta dari Excel
+            Impor peserta ke {batchName}
           </h1>
+          {step === 3 ? (
+            <p className="mt-1 text-sm text-muted-foreground">
+              File:{" "}
+              <span className="font-mono text-foreground">{fileName}</span> ·{" "}
+              {rows.length} baris terbaca
+            </p>
+          ) : null}
         </div>
         {step !== 4 ? (
           <Button
             type="button"
             variant="outline"
             size="lg"
-            className="min-h-11 shrink-0"
+            className="min-h-[44px] shrink-0"
             onClick={onCancel}
             disabled={busy}
           >
-            Batal
+            Batal impor
           </Button>
         ) : null}
       </header>
@@ -619,28 +685,75 @@ export default function ProfilerImportFlow({
 
       {step === 3 ? (
         <div className="flex flex-col gap-4">
-          <p className="text-sm text-muted-foreground">
-            {fileName} · {rows.length} baris · folder tujuan{" "}
-            <span className="font-medium text-foreground">{batchName}</span>
-          </p>
-          <ul className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
-            <li className="flex items-center gap-1.5 text-foreground">
-              <CheckCircle aria-hidden="true" className="size-4" />
-              {ready.length} siap disimpan
-            </li>
-            {duplicateCount > 0 ? (
-              <li className="flex items-center gap-1.5 text-muted-foreground">
-                <MinusCircle aria-hidden="true" className="size-4" />
-                {duplicateCount} duplikat, dilewati
+          <ul
+            aria-label="Ringkasan pemeriksaan"
+            className="grid gap-3 sm:grid-cols-3"
+          >
+            {[
+              { label: "Siap diimpor", count: ready.length, tone: "" },
+              {
+                label: "Perlu diperbaiki di Excel",
+                count: invalidCount,
+                tone: invalidCount > 0 ? "text-destructive" : "",
+              },
+              {
+                label: "Sudah ada di folder (dilewati)",
+                count: duplicateCount,
+                tone: "",
+              },
+            ].map((item) => (
+              <li
+                key={item.label}
+                className="flex flex-col rounded-lg border border-border bg-card p-4"
+              >
+                <span className="text-[0.875rem] text-muted-foreground">
+                  {item.label}
+                </span>
+                <span
+                  className={cn(
+                    "font-outfit text-2xl font-bold tabular-nums",
+                    item.tone,
+                  )}
+                >
+                  {item.count} baris
+                </span>
               </li>
-            ) : null}
-            {invalidCount > 0 ? (
-              <li className="flex items-center gap-1.5 text-destructive">
-                <CircleAlert aria-hidden="true" className="size-4" />
-                {invalidCount} perlu diperbaiki
-              </li>
-            ) : null}
+            ))}
           </ul>
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-outfit text-lg font-semibold tracking-tight">
+              Hasil pemeriksaan
+            </h2>
+            <div
+              role="group"
+              aria-label="Saring baris"
+              className="flex flex-wrap gap-1.5"
+            >
+              {[
+                { value: false, label: `Semua · ${rows.length}` },
+                {
+                  value: true,
+                  label: `Bermasalah · ${rows.length - ready.length}`,
+                },
+              ].map((option) => (
+                <button
+                  key={option.label}
+                  type="button"
+                  aria-pressed={onlyProblems === option.value}
+                  onClick={() => setOnlyProblems(option.value)}
+                  className={cn(
+                    "min-h-[44px] rounded-full border px-4 text-[0.875rem] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    onlyProblems === option.value
+                      ? "border-foreground bg-foreground text-background"
+                      : "border-border bg-card text-foreground hover:bg-muted/50",
+                  )}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </div>
 
           <div className="overflow-hidden rounded-xl border border-border bg-card">
             <Table aria-label="Hasil pemeriksaan">
@@ -655,7 +768,7 @@ export default function ProfilerImportFlow({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {rows.map((row) => (
+                {visibleRows.map((row) => (
                   <TableRow key={row.line}>
                     <TableCell className="font-mono text-xs text-muted-foreground tabular-nums">
                       {row.line}
@@ -687,8 +800,8 @@ export default function ProfilerImportFlow({
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-muted-foreground">
-              Baris yang perlu diperbaiki tidak ikut disimpan. Perbaiki di file
-              lalu unggah ulang, atau lanjutkan tanpa baris itu.
+              Baris bermasalah tidak ikut diimpor. Perbaiki di Excel lalu unggah
+              ulang, atau impor yang siap sekarang dan tambah sisanya nanti.
             </p>
             <div className="flex shrink-0 gap-2">
               <Button
@@ -716,7 +829,7 @@ export default function ProfilerImportFlow({
                     className="animate-spin motion-reduce:animate-none"
                   />
                 ) : null}
-                {busy ? "Menyimpan…" : `Simpan ${ready.length} peserta`}
+                {busy ? "Mengimpor…" : `Impor ${ready.length} peserta`}
               </Button>
             </div>
           </div>

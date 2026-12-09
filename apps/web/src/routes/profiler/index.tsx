@@ -483,6 +483,8 @@ export default function ProfilerLanding() {
               <ProfilerImportFlow
                 key={activeFolder.name}
                 batchName={activeFolder.name}
+                folders={folders}
+                years={years}
                 onCancel={() => selectBatch(activeFolder.name)}
                 onImported={(count) => {
                   // Muat ulang daftar folder ini supaya urutan dan id dari server.

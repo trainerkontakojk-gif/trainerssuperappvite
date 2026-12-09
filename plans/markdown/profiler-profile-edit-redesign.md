@@ -81,3 +81,11 @@ Profil peserta (`/profiler?batch=&participant=`) mengikuti mockup, kecuali data 
   run 1 -> 59 passed + 2 failed (phase3 "rute lama … dialihkan" dan "leader: tanpa form tambah/impor"; pesan galat
   tidak tersimpan); kedua tes itu sendiri -> 2 passed; seluruh phase3 -> 9 passed; batch yang sama diulang -> 61 passed.
   Cache dependensi Vite tidak dibangun ulang (hipotesis reload ditolak). Belum terulang; dicatat sebagai temuan terbuka.
+
+## Langkah Periksa impor (tahap 2c, 2026-12-09)
+
+- Mockup artboard "Impor": lokasi, judul, kartu ringkasan, saringan Semua/Bermasalah (mulai di Semua agar baris siap
+  tetap terlihat), "Impor N peserta"; duplikat NIK OJK (folder + file), tanggal harus ada di kalender. Tanpa perubahan API.
+- RED `profiler-import-review.spec.ts` -> 2 failed; GREEN -> 2 passed.
+- Spec phase3 diperbarui untuk teks yang memang diganti (judul, alasan, ringkasan, tombol); phase3 + import-review +
+  add-page + profile-page -> 16 passed.

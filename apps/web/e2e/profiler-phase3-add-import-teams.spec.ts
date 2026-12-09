@@ -233,7 +233,10 @@ test.describe("Profiler tahap 3: tambah, impor, dan tim di workspace", () => {
     await expect(steps).toBeVisible({ timeout: 20000 });
     await expect(libraryOf(page).getByText("Tim Call")).toBeVisible();
     await expect(
-      page.getByRole("heading", { level: 1, name: "Impor peserta dari Excel" }),
+      page.getByRole("heading", {
+        level: 1,
+        name: "Impor peserta ke Batch Pagi",
+      }),
     ).toBeVisible();
 
     await page.getByLabel("Pilih file").setInputFiles({
@@ -260,20 +263,26 @@ test.describe("Profiler tahap 3: tambah, impor, dan tim di workspace", () => {
     ).toContainText("Siap");
     await expect(
       review.getByRole("row", { name: /Rina Kartika/ }),
-    ).toContainText("Sudah ada di Batch Pagi");
+    ).toContainText("Sudah ada di folder ini (NIK sama), dilewati");
     await expect(review.getByRole("row", { name: /OJK-012/ })).toContainText(
-      'Kolom Nama kosong, jabatan "Agent" tidak dikenal',
+      'Nama wajib diisi, jabatan "Agent" tidak dikenal',
     );
     await expect(review.getByRole("row", { name: /Bayu/ })).toContainText(
-      "Tanggal lahir harus berformat TTTT-BB-HH",
+      "Tanggal lahir “02/01/1999” tidak valid",
     );
-    await expect(page.getByText("2 siap disimpan")).toBeVisible();
-    await expect(page.getByText("1 duplikat, dilewati")).toBeVisible();
-    await expect(page.getByText("2 perlu diperbaiki")).toBeVisible();
+    await expect(
+      page
+        .getByRole("list", { name: "Ringkasan pemeriksaan" })
+        .getByRole("listitem"),
+    ).toHaveText([
+      /Siap diimpor\s*2 baris/,
+      /Perlu diperbaiki di Excel\s*2 baris/,
+      /Sudah ada di folder \(dilewati\)\s*1 baris/,
+    ]);
     // Belum ada yang tersimpan sebelum dikonfirmasi.
     expect(writes).toHaveLength(0);
 
-    await page.getByRole("button", { name: "Simpan 2 peserta" }).click();
+    await page.getByRole("button", { name: "Impor 2 peserta" }).click();
     await expect.poll(() => writes.length).toBe(1);
     expect(writes[0].path).toBe("/api/v1/profiler/peserta/bulk");
     expect(writes[0].body.items).toHaveLength(2);
@@ -335,7 +344,7 @@ test.describe("Profiler tahap 3: tambah, impor, dan tim di workspace", () => {
           ["Maya Putri", "Tim Call", "CCA", "OJK-011", ""],
         ]),
       });
-      await page.getByRole("button", { name: "Simpan 2 peserta" }).click();
+      await page.getByRole("button", { name: "Impor 2 peserta" }).click();
       if (scenario === "partial") {
         await expect(
           page.getByText("1 peserta disimpan ke Batch Pagi.", { exact: false }),
