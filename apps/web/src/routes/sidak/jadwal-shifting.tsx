@@ -205,39 +205,49 @@ function longBreakIntervals(
   return ranges;
 }
 
+const TAB_ID = {
+  today: "jadwal-shifting-tab-today",
+  calendar: "jadwal-shifting-tab-calendar",
+} as const;
+
+const ANNOUNCE_DELAY_MS = 600;
+
+/**
+ * Tanda kosong "—" untuk sel tabel. `aria-label` tidak boleh dipakai di
+ * `<span>` tanpa role, jadi teks untuk screen reader ditaruh sebagai sr-only.
+ */
+function EmptyValue() {
+  return (
+    <>
+      <span aria-hidden="true">&mdash;</span>
+      <span className="sr-only">Kosong</span>
+    </>
+  );
+}
+
 function WorkTimeSummary({ row }: { row: JadwalShiftingRow }) {
   const shiftTimes = SHIFT_TIME_BY_CODE[row.shift.trim()];
   if (!shiftTimes) {
     return (
-      <span
-        className="text-muted-foreground"
-        aria-label="Waktu kerja dan istirahat tidak tersedia"
-      >
-        &mdash;
+      <span className="text-muted-foreground">
+        <span aria-hidden="true">&mdash;</span>
+        <span className="sr-only">
+          Waktu kerja dan istirahat tidak tersedia
+        </span>
       </span>
     );
   }
 
   const breaks = longBreakIntervals(row.activities);
   return (
-    <dl
-      className="flex flex-wrap gap-x-3 gap-y-1 text-xs leading-relaxed"
-      aria-label={`Jam kerja shift ${row.shift}`}
-    >
+    <dl className="flex flex-wrap gap-x-3 gap-y-1 text-xs leading-relaxed">
       <div className="flex gap-1">
         <dt className="text-muted-foreground">Mulai</dt>
         <dd className="tabular-nums text-foreground">{shiftTimes.start}</dd>
       </div>
       <div className="flex gap-1">
         <dt className="text-muted-foreground">Istirahat</dt>
-        <dd
-          className="tabular-nums text-foreground"
-          aria-label={
-            breaks.length
-              ? `Interval istirahat ${breaks.join(", ")}`
-              : "Interval istirahat tidak tersedia"
-          }
-        >
+        <dd className="tabular-nums text-foreground">
           {breaks.length ? breaks.join(", ") : "—"}
         </dd>
       </div>
@@ -267,10 +277,7 @@ function AgentSearchField({
 }) {
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
-      <label
-        htmlFor={id}
-        className="text-xs font-medium text-muted-foreground"
-      >
+      <label htmlFor={id} className="text-xs font-medium text-muted-foreground">
         Cari nama
       </label>
       <div className="relative min-w-0">
@@ -291,7 +298,7 @@ function AgentSearchField({
           enterKeyHint="search"
           value={value}
           onChange={(event) => onChange(event.target.value)}
-          className="h-[44px] w-full pl-9 sm:w-[13rem]"
+          className="h-[44px] w-full pl-9 text-[16px] sm:w-[13rem] md:text-sm"
         />
       </div>
     </div>
@@ -474,6 +481,34 @@ export default function SidakJadwalShiftingPage() {
     () => [...new Set(visibleMonthRows.map((row) => row.nama))],
     [visibleMonthRows],
   );
+  const nameSuffix = needle ? ` — nama memuat "${agentQuery.trim()}"` : "";
+  const daySummary = data
+    ? `${visibleDayRows.length} jadwal pada ${data.date}${
+        channelSlug ? ` — bagian ${activeSectionLabel}` : ""
+      }${nameSuffix}`
+    : "";
+  const monthSummary = monthData
+    ? `${visibleMonthRows.length} baris untuk ${agents.length} agen pada bagian ${
+        sectionFromSlug(sectionSlug) ?? "—"
+      }${nameSuffix}`
+    : "";
+  // Satu live region untuk seluruh halaman. Ringkasan berubah di setiap
+  // ketikan pencarian, jadi pengumumannya ditunda sampai pengguna berhenti
+  // mengetik supaya screen reader tidak membacakan setiap huruf.
+  const announcement =
+    view === "today"
+      ? daySummary
+      : monthData
+        ? `${monthLabel(monthData.month)}: ${monthSummary}`
+        : "";
+  const [announced, setAnnounced] = useState("");
+  useEffect(() => {
+    const timer = window.setTimeout(
+      () => setAnnounced(announcement),
+      ANNOUNCE_DELAY_MS,
+    );
+    return () => window.clearTimeout(timer);
+  }, [announcement]);
   const pageHeader = (
     <header className="flex min-w-0 flex-col gap-3">
       <SidakPageHeader
@@ -495,10 +530,18 @@ export default function SidakJadwalShiftingPage() {
           aria-label="Format tampilan jadwal"
           className="w-full justify-start gap-1 sm:w-fit"
         >
-          <TabsTrigger value="today" className="min-h-11 px-3 sm:px-4">
+          <TabsTrigger
+            id={TAB_ID.today}
+            value="today"
+            className="min-h-[44px] px-3 sm:px-4"
+          >
             Hari ini
           </TabsTrigger>
-          <TabsTrigger value="calendar" className="min-h-11 px-3 sm:px-4">
+          <TabsTrigger
+            id={TAB_ID.calendar}
+            value="calendar"
+            className="min-h-[44px] px-3 sm:px-4"
+          >
             Kalender
           </TabsTrigger>
         </TabsList>
@@ -515,6 +558,13 @@ export default function SidakJadwalShiftingPage() {
           : "min-w-0 overflow-x-hidden pb-16"
       }
     >
+      <p
+        data-testid="jadwal-shifting-announcer"
+        aria-live="polite"
+        className="sr-only"
+      >
+        {announced}
+      </p>
       <div
         data-testid={
           view === "calendar" ? "jadwal-shifting-calendar-shell" : undefined
@@ -529,10 +579,11 @@ export default function SidakJadwalShiftingPage() {
         {view === "today" ? (
           <section
             data-testid="jadwal-shifting-view-today"
-            aria-label="Tampilan hari ini"
+            role="tabpanel"
+            aria-labelledby={TAB_ID.today}
             className="flex min-w-0 flex-col gap-5"
           >
-            <search className="flex min-w-0 flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:flex-wrap sm:items-end">
+            <div className="flex min-w-0 flex-col gap-3 border-b border-border pb-4 lg:flex-row lg:items-end lg:justify-between">
               <form
                 className="flex min-w-0 flex-col gap-1.5"
                 onSubmit={(event) => {
@@ -554,7 +605,7 @@ export default function SidakJadwalShiftingPage() {
                     name="date"
                     value={draftDate}
                     onChange={(event) => setDraftDate(event.target.value)}
-                    className="h-[44px] w-full sm:w-[170px]"
+                    className="h-[44px] w-full text-[16px] sm:w-[170px] md:text-sm"
                   />
                   <Button
                     type="submit"
@@ -576,22 +627,24 @@ export default function SidakJadwalShiftingPage() {
                   </Button>
                 </div>
               </form>
-              <AgentSearchField
-                id="jadwal-shifting-today-search"
-                testId="jadwal-shifting-today-search"
-                value={agentQuery}
-                onChange={setAgentQuery}
-              />
-              <SectionFilter
-                id="jadwal-shifting-section"
-                label="Bagian layanan"
-                value={channelSlug}
-                options={todaySectionOptions()}
-                onChange={(value) =>
-                  updateSearch({ channel: value || undefined })
-                }
-              />
-            </search>
+              <search className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end">
+                <AgentSearchField
+                  id="jadwal-shifting-today-search"
+                  testId="jadwal-shifting-today-search"
+                  value={agentQuery}
+                  onChange={setAgentQuery}
+                />
+                <SectionFilter
+                  id="jadwal-shifting-section"
+                  label="Bagian layanan"
+                  value={channelSlug}
+                  options={todaySectionOptions()}
+                  onChange={(value) =>
+                    updateSearch({ channel: value || undefined })
+                  }
+                />
+              </search>
+            </div>
 
             {dayState.kind === "loading" ? (
               <div
@@ -649,11 +702,7 @@ export default function SidakJadwalShiftingPage() {
               data && (
                 <div className="flex min-w-0 flex-col gap-4">
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                    <span aria-live="polite">
-                      {visibleDayRows.length} jadwal pada {data.date}
-                      {channelSlug ? ` — bagian ${activeSectionLabel}` : ""}
-                      {needle ? ` — nama memuat "${agentQuery.trim()}"` : ""}
-                    </span>
+                    <span>{daySummary}</span>
                     <span
                       data-testid="jadwal-shifting-asof"
                       data-as-of={data.asOf}
@@ -684,7 +733,6 @@ export default function SidakJadwalShiftingPage() {
                     lalu meluar ke region, dan region yang benar-benar menggulir.
                   */}
                   <section
-                    role="region"
                     aria-label="Tabel jadwal shifting"
                     tabIndex={0}
                     className="min-w-0 overflow-x-auto rounded-lg border border-border [&>[data-slot=table-container]]:overflow-x-visible"
@@ -732,20 +780,14 @@ export default function SidakJadwalShiftingPage() {
                                   {row.nama}
                                 </TableCell>
                                 <TableCell className="text-muted-foreground">
-                                  {row.tl || (
-                                    <span aria-label="Kosong">&mdash;</span>
-                                  )}
+                                  {row.tl || <EmptyValue />}
                                 </TableCell>
                                 <TableCell className="text-muted-foreground">
-                                  {row.channel || (
-                                    <span aria-label="Kosong">&mdash;</span>
-                                  )}
+                                  {row.channel || <EmptyValue />}
                                 </TableCell>
                                 <TableCell>
                                   <span className="flex items-center gap-1.5 whitespace-nowrap">
-                                    {row.shift || (
-                                      <span aria-label="Kosong">&mdash;</span>
-                                    )}
+                                    {row.shift || <EmptyValue />}
                                     {spansMidnight ? (
                                       <span
                                         title="Shift melintasi tengah malam"
@@ -760,9 +802,7 @@ export default function SidakJadwalShiftingPage() {
                                   </span>
                                 </TableCell>
                                 <TableCell className="whitespace-nowrap text-muted-foreground">
-                                  {row.shiftPrev || (
-                                    <span aria-label="Kosong">&mdash;</span>
-                                  )}
+                                  {row.shiftPrev || <EmptyValue />}
                                 </TableCell>
                                 <TableCell className="min-w-[220px]">
                                   <WorkTimeSummary row={row} />
@@ -788,8 +828,15 @@ export default function SidakJadwalShiftingPage() {
             >
               {pageHeader}
               <div className="flex min-w-0 flex-col gap-3 border-b border-border pb-4 lg:flex-row lg:items-end lg:justify-between">
-                <div className="flex min-w-0 flex-col gap-1.5">
-                  <span className="text-xs font-medium text-muted-foreground">
+                <div
+                  role="group"
+                  aria-labelledby="jadwal-shifting-month-heading"
+                  className="flex min-w-0 flex-col gap-1.5"
+                >
+                  <span
+                    id="jadwal-shifting-month-heading"
+                    className="text-xs font-medium text-muted-foreground"
+                  >
                     Bulan jadwal
                   </span>
                   <div className="flex min-w-0 items-center gap-2">
@@ -803,7 +850,7 @@ export default function SidakJadwalShiftingPage() {
                       onClick={() =>
                         updateSearch({ month: shiftMonth(activeMonth, -1) })
                       }
-                      className="min-h-11 w-11 px-0"
+                      className="size-[44px] px-0"
                     >
                       <ChevronLeft aria-hidden="true" className="size-5" />
                     </Button>
@@ -823,7 +870,7 @@ export default function SidakJadwalShiftingPage() {
                       onClick={() =>
                         updateSearch({ month: shiftMonth(activeMonth, 1) })
                       }
-                      className="min-h-11 w-11 px-0"
+                      className="size-[44px] px-0"
                     >
                       <ChevronRight aria-hidden="true" className="size-5" />
                     </Button>
@@ -850,13 +897,7 @@ export default function SidakJadwalShiftingPage() {
               {monthData ? (
                 <>
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                    <span aria-live="polite">
-                      {visibleMonthRows.length} baris untuk {agents.length} agen
-                      pada bagian {sectionFromSlug(sectionSlug) ?? "—"}
-                      {agentQuery.trim()
-                        ? ` — nama memuat "${agentQuery.trim()}"`
-                        : ""}
-                    </span>
+                    <span>{monthSummary}</span>
                     <span className="text-xs">
                       {monthData.from} s/d {monthData.to}
                     </span>
@@ -896,7 +937,8 @@ export default function SidakJadwalShiftingPage() {
 
             <section
               data-testid="jadwal-shifting-view-calendar"
-              aria-label="Tampilan kalender"
+              role="tabpanel"
+              aria-labelledby={TAB_ID.calendar}
               className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
             >
               {monthState.kind === "idle" || monthState.kind === "loading" ? (

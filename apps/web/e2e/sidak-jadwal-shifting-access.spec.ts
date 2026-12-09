@@ -609,6 +609,99 @@ test.describe("Aksesibilitas dan responsif", () => {
 
     expectIsolation(audit);
   });
+
+  test("Hari ini: tab terhubung ke panel, target 44px, tanpa aria-label di elemen tanpa role, input 16px di ponsel", async ({
+    page,
+  }) => {
+    const audit = await openJadwalShifting(page, { role: "trainer" });
+    await expect(page.getByTestId("jadwal-shifting-row")).toHaveCount(3);
+
+    // Tab memberi nama panelnya; tampilan bukan landmark region tersendiri.
+    await expect(
+      page.getByRole("tabpanel", { name: "Hari ini" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "Tampilan hari ini" }),
+    ).toHaveCount(0);
+    // `<section aria-label>` sudah region; role eksplisit hanya duplikat.
+    await expect(
+      page
+        .getByTestId("jadwal-shifting-page")
+        .locator("section[role='region']"),
+    ).toHaveCount(0);
+
+    for (const tab of await page.getByRole("tab").all()) {
+      const box = await tab.boundingBox();
+      expect(
+        box?.height ?? 0,
+        "tinggi tab di bawah 44px",
+      ).toBeGreaterThanOrEqual(44);
+    }
+
+    // aria-label hanya untuk elemen ber-role; teks pengganti memakai sr-only.
+    await expect(
+      page.locator(
+        "[data-testid='jadwal-shifting-table'] span[aria-label], [data-testid='jadwal-shifting-table'] dl[aria-label], [data-testid='jadwal-shifting-table'] dd[aria-label]",
+      ),
+    ).toHaveCount(0);
+
+    // Satu live region terpusat yang tidak diperbarui di setiap ketikan.
+    const live = page.getByTestId("jadwal-shifting-announcer");
+    await expect(live).toHaveAttribute("aria-live", "polite");
+    await expect(
+      page.getByTestId("jadwal-shifting-page").locator("[aria-live]"),
+    ).toHaveCount(1);
+    await page.getByRole("searchbox", { name: "Cari nama" }).fill("zzz");
+    await expect(live).toContainText("0 jadwal");
+
+    // Input di bawah 16px membuat iOS Safari memperbesar halaman saat fokus.
+    await page.setViewportSize({ width: 390, height: 780 });
+    for (const label of ["Tanggal jadwal", "Cari nama"]) {
+      const size = await page
+        .getByLabel(label)
+        .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+      expect(
+        size,
+        `${label} di ponsel kurang dari 16px`,
+      ).toBeGreaterThanOrEqual(16);
+    }
+    expectIsolation(audit);
+  });
+
+  test("Kalender: grup bulan berlabel, tombol bulan 44px, pergantian bulan diumumkan", async ({
+    page,
+  }) => {
+    const audit = await openJadwalShifting(page, {
+      role: "trainer",
+      view: "calendar",
+      month: "2026-09",
+    });
+    await expect(page.getByTestId("jadwal-shifting-calendar")).toBeVisible();
+
+    await expect(
+      page.getByRole("tabpanel", { name: "Kalender" }),
+    ).toBeVisible();
+    const group = page.getByRole("group", { name: "Bulan jadwal" });
+    await expect(group).toBeVisible();
+    for (const name of ["Bulan sebelumnya", "Bulan berikutnya"]) {
+      const box = await group.getByRole("button", { name }).boundingBox();
+      expect(box?.height ?? 0, `${name} di bawah 44px`).toBeGreaterThanOrEqual(
+        44,
+      );
+      expect(box?.width ?? 0, `${name} di bawah 44px`).toBeGreaterThanOrEqual(
+        44,
+      );
+    }
+
+    const live = page.getByTestId("jadwal-shifting-announcer");
+    await expect(
+      page.getByTestId("jadwal-shifting-page").locator("[aria-live]"),
+    ).toHaveCount(1);
+    await expect(live).toContainText("September 2026");
+    await group.getByRole("button", { name: "Bulan berikutnya" }).click();
+    await expect(live).toContainText("Oktober 2026");
+    expectIsolation(audit);
+  });
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
