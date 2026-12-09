@@ -1,4 +1,3 @@
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -44,9 +43,9 @@ export function SectionFilter({
     options.find((option) => (option.value || "all") === current)?.label ?? "";
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
-      <Label htmlFor={id} className="text-xs font-medium text-muted-foreground">
+      <label htmlFor={id} className="text-xs font-medium text-muted-foreground">
         {label}
-      </Label>
+      </label>
       <Select
         value={current}
         onValueChange={(next) => onChange(next === "all" ? "" : (next ?? ""))}
@@ -55,7 +54,7 @@ export function SectionFilter({
         <SelectTrigger
           id={id}
           data-testid={`jadwal-shifting-section-${current}`}
-          className="min-h-11 w-full min-w-[11rem] bg-background"
+          className="min-h-[44px] w-full min-w-[11rem] bg-background"
         >
           <SelectValue>{currentLabel}</SelectValue>
         </SelectTrigger>

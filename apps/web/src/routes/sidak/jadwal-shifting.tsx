@@ -249,6 +249,55 @@ function WorkTimeSummary({ row }: { row: JadwalShiftingRow }) {
   );
 }
 
+/**
+ * Kolom "Cari nama" yang sama untuk format Hari ini dan Kalender. Nama agen
+ * adalah identitas, bukan prosa, jadi koreksi otomatis dan kapitalisasi
+ * dimatikan supaya keyboard ponsel tidak mengubah ejaan nama yang dicari.
+ */
+function AgentSearchField({
+  id,
+  testId,
+  value,
+  onChange,
+}: {
+  id: string;
+  testId: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <label
+        htmlFor={id}
+        className="text-xs font-medium text-muted-foreground"
+      >
+        Cari nama
+      </label>
+      <div className="relative min-w-0">
+        <Search
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+        />
+        <Input
+          id={id}
+          data-testid={testId}
+          type="search"
+          name="nama"
+          placeholder="Nama agen"
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          enterKeyHint="search"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          className="h-[44px] w-full pl-9 sm:w-[13rem]"
+        />
+      </div>
+    </div>
+  );
+}
+
 export default function SidakJadwalShiftingPage() {
   const search = useSearch({ strict: false }) as JadwalSearch;
   const navigate = useNavigate();
@@ -393,6 +442,16 @@ export default function SidakJadwalShiftingPage() {
       ),
     [data, channelSlug],
   );
+  // Pencarian nama berlaku di kedua format dan murni di klien: tidak ada
+  // request baru ke WFM saat mengetik.
+  const needle = agentQuery.trim().toLowerCase();
+  const visibleDayRows = useMemo(
+    () =>
+      needle === ""
+        ? detailRows
+        : detailRows.filter((row) => row.nama.toLowerCase().includes(needle)),
+    [detailRows, needle],
+  );
   const activeSectionLabel =
     (channelSlug ? sectionFromSlug(channelSlug) : null) ?? "Semua layanan";
   const monthData = monthState.kind === "ready" ? monthState.data : null;
@@ -404,7 +463,6 @@ export default function SidakJadwalShiftingPage() {
       ),
     [monthData, sectionSlug],
   );
-  const needle = agentQuery.trim().toLowerCase();
   const visibleMonthRows = useMemo(
     () =>
       needle === ""
@@ -420,7 +478,7 @@ export default function SidakJadwalShiftingPage() {
     <header className="flex min-w-0 flex-col gap-3">
       <SidakPageHeader
         title="Jadwal shifting"
-            eyebrow="SIDAK · Laporan"
+        eyebrow="SIDAK · Laporan"
         description="Jadwal harian agen dari WFM Dash Pro. Hanya-baca."
       />
       <Tabs
@@ -474,8 +532,14 @@ export default function SidakJadwalShiftingPage() {
             aria-label="Tampilan hari ini"
             className="flex min-w-0 flex-col gap-5"
           >
-            <div className="flex min-w-0 flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
-              <div className="flex min-w-0 flex-col gap-1.5">
+            <search className="flex min-w-0 flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:flex-wrap sm:items-end">
+              <form
+                className="flex min-w-0 flex-col gap-1.5"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  submitDate();
+                }}
+              >
                 <label
                   htmlFor="jadwal-shifting-date"
                   className="text-xs font-medium text-muted-foreground"
@@ -487,22 +551,15 @@ export default function SidakJadwalShiftingPage() {
                     id="jadwal-shifting-date"
                     data-testid="jadwal-shifting-date-input"
                     type="date"
-                    aria-label="Tanggal jadwal"
+                    name="date"
                     value={draftDate}
                     onChange={(event) => setDraftDate(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter") {
-                        event.preventDefault();
-                        submitDate();
-                      }
-                    }}
                     className="h-[44px] w-full sm:w-[170px]"
                   />
                   <Button
-                    type="button"
+                    type="submit"
                     variant="outline"
                     size="lg"
-                    onClick={submitDate}
                     disabled={dayState.kind === "loading"}
                     className="min-h-[44px] w-full sm:w-auto"
                   >
@@ -518,7 +575,13 @@ export default function SidakJadwalShiftingPage() {
                     <span>Tampilkan</span>
                   </Button>
                 </div>
-              </div>
+              </form>
+              <AgentSearchField
+                id="jadwal-shifting-today-search"
+                testId="jadwal-shifting-today-search"
+                value={agentQuery}
+                onChange={setAgentQuery}
+              />
               <SectionFilter
                 id="jadwal-shifting-section"
                 label="Bagian layanan"
@@ -528,7 +591,7 @@ export default function SidakJadwalShiftingPage() {
                   updateSearch({ channel: value || undefined })
                 }
               />
-            </div>
+            </search>
 
             {dayState.kind === "loading" ? (
               <div
@@ -587,8 +650,9 @@ export default function SidakJadwalShiftingPage() {
                 <div className="flex min-w-0 flex-col gap-4">
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
                     <span aria-live="polite">
-                      {detailRows.length} jadwal pada {data.date}
+                      {visibleDayRows.length} jadwal pada {data.date}
                       {channelSlug ? ` — bagian ${activeSectionLabel}` : ""}
+                      {needle ? ` — nama memuat "${agentQuery.trim()}"` : ""}
                     </span>
                     <span
                       data-testid="jadwal-shifting-asof"
@@ -642,18 +706,19 @@ export default function SidakJadwalShiftingPage() {
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {detailRows.length === 0 ? (
+                        {visibleDayRows.length === 0 ? (
                           <TableRow>
                             <TableCell
                               colSpan={6}
                               className="text-center text-muted-foreground"
                             >
-                              Tidak ada jadwal untuk bagian layanan ini pada{" "}
-                              {data.date}.
+                              {needle
+                                ? `Tidak ada nama yang memuat "${agentQuery.trim()}" pada ${data.date}.`
+                                : `Tidak ada jadwal untuk bagian layanan ini pada ${data.date}.`}
                             </TableCell>
                           </TableRow>
                         ) : (
-                          detailRows.map((row, index) => {
+                          visibleDayRows.map((row, index) => {
                             const spansMidnight = shiftSpansMidnight(row.shift);
                             return (
                               <TableRow
@@ -765,30 +830,13 @@ export default function SidakJadwalShiftingPage() {
                   </div>
                 </div>
 
-                <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end">
-                  <div className="flex min-w-0 flex-col gap-1.5">
-                    <label
-                      htmlFor="jadwal-shifting-agent-search"
-                      className="text-xs font-medium text-muted-foreground"
-                    >
-                      Cari nama
-                    </label>
-                    <div className="relative min-w-0">
-                      <Search
-                        aria-hidden="true"
-                        className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-                      />
-                      <Input
-                        id="jadwal-shifting-agent-search"
-                        data-testid="jadwal-shifting-agent-search"
-                        type="search"
-                        placeholder="Nama agen"
-                        value={agentQuery}
-                        onChange={(event) => setAgentQuery(event.target.value)}
-                        className="h-[44px] w-full pl-9 sm:w-[13rem]"
-                      />
-                    </div>
-                  </div>
+                <search className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end">
+                  <AgentSearchField
+                    id="jadwal-shifting-agent-search"
+                    testId="jadwal-shifting-agent-search"
+                    value={agentQuery}
+                    onChange={setAgentQuery}
+                  />
                   <SectionFilter
                     id="jadwal-shifting-section"
                     label="Bagian layanan"
@@ -796,7 +844,7 @@ export default function SidakJadwalShiftingPage() {
                     options={calendarSectionOptions()}
                     onChange={(value) => updateSearch({ section: value })}
                   />
-                </div>
+                </search>
               </div>
 
               {monthData ? (
@@ -806,7 +854,7 @@ export default function SidakJadwalShiftingPage() {
                       {visibleMonthRows.length} baris untuk {agents.length} agen
                       pada bagian {sectionFromSlug(sectionSlug) ?? "—"}
                       {agentQuery.trim()
-                        ? ` —contains "${agentQuery.trim()}"`
+                        ? ` — nama memuat "${agentQuery.trim()}"`
                         : ""}
                     </span>
                     <span className="text-xs">

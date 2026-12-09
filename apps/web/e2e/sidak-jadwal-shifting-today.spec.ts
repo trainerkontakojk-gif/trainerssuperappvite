@@ -427,6 +427,69 @@ test.describe("Format hari ini", () => {
     expectIsolation(audit);
   });
 
+  test("cari nama menyaring tabel harian bersama filter bagian tanpa request baru", async ({
+    page,
+  }) => {
+    const rows = [
+      { nama: "Alya Pranoto", channel: "Call" },
+      { nama: "Bagas Prakoso", channel: "Call" },
+      { nama: "Alya Kusuma", channel: "Email" },
+    ].map((row) => ({
+      ...row,
+      tl: "Rina Salim",
+      shift: "H",
+      shiftPrev: "",
+      date: FIXTURE_DATE,
+      activities: [],
+    }));
+    const audit = await openJadwalShifting(page, {
+      role: "trainer",
+      behavior: { kind: "data", rows },
+    });
+    await expectPageShell(page);
+
+    const tableRows = page.getByTestId("jadwal-shifting-row");
+    await expect(tableRows).toHaveCount(3);
+    const initialRequests = capturedJadwalRequests().length;
+
+    const search = page.getByRole("searchbox", { name: "Cari nama" });
+    await expect(
+      search,
+      "kolom cari nama harus ada di tampilan Hari ini",
+    ).toBeVisible();
+    await expect(
+      page.getByRole("search"),
+      "kontrol filter harus dibungkus landmark search",
+    ).toHaveCount(1);
+    await search.fill("ALYA");
+    await expect(tableRows).toHaveCount(2);
+    await expect(page.getByText(`2 jadwal pada ${FIXTURE_DATE}`)).toBeVisible();
+
+    await selectSection(page, "all", "call");
+    await expect(tableRows).toHaveCount(1);
+    await expect(tableRows.first()).toContainText("Alya Pranoto");
+
+    await search.fill("tidak ada");
+    await expect(tableRows).toHaveCount(0);
+    await expect(
+      page.getByText('Tidak ada nama yang memuat "tidak ada"'),
+    ).toBeVisible();
+
+    // Filter Call tetap aktif: kedua agen Call kembali tampil.
+    await search.fill("");
+    await expect(tableRows).toHaveCount(2);
+    expect(capturedJadwalRequests()).toHaveLength(initialRequests);
+
+    // Enter di kolom tanggal mengirim form, bukan handler keydown buatan.
+    const dateInput = page.getByLabel("Tanggal jadwal");
+    await dateInput.fill("2026-01-05");
+    await dateInput.press("Enter");
+    await expect
+      .poll(() => capturedJadwalRequests().at(-1)?.date ?? null)
+      .toBe("2026-01-05");
+    expectIsolation(audit);
+  });
+
   /**
    * Urutan lengkapnya: layanan → shift → JAM ISTIRAHAT → TL → nama. Fixture ini
    * sengaja membuat istirahat dan TL saling bertentangan (istirahat paling pagi
