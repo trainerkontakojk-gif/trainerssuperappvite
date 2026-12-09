@@ -1,13 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  ChevronLeft,
-  ChevronRight,
-  GalleryHorizontal,
-  ImageDown,
-  Loader2,
-  Maximize,
-  Minimize,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, GalleryHorizontal } from "lucide-react";
 import type { ProfilerPeserta } from "@trainers/types";
 
 import { Button } from "@/components/ui/button";
@@ -18,15 +10,11 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { cn } from "cn";
 
-import { notify } from "@/lib/toast";
 import { timTheme } from "../../../utils/profilerFormatters";
-import { ParticipantSlide } from "../../slides/ParticipantSlide";
-import { SlideCanvas, type SlideCanvasRef } from "../../slides/SlideCanvas";
-import type { SlideMode } from "../../slides/SlideModeControls";
+import { SlideStage } from "../../slides/SlideStage";
 
 interface ProfilerSlidesPanelProps {
   batchName: string;
@@ -36,9 +24,6 @@ interface ProfilerSlidesPanelProps {
   /** `null` menghapus `?participant=` (mis. id basi yang tidak ada di batch). */
   onParticipantChange: (id: string | null) => void;
 }
-
-/** Penyimpanan yang sedang berjalan; satu per satu. */
-type Saving = "idle" | "image" | "pdf";
 
 const initials = (nama: string | null | undefined) =>
   (nama || "?")
@@ -60,12 +45,7 @@ export default function ProfilerSlidesPanel({
   onParticipantChange,
 }: ProfilerSlidesPanelProps) {
   const [fade, setFade] = useState(true);
-  const [saving, setSaving] = useState<Saving>("idle");
-  const [slideMode, setSlideMode] = useState<SlideMode>("original");
   const [query, setQuery] = useState("");
-  const [fullscreen, setFullscreen] = useState(false);
-  const canvasRef = useRef<SlideCanvasRef>(null);
-  const previewRef = useRef<HTMLElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
 
   const foundIndex = participantId
@@ -95,16 +75,6 @@ export default function ProfilerSlidesPanel({
       list.scrollTop = top - (list.clientHeight - active.offsetHeight) / 2;
   }, [index, query]);
 
-  useEffect(() => {
-    const sync = () =>
-      setFullscreen(
-        document.fullscreenElement !== null &&
-          document.fullscreenElement === previewRef.current,
-      );
-    document.addEventListener("fullscreenchange", sync);
-    return () => document.removeEventListener("fullscreenchange", sync);
-  }, []);
-
   const goTo = useCallback(
     (nextIndex: number) => {
       if (nextIndex < 0 || nextIndex >= peserta.length) return;
@@ -130,34 +100,6 @@ export default function ProfilerSlidesPanel({
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [next, prev]);
-
-  const toggleFullscreen = async () => {
-    try {
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else await previewRef.current?.requestFullscreen();
-    } catch {
-      notify.error("Layar penuh tidak tersedia di browser ini.");
-    }
-  };
-
-  const save = async (kind: "image" | "pdf") => {
-    if (saving !== "idle" || !current) return;
-    setSaving(kind);
-    try {
-      if (kind === "image") {
-        await canvasRef.current?.saveAsImage(batchName, current);
-      } else {
-        await canvasRef.current?.saveAsPDF(batchName, current);
-      }
-    } catch (err) {
-      notify.error(
-        `${kind === "image" ? "Gambar" : "PDF"} belum tersimpan`,
-        err instanceof Error ? err.message : undefined,
-      );
-    } finally {
-      setSaving("idle");
-    }
-  };
 
   if (!current) {
     return (
@@ -248,15 +190,12 @@ export default function ProfilerSlidesPanel({
         )}
       </aside>
 
-      <section
-        ref={previewRef}
-        aria-label="Pratinjau slide"
-        className={cn(
-          "flex min-w-0 flex-[999_1_36rem] flex-col gap-3",
-          fullscreen && "h-full bg-background p-4 sm:p-6",
-        )}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <SlideStage
+        participant={current}
+        batchName={batchName}
+        fade={fade}
+        className="flex-[999_1_36rem]"
+        leading={
           <div className="flex items-center gap-1">
             <Button
               type="button"
@@ -284,88 +223,8 @@ export default function ProfilerSlidesPanel({
               <ChevronRight aria-hidden="true" />
             </Button>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Tabs
-              value={slideMode}
-              onValueChange={(value) => {
-                if (value === "original" || value === "portraitA4")
-                  setSlideMode(value);
-              }}
-            >
-              <TabsList aria-label="Orientasi slide" className="h-11">
-                <TabsTrigger value="original" className="h-9 px-3 text-xs">
-                  Landscape
-                </TabsTrigger>
-                <TabsTrigger value="portraitA4" className="h-9 px-3 text-xs">
-                  Portrait
-                </TabsTrigger>
-              </TabsList>
-            </Tabs>
-            <Button
-              type="button"
-              variant="outline"
-              size="lg"
-              className="min-h-11"
-              onClick={toggleFullscreen}
-            >
-              {fullscreen ? (
-                <Minimize aria-hidden="true" />
-              ) : (
-                <Maximize aria-hidden="true" />
-              )}
-              {fullscreen ? "Keluar layar penuh" : "Layar penuh"}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="lg"
-              className="min-h-11"
-              onClick={() => save("image")}
-              disabled={saving !== "idle"}
-            >
-              {saving === "image" ? (
-                <Loader2 className="animate-spin" aria-hidden="true" />
-              ) : (
-                <ImageDown aria-hidden="true" />
-              )}
-              {saving === "image" ? "Menyimpan…" : "Simpan gambar"}
-            </Button>
-            <Button
-              type="button"
-              size="lg"
-              className="min-h-11"
-              onClick={() => save("pdf")}
-              disabled={saving !== "idle"}
-            >
-              {saving === "pdf" ? (
-                <Loader2 className="animate-spin" aria-hidden="true" />
-              ) : null}
-              {saving === "pdf" ? "Menyimpan…" : "Simpan PDF"}
-            </Button>
-          </div>
-        </div>
-
-        {/* Slide diperkecil otomatis agar muat utuh di lebar layar. */}
-        <div
-          tabIndex={0}
-          role="region"
-          aria-label={`Slide ${current.nama || "peserta"}`}
-          className={cn(
-            "w-full rounded-xl border border-border bg-card p-3 outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-5",
-            fullscreen && "min-h-0 flex-1",
-          )}
-        >
-          <SlideCanvas
-            ref={canvasRef}
-            slideMode={slideMode}
-            fade={fade}
-            fill={fullscreen}
-            theme={timTheme(current.tim || "")}
-          >
-            <ParticipantSlide participant={current} slideMode={slideMode} />
-          </SlideCanvas>
-        </div>
-      </section>
+        }
+      />
     </div>
   );
 }

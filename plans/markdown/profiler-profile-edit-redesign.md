@@ -102,7 +102,6 @@ Profil peserta (`/profiler?batch=&participant=`) mengikuti mockup, kecuali data 
 - RED `profiler-slide-panel.spec.ts` -> 2 failed; GREEN -> 2 passed. Regresi slide-panel + phase4 + workspace +
   phase1-fixes + agent-self-browser -> 43 passed. Label lama diganti: "Peserta sebelumnya/berikutnya" -> "Slide
   sebelumnya/berikutnya", "Simpan Gambar" -> "Simpan gambar", landmark "Daftar slide" -> aside "Pilih peserta".
-- KTP saya masih memakai `SlideModeControls` ("Simpan Gambar") sampai `/profiler/saya` dibangun ulang.
 
 ## Ekspor (tahap 2f, 2026-12-09)
 
@@ -110,3 +109,10 @@ Profil peserta (`/profiler?batch=&participant=`) mengikuti mockup, kecuali data 
   `agent-self-browser` -> 89 passed. `profiler-workspace.spec.ts`: tombol "Unduh Excel (.xlsx)" -> "Unduh .xlsx", nama
   file `Batch Pagi_peserta.xlsx` -> `KTP_2026_Tim-Call_Batch-Pagi.xlsx`.
 - Pilihan kolom hanya berlaku untuk Excel/CSV; PPTX/PDF tetap tata letak slide lengkap (termasuk data sensitif).
+
+## KTP saya (tahap 2g, 2026-12-09)
+
+- RED `profiler-saya-page.spec.ts` -> 1 failed; GREEN bersama `agent-self-browser` + `profiler-slide-panel` -> 12 passed;
+  regresi semua spec Profiler hermetic + `agent-self-browser` -> 90 passed.
+- Tidak diikuti dari mockup: penyamaran data sensitif dan nomor telepon (keputusan: tetap terbuka). Terbuka: "Tim › Folder"
+  di kepala dan baris "Leader" butuh field baru di `GET /profiler/me` (perubahan kontrak API), belum dibuat.
