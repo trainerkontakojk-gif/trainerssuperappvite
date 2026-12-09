@@ -180,7 +180,7 @@ test.describe("Profiler tahap 2: satu daftar peserta", () => {
       apiMocks: MOCKS,
     });
     const workspace = workspaceOf(page);
-    const search = workspace.getByRole("searchbox", { name: "Cari peserta" });
+    const search = workspace.getByRole("searchbox", { name: "Filter peserta di folder ini" });
     await search.fill("OJK-002", { timeout: 20000 });
     await expect(
       workspace.getByRole("button", { name: "Buka profil Dimas Prasetyo" }),

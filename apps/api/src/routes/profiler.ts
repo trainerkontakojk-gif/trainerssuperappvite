@@ -270,6 +270,42 @@ profiler.get("/peserta", requireCapability("profiler.read"), async (c) => {
 });
 
 profiler.get(
+  "/peserta/search",
+  requireCapability("profiler.read"),
+  async (c) => {
+    const parsed = z
+      .object({
+        // `*` adalah wildcard `ilike` PostgREST yang tidak bisa di-escape; nama
+        // orang tidak memuatnya, jadi dibuang sebelum panjang minimum dihitung.
+        q: z
+          .string()
+          .max(100)
+          .transform((value) => value.replace(/\*/g, "").trim())
+          .pipe(z.string().min(2)),
+        year_id: z.string().uuid(),
+      })
+      .safeParse({ q: c.req.query("q"), year_id: c.req.query("year_id") });
+    if (!parsed.success)
+      return c.json(
+        {
+          success: false as const,
+          error: {
+            code: "VALIDATION_ERROR",
+            message: "Pencarian minimal 2 huruf dan harus menyebut tahun.",
+          },
+        },
+        400,
+      );
+    const scope = await resolveKtpScope(c);
+    const result = await profilerService.searchPeserta(
+      { q: parsed.data.q, yearId: parsed.data.year_id },
+      scope,
+    );
+    return c.json({ success: true as const, data: result });
+  },
+);
+
+profiler.get(
   "/peserta/global-pool",
   requireCapability("profiler.read"),
   async (c) => {

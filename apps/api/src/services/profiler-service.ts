@@ -12,6 +12,7 @@ import { invalidateSidakTemuanCaches } from "./sidak/agent-directory";
 import type {
   AgentKtpSelf,
   ProfilerPeserta,
+  ProfilerPesertaSearchResult,
   ProfilerUpcomingBirthday,
 } from "@trainers/types";
 
@@ -61,6 +62,63 @@ export async function getPeserta(
   const { data, count, error } = await query;
   if (error) throw new Error(error.message);
   return { data: data ?? [], total: count ?? 0 };
+}
+
+/** `%`, `_`, dan `\\` bukan karakter pencarian di `ilike`. */
+function escapeLike(value: string): string {
+  return value.replace(/[\\%_]/g, "\\$&");
+}
+
+/**
+ * Daftar `in.(...)` PostgREST dengan setiap nilai diberi tanda kutip: supabase-js
+ * hanya mengutip nilai ber-`,()` dan tidak meng-escape `"` atau `\\`, sehingga
+ * nama folder seperti `Tim "A"` merusak filter.
+ */
+function quotedInList(values: readonly string[]): string {
+  const quoted = values.map(
+    (value) => `"${value.replace(/[\\"]/g, "\\$&")}"`,
+  );
+  return `(${quoted.join(",")})`;
+}
+
+export const PESERTA_SEARCH_LIMIT = 20;
+
+/**
+ * Cari nama peserta di semua folder satu tahun, untuk kotak cari workspace.
+ * Hanya kolom yang dipakai daftar hasil yang dibaca (tanpa data pribadi), dan
+ * `accessibleIds` (scope leader) membatasi siapa yang boleh muncul.
+ */
+export async function searchPeserta(
+  params: { q: string; yearId: string },
+  accessibleIds?: string[] | null,
+): Promise<ProfilerPesertaSearchResult> {
+  const empty = { items: [], total: 0 };
+  if (accessibleIds && accessibleIds.length === 0) return empty;
+
+  const { data: folders, error: folderError } = await supabaseAdmin
+    .from("profiler_folders")
+    .select("name")
+    .eq("year_id", params.yearId);
+  if (folderError) throw new Error(folderError.message);
+  const names = (folders ?? []).map((folder) => folder.name as string);
+  if (names.length === 0) return empty;
+
+  let query = supabaseAdmin
+    .from("profiler_peserta")
+    .select("id, nama, jabatan, batch_name", { count: "exact" })
+    .filter("batch_name", "in", quotedInList(names))
+    .ilike("nama", `%${escapeLike(params.q)}%`);
+  if (accessibleIds) query = query.in("id", accessibleIds);
+
+  const { data, count, error } = await query
+    .order("nama")
+    .order("id")
+    .limit(PESERTA_SEARCH_LIMIT);
+  if (error) throw new Error(error.message);
+  return {
+    items: (data ?? []) as ProfilerPesertaSearchResult["items"],
+    total: count ?? 0,
+  };
 }
 
 export async function getUpcomingBirthdays(

@@ -3,6 +3,7 @@ import type {
   ProfilerYear,
   ProfilerFolder,
   ProfilerPeserta,
+  ProfilerPesertaSearchResult,
   ProfilerTim,
   ProfilerUpcomingBirthday,
 } from "@trainers/types";
@@ -62,16 +63,18 @@ export const profilerApi = {
     batch_name?: string;
     tim?: string;
     search?: string;
-    limit?: number;
   }): Promise<{ items: ProfilerPeserta[]; total: number }> =>
     unwrapResponse(
-      profilerClient.peserta.$get({
-        query: {
-          ...params,
-          limit: params?.limit === undefined ? undefined : String(params.limit),
-        },
-      }),
+      profilerClient.peserta.$get({ query: params ?? {} }),
     ) as Promise<{ items: ProfilerPeserta[]; total: number }>,
+  /** Cari nama di semua folder satu tahun; hanya kolom ringkas, dipotong 20 baris. */
+  searchPeserta: (
+    q: string,
+    yearId: string,
+  ): Promise<ProfilerPesertaSearchResult> =>
+    unwrapResponse(
+      profilerClient.peserta.search.$get({ query: { q, year_id: yearId } }),
+    ) as Promise<ProfilerPesertaSearchResult>,
   getPesertaById: (id: string): Promise<ProfilerPeserta> =>
     unwrapResponse(profilerClient.peserta[":id"].$get({ param: { id } })) as Promise<ProfilerPeserta>,
   getPesertaByBatch: (batchName: string): Promise<ProfilerPeserta[]> =>

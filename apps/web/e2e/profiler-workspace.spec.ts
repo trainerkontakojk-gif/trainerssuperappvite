@@ -208,7 +208,7 @@ test.describe("Workspace Profiler (hermetic)", () => {
     });
 
     await workspace
-      .getByRole("searchbox", { name: "Cari peserta" })
+      .getByRole("searchbox", { name: "Filter peserta di folder ini" })
       .fill("dim");
     await expect(workspace.getByText("Dimas Prasetyo").first()).toBeVisible();
     await expect(

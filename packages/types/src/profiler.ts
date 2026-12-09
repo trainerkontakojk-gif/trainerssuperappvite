@@ -71,6 +71,18 @@ export interface ProfilerTim {
   created_at?: string;
 }
 
+/** Satu hasil pencarian nama: hanya kolom yang dipakai daftar hasil, tanpa data pribadi. */
+export type ProfilerPesertaSearchItem = Pick<
+  ProfilerPeserta,
+  "id" | "nama" | "jabatan" | "batch_name"
+>;
+
+export interface ProfilerPesertaSearchResult {
+  items: ProfilerPesertaSearchItem[];
+  /** Jumlah semua yang cocok; lebih besar dari `items.length` bila hasil dipotong. */
+  total: number;
+}
+
 export interface ProfilerUpcomingBirthday {
   id: string;
   nama: string;

@@ -148,6 +148,7 @@ const rows = [
   ["GET", "/v1/profiler/peserta", "profiler.read", LEADERS],
   ["GET", "/v1/profiler/peserta/global-pool", "profiler.read", LEADERS],
   ["GET", "/v1/profiler/peserta/upcoming-birthdays", "profiler.read", LEADERS],
+  ["GET", "/v1/profiler/peserta/search", "profiler.read", LEADERS],
   ["GET", "/v1/profiler/peserta/batch/:batchName", "profiler.read", LEADERS],
   [
     "GET",

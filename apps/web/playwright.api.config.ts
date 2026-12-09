@@ -93,6 +93,10 @@ export default defineConfig({
     { name: "sidak-forecast-method-stub", testMatch: "sidak-forecast-method-api.spec.ts" },
     { name: "sidak-forecast-refresh-all-stub", testMatch: "sidak-forecast-refresh-all-api.spec.ts" },
     { name: "gate-stub", testMatch: "access-matrix-api.spec.ts" },
+    {
+      name: "profiler-people-search-stub",
+      testMatch: "profiler-people-search-api.spec.ts",
+    },
     { name: "dev-database-guard", testMatch: "dev-database-guard-api.spec.ts" },
     {
       name: "telefun-idle-orphans-real-backend",

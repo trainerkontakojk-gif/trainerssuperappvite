@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Search } from "lucide-react";
-import type { ProfilerFolder, ProfilerPeserta } from "@trainers/types";
+import type {
+  ProfilerFolder,
+  ProfilerPesertaSearchItem,
+} from "@trainers/types";
 import { labelJabatan } from "@trainers/types";
 
 import { profilerApi } from "../../../../lib/profilerService";
@@ -16,18 +19,13 @@ import {
 const MIN_QUERY = 2;
 const DEBOUNCE_MS = 250;
 
-/** Batas baris dari backend; lebih dari ini hasilnya terpotong. */
-const RESULT_LIMIT = 50;
-const NO_SELECTION = null as ProfilerPeserta | null;
+const NO_SELECTION = null as ProfilerPesertaSearchItem | null;
 
 type SearchState =
   | { status: "idle" }
   | { status: "loading" }
   | { status: "error" }
-  | { status: "done"; items: ProfilerPeserta[]; total: number };
-
-/** `%`, `_`, dan `\` bukan karakter pencarian di `ilike`; tanpa ini "__" cocok dengan semua nama. */
-const escapeLike = (value: string) => value.replace(/[\\%_]/g, "\\$&");
+  | { status: "done"; items: ProfilerPesertaSearchItem[]; total: number };
 
 interface ProfilerPersonSearchProps {
   yearLabel: string | null;
@@ -75,7 +73,7 @@ export default function ProfilerPersonSearch({
 
   const term = query.trim();
   useEffect(() => {
-    if (term.length < MIN_QUERY) {
+    if (term.length < MIN_QUERY || !selectedYearId) {
       setState({ status: "idle" });
       return;
     }
@@ -83,7 +81,7 @@ export default function ProfilerPersonSearch({
     setState({ status: "loading" });
     const timer = window.setTimeout(() => {
       profilerApi
-        .getPeserta({ search: escapeLike(term), limit: RESULT_LIMIT })
+        .searchPeserta(term, selectedYearId)
         .then(({ items, total }) => {
           if (!cancelled) setState({ status: "done", items, total });
         })
@@ -95,20 +93,9 @@ export default function ProfilerPersonSearch({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [term, retryKey]);
+  }, [term, selectedYearId, retryKey]);
 
-  // Endpoint tidak mengenal tahun, jadi hasil tahun lain dibuang di sini,
-  // bukan di dalam permintaan (mengubah folder tidak boleh memicu pencarian ulang).
-  const items = useMemo(
-    () =>
-      state.status === "done"
-        ? state.items.filter(
-            (peserta) =>
-              folderByName.get(peserta.batch_name)?.year_id === selectedYearId,
-          )
-        : [],
-    [state, folderByName, selectedYearId],
-  );
+  const items = state.status === "done" ? state.items : [];
   // Bila backend memotong hasil, "kosong" belum berarti tidak ada.
   const truncated = state.status === "done" && state.total > state.items.length;
   const message =
@@ -157,11 +144,13 @@ export default function ProfilerPersonSearch({
           setOpen(false);
       }}
       autoHighlight
-      itemToStringLabel={(peserta: ProfilerPeserta | null) =>
+      itemToStringLabel={(peserta: ProfilerPesertaSearchItem | null) =>
         peserta?.nama ?? ""
       }
-      itemToStringValue={(peserta: ProfilerPeserta | null) => peserta?.id ?? ""}
-      onValueChange={(peserta: ProfilerPeserta | null) => {
+      itemToStringValue={(peserta: ProfilerPesertaSearchItem | null) =>
+        peserta?.id ?? ""
+      }
+      onValueChange={(peserta: ProfilerPesertaSearchItem | null) => {
         if (!peserta?.id) return;
         queryRef.current = "";
         setQuery("");
@@ -190,7 +179,7 @@ export default function ProfilerPersonSearch({
       >
         <ComboboxEmpty>{message}</ComboboxEmpty>
         <ComboboxList>
-          {(peserta: ProfilerPeserta) => (
+          {(peserta: ProfilerPesertaSearchItem) => (
             <ComboboxItem
               key={peserta.id}
               value={peserta}

@@ -67,6 +67,7 @@ jobs:
         run: >-
           pnpm exec playwright test --config=playwright.api.config.ts
           --project gate-stub
+          --project profiler-people-search-stub
           --project sidak-forecast-periods-stub
           --project sidak-forecast-method-stub
           --project sidak-forecast-refresh-all-stub

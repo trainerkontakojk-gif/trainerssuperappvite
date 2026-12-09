@@ -54,7 +54,7 @@ menunggu Fajar: data sensitif di slide, hapus folder berisi peserta, kelengkapan
 - `ProfilerPersonSearch.tsx` (baru): `Combobox` (`@base-ui`, `components/ui/combobox.tsx`) dengan hasil dari API.
 - `index.tsx`: hapus `aside` dan sheet mobile; render strip + kotak cari; laci Kelola folder memakai Dialog
   yang sudah ada.
-- Tanpa perubahan `apps/api`, `packages/types`, atau skema.
+- Tahap 1b (keputusan Fajar 2026-12-09): endpoint khusus `GET /profiler/peserta/search?q=&year_id=` (`searchPeserta` di `profiler-service.ts`, tipe `ProfilerPesertaSearchResult` di `packages/types`) menggantikan `/peserta?search=`; tanpa perubahan skema/RLS. Filter tab Peserta dinamai "Filter folder ini". Pencarian NIK/email tidak dibuat (nama saja); data sensitif di profil dibiarkan terbuka.
 
 ## Tasklist
 
@@ -71,7 +71,14 @@ menunggu Fajar: data sensitif di slide, hapus folder berisi peserta, kelengkapan
 - Spec lama yang terikat panel kiri diperbarui (7 tes: workspace ×4, phase3 ×2, leader-access-race) karena layout memang diganti; assertion kontrak lain tidak diubah.
 - Review Opus (medium) menemukan: tombol "Coba lagi" tidak mengulang, filter tahun di dalam fetch, query tanpa batas, hasil kosong palsu saat hasil terpotong, `aria-pressed` pada navigasi, ring fokus terpotong, badge jumlah tanpa label, target chip <44px, Enter belum diuji, cast `ScrollIntoViewOptions`, nama stale di `index.tsx`. Semua diperbaiki di klien.
 
-## Tindak lanjut (di luar tahap 1, perlu keputusan Fajar)
+## Tahap 1b: endpoint pencarian khusus
 
-- `GET /profiler/peserta?search=` memilih `*` (termasuk kolom sensitif) dan tidak mengenal tahun. Usulan: kolom ringkas + filter `year_id` di backend (perubahan kontrak API, Lane D sendiri).
-- Pencarian NIK/email belum ada (backend hanya `ilike nama`).
+- RED: `pnpm --dir apps/web exec playwright test --config=playwright.api.config.ts --project profiler-people-search-stub` -> 4 failed, 1 passed sebelum endpoint ada (stub DB in-process, tanpa Docker).
+- GREEN: spec yang sama + `gate-stub` -> 38 passed (matriks akses ikut, dengan baris baru `GET /v1/profiler/peserta/search`). Ekspektasi `in.(Tim Call,Batch Pagi)` mengikuti encoding supabase-js yang sebenarnya.
+- Review Opus (medium) atas backend: tanpa celah scope/tahun/kolom; diperbaiki: nama folder ber-`"`/`\\` merusak filter `in` (kini dikutip sendiri), `*` wildcard PostgREST (dibuang), urutan tidak stabil (tambah `id`); spec ditambah untuk ketiganya dan untuk database gagal (status 500, bukan hasil kosong). Teks error ramah berasal dari `app.onError` dan tidak dibuktikan spec ini.
+- Web: `profiler-team-switcher`, `profiler-phase2-participants`, `profiler-workspace` -> 37 passed.
+
+## Tindak lanjut
+
+- Pencarian NIK/email tidak dibuat (nama saja, keputusan Fajar).
+- Data sensitif di profil tetap terbuka (keputusan Fajar); mockup tahap 2 yang menyamarkannya perlu disesuaikan.

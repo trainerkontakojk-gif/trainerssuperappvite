@@ -91,7 +91,7 @@ Kartu per entitas diperbolehkan ketika setiap kartu adalah target navigasi yang 
 
 - Saat folder terbuka, navigasi ada di strip di atas konten, bukan panel kiri: kotak "Cari nama peserta di semua folder", lalu baris tombol tim (`nav` "Pilih tim", `aria-current`, jumlah peserta; menggeser horizontal di layar sempit dan tim aktif dibawa ke pandangan) dan chip folder tim aktif (`aria-current`; keduanya hanya mengubah `?batch=`). Ini navigasi URL, jadi bukan pola ARIA tablist.
 - Mengganti tim membuka folder pertamanya (tim tanpa subfolder dibuka sebagai folder), jadi tidak ada keadaan "tim terpilih tanpa folder".
-- Kotak cari global memakai `Combobox` (`@base-ui`) dengan hasil dari backend, bukan filter klien; kotak cari di tab Peserta tetap memfilter folder aktif. Pengelolaan folder dan tahun ada di laci "Kelola folder" (penulis saja); beranda tetap memuat daftar tim → folder dan ulang tahun.
+- Kotak cari global memakai `Combobox` (`@base-ui`) dengan hasil dari backend, bukan filter klien; kotak cari di tab Peserta tetap memfilter folder aktif dan diberi nama "Filter folder ini" agar tidak tertukar dengan pencarian global. Pengelolaan folder dan tahun ada di laci "Kelola folder" (penulis saja); beranda tetap memuat daftar tim → folder dan ulang tahun.
 
 ### Heatmap (SIDAK)
 

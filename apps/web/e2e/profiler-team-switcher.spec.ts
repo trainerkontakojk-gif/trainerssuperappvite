@@ -5,7 +5,11 @@ import {
   openHermeticShell,
   type ApiMock,
 } from "./helpers/hermeticShell";
-import { BATCH_PAGI_PESERTA, PROFILER_MOCKS } from "./helpers/profilerMocks";
+import {
+  BATCH_PAGI_PESERTA,
+  PROFILER_MOCKS,
+  YEAR_ID,
+} from "./helpers/profilerMocks";
 import { assertLocalDevOnlyTarget } from "./helpers/sidakJadwalShiftingHarness";
 
 /**
@@ -20,17 +24,36 @@ const SEARCH_MOCKS: readonly ApiMock[] = [
   ...PROFILER_MOCKS,
   {
     method: "GET",
-    path: /^\/api\/v1\/profiler\/peserta\?search=dim&limit=50$/,
-    body: { success: true, data: { items: [DIMAS], total: 1 } },
+    path: new RegExp(
+      `^/api/v1/profiler/peserta/search\\?q=dim&year_id=${YEAR_ID}$`,
+    ),
+    body: {
+      success: true,
+      data: {
+        items: [
+          {
+            id: DIMAS.id,
+            nama: DIMAS.nama,
+            jabatan: DIMAS.jabatan,
+            batch_name: DIMAS.batch_name,
+          },
+        ],
+        total: 1,
+      },
+    },
   },
   {
     method: "GET",
-    path: /^\/api\/v1\/profiler\/peserta\?search=zzz&limit=50$/,
+    path: new RegExp(
+      `^/api/v1/profiler/peserta/search\\?q=zzz&year_id=${YEAR_ID}$`,
+    ),
     body: { success: true, data: { items: [], total: 0 } },
   },
   {
     method: "GET",
-    path: /^\/api\/v1\/profiler\/peserta\?search=err&limit=50$/,
+    path: new RegExp(
+      `^/api/v1/profiler/peserta/search\\?q=err&year_id=${YEAR_ID}$`,
+    ),
     status: 500,
     body: { success: false, error: { code: "X", message: "boom" } },
   },
@@ -133,7 +156,9 @@ test.describe("Profiler: pindah tim dan cari nama (hermetic)", () => {
       apiMocks: SEARCH_MOCKS,
     });
     await searchBox(page).fill("dim");
-    await expect(page.getByRole("option", { name: /Dimas Prasetyo/ })).toBeVisible({
+    await expect(
+      page.getByRole("option", { name: /Dimas Prasetyo/ }),
+    ).toBeVisible({
       timeout: 20000,
     });
     await page.keyboard.press("ArrowDown");
@@ -155,7 +180,7 @@ test.describe("Profiler: pindah tim dan cari nama (hermetic)", () => {
 
     const searchRequests: string[] = [];
     page.on("request", (request) => {
-      if (/\/profiler\/peserta\?search=/.test(request.url())) {
+      if (/\/profiler\/peserta\/search\?/.test(request.url())) {
         searchRequests.push(request.url());
       }
     });
@@ -168,7 +193,7 @@ test.describe("Profiler: pindah tim dan cari nama (hermetic)", () => {
     await expect(page.getByText("Tidak ada peserta yang cocok")).toBeVisible();
     // Satu huruf tidak pernah dikirim; satu-satunya permintaan sejauh ini untuk "zzz".
     expect(searchRequests).toHaveLength(1);
-    expect(searchRequests[0]).toContain("search=zzz");
+    expect(searchRequests[0]).toContain("q=zzz");
 
     await searchBox(page).fill("err");
     await expect(page.getByText("Pencarian gagal. Coba lagi.")).toBeVisible();
@@ -203,10 +228,16 @@ test.describe("Profiler: pindah tim dan cari nama (hermetic)", () => {
       path: "/profiler?batch=Batch%20Pagi",
       apiMocks: SEARCH_MOCKS,
     });
-    await page.getByRole("button", { name: "Kelola folder" }).click({ timeout: 20000 });
+    await page
+      .getByRole("button", { name: "Kelola folder" })
+      .click({ timeout: 20000 });
     const drawer = page.getByRole("dialog", { name: "Kelola folder" });
-    await expect(drawer.getByRole("button", { name: "Tim baru" })).toBeVisible();
-    await expect(drawer.getByRole("button", { name: /^Batch Pagi/ })).toBeVisible();
+    await expect(
+      drawer.getByRole("button", { name: "Tim baru" }),
+    ).toBeVisible();
+    await expect(
+      drawer.getByRole("button", { name: /^Batch Pagi/ }),
+    ).toBeVisible();
     // Memilih folder dari laci menutupnya dan membuka folder itu.
     await drawer.getByRole("button", { name: /^Tim Email/ }).click();
     await expect(page).toHaveURL(/[?&]batch=Tim(%20|\+)Email/);

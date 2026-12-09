@@ -207,8 +207,8 @@ export default function ProfilerPesertaPanel({
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Cari nama, NIK, atau email"
-              aria-label="Cari peserta"
+              placeholder="Filter folder ini: nama, NIK, email"
+              aria-label="Filter peserta di folder ini"
               className="h-11 pl-9"
             />
           </div>
