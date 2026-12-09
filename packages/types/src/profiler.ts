@@ -77,6 +77,16 @@ export type ProfilerPesertaSearchItem = Pick<
   "id" | "nama" | "jabatan" | "batch_name"
 >;
 
+/** Peserta lain di tahun yang sama dengan NIK OJK yang sama (peringatan di form Edit). */
+export type ProfilerNikDuplicate = Pick<
+  ProfilerPeserta,
+  "id" | "nama" | "batch_name"
+>;
+
+export interface ProfilerNikCheckResult {
+  matches: ProfilerNikDuplicate[];
+}
+
 export interface ProfilerPesertaSearchResult {
   items: ProfilerPesertaSearchItem[];
   /** Jumlah semua yang cocok; lebih besar dari `items.length` bila hasil dipotong. */

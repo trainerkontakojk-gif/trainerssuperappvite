@@ -60,6 +60,12 @@ const MOCKS: readonly ApiMock[] = [
     body: { success: true, data: [{ id: TEAM_ID, nama: "Tim Call" }] },
   },
   {
+    // Form Edit memeriksa NIK OJK ganda di tahun yang sama.
+    method: "GET",
+    path: /^\/api\/v1\/profiler\/peserta\/nik-check\?/,
+    body: { success: true, data: { matches: [] } },
+  },
+  {
     method: "PUT",
     path: `/api/v1/profiler/peserta/${RINA_ID}`,
     body: { success: true, data: { ...PESERTA[0], nama: "Rina Kartika Dewi" } },

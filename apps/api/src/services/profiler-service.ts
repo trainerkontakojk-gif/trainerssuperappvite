@@ -12,6 +12,8 @@ import { invalidateSidakTemuanCaches } from "./sidak/agent-directory";
 import type {
   AgentKtpSelf,
   ProfilerPeserta,
+  ProfilerNikCheckResult,
+  ProfilerNikDuplicate,
   ProfilerPesertaSearchResult,
   ProfilerUpcomingBirthday,
 } from "@trainers/types";
@@ -119,6 +121,43 @@ export async function searchPeserta(
     items: (data ?? []) as ProfilerPesertaSearchResult["items"],
     total: count ?? 0,
   };
+}
+
+const NIK_CHECK_LIMIT = 5;
+
+/**
+ * Peserta lain di folder tahun `yearId` yang memakai NIK OJK yang sama.
+ * Hanya tahun itu: folder yang diduplikat ke tahun lain wajar memuat NIK sama.
+ */
+export async function findNikDuplicates(
+  params: { nik: string; yearId: string; excludeId?: string },
+  accessibleIds?: string[] | null,
+): Promise<ProfilerNikCheckResult> {
+  const empty = { matches: [] };
+  if (accessibleIds && accessibleIds.length === 0) return empty;
+
+  const { data: folders, error: folderError } = await supabaseAdmin
+    .from("profiler_folders")
+    .select("name")
+    .eq("year_id", params.yearId);
+  if (folderError) throw new Error(folderError.message);
+  const names = (folders ?? []).map((folder) => folder.name as string);
+  if (names.length === 0) return empty;
+
+  let query = supabaseAdmin
+    .from("profiler_peserta")
+    .select("id, nama, batch_name")
+    .eq("nik_ojk", params.nik)
+    .filter("batch_name", "in", quotedInList(names));
+  if (params.excludeId) query = query.neq("id", params.excludeId);
+  if (accessibleIds) query = query.in("id", accessibleIds);
+
+  const { data, error } = await query
+    .order("nama")
+    .order("id")
+    .limit(NIK_CHECK_LIMIT);
+  if (error) throw new Error(error.message);
+  return { matches: (data ?? []) as ProfilerNikDuplicate[] };
 }
 
 export async function getUpcomingBirthdays(

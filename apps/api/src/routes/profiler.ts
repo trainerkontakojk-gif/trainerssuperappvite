@@ -306,6 +306,45 @@ profiler.get(
 );
 
 profiler.get(
+  "/peserta/nik-check",
+  requireCapability("profiler.write"),
+  async (c) => {
+    const parsed = z
+      .object({
+        nik: z.string().trim().min(1).max(50),
+        year_id: z.string().uuid(),
+        exclude_id: z.string().uuid().optional(),
+      })
+      .safeParse({
+        nik: c.req.query("nik"),
+        year_id: c.req.query("year_id"),
+        exclude_id: c.req.query("exclude_id"),
+      });
+    if (!parsed.success)
+      return c.json(
+        {
+          success: false as const,
+          error: {
+            code: "VALIDATION_ERROR",
+            message: "NIK OJK dan tahun wajib diisi dengan benar.",
+          },
+        },
+        400,
+      );
+    const scope = await resolveKtpScope(c);
+    const result = await profilerService.findNikDuplicates(
+      {
+        nik: parsed.data.nik,
+        yearId: parsed.data.year_id,
+        excludeId: parsed.data.exclude_id,
+      },
+      scope,
+    );
+    return c.json({ success: true as const, data: result });
+  },
+);
+
+profiler.get(
   "/peserta/global-pool",
   requireCapability("profiler.read"),
   async (c) => {

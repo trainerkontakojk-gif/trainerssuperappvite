@@ -76,6 +76,7 @@ function locate(
     : null;
   const year = folder ? years.find((y) => y.id === folder.year_id) : undefined;
   return {
+    yearId: folder?.year_id ?? null,
     yearLabel: year?.label ?? null,
     teamName: team?.name ?? null,
     folderPath: team ? `${team.name} › ${batchName}` : batchName,
@@ -128,7 +129,12 @@ export default function ProfilerParticipantDetail({
   const previous = index > 0 ? peserta[index - 1] : null;
   const next = index < peserta.length - 1 ? peserta[index + 1] : null;
   const isEditing = editing && !isReadOnly;
-  const { yearLabel, teamName, folderPath } = locate(batchName, folders, years);
+  const { yearId, yearLabel, teamName, folderPath } = locate(
+    batchName,
+    folders,
+    years,
+  );
+  const pathOf = (name: string) => locate(name, folders, years).folderPath;
   const name = participant.nama || "Tanpa nama";
 
   useEffect(() => {
@@ -181,13 +187,31 @@ export default function ProfilerParticipantDetail({
           </li>
           <li className="flex min-w-0 items-center gap-1.5">
             <span aria-hidden="true">›</span>
-            <span
-              aria-current="page"
-              className="truncate font-medium text-foreground"
-            >
-              {name}
-            </span>
+            {isEditing ? (
+              <Link
+                to="/profiler"
+                search={{ batch: batchName, participant: participant.id }}
+                className={`truncate hover:text-foreground ${FOCUS}`}
+              >
+                {name}
+              </Link>
+            ) : (
+              <span
+                aria-current="page"
+                className="truncate font-medium text-foreground"
+              >
+                {name}
+              </span>
+            )}
           </li>
+          {isEditing ? (
+            <li className="flex items-center gap-1.5">
+              <span aria-hidden="true">›</span>
+              <span aria-current="page" className="font-medium text-foreground">
+                Edit
+              </span>
+            </li>
+          ) : null}
         </ol>
       </nav>
 
@@ -196,7 +220,10 @@ export default function ProfilerParticipantDetail({
           key={participant.id}
           peserta={participant}
           timList={timList}
-          isReadOnly={isReadOnly}
+          yearId={yearId}
+          folderPath={folderPath}
+          pathOf={pathOf}
+          onMove={() => setShowMove(true)}
           onClose={() =>
             onNavigate(participant.id ?? null, { replace: true })
           }

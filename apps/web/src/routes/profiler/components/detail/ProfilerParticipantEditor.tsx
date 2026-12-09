@@ -1,11 +1,6 @@
-import React, { useState, useRef, useEffect } from "react";
-import {
-  Check,
-  Upload,
-  Loader2,
-  Trash2,
-} from "lucide-react";
-import type { ProfilerPeserta } from "@trainers/types";
+import React, { useEffect, useId, useReducer, useRef, useState } from "react";
+import { FolderInput, Loader2, Trash2, Upload } from "lucide-react";
+import type { ProfilerNikDuplicate, ProfilerPeserta } from "@trainers/types";
 import { labelJabatan } from "@trainers/types";
 import { profilerApi } from "../../../../lib/profilerService";
 import { notify } from "../../../../lib/toast";
@@ -22,7 +17,13 @@ import { Button } from "../../../../components/ui/button";
 import { Input } from "../../../../components/ui/input";
 import { Label } from "../../../../components/ui/label";
 import { Textarea } from "../../../../components/ui/textarea";
-import { Badge } from "../../../../components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogTitle,
+} from "../../../../components/ui/dialog";
 import {
   Select,
   SelectContent,
@@ -31,30 +32,65 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../../../../components/ui/select";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "../../../../components/ui/tabs";
 
-const fieldClass = "grid min-w-0 gap-2";
+const NIK_DEBOUNCE_MS = 400;
+
+/** Kolom yang diubah lewat form ini; foto dan bingkai disimpan sendiri. */
+const EDITABLE_KEYS = [
+  "nama",
+  "tim",
+  "jabatan",
+  "nik_ojk",
+  "bergabung_date",
+  "email_ojk",
+  "no_telepon",
+  "no_telepon_darurat",
+  "nama_kontak_darurat",
+  "hubungan_kontak_darurat",
+  "tgl_lahir",
+  "jenis_kelamin",
+  "agama",
+  "status_perkawinan",
+  "pendidikan",
+  "pengalaman_cc",
+  "nama_lembaga",
+  "jurusan",
+  "previous_company",
+  "no_ktp",
+  "no_npwp",
+  "status_tempat_tinggal",
+  "nama_bank",
+  "nomor_rekening",
+  "alamat_tinggal",
+  "catatan_tambahan",
+  "keterangan",
+] as const satisfies readonly (keyof ProfilerPeserta)[];
+
+const SECTIONS = [
+  { id: "edit-profil", title: "Profil & foto" },
+  { id: "edit-kontak", title: "Kontak & karier" },
+  { id: "edit-pribadi", title: "Pribadi & latar belakang" },
+  { id: "edit-sensitif", title: "Data sensitif" },
+  { id: "edit-catatan", title: "Catatan" },
+] as const;
+
+const options = (values: string[]) =>
+  values.map((value) => ({ value, label: value }));
 
 function Field({
   label,
   htmlFor,
+  className,
   children,
 }: {
   label: string;
   htmlFor?: string;
+  className?: string;
   children: React.ReactNode;
 }) {
   return (
-    <div className={fieldClass}>
-      <Label
-        htmlFor={htmlFor}
-        className="text-xs font-medium text-muted-foreground"
-      >
+    <div className={`grid min-w-0 content-start gap-1.5 ${className ?? ""}`}>
+      <Label htmlFor={htmlFor} className="text-xs font-medium text-fg2">
         {label}
       </Label>
       {children}
@@ -66,31 +102,28 @@ function SelectField({
   id,
   label,
   value,
-  options,
+  items,
   onChange,
-  disabled,
   allowEmpty = true,
 }: {
   id: string;
   label: string;
   value?: string | null;
-  options: Array<{ value: string; label: string }>;
+  items: Array<{ value: string; label: string }>;
   onChange: (value: string) => void;
-  disabled?: boolean;
   allowEmpty?: boolean;
 }) {
   return (
     <Field label={label} htmlFor={id}>
       <Select
-        items={options}
+        items={items}
         value={value || null}
         onValueChange={(nextValue) => {
           if (nextValue === "__empty__") onChange("");
           else if (nextValue) onChange(nextValue);
         }}
-        disabled={disabled}
       >
-        <SelectTrigger id={id} className="min-h-11 w-full bg-background">
+        <SelectTrigger id={id} className="min-h-10 w-full bg-background">
           <SelectValue placeholder="Pilih" />
         </SelectTrigger>
         <SelectContent align="start">
@@ -98,7 +131,7 @@ function SelectField({
             {allowEmpty ? (
               <SelectItem value="__empty__">Pilih</SelectItem>
             ) : null}
-            {options.map((option) => (
+            {items.map((option) => (
               <SelectItem key={option.value} value={option.value}>
                 {option.label}
               </SelectItem>
@@ -110,56 +143,169 @@ function SelectField({
   );
 }
 
+function Section({
+  id,
+  title,
+  children,
+}: {
+  id: string;
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section
+      id={id}
+      aria-labelledby={`${id}-title`}
+      className="flex scroll-mt-24 flex-col gap-4 p-5 sm:p-6"
+    >
+      <h2
+        id={`${id}-title`}
+        className="font-outfit text-lg font-semibold tracking-tight text-foreground"
+      >
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+type NikState =
+  | { status: "idle" }
+  | { status: "checking" }
+  | { status: "clear" }
+  | { status: "duplicate"; matches: ProfilerNikDuplicate[] }
+  | { status: "failed" };
+
+type DeleteState =
+  | { status: "closed" }
+  | { status: "confirming" }
+  | { status: "deleting" }
+  | { status: "failed"; message: string };
+
+type DeleteEvent =
+  | { type: "open" }
+  | { type: "close" }
+  | { type: "start" }
+  | { type: "fail"; message: string };
+
+/** Satu-satunya tempat transisi dialog hapus. */
+function deleteReducer(state: DeleteState, event: DeleteEvent): DeleteState {
+  switch (event.type) {
+    case "open":
+      return state.status === "closed" ? { status: "confirming" } : state;
+    case "close":
+      return state.status === "deleting" ? state : { status: "closed" };
+    case "start":
+      return state.status === "confirming" || state.status === "failed"
+        ? { status: "deleting" }
+        : state;
+    case "fail":
+      return state.status === "deleting"
+        ? { status: "failed", message: event.message }
+        : state;
+  }
+}
+
 interface ProfilerParticipantEditorProps {
   peserta: ProfilerPeserta;
   timList: string[];
+  /** Tahun folder peserta, untuk cek NIK OJK ganda di tahun yang sama. */
+  yearId: string | null;
+  folderPath: string;
+  /** "Tim › Folder" untuk nama folder hasil cek NIK. */
+  pathOf: (batchName: string) => string;
+  onMove: () => void;
   onClose: () => void;
   onSaved: (updated: ProfilerPeserta) => void;
   onDeleted: (id: string) => void;
   onFrameUpdated: (id: string, frame: PhotoFrame) => void;
   onPhotoUpdated: (id: string, fotoUrl: string) => void;
-  isReadOnly?: boolean;
 }
 
 /**
- * Form edit peserta yang tampil di area utama workspace (bukan jendela
- * melayang). `onClose` kembali ke profil; `onDeleted` kembali ke daftar.
+ * Edit peserta dalam satu halaman: semua bagian terlihat, navigasi bagian di
+ * kiri, bilah simpan menempel di bawah. Hanya dirender untuk penulis.
+ * `onClose` kembali ke profil; `onDeleted` kembali ke daftar.
  */
 export const ProfilerParticipantEditor: React.FC<
   ProfilerParticipantEditorProps
 > = ({
   peserta,
   timList,
+  yearId,
+  folderPath,
+  pathOf,
+  onMove,
   onClose,
   onSaved,
   onDeleted,
   onFrameUpdated,
   onPhotoUpdated,
-  isReadOnly,
 }) => {
   const [form, setForm] = useState<ProfilerPeserta>({ ...peserta });
   const [saving, setSaving] = useState(false);
+  const [nameError, setNameError] = useState(false);
   const [fotoPreview, setFotoPreview] = useState(peserta.foto_url || "");
   const [uploadingFoto, setUploadingFoto] = useState(false);
   const [photoFrame, setPhotoFrameState] =
     useState<PhotoFrame>(DEFAULT_PHOTO_FRAME);
-  const [activeTab, setActiveTab] = useState<
-    "profil" | "kontak" | "personal" | "catatan"
-  >("profil");
+  const [nik, setNik] = useState<NikState>({ status: "idle" });
+  const [deletion, dispatchDelete] = useReducer(deleteReducer, {
+    status: "closed",
+  });
   const frameSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingFrameRef = useRef<PhotoFrame | null>(null);
   const fotoInputRef = useRef<HTMLInputElement>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const nikMessageId = useId();
+  const nameErrorId = useId();
 
   useEffect(() => {
     setPhotoFrameState(getPhotoFrame(peserta.id, peserta.photo_frame));
   }, [peserta.id, peserta.photo_frame]);
+
+  useEffect(
+    () => () => {
+      if (frameSaveTimerRef.current) clearTimeout(frameSaveTimerRef.current);
+    },
+    [],
+  );
+
+  const nikValue = (form.nik_ojk ?? "").trim();
+  useEffect(() => {
+    if (!nikValue || !yearId) {
+      setNik({ status: "idle" });
+      return;
+    }
+    let cancelled = false;
+    setNik({ status: "checking" });
+    const timer = window.setTimeout(() => {
+      profilerApi
+        .checkNik({ nik: nikValue, yearId, excludeId: peserta.id })
+        .then(({ matches }) => {
+          if (cancelled) return;
+          setNik(
+            matches.length > 0
+              ? { status: "duplicate", matches }
+              : { status: "clear" },
+          );
+        })
+        .catch(() => {
+          if (!cancelled) setNik({ status: "failed" });
+        });
+    }, NIK_DEBOUNCE_MS);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [nikValue, yearId, peserta.id]);
 
   const flushPendingFrameSave = async () => {
     if (frameSaveTimerRef.current) {
       clearTimeout(frameSaveTimerRef.current);
       frameSaveTimerRef.current = null;
     }
-    if (pendingFrameRef.current && form.id && !isReadOnly) {
+    if (pendingFrameRef.current && form.id) {
       const frameToSave = pendingFrameRef.current;
       pendingFrameRef.current = null;
       try {
@@ -171,20 +317,24 @@ export const ProfilerParticipantEditor: React.FC<
     }
   };
 
-  useEffect(
-    () => () => {
-      if (frameSaveTimerRef.current) clearTimeout(frameSaveTimerRef.current);
-    },
-    [],
-  );
-
   const set = <K extends keyof ProfilerPeserta>(
     key: K,
     value: ProfilerPeserta[K],
   ) => setForm((previous) => ({ ...previous, [key]: value }));
 
+  const text = (key: (typeof EDITABLE_KEYS)[number]) => ({
+    value: (form[key] as string | null | undefined) ?? "",
+    onChange: (
+      event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+    ) => set(key, event.target.value),
+  });
+
+  const changedCount = EDITABLE_KEYS.filter(
+    (key) => (form[key] ?? "") !== (peserta[key] ?? ""),
+  ).length;
+
   const updateFrame = (next: Partial<PhotoFrame>) => {
-    if (isReadOnly || !form.id) return;
+    if (!form.id) return;
     const normalized = normalizePhotoFrame({ ...photoFrame, ...next });
     setPhotoFrameState(normalized);
     setPhotoFrame(form.id, normalized);
@@ -223,9 +373,12 @@ export const ProfilerParticipantEditor: React.FC<
       setFotoPreview(url);
       setForm((previous) => ({ ...previous, foto_url: url }));
       onPhotoUpdated(form.id, url);
-    } catch (error: any) {
+    } catch (error) {
       setFotoPreview(previousPreview);
-      notify.error("Gagal upload foto: " + error.message);
+      notify.error(
+        "Gagal upload foto: " +
+          (error instanceof Error ? error.message : "coba lagi"),
+      );
     } finally {
       URL.revokeObjectURL(localPreview);
       event.target.value = "";
@@ -233,9 +386,11 @@ export const ProfilerParticipantEditor: React.FC<
     }
   };
 
-  const handleSave = async () => {
+  const handleSave = async (event: React.FormEvent) => {
+    event.preventDefault();
     if (!form.nama?.trim()) {
-      notify.error("Nama wajib diisi.");
+      setNameError(true);
+      nameRef.current?.focus();
       return;
     }
     setSaving(true);
@@ -245,600 +400,591 @@ export const ProfilerParticipantEditor: React.FC<
       onSaved(form);
       onClose();
       notify.success("Data peserta berhasil disimpan");
-    } catch (error: any) {
-      notify.error("Gagal simpan: " + error.message);
+    } catch (error) {
+      notify.error(
+        "Gagal simpan: " +
+          (error instanceof Error ? error.message : "coba lagi"),
+      );
     } finally {
       setSaving(false);
     }
   };
 
   const handleDelete = async () => {
-    if (!confirm(`Hapus ${form.nama}?`)) return;
-    await profilerApi.deletePeserta(form.id!);
-    onDeleted(form.id!);
-    notify.success("Peserta berhasil dihapus");
+    if (!form.id) return;
+    dispatchDelete({ type: "start" });
+    try {
+      await profilerApi.deletePeserta(form.id);
+    } catch (error) {
+      dispatchDelete({
+        type: "fail",
+        message: `Peserta belum terhapus: ${
+          error instanceof Error ? error.message : "coba lagi"
+        }`,
+      });
+      return;
+    }
+    dispatchDelete({ type: "close" });
+    onDeleted(form.id);
+    notify.success(`${form.nama} dihapus`);
   };
 
-  const tabs = [
-    { id: "profil" as const, label: "Profil & foto" },
-    { id: "kontak" as const, label: "Kontak & karir" },
-    { id: "personal" as const, label: "Pribadi & sensitif" },
-    { id: "catatan" as const, label: "Catatan & memo" },
-  ];
   const jabatanOptions = Object.entries(labelJabatan).map(([value, label]) => ({
     value,
     label,
   }));
-  const timOptions = timList.map((value) => ({ value, label: value }));
+  const displayName = peserta.nama || "peserta";
+  const nikMessage =
+    nik.status === "duplicate"
+      ? `NIK OJK ini juga dipakai ${nik.matches
+          .map((match) => `${match.nama} (${pathOf(match.batch_name)})`)
+          .join(", ")} di tahun yang sama.`
+      : nik.status === "failed"
+        ? "NIK OJK belum bisa dicek. Periksa sendiri sebelum menyimpan."
+        : null;
 
   return (
-    <section
-      aria-labelledby="profiler-editor-title"
-      className="flex min-w-0 flex-col gap-5"
-    >
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <h1
-          id="profiler-editor-title"
-          className="min-w-0 break-words font-outfit text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
-        >
-          Edit {peserta.nama || "peserta"}
-        </h1>
-        <div className="flex shrink-0 gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="lg"
-            className="min-h-11"
-            onClick={() => void handleClose()}
-          >
-            Batal
-          </Button>
-          {!isReadOnly ? (
-            <Button
-              type="button"
-              size="lg"
-              className="min-h-11"
-              onClick={handleSave}
-              disabled={saving}
-            >
-              {saving ? (
-                <Loader2 className="animate-spin" aria-hidden="true" />
-              ) : (
-                <Check aria-hidden="true" />
-              )}
-              {saving ? "Menyimpan..." : "Simpan perubahan"}
-            </Button>
-          ) : null}
-        </div>
-      </header>
+    <div className="flex min-w-0 flex-col gap-6">
+      <h1 className="min-w-0 break-words font-outfit text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+        Edit {displayName}
+      </h1>
 
-        <Tabs
-          value={activeTab}
-          onValueChange={(value) => {
-            if (
-              value === "profil" ||
-              value === "kontak" ||
-              value === "personal" ||
-              value === "catatan"
-            )
-              setActiveTab(value);
-          }}
-          className="min-w-0 flex-col"
+      <div className="grid items-start gap-6 lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-8">
+        <nav
+          aria-label="Bagian formulir"
+          className="max-lg:hidden lg:sticky lg:top-4"
         >
-          <div className="overflow-x-auto border-b border-border">
-            <TabsList variant="line" className="min-w-max">
-              {tabs.map((tab) => {
-                return (
-                  <TabsTrigger
-                    key={tab.id}
-                    value={tab.id}
-                    className="min-h-11 px-3 text-sm sm:px-4"
-                  >
-                    {tab.label}
-                  </TabsTrigger>
-                );
-              })}
-            </TabsList>
-          </div>
+          <ul className="flex flex-col gap-0.5">
+            {SECTIONS.map((section) => (
+              <li key={section.id}>
+                <a
+                  href={`#${section.id}`}
+                  className="flex min-h-10 items-center rounded-lg px-3 text-[0.93rem] text-fg2 outline-none hover:bg-surface-sunken hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  {section.title}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
 
-          <div
-            role="region"
-            aria-label="Konten profil peserta"
-            className="pt-5"
+        <div className="flex min-w-0 flex-col gap-6">
+          <form
+            onSubmit={handleSave}
+            noValidate
+            className="min-w-0 rounded-xl border border-border bg-surface-elevated"
           >
-            <TabsContent value="profil" className="mt-0 grid gap-6">
-              <div className="grid gap-5 rounded-xl border border-border bg-card p-4 sm:grid-cols-[10rem_1fr] sm:p-5">
-                <div className="grid place-items-center gap-3">
-                  <div className="size-36 overflow-hidden rounded-lg border border-border bg-muted sm:size-40">
-                    {uploadingFoto ? (
-                      <Loader2
-                        className="mx-auto mt-14 size-7 animate-spin text-primary"
-                        aria-label="Mengunggah foto"
-                      />
-                    ) : fotoPreview ? (
-                      <img
-                        src={fotoPreview}
-                        alt="Preview foto peserta"
-                        className="h-full w-full object-cover"
-                        style={getPhotoImageStyle(photoFrame)}
-                      />
-                    ) : (
-                      <Upload
-                        className="mx-auto mt-14 size-7 text-muted-foreground"
-                        aria-hidden="true"
-                      />
-                    )}
-                  </div>
-                  {!isReadOnly ? (
-                    <>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="lg"
-                        className="min-h-11"
-                        onClick={() => fotoInputRef.current?.click()}
-                        disabled={uploadingFoto}
-                      >
-                        <Upload data-icon="inline-start" aria-hidden="true" />{" "}
-                        Ganti foto
-                      </Button>
-                      <input
-                        ref={fotoInputRef}
-                        type="file"
-                        accept="image/*"
-                        onChange={handleFoto}
-                        className="sr-only"
-                        disabled={uploadingFoto}
-                      />
-                    </>
-                  ) : null}
-                </div>
-                <div className="grid content-start gap-5">
-                  <div className="flex items-center justify-between border-b border-border pb-2">
-                    <p className="text-sm font-medium text-foreground">
-                      Bingkai & posisi foto
-                    </p>
-                    <Badge variant="secondary">
-                      {photoFrame.zoom.toFixed(2)}x
-                    </Badge>
-                  </div>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div className={fieldClass}>
-                      <Label
-                        htmlFor="photo-x"
-                        className="text-xs text-muted-foreground"
-                      >
-                        Posisi X{" "}
-                        <span className="font-mono">
-                          {Math.round(photoFrame.x)}%
+            <div className="divide-y divide-border">
+              <Section id="edit-profil" title="Profil & foto">
+                <div className="flex flex-wrap items-start gap-6">
+                  <div className="flex w-full flex-col items-center gap-3 sm:w-44">
+                    <div className="grid size-28 place-items-center overflow-hidden rounded-full border border-module-profiler/20 bg-module-profiler-bg">
+                      {uploadingFoto ? (
+                        <Loader2
+                          className="size-7 animate-spin text-module-profiler"
+                          aria-label="Mengunggah foto"
+                        />
+                      ) : fotoPreview ? (
+                        <img
+                          src={fotoPreview}
+                          alt="Foto peserta"
+                          className="h-full w-full object-cover"
+                          style={getPhotoImageStyle(photoFrame)}
+                        />
+                      ) : (
+                        <span
+                          aria-hidden="true"
+                          className="font-outfit text-3xl font-bold text-module-profiler"
+                        >
+                          {peserta.nama?.charAt(0)?.toUpperCase() || "?"}
                         </span>
-                      </Label>
-                      <Input
-                        id="photo-x"
-                        type="range"
-                        min={0}
-                        max={100}
-                        step={1}
-                        value={Math.round(photoFrame.x)}
-                        onChange={(event) =>
-                          updateFrame({ x: Number(event.target.value) })
-                        }
-                        disabled={isReadOnly}
-                        className="accent-primary"
-                      />
+                      )}
                     </div>
-                    <div className={fieldClass}>
-                      <Label
-                        htmlFor="photo-y"
-                        className="text-xs text-muted-foreground"
-                      >
-                        Posisi Y{" "}
-                        <span className="font-mono">
-                          {Math.round(photoFrame.y)}%
-                        </span>
-                      </Label>
-                      <Input
-                        id="photo-y"
-                        type="range"
-                        min={0}
-                        max={100}
-                        step={1}
-                        value={Math.round(photoFrame.y)}
-                        onChange={(event) =>
-                          updateFrame({ y: Number(event.target.value) })
-                        }
-                        disabled={isReadOnly}
-                        className="accent-primary"
-                      />
-                    </div>
-                  </div>
-                  <div className={fieldClass}>
-                    <Label
-                      htmlFor="photo-zoom"
-                      className="text-xs text-muted-foreground"
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="min-h-10"
+                      onClick={() => fotoInputRef.current?.click()}
+                      disabled={uploadingFoto}
                     >
-                      Skala zoom
-                    </Label>
-                    <div className="flex items-center gap-3">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="icon-sm"
-                        className="size-8"
-                        disabled={isReadOnly}
-                        onClick={() =>
-                          updateFrame({ zoom: photoFrame.zoom - 0.1 })
-                        }
-                        aria-label="Kurangi zoom"
-                      >
-                        −
-                      </Button>
+                      <Upload data-icon="inline-start" aria-hidden="true" />
+                      Ganti foto
+                    </Button>
+                    <input
+                      ref={fotoInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handleFoto}
+                      className="sr-only"
+                      tabIndex={-1}
+                      aria-hidden="true"
+                      disabled={uploadingFoto}
+                    />
+                    <fieldset className="grid w-full gap-2">
+                      <legend className="mb-1 text-xs font-medium text-fg2">
+                        Bingkai foto
+                      </legend>
+                      {(
+                        [
+                          ["photo-x", "Posisi X", "x", 0, 100, 1],
+                          ["photo-y", "Posisi Y", "y", 0, 100, 1],
+                          ["photo-zoom", "Zoom", "zoom", 1, 3, 0.05],
+                        ] as const
+                      ).map(([id, label, key, min, max, step]) => (
+                        <label
+                          key={id}
+                          htmlFor={id}
+                          className="grid gap-1 text-xs text-fg2"
+                        >
+                          <span className="flex justify-between">
+                            {label}
+                            <span className="font-mono tabular-nums">
+                              {key === "zoom"
+                                ? `${photoFrame.zoom.toFixed(2)}x`
+                                : `${Math.round(photoFrame[key])}%`}
+                            </span>
+                          </span>
+                          <input
+                            id={id}
+                            type="range"
+                            min={min}
+                            max={max}
+                            step={step}
+                            value={photoFrame[key]}
+                            onChange={(event) =>
+                              updateFrame({ [key]: Number(event.target.value) })
+                            }
+                            className="w-full accent-foreground"
+                          />
+                        </label>
+                      ))}
+                    </fieldset>
+                  </div>
+
+                  <div className="grid min-w-0 flex-[1_1_20rem] gap-4 sm:grid-cols-2">
+                    <Field
+                      label="Nama lengkap *"
+                      htmlFor="edit-nama"
+                      className="sm:col-span-2"
+                    >
                       <Input
-                        id="photo-zoom"
-                        type="range"
-                        min={1}
-                        max={3}
-                        step={0.05}
-                        value={photoFrame.zoom}
-                        onChange={(event) =>
-                          updateFrame({ zoom: Number(event.target.value) })
-                        }
-                        disabled={isReadOnly}
-                        className="accent-primary"
+                        ref={nameRef}
+                        id="edit-nama"
+                        className="min-h-10"
+                        aria-invalid={nameError || undefined}
+                        aria-describedby={nameError ? nameErrorId : undefined}
+                        {...text("nama")}
+                        onChange={(event) => {
+                          setNameError(false);
+                          set("nama", event.target.value);
+                        }}
                       />
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="icon-sm"
-                        className="size-8"
-                        disabled={isReadOnly}
-                        onClick={() =>
-                          updateFrame({ zoom: photoFrame.zoom + 0.1 })
-                        }
-                        aria-label="Tambah zoom"
-                      >
-                        +
-                      </Button>
+                      {nameError ? (
+                        <p id={nameErrorId} className="text-xs text-destructive">
+                          Nama wajib diisi.
+                        </p>
+                      ) : null}
+                    </Field>
+                    <SelectField
+                      id="edit-tim"
+                      label="Tim terdaftar"
+                      value={form.tim}
+                      items={options(timList)}
+                      onChange={(value) => set("tim", value)}
+                      allowEmpty={false}
+                    />
+                    <SelectField
+                      id="edit-jabatan"
+                      label="Level jabatan"
+                      value={form.jabatan}
+                      items={jabatanOptions}
+                      onChange={(value) => set("jabatan", value)}
+                      allowEmpty={false}
+                    />
+                    <div className="grid min-w-0 gap-1.5 sm:col-span-2">
+                      <span className="text-xs font-medium text-fg2">
+                        Folder
+                      </span>
+                      <div className="flex min-h-10 flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface-sunken py-1 pr-1 pl-3">
+                        <span className="min-w-0 break-words">
+                          {folderPath}
+                        </span>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          className="min-h-9"
+                          onClick={onMove}
+                          disabled={changedCount > 0}
+                          aria-describedby={
+                            changedCount > 0 ? "edit-move-hint" : undefined
+                          }
+                        >
+                          <FolderInput
+                            data-icon="inline-start"
+                            aria-hidden="true"
+                          />
+                          Pindah folder
+                        </Button>
+                      </div>
+                      {changedCount > 0 ? (
+                        <p id="edit-move-hint" className="text-xs text-fg2">
+                          Simpan atau batalkan perubahan dulu sebelum pindah
+                          folder.
+                        </p>
+                      ) : null}
                     </div>
                   </div>
                 </div>
-              </div>
-              <div className="grid gap-5 rounded-xl border border-border bg-card p-4 sm:grid-cols-2 sm:p-5">
-                <div className="sm:col-span-2">
-                  <Field label="Nama lengkap *" htmlFor="edit-nama">
+              </Section>
+
+              <Section id="edit-kontak" title="Kontak & karier">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label="NIK OJK" htmlFor="edit-nik">
                     <Input
-                      id="edit-nama"
-                      value={form.nama || ""}
-                      onChange={(event) => set("nama", event.target.value)}
-                      disabled={isReadOnly}
+                      id="edit-nik"
+                      inputMode="numeric"
+                      autoComplete="off"
+                      className="min-h-10 font-mono"
+                      aria-describedby={nikMessage ? nikMessageId : undefined}
+                      {...text("nik_ojk")}
+                    />
+                    <p
+                      id={nikMessageId}
+                      aria-live="polite"
+                      className={
+                        nik.status === "duplicate"
+                          ? "text-xs text-warning"
+                          : "text-xs text-fg2"
+                      }
+                    >
+                      {nikMessage}
+                    </p>
+                  </Field>
+                  <Field label="Bergabung di 157" htmlFor="edit-bergabung">
+                    <Input
+                      id="edit-bergabung"
+                      type="date"
+                      className="min-h-10"
+                      {...text("bergabung_date")}
+                    />
+                  </Field>
+                  <Field
+                    label="Email OJK"
+                    htmlFor="edit-email"
+                    className="sm:col-span-2"
+                  >
+                    <Input
+                      id="edit-email"
+                      type="email"
+                      autoComplete="off"
+                      className="min-h-10"
+                      {...text("email_ojk")}
+                    />
+                  </Field>
+                  <Field label="No. telepon aktif" htmlFor="edit-phone">
+                    <Input
+                      id="edit-phone"
+                      type="tel"
+                      className="min-h-10"
+                      {...text("no_telepon")}
+                    />
+                  </Field>
+                  <Field
+                    label="No. telepon darurat"
+                    htmlFor="edit-emergency-phone"
+                  >
+                    <Input
+                      id="edit-emergency-phone"
+                      type="tel"
+                      className="min-h-10"
+                      {...text("no_telepon_darurat")}
+                    />
+                  </Field>
+                  <Field
+                    label="Nama kontak darurat"
+                    htmlFor="edit-emergency-name"
+                  >
+                    <Input
+                      id="edit-emergency-name"
+                      className="min-h-10"
+                      {...text("nama_kontak_darurat")}
+                    />
+                  </Field>
+                  <SelectField
+                    id="edit-emergency-relation"
+                    label="Hubungan kontak darurat"
+                    value={form.hubungan_kontak_darurat}
+                    items={options(["Orang Tua", "Saudara", "Pasangan", "Teman"])}
+                    onChange={(value) => set("hubungan_kontak_darurat", value)}
+                  />
+                </div>
+              </Section>
+
+              <Section id="edit-pribadi" title="Pribadi & latar belakang">
+                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                  <Field label="Tanggal lahir" htmlFor="edit-birth">
+                    <Input
+                      id="edit-birth"
+                      type="date"
+                      className="min-h-10"
+                      {...text("tgl_lahir")}
+                    />
+                  </Field>
+                  <SelectField
+                    id="edit-gender"
+                    label="Jenis kelamin"
+                    value={form.jenis_kelamin}
+                    items={options(["Laki-laki", "Perempuan"])}
+                    onChange={(value) => set("jenis_kelamin", value)}
+                  />
+                  <SelectField
+                    id="edit-religion"
+                    label="Agama"
+                    value={form.agama}
+                    items={options([
+                      "Islam",
+                      "Kristen",
+                      "Katolik",
+                      "Hindu",
+                      "Buddha",
+                      "Konghucu",
+                    ])}
+                    onChange={(value) => set("agama", value)}
+                  />
+                  <SelectField
+                    id="edit-marital"
+                    label="Status perkawinan"
+                    value={form.status_perkawinan}
+                    items={options(["Belum Menikah", "Menikah", "Cerai"])}
+                    onChange={(value) => set("status_perkawinan", value)}
+                  />
+                  <SelectField
+                    id="edit-education"
+                    label="Pendidikan"
+                    value={form.pendidikan}
+                    items={options(["SMA", "D3", "S1", "S2", "S3"])}
+                    onChange={(value) => set("pendidikan", value)}
+                  />
+                  <SelectField
+                    id="edit-cc"
+                    label="Pengalaman contact center"
+                    value={form.pengalaman_cc}
+                    items={options(["Pernah", "Tidak Pernah"])}
+                    onChange={(value) => set("pengalaman_cc", value)}
+                  />
+                  <Field label="Lembaga pendidikan" htmlFor="edit-institution">
+                    <Input
+                      id="edit-institution"
+                      className="min-h-10"
+                      {...text("nama_lembaga")}
+                    />
+                  </Field>
+                  <Field label="Jurusan" htmlFor="edit-major">
+                    <Input
+                      id="edit-major"
+                      className="min-h-10"
+                      {...text("jurusan")}
+                    />
+                  </Field>
+                  <Field label="Perusahaan sebelumnya" htmlFor="edit-company">
+                    <Input
+                      id="edit-company"
+                      className="min-h-10"
+                      placeholder="Kosongkan bila tidak ada"
+                      {...text("previous_company")}
                     />
                   </Field>
                 </div>
-                <SelectField
-                  id="edit-tim"
-                  label="Tim terdaftar"
-                  value={form.tim}
-                  options={timOptions}
-                  onChange={(value) => set("tim", value)}
-                  disabled={isReadOnly}
-                  allowEmpty={false}
-                />
-                <SelectField
-                  id="edit-jabatan"
-                  label="Level jabatan"
-                  value={form.jabatan}
-                  options={jabatanOptions}
-                  onChange={(value) =>
-                    set("jabatan", value as ProfilerPeserta["jabatan"])
-                  }
-                  disabled={isReadOnly}
-                  allowEmpty={false}
-                />
-                <Field label="NIK OJK" htmlFor="edit-nik">
-                  <Input
-                    id="edit-nik"
-                    value={form.nik_ojk || ""}
-                    onChange={(event) => set("nik_ojk", event.target.value)}
-                    disabled={isReadOnly}
-                  />
-                </Field>
-                <Field label="Bergabung di 157" htmlFor="edit-bergabung">
-                  <Input
-                    id="edit-bergabung"
-                    type="date"
-                    value={form.bergabung_date || ""}
-                    onChange={(event) =>
-                      set("bergabung_date", event.target.value)
-                    }
-                    disabled={isReadOnly}
-                  />
-                </Field>
-              </div>
-            </TabsContent>
+              </Section>
 
-            <TabsContent
-              value="kontak"
-              className="mt-0 grid gap-5 rounded-xl border border-border bg-card p-4 sm:grid-cols-2 sm:p-5"
+              <Section id="edit-sensitif" title="Data sensitif">
+                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                  <Field label="No. KTP" htmlFor="edit-ktp">
+                    <Input
+                      id="edit-ktp"
+                      inputMode="numeric"
+                      autoComplete="off"
+                      maxLength={16}
+                      className="min-h-10 font-mono"
+                      {...text("no_ktp")}
+                    />
+                  </Field>
+                  <Field label="No. NPWP" htmlFor="edit-npwp">
+                    <Input
+                      id="edit-npwp"
+                      autoComplete="off"
+                      className="min-h-10 font-mono"
+                      {...text("no_npwp")}
+                    />
+                  </Field>
+                  <SelectField
+                    id="edit-housing"
+                    label="Status tempat tinggal"
+                    value={form.status_tempat_tinggal}
+                    items={options([
+                      "Milik Sendiri",
+                      "Milik Orang Tua",
+                      "Kost/Sewa",
+                      "Lainnya",
+                    ])}
+                    onChange={(value) => set("status_tempat_tinggal", value)}
+                  />
+                  <Field label="Nama bank" htmlFor="edit-bank">
+                    <Input
+                      id="edit-bank"
+                      className="min-h-10"
+                      {...text("nama_bank")}
+                    />
+                  </Field>
+                  <Field label="Nomor rekening" htmlFor="edit-account">
+                    <Input
+                      id="edit-account"
+                      inputMode="numeric"
+                      autoComplete="off"
+                      className="min-h-10 font-mono"
+                      {...text("nomor_rekening")}
+                    />
+                  </Field>
+                  <Field
+                    label="Alamat tinggal"
+                    htmlFor="edit-address"
+                    className="sm:col-span-2 xl:col-span-3"
+                  >
+                    <Textarea
+                      id="edit-address"
+                      rows={2}
+                      {...text("alamat_tinggal")}
+                    />
+                  </Field>
+                </div>
+              </Section>
+
+              <Section id="edit-catatan" title="Catatan">
+                <div className="grid gap-4">
+                  <Field label="Catatan tambahan" htmlFor="edit-notes">
+                    <Textarea
+                      id="edit-notes"
+                      rows={4}
+                      placeholder="Prestasi, bakat, hobi, atau hal unik lainnya"
+                      {...text("catatan_tambahan")}
+                    />
+                  </Field>
+                  <Field label="Keterangan admin" htmlFor="edit-description">
+                    <Textarea
+                      id="edit-description"
+                      rows={3}
+                      placeholder="Catatan umum atau administratif"
+                      {...text("keterangan")}
+                    />
+                  </Field>
+                </div>
+              </Section>
+            </div>
+
+            <div className="sticky bottom-0 flex flex-wrap items-center justify-between gap-3 rounded-b-xl border-t border-border bg-surface-sunken/95 px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-sm sm:px-6">
+              <p role="status" className="text-[0.875rem] text-fg2">
+                {changedCount === 0
+                  ? "Belum ada perubahan"
+                  : `${changedCount} perubahan belum disimpan`}
+              </p>
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="min-h-[44px]"
+                  onClick={() => void handleClose()}
+                >
+                  Batal
+                </Button>
+                <Button type="submit" className="min-h-[44px]" disabled={saving}>
+                  {saving ? (
+                    <Loader2
+                      data-icon="inline-start"
+                      className="animate-spin"
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                  {saving ? "Menyimpan…" : "Simpan perubahan"}
+                </Button>
+              </div>
+            </div>
+          </form>
+
+          <section
+            aria-labelledby="edit-hapus-title"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-surface-elevated p-5 sm:px-6"
+          >
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <h2
+                id="edit-hapus-title"
+                className="text-sm font-semibold text-foreground"
+              >
+                Hapus peserta
+              </h2>
+              <p className="text-[0.875rem] text-fg2">
+                Menghapus {displayName} dari folder ini beserta fotonya. Akun
+                aplikasi tidak ikut terhapus.
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-[44px] border-destructive/50 text-destructive hover:bg-destructive/10 hover:text-destructive"
+              onClick={() => dispatchDelete({ type: "open" })}
             >
-              <div className="sm:col-span-2">
-                <Field label="Email official" htmlFor="edit-email">
-                  <Input
-                    id="edit-email"
-                    type="email"
-                    value={form.email_ojk || ""}
-                    onChange={(event) => set("email_ojk", event.target.value)}
-                    disabled={isReadOnly}
-                  />
-                </Field>
-              </div>
-              <Field label="WhatsApp aktif" htmlFor="edit-phone">
-                <Input
-                  id="edit-phone"
-                  value={form.no_telepon || ""}
-                  onChange={(event) => set("no_telepon", event.target.value)}
-                  disabled={isReadOnly}
-                />
-              </Field>
-              <Field label="No. telepon darurat" htmlFor="edit-emergency-phone">
-                <Input
-                  id="edit-emergency-phone"
-                  value={form.no_telepon_darurat || ""}
-                  onChange={(event) =>
-                    set("no_telepon_darurat", event.target.value)
-                  }
-                  disabled={isReadOnly}
-                />
-              </Field>
-              <Field label="Nama kontak darurat" htmlFor="edit-emergency-name">
-                <Input
-                  id="edit-emergency-name"
-                  value={form.nama_kontak_darurat || ""}
-                  onChange={(event) =>
-                    set("nama_kontak_darurat", event.target.value)
-                  }
-                  disabled={isReadOnly}
-                />
-              </Field>
-              <SelectField
-                id="edit-emergency-relation"
-                label="Hubungan kontak darurat"
-                value={form.hubungan_kontak_darurat}
-                options={["Orang Tua", "Saudara", "Pasangan", "Teman"].map(
-                  (value) => ({ value, label: value }),
-                )}
-                onChange={(value) => set("hubungan_kontak_darurat", value)}
-                disabled={isReadOnly}
-              />
-              <div className="sm:col-span-2 border-t border-border pt-5">
-                <p className="text-sm font-medium text-foreground">
-                  Pendidikan & karir
-                </p>
-              </div>
-              <div className="sm:col-span-2">
-                <Field label="Lembaga pendidikan" htmlFor="edit-institution">
-                  <Input
-                    id="edit-institution"
-                    value={form.nama_lembaga || ""}
-                    onChange={(event) =>
-                      set("nama_lembaga", event.target.value)
-                    }
-                    disabled={isReadOnly}
-                  />
-                </Field>
-              </div>
-              <Field label="Jurusan" htmlFor="edit-major">
-                <Input
-                  id="edit-major"
-                  value={form.jurusan || ""}
-                  onChange={(event) => set("jurusan", event.target.value)}
-                  disabled={isReadOnly}
-                />
-              </Field>
-              <Field label="Perusahaan sebelumnya" htmlFor="edit-company">
-                <Input
-                  id="edit-company"
-                  value={form.previous_company || ""}
-                  onChange={(event) =>
-                    set("previous_company", event.target.value)
-                  }
-                  disabled={isReadOnly}
-                />
-              </Field>
-              <div className="sm:col-span-2">
-                <SelectField
-                  id="edit-cc"
-                  label="Pengalaman contact center"
-                  value={form.pengalaman_cc}
-                  options={["Pernah", "Tidak Pernah"].map((value) => ({
-                    value,
-                    label: value,
-                  }))}
-                  onChange={(value) => set("pengalaman_cc", value)}
-                  disabled={isReadOnly}
-                />
-              </div>
-            </TabsContent>
+              <Trash2 data-icon="inline-start" aria-hidden="true" />
+              Hapus peserta…
+            </Button>
+          </section>
+        </div>
+      </div>
 
-            <TabsContent
-              value="personal"
-              className="mt-0 grid gap-5 rounded-xl border border-border bg-card p-4 sm:grid-cols-2 sm:p-5"
-            >
-              <SelectField
-                id="edit-gender"
-                label="Gender"
-                value={form.jenis_kelamin}
-                options={["Laki-laki", "Perempuan"].map((value) => ({
-                  value,
-                  label: value,
-                }))}
-                onChange={(value) => set("jenis_kelamin", value)}
-                disabled={isReadOnly}
-              />
-              <SelectField
-                id="edit-religion"
-                label="Agama"
-                value={form.agama}
-                options={[
-                  "Islam",
-                  "Kristen",
-                  "Katolik",
-                  "Hindu",
-                  "Buddha",
-                  "Konghucu",
-                ].map((value) => ({ value, label: value }))}
-                onChange={(value) => set("agama", value)}
-                disabled={isReadOnly}
-              />
-              <Field label="Tanggal lahir" htmlFor="edit-birth">
-                <Input
-                  id="edit-birth"
-                  type="date"
-                  value={form.tgl_lahir || ""}
-                  onChange={(event) => set("tgl_lahir", event.target.value)}
-                  disabled={isReadOnly}
-                />
-              </Field>
-              <SelectField
-                id="edit-marital"
-                label="Status perkawinan"
-                value={form.status_perkawinan}
-                options={["Belum Menikah", "Menikah", "Cerai"].map((value) => ({
-                  value,
-                  label: value,
-                }))}
-                onChange={(value) => set("status_perkawinan", value)}
-                disabled={isReadOnly}
-              />
-              <div className="sm:col-span-2">
-                <SelectField
-                  id="edit-education"
-                  label="Pendidikan"
-                  value={form.pendidikan}
-                  options={["SMA", "D3", "S1", "S2", "S3"].map((value) => ({
-                    value,
-                    label: value,
-                  }))}
-                  onChange={(value) => set("pendidikan", value)}
-                  disabled={isReadOnly}
-                />
-              </div>
-              <div className="sm:col-span-2 flex items-center gap-2 border-t border-border pt-5">
-                <p className="text-sm font-medium text-foreground">
-                  Informasi sensitif
-                </p>
-              </div>
-              <div className="sm:col-span-2">
-                <Field label="No. KTP" htmlFor="edit-ktp">
-                  <Input
-                    id="edit-ktp"
-                    maxLength={16}
-                    value={form.no_ktp || ""}
-                    onChange={(event) => set("no_ktp", event.target.value)}
-                    disabled={isReadOnly}
-                  />
-                </Field>
-              </div>
-              <Field label="No. NPWP" htmlFor="edit-npwp">
-                <Input
-                  id="edit-npwp"
-                  value={form.no_npwp || ""}
-                  onChange={(event) => set("no_npwp", event.target.value)}
-                  disabled={isReadOnly}
-                />
-              </Field>
-              <Field label="Nomor rekening" htmlFor="edit-account">
-                <Input
-                  id="edit-account"
-                  value={form.nomor_rekening || ""}
-                  onChange={(event) =>
-                    set("nomor_rekening", event.target.value)
-                  }
-                  disabled={isReadOnly}
-                />
-              </Field>
-              <Field label="Nama bank" htmlFor="edit-bank">
-                <Input
-                  id="edit-bank"
-                  value={form.nama_bank || ""}
-                  onChange={(event) => set("nama_bank", event.target.value)}
-                  disabled={isReadOnly}
-                />
-              </Field>
-              <SelectField
-                id="edit-housing"
-                label="Status tempat tinggal"
-                value={form.status_tempat_tinggal}
-                options={[
-                  "Milik Sendiri",
-                  "Milik Orang Tua",
-                  "Kost/Sewa",
-                  "Lainnya",
-                ].map((value) => ({ value, label: value }))}
-                onChange={(value) => set("status_tempat_tinggal", value)}
-                disabled={isReadOnly}
-              />
-              <div className="sm:col-span-2">
-                <Field label="Alamat tinggal" htmlFor="edit-address">
-                  <Textarea
-                    id="edit-address"
-                    rows={3}
-                    value={form.alamat_tinggal || ""}
-                    onChange={(event) =>
-                      set("alamat_tinggal", event.target.value)
-                    }
-                    disabled={isReadOnly}
-                  />
-                </Field>
-              </div>
-            </TabsContent>
-
-            <TabsContent
-              value="catatan"
-              className="mt-0 grid gap-5 rounded-xl border border-border bg-card p-4 sm:p-5"
-            >
-              <Field label="Catatan tambahan" htmlFor="edit-notes">
-                <Textarea
-                  id="edit-notes"
-                  rows={5}
-                  placeholder="Prestasi, bakat, hobi, atau hal unik lainnya..."
-                  value={form.catatan_tambahan || ""}
-                  onChange={(event) =>
-                    set("catatan_tambahan", event.target.value)
-                  }
-                  disabled={isReadOnly}
-                />
-              </Field>
-              <Field label="Keterangan admin" htmlFor="edit-description">
-                <Textarea
-                  id="edit-description"
-                  rows={4}
-                  placeholder="Catatan umum atau administratif lainnya..."
-                  value={form.keterangan || ""}
-                  onChange={(event) => set("keterangan", event.target.value)}
-                  disabled={isReadOnly}
-                />
-              </Field>
-            </TabsContent>
-          </div>
-        </Tabs>
-
-        {!isReadOnly ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
-            <p className="text-sm text-muted-foreground">
-              Menghapus peserta tidak bisa dibatalkan.
+      <Dialog
+        open={deletion.status !== "closed"}
+        onOpenChange={(open) => {
+          if (!open) dispatchDelete({ type: "close" });
+        }}
+      >
+        <DialogContent showCloseButton={false}>
+          <DialogTitle>Hapus {displayName}?</DialogTitle>
+          <DialogDescription>
+            Data dan foto {displayName} dihapus dari {folderPath} dan tidak bisa
+            dikembalikan. Akun aplikasi tidak ikut terhapus.
+          </DialogDescription>
+          {deletion.status === "failed" ? (
+            <p role="alert" className="text-sm text-destructive">
+              {deletion.message}
             </p>
+          ) : null}
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-[44px]"
+              disabled={deletion.status === "deleting"}
+              onClick={() => dispatchDelete({ type: "close" })}
+            >
+              Batal
+            </Button>
             <Button
               type="button"
               variant="destructive"
-              size="lg"
-              className="min-h-11"
-              onClick={handleDelete}
+              className="min-h-[44px]"
+              disabled={deletion.status === "deleting"}
+              onClick={() => void handleDelete()}
             >
-              <Trash2 data-icon="inline-start" aria-hidden="true" />
+              {deletion.status === "deleting" ? (
+                <Loader2
+                  data-icon="inline-start"
+                  className="animate-spin"
+                  aria-hidden="true"
+                />
+              ) : null}
               Hapus peserta
             </Button>
-          </div>
-        ) : null}
-    </section>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
   );
 };

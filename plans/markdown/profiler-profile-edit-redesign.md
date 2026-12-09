@@ -1,6 +1,6 @@
 # KTP / Profiler — profil dan edit peserta (tahap 2a)
 
-Status: profil DONE; edit menyusul. Dibuat 2026-12-09. Lane D (redesain UI; tanpa perubahan API/skema/RLS).
+Status: DONE (profil e0270afe, edit). Dibuat 2026-12-09. Lane D (redesain UI; tanpa perubahan API/skema/RLS).
 Mockup: artifact Design "Redesign KTP Profiler", artboard Profil dan Edit
 (https://claude.ai/code/artifact/37812cab-29a3-4cd7-84a8-c0c784fc5baf).
 
@@ -29,7 +29,8 @@ Profil peserta (`/profiler?batch=&participant=`) mengikuti mockup, kecuali data 
 - [x] RED `apps/web/e2e/profiler-profile-page.spec.ts`.
 - [x] GREEN `ProfilerParticipantDetail.tsx`; spec lama: "Edit" → "Edit profil", "Kembali ke Batch Pagi" →
       tautan folder di "Lokasi" (sengaja, layout diganti).
-- [ ] Edit satu halaman (navigasi bagian, bilah simpan, zona hapus) — commit berikutnya.
+- [x] Edit satu halaman (navigasi bagian, bilah simpan, zona hapus + dialog) dan peringatan NIK OJK ganda
+      (`GET /profiler/peserta/nik-check`, keputusan Fajar 2026-12-09 "buat sekarang"; peringatan, bukan blokir).
 
 ## Execution evidence
 
@@ -38,3 +39,14 @@ Profil peserta (`/profiler?batch=&participant=`) mengikuti mockup, kecuali data 
   diganti `Link` + `buttonVariants`.
 - Regresi: profile-page, phase2-participants, phase1-fixes, team-switcher, workspace, agent-self-browser,
   user-detail -> 57 passed + 1 failed (yang diperbaiki di atas), lalu spec profil 2 passed.
+
+### Edit + cek NIK
+
+- RED API: `pnpm --dir apps/web exec playwright test --config=playwright.api.config.ts --project profiler-nik-check-stub` -> 5 failed.
+- GREEN API: + `gate-stub` + `profiler-people-search-stub` -> 43 passed (matriks akses dengan baris baru).
+- RED web: `pnpm --dir apps/web exec playwright test e2e/profiler-edit-page.spec.ts` -> 5 failed; GREEN -> 5 passed.
+- Regresi: edit-page, profile-page, phase2, phase1-fixes, phase3-add-import-teams, team-switcher, workspace,
+  agent-self-browser -> 67 passed + 1 failed: spec tahap 2 belum memock `nik-check` (guard hermetic). Mock
+  ditambahkan -> phase2 8 passed.
+- Keputusan desain: NIK ganda hanya peringatan karena folder leader dan folder tim di tahun yang sama bisa memuat
+  orang yang sama; minta Fajar bila harus memblokir.

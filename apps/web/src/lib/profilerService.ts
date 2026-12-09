@@ -3,6 +3,7 @@ import type {
   ProfilerYear,
   ProfilerFolder,
   ProfilerPeserta,
+  ProfilerNikCheckResult,
   ProfilerPesertaSearchResult,
   ProfilerTim,
   ProfilerUpcomingBirthday,
@@ -75,6 +76,21 @@ export const profilerApi = {
     unwrapResponse(
       profilerClient.peserta.search.$get({ query: { q, year_id: yearId } }),
     ) as Promise<ProfilerPesertaSearchResult>,
+  /** Peserta lain di tahun itu dengan NIK OJK yang sama (peringatan di form Edit). */
+  checkNik: (params: {
+    nik: string;
+    yearId: string;
+    excludeId?: string;
+  }): Promise<ProfilerNikCheckResult> =>
+    unwrapResponse(
+      profilerClient.peserta["nik-check"].$get({
+        query: {
+          nik: params.nik,
+          year_id: params.yearId,
+          ...(params.excludeId ? { exclude_id: params.excludeId } : {}),
+        },
+      }),
+    ) as Promise<ProfilerNikCheckResult>,
   getPesertaById: (id: string): Promise<ProfilerPeserta> =>
     unwrapResponse(profilerClient.peserta[":id"].$get({ param: { id } })) as Promise<ProfilerPeserta>,
   getPesertaByBatch: (batchName: string): Promise<ProfilerPeserta[]> =>
