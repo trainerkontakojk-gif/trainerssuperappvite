@@ -238,3 +238,7 @@ done
 - `rollback_20261209130000_practice_staff_history_search_subject.sql` restores the
   `practice_staff_history` search text without the participant name. No data
   is lost; the staff history search stops matching participants.
+- `rollback_20261209160000_rls_auth_initplan_and_fk_indexes.sql` unwraps
+  `(SELECT auth.uid())` / `(SELECT auth.role())` in every public RLS policy and
+  drops the six foreign key indexes. No data loss and no access change; queries
+  go back to evaluating the auth call per row.
