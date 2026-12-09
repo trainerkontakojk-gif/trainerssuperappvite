@@ -66,4 +66,6 @@ Profil peserta (`/profiler?batch=&participant=`) mengikuti mockup, kecuali data 
   migrasi diterapkan ulang -> 4 passed. 16 spec real-backend yang membuat/menghapus folder: 89 passed + 2 failed
   (ketik-integrity: egress Gemini diblokir guard; sidak-period-usage: butuh `E2E_SUPABASE_WORKDIR`), keduanya gagal
   sama persis dengan rollback terpasang. `monitoring-numbers-api.spec.ts` membersihkan peserta sebelum folder.
-- Produksi: belum diterapkan; hook memblokir agent, Fajar yang menerapkan (lihat CHANGELOG/laporan).
+- Produksi: diterapkan Fajar 2026-12-09. Readback: `profiler_peserta_batch_name_fkey` = `FOREIGN KEY (batch_name)
+  REFERENCES profiler_folders(name) ON UPDATE CASCADE ON DELETE RESTRICT`, `convalidated = true`, versi `20261209120000`
+  tercatat di `supabase_migrations.schema_migrations`.
