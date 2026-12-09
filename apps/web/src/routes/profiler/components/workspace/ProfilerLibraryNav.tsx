@@ -350,7 +350,7 @@ function NavRow({
   );
 }
 
-function RowMenu({
+export function RowMenu({
   name,
   onAddBatch,
   onDuplicate,

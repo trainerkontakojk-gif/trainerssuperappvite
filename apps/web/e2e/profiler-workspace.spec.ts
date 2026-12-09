@@ -110,7 +110,7 @@ test.describe("Workspace Profiler (hermetic)", () => {
       apiMocks: PROFILER_MOCKS,
     });
 
-    const overview = page.getByRole("region", { name: /Folder tahun 2026/ });
+    const overview = page.getByRole("region", { name: /Peserta 2026/ });
     await expect(overview).toBeVisible({ timeout: 20000 });
 
     // Beranda: daftar tim → folder tampil sekali, di area utama; panel kiri
@@ -186,7 +186,7 @@ test.describe("Workspace Profiler (hermetic)", () => {
     await page.goBack();
     await expect(page).not.toHaveURL(/batch=/);
     await expect(
-      page.getByRole("region", { name: /Folder tahun 2026/ }),
+      page.getByRole("region", { name: /Peserta 2026/ }),
     ).toBeVisible({ timeout: 20000 });
 
     console.log("[audit]", formatAudit(audit));
@@ -263,7 +263,7 @@ test.describe("Workspace Profiler (hermetic)", () => {
     });
 
     await expect(
-      page.getByRole("region", { name: /Folder tahun 2026/ }),
+      page.getByRole("region", { name: /Peserta 2026/ }),
     ).toBeVisible({ timeout: 20000 });
     await expect(page).not.toHaveURL(/batch=/);
 
@@ -334,7 +334,7 @@ test.describe("Workspace Profiler (hermetic)", () => {
     await page.getByRole("button", { name: "Ringkasan tahun" }).click();
     await expect(page).not.toHaveURL(/batch=/);
     await expect(
-      page.getByRole("region", { name: /Folder tahun 2026/ }),
+      page.getByRole("region", { name: /Peserta 2026/ }),
     ).toBeVisible();
     await page.waitForTimeout(500);
     await expect(page).not.toHaveURL(/batch=/);
@@ -363,7 +363,7 @@ test.describe("Workspace Profiler (hermetic)", () => {
       auth: { role: "leader" },
     });
 
-    const overview = page.getByRole("region", { name: /Folder tahun 2026/ });
+    const overview = page.getByRole("region", { name: /Peserta 2026/ });
     await expect(overview).toBeVisible({ timeout: 20000 });
     await page.waitForTimeout(500);
     await expect(page).not.toHaveURL(/batch=/);

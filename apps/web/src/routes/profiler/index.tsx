@@ -375,39 +375,37 @@ export default function ProfilerLanding() {
   // tidak berkedip selama data dimuat.
   const showsOverview = !task && !selectedBatch;
 
+  const openPeserta = (batchName: string, pesertaId: string) => {
+    setIsManageOpen(false);
+    navigate({
+      to: "/profiler",
+      search: { batch: batchName, participant: pesertaId },
+    });
+  };
+
   return (
     <LeaderAccessGate module="ktp" moduleLabel="KTP">
       <div className="relative flex w-full flex-1 flex-col overflow-hidden bg-background">
-        {loaded && (
+        {loaded && !showsOverview && (
           <div className="flex flex-col gap-3 border-b border-border px-4 py-3 md:px-8">
             {folders.length > 0 && !task && (
               <ProfilerPersonSearch
                 yearLabel={activeYearLabel}
                 selectedYearId={selectedYearId}
                 folders={folders}
-                onOpenPeserta={(batchName, pesertaId) => {
-                  setIsManageOpen(false);
-                  navigate({
-                    to: "/profiler",
-                    search: { batch: batchName, participant: pesertaId },
-                  });
-                }}
+                onOpenPeserta={openPeserta}
               />
             )}
-            {!showsOverview && (
-              <ProfilerTeamSwitcher
-                folders={folders}
-                counts={counts}
-                selectedYearId={selectedYearId}
-                activeBatch={selectedBatch}
-                isReadOnly={isReadOnly}
-                onSelectBatch={(name) =>
-                  selectBatch(name, { view: activeView })
-                }
-                onShowOverview={() => selectBatch("")}
-                onManage={() => setIsManageOpen(true)}
-              />
-            )}
+            <ProfilerTeamSwitcher
+              folders={folders}
+              counts={counts}
+              selectedYearId={selectedYearId}
+              activeBatch={selectedBatch}
+              isReadOnly={isReadOnly}
+              onSelectBatch={(name) => selectBatch(name, { view: activeView })}
+              onShowOverview={() => selectBatch("")}
+              onManage={() => setIsManageOpen(true)}
+            />
           </div>
         )}
 
@@ -546,6 +544,7 @@ export default function ProfilerLanding() {
               <ProfilerYearOverview
                 yearLabel={activeYearLabel}
                 navProps={libraryNavProps}
+                onOpenPeserta={openPeserta}
               />
             )}
           </div>

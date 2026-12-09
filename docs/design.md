@@ -91,7 +91,15 @@ Kartu per entitas diperbolehkan ketika setiap kartu adalah target navigasi yang 
 
 - Saat folder terbuka, navigasi ada di strip di atas konten, bukan panel kiri: kotak "Cari nama peserta di semua folder", lalu baris tombol tim (`nav` "Pilih tim", `aria-current`, jumlah peserta; menggeser horizontal di layar sempit dan tim aktif dibawa ke pandangan) dan chip folder tim aktif (`aria-current`; keduanya hanya mengubah `?batch=`). Ini navigasi URL, jadi bukan pola ARIA tablist.
 - Mengganti tim membuka folder pertamanya (tim tanpa subfolder dibuka sebagai folder), jadi tidak ada keadaan "tim terpilih tanpa folder".
-- Kotak cari global memakai `Combobox` (`@base-ui`) dengan hasil dari backend, bukan filter klien; kotak cari di tab Peserta tetap memfilter folder aktif dan diberi nama "Filter folder ini" agar tidak tertukar dengan pencarian global. Pengelolaan folder dan tahun ada di laci "Kelola folder" (penulis saja); beranda tetap memuat daftar tim → folder dan ulang tahun.
+- Kotak cari global memakai `Combobox` (`@base-ui`) dengan hasil dari backend, bukan filter klien; kotak cari di tab Peserta tetap memfilter folder aktif dan diberi nama "Filter folder ini" agar tidak tertukar dengan pencarian global. Pengelolaan folder dan tahun ada di laci "Kelola folder" (penulis saja).
+
+### KTP / Profiler: beranda tahun (Varian B)
+
+- Kepala: deret tahun (`nav` "Tahun data", tombol 44px, tahun aktif `aria-current`, "+" Tambah tahun untuk penulis), judul "Peserta {tahun}", "{n} peserta · {n} tim · {n} folder", dan "Tim baru" (penulis).
+- Satu kotak cari "Cari nama, tim, atau layanan" (kotak cari atas dan strip tim hanya tampil saat folder terbuka). Nama tim/folder disaring di browser ("layanan" = nama tim); mulai 2 huruf nama peserta dicari di backend dan tampil di bagian "Peserta cocok (n)" bila ada hasil. Selama ada kata kunci, ulang tahun disembunyikan.
+- Ulang tahun terdekat: strip 5 sel (5 terdekat dari seluruh data), tiap sel "{Hari ini|Besok|N hari lagi} · {tanggal bulan}", nama, "Genap {umur} tahun", "Tim › Folder"; membuka peserta. "Hari ini" hanya diberi warna modul, tanpa titik.
+- Daftar tim: satu baris per tim (Tim | chip folder dengan jumlah | peserta + batang relatif ke tim terbesar | menu aksi), keterangan batang di bawah tabel. Tim tanpa subfolder adalah tautan nama tim dengan "Tanpa subfolder". Container query di bawah 760px menurunkan chip ke bawah nama tim.
+- Tanpa animasi masuk (halaman dibuka berkali-kali sehari); tekan `scale 0.97`, hover hanya di perangkat ber-hover.
 
 ### KTP / Profiler: profil peserta
 

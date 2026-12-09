@@ -112,7 +112,7 @@ test.describe("Profiler tahap 4: ringkasan, statistik, slide, HP", () => {
       apiMocks: MOCKS,
     });
 
-    const overview = page.getByRole("region", { name: /Folder tahun 2026/ });
+    const overview = page.getByRole("region", { name: /Peserta 2026/ });
     await expect(overview).toBeVisible({ timeout: 20000 });
     await expect(
       overview.getByText(/\d+ peserta · \d+ tim · \d+ folder/),
