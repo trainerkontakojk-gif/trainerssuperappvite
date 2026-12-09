@@ -127,4 +127,10 @@ Profil peserta (`/profiler?batch=&participant=`) mengikuti mockup, kecuali data 
   semua <= 9,2 detik.
 - Temuan terbuka: menutup context menunggu ±5 detik bila route handler mock masih berjalan (di "rute lama tim":
   `upcoming-birthdays` belum selesai saat tes usai). `page.unrouteAll({ behavior: "ignoreErrors" })` di akhir tes
-  menurunkannya 7,9 -> 3,2 detik. Belum dipasang; tempat yang tepat adalah helper `hermeticShell` untuk semua spec.
+  menurunkannya 7,9 -> 3,2 detik.
+- Penyelidikan lanjut: tidak ada handler yang masih berjalan saat halaman ditutup, dan trace bukan penyebab (`--trace off`
+  tetap 8,2 detik). Yang menentukan adalah cegatan `page.route` yang masih aktif saat context ditutup: `page.unrouteAll()`
+  biasa (37 ms) cukup, dan mendaftarkan penjaga lewat `page.context().route` juga memangkasnya (8,2 -> 4,3 detik).
+- Keputusan Fajar 2026-12-09: ditunda. `context.route` mengubah urutan prioritas: `page.route` milik ±40 spec yang dipasang
+  sebelum penjaga akan mengalahkannya, dan `route.continue()` di handler itu bisa lolos dari penjaga hermetic. Bila
+  dikerjakan nanti, periksa urutan pemasangan di file-file itu, lalu jalankan seluruh suite hermetic.
