@@ -137,7 +137,7 @@ export default function KtpSayaPage() {
           {current === "slide" ? (
             <OwnSlide participant={data.peserta} />
           ) : (
-            <ProfileFields p={data.peserta} account={email ?? "-"} />
+            <ProfileFields p={data.peserta} account={email ?? null} showNotes />
           )}
         </section>
       )}

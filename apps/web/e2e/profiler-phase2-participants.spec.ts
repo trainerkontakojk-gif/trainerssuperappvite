@@ -235,7 +235,10 @@ test.describe("Profiler tahap 2: satu daftar peserta", () => {
       page.getByRole("heading", { level: 1, name: "Dimas Prasetyo" }),
     ).toBeVisible();
 
-    await page.getByRole("link", { name: "Kembali ke Batch Pagi" }).click();
+    await page
+      .getByRole("navigation", { name: "Lokasi" })
+      .getByRole("link", { name: "Batch Pagi" })
+      .click();
     await expect(page).not.toHaveURL(/participant=/);
     await expect(
       workspaceOf(page).getByRole("button", {
@@ -258,7 +261,7 @@ test.describe("Profiler tahap 2: satu daftar peserta", () => {
     });
 
     await page
-      .getByRole("button", { name: "Edit", exact: true })
+      .getByRole("button", { name: "Edit profil" })
       .click({ timeout: 20000 });
     await expect(page).toHaveURL(/[?&]edit=1/);
     await expect(
@@ -369,7 +372,7 @@ test.describe("Profiler tahap 2: satu daftar peserta", () => {
       page.getByRole("heading", { level: 1, name: "Rina Kartika" }),
     ).toBeVisible({ timeout: 20000 });
     await expect(
-      page.getByRole("button", { name: "Edit", exact: true }),
+      page.getByRole("button", { name: "Edit profil" }),
     ).toHaveCount(0);
     await expect(
       page.getByRole("button", { name: "Pindah folder" }),

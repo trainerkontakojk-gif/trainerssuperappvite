@@ -93,6 +93,12 @@ Kartu per entitas diperbolehkan ketika setiap kartu adalah target navigasi yang 
 - Mengganti tim membuka folder pertamanya (tim tanpa subfolder dibuka sebagai folder), jadi tidak ada keadaan "tim terpilih tanpa folder".
 - Kotak cari global memakai `Combobox` (`@base-ui`) dengan hasil dari backend, bukan filter klien; kotak cari di tab Peserta tetap memfilter folder aktif dan diberi nama "Filter folder ini" agar tidak tertukar dengan pencarian global. Pengelolaan folder dan tahun ada di laci "Kelola folder" (penulis saja); beranda tetap memuat daftar tim → folder dan ulang tahun.
 
+### KTP / Profiler: profil peserta
+
+- Lokasi di atas (`nav` "Lokasi": tahun › tim › folder › nama), bukan tautan "Kembali". Tim berupa teks karena tim bersubfolder tidak punya satu halaman sendiri.
+- Kepala: nama, "Jabatan · Tim · NIK OJK", baris masa dinas/usia; aksi sebelumnya/berikutnya, Slide, Pindah folder, "Edit profil". Data dalam satu kartu berbagian (grid 1/2/3 kolom, kosong "—"), Akun aplikasi / Kualitas (SIDAK) / Catatan di `aside` "Ringkasan".
+- Data sensitif tetap terbuka di profil (keputusan Fajar 2026-12-09); jangan menambah penyamaran tanpa keputusan baru.
+
 ### Heatmap (SIDAK)
 
 - Satu kalimat terlihat menyatakan dasar tanggal dan bahwa angka adalah volume temuan, bukan tingkat kesalahan; penjelasan lanjutan ada di tombol ⓘ (`InfoTip`, popover yang bisa dibuka sentuh dan keyboard). Jangan mengulang peringatan itu di setiap bagian.

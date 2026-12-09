@@ -38,9 +38,9 @@ interface ProfilerPersonSearchProps {
 /**
  * Cari nama peserta di semua folder tahun aktif.
  *
- * Pencarian berjalan di backend (`GET /profiler/peserta?search=`), yang sudah
- * membatasi hasil sesuai scope pengguna (leader hanya melihat timnya).
- * Hasil di luar tahun aktif disaring di sini karena endpoint tidak mengenal tahun.
+ * Pencarian berjalan di backend (`GET /profiler/peserta/search?q=&year_id=`),
+ * yang membatasi hasil ke folder tahun itu dan ke scope pengguna (leader hanya
+ * melihat timnya), dan hanya mengirim id, nama, jabatan, dan folder.
  */
 export default function ProfilerPersonSearch({
   yearLabel,
