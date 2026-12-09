@@ -246,6 +246,10 @@ export default defineConfig({
       testMatch: "activity-logs-lockdown-api.spec.ts",
     },
     {
+      name: "rls-initplan-fk-indexes-real-backend",
+      testMatch: "rls-initplan-fk-indexes-api.spec.ts",
+    },
+    {
       name: "qa-dashboard-summary-lockdown-real-backend",
       testMatch: "qa-dashboard-summary-lockdown-api.spec.ts",
     },
