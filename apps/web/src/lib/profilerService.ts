@@ -62,9 +62,15 @@ export const profilerApi = {
     batch_name?: string;
     tim?: string;
     search?: string;
+    limit?: number;
   }): Promise<{ items: ProfilerPeserta[]; total: number }> =>
     unwrapResponse(
-      profilerClient.peserta.$get({ query: params ?? {} }),
+      profilerClient.peserta.$get({
+        query: {
+          ...params,
+          limit: params?.limit === undefined ? undefined : String(params.limit),
+        },
+      }),
     ) as Promise<{ items: ProfilerPeserta[]; total: number }>,
   getPesertaById: (id: string): Promise<ProfilerPeserta> =>
     unwrapResponse(profilerClient.peserta[":id"].$get({ param: { id } })) as Promise<ProfilerPeserta>,

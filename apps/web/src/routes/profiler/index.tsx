@@ -10,6 +10,8 @@ import type {
 import ProfilerLibraryNav from "./components/workspace/ProfilerLibraryNav";
 import ProfilerYearOverview from "./components/workspace/ProfilerYearOverview";
 import ProfilerBatchWorkspace from "./components/workspace/ProfilerBatchWorkspace";
+import ProfilerPersonSearch from "./components/workspace/ProfilerPersonSearch";
+import ProfilerTeamSwitcher from "./components/workspace/ProfilerTeamSwitcher";
 import {
   parseProfilerBatchView,
   type ProfilerBatchView,
@@ -20,7 +22,7 @@ import AddMemberPicker from "./components/AddMemberPicker";
 import ProfilerTeamsDialog from "./components/ProfilerTeamsDialog";
 import ProfilerAddForm from "./components/forms/ProfilerAddForm";
 import ProfilerImportFlow from "./components/import/ProfilerImportFlow";
-import { Cake, Loader2, PanelLeft, Trash2 } from "lucide-react";
+import { Cake, Loader2, Trash2 } from "lucide-react";
 import { useProfilerAccess } from "../../hooks/useProfilerAccess";
 import { useQueryParams } from "../../hooks/useQueryParams";
 import LeaderAccessGate from "../../components/LeaderAccessGate";
@@ -65,7 +67,7 @@ export default function ProfilerLanding() {
   const [pesertaReloadKey, setPesertaReloadKey] = useState(0);
 
   const [selectedYearId, setSelectedYearId] = useState<string | null>(null);
-  const [isNavOpen, setIsNavOpen] = useState(false);
+  const [isManageOpen, setIsManageOpen] = useState(false);
 
   // Modals
   const [showAddYear, setShowAddYear] = useState(false);
@@ -93,7 +95,7 @@ export default function ProfilerLanding() {
       name: string,
       options: { replace?: boolean; view?: ProfilerBatchView | null } = {},
     ) => {
-      setIsNavOpen(false);
+      setIsManageOpen(false);
       navigate({
         to: "/profiler",
         search: !name
@@ -161,15 +163,7 @@ export default function ProfilerLanding() {
     if (role !== "leader" || selectedBatch || showTeams) return;
     const granted = folders.filter((f) => (counts[f.name] ?? 0) > 0);
     if (granted.length === 1) selectBatch(granted[0].name, { replace: true });
-  }, [
-    loaded,
-    role,
-    selectedBatch,
-    showTeams,
-    folders,
-    counts,
-    selectBatch,
-  ]);
+  }, [loaded, role, selectedBatch, showTeams, folders, counts, selectBatch]);
 
   useEffect(() => {
     if (!activeFolder || pesertaMap[activeFolder.name]) return;
@@ -376,64 +370,66 @@ export default function ProfilerLanding() {
     onSelectBatch: (name: string) => selectBatch(name, { view: activeView }),
     onAddYear: () => setShowAddYear(true),
     onAddFolder: (yearId: string, parentId?: string) => {
-      setIsNavOpen(false);
+      setIsManageOpen(false);
       setShowAddFolder({ yearId, parentId });
     },
     onRenameFolder: (folder: ProfilerFolder) => {
-      setIsNavOpen(false);
+      setIsManageOpen(false);
       setRenamingFolder(folder);
       setRenameValue(folder.name);
     },
     onDeleteFolder: (folder: ProfilerFolder) => {
-      setIsNavOpen(false);
+      setIsManageOpen(false);
       setConfirmDeleteFolder(folder);
     },
     onDuplicateFolder: (folder: ProfilerFolder) => {
-      setIsNavOpen(false);
+      setIsManageOpen(false);
       setDuplicateFolder(folder);
     },
   };
 
-  // Beranda memuat daftar tim → folder di area utama, jadi panel kiri hanya
-  // tampil saat sebuah folder atau task terbuka. Dibaca dari URL supaya panel
+  // Beranda memuat daftar tim → folder di area utama, jadi strip tim hanya
+  // tampil saat sebuah folder atau task terbuka. Dibaca dari URL supaya strip
   // tidak berkedip selama data dimuat.
   const showsOverview = !task && !selectedBatch;
-  const panelNavProps = {
-    ...libraryNavProps,
-    onShowOverview: () => selectBatch(""),
-  };
 
   return (
     <LeaderAccessGate module="ktp" moduleLabel="KTP">
       <div className="relative flex w-full flex-1 flex-col overflow-hidden bg-background">
-        {!showsOverview && (
-          <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-2 md:hidden">
-            <p className="min-w-0 truncate text-sm text-muted-foreground">
-              {activeYearLabel ? `Profiler · ${activeYearLabel}` : "Profiler"}
-            </p>
-            <Button
-              type="button"
-              variant="outline"
-              size="lg"
-              onClick={() => setIsNavOpen(true)}
-              className="min-h-11 shrink-0"
-            >
-              <PanelLeft data-icon="inline-start" aria-hidden="true" />
-              Pilih folder
-            </Button>
+        {loaded && (
+          <div className="flex flex-col gap-3 border-b border-border px-4 py-3 md:px-8">
+            {folders.length > 0 && !task && (
+              <ProfilerPersonSearch
+                yearLabel={activeYearLabel}
+                selectedYearId={selectedYearId}
+                folders={folders}
+                onOpenPeserta={(batchName, pesertaId) => {
+                  setIsManageOpen(false);
+                  navigate({
+                    to: "/profiler",
+                    search: { batch: batchName, participant: pesertaId },
+                  });
+                }}
+              />
+            )}
+            {!showsOverview && (
+              <ProfilerTeamSwitcher
+                folders={folders}
+                counts={counts}
+                selectedYearId={selectedYearId}
+                activeBatch={selectedBatch}
+                isReadOnly={isReadOnly}
+                onSelectBatch={(name) =>
+                  selectBatch(name, { view: activeView })
+                }
+                onShowOverview={() => selectBatch("")}
+                onManage={() => setIsManageOpen(true)}
+              />
+            )}
           </div>
         )}
 
         <div className="flex min-h-0 flex-1 overflow-hidden">
-          {!showsOverview && (
-            <aside
-              aria-label="Panel folder"
-              className="hidden w-72 shrink-0 border-r border-border bg-card md:block"
-            >
-              <ProfilerLibraryNav {...panelNavProps} />
-            </aside>
-          )}
-
           <div className="min-w-0 flex-1 overflow-y-auto custom-scrollbar">
             {!loaded ? (
               <div
@@ -526,18 +522,21 @@ export default function ProfilerLanding() {
           </div>
         </div>
 
-        <Dialog open={isNavOpen} onOpenChange={setIsNavOpen}>
+        <Dialog open={isManageOpen} onOpenChange={setIsManageOpen}>
           <DialogContent
             showCloseButton={false}
-            className="inset-y-0 left-0 top-0 h-full w-[min(20rem,calc(100vw-2rem))] max-w-none translate-x-0 translate-y-0 rounded-none bg-card p-0 sm:max-w-none md:hidden"
+            className="inset-y-0 left-0 top-0 h-full w-[min(24rem,calc(100vw-2rem))] max-w-none translate-x-0 translate-y-0 rounded-none bg-card p-0 sm:max-w-none"
           >
             <DialogHeader className="sr-only">
-              <DialogTitle>Pilih folder</DialogTitle>
+              <DialogTitle>Kelola folder</DialogTitle>
               <DialogDescription>
-                Pilih tahun, tim, dan folder Profiler.
+                Tambah, ubah nama, duplikat, atau hapus tim dan folder Profiler.
               </DialogDescription>
             </DialogHeader>
-            <ProfilerLibraryNav {...panelNavProps} />
+            <ProfilerLibraryNav
+              {...libraryNavProps}
+              onShowOverview={() => selectBatch("")}
+            />
           </DialogContent>
         </Dialog>
 

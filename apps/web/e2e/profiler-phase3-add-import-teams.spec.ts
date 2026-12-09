@@ -104,7 +104,7 @@ const IMPORT_HEADER = [
 ];
 
 const libraryOf = (page: Page) =>
-  page.getByRole("navigation", { name: "Daftar tim dan folder" });
+  page.getByRole("navigation", { name: "Pilih tim" });
 
 test.describe("Profiler tahap 3: tambah, impor, dan tim di workspace", () => {
   test.beforeAll(async () => {

@@ -87,6 +87,12 @@ Kartu per entitas diperbolehkan ketika setiap kartu adalah target navigasi yang 
 - Bulan kosong = satu tombol bergaris putus "Tambah {bulan tahun}" (klik langsung membuat periode, tanpa form). Bulan berisi = kartu dengan jumlah temuan (angka mono) dan bar relatif terhadap bulan terbanyak di tahun itu (`aria-hidden`). Tombol hapus hanya muncul bila boleh dihapus; alasan terkunci ditulis sekali di catatan bawah. "Bulan ini" ditandai titik `module-sidak` beserta teksnya.
 - Tahun lain dibuka lewat Select "Buka tahun" di kepala halaman (rentang: tahun terlama di data − 1 s.d. tahun depan).
 
+### KTP / Profiler: pindah tim dan cari nama
+
+- Saat folder terbuka, navigasi ada di strip di atas konten, bukan panel kiri: kotak "Cari nama peserta di semua folder", lalu baris tombol tim (`nav` "Pilih tim", `aria-current`, jumlah peserta; menggeser horizontal di layar sempit dan tim aktif dibawa ke pandangan) dan chip folder tim aktif (`aria-current`; keduanya hanya mengubah `?batch=`). Ini navigasi URL, jadi bukan pola ARIA tablist.
+- Mengganti tim membuka folder pertamanya (tim tanpa subfolder dibuka sebagai folder), jadi tidak ada keadaan "tim terpilih tanpa folder".
+- Kotak cari global memakai `Combobox` (`@base-ui`) dengan hasil dari backend, bukan filter klien; kotak cari di tab Peserta tetap memfilter folder aktif. Pengelolaan folder dan tahun ada di laci "Kelola folder" (penulis saja); beranda tetap memuat daftar tim → folder dan ulang tahun.
+
 ### Heatmap (SIDAK)
 
 - Satu kalimat terlihat menyatakan dasar tanggal dan bahwa angka adalah volume temuan, bukan tingkat kesalahan; penjelasan lanjutan ada di tombol ⓘ (`InfoTip`, popover yang bisa dibuka sentuh dan keyboard). Jangan mengulang peringatan itu di setiap bagian.

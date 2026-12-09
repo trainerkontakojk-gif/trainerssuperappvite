@@ -29,7 +29,7 @@ test("status akses terbaru menang meski respons selesai terbalik", async ({
     ],
   });
   await expect(
-    page.getByRole("navigation", { name: "Daftar tim dan folder" }),
+    page.getByRole("navigation", { name: "Pilih tim" }),
   ).toBeVisible({ timeout: 20000 });
 
   const pending: Route[] = [];

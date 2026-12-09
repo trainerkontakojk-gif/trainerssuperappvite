@@ -20,7 +20,7 @@ import { MIN_TEXT_PX, findTextBelowFloor } from "./helpers/typographyFloor";
  *   - batch aktif langsung menampilkan peserta + pencarian + baris ulang tahun;
  *   - tampilan lain berupa tautan ke route yang sudah ada dengan `?batch=`;
  *   - aksi tulis hilang untuk peran hanya-baca;
- *   - viewport sempit memakai sheet "Pilih folder" tanpa overflow horizontal.
+ *   - viewport sempit memakai strip tim yang bisa digeser, tanpa overflow horizontal.
  */
 
 const LEADER_APPROVED_MOCKS: readonly ApiMock[] = [
@@ -127,15 +127,12 @@ test.describe("Workspace Profiler (hermetic)", () => {
       overview.getByRole("region", { name: "Ulang tahun terdekat" }),
     ).toBeVisible();
 
-    // Masuk folder memunculkan panel kiri dengan jalan kembali ke ringkasan.
+    // Masuk folder memunculkan strip tim dengan jalan kembali ke ringkasan.
     await nav.getByRole("button", { name: /^Batch Pagi/ }).click();
     await expect(
       page.getByRole("heading", { level: 1, name: "Batch Pagi" }),
     ).toBeVisible();
-    await page
-      .getByRole("complementary", { name: "Panel folder" })
-      .getByRole("button", { name: "Ringkasan tahun" })
-      .click();
+    await page.getByRole("button", { name: "Ringkasan tahun" }).click();
     await expect(page).not.toHaveURL(/batch=/);
     await expect(overview).toBeVisible();
 
@@ -334,10 +331,7 @@ test.describe("Workspace Profiler (hermetic)", () => {
     ).toBeVisible();
 
     // Kembali ke ringkasan tetap bisa dan tidak dialihkan lagi.
-    await page
-      .getByRole("complementary", { name: "Panel folder" })
-      .getByRole("button", { name: "Ringkasan tahun" })
-      .click();
+    await page.getByRole("button", { name: "Ringkasan tahun" }).click();
     await expect(page).not.toHaveURL(/batch=/);
     await expect(
       page.getByRole("region", { name: /Folder tahun 2026/ }),
@@ -547,7 +541,7 @@ test.describe("Workspace Profiler (hermetic)", () => {
   }
 
   for (const width of [320, 375, 768]) {
-    test(`viewport ${width}px: sheet "Pilih folder" dan tanpa overflow horizontal`, async ({
+    test(`viewport ${width}px: strip tim dan tanpa overflow horizontal`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 800 });
@@ -562,13 +556,12 @@ test.describe("Workspace Profiler (hermetic)", () => {
       ).toBeVisible({ timeout: 20000 });
       await expectNoHorizontalOverflow(page);
 
-      if (width < 768) {
-        await page.getByRole("button", { name: "Pilih folder" }).click();
-        const sheet = page.getByRole("dialog");
-        await sheet.getByRole("button", { name: /^Tim Email/ }).click();
-        await expect(page).toHaveURL(/[?&]batch=Tim(%20|\+)Email/);
-        await expect(page.getByRole("dialog")).toHaveCount(0);
-      }
+      await page
+        .getByRole("navigation", { name: "Pilih tim" })
+        .getByRole("button", { name: /^Tim Email/ })
+        .click();
+      await expect(page).toHaveURL(/[?&]batch=Tim(%20|\+)Email/);
+      await expectNoHorizontalOverflow(page);
 
       console.log("[audit]", formatAudit(audit));
       expectHermetic(audit);
