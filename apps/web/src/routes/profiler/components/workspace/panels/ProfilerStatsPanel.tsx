@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { BarChart3 } from "lucide-react";
 import type { ProfilerPeserta } from "@trainers/types";
 import { labelJabatan } from "@trainers/types";
@@ -19,52 +19,80 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 
-const UNKNOWN = "Tidak diketahui";
-
 const jabatanOf = (p: ProfilerPeserta) =>
-  labelJabatan[p.jabatan || ""] || p.jabatan || UNKNOWN;
+  labelJabatan[p.jabatan || ""] || p.jabatan || "Belum diisi";
 
 type Row = { name: string; value: number };
 
 type Dimension = {
-  key: "jabatan" | "tim" | "gender" | "pendidikan";
+  key: "jabatan" | "tim" | "gender" | "pendidikan" | "masa";
   title: string;
-  hint: string;
-  category: string;
   valueOf: (p: ProfilerPeserta) => string;
   /** Urutan tetap (mis. jenjang pendidikan); lainnya diurutkan menurut jumlah. */
   order?: string[];
 };
 
-const DIMENSIONS: Dimension[] = [
+const NOT_FILLED = "Belum diisi";
+
+/** Masa kerja di 157 dari `bergabung_date`, dalam tiga kelompok. */
+function masaKerja(p: ProfilerPeserta, now: number): string {
+  const joined = p.bergabung_date ? Date.parse(p.bergabung_date) : NaN;
+  if (Number.isNaN(joined)) return NOT_FILLED;
+  const years = (now - joined) / (365.25 * 24 * 60 * 60 * 1000);
+  if (years < 1) return "< 1 tahun";
+  if (years <= 3) return "1–3 tahun";
+  return "> 3 tahun";
+}
+
+function dimensions(now: number): Dimension[] {
+  return [
+    { key: "jabatan", title: "Jabatan", valueOf: jabatanOf },
+    {
+      key: "gender",
+      title: "Jenis kelamin",
+      valueOf: (p) => p.jenis_kelamin || NOT_FILLED,
+    },
+    {
+      key: "pendidikan",
+      title: "Pendidikan",
+      valueOf: (p) => p.pendidikan || NOT_FILLED,
+      order: ["SMA", "SMA/SMK", "D3", "S1", "S2", "S3", NOT_FILLED],
+    },
+    {
+      key: "masa",
+      title: "Masa kerja di 157",
+      valueOf: (p) => masaKerja(p, now),
+      order: ["< 1 tahun", "1–3 tahun", "> 3 tahun", NOT_FILLED],
+    },
+    { key: "tim", title: "Tim", valueOf: (p) => p.tim || NOT_FILLED },
+  ];
+}
+
+/** Data yang perlu dilengkapi sebelum membuat Slide atau Ekspor. */
+const GAPS: {
+  title: string;
+  label: (count: number) => string;
+  /** Teks saat tidak ada yang kurang. */
+  complete: string;
+  missing: (p: ProfilerPeserta) => boolean;
+}[] = [
   {
-    key: "jabatan",
-    title: "Distribusi jabatan",
-    hint: "Jumlah peserta per jabatan.",
-    category: "Jabatan",
-    valueOf: jabatanOf,
+    title: "Belum punya foto",
+    complete: "Semua punya foto",
+    label: (n) => `${n} peserta belum punya foto`,
+    missing: (p) => !p.foto_url,
   },
   {
-    key: "tim",
-    title: "Distribusi tim",
-    hint: "Jumlah peserta per tim.",
-    category: "Tim",
-    valueOf: (p) => p.tim || UNKNOWN,
+    title: "Belum ada NIK OJK",
+    complete: "Semua punya NIK OJK",
+    label: (n) => `${n} peserta belum ada NIK OJK`,
+    missing: (p) => !p.nik_ojk?.trim(),
   },
   {
-    key: "gender",
-    title: "Distribusi gender",
-    hint: "Jumlah peserta per jenis kelamin.",
-    category: "Gender",
-    valueOf: (p) => p.jenis_kelamin || UNKNOWN,
-  },
-  {
-    key: "pendidikan",
-    title: "Tingkat pendidikan",
-    hint: "Jumlah peserta per jenjang.",
-    category: "Pendidikan",
-    valueOf: (p) => p.pendidikan || UNKNOWN,
-    order: ["SMA", "D3", "S1", "S2", "S3"],
+    title: "Belum ada tanggal bergabung",
+    complete: "Semua punya tanggal bergabung",
+    label: (n) => `${n} peserta belum ada tanggal bergabung`,
+    missing: (p) => !p.bergabung_date,
   },
 ];
 
@@ -87,24 +115,25 @@ function countRows(peserta: ProfilerPeserta[], dimension: Dimension): Row[] {
 /** Batang mendatar berlabel angka; setiap batang membuka daftar pesertanya. */
 function BarList({
   title,
-  hint,
   rows,
   total,
   onSelect,
 }: {
   title: string;
-  hint: string;
   rows: Row[];
   total: number;
   onSelect: (name: string) => void;
 }) {
   const max = Math.max(...rows.map((row) => row.value));
+  const id = useId();
   return (
-    <section className="flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:p-5">
-      <div>
-        <h3 className="text-sm font-semibold text-foreground">{title}</h3>
-        <p className="text-sm text-muted-foreground">{hint}</p>
-      </div>
+    <section
+      aria-labelledby={id}
+      className="flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:p-5"
+    >
+      <h2 id={id} className="text-sm font-semibold text-foreground">
+        {title}
+      </h2>
       <ul className="flex flex-col">
         {rows.map((row) => {
           const percent = Math.round((row.value / total) * 100);
@@ -142,7 +171,7 @@ interface ProfilerStatsPanelProps {
   peserta: ProfilerPeserta[];
 }
 
-/** Distribusi jabatan, tim, gender, dan pendidikan untuk satu folder. */
+/** Distribusi jabatan, jenis kelamin, pendidikan, masa kerja, tim, dan kelengkapan data satu folder. */
 export default function ProfilerStatsPanel({
   peserta,
 }: ProfilerStatsPanelProps) {
@@ -151,26 +180,25 @@ export default function ProfilerStatsPanel({
     participants: ProfilerPeserta[];
   } | null>(null);
 
+  // Waktu sekali per buka tab: masa kerja tidak bergeser selama dilihat.
+  const [now] = useState(() => Date.now());
   const stats = useMemo(
     () =>
       peserta.length
-        ? DIMENSIONS.map((dimension) => ({
+        ? dimensions(now).map((dimension) => ({
             dimension,
             rows: countRows(peserta, dimension),
           }))
         : null,
-    [peserta],
+    [peserta, now],
   );
-  const countOf = (key: Dimension["key"]) =>
-    stats?.find((item) => item.dimension.key === key)?.rows.length ?? 0;
 
   const showParticipants = (
-    category: string,
-    value: string,
+    title: string,
     filter: (participant: ProfilerPeserta) => boolean,
   ) => {
     setModalData({
-      title: `${category}: ${value}`,
+      title,
       participants: peserta.filter(filter),
     });
   };
@@ -194,9 +222,8 @@ export default function ProfilerStatsPanel({
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground tabular-nums">
-        {countOf("tim")} tim · {countOf("jabatan")} jabatan ·{" "}
-        {countOf("pendidikan")} tingkat pendidikan. Klik batang untuk melihat
-        pesertanya.
+        Dihitung dari {peserta.length} peserta di folder ini. Klik satu baris
+        untuk melihat siapa saja pesertanya.
       </p>
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -204,18 +231,58 @@ export default function ProfilerStatsPanel({
           <BarList
             key={dimension.key}
             title={dimension.title}
-            hint={dimension.hint}
             rows={rows}
             total={peserta.length}
             onSelect={(name) =>
               showParticipants(
-                dimension.category,
-                name,
+                `${dimension.title}: ${name}`,
                 (p) => dimension.valueOf(p) === name,
               )
             }
           />
         ))}
+        <section
+          aria-labelledby="profiler-stats-gaps"
+          className="flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:p-5 lg:col-span-2"
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2
+              id="profiler-stats-gaps"
+              className="text-sm font-semibold text-foreground"
+            >
+              Kelengkapan data
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Membantu sebelum membuat Slide atau Ekspor
+            </p>
+          </div>
+          <ul className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm">
+            {GAPS.map((gap) => {
+              const count = peserta.filter(gap.missing).length;
+              return (
+                <li key={gap.title}>
+                  {count === 0 ? (
+                    <span className="inline-flex min-h-[44px] items-center text-muted-foreground">
+                      {gap.complete}
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => showParticipants(gap.title, gap.missing)}
+                      className="min-h-[44px] rounded-sm text-foreground underline underline-offset-4 outline-none hover:text-foreground/80 focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {gap.label(count)}
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+            <li className="inline-flex min-h-[44px] items-center text-muted-foreground tabular-nums">
+              Akun tertaut: {peserta.filter((p) => p.akun_id).length} dari{" "}
+              {peserta.length}
+            </li>
+          </ul>
+        </section>
       </div>
 
       <Dialog

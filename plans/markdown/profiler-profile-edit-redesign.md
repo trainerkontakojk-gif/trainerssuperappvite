@@ -89,3 +89,10 @@ Profil peserta (`/profiler?batch=&participant=`) mengikuti mockup, kecuali data 
 - RED `profiler-import-review.spec.ts` -> 2 failed; GREEN -> 2 passed.
 - Spec phase3 diperbarui untuk teks yang memang diganti (judul, alasan, ringkasan, tombol); phase3 + import-review +
   add-page + profile-page -> 16 passed.
+
+## Statistik (tahap 2d, 2026-12-09)
+
+- Keputusan Fajar 2026-12-09: Statistik + "Kelengkapan data"; slide tetap menampilkan data sensitif; ekspor default
+  menyertakan data sensitif.
+- RED `profiler-stats-panel.spec.ts` -> 1 failed; GREEN -> 1 passed. `profiler-workspace.spec.ts`: dua judul kartu
+  lama ("Distribusi jabatan", "Tingkat pendidikan") diganti "Jabatan"/"Pendidikan" -> 22 passed.

@@ -404,10 +404,10 @@ test.describe("Workspace Profiler (hermetic)", () => {
       views.getByRole("link", { name: "Statistik" }),
     ).toHaveAttribute("aria-current", "page");
     await expect(
-      workspace.getByRole("heading", { name: "Distribusi jabatan" }),
+      workspace.getByRole("heading", { name: "Jabatan", exact: true }),
     ).toBeVisible({ timeout: 20000 });
     await expect(
-      workspace.getByRole("heading", { name: "Tingkat pendidikan" }),
+      workspace.getByRole("heading", { name: "Pendidikan", exact: true }),
     ).toBeVisible();
 
     // Slide: navigasi peserta tersimpan di URL dan tahan reload.
@@ -613,13 +613,13 @@ test.describe("Workspace Profiler (hermetic)", () => {
     });
     const workspace = page.getByRole("region", { name: "Batch Pagi" });
     await expect(
-      workspace.getByRole("heading", { name: "Tingkat pendidikan" }),
+      workspace.getByRole("heading", { name: "Pendidikan", exact: true }),
     ).toBeVisible({ timeout: 20000 });
     // Label dan angka batang harus sudah tergambar sebelum dipindai.
     await expect(
       workspace.getByRole("button", { name: /^Perempuan: \d+ peserta/ }),
     ).toBeVisible();
-    await workspace.getByRole("heading", { name: "Tingkat pendidikan" }).scrollIntoViewIfNeeded();
+    await workspace.getByRole("heading", { name: "Pendidikan", exact: true }).scrollIntoViewIfNeeded();
 
     const offenders: string[] = [];
     for (const theme of ["light", "dark"] as const) {
