@@ -1135,7 +1135,7 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     await expect(shift).toContainText("+0,8 temuan");
     await expect(shift.locator("[title]")).toHaveAttribute(
       "title",
-      "Temuan sekarang dibanding rata-rata bulan sebelum 3 bulan terakhir. Angka ini menentukan tab Memburuk atau Membaik.",
+      "Rata-rata 3 bulan terakhir dibanding rata-rata bulan sebelumnya. Agen masuk tab Memburuk atau Membaik hanya bila selisih ini terlalu besar untuk kebetulan sampel.",
     );
     // Jumlah data disebut dalam bulan, bukan "titik".
     await expect(rows.first()).toContainText("3 bulan · s.d. Mar 26");

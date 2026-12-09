@@ -5,9 +5,11 @@ import { Hono } from "hono";
 import { SIDAK_FORECAST_MODEL } from "../../api/src/lib/ai-models";
 import { installLoopbackFetchGuard } from "./helpers/sidakRealBackend";
 
-// Forecast SIDAK memakai simple exponential smoothing (alpha 0,4). Arah hanya
+// Forecast SIDAK memakai simple exponential smoothing (alpha 0,4). Arah layanan
 // muncul bila level sekarang bergeser dari rata-rata periode sebelum tiga
-// periode terakhir lebih jauh daripada galat backtest satu langkah.
+// periode terakhir lebih jauh daripada galat backtest satu langkah. Arah agen
+// memakai uji laju Poisson: rata-rata tiga periode terakhir dibanding periode
+// sebelumnya, |z| >= 1,28.
 const year = 2026;
 const actorId = "20000000-0000-4000-8000-000000000001";
 const months = [3, 4, 5, 6, 7, 8, 9, 10, 11];
@@ -29,6 +31,13 @@ const indicators = [
     id: "reply",
     name: "Balasan",
     service_type: "email",
+    category: "non_critical",
+    bobot: 1,
+  },
+  {
+    id: "greet",
+    name: "Salam",
+    service_type: "chat",
     category: "non_critical",
     bobot: 1,
   },
@@ -72,7 +81,28 @@ const series = [
     service: "email",
     counts: [20, 20, 20, 20, 20, 60, 20, 20, 20],
   },
+  {
+    who: agent(16, "Agen Lonjakan Lama"),
+    service: "chat",
+    counts: [4, 4, 14, 4, 4, 4, 4, 4, 4],
+  },
+  {
+    who: agent(17, "Agen Sedikit"),
+    service: "chat",
+    counts: [1, 2, 1, 2, 1, 1, 2, 3, 2],
+  },
+  {
+    // Bulan tanpa temuan tidak punya baris, jadi seri ini hanya empat bulan.
+    who: agent(18, "Agen Data Pendek"),
+    service: "chat",
+    counts: [2, 8, 9, 10, 0, 0, 0, 0, 0],
+  },
 ];
+const indicatorFor: Record<string, string> = {
+  call: "verify",
+  email: "reply",
+  chat: "greet",
+};
 const agents = series.map((entry) => entry.who);
 
 let rowIndex = 0;
@@ -84,7 +114,7 @@ const rows = series.flatMap(({ who, service, counts }) =>
       period_id: periods[monthIndex].id,
       tahun: year,
       service_type: service,
-      indicator_id: service === "call" ? "verify" : "reply",
+      indicator_id: indicatorFor[service],
       no_tiket: `${who.id.slice(-2)}-${monthIndex}-${ticket}`,
       nilai: 1,
       is_countable: true,
@@ -276,7 +306,7 @@ test("kenaikan layanan yang bertahan diberi arah naik dengan perubahan bertanda 
   });
 });
 
-test("arah agen mengikuti pergeseran level, bukan lonjakan sekali", async () => {
+test("arah agen mengikuti uji laju Poisson tiga bulan terakhir", async () => {
   const result = await forecast("forecast/agents", {
     year,
     serviceType: "call",
@@ -285,25 +315,53 @@ test("arah agen mengikuti pergeseran level, bukan lonjakan sekali", async () => 
   const names = (entries: Array<{ nama: string }>) =>
     entries.map((entry) => entry.nama);
 
-  expect(names(result.decliningAgents)).toEqual(["Agen Naik"]);
+  // Lonjakan 14 di dalam tiga bulan terakhir menaikkan laju (z 1,89).
+  expect(names(result.decliningAgents)).toEqual(["Agen Naik", "Agen Lonjakan"]);
   expect(names(result.improvingAgents)).toEqual(["Agen Turun"]);
-  expect(names(result.stableAgents)).toEqual(["Agen Lonjakan"]);
+  expect(result.stableAgents).toEqual([]);
   expect(result.watchlistAgents).toEqual([
     expect.objectContaining({ nama: "Agen Baru", sourcePointCount: 2 }),
   ]);
+  // Proyeksi tetap SES; findingsTrend = rata-rata 3 bulan terakhir − sebelumnya.
   expect(result.decliningAgents[0]).toMatchObject({
     projectedFindings: 9.13,
-    findingsTrend: 6.46,
+    findingsTrend: 7.33,
     sourcePointCount: 9,
+  });
+  expect(result.decliningAgents[1]).toMatchObject({
+    projectedFindings: 5.44,
+    findingsTrend: 3.33,
   });
   expect(result.improvingAgents[0]).toMatchObject({
     projectedFindings: 4.67,
-    findingsTrend: -5.17,
+    findingsTrend: -5.83,
   });
-  expect(result.stableAgents[0]).toMatchObject({
-    projectedFindings: 5.44,
-    findingsTrend: 1.44,
+});
+
+test("lonjakan lama, angka kecil yang wajar, dan data empat bulan tetap stabil", async () => {
+  const result = await forecast("forecast/agents", {
+    year,
+    serviceType: "chat",
+    horizonMonths: 3,
   });
+
+  expect(result.decliningAgents).toEqual([]);
+  expect(result.improvingAgents).toEqual([]);
+  expect(result.watchlistAgents).toEqual([]);
+  expect(
+    result.stableAgents.map(
+      (entry: { nama: string; findingsTrend: number; sourcePointCount: number }) => [
+        entry.nama,
+        entry.findingsTrend,
+        entry.sourcePointCount,
+      ],
+    ),
+  ).toEqual([
+    ["Agen Sedikit", 1, 9],
+    ["Agen Lonjakan Lama", -1.67, 9],
+    // Naik tajam, tetapi baru satu bulan sebelum jendela tiga bulan.
+    ["Agen Data Pendek", 7, 4],
+  ]);
 });
 
 test("penjelasan AI dibuat sekali per snapshot dengan parameter dikelompokkan menurut arah", async () => {
