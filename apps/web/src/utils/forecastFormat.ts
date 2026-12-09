@@ -90,6 +90,20 @@ export function hasSidakForecastHistory(labels: readonly string[], year: number)
 }
 
 const NUMBER_ID = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 });
+const SIGNED_NUMBER_ID = new Intl.NumberFormat("id-ID", {
+  maximumFractionDigits: 1,
+  signDisplay: "exceptZero",
+});
+
+export function getRunningForecastDetails(actual: number, projected: number | null) {
+  const gap = projected === null ? null : actual - projected;
+  return {
+    count: `${NUMBER_ID.format(actual)} temuan berjalan`,
+    projected: projected === null ? null : NUMBER_ID.format(projected),
+    gap: gap === null ? null : `Gap: ${SIGNED_NUMBER_ID.format(gap).replace("-", "−")}`,
+    direction: gap === null ? null : gap < 0 ? "Di bawah proyeksi" : gap > 0 ? "Di atas proyeksi" : "Sesuai proyeksi",
+  };
+}
 
 const VERDICT_DIRECTION: Record<SidakForecastSeries["summary"]["direction"], string> = {
   up: "naik ke",

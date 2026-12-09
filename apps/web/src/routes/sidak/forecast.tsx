@@ -574,11 +574,11 @@ export default function SidakForecastPage() {
                 className="flex flex-col gap-3"
                 aria-label="Memuat grafik forecast"
               >
-                <Skeleton className="h-[320px] rounded-lg motion-reduce:animate-none" />
+                <Skeleton className="h-[360px] rounded-xl motion-reduce:animate-none sm:h-[400px]" />
               </div>
             ) : (
               <>
-                <div className="h-[320px] rounded-lg border border-border bg-background p-2 sm:h-[360px]">
+                <div className="h-[360px] rounded-xl border border-border bg-background p-2 sm:h-[400px] sm:p-3">
                   <ParamTrendChart
                     forecastYear={selectedYear}
                     labels={data?.paramTrend.labels ?? []}
@@ -586,10 +586,7 @@ export default function SidakForecastPage() {
                     showParameters={true}
                     forecastResults={forecastResults}
                     parameterRange
-                    colorMap={{
-                      "Total Temuan": "var(--foreground)",
-                      [selectedSeries]: "var(--primary)",
-                    }}
+                    showForecastAnnotations
                   />
                 </div>
 

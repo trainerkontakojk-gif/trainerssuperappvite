@@ -1341,7 +1341,8 @@ test.describe("Forecast SIDAK (hermetic)", () => {
   });
 });
 
-test("grafik layanan memisahkan periode berjalan dari garis aktual", async ({ page }) => {
+test("grafik layanan menyorot periode berjalan dan selisih dari proyeksi", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.clock.setFixedTime(new Date("2026-12-07T05:00:00Z"));
   const total = SERVICE_FORECAST.snapshot.series.total;
@@ -1365,7 +1366,7 @@ test("grafik layanan memisahkan periode berjalan dari garis aktual", async ({ pa
               { ...total.historical[1], label: "Nov 26", value: 12 },
             ],
             forecast: [
-              { label: "Des 26", value: 14 },
+              { label: "Des 26", value: 14.1, expectedError: 2 },
               { label: "Jan 27", value: 16 },
               { label: "Feb 27", value: 18 },
             ],
@@ -1397,12 +1398,28 @@ test("grafik layanan memisahkan periode berjalan dari garis aktual", async ({ pa
   await expect(strip.getByTestId("forecast-month-value")).toHaveText("18");
   await expect(chart.locator("svg text").filter({ hasText: /^Des 26$/ })).toHaveCount(1);
   await expect(chart.locator("[data-chart-label=actual]").filter({ hasText: /^2$/ })).toHaveCount(0);
-  await expect(chart.locator("[data-chart-label=forecast]").filter({ hasText: /^14$/ })).toBeVisible();
+  const runningBand = chart.locator(".forecast-running-band");
+  await expect(runningBand).toBeVisible();
+  const plot = chart.locator(".recharts-wrapper");
+  await expect(plot.getByText("Periode berjalan (Belum final)", { exact: true })).toBeVisible();
+  await expect(plot.getByText("Proyeksi SES", { exact: true })).toBeVisible();
+  await expect(plot.locator("[data-chart-label=forecast]").filter({ hasText: /14,1/ })).toBeVisible();
+  await expect(plot.getByText("2 temuan berjalan", { exact: true })).toBeVisible();
+  await expect(plot.getByText("Gap: −12,1", { exact: true })).toBeVisible();
+  await expect(plot.getByText("Di bawah proyeksi", { exact: true })).toBeVisible();
+  const gapLine = chart.locator(".forecast-gap-line line");
+  const runningDot = chart.locator("circle.sidak-chart-partial-dot");
+  await expect(gapLine).toHaveAttribute("x1", (await runningDot.getAttribute("cx"))!);
+  await expect(gapLine).toHaveAttribute("y2", (await runningDot.getAttribute("cy"))!);
+  await expect(chart.locator(".forecast-range-band")).toBeVisible();
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(chart.getByText("Periode berjalan", { exact: true })).toBeVisible();
-  await expect(chart.locator("circle.sidak-chart-partial-dot")).toBeVisible();
-  await expect(chart.locator("[data-chart-label=forecast]").filter({ hasText: /^14$/ })).toBeVisible();
+  await expect(runningBand).toBeVisible();
+  await expect(runningDot).toBeVisible();
+  await expect(plot.getByText("Gap: −12,1", { exact: true })).toBeHidden();
+  const mobileSummary = chart.getByTestId("forecast-running-summary");
+  await expect(mobileSummary.getByText("Des 26 · Periode berjalan (Belum final)", { exact: true })).toBeVisible();
+  await expect(mobileSummary.getByText("Gap: −12,1", { exact: true })).toBeVisible();
   await chart.locator(".recharts-wrapper").scrollIntoViewIfNeeded();
   await expect.poll(() => page.evaluate(() =>
     document.documentElement.scrollWidth - window.innerWidth,
@@ -1426,6 +1443,7 @@ test("Forecast tetap menampilkan periode berjalan saat proyeksi belum tersedia",
   await expect(chart.getByText("Proyeksi membutuhkan minimal 2 periode QA yang sudah selesai.")).toBeVisible();
   await expect(chart.locator("circle.sidak-chart-partial-dot")).toBeVisible();
   await expect(chart.locator("[data-chart-label=forecast]")).toHaveCount(0);
+  await expect(chart.locator(".forecast-gap-line")).toHaveCount(0);
   expect(service).toHaveLength(0);
   expectHermetic(audit);
 });

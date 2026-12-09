@@ -9,13 +9,21 @@ import {
   ResponsiveContainer,
   LabelList,
   ReferenceArea,
+  ReferenceLine,
 } from "recharts";
 import {
   getSidakForecastMonthOffset,
   type SidakForecastSeries,
 } from "@trainers/types";
-import { getSidakForecastCutoffOffset } from "../../utils/forecastFormat";
+import { getRunningForecastDetails, getSidakForecastCutoffOffset } from "../../utils/forecastFormat";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  RunningBand,
+  RunningCount,
+  RunningDetailsSummary,
+  RunningGap,
+  RunningProjectionLabel,
+} from "./forecast/ForecastRunningAnnotations";
 
 interface TrendDataset {
   label: string;
@@ -39,6 +47,8 @@ interface Props {
   accessibleSummary?: { label: string; descriptionId: string };
   /** Gambar pita kisaran juga untuk seri parameter (halaman Forecast, satu seri tampil). */
   parameterRange?: boolean;
+  /** Halaman Forecast menampilkan anotasi periode berjalan untuk satu seri terpilih. */
+  showForecastAnnotations?: boolean;
 }
 
 const VALUE_FORMAT = new Intl.NumberFormat("id-ID", {
@@ -89,28 +99,41 @@ function pointLabel(
   kind: "actual" | "forecast",
   rows: ChartRow[],
   dataKey: string,
+  detailedForecast = false,
 ) {
   const labelled = kind === "actual" ? keyPointIndexes(rows, dataKey) : null;
+  const forecastIndexes = detailedForecast && kind === "forecast"
+    ? rows.flatMap((row, index) => typeof row[dataKey] === "number" && row.isForecast === 1 ? [index] : [])
+    : [];
   return function PointLabel({ x, y, value, index }: PointLabelProps) {
     if (typeof value !== "number" || x === undefined || y === undefined) {
       return null;
     }
     if (kind === "forecast" && rows[index ?? -1]?.isForecast !== 1) return null;
     if (labelled && !labelled.has(index ?? -1)) return null;
+    const isRunning = rows[index ?? -1]?.isPartial === 1;
+    const compactLabel = forecastIndexes.length > 3 && !isRunning &&
+      index !== forecastIndexes[0] && index !== forecastIndexes.at(-1);
     return (
-      <text
-        data-chart-label={kind}
-        x={Number(x)}
-        y={Number(y) - 10}
-        textAnchor="middle"
-        fontSize={12}
-        fontWeight={kind === "actual" ? 600 : 500}
-        fill={
-          kind === "actual" ? "var(--foreground)" : "var(--muted-foreground)"
-        }
-      >
-        {VALUE_FORMAT.format(value)}
-      </text>
+      <g>
+        {kind === "forecast" && detailedForecast && isRunning && (
+          <RunningProjectionLabel x={Number(x)} y={Number(y)} />
+        )}
+        <text
+          data-chart-label={kind}
+          className={compactLabel ? "hidden @min-[720px]/forecast-chart:block" : undefined}
+          x={Number(x)}
+          y={Number(y) - 10}
+          textAnchor="middle"
+          fontSize={12}
+          fontWeight={kind === "actual" ? 600 : 500}
+          fill={
+            kind === "actual" ? "var(--foreground)" : "var(--muted-foreground)"
+          }
+        >
+          {VALUE_FORMAT.format(value)}
+        </text>
+      </g>
     );
   };
 }
@@ -129,6 +152,7 @@ export default function ParamTrendChart({
   forecastYear,
   accessibleSummary,
   parameterRange = false,
+  showForecastAnnotations = false,
 }: Props) {
   const [mounted, setMounted] = useState(false);
   const [containerReady, setContainerReady] = useState(false);
@@ -262,6 +286,18 @@ export default function ParamTrendChart({
     };
   }, [chartData]);
 
+  const runningIndex = showForecastAnnotations && datasets.length === 1
+    ? chartData.findIndex((row) => row.isPartial === 1) : -1;
+  const runningRow = chartData[runningIndex];
+  const runningValue = runningRow?.partial_dataset_0;
+  const projectedValue = runningRow?.forecast_dataset_0;
+  const running = typeof runningValue === "number" ? {
+    month: String(runningRow.name),
+    from: chartData[runningIndex - 1]?.name?.toString(),
+    to: chartData[runningIndex + 1]?.name?.toString(),
+    details: getRunningForecastDetails(runningValue, typeof projectedValue === "number" ? projectedValue : null),
+  } : null;
+
   if (!mounted || !containerReady) {
     return (
       <div
@@ -288,7 +324,8 @@ export default function ParamTrendChart({
     if (colorMap && colorMap[ds.label]) return colorMap[ds.label];
     return defaultColors[i % defaultColors.length];
   };
-  const animationEnabled = !prefersReducedMotion;
+  const animationEnabled = !prefersReducedMotion && !showForecastAnnotations;
+  const totalColor = showForecastAnnotations ? "var(--foreground)" : "var(--primary)";
   const partialPoint = (label: string, index: number) => hasPartial && (
     <Area
       name={`${label} (berjalan)`}
@@ -298,13 +335,21 @@ export default function ParamTrendChart({
       activeDot={false}
       isAnimationActive={false}
       dot={{ r: 4, fill: "var(--card)", stroke: "var(--warning)", strokeWidth: 1.5, className: "sidak-chart-partial-dot" }}
-    />
+    >
+      {running && (
+        <LabelList content={({ x, y, value }) => typeof value === "number" && x != null && y != null ? (
+          <RunningCount x={Number(x)} y={Number(y)} details={running.details} />
+        ) : null} />
+      )}
+    </Area>
   );
 
   return (
     <div
       ref={chartContainerRef}
-      className="flex h-full w-full flex-col animate-in fade-in duration-700 motion-reduce:animate-none"
+      className={showForecastAnnotations
+        ? "@container/forecast-chart flex h-full w-full flex-col"
+        : "flex h-full w-full flex-col animate-in fade-in duration-700 motion-reduce:animate-none"}
     >
       <div className="min-h-0 flex-1">
       <ResponsiveContainer
@@ -316,13 +361,34 @@ export default function ParamTrendChart({
       >
         <AreaChart
           data={chartData}
-          margin={{ top: 24, right: 16, left: -20, bottom: 0 }}
+          margin={showForecastAnnotations
+            ? { top: running ? 34 : 24, right: 24, left: 0, bottom: 4 }
+            : { top: 24, right: 16, left: -20, bottom: 0 }}
           accessibilityLayer={!accessibleSummary}
           role={accessibleSummary ? "img" : undefined}
           aria-label={accessibleSummary?.label}
           aria-describedby={accessibleSummary?.descriptionId}
         >
-          {projectionRange ? (
+          {running && (
+            <ReferenceArea
+              className="forecast-running-band"
+              x1={running.from}
+              x2={running.to}
+              shape={(geometry) => <RunningBand {...geometry} />}
+            />
+          )}
+          {running && typeof projectedValue === "number" && typeof runningValue === "number" && (
+            <ReferenceLine
+              className="forecast-gap-line"
+              segment={[
+                { x: running.month, y: projectedValue },
+                { x: running.month, y: runningValue },
+              ]}
+              zIndex={100}
+              shape={(geometry) => <RunningGap {...geometry} details={running.details} />}
+            />
+          )}
+          {projectionRange && !running ? (
             <ReferenceArea
               x1={projectionRange.from}
               x2={projectionRange.to}
@@ -332,7 +398,7 @@ export default function ParamTrendChart({
               ifOverflow="extendDomain"
             />
           ) : null}
-          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="currentColor" opacity={0.05} />
+          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="currentColor" opacity={showForecastAnnotations ? 0.12 : 0.05} />
           <XAxis
             dataKey="name"
             axisLine={false}
@@ -341,6 +407,8 @@ export default function ParamTrendChart({
             dy={10}
           />
           <YAxis
+            width={showForecastAnnotations ? "auto" : undefined}
+            padding={running ? { top: 24 } : undefined}
             axisLine={false}
             tickLine={false}
             tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
@@ -378,7 +446,7 @@ export default function ParamTrendChart({
               if (ds.isTotal) return null;
               if (isFiltered && ds.label !== filterLabel) return null;
               if (!isFiltered && hiddenKeys?.has(ds.label)) return null;
-              const color = getColor(ds, i);
+              const color = showForecastAnnotations ? totalColor : getColor(ds, i);
               const isForecastingThis = forecastedDatasetKeys.has(ds.label);
 
               return (
@@ -391,8 +459,8 @@ export default function ParamTrendChart({
                       type="monotone"
                       dataKey={RANGE_KEY}
                       stroke="none"
-                      fill="var(--primary)"
-                      fillOpacity={0.14}
+                      fill={totalColor}
+                      fillOpacity={showForecastAnnotations ? 0.16 : 0.14}
                       isAnimationActive={false}
                       dot={false}
                       activeDot={false}
@@ -406,7 +474,7 @@ export default function ParamTrendChart({
                     stroke={color}
                     strokeWidth={isFiltered ? 2.5 : 1.5}
                     fill={color}
-                    fillOpacity={isFiltered ? 0.15 : 0.05}
+                    fillOpacity={showForecastAnnotations ? 0.08 : isFiltered ? 0.15 : 0.05}
                     isAnimationActive={animationEnabled}
                     animationDuration={1000}
                     dot={isFiltered || isForecastingThis ? { r: 3.5, fill: "var(--card)", strokeWidth: 1.5, stroke: color } : false}
@@ -436,7 +504,7 @@ export default function ParamTrendChart({
                     >
                       <LabelList
                         dataKey={`forecast_dataset_${i}`}
-                        content={pointLabel("forecast", chartData, `forecast_dataset_${i}`)}
+                        content={pointLabel("forecast", chartData, `forecast_dataset_${i}`, showForecastAnnotations)}
                       />
                     </Area>
                   )}
@@ -461,8 +529,8 @@ export default function ParamTrendChart({
                     type="monotone"
                     dataKey={RANGE_KEY}
                     stroke="none"
-                    fill="var(--primary)"
-                    fillOpacity={0.14}
+                    fill={totalColor}
+                    fillOpacity={showForecastAnnotations ? 0.16 : 0.14}
                     isAnimationActive={false}
                     dot={false}
                     activeDot={false}
@@ -473,14 +541,14 @@ export default function ParamTrendChart({
                   name={ds.label}
                   type="monotone"
                   dataKey={`actual_dataset_${i}`}
-                  stroke="var(--primary)"
+                  stroke={totalColor}
                   strokeWidth={2.5}
-                  fill="var(--primary)"
-                  fillOpacity={0.06}
+                  fill={totalColor}
+                  fillOpacity={showForecastAnnotations ? 0.08 : 0.06}
                   isAnimationActive={animationEnabled}
                   animationDuration={1500}
-                  dot={{ r: 3.5, fill: "var(--card)", strokeWidth: 1.5, stroke: "var(--primary)" }}
-                  activeDot={{ r: 5, strokeWidth: 0, fill: "var(--primary)" }}
+                  dot={{ r: 3.5, fill: "var(--card)", strokeWidth: 1.5, stroke: totalColor }}
+                  activeDot={{ r: 5, strokeWidth: 0, fill: totalColor }}
                   connectNulls
                 >
                   <LabelList
@@ -495,17 +563,17 @@ export default function ParamTrendChart({
                     name={`Prediksi ${ds.label}`}
                     type="monotone"
                     dataKey={`forecast_dataset_${i}`}
-                    stroke="var(--primary)"
+                    stroke={totalColor}
                     strokeWidth={2.5}
                     strokeDasharray="5 5"
                     fill="transparent"
                     isAnimationActive={animationEnabled}
                     animationDuration={1500}
-                    dot={{ r: 3, fill: "var(--card)", strokeWidth: 1, stroke: "var(--primary)" }}
+                    dot={{ r: 3, fill: "var(--card)", strokeWidth: 1, stroke: totalColor }}
                   >
                     <LabelList
                       dataKey={`forecast_dataset_${i}`}
-                      content={pointLabel("forecast", chartData, `forecast_dataset_${i}`)}
+                      content={pointLabel("forecast", chartData, `forecast_dataset_${i}`, showForecastAnnotations)}
                     />
                   </Area>
                 )}
@@ -515,6 +583,7 @@ export default function ParamTrendChart({
         </AreaChart>
       </ResponsiveContainer>
       </div>
+      {running && <RunningDetailsSummary month={running.month} details={running.details} />}
       {projectionRange || hasPartial ? (
         <p
           data-testid="chart-legend"
@@ -541,7 +610,8 @@ export default function ParamTrendChart({
           )}
           {projectionRange && bandVisible && (
             <span className="inline-flex items-center gap-1.5">
-              <span aria-hidden="true" className="h-2 w-4 rounded-sm bg-primary/15" />
+              <span aria-hidden="true" className={showForecastAnnotations
+                ? "h-2 w-4 rounded-sm bg-foreground/15" : "h-2 w-4 rounded-sm bg-primary/15"} />
               Kisaran perkiraan
             </span>
           )}
