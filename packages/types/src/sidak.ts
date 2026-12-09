@@ -848,7 +848,7 @@ export interface SidakAgentForecastEntry {
   projectedScoreChange: number;
   projectedFindings: number;
   projectedFindingsChange: number;
-  /** Smoothed findings level minus the mean of the periods before the last three. */
+  /** Mean findings of the last three periods minus the mean of the periods before them. */
   findingsTrend: number;
   projectedCriticalFindings: number;
   projectedCriticalFindingsChange: number;
