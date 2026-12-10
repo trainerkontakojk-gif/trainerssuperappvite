@@ -21,4 +21,8 @@ RUN pnpm install --frozen-lockfile \
 
 ENV NODE_ENV=production
 ENV SERVICE=api
-CMD ["sh", "-c", "pnpm --filter \"@trainers/${SERVICE}\" start"]
+# `exec` makes Node itself the container's main process, so the SIGTERM that
+# Coolify/Docker send on every deploy reaches the service and its graceful
+# shutdown runs. Started through pnpm (sh -> pnpm -> tsx -> node), the signal
+# never arrived and the container was killed mid-request after the timeout.
+CMD ["sh", "-c", "case \"$SERVICE\" in api) cd apps/api && exec node --import tsx src/index.ts ;; telefun) cd apps/telefun && exec node --import tsx src/server.ts ;; *) echo \"Unknown SERVICE: $SERVICE\" >&2; exit 64 ;; esac"]

@@ -128,6 +128,10 @@ export default defineConfig({
       testMatch: "gemini-egress-proxy-api.spec.ts",
     },
     {
+      name: "service-stop-signal",
+      testMatch: "service-stop-signal-api.spec.ts",
+    },
+    {
       name: "gemini-failure-usage-stub",
       testMatch: "gemini-failure-usage-api.spec.ts",
     },
