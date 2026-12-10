@@ -1,3 +1,4 @@
+import { forgetAuthUser } from "../lib/auth-cache";
 import { supabaseAdmin } from "../lib/supabase";
 import { logActivity } from "./activity-log-service";
 
@@ -6,11 +7,13 @@ export async function revokeOwnSessions(params: {
   userId: string;
   actorName: string;
 }) {
+  forgetAuthUser(params.userId);
   const { error } = await supabaseAdmin.auth.admin.signOut(
     params.accessToken,
     "global",
   );
 
+  forgetAuthUser(params.userId);
   if (error) {
     console.error("[Account] revokeOwnSessions failed:", error);
     throw new Error("Gagal logout dari semua perangkat. Silakan coba lagi.");
