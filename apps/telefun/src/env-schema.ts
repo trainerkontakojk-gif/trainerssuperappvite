@@ -61,7 +61,10 @@ export const telefunEnvSchema = z
     // ElevenLabs voice ids per consumer gender (premade voices by default).
     ELEVENLABS_REALTIME_VOICE_MALE: optionalSecret,
     ELEVENLABS_REALTIME_VOICE_FEMALE: optionalSecret,
+    OPENAI_GPT_LIVE_VOICE_MALE: optionalSecret,
+    OPENAI_GPT_LIVE_VOICE_FEMALE: optionalSecret,
     OPENAI_REALTIME_URL: relayEndpoint,
+    OPENAI_LIVE_URL: relayEndpoint,
     ELEVENLABS_REALTIME_URL: relayEndpoint,
     TELEFUN_OPENAI_ENABLED: retiredFlag,
     TELEFUN_OPENAI_WEBRTC_POC_ENABLED: retiredFlag,

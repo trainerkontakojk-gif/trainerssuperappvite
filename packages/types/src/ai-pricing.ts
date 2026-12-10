@@ -45,6 +45,12 @@ export const OPENAI_REALTIME_FALLBACK_PRICING = {
  */
 export const ELEVENLABS_REALTIME_PER_MINUTE_USD = 0.08;
 
+/**
+ * GPT-Live bills $0.05 per active voice minute (per second); a backend model
+ * would be billed apart, but Telefun configures none.
+ */
+export const OPENAI_GPT_LIVE_PER_MINUTE_USD = 0.05;
+
 /** Official Gemini Live audio floor: $0.005/min input + $0.018/min output. */
 export const GEMINI_PER_MINUTE_AUDIO_USD = {
   input: 0.005,

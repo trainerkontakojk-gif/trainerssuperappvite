@@ -4,6 +4,7 @@ import { WebSocketServer, WebSocket } from "ws";
 import {
   DEFAULT_TELEFUN_LIVE_MODEL_ID,
   getTelefunLiveModel,
+  isGptLiveModel,
   TELEFUN_GEMINI_4_LIVE_MODEL_ID,
   type TelefunRelayLiveModel,
 } from "@trainers/types";
@@ -21,7 +22,7 @@ import {
   summarizeOpenAIUsageAccumulator,
   flushOpenAIRealtimeUsage,
 } from "./usage.js";
-import { flushElevenLabsRealtimeUsage } from "./usage-elevenlabs.js";
+import { flushPerMinuteRealtimeUsage } from "./usage-per-minute.js";
 import {
   updateSession,
   readLiveThinkingLevel,
@@ -46,8 +47,10 @@ import type { RealtimeProviderAdapter } from "./providers/RealtimeProviderAdapte
 import { createRealtimeProviderAdapter } from "./providers/provider-router.js";
 import {
   RealtimeRelayAdapter,
+  type RelayAdapterDiagnostic,
   type RelayProvider,
 } from "./providers/RealtimeRelayAdapter.js";
+import { GptLiveRelayAdapter } from "./providers/GptLiveRelayAdapter.js";
 import {
   TELEFUN_WEBSOCKET_SERVER_OPTIONS,
   TelefunProviderConfigurationGate,
@@ -218,12 +221,23 @@ const ELEVENLABS_VOICES = {
   female: env.ELEVENLABS_REALTIME_VOICE_FEMALE ?? "EXAVITQu4vr4xnSDxMaL",
 } as const;
 
+// GPT-Live presets publish no gender; override if a preset sounds wrong.
+const GPT_LIVE_VOICES = {
+  male: env.OPENAI_GPT_LIVE_VOICE_MALE ?? "meridian",
+  female: env.OPENAI_GPT_LIVE_VOICE_FEMALE ?? "marin",
+} as const;
+
 function relayKey(provider: RelayProvider): string | undefined {
   return provider === "openai" ? env.OPENAI_API_KEY : env.ELEVENLABS_API_KEY;
 }
 
 function connectRelay(model: TelefunRelayLiveModel): WebSocket {
   const key = relayKey(model.provider) ?? "";
+  if (model.realtime.relay.protocol === "gpt-live") {
+    // GPT-Live takes the model in session.start, not in the URL.
+    const url = env.OPENAI_LIVE_URL ?? "wss://api.openai.com/v1/live/sessions";
+    return new WebSocket(url, { headers: { Authorization: `Bearer ${key}` } });
+  }
   if (model.provider === "openai") {
     const base = env.OPENAI_REALTIME_URL ?? "wss://api.openai.com/v1/realtime";
     const url = `${base}?model=${encodeURIComponent(model.realtime.relay.providerModelId)}`;
@@ -261,6 +275,7 @@ wss.on("connection", async (ws, req) => {
   const usageAccumulator = createLiveUsageAccumulator();
   const relayUsageAccumulator = createOpenAIUsageAccumulator();
   let relayResponseCount = 0;
+  let gptLiveVoiceSeconds = 0;
   let usageFlushed = false;
   let usageFlushPromise: Promise<void> | null = null;
   let activeModelId = DEFAULT_TELEFUN_LIVE_MODEL_ID;
@@ -293,7 +308,25 @@ wss.on("connection", async (ws, req) => {
     if (usageFlushPromise) return usageFlushPromise;
 
     const attempt = async () => {
-      const provider = getTelefunLiveModel(activeModelId)?.provider;
+      const model = getTelefunLiveModel(activeModelId);
+      const provider = model?.provider;
+      const perMinute = provider === "elevenlabs" || isGptLiveModel(model);
+      if (perMinute) {
+        // Billed per voice minute, so only a finished call has a cost.
+        // Exact milliseconds: the session row's duration is whole seconds.
+        // GPT-Live's own count can lag by up to a minute, so the longer of it
+        // and the connected time is billed.
+        if (sessionDurationMs === undefined) return;
+        usageFlushed = true;
+        await flushPerMinuteRealtimeUsage(
+          requestId,
+          userId,
+          activeModelId,
+          Math.max(Date.now() - callStartedAt, gptLiveVoiceSeconds * 1000),
+          relayResponseCount,
+        );
+        return;
+      }
       if (provider === "openai") {
         const aggregate = summarizeOpenAIUsageAccumulator(
           relayUsageAccumulator,
@@ -306,20 +339,6 @@ wss.on("connection", async (ws, req) => {
           aggregate,
           activeModelId,
           sessionDurationMs,
-        );
-        return;
-      }
-      if (provider === "elevenlabs") {
-        // Billed per connected minute, so only a finished call has a cost.
-        // Exact milliseconds: the session row's duration is whole seconds.
-        if (sessionDurationMs === undefined) return;
-        usageFlushed = true;
-        await flushElevenLabsRealtimeUsage(
-          requestId,
-          userId,
-          activeModelId,
-          Date.now() - callStartedAt,
-          relayResponseCount,
         );
         return;
       }
@@ -433,19 +452,68 @@ wss.on("connection", async (ws, req) => {
       },
     });
 
+  const relayLifecycle = {
+    forwardToClient: (raw: string) => {
+      if (ws.readyState === WebSocket.OPEN) ws.send(raw);
+    },
+    appendTranscript: (
+      entry: Parameters<TranscriptCollector["appendDelta"]>[0],
+    ) => transcriptCollector.appendDelta(entry),
+    startAiSpeaking: () => turnManager.startAiSpeaking(),
+    completeTurn: () => {
+      transcriptCollector.completeTurn("consumer");
+      turnManager.endAiSpeaking();
+    },
+    interruptTurn: () => {
+      transcriptCollector.interruptTurn();
+      turnManager.endAiSpeaking();
+    },
+    notifyActivity: () => drainCoordinator?.notifyActivity(),
+    notifyTurnComplete: () => drainCoordinator?.notifyTurnComplete(),
+    notifyInterrupted: () => drainCoordinator?.notifyInterrupted(),
+    onFinalClose: (code: number, reason: string) => {
+      void flushUsage(Date.now() - callStartedAt);
+      const closeMeta = buildSafeCloseMetadata(code, reason);
+      if (ws.readyState === WebSocket.OPEN) {
+        ws.close(closeMeta.code, closeMeta.reason);
+      }
+    },
+    onDiagnostic: (diagnostic: RelayAdapterDiagnostic) => {
+      console.warn("[Telefun] Relay adapter diagnostic", {
+        requestId,
+        ...diagnostic,
+      });
+    },
+  };
+
   const createRelayAdapter = (
     configuration: Parameters<typeof createRealtimeProviderAdapter>[0] & {
       model: TelefunRelayLiveModel;
     },
-  ) =>
-    new RealtimeRelayAdapter({
+  ): RealtimeProviderAdapter => {
+    if (configuration.model.realtime.relay.protocol === "gpt-live") {
+      return new GptLiveRelayAdapter({
+        configuration,
+        createSocket: () => connectRelay(configuration.model),
+        voices: GPT_LIVE_VOICES,
+        callbacks: {
+          ...relayLifecycle,
+          completeTurn: () => {
+            relayResponseCount += 1;
+            relayLifecycle.completeTurn();
+          },
+          observeVoiceSeconds: (seconds) => {
+            gptLiveVoiceSeconds = Math.max(gptLiveVoiceSeconds, seconds);
+          },
+        },
+      });
+    }
+    return new RealtimeRelayAdapter({
       configuration,
       createSocket: () => connectRelay(configuration.model),
       elevenLabsVoices: ELEVENLABS_VOICES,
       callbacks: {
-        forwardToClient: (raw) => {
-          if (ws.readyState === WebSocket.OPEN) ws.send(raw);
-        },
+        ...relayLifecycle,
         observeUsage: (responseId, usage, observedAtMs) => {
           relayResponseCount += 1;
           if (usage !== null) {
@@ -456,34 +524,9 @@ wss.on("connection", async (ws, req) => {
             );
           }
         },
-        appendTranscript: (entry) => transcriptCollector.appendDelta(entry),
-        startAiSpeaking: () => turnManager.startAiSpeaking(),
-        completeTurn: () => {
-          transcriptCollector.completeTurn("consumer");
-          turnManager.endAiSpeaking();
-        },
-        interruptTurn: () => {
-          transcriptCollector.interruptTurn();
-          turnManager.endAiSpeaking();
-        },
-        notifyActivity: () => drainCoordinator?.notifyActivity(),
-        notifyTurnComplete: () => drainCoordinator?.notifyTurnComplete(),
-        notifyInterrupted: () => drainCoordinator?.notifyInterrupted(),
-        onFinalClose: (code, reason) => {
-          void flushUsage(Date.now() - callStartedAt);
-          const closeMeta = buildSafeCloseMetadata(code, reason);
-          if (ws.readyState === WebSocket.OPEN) {
-            ws.close(closeMeta.code, closeMeta.reason);
-          }
-        },
-        onDiagnostic: (diagnostic) => {
-          console.warn("[Telefun] Relay adapter diagnostic", {
-            requestId,
-            ...diagnostic,
-          });
-        },
       },
     });
+  };
 
   const configurationGate = new TelefunProviderConfigurationGate({
     createAdapter: (configuration) =>
