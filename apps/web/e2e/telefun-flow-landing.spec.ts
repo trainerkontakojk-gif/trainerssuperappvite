@@ -671,7 +671,7 @@ test.describe("Telefun Pengaturan (hermetic)", () => {
     expectHermetic(audit);
   });
 
-  test("Model cadangan OpenAI dapat dipilih dan disimpan, keterangan menyebut kunci API", async ({
+  test("Model cadangan OpenAI dapat dipilih dan disimpan, tanpa menyebut kunci API", async ({
     page,
   }) => {
     const audit = await open(page, "/telefun", [
@@ -692,7 +692,8 @@ test.describe("Telefun Pengaturan (hermetic)", () => {
     const openai = models.getByRole("radio", {
       name: /^OpenAI Realtime 2\.1(?! Mini)/,
     });
-    await expect(openai).toContainText("Butuh OPENAI_API_KEY");
+    // The picker never talks about server keys.
+    await expect(models).not.toContainText(/API_KEY|kunci API/i);
     await openai.click();
     await expect(openai).toHaveAttribute("aria-checked", "true");
     const saved = page.waitForRequest(
