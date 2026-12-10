@@ -1,3 +1,4 @@
+import { forgetAuthUser } from "../lib/auth-cache";
 import { supabaseAdmin } from "../lib/supabase";
 
 /**
@@ -6,9 +7,12 @@ import { supabaseAdmin } from "../lib/supabase";
  * access (lower role).
  */
 export async function endAllLogins(user_id: string): Promise<void> {
+  forgetAuthUser(user_id);
   const { error } = await supabaseAdmin.rpc("revoke_user_sessions", {
     p_user: user_id,
   });
+  // Again after the revoke: a request racing it may have remembered the login.
+  forgetAuthUser(user_id);
   if (error)
     throw new Error(
       "Perubahan tersimpan, tetapi login yang masih terbuka belum bisa diakhiri. Coba simpan sekali lagi.",
