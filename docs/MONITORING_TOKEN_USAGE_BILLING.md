@@ -136,7 +136,11 @@ Yang dicatat pada setiap row `ai_usage_logs`:
 
 Untuk Telefun Live, `usageMetadata` diakumulasi per turn karena Gemini Live menagih seluruh Session Context Window pada setiap turn. `estimated_cost_*` menyimpan biaya token hasil SUM per turn. `per_minute_cost_*` menyimpan estimasi durasi audio sebagai fallback/sanity floor. `final_cost_*` adalah angka reporting: `MAX(estimated_cost_*, per_minute_cost_*)`.
 
-Agar biaya per turn tidak terus naik, setup Gemini Live (`TELEFUN_GEMINI_CONTEXT_WINDOW_COMPRESSION` di `packages/types`) memangkas konteks mulai 14.000 token ke 10.000 token (`triggerTokens` / `slidingWindow.targetTokens`); instruksi sistem selalu dipertahankan, giliran terlama dibuang. Tanpa `triggerTokens` pemangkasan baru jalan di 80% batas konteks model (±102rb token) yang tidak pernah tercapai satu panggilan.
+Secara bawaan, setup Gemini Live memangkas konteks saat mencapai 14.000 token ke 10.000 token. Instruksi sistem tetap tersedia dan giliran terlama dibuang. Admin dan trainer bisa mengubah kebijakan global di **Pengaturan Telefun → Sesi & AI → Pangkas konteks panggilan panjang**. Saat dimatikan, Gemini memakai konfigurasi pemangkasan bawaannya (`slidingWindow: {}`).
+
+Server membaca kebijakan saat memulai tiap sesi Gemini Live dan memakai setup yang sama saat menyambung ulang sesi tersebut. Panggilan baru tetap memakai batas 14.000 → 10.000 jika pembacaan gagal atau database belum menyimpan kebijakan.
+
+`GET` dan `PUT /api/v1/ai/monitoring/telefun-live-policy` masing-masing memakai kapabilitas `monitoring.models.read` dan `monitoring.models.write`. `PUT` menerima `{ contextCompressionEnabled: boolean }`. Kedua metode mengembalikan nilai kebijakan, sumber (`default` atau `policy`), waktu perubahan, dan nama pengubah. RPC `telefun_live_policy_set` mengubah singleton dan mencatat nilai lama, nilai baru, pengubah, dan waktu dalam satu transaksi. Tabel kebijakan, audit, dan RPC hanya dapat diakses melalui `service_role`.
 
 Rincian `promptTokensDetails`/`responseTokensDetails` (TEXT, AUDIO) dari Gemini bisa sedikit kurang dari total; rincian itu tetap dipakai (TEXT dengan tarif teks, AUDIO dengan tarif audio) dan sisanya dicatat sebagai `*_unspecified_tokens` dengan tarif flat model. Rincian dibuang hanya bila jumlahnya melebihi total.
 
@@ -163,13 +167,10 @@ Aturan penting:
 
 ### Archived historical OpenAI Realtime row interpretation
 
-GPT/OpenAI Realtime Telefun is concluded and permanently disabled for all users.
-This subsection explains only how already-stored `ai_usage_logs` and pricing
-snapshots are displayed for reconciliation/history; it is not a provider,
-scoring, retry, reconnect, or usage-emission instruction. No new Telefun OpenAI
-Realtime usage, scoring, provider call, fallback, or zero-cost substitute is
-emitted. Historical realtime pricing is display-only/read-only; direct OpenAI
-text model pricing is also historical/read-only once the model is outside the selectable allowlist.
+This subsection covers reconciliation of stored `ai_usage_logs` and pricing
+snapshots for the retired `gpt-realtime-*` model IDs. Current Telefun OpenAI
+relay calls use the distinct `openai-gpt-live-1.1`, `openai-realtime-2.1`, and
+`openai-realtime-2.1-mini` IDs. Pricing for retired IDs remains read-only.
 
 - A stored terminal `response.done` usage snapshot is deduplicated by its
   historical response identity; duplicate persisted evidence is not charged
@@ -222,7 +223,7 @@ Catatan:
 
 Editor pricing selalu dibangun dari dua sumber:
 
-- `SELECTABLE_MODELS` di `packages/types/src/ai-models.ts`, diekspor melalui `apps/api/src/lib/ai-models.ts`: diturunkan dari pilihan KETIK/PDKT (Hydrogen, Flash 3.8, Flash Lite 3.5), tiga model Telefun Live, dan model gambar PDKT. `TEXT_MODELS`/`AI_MODELS` tetap menyimpan metadata legacy; penambahan metadata saja tidak menambah baris harga aktif. `/ai/models` dan pilihan kebijakan tugas memakai allowlist yang sama; tugas GenerateContent mengecualikan Live.
+- `SELECTABLE_MODELS` di `packages/types/src/ai-models.ts`, diekspor melalui `apps/api/src/lib/ai-models.ts`: diturunkan dari pilihan KETIK/PDKT (Hydrogen, Flash 3.8, Flash Lite 3.5), registry `TELEFUN_LIVE_MODELS`, dan model gambar PDKT. `TEXT_MODELS`/`AI_MODELS` tetap menyimpan metadata legacy; penambahan metadata saja tidak menambah baris harga aktif. `/ai/models` dan pilihan kebijakan tugas memakai allowlist yang sama; tugas GenerateContent mengecualikan Live.
 - row yang sudah tersimpan di `ai_pricing_settings`
 
 Perilaku editor:

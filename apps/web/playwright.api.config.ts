@@ -3,8 +3,8 @@ import { defineConfig } from "@playwright/test";
 // Explicit API-only verification: no root dev servers or inherited frontend/
 // provider targets. Real-backend specs guard their Supabase endpoints as loopback.
 //
-// The two projects must stay separate. The access-matrix spec points the API's
-// Supabase env at a local stub, and API modules read that env once at import.
+// Keep projects with different Supabase targets separate. API modules read
+// the Supabase env once at import, including when it points at a local stub.
 // Playwright never shares a worker process between projects, so each project
 // imports the API with its own env.
 export default defineConfig({
@@ -52,6 +52,10 @@ export default defineConfig({
     {
       name: "telefun-month-count-real-backend",
       testMatch: "telefun-month-count-api.spec.ts",
+    },
+    {
+      name: "telefun-live-policy-real-backend",
+      testMatch: "telefun-live-policy-api.spec.ts",
     },
     {
       name: "telefun-history-list-real-backend",

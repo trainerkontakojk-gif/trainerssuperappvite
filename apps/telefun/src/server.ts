@@ -25,6 +25,7 @@ import {
 import { flushPerMinuteRealtimeUsage } from "./usage-per-minute.js";
 import {
   updateSession,
+  readLiveContextCompressionEnabled,
   readLiveThinkingLevel,
   createTelefunWebRtcDb,
   getOwnedSessionId,
@@ -410,6 +411,7 @@ wss.on("connection", async (ws, req) => {
     new GeminiLiveAdapter({
       configuration,
       createSocket: connectGemini,
+      loadContextCompression: readLiveContextCompressionEnabled,
       loadThinkingLevel:
         configuration.model.id === TELEFUN_GEMINI_4_LIVE_MODEL_ID
           ? readLiveThinkingLevel

@@ -242,3 +242,7 @@ done
   `(SELECT auth.uid())` / `(SELECT auth.role())` in every public RLS policy and
   drops the six foreign key indexes. No data loss and no access change; queries
   go back to evaluating the auth call per row.
+- `rollback_20261210060243_telefun_live_policy.sql` removes the global Gemini
+  Live context policy and its RPC. DATA LOSS: the saved setting and all its
+  audit rows are dropped. Revert the application code first. The context cap
+  returns to its enabled default.

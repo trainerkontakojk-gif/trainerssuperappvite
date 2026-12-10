@@ -1,6 +1,8 @@
 import React from "react";
 import { AlertCircle } from "lucide-react";
 import {
+  can,
+  normalizeRole,
   sortModelOptionsByRecency,
   TELEFUN_LIVE_MODELS,
 } from "@trainers/types";
@@ -9,6 +11,8 @@ import { DurationSelector } from "../DurationSelector";
 import { TelefunAppSettings as AppSettings } from "../../telefunSettings";
 import type { TelefunProviderReadinessState } from "../../hooks/useTelefunProviderReadiness";
 import type { TelefunWebRtcCapability } from "../../services/telefunWebRtcCapability";
+import { useAuthStore } from "../../../../store/authStore";
+import { TelefunLivePolicySwitch } from "./TelefunLivePolicySwitch";
 
 interface TelefunSystemTabProps {
   localSettings: AppSettings;
@@ -54,6 +58,7 @@ export const TelefunSystemTab: React.FC<TelefunSystemTabProps> = ({
 }) => {
   const warning = modelWarning(localSettings.telefunModelWarningReason);
   const pacing = localSettings.responsePacingMode || "realistic";
+  const role = useAuthStore((state) => state.profile?.role);
 
   return (
     <div className="flex flex-col gap-8">
@@ -66,6 +71,10 @@ export const TelefunSystemTab: React.FC<TelefunSystemTabProps> = ({
           konsumen.
         </p>
       </div>
+
+      {can(normalizeRole(role), "monitoring.models.write") && (
+        <TelefunLivePolicySwitch />
+      )}
 
       <section className="flex flex-col gap-3">
         <div>

@@ -30,6 +30,20 @@ export const TELEFUN_GEMINI_CONTEXT_WINDOW_COMPRESSION = {
   slidingWindow: { targetTokens: 10_000 },
 } as const;
 
+/** Use Gemini's default trigger and target when the explicit cap is off. */
+export const TELEFUN_GEMINI_CONTEXT_WINDOW_UNCAPPED = {
+  slidingWindow: {},
+} as const;
+
+export const TELEFUN_LIVE_CONTEXT_COMPRESSION_DEFAULT = true;
+
+export interface TelefunLivePolicy {
+  contextCompressionEnabled: boolean;
+  source: "default" | "policy";
+  updatedAt: string | null;
+  updatedByName: string | null;
+}
+
 export const telefunTranscriptSpeakerSchema = z.enum([
   "agent",
   "consumer",
