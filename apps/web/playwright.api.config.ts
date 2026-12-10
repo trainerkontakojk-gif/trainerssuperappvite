@@ -89,9 +89,18 @@ export default defineConfig({
       name: "user-controls-real-backend",
       testMatch: ["user-controls-api.spec.ts", "account-controls-api.spec.ts"],
     },
-    { name: "sidak-forecast-periods-stub", testMatch: "sidak-forecast-periods-api.spec.ts" },
-    { name: "sidak-forecast-method-stub", testMatch: "sidak-forecast-method-api.spec.ts" },
-    { name: "sidak-forecast-refresh-all-stub", testMatch: "sidak-forecast-refresh-all-api.spec.ts" },
+    {
+      name: "sidak-forecast-periods-stub",
+      testMatch: "sidak-forecast-periods-api.spec.ts",
+    },
+    {
+      name: "sidak-forecast-method-stub",
+      testMatch: "sidak-forecast-method-api.spec.ts",
+    },
+    {
+      name: "sidak-forecast-refresh-all-stub",
+      testMatch: "sidak-forecast-refresh-all-api.spec.ts",
+    },
     { name: "gate-stub", testMatch: "access-matrix-api.spec.ts" },
     {
       name: "profiler-people-search-stub",
@@ -117,6 +126,10 @@ export default defineConfig({
     {
       name: "telefun-live-transcript-fidelity-stub",
       testMatch: "telefun-live-transcript-fidelity-api.spec.ts",
+    },
+    {
+      name: "telefun-relay-providers-stub",
+      testMatch: "telefun-relay-providers-api.spec.ts",
     },
     { name: "subdomain-robots", testMatch: "subdomain-robots-api.spec.ts" },
     {

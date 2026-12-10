@@ -16,6 +16,35 @@ export const GEMINI_LIVE_PRICING = {
   outputAudioPriceUsdPerMillion: 12.0,
 } as const;
 
+/**
+ * Published OpenAI Realtime token rates (USD per 1M), used when
+ * ai_pricing_settings has no row for a relayed Telefun model.
+ */
+export const OPENAI_REALTIME_FALLBACK_PRICING = {
+  "openai-realtime-2.1": {
+    inputTextPriceUsdPerMillion: 4,
+    cachedInputTextPriceUsdPerMillion: 0.4,
+    inputAudioPriceUsdPerMillion: 32,
+    cachedInputAudioPriceUsdPerMillion: 0.4,
+    outputTextPriceUsdPerMillion: 24,
+    outputAudioPriceUsdPerMillion: 64,
+  },
+  "openai-realtime-2.1-mini": {
+    inputTextPriceUsdPerMillion: 0.6,
+    cachedInputTextPriceUsdPerMillion: 0.06,
+    inputAudioPriceUsdPerMillion: 10,
+    cachedInputAudioPriceUsdPerMillion: 0.3,
+    outputTextPriceUsdPerMillion: 2.4,
+    outputAudioPriceUsdPerMillion: 20,
+  },
+} as const;
+
+/**
+ * Eleven Realtime bills $0.08 per connected minute plus tokens, but its
+ * WebSocket reports no token usage, so Telefun logs the per-minute part only.
+ */
+export const ELEVENLABS_REALTIME_PER_MINUTE_USD = 0.08;
+
 /** Official Gemini Live audio floor: $0.005/min input + $0.018/min output. */
 export const GEMINI_PER_MINUTE_AUDIO_USD = {
   input: 0.005,
@@ -23,9 +52,7 @@ export const GEMINI_PER_MINUTE_AUDIO_USD = {
 } as const;
 
 export function geminiPerMinuteTotalUsd(): number {
-  return (
-    GEMINI_PER_MINUTE_AUDIO_USD.input + GEMINI_PER_MINUTE_AUDIO_USD.output
-  );
+  return GEMINI_PER_MINUTE_AUDIO_USD.input + GEMINI_PER_MINUTE_AUDIO_USD.output;
 }
 
 /**

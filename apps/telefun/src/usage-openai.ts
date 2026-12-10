@@ -1,11 +1,13 @@
 /**
- * Retired OpenAI Realtime usage: parsing, accumulation, cost, and the
- * historical persistence paths kept for legacy WebRTC call finalization.
+ * OpenAI Realtime usage: parsing, accumulation, cost and persistence. Used by
+ * the OpenAI relay models (`openai-realtime-*`) and by the historical paths
+ * kept for legacy WebRTC call finalization.
  */
 
 import {
   getTelefunLiveModel,
   isRetiredTelefunOpenAiRealtimeSelection,
+  OPENAI_REALTIME_FALLBACK_PRICING,
 } from "@trainers/types";
 import {
   admin,
@@ -460,8 +462,8 @@ export async function flushOpenAIRealtimeUsage(
   sessionDurationMs?: number,
   action: "voice_live" | "voice_assessment" = "voice_live",
 ): Promise<boolean> {
-  // New Telefun OpenAI Realtime usage is permanently disabled. Keep the
-  // historical calculation helpers above for immutable usage-read support.
+  // Retired `gpt-realtime-*` selections never create fresh usage; the relay
+  // models use their own `openai-realtime-*` registry ids.
   if (isRetiredTelefunOpenAiRealtimeSelection({ modelId })) return false;
   const model = getTelefunLiveModel(modelId) as
     { provider: "openai"; id: string } | undefined;
@@ -520,6 +522,16 @@ export async function flushOpenAIRealtimeUsage(
         pricing?.output_audio_price_usd_per_million,
       ),
     };
+    // Without a DB row, a relay model is priced at its published rates.
+    const fallback: Partial<OpenAIRealtimePricing> =
+      OPENAI_REALTIME_FALLBACK_PRICING[
+        model.id as keyof typeof OPENAI_REALTIME_FALLBACK_PRICING
+      ] ?? {};
+    for (const key of Object.keys(rateSnapshots) as Array<
+      keyof OpenAIRealtimePricing
+    >) {
+      rateSnapshots[key] ??= fallback[key] ?? null;
+    }
     const calculationRates: OpenAIRealtimePricing = {
       inputTextPriceUsdPerMillion:
         rateSnapshots.inputTextPriceUsdPerMillion ?? 0,

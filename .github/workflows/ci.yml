@@ -81,6 +81,7 @@ jobs:
           --project subdomain-robots
           --project gemini-egress-proxy
           --project telefun-live-transcript-fidelity-stub
+          --project telefun-relay-providers-stub
           --reporter=line
 
   changelog:
