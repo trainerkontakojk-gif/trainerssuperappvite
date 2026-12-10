@@ -62,6 +62,12 @@ async function fixtures(service: LocalService) {
     ) {
       // No custom model or thinking policy: the real resolvers use their code defaults.
       res.end("[]");
+    } else if (
+      service === "telefun" &&
+      req.method === "GET" &&
+      path === "/rest/v1/telefun_live_policy"
+    ) {
+      res.end("[]");
     } else if (req.method === "GET" && path === "/rest/v1/telefun_history") {
       res.end(
         JSON.stringify({
@@ -176,6 +182,7 @@ for (const service of ["api", "telefun"] as const) {
         const url = await app.url();
         if (service === "telefun") {
           await telefunCall(url);
+          expect(local.requests).toContain("GET /rest/v1/telefun_live_policy");
           expect((await fetch(`${url}/health`)).status).toBe(200);
           if (mode === "unset") {
             // Retired WebRTC starts never enter Auth/DB/provider lifecycle work.

@@ -23,8 +23,20 @@ export interface AiModelRealtimeMetadata {
   supportedTransports?: readonly TelefunTransport[];
   inputSampleRateHz: number;
   outputSampleRateHz: number;
-  voiceProvider: Extract<AIProvider, "gemini" | "openai">;
+  voiceProvider: Extract<AIProvider, "gemini" | "openai" | "elevenlabs">;
   maxSessionMinutes?: number;
+  /**
+   * Set when the Telefun server relays the browser's Gemini-shaped stream to
+   * another vendor's realtime WebSocket. `providerModelId` is the vendor's own
+   * model name; the registry id stays distinct from retired `gpt-realtime-*`.
+   * `protocol` names the vendor's wire protocol: the OpenAI Realtime one
+   * (OpenAI Realtime, Eleven Realtime) or OpenAI's separate GPT-Live one.
+   */
+  relay?: {
+    protocol: "realtime" | "gpt-live";
+    providerModelId: string;
+    transcriptionModelId?: string;
+  };
   supportsAudio: true;
   supportedThinkingLevels?: readonly AiThinkingLevel[];
 }
@@ -44,7 +56,7 @@ export interface AiModelInfo {
   supportedThinkingLevels?: readonly AiThinkingLevel[];
 }
 
-export type AIProvider = "gemini" | "openai" | "sumopod";
+export type AIProvider = "gemini" | "openai" | "sumopod" | "elevenlabs";
 export type AiModelModule =
   "ketik" | "pdkt" | "qa-analyzer" | "telefun" | "default";
 
@@ -107,10 +119,92 @@ const GEMINI_4_LIVE_MODEL = {
   },
 } as const satisfies AiModelInfo;
 
+function relayLiveModel<
+  const Id extends string,
+  const Provider extends "openai" | "elevenlabs",
+>(input: {
+  id: Id;
+  name: string;
+  description: string;
+  provider: Provider;
+  providerModelId: string;
+  transcriptionModelId?: string;
+  protocol?: "realtime" | "gpt-live";
+}) {
+  return {
+    id: input.id,
+    name: input.name,
+    description: input.description,
+    provider: input.provider,
+    timeoutMs: 300_000,
+    capabilities: { supportsText: true, supportsImage: false },
+    availableModules: ["telefun"],
+    realtime: {
+      // The browser keeps the Gemini-shaped stream; the Telefun server relays.
+      transport: TELEFUN_GEMINI_LIVE_TRANSPORT,
+      inputSampleRateHz: 16_000,
+      outputSampleRateHz: 24_000,
+      voiceProvider: input.provider,
+      supportsAudio: true,
+      relay: {
+        protocol: input.protocol ?? "realtime",
+        providerModelId: input.providerModelId,
+        transcriptionModelId: input.transcriptionModelId,
+      },
+    },
+  } as const satisfies AiModelInfo;
+}
+
+/** Non-Google realtime models the Telefun server relays over WebSocket. */
+export const TELEFUN_RELAY_LIVE_MODELS = [
+  relayLiveModel({
+    id: "openai-gpt-live-1.1",
+    name: "OpenAI GPT-Live 1.1",
+    description:
+      "Model suara OpenAI yang bisa mendengar sambil bicara (full duplex); bahasa Indonesia belum resmi didukung.",
+    provider: "openai",
+    providerModelId: "gpt-live-1.1",
+    protocol: "gpt-live",
+  }),
+  relayLiveModel({
+    id: "openai-realtime-2.1",
+    name: "OpenAI Realtime 2.1",
+    description:
+      "Model suara OpenAI untuk simulasi real-time; biaya per menit sekitar 1,5-3x Gemini.",
+    provider: "openai",
+    providerModelId: "gpt-realtime-2.1",
+    transcriptionModelId: "gpt-4o-mini-transcribe",
+  }),
+  relayLiveModel({
+    id: "openai-realtime-2.1-mini",
+    name: "OpenAI Realtime 2.1 Mini",
+    description: "Versi hemat OpenAI; kurang kuat untuk instruksi panjang.",
+    provider: "openai",
+    providerModelId: "gpt-realtime-2.1-mini",
+    transcriptionModelId: "gpt-4o-mini-transcribe",
+  }),
+  relayLiveModel({
+    id: "elevenlabs-realtime-v1-max",
+    name: "Eleven Realtime Max",
+    description:
+      "Model suara ElevenLabs (suara ke suara) untuk simulasi real-time.",
+    provider: "elevenlabs",
+    providerModelId: "eleven_realtime_v1_max",
+  }),
+  relayLiveModel({
+    id: "elevenlabs-realtime-v1-mini",
+    name: "Eleven Realtime Mini",
+    description: "Versi cepat ElevenLabs untuk simulasi real-time.",
+    provider: "elevenlabs",
+    providerModelId: "eleven_realtime_v1_mini",
+  }),
+] as const;
+
 export const TELEFUN_LIVE_MODELS = [
   GEMINI_38_LIVE_MODEL,
   GEMINI_4_LIVE_MODEL,
   GEMINI_31_FLASH_LIVE_MODEL,
+  ...TELEFUN_RELAY_LIVE_MODELS,
 ] as const satisfies readonly AiModelInfo[];
 
 /**
@@ -227,6 +321,22 @@ export interface NormalizedTelefunLiveModelSelection {
   transport: TelefunTransport;
   didFallback: boolean;
   warningReason?: TelefunLiveModelWarningReason;
+}
+
+export type TelefunRelayLiveModel = (typeof TELEFUN_RELAY_LIVE_MODELS)[number];
+
+/** True for a model the Telefun server relays to OpenAI or ElevenLabs. */
+export function isRelayLiveModel(
+  model: AiModelInfo | undefined,
+): model is TelefunRelayLiveModel {
+  return TELEFUN_RELAY_LIVE_MODELS.some((relay) => relay.id === model?.id);
+}
+
+/** True for a relay model that speaks OpenAI's GPT-Live protocol. */
+export function isGptLiveModel(
+  model: AiModelInfo | undefined,
+): model is TelefunRelayLiveModel {
+  return isRelayLiveModel(model) && model.realtime.relay.protocol === "gpt-live";
 }
 
 export function getTelefunLiveModel(
@@ -427,7 +537,8 @@ export const TEXT_MODELS: AiModelInfo[] = [
   {
     id: "gemini-4-neon",
     name: "Gemini 4 Neon",
-    description: "Model Gemini 4 untuk penalaran mendalam dan analisis multimodal.",
+    description:
+      "Model Gemini 4 untuk penalaran mendalam dan analisis multimodal.",
     provider: "gemini",
     timeoutMs: 180_000,
     capabilities: {
@@ -678,6 +789,7 @@ export function sortModelOptionsByRecency<T extends { id: string }>(
 ): T[] {
   const unranked = modelRank.size;
   return [...models].sort(
-    (a, b) => (modelRank.get(a.id) ?? unranked) - (modelRank.get(b.id) ?? unranked),
+    (a, b) =>
+      (modelRank.get(a.id) ?? unranked) - (modelRank.get(b.id) ?? unranked),
   );
 }

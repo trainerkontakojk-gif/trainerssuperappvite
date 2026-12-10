@@ -1,11 +1,18 @@
 import React from "react";
 import { AlertCircle } from "lucide-react";
-import { sortModelOptionsByRecency, TELEFUN_LIVE_MODELS } from "@trainers/types";
+import {
+  can,
+  normalizeRole,
+  sortModelOptionsByRecency,
+  TELEFUN_LIVE_MODELS,
+} from "@trainers/types";
 import { SettingsRadioOption } from "../../../../components/settings/SettingsChoices";
 import { DurationSelector } from "../DurationSelector";
 import { TelefunAppSettings as AppSettings } from "../../telefunSettings";
 import type { TelefunProviderReadinessState } from "../../hooks/useTelefunProviderReadiness";
 import type { TelefunWebRtcCapability } from "../../services/telefunWebRtcCapability";
+import { useAuthStore } from "../../../../store/authStore";
+import { TelefunLivePolicySwitch } from "./TelefunLivePolicySwitch";
 
 interface TelefunSystemTabProps {
   localSettings: AppSettings;
@@ -51,6 +58,7 @@ export const TelefunSystemTab: React.FC<TelefunSystemTabProps> = ({
 }) => {
   const warning = modelWarning(localSettings.telefunModelWarningReason);
   const pacing = localSettings.responsePacingMode || "realistic";
+  const role = useAuthStore((state) => state.profile?.role);
 
   return (
     <div className="flex flex-col gap-8">
@@ -63,6 +71,10 @@ export const TelefunSystemTab: React.FC<TelefunSystemTabProps> = ({
           konsumen.
         </p>
       </div>
+
+      {can(normalizeRole(role), "monitoring.models.write") && (
+        <TelefunLivePolicySwitch />
+      )}
 
       <section className="flex flex-col gap-3">
         <div>
@@ -137,9 +149,7 @@ export const TelefunSystemTab: React.FC<TelefunSystemTabProps> = ({
           aria-label="Model AI"
           className="grid grid-cols-1 gap-2.5"
         >
-          {sortModelOptionsByRecency(TELEFUN_LIVE_MODELS).filter(
-            (model) => model.provider === "gemini",
-          ).map((model) => (
+          {sortModelOptionsByRecency(TELEFUN_LIVE_MODELS).map((model) => (
             <SettingsRadioOption
               key={model.id}
               selected={selectedTelefunModel === model.id}

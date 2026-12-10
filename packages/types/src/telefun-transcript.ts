@@ -18,6 +18,32 @@ export const TELEFUN_TRANSCRIPTION_CONFIG = {
   ],
 } as const;
 
+/**
+ * Gemini Live bills every turn for the whole context window. Without
+ * `triggerTokens` compression starts at 80% of the model limit (~102k), which
+ * a call never reaches, so cost grows with the square of call length. From
+ * 14k tokens the oldest turns are dropped down to 10k; the system instruction
+ * is always kept. About the last three minutes of audio stay in context.
+ */
+export const TELEFUN_GEMINI_CONTEXT_WINDOW_COMPRESSION = {
+  triggerTokens: 14_000,
+  slidingWindow: { targetTokens: 10_000 },
+} as const;
+
+/** Use Gemini's default trigger and target when the explicit cap is off. */
+export const TELEFUN_GEMINI_CONTEXT_WINDOW_UNCAPPED = {
+  slidingWindow: {},
+} as const;
+
+export const TELEFUN_LIVE_CONTEXT_COMPRESSION_DEFAULT = true;
+
+export interface TelefunLivePolicy {
+  contextCompressionEnabled: boolean;
+  source: "default" | "policy";
+  updatedAt: string | null;
+  updatedByName: string | null;
+}
+
 export const telefunTranscriptSpeakerSchema = z.enum([
   "agent",
   "consumer",

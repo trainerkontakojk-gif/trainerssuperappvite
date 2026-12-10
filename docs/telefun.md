@@ -7,8 +7,38 @@
 > (setup closes with `1008 not found`); it is readonly history in
 > `TELEFUN_RETIRED_GEMINI_LIVE_MODELS`, and a saved 3.0 choice falls back to
 > 3.8 with the "legacy model" warning.
-> GPT/OpenAI Realtime is permanently retired for Telefun and no configuration,
-> cohort, cached browser bundle, or request can start it.
+> The legacy GPT/OpenAI Realtime path (browser WebRTC, `gpt-realtime-*`
+> registry ids, `openai-audio`/`openai-webrtc` transports) stays retired: no
+> configuration, cohort, cached browser bundle, or request can start it.
+>
+> Since 2026-12-10 the Telefun server can instead **relay** a call to OpenAI
+> Realtime (`openai-realtime-2.1`, `openai-realtime-2.1-mini`) or Eleven
+> Realtime (`elevenlabs-realtime-v1-max`, `elevenlabs-realtime-v1-mini`). The
+> browser keeps the same Gemini-shaped WebSocket stream to Telefun;
+> `apps/telefun/src/providers/RealtimeRelayAdapter.ts` translates it to the
+> vendor's OpenAI-Realtime-protocol WebSocket and back (audio resampled
+> 16→24 kHz for OpenAI, cues become user text items, vendor audio and
+> transcripts become `serverContent`). Keys stay on the server
+> (`OPENAI_API_KEY`, `ELEVENLABS_API_KEY`); without one, configuration closes
+> with 4002 `provider_api_key_missing` before any vendor connection and the
+> call screen explains it. Usage: OpenAI from `response.done` tokens
+> (published rates in `OPENAI_REALTIME_FALLBACK_PRICING` when
+> `ai_pricing_settings` has no row); ElevenLabs reports no tokens, so calls are
+> logged at $0.08 per connected minute with `token_cost_included: false`.
+> Optional `ELEVENLABS_REALTIME_VOICE_MALE`/`_FEMALE` pick the voice ids.
+>
+> OpenAI GPT-Live (`openai-gpt-live-1.1`, full duplex) uses the same
+> `OPENAI_API_KEY` but its own protocol at `/v1/live/sessions`, handled by
+> `GptLiveRelayAdapter.ts`: a strict `session.start` (model, instructions,
+> 24 kHz PCM, voice, `delegation: client` = no backend model), runtime cues
+> as `session.instructions.append`, tone notes as `session.thinking.append`.
+> GPT-Live sends no end-of-reply event, so the relay ends the consumer's turn
+> after 700 ms without output audio, and it has no barge-in event. Usage is
+> $0.05 per voice minute: the longer of GPT-Live's reported seconds and the
+> connected time. Voices: `OPENAI_GPT_LIVE_VOICE_MALE`/`_FEMALE` (defaults
+> `meridian`/`marin`; GPT-Live publishes no preset genders). Indonesian is
+> not officially listed for GPT-Live as of 2026-12-10.
+> E2E: `apps/web/e2e/telefun-relay-providers-api.spec.ts`.
 
 Telefun is a voice-simulation module for `admin` and `trainer`. It uses a React
 browser client, the Hono API for settings/history/recordings, and the Telefun

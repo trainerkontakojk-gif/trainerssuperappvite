@@ -204,8 +204,9 @@ export function parseUsageMetadata(raw: unknown): LiveUsageSnapshot | null {
       meta.promptTokensDetails as Record<string, unknown>[],
       { text: "text", audio: "audio" },
     );
-    // Ensure modality sum matches prompt total
-    if (promptModality.text + promptModality.audio !== prompt) {
+    // Gemini's details can fall short of the total; the remainder is priced
+    // as unspecified. A sum above the total is inconsistent: drop it.
+    if (promptModality.text + promptModality.audio > prompt) {
       promptModality = undefined;
     }
   }
@@ -229,7 +230,7 @@ export function parseUsageMetadata(raw: unknown): LiveUsageSnapshot | null {
       meta.responseTokensDetails as Record<string, unknown>[],
       { text: "text", audio: "audio" },
     );
-    if (responseModality.text + responseModality.audio !== response) {
+    if (responseModality.text + responseModality.audio > response) {
       responseModality = undefined;
     }
   }

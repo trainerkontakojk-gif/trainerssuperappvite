@@ -3,8 +3,8 @@ import { defineConfig } from "@playwright/test";
 // Explicit API-only verification: no root dev servers or inherited frontend/
 // provider targets. Real-backend specs guard their Supabase endpoints as loopback.
 //
-// The two projects must stay separate. The access-matrix spec points the API's
-// Supabase env at a local stub, and API modules read that env once at import.
+// Keep projects with different Supabase targets separate. API modules read
+// the Supabase env once at import, including when it points at a local stub.
 // Playwright never shares a worker process between projects, so each project
 // imports the API with its own env.
 export default defineConfig({
@@ -54,6 +54,10 @@ export default defineConfig({
       testMatch: "telefun-month-count-api.spec.ts",
     },
     {
+      name: "telefun-live-policy-real-backend",
+      testMatch: "telefun-live-policy-api.spec.ts",
+    },
+    {
       name: "telefun-history-list-real-backend",
       testMatch: "telefun-history-list-api.spec.ts",
     },
@@ -89,9 +93,18 @@ export default defineConfig({
       name: "user-controls-real-backend",
       testMatch: ["user-controls-api.spec.ts", "account-controls-api.spec.ts"],
     },
-    { name: "sidak-forecast-periods-stub", testMatch: "sidak-forecast-periods-api.spec.ts" },
-    { name: "sidak-forecast-method-stub", testMatch: "sidak-forecast-method-api.spec.ts" },
-    { name: "sidak-forecast-refresh-all-stub", testMatch: "sidak-forecast-refresh-all-api.spec.ts" },
+    {
+      name: "sidak-forecast-periods-stub",
+      testMatch: "sidak-forecast-periods-api.spec.ts",
+    },
+    {
+      name: "sidak-forecast-method-stub",
+      testMatch: "sidak-forecast-method-api.spec.ts",
+    },
+    {
+      name: "sidak-forecast-refresh-all-stub",
+      testMatch: "sidak-forecast-refresh-all-api.spec.ts",
+    },
     { name: "gate-stub", testMatch: "access-matrix-api.spec.ts" },
     {
       name: "profiler-people-search-stub",
@@ -117,6 +130,10 @@ export default defineConfig({
     {
       name: "telefun-live-transcript-fidelity-stub",
       testMatch: "telefun-live-transcript-fidelity-api.spec.ts",
+    },
+    {
+      name: "telefun-relay-providers-stub",
+      testMatch: "telefun-relay-providers-api.spec.ts",
     },
     { name: "subdomain-robots", testMatch: "subdomain-robots-api.spec.ts" },
     {

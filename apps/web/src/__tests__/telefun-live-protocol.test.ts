@@ -242,7 +242,8 @@ describe("telefun live protocol", () => {
 
     expect(message.setup.sessionResumption).toEqual({});
     expect(message.setup.contextWindowCompression).toEqual({
-      slidingWindow: {},
+      triggerTokens: 14000,
+      slidingWindow: { targetTokens: 10000 },
     });
   });
 

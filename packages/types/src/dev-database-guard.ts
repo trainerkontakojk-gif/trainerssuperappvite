@@ -2,8 +2,8 @@
  * Pengaman database untuk API dan Telefun. Proses yang dijalankan di luar
  * server produksi (laptop, Codex, skrip) tidak boleh memakai proyek Supabase
  * produksi tanpa sengaja: pekerjaan latar belakangnya menulis ke produksi dan
- * pembacaannya menghabiskan kuota egress. Railway, Render, dan Vercel dikenali
- * dari variabel yang mereka pasang sendiri.
+ * pembacaannya menghabiskan kuota egress. Railway, Render, Vercel, dan Coolify
+ * dikenali dari variabel yang mereka pasang sendiri.
  */
 
 export const PRODUCTION_SUPABASE_REF = "ruosnjmtywcrghjgqugz";
@@ -16,6 +16,7 @@ const HOSTED_ENV_KEYS = [
   "RAILWAY_DEPLOYMENT_ID",
   "RENDER",
   "VERCEL",
+  "COOLIFY_RESOURCE_UUID",
 ] as const;
 
 export type DevDatabaseGuardResult =
