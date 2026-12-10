@@ -1,9 +1,13 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
+import { ArrowLeft, Eye, Search } from "lucide-react";
 import { can, normalizeRole } from "@trainers/types";
 import type { InferResponseType } from "hono/client";
 import { unwrapResponse } from "../../lib/api";
 import { practiceHistoryClient } from "../../lib/api/rpc-client";
+import { Pagination } from "../../components/ui/Pagination";
+import { Button } from "../../components/ui/button";
+import { Skeleton } from "../../components/ui/skeleton";
 import { useAuthStore } from "../../store/authStore";
 import {
   SessionReview,
@@ -39,27 +43,30 @@ export function PracticeHistoryScope({
   const shared = search.get("cakupan") === "staf";
   return (
     <>
-      <nav
-        aria-label="Cakupan riwayat"
-        className="mx-auto flex max-w-6xl gap-4 px-5 pt-4 text-sm"
-      >
-        <Link
-          to={to}
-          search={{}}
-          aria-current={!shared ? "page" : undefined}
-          className="py-2 aria-[current=page]:font-semibold aria-[current=page]:underline"
+      <div className="mx-auto w-full max-w-6xl px-4 pt-6 sm:px-6">
+        <nav
+          aria-label="Cakupan riwayat"
+          className="inline-flex gap-1 rounded-xl border border-border bg-muted/50 p-1 text-[13px]"
         >
-          {module === "telefun" ? "Semua panggilan" : "Riwayat saya"}
-        </Link>
-        <Link
-          to={to}
-          search={{ cakupan: "staf" }}
-          aria-current={shared ? "page" : undefined}
-          className="py-2 aria-[current=page]:font-semibold aria-[current=page]:underline"
-        >
-          Admin &amp; Trainer
-        </Link>
-      </nav>
+          <Link
+            to={to}
+            search={{}}
+            activeOptions={{ exact: true }}
+            data-selected={!shared}
+            className={scopeTabClass}
+          >
+            {module === "telefun" ? "Semua panggilan" : "Riwayat saya"}
+          </Link>
+          <Link
+            to={to}
+            search={{ cakupan: "staf" }}
+            data-selected={shared}
+            className={scopeTabClass}
+          >
+            Admin &amp; Trainer
+          </Link>
+        </nav>
+      </div>
       {shared ? (
         <StaffHistory
           key={`${profile?.id ?? ""}:${searchString}`}
@@ -73,8 +80,37 @@ export function PracticeHistoryScope({
   );
 }
 
+const scopeTabClass =
+  "inline-flex min-h-[40px] items-center rounded-lg px-3.5 font-medium text-fg2 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 data-[selected=true]:bg-background data-[selected=true]:text-foreground data-[selected=true]:shadow-sm";
+
+const moduleLabels: Record<Module, string> = {
+  ketik: "KETIK",
+  pdkt: "PDKT",
+  telefun: "Telefun",
+};
+
+function roleLabel(role: string | null | undefined): string {
+  if (role === "admin") return "Admin";
+  if (role === "trainer") return "Trainer";
+  return role ?? "";
+}
+
+function formatDate(value: string | null | undefined): string {
+  if (!value) return "—";
+  return new Date(value).toLocaleDateString("id-ID", {
+    timeZone: "Asia/Jakarta",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+const inputClass =
+  "min-h-[44px] rounded-lg border border-border bg-background text-[13px] text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
+
 type Result =
-  | { kind: "loading" | "error" }
+  | { kind: "loading" }
+  | { kind: "error" }
   | { kind: "detail"; review: SessionReviewData }
   | { kind: "list"; page: Page };
 
@@ -95,6 +131,7 @@ function StaffHistory({
     : undefined;
   const page = search.get("halaman") ?? "1";
   const [result, setResult] = useState<Result>({ kind: "loading" });
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -125,7 +162,7 @@ function StaffHistory({
     return () => {
       cancelled = true;
     };
-  }, [id, module, page, q, status]);
+  }, [attempt, id, module, page, q, status]);
 
   function link(key: string, value?: string) {
     const next = new URLSearchParams(search);
@@ -134,120 +171,261 @@ function StaffHistory({
     return Object.fromEntries(next);
   }
 
+  const backLink = (
+    <Link
+      to={id ? to : `/${module}`}
+      search={id ? link("sesi") : {}}
+      className="inline-flex min-h-[44px] items-center gap-2 self-start rounded-lg text-[13px] font-medium text-fg2 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+    >
+      <ArrowLeft aria-hidden="true" className="size-4" />
+      {id ? "Kembali ke riwayat" : moduleLabels[module]}
+    </Link>
+  );
+
   return (
-    <section className="mx-auto max-w-6xl space-y-4 px-5 py-6">
-      <h1 className="text-page-title font-display">
-        {result.kind === "detail"
-          ? result.review.header?.scenario_title || "Detail latihan"
-          : "Riwayat Admin & Trainer"}
-      </h1>
-      {id ? (
-        <Link className="underline" to={to} search={link("sesi")}>
-          Kembali ke riwayat
-        </Link>
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-6 sm:px-6 sm:py-8">
+      <header className="flex flex-col gap-5">
+        {backLink}
+        <div className="flex max-w-[62ch] flex-col gap-2">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="font-display text-3xl leading-tight font-extrabold tracking-[-0.03em] text-foreground">
+              {result.kind === "detail"
+                ? result.review.header?.scenario_title || "Detail latihan"
+                : "Riwayat Admin & Trainer"}
+            </h1>
+            {id && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-2.5 py-1 text-xs font-medium text-fg2">
+                <Eye aria-hidden="true" className="size-3.5" />
+                Hanya baca
+              </span>
+            )}
+          </div>
+          {!id && (
+            <p className="text-[15px] leading-6 text-fg2">
+              Latihan {moduleLabels[module]} yang dijalankan akun Admin dan
+              Trainer. Hanya bisa dilihat, tidak bisa diubah atau dihapus.
+            </p>
+          )}
+        </div>
+        {result.kind === "list" && result.page.total > 0 && (
+          <p className="text-[13px] font-medium text-fg2">
+            {result.page.total} sesi
+          </p>
+        )}
+      </header>
+
+      {result.kind === "detail" ? (
+        <SessionReview review={result.review} />
       ) : (
-        <form
-          className="flex flex-wrap gap-3"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const form = new FormData(event.currentTarget);
-            void navigate({
-              to,
-              search: {
-                cakupan: "staf",
-                q: String(form.get("q") ?? ""),
-                status: String(form.get("status") ?? ""),
-              },
-            });
-          }}
+        <section
+          aria-label="Sesi Admin & Trainer"
+          className="flex flex-col gap-4"
         >
-          <input type="hidden" name="cakupan" value="staf" />
-          <input
-            className="rounded border bg-background px-3"
-            aria-label="Cari pelaksana, peserta, atau skenario"
-            placeholder="Cari pelaksana, peserta, atau skenario"
-            name="q"
-            type="search"
-            defaultValue={q}
-            maxLength={120}
-          />
-          <select
-            className="rounded border bg-background px-3"
-            aria-label="Status telaah"
-            name="status"
-            defaultValue={status ?? ""}
-          >
-            <option value="">Semua status</option>
-            {Object.entries(statuses).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-          <button className="min-h-10 rounded border px-4" type="submit">
-            Cari
-          </button>
-        </form>
-      )}
-      {result.kind === "loading" && <p role="status">Memuat riwayat…</p>}
-      {result.kind === "error" && (
-        <p role="alert">Riwayat atau sesi belum bisa dibuka.</p>
-      )}
-      {result.kind === "detail" && (
-        <>
-          <p>Hanya baca</p>
-          <SessionReview review={result.review} />
-        </>
-      )}
-      {result.kind === "list" && (
-        <>
-          {result.page.items.length === 0 && <p>Tidak ada sesi yang cocok.</p>}
-          <ul className="divide-y rounded border">
-            {result.page.items.map((item) => (
-              <li key={item.id} className="space-y-1 p-4">
-                <Link
-                  className="font-semibold underline"
-                  to={to}
-                  search={link("sesi", item.id)}
+          {!id && (
+            <form
+              className="flex flex-col gap-3 sm:flex-row sm:items-center"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const form = new FormData(event.currentTarget);
+                void navigate({
+                  to,
+                  search: {
+                    cakupan: "staf",
+                    q: String(form.get("q") ?? ""),
+                    status: String(form.get("status") ?? ""),
+                  },
+                });
+              }}
+            >
+              <label className="relative flex items-center sm:w-96">
+                <Search
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-3 size-4 text-muted-foreground"
+                />
+                <input
+                  className={`${inputClass} w-full pr-3 pl-9`}
+                  aria-label="Cari pelaksana, peserta, atau skenario"
+                  placeholder="Cari pelaksana, peserta, atau skenario"
+                  name="q"
+                  type="search"
+                  defaultValue={q}
+                  maxLength={120}
+                />
+              </label>
+              <div className="flex gap-3">
+                <select
+                  className={`${inputClass} min-w-0 flex-1 px-3 sm:w-48 sm:flex-none`}
+                  aria-label="Status telaah"
+                  name="status"
+                  defaultValue={status ?? ""}
                 >
-                  {item.scenario_title}
-                </Link>
-                <p>
-                  Pelaksana {item.actor_name || item.actor_role} (
-                  {item.actor_role})
-                </p>
-                {item.subject_name && <p>Peserta {item.subject_name}</p>}
-                <p>
-                  {item.occurred_at &&
-                    new Date(item.occurred_at).toLocaleDateString("id-ID", {
-                      timeZone: "Asia/Jakarta",
-                    })}{" "}
-                  · {statuses[item.review_status as keyof typeof statuses]}{" "}
-                  {item.score !== null && `· Skor ${item.score}`}
-                </p>
-              </li>
-            ))}
-          </ul>
-          <nav aria-label="Halaman hasil" className="flex gap-4">
-            {result.page.page > 1 && (
-              <Link
-                to={to}
-                search={link("halaman", String(result.page.page - 1))}
+                  <option value="">Semua status</option>
+                  {Object.entries(statuses).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+                <Button
+                  type="submit"
+                  variant="outline"
+                  className="min-h-[44px] px-4 text-[13px]"
+                >
+                  Cari
+                </Button>
+              </div>
+            </form>
+          )}
+
+          <div className="overflow-hidden rounded-xl border border-border bg-surface-elevated">
+            {result.kind === "loading" ? (
+              <div className="flex flex-col gap-3 p-5" aria-busy="true">
+                <span role="status" className="sr-only">
+                  Memuat riwayat…
+                </span>
+                {[0, 1, 2].map((row) => (
+                  <Skeleton key={row} className="h-12 w-full" />
+                ))}
+              </div>
+            ) : result.kind === "error" ? (
+              <div
+                role="alert"
+                className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-[13px] text-foreground"
               >
-                Sebelumnya
-              </Link>
-            )}
-            {result.page.page * result.page.pageSize < result.page.total && (
-              <Link
-                to={to}
-                search={link("halaman", String(result.page.page + 1))}
+                Riwayat atau sesi belum bisa dibuka.
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="min-h-[44px] px-4 text-[13px]"
+                  onClick={() => {
+                    setResult({ kind: "loading" });
+                    setAttempt((value) => value + 1);
+                  }}
+                >
+                  Coba lagi
+                </Button>
+              </div>
+            ) : result.page.items.length === 0 ? (
+              <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-[13px] text-foreground">
+                Tidak ada sesi yang cocok.
+                {(q || status) && (
+                  <Link
+                    to={to}
+                    search={{ cakupan: "staf" }}
+                    className="inline-flex min-h-[44px] items-center rounded-lg border border-border px-4 font-medium outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+                  >
+                    Reset filter
+                  </Link>
+                )}
+              </div>
+            ) : (
+              <table
+                aria-label="Daftar sesi Admin & Trainer"
+                className="w-full table-fixed border-collapse text-[13px]"
               >
-                Berikutnya
-              </Link>
+                <thead>
+                  <tr className="text-left text-xs text-muted-foreground">
+                    <th className="border-b border-border px-4 py-3 font-medium sm:px-5">
+                      Skenario
+                    </th>
+                    <th className="hidden w-[20%] border-b border-border px-4 py-3 font-medium sm:table-cell">
+                      Pelaksana
+                    </th>
+                    <th className="hidden w-[20%] border-b border-border px-4 py-3 font-medium lg:table-cell">
+                      Peserta
+                    </th>
+                    <th className="hidden w-[14%] border-b border-border px-4 py-3 font-medium md:table-cell">
+                      Tanggal
+                    </th>
+                    <th className="w-28 border-b border-border px-4 py-3 text-right font-medium sm:w-36">
+                      Skor
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="[&>tr:not(:last-child)>td]:border-b [&>tr>td]:border-border">
+                  {result.page.items.map((item) => {
+                    const actor = item.actor_name || roleLabel(item.actor_role);
+                    const date = formatDate(item.occurred_at);
+                    return (
+                      <tr key={item.id} className="align-top hover:bg-muted/60">
+                        <td className="px-4 py-1.5 sm:px-5">
+                          <Link
+                            to={to}
+                            search={link("sesi", item.id)}
+                            className="inline-flex min-h-[44px] max-w-full items-center rounded-sm font-semibold text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                          >
+                            <span className="line-clamp-2 break-words">
+                              {item.scenario_title}
+                            </span>
+                          </Link>
+                          {/* Di ponsel kolom lain disembunyikan; isinya pindah ke sini. */}
+                          <span className="-mt-1 block pb-1.5 text-xs text-muted-foreground sm:hidden">
+                            {actor} · {roleLabel(item.actor_role)}
+                            {item.subject_name &&
+                              ` · ${item.subject_name}`} · {date}
+                          </span>
+                          {item.subject_name && (
+                            <span className="-mt-1 hidden pb-1.5 text-xs text-muted-foreground sm:block lg:hidden">
+                              Peserta {item.subject_name}
+                            </span>
+                          )}
+                        </td>
+                        <td className="hidden px-4 py-3 sm:table-cell">
+                          <span className="block truncate text-foreground">
+                            {actor}
+                          </span>
+                          <span className="block text-xs text-muted-foreground">
+                            {roleLabel(item.actor_role)}
+                          </span>
+                        </td>
+                        <td className="hidden px-4 py-3 text-fg2 lg:table-cell">
+                          <span className="block truncate">
+                            {item.subject_name || "—"}
+                          </span>
+                        </td>
+                        <td className="hidden px-4 py-3 whitespace-nowrap text-muted-foreground md:table-cell">
+                          {date}
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          {item.score !== null ? (
+                            <span className="font-mono text-[15px] font-bold tabular-nums text-foreground">
+                              {item.score}
+                            </span>
+                          ) : (
+                            <span
+                              className={
+                                item.review_status === "failed"
+                                  ? "text-xs font-medium text-destructive"
+                                  : "text-xs text-muted-foreground"
+                              }
+                            >
+                              {statuses[
+                                item.review_status as keyof typeof statuses
+                              ] ?? "—"}
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             )}
-          </nav>
-        </>
+          </div>
+
+          {result.kind === "list" &&
+            result.page.total > result.page.pageSize && (
+              <Pagination
+                page={result.page.page}
+                pageSize={result.page.pageSize}
+                total={result.page.total}
+                onPageChange={(next) =>
+                  void navigate({ to, search: link("halaman", String(next)) })
+                }
+              />
+            )}
+        </section>
       )}
-    </section>
+    </div>
   );
 }
