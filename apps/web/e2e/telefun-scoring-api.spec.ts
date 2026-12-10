@@ -129,10 +129,8 @@ async function setTelefunAssessmentModel(modelId: string) {
 
 async function resetTelefunAssessmentModel() {
   if (
-    runSql(
-      env,
-      "SELECT to_regclass('public.ai_model_policy') IS NOT NULL",
-    ) !== "t"
+    runSql(env, "SELECT to_regclass('public.ai_model_policy') IS NOT NULL") !==
+    "t"
   ) {
     return;
   }
@@ -144,8 +142,9 @@ async function resetTelefunAssessmentModel() {
       headers: { Authorization: `Bearer ${adminUser.token}` },
     },
   );
-  (await import("../../api/src/lib/ai-model-policy"))
-    .invalidateAiModelPolicyCache();
+  (
+    await import("../../api/src/lib/ai-model-policy")
+  ).invalidateAiModelPolicyCache();
 }
 
 async function clearThinkingPoliciesIfAvailable() {
@@ -272,7 +271,16 @@ test.beforeAll(async () => {
           await new Promise<void>((resolve) => {
             releaseCoaching = resolve;
           });
-        return providerResponse("[]");
+        return providerResponse(
+          JSON.stringify({
+            recommendations: [
+              {
+                text: "Jelaskan langkah pemeriksaan secara runtut.",
+                priority: 3,
+              },
+            ],
+          }),
+        );
       }
       return providerResponse(
         JSON.stringify({
@@ -542,10 +550,7 @@ test("configured thinking levels are sent per Telefun scope; model default is om
     "MEDIUM",
   );
   expect(transcriptionPolicy.status).toBe(200);
-  const assessmentPolicy = await setThinkingPolicy(
-    "telefun_assessment",
-    null,
-  );
+  const assessmentPolicy = await setThinkingPolicy("telefun_assessment", null);
   expect(assessmentPolicy.status).toBe(200);
   const coachingPolicy = await setThinkingPolicy("telefun_coaching", "HIGH");
   expect(coachingPolicy.status).toBe(200);
@@ -599,9 +604,11 @@ test("Hydrogen sends its supported levels and omits MINIMAL", async () => {
     expect((await score(id)).status).toBe(200);
     await expect.poll(() => providerCalls.length).toBe(3);
     expect(requestedModelUrls).toHaveLength(3);
-    expect(
-      requestedModelUrls.every((url) => url.includes("gemini-4-hydrogen")),
-    ).toBe(true);
+    // Transcription and assessment follow telefun_assessment; coaching has
+    // its own telefun_coaching policy (code default gemini-3.8-flash).
+    expect(requestedModelUrls[0]).toContain("gemini-4-hydrogen");
+    expect(requestedModelUrls[1]).toContain("gemini-4-hydrogen");
+    expect(requestedModelUrls[2]).toContain("gemini-3.8-flash");
     expect(
       providerCalls[0]!.payload.generationConfig.thinkingConfig.thinkingLevel,
     ).toBe("HIGH");
@@ -1014,7 +1021,9 @@ test("content review reads agent turns from the recording and stores the merged 
   expect(prompt).toContain(
     "[2] Agen: Selamat siang, dengan Kontak OJK 157, ada yang bisa dibantu?",
   );
-  expect(prompt).toContain("[3] Konsumen: Iya, debt collectornya kasar sekali.");
+  expect(prompt).toContain(
+    "[3] Konsumen: Iya, debt collectornya kasar sekali.",
+  );
   expect(prompt).toContain(
     "[4] Agen: Ee silakan lapor ke IASC melalui iasc.ojk.go.id ya Pak.",
   );
@@ -1041,7 +1050,11 @@ test("content review reads agent turns from the recording and stores the merged 
 
 test("a recording that does not match Live keeps the Live transcript for review", async () => {
   const messages = [
-    { speaker: "consumer", text: "Saya mau tanya soal asuransi.", startMs: 1000 },
+    {
+      speaker: "consumer",
+      text: "Saya mau tanya soal asuransi.",
+      startMs: 1000,
+    },
     {
       speaker: "agent",
       text: "Terima kasih sudah menunggu, data Bapak sudah dicatat.",

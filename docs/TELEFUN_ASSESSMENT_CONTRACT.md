@@ -12,6 +12,14 @@ Gemini 3.8 Flash. Pilihan ini tidak mengubah model konsumen Gemini Live.
 [Bukti audio Hydrogen](../plans/markdown/telefun-hydrogen-annotations-fix.md)
 memakai audio sintetis; bukti tersebut bukan evaluasi menyeluruh akurasi penilaian.
 
+Ringkasan coaching setelah penilaian (3–5 rekomendasi teks) memakai tugas
+terpisah `telefun_coaching`. Tugas ini hanya butuh teks, jadi semua model teks
+boleh dipilih, termasuk model non-Gemini seperti GPT 6 Luna lewat SumoPod;
+bawaan kode Gemini 3.8 Flash. Transkripsi, penilaian audio, dan anotasi tetap
+mengikuti `telefun_assessment`. Semua provider membalas dalam bentuk
+`{"recommendations": [{text, priority}]}`; balasan yang tidak sesuai dianggap
+gagal dan tidak menyimpan ringkasan.
+
 Endpoint anotasi baca/tambah/hapus mengembalikan `DATABASE_ERROR` dengan pesan
 Indonesia yang tetap ketika operasi database gagal. Generate mengembalikan
 `GENERATION_ERROR`; detail mentah database/provider tidak diteruskan ke pengguna.

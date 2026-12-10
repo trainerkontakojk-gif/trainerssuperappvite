@@ -66,6 +66,10 @@ export default defineConfig({
       testMatch: "telefun-language-evidence-api.spec.ts",
     },
     {
+      name: "telefun-coaching-model-stub",
+      testMatch: "telefun-coaching-model-api.spec.ts",
+    },
+    {
       name: "telefun-annotations-real-backend",
       testMatch: "telefun-annotations-api.spec.ts",
     },
