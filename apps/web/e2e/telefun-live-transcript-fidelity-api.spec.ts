@@ -541,6 +541,33 @@ test("Gemini 4 Live reaches the upstream setup and logs text and audio usage", a
   }
 });
 
+for (const modelId of [DEFAULT_TELEFUN_LIVE_MODEL_ID, "gemini-4-live"]) {
+  test(`Gemini Live context is compressed from 14k down to 10k tokens: ${modelId}`, async ({
+    baseURL: _baseURL,
+  }, testInfo) => {
+    // Gemini Live bills the whole context on every turn; without a trigger
+    // it only compresses at 80% of the model limit (~102k tokens).
+    const local = await fixtures(testInfo.outputDir);
+    const app = bootLocalService("telefun", local.supabaseUrl, {
+      GEMINI_PROXY_URL: local.proxyUrl,
+      NODE_EXTRA_CA_CERTS: local.cert,
+    });
+    try {
+      await runCall(await app.url(), modelId);
+
+      expect(local.setups).toHaveLength(1);
+      expect(local.setups[0]!.contextWindowCompression).toEqual({
+        triggerTokens: 14000,
+        slidingWindow: { targetTokens: 10000 },
+      });
+      expect(local.unexpected).toEqual([]);
+    } finally {
+      await app.close();
+      await local.close();
+    }
+  });
+}
+
 test("Gemini 4 Live prices the labelled text share at the text rate when the breakdown is partial", async ({
   baseURL: _baseURL,
 }, testInfo) => {

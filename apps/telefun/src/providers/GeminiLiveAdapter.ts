@@ -1,6 +1,7 @@
 import {
   TELEFUN_GEMINI_4_LIVE_MODEL_ID,
   TELEFUN_HOLD_END_CUES,
+  TELEFUN_GEMINI_CONTEXT_WINDOW_COMPRESSION,
   TELEFUN_TRANSCRIPTION_CONFIG,
   type AiThinkingLevel,
 } from "@trainers/types";
@@ -698,9 +699,7 @@ export function buildCanonicalGeminiSetup(
       inputAudioTranscription: TELEFUN_TRANSCRIPTION_CONFIG,
       outputAudioTranscription: TELEFUN_TRANSCRIPTION_CONFIG,
       sessionResumption: {},
-      contextWindowCompression: {
-        slidingWindow: {},
-      },
+      contextWindowCompression: TELEFUN_GEMINI_CONTEXT_WINDOW_COMPRESSION,
       ...(functionDeclarations.length > 0
         ? { tools: [{ functionDeclarations }] }
         : {}),
