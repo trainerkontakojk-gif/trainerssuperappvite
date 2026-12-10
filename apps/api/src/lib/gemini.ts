@@ -76,12 +76,13 @@ export async function generateGeminiContent(options: {
   sanitizeOutput?: boolean;
   abortSignal?: AbortSignal;
 }): Promise<GeminiResponse> {
+  const requestId = ["gemini", randomUUID()].join("-");
+  const modelName = options.model || DEFAULT_AI_MODEL_ID;
   try {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) throw new Error("GEMINI_API_KEY is not set");
 
     const ai = getGeminiClient();
-    const modelName = options.model || DEFAULT_AI_MODEL_ID;
     const supportsSystemInstruction =
       supportsGeminiSystemInstruction(modelName);
 
@@ -204,7 +205,7 @@ export async function generateGeminiContent(options: {
 
         if (inputTokens > 0 || outputTokens > 0) {
           await logAiUsage({
-            requestId: ["gemini", randomUUID()].join("-"),
+            requestId,
             userId: options.userId,
             provider: getProviderFromModelId(modelName),
             modelId: modelName,
@@ -236,11 +237,56 @@ export async function generateGeminiContent(options: {
     };
   } catch (error) {
     console.error("[Gemini] Error:", error);
+    if (options.usageContext && options.userId) {
+      // A failed call is logged like OpenAI and SumoPod do, so Monitoring
+      // shows when Gemini runs out of quota instead of silently missing rows.
+      const failure = describeGeminiFailure(error, options.abortSignal);
+      await logAiUsage({
+        requestId,
+        userId: options.userId,
+        provider: getProviderFromModelId(modelName),
+        modelId: modelName,
+        usageContext: options.usageContext,
+        tokens: { inputTokens: 0, outputTokens: 0, totalTokens: 0 },
+        status: failure.status,
+        errorMessage: failure.message,
+      });
+    }
     return {
       success: false,
       error: error instanceof Error ? error.message : String(error),
     };
   }
+}
+
+/**
+ * Short, safe reason for a failed Gemini call, kept in ai_usage_logs. Only a
+ * category and the HTTP status: provider messages can echo request details.
+ */
+function describeGeminiFailure(
+  error: unknown,
+  abortSignal?: AbortSignal,
+): { status: "failed" | "timeout"; message: string } {
+  if (abortSignal?.aborted)
+    return { status: "timeout", message: "Permintaan Gemini dibatalkan." };
+  const message = error instanceof Error ? error.message : String(error);
+  if (message.startsWith("Gemini request timed out"))
+    return { status: "timeout", message: "Permintaan Gemini timeout." };
+  if (message === "GEMINI_API_KEY is not set")
+    return { status: "failed", message: "GEMINI_API_KEY belum diatur." };
+  const status = (error as { status?: unknown } | null)?.status;
+  if (typeof status === "number" && status >= 400 && status <= 599) {
+    return {
+      status: "failed",
+      message:
+        status === 429
+          ? "Kuota atau batas Gemini habis (HTTP 429)."
+          : status >= 500
+            ? `Server Gemini bermasalah (HTTP ${status}).`
+            : `Gemini menolak permintaan (HTTP ${status}).`,
+    };
+  }
+  return { status: "failed", message: "Gagal menghubungi Gemini." };
 }
 
 function injectSystemInstructionIntoContents(

@@ -132,6 +132,10 @@ export default defineConfig({
       testMatch: "service-stop-signal-api.spec.ts",
     },
     {
+      name: "gemini-failure-usage-stub",
+      testMatch: "gemini-failure-usage-api.spec.ts",
+    },
+    {
       name: "telefun-live-transcript-fidelity-stub",
       testMatch: "telefun-live-transcript-fidelity-api.spec.ts",
     },

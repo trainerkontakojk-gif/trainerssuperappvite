@@ -87,6 +87,23 @@ async function fixtures(service: LocalService) {
       path === "/rest/v1/rpc/cleanup_pdkt_mailbox_subject_intents"
     ) {
       res.end("0");
+    } else if (
+      service === "api" &&
+      req.method === "GET" &&
+      [
+        "/rest/v1/ai_pricing_settings",
+        "/rest/v1/ai_pricing_schedule",
+        "/rest/v1/ai_billing_settings",
+      ].includes(path)
+    ) {
+      // Pricing for the failed-call usage row; code defaults apply.
+      res.end("[]");
+    } else if (
+      service === "api" &&
+      req.method === "POST" &&
+      path === "/rest/v1/ai_usage_logs"
+    ) {
+      res.writeHead(201).end();
     } else if (req.method === "PATCH" && path === "/rest/v1/telefun_history") {
       res.writeHead(204).end();
     } else {
@@ -217,6 +234,8 @@ for (const service of ["api", "telefun"] as const) {
           expect(local.requests).toContain(
             "GET /storage/v1/object/telefun-recordings/e2e.webm",
           );
+          // The failed Gemini call is still recorded in usage logs.
+          expect(local.requests).toContain("POST /rest/v1/ai_usage_logs");
         }
         expect(local.requests).toContain("GET /auth/v1/user");
         expect(local.requests).toContain("GET /rest/v1/profiles");
