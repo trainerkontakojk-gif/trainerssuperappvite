@@ -80,6 +80,7 @@ jobs:
           --project dev-database-guard
           --project subdomain-robots
           --project gemini-egress-proxy
+          --project service-stop-signal
           --project telefun-live-transcript-fidelity-stub
           --project telefun-relay-providers-stub
           --reporter=line

@@ -128,6 +128,10 @@ export default defineConfig({
       testMatch: "gemini-egress-proxy-api.spec.ts",
     },
     {
+      name: "service-stop-signal",
+      testMatch: "service-stop-signal-api.spec.ts",
+    },
+    {
       name: "telefun-live-transcript-fidelity-stub",
       testMatch: "telefun-live-transcript-fidelity-api.spec.ts",
     },
