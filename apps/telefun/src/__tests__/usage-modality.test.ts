@@ -71,7 +71,7 @@ describe("parseUsageMetadata — modality breakdown", () => {
     expect(snapshot!.responseModality).toEqual({ text: 200, audio: 600 });
   });
 
-  it("returns undefined modality when sum does not match total", () => {
+  it("keeps a breakdown that falls short of the total", () => {
     const raw = {
       promptTokenCount: 2000,
       promptTokensDetails: [
@@ -83,8 +83,8 @@ describe("parseUsageMetadata — modality breakdown", () => {
 
     const snapshot = parseUsageMetadata(raw);
     expect(snapshot).not.toBeNull();
-    // 500 + 1000 = 1500 ≠ 2000, so promptModality should be undefined
-    expect(snapshot!.promptModality).toBeUndefined();
+    // The 500-token remainder is priced as unspecified.
+    expect(snapshot!.promptModality).toEqual({ text: 500, audio: 1000 });
   });
 
   it("returns undefined modality when no details array", () => {

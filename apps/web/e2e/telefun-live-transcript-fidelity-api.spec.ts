@@ -88,7 +88,18 @@ function issueCertificate(dir: string) {
   return { key, cert };
 }
 
-async function fixtures(certDir: string) {
+const EXACT_LIVE_USAGE = {
+  promptTokensDetails: [
+    { modality: "TEXT", tokenCount: 100 },
+    { modality: "AUDIO", tokenCount: 50 },
+  ],
+  responseTokensDetails: [{ modality: "AUDIO", tokenCount: 25 }],
+};
+
+async function fixtures(
+  certDir: string,
+  liveUsage: Record<string, unknown> = EXACT_LIVE_USAGE,
+) {
   let thinkingLevel: string | null = null;
   const { key, cert } = issueCertificate(certDir);
   const setups: Record<string, any>[] = [];
@@ -142,17 +153,7 @@ async function fixtures(certDir: string) {
         return;
       }
       if (message.setup.model === "models/gemini-4-live") {
-        socket.send(
-          JSON.stringify({
-            usageMetadata: {
-              promptTokensDetails: [
-                { modality: "TEXT", tokenCount: 100 },
-                { modality: "AUDIO", tokenCount: 50 },
-              ],
-              responseTokensDetails: [{ modality: "AUDIO", tokenCount: 25 }],
-            },
-          }),
-        );
+        socket.send(JSON.stringify({ usageMetadata: liveUsage }));
       }
       for (const step of UPSTREAM_SCRIPT) socket.send(JSON.stringify(step));
     });
@@ -531,6 +532,50 @@ test("Gemini 4 Live reaches the upstream setup and logs text and audio usage", a
           input_audio_tokens: 50,
           output_audio_tokens: 25,
           estimated_cost_usd: 0.000525,
+        },
+      ]);
+    expect(local.unexpected).toEqual([]);
+  } finally {
+    await app.close();
+    await local.close();
+  }
+});
+
+test("Gemini 4 Live prices the labelled text share at the text rate when the breakdown is partial", async ({
+  baseURL: _baseURL,
+}, testInfo) => {
+  // Production shape (2026-12-10): TEXT + AUDIO falls a few tokens short of
+  // promptTokenCount. Only the unlabelled remainder takes the flat rate.
+  const local = await fixtures(testInfo.outputDir, {
+    promptTokenCount: 177,
+    promptTokensDetails: [
+      { modality: "TEXT", tokenCount: 100 },
+      { modality: "AUDIO", tokenCount: 50 },
+    ],
+    responseTokenCount: 25,
+    responseTokensDetails: [{ modality: "AUDIO", tokenCount: 25 }],
+    totalTokenCount: 202,
+  });
+  const app = bootLocalService("telefun", local.supabaseUrl, {
+    GEMINI_PROXY_URL: local.proxyUrl,
+    NODE_EXTRA_CA_CERTS: local.cert,
+  });
+  try {
+    await runCall(await app.url(), "gemini-4-live");
+
+    // 100 × $0.75 + 50 × $3 + 27 × $3 (flat) + 25 × $12 per million.
+    await expect
+      .poll(() => local.usage)
+      .toMatchObject([
+        {
+          model_id: "gemini-4-live",
+          action: "voice_live",
+          input_tokens: 177,
+          input_text_tokens: 100,
+          input_audio_tokens: 50,
+          input_unspecified_tokens: 27,
+          output_audio_tokens: 25,
+          estimated_cost_usd: 0.000606,
         },
       ]);
     expect(local.unexpected).toEqual([]);

@@ -136,6 +136,8 @@ Yang dicatat pada setiap row `ai_usage_logs`:
 
 Untuk Telefun Live, `usageMetadata` diakumulasi per turn karena Gemini Live menagih seluruh Session Context Window pada setiap turn. `estimated_cost_*` menyimpan biaya token hasil SUM per turn. `per_minute_cost_*` menyimpan estimasi durasi audio sebagai fallback/sanity floor. `final_cost_*` adalah angka reporting: `MAX(estimated_cost_*, per_minute_cost_*)`.
 
+Rincian `promptTokensDetails`/`responseTokensDetails` (TEXT, AUDIO) dari Gemini bisa sedikit kurang dari total; rincian itu tetap dipakai (TEXT dengan tarif teks, AUDIO dengan tarif audio) dan sisanya dicatat sebagai `*_unspecified_tokens` dengan tarif flat model. Rincian dibuang hanya bila jumlahnya melebihi total.
+
 Paragraf di atas adalah **behavior Gemini saat ini**. Fallback per-menit tersebut tidak boleh diterapkan ke provider OpenAI.
 
 Kolom tambahan untuk audit:
