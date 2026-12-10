@@ -636,6 +636,7 @@ test.describe("Telefun Pengaturan (hermetic)", () => {
       /^Gemini 4 Live/,
       /^Gemini 3\.8 Live/,
       /^Gemini 3\.1 Flash Live/,
+      /^OpenAI GPT-Live 1\.1/,
       /^OpenAI Realtime 2\.1(?! Mini)/,
       /^OpenAI Realtime 2\.1 Mini/,
       /^Eleven Realtime Max/,
@@ -690,7 +691,7 @@ test.describe("Telefun Pengaturan (hermetic)", () => {
     await dialog.getByRole("tab", { name: /^Sesi & AI/ }).click();
     const models = dialog.getByRole("radiogroup", { name: "Model AI" });
     const openai = models.getByRole("radio", {
-      name: /^OpenAI Realtime 2\.1(?! Mini)/,
+      name: /^OpenAI GPT-Live 1\.1/,
     });
     // The picker never talks about server keys.
     await expect(models).not.toContainText(/API_KEY|kunci API/i);
@@ -703,7 +704,7 @@ test.describe("Telefun Pengaturan (hermetic)", () => {
     );
     await dialog.getByRole("button", { name: "Simpan", exact: true }).click();
     expect((await saved).postDataJSON()).toMatchObject({
-      telefunModelId: "openai-realtime-2.1",
+      telefunModelId: "openai-gpt-live-1.1",
       telefunTransport: "gemini-live",
     });
     await expect(dialog).toBeHidden();

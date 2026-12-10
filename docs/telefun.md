@@ -26,6 +26,18 @@
 > `ai_pricing_settings` has no row); ElevenLabs reports no tokens, so calls are
 > logged at $0.08 per connected minute with `token_cost_included: false`.
 > Optional `ELEVENLABS_REALTIME_VOICE_MALE`/`_FEMALE` pick the voice ids.
+>
+> OpenAI GPT-Live (`openai-gpt-live-1.1`, full duplex) uses the same
+> `OPENAI_API_KEY` but its own protocol at `/v1/live/sessions`, handled by
+> `GptLiveRelayAdapter.ts`: a strict `session.start` (model, instructions,
+> 24 kHz PCM, voice, `delegation: client` = no backend model), runtime cues
+> as `session.instructions.append`, tone notes as `session.thinking.append`.
+> GPT-Live sends no end-of-reply event, so the relay ends the consumer's turn
+> after 700 ms without output audio, and it has no barge-in event. Usage is
+> $0.05 per voice minute: the longer of GPT-Live's reported seconds and the
+> connected time. Voices: `OPENAI_GPT_LIVE_VOICE_MALE`/`_FEMALE` (defaults
+> `meridian`/`marin`; GPT-Live publishes no preset genders). Indonesian is
+> not officially listed for GPT-Live as of 2026-12-10.
 > E2E: `apps/web/e2e/telefun-relay-providers-api.spec.ts`.
 
 Telefun is a voice-simulation module for `admin` and `trainer`. It uses a React

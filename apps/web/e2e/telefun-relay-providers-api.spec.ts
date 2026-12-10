@@ -436,6 +436,196 @@ test("Eleven Realtime runs through the Telefun server and bills per minute", asy
   }
 });
 
+// Fake GPT-Live: its own protocol (session.start, appends, no response.done).
+// It reports the agent's line, answers an appended instruction with one audio
+// chunk and one transcript, and reports cumulative voice seconds.
+async function fakeGptLive(consumerLine: string, voiceSeconds: number) {
+  const connections: { url: string; headers: IncomingHttpHeaders }[] = [];
+  const events: Record<string, any>[] = [];
+  const http = createServer((_req, res) => res.writeHead(404).end());
+  const wss = new WebSocketServer({ server: http });
+  wss.on("connection", (socket, req) => {
+    connections.push({ url: req.url ?? "", headers: req.headers });
+    socket.on("message", (raw) => {
+      const event = JSON.parse(String(raw));
+      events.push(event);
+      if (event.type === "session.start") {
+        socket.send(
+          JSON.stringify({
+            type: "session.started",
+            session: { id: "sess_live", ...event.session },
+          }),
+        );
+        socket.send(
+          JSON.stringify({
+            type: "session.input_transcript.delta",
+            delta: AGENT_LINE,
+            start_ms: 0,
+            end_ms: 900,
+          }),
+        );
+      }
+      if (event.type === "session.instructions.append") {
+        for (const step of [
+          {
+            type: "session.output_audio.delta",
+            delta: PROVIDER_AUDIO,
+            start_ms: 1000,
+            end_ms: 1100,
+          },
+          {
+            type: "session.output_transcript.delta",
+            delta: consumerLine,
+            start_ms: 1000,
+            end_ms: 1100,
+          },
+          {
+            type: "session.usage.updated",
+            usage: { seconds: voiceSeconds },
+            context_window: { usage_ratio: 0.01 },
+          },
+        ])
+          socket.send(JSON.stringify(step));
+      }
+    });
+  });
+  const port = await listen(http);
+  return {
+    port,
+    connections,
+    events,
+    async close() {
+      for (const client of wss.clients) client.terminate();
+      wss.close();
+      await close(http);
+    },
+  };
+}
+
+test("GPT-Live 1.1 runs through the Telefun server and bills per voice minute", async ({
+  baseURL: _baseURL,
+}, testInfo) => {
+  const supabase = await supabaseStub();
+  const live = await fakeGptLive("Saya sudah tunggu lama.", 90);
+  const app = bootTelefun(supabase.url, {
+    OPENAI_LIVE_URL: `ws://127.0.0.1:${live.port}/v1/live/sessions`,
+  });
+  try {
+    const call = await openCall(await app.url(), "openai-gpt-live-1.1");
+    await expect
+      .poll(
+        () =>
+          call.closeReason() ??
+          call.received.find((m) => m.type === "telefun_session_configured")
+            ?.modelId,
+      )
+      .toBe("openai-gpt-live-1.1");
+    // A tone note shapes the next reply without asking for one.
+    call.ws.send(
+      JSON.stringify({
+        clientContent: {
+          turns: [{ role: "user", parts: [{ text: "Nada agen ketus." }] }],
+          turnComplete: false,
+        },
+      }),
+    );
+    // The synthesized end of turn comes after the audio stops.
+    await speakOneTurn(call);
+
+    expect(live.connections).toHaveLength(1);
+    expect(live.connections[0]!.url).toBe("/v1/live/sessions");
+    expect(live.connections[0]!.headers.authorization).toBe(
+      "Bearer e2e-openai",
+    );
+    const start = live.events.find((e) => e.type === "session.start")!;
+    // GPT-Live rejects unknown session fields, so only these are sent.
+    expect(Object.keys(start.session).sort()).toEqual([
+      "audio",
+      "delegation",
+      "instructions",
+      "model",
+    ]);
+    expect(start.session.model).toBe("gpt-live-1.1");
+    expect(start.session.instructions).toBe("Latihan lokal.");
+    expect(start.session.delegation).toEqual({ type: "client" });
+    expect(start.session.audio.format).toEqual({
+      type: "audio/pcm",
+      rate: 24000,
+    });
+    expect(typeof start.session.audio.output.voice).toBe("string");
+
+    // 16 kHz browser audio is resampled to GPT-Live's 24 kHz.
+    const append = live.events.find(
+      (e) => e.type === "session.input_audio.append",
+    )!;
+    expect(Buffer.from(append.audio, "base64").length).toBe(960);
+
+    expect(
+      live.events.find((e) => e.type === "session.thinking.append"),
+    ).toMatchObject({ delegation_id: null, content: "Nada agen ketus." });
+    expect(
+      live.events.find((e) => e.type === "session.instructions.append"),
+    ).toMatchObject({ delegation_id: null, content: HOLD_CUE });
+    // No Realtime-protocol events leak into a GPT-Live session.
+    expect(
+      live.events.filter(
+        (e) =>
+          e.type === "response.create" || e.type === "conversation.item.create",
+      ),
+    ).toEqual([]);
+
+    const audioPart = call.received.find(
+      (m) => m.serverContent?.modelTurn?.parts,
+    )!.serverContent.modelTurn.parts[0].inlineData;
+    expect(audioPart).toEqual({
+      mimeType: "audio/pcm;rate=24000",
+      data: PROVIDER_AUDIO,
+    });
+
+    await call.hangUp();
+    await expect
+      .poll(() => supabase.saved.find((row) => Array.isArray(row.messages)))
+      .toBeTruthy();
+    const row = supabase.saved.find((r) => Array.isArray(r.messages))!;
+    expect(
+      row.messages.map((m: { speaker: string; text: string }) => ({
+        speaker: m.speaker,
+        text: m.text,
+      })),
+    ).toEqual([
+      { speaker: "agent", text: AGENT_LINE },
+      { speaker: "consumer", text: "Saya sudah tunggu lama." },
+    ]);
+
+    await expect.poll(() => supabase.usage).toHaveLength(1);
+    const usageRow = supabase.usage[0]!;
+    expect(usageRow).toMatchObject({
+      provider: "openai",
+      model_id: "openai-gpt-live-1.1",
+      module: "telefun",
+      action: "voice_live",
+      per_minute_cost_usd: 0.05,
+      // The provider's own voice seconds, not the wall-clock call length.
+      session_duration_ms: 90_000,
+      final_cost_usd: 0.075,
+    });
+    expect(usageRow.raw_usage_metadata.billing_model).toBe(
+      "openai_gpt_live_per_minute_v1",
+    );
+    expect(supabase.unexpected).toEqual([]);
+    expect(app.log()).not.toContain("e2e-openai");
+    expect(app.log()).not.toMatch(/Uncaught|Unhandled Rejection/);
+  } finally {
+    await app.close();
+    await testInfo.attach("service-log", {
+      body: app.log(),
+      contentType: "text/plain",
+    });
+    await live.close();
+    await supabase.close();
+  }
+});
+
 test("A relay model without a server key is refused before any provider call", async ({
   baseURL: _baseURL,
 }, testInfo) => {

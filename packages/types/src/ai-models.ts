@@ -29,8 +29,14 @@ export interface AiModelRealtimeMetadata {
    * Set when the Telefun server relays the browser's Gemini-shaped stream to
    * another vendor's realtime WebSocket. `providerModelId` is the vendor's own
    * model name; the registry id stays distinct from retired `gpt-realtime-*`.
+   * `protocol` names the vendor's wire protocol: the OpenAI Realtime one
+   * (OpenAI Realtime, Eleven Realtime) or OpenAI's separate GPT-Live one.
    */
-  relay?: { providerModelId: string; transcriptionModelId?: string };
+  relay?: {
+    protocol: "realtime" | "gpt-live";
+    providerModelId: string;
+    transcriptionModelId?: string;
+  };
   supportsAudio: true;
   supportedThinkingLevels?: readonly AiThinkingLevel[];
 }
@@ -123,6 +129,7 @@ function relayLiveModel<
   provider: Provider;
   providerModelId: string;
   transcriptionModelId?: string;
+  protocol?: "realtime" | "gpt-live";
 }) {
   return {
     id: input.id,
@@ -140,6 +147,7 @@ function relayLiveModel<
       voiceProvider: input.provider,
       supportsAudio: true,
       relay: {
+        protocol: input.protocol ?? "realtime",
         providerModelId: input.providerModelId,
         transcriptionModelId: input.transcriptionModelId,
       },
@@ -149,6 +157,15 @@ function relayLiveModel<
 
 /** Non-Google realtime models the Telefun server relays over WebSocket. */
 export const TELEFUN_RELAY_LIVE_MODELS = [
+  relayLiveModel({
+    id: "openai-gpt-live-1.1",
+    name: "OpenAI GPT-Live 1.1",
+    description:
+      "Model suara OpenAI yang bisa mendengar sambil bicara (full duplex); bahasa Indonesia belum resmi didukung.",
+    provider: "openai",
+    providerModelId: "gpt-live-1.1",
+    protocol: "gpt-live",
+  }),
   relayLiveModel({
     id: "openai-realtime-2.1",
     name: "OpenAI Realtime 2.1",
@@ -313,6 +330,13 @@ export function isRelayLiveModel(
   model: AiModelInfo | undefined,
 ): model is TelefunRelayLiveModel {
   return TELEFUN_RELAY_LIVE_MODELS.some((relay) => relay.id === model?.id);
+}
+
+/** True for a relay model that speaks OpenAI's GPT-Live protocol. */
+export function isGptLiveModel(
+  model: AiModelInfo | undefined,
+): model is TelefunRelayLiveModel {
+  return isRelayLiveModel(model) && model.realtime.relay.protocol === "gpt-live";
 }
 
 export function getTelefunLiveModel(

@@ -497,7 +497,7 @@ export function buildRelaySessionUpdate(
   };
 }
 
-function geminiVoiceGender(voice: string): TelefunGender {
+export function geminiVoiceGender(voice: string): TelefunGender {
   return (GEMINI_LIVE_VOICES_BY_GENDER.male as readonly string[]).includes(
     voice,
   )
@@ -524,7 +524,7 @@ function userTextItem(text: string) {
   };
 }
 
-function readPcmRate(mimeType: unknown): number {
+export function readPcmRate(mimeType: unknown): number {
   const match =
     typeof mimeType === "string" ? mimeType.match(/rate=(\d+)/i) : null;
   const rate = match ? Number(match[1]) : NaN;
