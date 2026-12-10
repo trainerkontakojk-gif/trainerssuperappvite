@@ -9,6 +9,25 @@ const optionalSecret = z.preprocess(
 // Retired admission values remain parseable for deployment compatibility, but
 // their parsed values are deliberately inert. They cannot make a new OpenAI
 // Realtime session available.
+// Realtime relay endpoint override for local tests. Only TLS, or plain ws on
+// loopback, so a provider key can never travel in clear over a network.
+const relayEndpoint = z.preprocess(
+  (value) =>
+    typeof value === "string" && value.trim() === "" ? undefined : value,
+  z
+    .string()
+    .url()
+    .refine((value) => {
+      const url = new URL(value);
+      return (
+        url.protocol === "wss:" ||
+        (url.protocol === "ws:" &&
+          ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname))
+      );
+    }, "Realtime relay URL must be wss://, or ws:// on loopback")
+    .optional(),
+);
+
 const retiredFlag = z
   .unknown()
   .optional()
@@ -34,9 +53,16 @@ export const telefunEnvSchema = z
         .regex(/^https?:\/\//, "GEMINI_PROXY_URL must be a valid HTTP(S) URL")
         .optional(),
     ),
-    // Optional solely for historical WebRTC hangup cleanup. It never changes
-    // readiness, provider selection, or admission.
+    // Optional. Used for the OpenAI Realtime relay models and for historical
+    // WebRTC hangup cleanup. Without it, OpenAI relay calls are refused.
     OPENAI_API_KEY: optionalSecret,
+    // Optional. Without it, Eleven Realtime relay calls are refused.
+    ELEVENLABS_API_KEY: optionalSecret,
+    // ElevenLabs voice ids per consumer gender (premade voices by default).
+    ELEVENLABS_REALTIME_VOICE_MALE: optionalSecret,
+    ELEVENLABS_REALTIME_VOICE_FEMALE: optionalSecret,
+    OPENAI_REALTIME_URL: relayEndpoint,
+    ELEVENLABS_REALTIME_URL: relayEndpoint,
     TELEFUN_OPENAI_ENABLED: retiredFlag,
     TELEFUN_OPENAI_WEBRTC_POC_ENABLED: retiredFlag,
     TELEFUN_OPENAI_WEBRTC_ALLOWED_USER_IDS: retiredList,

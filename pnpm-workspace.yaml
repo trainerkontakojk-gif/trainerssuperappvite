@@ -11,7 +11,7 @@ overrides:
   brace-expansion@^5: 5.0.12
   fast-uri: 3.1.9
   dompurify: 3.5.0
-  protobufjs: ^7.6.5
+  protobufjs: ^7.6.6
   # Security: transitive-only advisories (no upstream patched parent release)
   hono: ^4.13.16
   "@hono/node-server": ^2.1.6

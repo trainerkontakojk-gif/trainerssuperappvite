@@ -89,6 +89,17 @@ export function mapTelefunCloseEvent(event: {
         "Koneksi WebSocket ditolak: sesi login tidak valid. Silakan login ulang.",
     };
   }
+  if (
+    event.code === TELEFUN_CONFIGURATION_CLOSE_CODE &&
+    event.reason?.includes("provider_api_key_missing")
+  ) {
+    return {
+      code: event.code,
+      severity: "config",
+      message:
+        "Kunci API untuk model suara ini belum diatur di server Telefun. Pilih model Gemini di Pengaturan, atau minta admin mengisi kuncinya.",
+    };
+  }
   if (event.code === TELEFUN_CONFIGURATION_CLOSE_CODE) {
     return {
       code: event.code,
@@ -140,9 +151,7 @@ export function shouldReportTelefunCloseError(params: {
 
 export type SessionEndReason = "user" | "timeout" | "cleanup";
 export type SessionEndOutcome =
-  | "turn_complete"
-  | "quiet_timeout"
-  | "hard_timeout";
+  "turn_complete" | "quiet_timeout" | "hard_timeout";
 
 export function buildSessionEndRequest(reason: SessionEndReason) {
   return { type: "session_end_request" as const, reason };
@@ -240,7 +249,9 @@ export function buildTelefunSessionConfigure(params: {
     instructions: params.instructions,
     inputAudio: { format: "pcm16", sampleRate },
     responsePacingMode: params.responsePacingMode,
-    ...(params.hardcomplainHoldContext ? { hardcomplainHoldContext: true } : {}),
+    ...(params.hardcomplainHoldContext
+      ? { hardcomplainHoldContext: true }
+      : {}),
   };
 }
 
