@@ -1261,6 +1261,73 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     expect(new Set(rights.slice(1)).size).toBe(1);
   });
 
+  test("y2 Analisis Parameter: Perbaikan dan Risiko sejajar, Stabil satu baris selebar penuh di bawahnya", async ({
+    page,
+  }) => {
+    const insight = [
+      "### **Analisis Parameter**",
+      "**Perbaikan Terbesar:**",
+      "- Etika Bertelepon (-12,2): membaik",
+      "- Salam Pembuka (-3): membaik",
+      "**Risiko Terbesar:**",
+      "- Tidak ada parameter berisiko.",
+      "**Stabil:**",
+      "- Empati (0): stabil",
+      "- Kemampuan Menyimak (0): stabil",
+      "- Penutupan (0): stabil",
+    ].join("\n");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(
+      page,
+      forecastMocks({
+        service: {
+          ...SERVICE_FORECAST,
+          snapshot: {
+            ...SERVICE_FORECAST.snapshot,
+            insight: { text: insight, status: "generated" },
+          },
+        },
+      }),
+    );
+    const heading = trendSection(page).getByRole("heading", { name: "Analisis Parameter" });
+    await heading.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: test.info().outputPath("analisis-parameter-1440.png") });
+    const groups = trendSection(page).getByTestId("insight-parameter-group");
+    await expect(groups).toHaveCount(2);
+    const improving = groups.filter({ hasText: "Perbaikan terbesar" });
+    const risky = groups.filter({ hasText: "Risiko terbesar" });
+    const stable = trendSection(page).getByTestId("insight-parameter-stable");
+
+    // Dua kelompok utama berdampingan, judulnya sejajar.
+    expect(await top(risky)).toBe(await top(improving));
+    // Kelompok kosong berupa teks redup, bukan baris data bertitik.
+    await expect(risky.getByTestId("insight-parameter-row")).toHaveCount(0);
+    await expect(risky.getByTestId("insight-parameter-empty")).toHaveText(
+      "Tidak ada parameter berisiko.",
+    );
+
+    // Stabil satu baris di bawah keduanya, selebar dua kolom, tanpa angka nol.
+    const box = async (locator: Locator) => {
+      const rect = await locator.boundingBox();
+      if (!rect) throw new Error("elemen tidak punya bounding box");
+      return rect;
+    };
+    const [left, right, row] = [await box(improving), await box(risky), await box(stable)];
+    expect(row.y).toBeGreaterThanOrEqual(Math.max(left.y + left.height, right.y + right.height));
+    expect(Math.abs(row.x - left.x)).toBeLessThanOrEqual(2);
+    expect(Math.abs(row.x + row.width - (right.x + right.width))).toBeLessThanOrEqual(2);
+    await expect(stable).toHaveText(/^Stabil\s*Empati · Kemampuan Menyimak · Penutupan$/);
+
+    // Di 390 kelompok bertumpuk tanpa overflow horizontal.
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await top(risky)).toBeGreaterThan(await top(improving));
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
+    await stable.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: test.info().outputPath("analisis-parameter-390.png") });
+  });
+
   test("v permukaan datar: tanpa kartu atau ikon sparkles, penjelasan proyeksi tampil", async ({
     page,
   }) => {
