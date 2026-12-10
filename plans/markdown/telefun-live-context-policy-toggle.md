@@ -71,7 +71,7 @@ error, and calls keep the cap.
 - [x] Gates: specs above, root typecheck/lint/build, exposed-function guard,
       thermo-nuclear.
 - [x] Docs and CHANGELOG.
-- [ ] Production migration awaits Fajar's explicit approval.
+- [x] Production migration applied with Fajar's explicit approval.
 
 ## Verification
 
@@ -100,6 +100,15 @@ error, and calls keep the cap.
 - The thermo-nuclear and migration reviews passed. The capability checks run
   before privileged access, the policy and audit commit together, and the
   adapter resolves both policy reads before building the canonical setup.
+- Production migration `20261210060243_telefun_live_policy` is recorded in the
+  Supabase migration history. The catalog confirmed RLS on both tables and
+  service-role-only RPC execution. The policy and audit were empty after
+  applying the migration. The final remote dry-run reported no pending
+  migrations.
+- The first CI run rejected an unexpected request to the context policy
+  table in three Gemini egress tests. The fixture now serves the default
+  policy and asserts the request reached the local Supabase stub directly.
+  All 12 tests in the `gemini-egress-proxy` project passed locally.
 
 ## Handoff (2026-12-10, Claude → Codex)
 
