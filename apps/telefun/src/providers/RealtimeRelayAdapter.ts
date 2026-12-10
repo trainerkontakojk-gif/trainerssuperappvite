@@ -453,7 +453,7 @@ export function buildRelaySessionUpdate(
             format: { type: "audio/pcm", rate: OPENAI_INPUT_RATE_HZ },
             transcription: {
               model: model.realtime.relay.transcriptionModelId,
-              language: "id",
+              languages: ["id"],
             },
             turn_detection: {
               type: "server_vad",

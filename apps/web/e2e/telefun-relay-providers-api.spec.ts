@@ -282,7 +282,12 @@ test("OpenAI Realtime runs through the Telefun server over WebSocket", async ({
       type: "audio/pcm",
       rate: 24000,
     });
-    expect(session.audio.input.transcription.language).toBe("id");
+    // gpt-4o-mini-transcribe shuts down 2027-02-26; its successor takes a
+    // `languages` array instead of `language`.
+    expect(session.audio.input.transcription).toEqual({
+      model: "gpt-live-transcribe",
+      languages: ["id"],
+    });
     expect(session.audio.input.turn_detection.type).toBe("server_vad");
     // "Kore" is a female Gemini voice, so the OpenAI voice is female too.
     expect(["coral", "marin", "sage", "shimmer"]).toContain(

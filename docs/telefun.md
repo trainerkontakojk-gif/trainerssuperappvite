@@ -1,7 +1,8 @@
 # Telefun
 
-> **Runtime status:** Telefun is Gemini Live only. The default selectable model
-> is `gemini-3.8-live`. Select Gemini 4 Live (preview) or Gemini 3.1
+> **Runtime status:** Telefun runs on Gemini Live by default, plus the
+> server-relayed OpenAI/ElevenLabs models described below. The default
+> selectable model is `gemini-3.8-live`. Select Gemini 4 Live (preview) or Gemini 3.1
 > Flash Live under **Pengaturan → Sesi & AI → Model AI**.
 > `gemini-3.0-flash-live-preview` was shut down by Google
 > (setup closes with `1008 not found`); it is readonly history in
@@ -18,7 +19,9 @@
 > `apps/telefun/src/providers/RealtimeRelayAdapter.ts` translates it to the
 > vendor's OpenAI-Realtime-protocol WebSocket and back (audio resampled
 > 16→24 kHz for OpenAI, cues become user text items, vendor audio and
-> transcripts become `serverContent`). Keys stay on the server
+> transcripts become `serverContent`). OpenAI transcribes the agent's speech
+> with `gpt-live-transcribe` (`languages: ["id"]`;
+> `gpt-4o-mini-transcribe` shuts down 2027-02-26). Keys stay on the server
 > (`OPENAI_API_KEY`, `ELEVENLABS_API_KEY`); without one, configuration closes
 > with 4002 `provider_api_key_missing` before any vendor connection and the
 > call screen explains it. Usage: OpenAI from `response.done` tokens

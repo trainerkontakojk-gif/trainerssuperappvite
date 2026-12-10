@@ -155,6 +155,12 @@ function relayLiveModel<
   } as const satisfies AiModelInfo;
 }
 
+/**
+ * OpenAI transcription model for the agent's speech in Realtime relay calls.
+ * Replaces gpt-4o-mini-transcribe (shut down 2027-02-26).
+ */
+export const TELEFUN_RELAY_OPENAI_TRANSCRIPTION_MODEL_ID = "gpt-live-transcribe";
+
 /** Non-Google realtime models the Telefun server relays over WebSocket. */
 export const TELEFUN_RELAY_LIVE_MODELS = [
   relayLiveModel({
@@ -173,7 +179,7 @@ export const TELEFUN_RELAY_LIVE_MODELS = [
       "Model suara OpenAI untuk simulasi real-time; biaya per menit sekitar 1,5-3x Gemini.",
     provider: "openai",
     providerModelId: "gpt-realtime-2.1",
-    transcriptionModelId: "gpt-4o-mini-transcribe",
+    transcriptionModelId: TELEFUN_RELAY_OPENAI_TRANSCRIPTION_MODEL_ID,
   }),
   relayLiveModel({
     id: "openai-realtime-2.1-mini",
@@ -181,7 +187,7 @@ export const TELEFUN_RELAY_LIVE_MODELS = [
     description: "Versi hemat OpenAI; kurang kuat untuk instruksi panjang.",
     provider: "openai",
     providerModelId: "gpt-realtime-2.1-mini",
-    transcriptionModelId: "gpt-4o-mini-transcribe",
+    transcriptionModelId: TELEFUN_RELAY_OPENAI_TRANSCRIPTION_MODEL_ID,
   }),
   relayLiveModel({
     id: "elevenlabs-realtime-v1-max",
