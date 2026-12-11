@@ -82,6 +82,7 @@ supabase/.branches/
 
 # Local security-audit notes: keep candidate details out of this public repo
 plans/markdown/cloudflare-security-audit-*.md
+docs/security-audit-*.md
 
 # design-taste-frontend skill session marker (machine-local)
 .taste-skill/

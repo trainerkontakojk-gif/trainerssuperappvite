@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-11
 
+- chore(security): laporan audit keamanan `docs/security-audit-*.md` tidak di-commit karena repo publik dan laporan memuat celah yang belum ditutup.
 - fix(auth): policy RLS SIDAK, Profiler, grup akses, TNA, EFEK, dan Kegiatan memeriksa kelayakan akun sebelum memberi hak akses. Masa aktif memakai hari terakhir WIB. Profil sendiri dan Kegiatan terpublikasi tetap bisa dibaca sesuai kontrak.
 - fix(profiler): foto peserta di bucket private memakai URL signed lima menit di Profiler dan SIDAK. Referensi foto lama tetap berlaku di database dan ekspor mengambil URL baru. Spec Storage dan policy diperbarui sesuai kontrak privasi yang berubah.
 
