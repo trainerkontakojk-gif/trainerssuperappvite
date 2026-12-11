@@ -5,7 +5,10 @@
  * ini tidak menyentuh database mana pun.
  */
 
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { printedIncludes, readPdfPages } from "./helpers/pdfReadback";
 import {
   expectHermetic,
   openHermeticShell,
@@ -46,7 +49,51 @@ const ROWS = [
   agent("rapi", "Agent Rapi", 99, 2, { Salam: 4 }, 3),
 ];
 
-async function openMatrix(page: Page): Promise<ShellAudit> {
+// Sepuluh agen berdempetan: tidak semua nama muat di grafik layar.
+const FIRST = [
+  "Ani",
+  "Budi",
+  "Cici",
+  "Dedi",
+  "Euis",
+  "Fajri",
+  "Gani",
+  "Hana",
+  "Iwan",
+  "Joni",
+];
+const CROWDED = [
+  ...FIRST.map((first, i) =>
+    agent(
+      `c${i}`,
+      `${first} Uji`,
+      96 + i * 0.05,
+      5,
+      { Salam: 3 + (i % 2) },
+      i + 2,
+    ),
+  ),
+  agent("jauh", "Kiki Jauh", 80, 8, { Salam: 20 }, 1),
+];
+const SHORT_NAMES = CROWDED.map(({ nama }) => {
+  const [first, second] = nama.split(" ");
+  return `${first} ${second![0]}.`;
+});
+// 60 agen: daftar nama tidak muat di kolom kanan slide matriks.
+const MANY = Array.from({ length: 60 }, (_, i) =>
+  agent(
+    `m${i}`,
+    `Agen Panjang Nomor ${String(i + 1).padStart(2, "0")}`,
+    86 + (i % 15),
+    6,
+    { Salam: i % 9 },
+    i + 1,
+  ),
+);
+const MONTH = new Date().getMonth() + 1;
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
+async function openMatrix(page: Page, rows = ROWS): Promise<ShellAudit> {
   const audit = await openHermeticShell(page, {
     path: "/sidak/ranking",
     apiMocks: [
@@ -61,7 +108,7 @@ async function openMatrix(page: Page): Promise<ShellAudit> {
         body: {
           success: true,
           data: {
-            rankings: ROWS,
+            rankings: rows,
             periods: [{ id: "period-1", month: 5, year: YEAR }],
             folders: [],
             availableYears: [YEAR],
@@ -200,6 +247,137 @@ test.describe("Ranking SIDAK: matriks agen (hermetic)", () => {
         name: /^Agent Rapi/,
       }),
     ).toBeVisible();
+    expectHermetic(audit);
+  });
+});
+
+test.describe("Ranking SIDAK: nama dan unduhan matriks (hermetic)", () => {
+  test.beforeAll(async () => {
+    await assertLocalDevOnlyTarget();
+  });
+
+  test("Tampilkan semua nama memaksa setiap nama tampil di grafik", async ({
+    page,
+  }) => {
+    const audit = await openMatrix(page, CROWDED);
+    const matrix = page.getByRole("region", { name: "Matriks agen" });
+    const names = matrix.locator("text[data-name]");
+    await expect(matrix).toContainText("nama tidak muat di grafik");
+    expect(await names.count()).toBeLessThan(CROWDED.length);
+    await matrix
+      .getByRole("checkbox", { name: "Tampilkan semua nama" })
+      .check();
+    await expect(names).toHaveCount(CROWDED.length);
+    await expect(matrix).toContainText("Semua nama tampil di grafik.");
+    expectHermetic(audit);
+  });
+
+  test("PowerPoint menanyakan tabel ranking dan memuat semua nama di slide matriks", async ({
+    page,
+  }, testInfo) => {
+    const audit = await openMatrix(page, CROWDED);
+    await pickSelect(page, "Parameter", "Salam");
+
+    const download = async (
+      format: "PowerPoint" | "PDF",
+      withTable: boolean,
+    ) => {
+      await page.getByRole("button", { name: "Unduh", exact: true }).click();
+      await page
+        .getByRole("menuitem", { name: new RegExp(`^${format}`) })
+        .click();
+      const dialog = page.getByRole("dialog", { name: `Unduh ${format}` });
+      await expect(
+        dialog.getByRole("radio", { name: "Hanya matriks" }),
+      ).toBeChecked();
+      if (withTable)
+        await dialog
+          .getByRole("radio", { name: "Matriks dan tabel ranking" })
+          .check();
+      const [file] = await Promise.all([
+        page.waitForEvent("download"),
+        dialog.getByRole("button", { name: "Unduh", exact: true }).click(),
+      ]);
+      await expect(dialog).toBeHidden();
+      const path = testInfo.outputPath(file.suggestedFilename());
+      await file.saveAs(path);
+      return { name: file.suggestedFilename(), path };
+    };
+
+    const onlyMatrix = await download("PowerPoint", false);
+    expect(onlyMatrix.name).toBe(
+      `ranking-sidak-call-${YEAR}-01-${pad2(MONTH)}.pptx`,
+    );
+    const listing = execFileSync("unzip", ["-l", onlyMatrix.path], {
+      encoding: "utf8",
+    });
+    expect(listing).toContain("ppt/slides/slide1.xml");
+    expect(listing).not.toContain("ppt/slides/slide2.xml");
+    const slide1 = execFileSync(
+      "unzip",
+      ["-p", onlyMatrix.path, "ppt/slides/slide1.xml"],
+      {
+        encoding: "utf8",
+      },
+    );
+    for (const name of SHORT_NAMES)
+      expect(slide1).toContain(`<a:t>${name}</a:t>`);
+    // Daftar kuadran di kanan memuat nama lengkap, tanpa "+n agen lainnya".
+    for (const { nama } of CROWDED)
+      expect(slide1).toContain(`<a:t>${nama}</a:t>`);
+    expect(slide1).not.toContain("lainnya");
+    expect(slide1).toContain("Prioritas coaching");
+    // Pilihan di tab Matriks ikut ke file.
+    expect(slide1).toContain("Salam");
+    expect(slide1).not.toContain("<p:pic>");
+
+    const withTable = await download("PowerPoint", true);
+    const slide2 = execFileSync(
+      "unzip",
+      ["-p", withTable.path, "ppt/slides/slide2.xml"],
+      {
+        encoding: "utf8",
+      },
+    );
+    expect(slide2).toContain("<a:tbl>");
+    expect(slide2).toContain("<a:t>Ani Uji</a:t>");
+
+    const pdf = await download("PDF", true);
+    expect(pdf.name).toBe(`ranking-sidak-call-${YEAR}-01-${pad2(MONTH)}.pdf`);
+    const pages = readPdfPages(readFileSync(pdf.path)).texts;
+    expect(pages).toHaveLength(2);
+    for (const name of SHORT_NAMES)
+      expect(printedIncludes(pages[0]!, name)).toBe(true);
+    expect(printedIncludes(pages[1]!, "Kiki Jauh")).toBe(true);
+    expectHermetic(audit);
+  });
+
+  test("bila daftar nama tidak muat, nama lengkap pindah ke slide berikutnya", async ({
+    page,
+  }, testInfo) => {
+    const audit = await openMatrix(page, MANY);
+    await page.getByRole("button", { name: "Unduh", exact: true }).click();
+    await page.getByRole("menuitem", { name: /^PowerPoint/ }).click();
+    const dialog = page.getByRole("dialog", { name: "Unduh PowerPoint" });
+    await expect(dialog).toContainText("2 slide");
+    const [file] = await Promise.all([
+      page.waitForEvent("download"),
+      dialog.getByRole("button", { name: "Unduh", exact: true }).click(),
+    ]);
+    const path = testInfo.outputPath(file.suggestedFilename());
+    await file.saveAs(path);
+    const listing = execFileSync("unzip", ["-l", path], { encoding: "utf8" });
+    expect(listing).not.toContain("ppt/slides/slide3.xml");
+    const slide1 = execFileSync("unzip", ["-p", path, "ppt/slides/slide1.xml"], {
+      encoding: "utf8",
+    });
+    expect(slide1).toContain("slide berikutnya");
+    expect(slide1).not.toContain("lainnya");
+    const slide2 = execFileSync("unzip", ["-p", path, "ppt/slides/slide2.xml"], {
+      encoding: "utf8",
+    });
+    expect(slide2).toContain("Nama agen per kuadran");
+    for (const { nama } of MANY) expect(slide2).toContain(`. ${nama}</a:t>`);
     expectHermetic(audit);
   });
 });

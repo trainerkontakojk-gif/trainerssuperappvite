@@ -190,6 +190,8 @@ Kartu per entitas diperbolehkan ketika setiap kartu adalah target navigasi yang 
 - `Sama besar`: tiap sisi garis tengah punya skala linear sendiri sehingga keempat kuadran sama luas; garis tengah selalu diberi angka di sumbu.
 - Kuadran dan warnanya (titik + nama kuadran, isian kuadran hanya 6%): Prioritas coaching `--destructive-text`, Banyak salah kecil `--warning`, Sedikit tapi berat `--info`, Pertahankan `--success`. Skor tepat di garis masuk kanan; temuan tepat di garis masuk bawah.
 - Nama di samping titik hanya bila muat (kanan, kiri, atas, bawah); nama terpilih atau yang dicari dipaksa tampil. Semua nama selalu ada di daftar per kuadran di bawah grafik (1 kolom, 2 kolom mulai container `xl`). Titik adalah tombol (Enter/Spasi) dengan nama "Nama: skor 80,0, 20 temuan"; kartu rincian melayang di samping titik, dan di bawah grafik pada lebar < 520px.
+- Kotak centang `Tampilkan semua nama` memaksa setiap nama tampil (boleh bertumpuk); kalimat temuan lalu berbunyi "Semua nama tampil di grafik."
+- Unduhan: tombol `Unduh` di kepala halaman membuka menu Excel / PowerPoint / PDF. PowerPoint dan PDF membuka dialog "Isi file" dengan radio `Hanya matriks` (bawaan) dan `Matriks dan tabel ranking`, masing-masing menyebut jumlah slide. Slide 1 = matriks dengan pengaturan tab Matriks dan semua nama dipaksa tampil, daftar nama lengkap per kuadran di kanan; bila tidak muat, kanan hanya berisi jumlah dan nama pindah ke slide "Nama agen per kuadran" (4 kolom, mengalir). Tabel ranking 14 agen per slide.
 
 ### Periode QA (SIDAK)
 

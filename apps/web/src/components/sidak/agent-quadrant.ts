@@ -13,6 +13,50 @@ export type MatrixYMode = "count" | "perSession";
 /** `target` = target QA + rata-rata temuan; `median` = median keduanya. */
 export type MatrixSplit = "target" | "median";
 
+/** Pilihan tampilan matriks; dipakai layar dan file unduhan. */
+export type MatrixSettings = {
+  /** Nama parameter, atau `null` untuk semua parameter. */
+  parameter: string | null;
+  mode: MatrixYMode;
+  split: MatrixSplit;
+  /** Kotak sama besar (`true`) atau skala asli. */
+  equal: boolean;
+  /** Paksa semua nama tampil walau bertumpuk. */
+  showAllNames: boolean;
+};
+
+export const DEFAULT_MATRIX_SETTINGS: MatrixSettings = {
+  parameter: null,
+  mode: "count",
+  split: "target",
+  equal: true,
+  showAllNames: false,
+};
+
+/** Parameter terpilih yang masih ada di data; selain itu semua parameter. */
+export function activeMatrixParameter(
+  settings: MatrixSettings,
+  parameters: ReadonlyArray<{ name: string }>,
+): string | null {
+  const { parameter } = settings;
+  return parameter !== null && parameters.some((p) => p.name === parameter)
+    ? parameter
+    : null;
+}
+
+export const QUADRANT_TITLES: Record<QuadrantKey, string> = {
+  prioritas: "Prioritas coaching",
+  ringan: "Banyak salah kecil",
+  berat: "Sedikit tapi berat",
+  pertahankan: "Pertahankan",
+};
+
+/** Nama pendek di samping titik: "Ayu L." (atau nama depan saja). */
+export function shortAgentName(nama: string, firstOnly = false): string {
+  const [first, second] = nama.trim().split(/\s+/);
+  return firstOnly || !second ? (first ?? nama) : `${first} ${second[0]}.`;
+}
+
 export const QUADRANT_ORDER: QuadrantKey[] = [
   "prioritas",
   "ringan",
@@ -194,19 +238,31 @@ export type PlacedLabel = {
 };
 
 /**
- * Tempatkan nama di kanan, kiri, atas, lalu bawah titik bila tidak menabrak
- * titik, nama lain, atau `reserved`. Urutan `points` = prioritas penempatan.
- * `force` memaksa nama tertentu tampil di kanan walau menabrak.
+ * Tempatkan nama di sekitar titik (kanan, kiri, atas, bawah, lalu lebih jauh)
+ * bila tidak menabrak titik, nama lain, atau `reserved`. Urutan `points` =
+ * prioritas penempatan. `force` memaksa nama tertentu tetap tampil: dicari
+ * tempat kosong yang lebih jauh dulu, baru boleh menabrak bila tidak ada.
  */
 export function placeLabels(
   points: Array<{ id: string; cx: number; cy: number; text: string }>,
   bounds: LabelBox,
   reserved: LabelBox[],
   force: (id: string) => boolean,
-  charWidth = 6.6,
+  size: { charWidth: number; height: number; gap: number } = {
+    charWidth: 6.6,
+    height: 14,
+    gap: 8,
+  },
 ): Map<string, PlacedLabel> {
+  const { charWidth, height: h, gap } = size;
+  const dot = gap - 2;
   const boxes: LabelBox[] = [
-    ...points.map((p) => ({ x: p.cx - 6, y: p.cy - 6, w: 12, h: 12 })),
+    ...points.map((p) => ({
+      x: p.cx - dot,
+      y: p.cy - dot,
+      w: dot * 2,
+      h: dot * 2,
+    })),
     ...reserved,
   ];
   const hit = (b: LabelBox) =>
@@ -225,16 +281,26 @@ export function placeLabels(
   const placed = new Map<string, PlacedLabel>();
   for (const p of points) {
     const w = p.text.length * charWidth + 4;
-    const h = 14;
-    const candidates: Array<[LabelBox, PlacedLabel["anchor"]]> = [
-      [{ x: p.cx + 8, y: p.cy - 7, w, h }, "start"],
-      [{ x: p.cx - 8 - w, y: p.cy - 7, w, h }, "end"],
-      [{ x: p.cx - w / 2, y: p.cy - 22, w, h }, "middle"],
-      [{ x: p.cx - w / 2, y: p.cy + 8, w, h }, "middle"],
+    const near: Array<[LabelBox, PlacedLabel["anchor"]]> = [
+      [{ x: p.cx + gap, y: p.cy - h / 2, w, h }, "start"],
+      [{ x: p.cx - gap - w, y: p.cy - h / 2, w, h }, "end"],
+      [{ x: p.cx - w / 2, y: p.cy - gap - h, w, h }, "middle"],
+      [{ x: p.cx - w / 2, y: p.cy + gap, w, h }, "middle"],
     ];
-    let chosen = candidates.find(([b]) => inside(b) && !hit(b));
+    let chosen = near.find(([b]) => inside(b) && !hit(b));
     if (!chosen && force(p.id)) {
-      chosen = candidates.find(([b]) => inside(b)) ?? candidates[0];
+      // Lebih jauh: geser naik/turun satu sampai empat baris di kanan dan kiri.
+      const far: Array<[LabelBox, PlacedLabel["anchor"]]> = [];
+      for (let step = 1; step <= 4; step++) {
+        for (const dy of [-step * h, step * h]) {
+          far.push([{ x: p.cx + gap, y: p.cy - h / 2 + dy, w, h }, "start"]);
+          far.push([{ x: p.cx - gap - w, y: p.cy - h / 2 + dy, w, h }, "end"]);
+        }
+      }
+      chosen =
+        far.find(([b]) => inside(b) && !hit(b)) ??
+        near.find(([b]) => inside(b)) ??
+        near[0];
     }
     if (!chosen) continue;
     const [box, anchor] = chosen;
@@ -246,7 +312,7 @@ export function placeLabels(
           : anchor === "end"
             ? box.x + w
             : box.x + w / 2,
-      y: box.y + 11,
+      y: box.y + h * 0.78,
       anchor,
     });
   }

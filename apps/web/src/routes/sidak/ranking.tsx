@@ -11,7 +11,13 @@ import type {
 import {
   SidakPageHeader,
   SidakScopeLine,
+  formatSidakMonthRange,
 } from "../../components/sidak/SidakPageHeader";
+import { RankingDownloadMenu } from "../../components/sidak/RankingDownloadMenu";
+import {
+  DEFAULT_MATRIX_SETTINGS,
+  type MatrixSettings,
+} from "../../components/sidak/agent-quadrant";
 import { SIDAK_ALL_TEAMS, useSidakScope } from "../../hooks/useSidakScope";
 import { useSidakDefaultTeam } from "../../hooks/useSidakDefaultTeam";
 import {
@@ -24,9 +30,7 @@ import {
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
-  Download,
 } from "lucide-react";
-import { notify } from "../../lib/toast";
 import {
   downloadRankingXlsx,
   rankChangeLabel as describeRankChange,
@@ -89,6 +93,10 @@ export default function SidakRankingPage() {
     [setScope],
   );
   const [view, setView] = useState<"tabel" | "matriks">("tabel");
+  // Disimpan di halaman supaya unduhan slide memakai pilihan tab Matriks.
+  const [matrixSettings, setMatrixSettings] = useState<MatrixSettings>(
+    DEFAULT_MATRIX_SETTINGS,
+  );
   const [sortKey, setSortKey] = useState<SortKey>("defects");
   const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
   const queryParams = useMemo(() => {
@@ -156,7 +164,6 @@ export default function SidakRankingPage() {
   }, [allFolders, selectedFolder, loading, setSelectedFolder]);
 
   const rankings = data?.rankings;
-  const [exporting, setExporting] = useState(false);
   const sortedRankings = useMemo(() => {
     if (!rankings) return [];
     const collator = new Intl.Collator("id", {
@@ -180,20 +187,12 @@ export default function SidakRankingPage() {
     });
   }, [rankings, sortKey, sortDirection]);
 
-  const handleExport = async () => {
-    setExporting(true);
-    try {
-      // Excel mengikuti urutan tabel yang tampil.
-      await downloadRankingXlsx({
-        agents: sortedRankings,
-        fileName: `ranking-sidak-${effectiveService}-${selectedYear}-${pad2(startMonth)}-${pad2(endMonth)}.xlsx`,
-      });
-    } catch {
-      notify.error("File Excel gagal dibuat. Coba lagi.");
-    } finally {
-      setExporting(false);
-    }
-  };
+  // Excel mengikuti urutan tabel yang tampil; galat ditangani menu Unduh.
+  const handleExport = () =>
+    downloadRankingXlsx({
+      agents: sortedRankings,
+      fileName: `ranking-sidak-${effectiveService}-${selectedYear}-${pad2(startMonth)}-${pad2(endMonth)}.xlsx`,
+    });
 
   const toggleSort = (key: SortKey, defaultDirection: SortDirection) => {
     if (sortKey === key) {
@@ -338,16 +337,24 @@ export default function SidakRankingPage() {
               />
             }
             actions={
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => void handleExport()}
-                disabled={loading || exporting || sortedRankings.length === 0}
-                className="min-h-[44px]"
-              >
-                <Download data-icon="inline-start" aria-hidden="true" />
-                Unduh Excel
-              </Button>
+              <RankingDownloadMenu
+                disabled={loading || sortedRankings.length === 0}
+                fileBase={`ranking-sidak-${effectiveService}-${selectedYear}-${pad2(startMonth)}-${pad2(endMonth)}`}
+                onExcel={handleExport}
+                slidesInput={() => ({
+                  agents: sortedRankings,
+                  parameters: data?.parameters ?? [],
+                  settings: matrixSettings,
+                  scopeLabel: [
+                    SERVICE_LABELS[effectiveService] ?? effectiveService,
+                    selectedFolder === SIDAK_ALL_TEAMS
+                      ? "Semua tim"
+                      : (allFolders.find((f) => f.id === selectedFolder)?.name ??
+                        "Tim terpilih"),
+                    formatSidakMonthRange(startMonth, endMonth, selectedYear),
+                  ].join(" · "),
+                })}
+              />
             }
           />
 
@@ -471,6 +478,8 @@ export default function SidakRankingPage() {
                 <AgentQuadrantMatrix
                   agents={sortedRankings}
                   parameters={data?.parameters ?? []}
+                  settings={matrixSettings}
+                  onSettingsChange={setMatrixSettings}
                 />
               ) : (
                 <QaStatePanel

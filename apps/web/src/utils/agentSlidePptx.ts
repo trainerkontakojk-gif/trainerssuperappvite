@@ -12,11 +12,13 @@ import {
 import { layOutAgentSlide } from "./agentSlideLayout";
 
 const inch = (px: number) => px / 144;
+/** Ukuran slide (px kanvas 1920×1080) dalam inci PowerPoint. */
+export const slideInches = inch;
 const pt = (px: number) => px / 2;
 const fontFace = (style: SlideTextStyle) =>
   style.face === "numbers" ? "Courier New" : "Arial";
 
-function makePptxCanvas(
+export function makePptxCanvas(
   slide: PptxGenJS.Slide,
   shapes: PptxGenJS["ShapeType"],
 ): SlideCanvas {
