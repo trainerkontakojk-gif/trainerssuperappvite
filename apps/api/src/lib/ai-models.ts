@@ -109,6 +109,15 @@ export function resolveModelProvider(modelId?: string | null): {
   };
 }
 
+/** Gemini 4 GenerateContent calls turn off paid cache writes (see AiModelInfo). */
+export function disablesGeminiCacheWrites(modelId?: string | null): boolean {
+  const normalized = normalizeModelId(modelId);
+  return (
+    MODEL_REGISTRY.find((model) => model.id === normalized)
+      ?.disableCacheWrites === true
+  );
+}
+
 export function supportsTemperature(modelId?: string | null): boolean {
   const normalized = normalizeModelId(modelId);
   return (

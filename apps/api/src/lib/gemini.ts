@@ -9,6 +9,7 @@ import { getGeminiProxyFetch } from "./gemini-proxy";
 import {
   AI_MODELS,
   DEFAULT_AI_MODEL_ID,
+  disablesGeminiCacheWrites,
   getProviderFromModelId,
   supportsGeminiSystemInstruction,
 } from "./ai-models";
@@ -29,6 +30,18 @@ function getGeminiClient(): GoogleGenAI {
   return new GoogleGenAI(
     fetch ? { apiKey, httpOptions: { fetch } } : { apiKey },
   );
+}
+
+/**
+ * Gemini 4 bills cache writes from 2027-01-12 (AiModelInfo.disableCacheWrites).
+ * Cache reads stay allowed. SDK 2.x has no `cacheControl` config, so the field
+ * goes in the request body.
+ */
+function geminiCacheWriteOptions(modelName: string) {
+  if (!disablesGeminiCacheWrites(modelName)) return {};
+  return {
+    httpOptions: { extraBody: { cacheControl: { mode: "OFF" } } },
+  };
 }
 
 function resolveResponseText(response: {
@@ -124,6 +137,7 @@ export async function generateGeminiContent(options: {
               responseMimeType: options.responseMimeType,
               responseSchema: options.responseSchema,
               responseModalities: options.responseModalities,
+              ...geminiCacheWriteOptions(modelName),
               ...(options.thinkingLevel
                 ? { thinkingConfig: { thinkingLevel: options.thinkingLevel } }
                 : {}),

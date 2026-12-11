@@ -246,6 +246,8 @@ Baseline OpenAI resmi (USD per satu juta token):
 
 Historical seed rates are retained for display and reconciliation only; they are not an enablement path and cannot be edited. Stored usage rows keep their original modality snapshots. Direct OpenAI text pricing is historical/read-only because those models are outside the active allowlist.
 
+Cache Gemini 4: mulai 2027-01-12 Google menagih penulisan cache Gemini 4 sebesar 1,25x harga input, sedangkan baca cache tetap 0,05x. Panggilan GenerateContent SuperApp tidak mendapat baca cache (0 token cache di `ai_usage_logs` November–Desember 2026), jadi model yang ditandai `disableCacheWrites` di `packages/types/src/ai-models.ts` (Gemini 4 Neon dan Hydrogen) mengirim `cacheControl: { mode: "OFF" }` di setiap permintaan (`apps/api/src/lib/gemini.ts`). Karena itu biaya input tetap dihitung 1,0x dan Monitoring tidak perlu tarif tulis cache. Telefun Live (`gemini-4-live`) tidak lewat jalur ini dan tidak diubah.
+
 ### Kurs USD/IDR
 
 Kurs aktif dibaca dari baris singleton di `ai_billing_settings` (`key='default'`).
