@@ -10,7 +10,7 @@ import {
 import ParamTrendChart from "./ParamTrendChart";
 import QaStatePanel from "./QaStatePanel";
 import AgentComparisonTableView from "./AgentComparisonTable";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { parameterDirection } from "../../utils/parameterTrendDirection";
 import { SIDAK_SCORE_TEXT } from "../../utils/sidakScoreStatus";
 

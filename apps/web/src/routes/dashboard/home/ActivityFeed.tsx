@@ -119,10 +119,10 @@ export function ActivityFeed() {
                     {name.trim().charAt(0).toUpperCase()}
                   </span>
                   <div className="min-w-0">
-                    <p className="truncate text-[13px] font-semibold text-fg">
+                    <p className="truncate text-label font-semibold text-fg">
                       {name}
                     </p>
-                    <p className="truncate text-[13px] text-fg2">
+                    <p className="truncate text-label text-fg2">
                       {normalizeActionText(log.action)}
                     </p>
                   </div>

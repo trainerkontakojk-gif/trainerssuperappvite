@@ -10,7 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
 
-const ITEM_CLASS = "min-h-[44px] gap-2.5 px-2.5 text-[13px]";
+const ITEM_CLASS = "min-h-[44px] gap-2.5 px-2.5 text-label";
 
 interface UserMenuProps {
   profile: { full_name?: string | null; role?: string | null } | null;

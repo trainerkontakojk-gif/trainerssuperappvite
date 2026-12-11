@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, Minus, TrendingDown, TrendingUp } from "lucide-react";
 import type { AgentDirectoryPeriodEntry } from "@trainers/types";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { PersonPhoto } from "@/components/ui/person-photo";
 import { titleize } from "../../lib/humanize";
 import {
@@ -70,7 +70,7 @@ export default function AgentCard({ agent, month, yearLabel }: AgentCardProps) {
           <div className="min-w-0">
             <p
               title={agentName}
-              className="truncate text-[13px] font-semibold leading-[18px] text-foreground transition-colors group-hover:text-primary"
+              className="truncate text-label font-semibold leading-[18px] text-foreground transition-colors group-hover:text-primary"
             >
               {agentName}
             </p>

@@ -221,7 +221,7 @@ export function PdktConsumersTab({
           <h3 className="font-display text-xl font-bold tracking-tight text-foreground">
             Karakter konsumen
           </h3>
-          <p className="text-[13px] leading-5 text-fg2">
+          <p className="text-label leading-5 text-fg2">
             Sifat dan gaya bicara konsumen yang menulis email. Berlaku untuk
             semua skenario. Pilih{" "}
             <span className="font-medium text-foreground">Acak</span> agar

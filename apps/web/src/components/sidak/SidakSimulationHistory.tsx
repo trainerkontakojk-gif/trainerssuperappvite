@@ -20,7 +20,7 @@ import {
   useSidakAgentSimulations,
 } from "../../hooks/useSidakAgentSimulations";
 import { SessionReviewDialog } from "../../routes/monitoring/components/SessionReviewDialog";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { SIDAK_SCORE_FILL } from "../../utils/sidakScoreStatus";
 
 const FILTERS: Array<{

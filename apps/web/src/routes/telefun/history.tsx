@@ -2,7 +2,7 @@ import { PracticeHistoryScope } from "../practice/StaffHistory";
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Download, MoreHorizontal, Search } from "lucide-react";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { Pagination } from "../../components/ui/Pagination";
 import { Button } from "../../components/ui/button";
@@ -200,7 +200,7 @@ function ExistingHistory() {
         <Link
           to="/telefun"
           search={{}}
-          className="inline-flex min-h-[44px] items-center gap-2 self-start rounded-lg text-[13px] font-medium text-fg2 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="inline-flex min-h-[44px] items-center gap-2 self-start rounded-lg text-label font-medium text-fg2 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <ArrowLeft aria-hidden="true" className="size-4" />
           Telefun
@@ -218,7 +218,7 @@ function ExistingHistory() {
           <Button
             type="button"
             variant="outline"
-            className="min-h-[44px] gap-2 px-4 text-[13px]"
+            className="min-h-[44px] gap-2 px-4 text-label"
             disabled={history.length === 0}
             onClick={() => downloadTelefunHistory(history)}
           >
@@ -227,7 +227,7 @@ function ExistingHistory() {
           </Button>
         </div>
         {summary && (
-          <p className="text-[13px] font-medium text-fg2">{summary}</p>
+          <p className="text-label font-medium text-fg2">{summary}</p>
         )}
       </header>
 
@@ -245,7 +245,7 @@ function ExistingHistory() {
                   type="button"
                   variant={filter === value ? "secondary" : "ghost"}
                   aria-pressed={filter === value}
-                  className="min-h-[44px] px-3 text-[13px] aria-pressed:font-semibold"
+                  className="min-h-[44px] px-3 text-label aria-pressed:font-semibold"
                   onClick={() => {
                     setFilter(value);
                     setPage(1);
@@ -272,7 +272,7 @@ function ExistingHistory() {
                   setQuery(event.target.value);
                   setPage(1);
                 }}
-                className="min-h-[44px] w-full rounded-lg border border-border bg-background pr-3 pl-9 text-[13px] text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="min-h-[44px] w-full rounded-lg border border-border bg-background pr-3 pl-9 text-label text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               />
             </label>
           </div>
@@ -289,13 +289,13 @@ function ExistingHistory() {
           ) : state === "error" ? (
             <div
               role="alert"
-              className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-[13px] text-foreground"
+              className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-label text-foreground"
             >
               Riwayat belum bisa dimuat.
               <Button
                 type="button"
                 variant="outline"
-                className="min-h-[44px] px-4 text-[13px]"
+                className="min-h-[44px] px-4 text-label"
                 onClick={() => void load()}
               >
                 Coba lagi
@@ -306,25 +306,25 @@ function ExistingHistory() {
               <p className="text-[15px] font-semibold text-foreground">
                 Belum ada panggilan
               </p>
-              <p className="max-w-[52ch] text-[13px] text-fg2">
+              <p className="max-w-[52ch] text-label text-fg2">
                 Mulai simulasi di Telefun. Setiap panggilan yang diakhiri
                 tercatat di sini bersama hasil telaah suaranya.
               </p>
               <Link
                 to="/telefun"
                 search={{}}
-                className="inline-flex min-h-[44px] items-center rounded-lg bg-primary px-4 text-[13px] font-medium text-primary-foreground outline-none hover:bg-primary/80 focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="inline-flex min-h-[44px] items-center rounded-lg bg-primary px-4 text-label font-medium text-primary-foreground outline-none hover:bg-primary/80 focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 Mulai simulasi
               </Link>
             </div>
           ) : filtered.length === 0 ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-[13px] text-foreground">
+            <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-label text-foreground">
               Tidak ada panggilan yang cocok.
               <Button
                 type="button"
                 variant="outline"
-                className="min-h-[44px] px-4 text-[13px]"
+                className="min-h-[44px] px-4 text-label"
                 onClick={resetFilters}
               >
                 Reset filter
@@ -333,7 +333,7 @@ function ExistingHistory() {
           ) : (
             <table
               aria-label="Daftar panggilan Telefun"
-              className="w-full table-fixed border-collapse text-[13px]"
+              className="w-full table-fixed border-collapse text-label"
             >
               <thead>
                 <tr className="text-left text-xs text-muted-foreground">
@@ -384,7 +384,7 @@ function ExistingHistory() {
       </section>
 
       {state === "ready" && history.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5 text-[13px] text-fg2">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5 text-label text-fg2">
           <p>
             Hapus semua panggilan, rekaman, dan hasil telaahnya dari riwayat
             Anda.
@@ -392,7 +392,7 @@ function ExistingHistory() {
           <Button
             type="button"
             variant="destructive"
-            className="min-h-[44px] px-4 text-[13px]"
+            className="min-h-[44px] px-4 text-label"
             onClick={() => askDelete({ kind: "all" })}
           >
             Hapus semua riwayat

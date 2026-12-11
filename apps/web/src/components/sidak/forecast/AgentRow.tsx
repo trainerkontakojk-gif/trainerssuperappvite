@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { SidakAgentForecastEntry } from "@trainers/types";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { PersonPhoto } from "@/components/ui/person-photo";
 import {
   formatCount,
@@ -117,7 +117,7 @@ export default function AgentRow({
             {entry.nama}
           </h3>
           {showContext && contextLabel ? (
-            <p className="break-words text-[12px] leading-4 text-muted-foreground">
+            <p className="break-words text-caption leading-4 text-muted-foreground">
               {contextLabel}
             </p>
           ) : null}

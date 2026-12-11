@@ -90,13 +90,13 @@ export function TelefunReviewStatus({
           <Button
             type="button"
             onClick={onAnalyze}
-            className="min-h-[44px] gap-2 px-4 text-[13px] font-semibold"
+            className="min-h-[44px] gap-2 px-4 text-label font-semibold"
           >
             <RotateCcw data-icon="inline-start" />
             Analisis ulang
           </Button>
         ) : (
-          <p className="text-[13px] text-muted-foreground">
+          <p className="text-label text-muted-foreground">
             Rekaman suara agen tidak tersedia, jadi analisis tidak bisa diulang.
           </p>
         )}
@@ -141,7 +141,7 @@ export function TelefunReviewStatus({
           <Button
             type="button"
             onClick={onAnalyze}
-            className="min-h-[44px] px-4 text-[13px] font-semibold"
+            className="min-h-[44px] px-4 text-label font-semibold"
           >
             Mulai analisis
           </Button>
@@ -169,7 +169,7 @@ function CheckButton({
       variant="outline"
       onClick={onClick}
       disabled={checking}
-      className="min-h-[44px] gap-2 px-3 text-[13px]"
+      className="min-h-[44px] gap-2 px-3 text-label"
     >
       <RefreshCw data-icon="inline-start" />
       {checking ? "Memeriksa…" : "Periksa status"}

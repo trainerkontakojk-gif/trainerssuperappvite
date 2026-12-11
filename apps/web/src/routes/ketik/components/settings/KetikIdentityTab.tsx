@@ -69,7 +69,7 @@ export function KetikIdentityTab({
           <h3 className="font-display text-xl font-bold tracking-tight text-foreground">
             Identitas konsumen
           </h3>
-          <p className="text-[13px] leading-5 text-fg2">
+          <p className="text-label leading-5 text-fg2">
             Nama, nomor, kota, NIK, dan email konsumen di chat, serta nama agen
             di salam pembuka. Kosongkan field mana pun agar diambil acak dari
             data konsumen latihan. Isi NIK atau email yang sengaja salah, atau
@@ -184,7 +184,7 @@ export function KetikIdentityTab({
             >
               Contoh identitas acak
             </h4>
-            <p className="text-[13px] leading-5 text-fg2">
+            <p className="text-label leading-5 text-fg2">
               Diambil dari {KETIK_CONSUMER_POOL.length} konsumen latihan. NIK
               berakhiran 0000 sehingga tidak pernah sama dengan NIK orang
               sungguhan.
@@ -200,7 +200,7 @@ export function KetikIdentityTab({
                   KETIK_CONSUMER_POOL.length,
               )
             }
-            className="min-h-[44px] gap-2 px-3.5 text-[13px]"
+            className="min-h-[44px] gap-2 px-3.5 text-label"
           >
             <RefreshCw data-icon="inline-start" />
             Contoh lain
@@ -227,7 +227,7 @@ export function KetikIdentityTab({
               <dd
                 className={
                   mono
-                    ? "font-mono text-[13px] font-medium break-all text-foreground"
+                    ? "font-mono text-label font-medium break-all text-foreground"
                     : "text-sm font-medium break-words text-foreground"
                 }
               >

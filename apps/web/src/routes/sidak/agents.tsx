@@ -28,7 +28,7 @@ import {
   type AgentSort,
   type AgentStatusFilter,
 } from "../../utils/sidakAgentList";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 const INITIAL_VISIBLE = 24;
 const AGENT_GRID_CLASS =
@@ -205,7 +205,7 @@ export default function SidakAgentsPage() {
                 <div className="flex min-w-0 flex-col gap-1.5 lg:flex-1">
                   <label
                     htmlFor="sidak-agent-search"
-                    className="text-[12px] font-medium text-fg2"
+                    className="text-caption font-medium text-fg2"
                   >
                     Cari agen
                   </label>

@@ -56,13 +56,13 @@ export function TelefunScoreDetails({
                     "Penjelasan penilaian belum tersedia untuk aspek ini."}
                 </p>
                 {tip && (
-                  <p className="rounded-lg bg-muted px-3 py-2 text-[13px] leading-6 text-foreground">
+                  <p className="rounded-lg bg-muted px-3 py-2 text-label leading-6 text-foreground">
                     <span className="font-semibold">Latihan: </span>
                     {tip}
                   </p>
                 )}
                 {metric?.examplePhrase && (
-                  <p className="text-[13px] leading-6 text-fg2">
+                  <p className="text-label leading-6 text-fg2">
                     Contoh: “{metric.examplePhrase}”
                   </p>
                 )}

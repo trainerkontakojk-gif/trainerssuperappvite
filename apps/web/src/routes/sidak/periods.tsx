@@ -265,7 +265,7 @@ export default function SidakPeriodsPage() {
                       >
                         {year}
                       </h2>
-                      <p className="text-[12px] tabular-nums text-fg2">{summary}</p>
+                      <p className="text-caption tabular-nums text-fg2">{summary}</p>
                     </div>
                     <ul
                       aria-label={`Periode ${year}`}
@@ -276,7 +276,7 @@ export default function SidakPeriodsPage() {
                         const label = periodLabel({ month, year });
                         const isCurrent = year === currentYear && month === currentMonth;
                         const marker = isCurrent ? (
-                          <span className="inline-flex shrink-0 items-center gap-1.5 text-[12px] font-medium text-fg2">
+                          <span className="inline-flex shrink-0 items-center gap-1.5 text-caption font-medium text-fg2">
                             <span
                               aria-hidden="true"
                               className="size-1.5 rounded-full bg-module-sidak"
@@ -303,7 +303,7 @@ export default function SidakPeriodsPage() {
                                   </span>
                                   {marker}
                                 </span>
-                                <span className="inline-flex items-center gap-1.5 text-[12px] font-medium">
+                                <span className="inline-flex items-center gap-1.5 text-caption font-medium">
                                   <Plus aria-hidden="true" className="size-3.5" />
                                   {addingKey === key ? "Menyimpan…" : "Tambah"}
                                 </span>
@@ -347,7 +347,7 @@ export default function SidakPeriodsPage() {
                               )}
                             </div>
                             <div className="space-y-2 px-3">
-                              <p className="truncate text-[12px] text-fg2">
+                              <p className="truncate text-caption text-fg2">
                                 {usage ? (
                                   usage.temuan > 0 ? (
                                     <>
@@ -382,7 +382,7 @@ export default function SidakPeriodsPage() {
                   </section>
                 );
               })}
-              <p className="flex items-start gap-2 text-[12px] text-fg2">
+              <p className="flex items-start gap-2 text-caption text-fg2">
                 <Lock aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
                 {usageError
                   ? "Jumlah temuan per periode gagal dimuat. Penghapusan tetap dicek saat dikonfirmasi."

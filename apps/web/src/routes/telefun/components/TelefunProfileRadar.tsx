@@ -1,5 +1,5 @@
 import type { TelefunCommunicationProfile } from "@trainers/types";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { TELEFUN_PROFILE_AXES } from "../utils/reviewView";
 import { formatTelefunScore } from "../utils/reviewDisplay";
 
@@ -143,7 +143,7 @@ export function TelefunProfileRadar({
               y={below ? y + 4 : y - 14}
               textAnchor={anchor}
             >
-              <tspan className="fill-foreground text-[13px] font-semibold">
+              <tspan className="fill-foreground text-label font-semibold">
                 {axis.label}
               </tspan>
               <tspan

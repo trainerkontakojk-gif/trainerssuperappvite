@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ArrowRight, ChevronRight } from "lucide-react";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { Button } from "../../../components/ui/button";
 import {
   LandingLoadProblem,
@@ -107,7 +107,7 @@ function AspectProfile({ summary }: { summary: TelefunLandingSummary }) {
           return (
             <li
               key={aspect.label}
-              className="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)_2rem] items-center gap-3 text-[13px]"
+              className="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)_2rem] items-center gap-3 text-label"
             >
               <span className="truncate text-fg2">
                 {aspect.label}
@@ -226,7 +226,7 @@ export function TelefunLandingOverview({
         >
           <h3
             id="telefun-followup-title"
-            className="text-[13px] font-semibold text-fg2"
+            className="text-label font-semibold text-fg2"
           >
             Perlu tindak lanjut
             {followUps.length > 0 && ` · ${followUps.length}`}
@@ -299,7 +299,7 @@ export function TelefunLandingOverview({
             <Button
               type="button"
               variant="link"
-              className="h-auto min-h-[44px] px-0 text-[13px] text-fg2 hover:text-foreground"
+              className="h-auto min-h-[44px] px-0 text-label text-fg2 hover:text-foreground"
               onClick={onOpenHistory}
             >
               Lihat semua riwayat
@@ -318,7 +318,7 @@ export function TelefunLandingOverview({
             </LandingMuted>
           ) : (
             <ResultsTableScroller>
-              <table className="w-full border-collapse text-[13px] sm:min-w-[640px]">
+              <table className="w-full border-collapse text-label sm:min-w-[640px]">
                 <thead>
                   <tr className="border-y border-border text-left text-xs text-fg3">
                     <th className="px-2.5 py-2.5 font-medium">Skenario</th>

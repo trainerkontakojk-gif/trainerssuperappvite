@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import type { useSampleCaseTabs } from "./useSampleCaseTabs";
 
 export interface SampleCaseTab {
@@ -64,7 +64,7 @@ export function SampleCaseTabs({ label, cases, tabs }: SampleCaseTabsProps) {
               <span className="flex justify-between gap-2">
                 <span
                   className={cn(
-                    "min-w-0 truncate text-[13px] font-semibold",
+                    "min-w-0 truncate text-label font-semibold",
                     isActive ? "text-foreground" : "text-fg2",
                   )}
                 >
@@ -72,7 +72,7 @@ export function SampleCaseTabs({ label, cases, tabs }: SampleCaseTabsProps) {
                 </span>
                 <span
                   className={cn(
-                    "text-[13px] font-semibold tabular-nums",
+                    "text-label font-semibold tabular-nums",
                     item.scoreClassName,
                   )}
                 >

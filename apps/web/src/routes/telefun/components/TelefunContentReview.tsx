@@ -1,7 +1,7 @@
 import { Check } from "lucide-react";
 import { TELEFUN_AGENT_NOTE_LABELS } from "@trainers/types";
 import type { TelefunAgentNote, TelefunConsumerPoint } from "@trainers/types";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import {
   pointLetter,
   pointStatus,
@@ -42,7 +42,7 @@ function QuoteButton({
       <span className="font-mono text-xs text-module-telefun">
         {label} {clockOf(startMs)}
       </span>
-      <span className="text-[13px] leading-5 text-foreground">“{quote}”</span>
+      <span className="text-label leading-5 text-foreground">“{quote}”</span>
     </button>
   );
 }
@@ -88,7 +88,7 @@ function ConsumerPointItem({
         </span>
       </p>
       {point.reason && (
-        <p className="text-[13px] leading-6 text-fg2">{point.reason}</p>
+        <p className="text-label leading-6 text-fg2">{point.reason}</p>
       )}
       <QuoteButton
         label="Konsumen"
@@ -106,7 +106,7 @@ function ConsumerPointItem({
           clockOf={clockOf}
         />
       ) : (
-        <p className="text-[13px] text-muted-foreground">
+        <p className="text-label text-muted-foreground">
           Belum ada jawaban agen untuk pertanyaan ini.
         </p>
       )}
@@ -165,7 +165,7 @@ function AgentNoteItem({
         onShowLine={onShowLine}
         clockOf={clockOf}
       />
-      <p className="text-[13px] leading-6 text-fg2">{note.note}</p>
+      <p className="text-label leading-6 text-fg2">{note.note}</p>
       {note.comparison && (
         <QuoteButton
           label="Pembanding"
@@ -176,7 +176,7 @@ function AgentNoteItem({
         />
       )}
       {isFix && note.example && (
-        <p className="rounded-lg border border-chart-green/40 px-3 py-2 text-[13px] leading-6 text-foreground">
+        <p className="rounded-lg border border-chart-green/40 px-3 py-2 text-label leading-6 text-foreground">
           <span className="font-semibold">Kalimat yang lebih tepat: </span>
           {note.example}
         </p>
@@ -261,7 +261,7 @@ export function ContentNotAvailable({
   canRerun: boolean;
 }) {
   return (
-    <p className="text-[13px] leading-6 text-muted-foreground">
+    <p className="text-label leading-6 text-muted-foreground">
       {review === null
         ? "Transkrip percakapan tidak tersimpan, jadi isi panggilan ini tidak bisa ditelaah."
         : "Belum tersedia untuk hasil ini. Pertanyaan konsumen dan kalimat agen hanya ditelaah pada hasil yang dibuat setelah fitur ini dirilis."}

@@ -199,7 +199,7 @@ export function SessionReplayModal({
                     className={`flex w-full ${isAgent ? "justify-end" : "justify-start"}`}
                   >
                     <div
-                      className={`max-w-[85%] px-5 py-3.5 relative text-[14px] leading-relaxed shadow-sm ${isAgent ? "bg-emerald-600 text-white rounded-[1.5rem] rounded-tr-none" : "bg-foreground/[0.03] border border-border/50 text-foreground rounded-[1.5rem] rounded-tl-none"}`}
+                      className={`max-w-[85%] px-5 py-3.5 relative text-body leading-relaxed shadow-sm ${isAgent ? "bg-emerald-600 text-white rounded-[1.5rem] rounded-tr-none" : "bg-foreground/[0.03] border border-border/50 text-foreground rounded-[1.5rem] rounded-tl-none"}`}
                     >
                       <div className="font-medium whitespace-pre-wrap break-words">
                         {renderTextWithHighlights(msg.text, msg.id)}

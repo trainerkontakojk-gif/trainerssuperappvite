@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import type { ScenarioCreationMode } from "./ScenarioCreationValidation";
 
 const MODES: { id: ScenarioCreationMode; label: string; hint: string }[] = [
@@ -35,7 +35,7 @@ export function ScenarioModeField({ value, onChange }: Props) {
     <div className="flex flex-col gap-2">
       <span
         id="scenario-mode-label"
-        className="text-[12px] font-medium text-muted-foreground"
+        className="text-caption font-medium text-muted-foreground"
       >
         Isi email dibuat oleh
       </span>
@@ -71,7 +71,7 @@ export function ScenarioModeField({ value, onChange }: Props) {
                 }
               }}
               className={cn(
-                "min-h-[44px] rounded-md px-3.5 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring",
+                "min-h-[44px] rounded-md px-3.5 text-label font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring",
                 checked
                   ? "bg-background text-foreground shadow-sm"
                   : "text-fg2 hover:text-foreground",

@@ -4,7 +4,7 @@ import type {
   ProfilerYear,
 } from "@trainers/types";
 
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 import { locateFolder } from "../locate";
 import ProfilerBreadcrumb from "../ProfilerBreadcrumb";

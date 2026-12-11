@@ -67,7 +67,7 @@ export function RuleVersionList({
                       {ruleVersionStatusLabel(version.status)}
                     </span>
                   </span>
-                  <span className="text-[12px] text-muted-foreground">
+                  <span className="text-caption text-muted-foreground">
                     Efektif {getPeriodLabel(version.effective_period_id)} · Dibuat{" "}
                     {createdLabel(version)}
                   </span>

@@ -543,7 +543,7 @@ export default function SidakReportsData() {
               <fieldset className="flex flex-col gap-2">
                 <legend className="sr-only">Cakupan data</legend>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[12px] font-medium text-fg2">Cakupan</span>
+                  <span className="text-caption font-medium text-fg2">Cakupan</span>
                   {MODES.map((m) => {
                     const selected = mode === m.id;
                     return (
@@ -567,7 +567,7 @@ export default function SidakReportsData() {
               </fieldset>
 
               <fieldset className="space-y-2" aria-labelledby="reports-data-preset-label">
-                <legend id="reports-data-preset-label" className="text-[12px] font-medium text-fg2">
+                <legend id="reports-data-preset-label" className="text-caption font-medium text-fg2">
                   Preset periode
                 </legend>
                 <div className="flex flex-wrap gap-2">
@@ -591,7 +591,7 @@ export default function SidakReportsData() {
                   ))}
                 </div>
                 {year === currentYear && startMonth <= currentMonth && endMonth >= currentMonth ? (
-                  <p role="status" className="text-[12px] leading-relaxed text-fg2">
+                  <p role="status" className="text-caption leading-relaxed text-fg2">
                     {MONTH_NAMES[currentMonth - 1]} {year} · berjalan — data sementara
                   </p>
                 ) : null}
@@ -672,12 +672,12 @@ export default function SidakReportsData() {
                     ]}
                   />
                   {parameterPending ? (
-                    <p role="status" className="text-[12px] leading-relaxed text-fg2">
+                    <p role="status" className="text-caption leading-relaxed text-fg2">
                       Memuat daftar parameter...
                     </p>
                   ) : parameterFailed ? (
                     <div role="alert" className="space-y-1.5">
-                      <p className="text-[12px] leading-relaxed text-destructive">
+                      <p className="text-caption leading-relaxed text-destructive">
                         {settledCatalog?.error}
                       </p>
                       <Button
@@ -806,7 +806,7 @@ export default function SidakReportsData() {
                 >
                   {results.length} temuan
                 </h2>
-                <p className="text-[12px] leading-relaxed text-fg2">
+                <p className="text-caption leading-relaxed text-fg2">
                   Temuan dan Rekomendasi berasal dari input QA, bukan ringkasan AI.
                 </p>
               </div>
@@ -831,14 +831,14 @@ export default function SidakReportsData() {
                         </caption>
                         <thead>
                           <tr className="border-b border-border">
-                            <th scope="col" className="w-[5.5rem] px-3 py-2 text-left text-[12px] font-medium text-fg2">Layanan</th>
-                            <th scope="col" className="w-[5rem] px-3 py-2 text-left text-[12px] font-medium text-fg2">Periode</th>
-                            <th scope="col" className="w-[9rem] px-3 py-2 text-left text-[12px] font-medium text-fg2">Agen</th>
-                            <th scope="col" className="w-[8rem] px-3 py-2 text-left text-[12px] font-medium text-fg2">No. Tiket</th>
-                            <th scope="col" className="px-3 py-2 text-left text-[12px] font-medium text-fg2">Parameter</th>
-                            <th scope="col" className="w-[26%] min-w-[15rem] px-3 py-2 text-left text-[12px] font-medium text-foreground">Temuan</th>
-                            <th scope="col" className="w-[26%] min-w-[15rem] px-3 py-2 text-left text-[12px] font-medium text-foreground">Rekomendasi</th>
-                            <th scope="col" className="w-[3.5rem] px-3 py-2 text-right text-[12px] font-medium text-fg2">Skor</th>
+                            <th scope="col" className="w-[5.5rem] px-3 py-2 text-left text-caption font-medium text-fg2">Layanan</th>
+                            <th scope="col" className="w-[5rem] px-3 py-2 text-left text-caption font-medium text-fg2">Periode</th>
+                            <th scope="col" className="w-[9rem] px-3 py-2 text-left text-caption font-medium text-fg2">Agen</th>
+                            <th scope="col" className="w-[8rem] px-3 py-2 text-left text-caption font-medium text-fg2">No. Tiket</th>
+                            <th scope="col" className="px-3 py-2 text-left text-caption font-medium text-fg2">Parameter</th>
+                            <th scope="col" className="w-[26%] min-w-[15rem] px-3 py-2 text-left text-caption font-medium text-foreground">Temuan</th>
+                            <th scope="col" className="w-[26%] min-w-[15rem] px-3 py-2 text-left text-caption font-medium text-foreground">Rekomendasi</th>
+                            <th scope="col" className="w-[3.5rem] px-3 py-2 text-right text-caption font-medium text-fg2">Skor</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-border">
@@ -850,14 +850,14 @@ export default function SidakReportsData() {
                                 className="even:bg-muted/40 transition-colors hover:bg-muted"
                               >
                                 <td className={`${CELL} text-foreground`}>{facts.service}</td>
-                                <td className={`${CELL} font-mono text-[12px] tabular-nums text-fg2`}>{facts.period}</td>
+                                <td className={`${CELL} font-mono text-caption tabular-nums text-fg2`}>{facts.period}</td>
                                 <td className={`${CELL} text-foreground`}>
                                   <span className="font-medium">{facts.agent}</span>
                                   {facts.batch ? (
                                     <span className="text-fg2"> · {facts.batch}</span>
                                   ) : null}
                                 </td>
-                                <td className={`${CELL} whitespace-nowrap font-mono text-[12px] text-foreground`}>
+                                <td className={`${CELL} whitespace-nowrap font-mono text-caption text-foreground`}>
                                   {facts.ticket}
                                 </td>
                                 <td className={`${CELL} text-fg2`}>{facts.parameter}</td>
@@ -891,27 +891,27 @@ export default function SidakReportsData() {
                                 <span className="font-normal text-fg2"> · {facts.batch}</span>
                               ) : null}
                             </p>
-                            <p className="whitespace-nowrap font-mono text-[12px] text-foreground">
+                            <p className="whitespace-nowrap font-mono text-caption text-foreground">
                               <span className="font-sans text-fg2">Tiket </span>
                               {facts.ticket}
                             </p>
                           </div>
-                          <p className="mt-1 text-[12px] break-words text-fg2">
+                          <p className="mt-1 text-caption break-words text-fg2">
                             {facts.service} · {facts.period} · {facts.parameter}
                           </p>
-                          <p className="mt-1 text-[12px] text-fg2">
+                          <p className="mt-1 text-caption text-fg2">
                             Skor{" "}
                             <span className="font-mono tabular-nums text-foreground">{facts.score}</span>
                           </p>
                           <dl className="mt-3 space-y-2.5">
                             <div>
-                              <dt className="text-[12px] font-medium text-foreground">Temuan</dt>
+                              <dt className="text-caption font-medium text-foreground">Temuan</dt>
                               <dd className="mt-0.5 whitespace-normal break-words text-sm leading-relaxed text-fg2">
                                 {facts.finding}
                               </dd>
                             </div>
                             <div>
-                              <dt className="text-[12px] font-medium text-foreground">Rekomendasi</dt>
+                              <dt className="text-caption font-medium text-foreground">Rekomendasi</dt>
                               <dd className="mt-0.5 whitespace-normal break-words text-sm leading-relaxed text-fg2">
                                 {facts.recommendation}
                               </dd>

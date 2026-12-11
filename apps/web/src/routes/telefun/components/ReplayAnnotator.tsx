@@ -1,6 +1,6 @@
 import React, { useMemo, useReducer, useRef } from "react";
 import { Loader2, Plus, RefreshCw, Sparkles, Trash2 } from "lucide-react";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { Button } from "../../../components/ui/button";
 import {
   CATEGORY_LABELS,
@@ -64,8 +64,8 @@ const CATEGORY_DOT: Record<ReplayAnnotationCategory, string> = {
 
 const MAX_CHAR_COUNT = 500;
 
-const fieldLabel = "text-[13px] font-semibold text-foreground";
-const sectionTitle = "text-[13px] font-semibold text-foreground";
+const fieldLabel = "text-label font-semibold text-foreground";
+const sectionTitle = "text-label font-semibold text-foreground";
 
 function formatTimestamp(ms: number): string {
   const totalSeconds = Math.max(0, Math.floor(ms / 1000));
@@ -91,7 +91,7 @@ function RecommendationList({
   return (
     <section className="flex flex-col gap-2">
       <h3 className={sectionTitle}>Rekomendasi coaching</h3>
-      <ol className="flex list-decimal flex-col gap-1.5 pl-5 text-[13px] leading-6 text-fg2 marker:text-muted-foreground">
+      <ol className="flex list-decimal flex-col gap-1.5 pl-5 text-label leading-6 text-fg2 marker:text-muted-foreground">
         {sorted.map((rec, idx) => (
           <li key={`${rec.priority}-${idx}`}>{rec.text}</li>
         ))}
@@ -285,7 +285,7 @@ export const ReplayAnnotator: React.FC<ReplayAnnotatorProps> = ({
 
   if (isLoading) {
     return (
-      <p role="status" className="text-[13px] text-muted-foreground">
+      <p role="status" className="text-label text-muted-foreground">
         Memuat catatan…
       </p>
     );
@@ -295,14 +295,14 @@ export const ReplayAnnotator: React.FC<ReplayAnnotatorProps> = ({
     return (
       <div
         role="alert"
-        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-background px-4 py-3 text-[13px] text-foreground"
+        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-background px-4 py-3 text-label text-foreground"
       >
         {error}
         <Button
           type="button"
           variant="outline"
           onClick={onRetry}
-          className="min-h-[44px] gap-2 px-3 text-[13px]"
+          className="min-h-[44px] gap-2 px-3 text-label"
         >
           <RefreshCw data-icon="inline-start" />
           Coba lagi
@@ -329,7 +329,7 @@ export const ReplayAnnotator: React.FC<ReplayAnnotatorProps> = ({
               variant="outline"
               onClick={onGenerateAi}
               disabled={isGenerating}
-              className="min-h-[44px] gap-2 px-3 text-[13px]"
+              className="min-h-[44px] gap-2 px-3 text-label"
             >
               {isGenerating ? (
                 <Loader2 data-icon="inline-start" className="animate-spin" />
@@ -341,7 +341,7 @@ export const ReplayAnnotator: React.FC<ReplayAnnotatorProps> = ({
           )}
         </div>
         {sortedAnnotations.length === 0 ? (
-          <p className="text-[13px] text-muted-foreground">
+          <p className="text-label text-muted-foreground">
             Belum ada catatan untuk panggilan ini.
           </p>
         ) : (
@@ -408,7 +408,7 @@ export const ReplayAnnotator: React.FC<ReplayAnnotatorProps> = ({
                   aria-checked={category === item}
                   variant={category === item ? "secondary" : "ghost"}
                   onClick={() => dispatch({ type: "category", value: item })}
-                  className="min-h-[44px] gap-2 px-3 text-[13px] aria-checked:font-semibold"
+                  className="min-h-[44px] gap-2 px-3 text-label aria-checked:font-semibold"
                 >
                   <span
                     aria-hidden="true"
@@ -430,7 +430,7 @@ export const ReplayAnnotator: React.FC<ReplayAnnotatorProps> = ({
                   value: e.target.value as AnnotationMoment,
                 })
               }
-              className="min-h-[44px] w-full rounded-lg border border-border bg-background px-3 text-[13px] text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="min-h-[44px] w-full rounded-lg border border-border bg-background px-3 text-label text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
             >
               {(
                 Object.entries(MOMENT_LABELS) as [AnnotationMoment, string][]
@@ -468,7 +468,7 @@ export const ReplayAnnotator: React.FC<ReplayAnnotatorProps> = ({
             type="button"
             onClick={() => void handleSubmit()}
             disabled={isSubmitting || !text.trim() || charLimitReached}
-            className="min-h-[44px] gap-2 self-start px-4 text-[13px] font-semibold"
+            className="min-h-[44px] gap-2 self-start px-4 text-label font-semibold"
           >
             {isSubmitting ? (
               <Loader2 data-icon="inline-start" className="animate-spin" />

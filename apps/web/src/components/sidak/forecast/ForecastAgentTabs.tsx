@@ -56,7 +56,7 @@ export default function ForecastAgentTabs({
               className="h-[44px] flex-none rounded-md px-2 text-muted-foreground hover:bg-muted hover:text-foreground data-active:text-foreground sm:px-3 group-data-[orientation=horizontal]/tabs:after:bottom-0"
             >
               <span className="font-semibold">{FORECAST_STATUS[status].label}</span>
-              <span className="text-[12px] font-semibold tabular-nums text-muted-foreground">
+              <span className="text-caption font-semibold tabular-nums text-muted-foreground">
                 {entries.length}
               </span>
             </TabsTrigger>

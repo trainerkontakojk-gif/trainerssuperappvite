@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { Button } from "../../ui/button";
 
 /**
@@ -23,7 +23,7 @@ export const landingPressClass =
 
 /** Menu modul di header aplikasi: ikon saja di ponsel supaya tetap satu baris. */
 export const landingNavButtonClass =
-  "min-h-[44px] min-w-[44px] shrink-0 gap-2 px-3 text-[13px] text-fg2 hover:text-foreground max-sm:px-0";
+  "min-h-[44px] min-w-[44px] shrink-0 gap-2 px-3 text-label text-fg2 hover:text-foreground max-sm:px-0";
 export const landingNavLabelClass = "max-sm:sr-only";
 
 /** Bar skor yang tumbuh dari kiri; transisi hanya tanpa reduced motion. */
@@ -44,7 +44,7 @@ export function LandingLoadProblem({
   return (
     <div
       role="alert"
-      className="flex flex-wrap items-center justify-between gap-3 py-3 text-[13px] text-foreground"
+      className="flex flex-wrap items-center justify-between gap-3 py-3 text-label text-foreground"
     >
       {message}
       <Button
@@ -61,7 +61,7 @@ export function LandingLoadProblem({
 }
 
 export function LandingMuted({ children }: { children: ReactNode }) {
-  return <p className="py-3 text-[13px] text-fg2">{children}</p>;
+  return <p className="py-3 text-label text-fg2">{children}</p>;
 }
 
 export type ResultFilterValue = "all" | "fix";

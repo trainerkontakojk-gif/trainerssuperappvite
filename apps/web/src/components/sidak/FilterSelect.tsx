@@ -46,7 +46,7 @@ export function FilterSelect({
   const lookup = [...items, ...groups.flatMap((group) => group.items)];
   return (
     <div className={className ?? "space-y-1.5"}>
-      <Label htmlFor={id} className="text-[12px] font-medium text-fg2">
+      <Label htmlFor={id} className="text-caption font-medium text-fg2">
         {label}
       </Label>
       <Select
@@ -82,7 +82,7 @@ export function FilterSelect({
           ))}
           {groups.map((group) => (
             <SelectGroup key={group.label}>
-              <SelectLabel className="text-[12px]">{group.label}</SelectLabel>
+              <SelectLabel className="text-caption">{group.label}</SelectLabel>
               {group.items.map((item) => (
                 <SelectItem key={item.value} value={item.value}>
                   {item.label}

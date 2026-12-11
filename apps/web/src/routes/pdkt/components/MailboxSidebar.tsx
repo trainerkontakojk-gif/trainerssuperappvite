@@ -9,7 +9,7 @@ import {
   Trash2,
   TriangleAlert,
 } from "lucide-react";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import type { PdktMailboxListItem } from "@trainers/types";
 import { Button } from "../../../components/ui/button";
 import { PDKT_NO_SUBJECT } from "../utils/emailDisplay";

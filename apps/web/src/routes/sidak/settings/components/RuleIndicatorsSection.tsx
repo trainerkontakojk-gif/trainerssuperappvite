@@ -60,7 +60,7 @@ function IndicatorRow({
         <p className="break-words text-sm font-medium text-foreground">
           {indicator.name}
         </p>
-        {meta && <p className="text-[12px] text-muted-foreground">{meta}</p>}
+        {meta && <p className="text-caption text-muted-foreground">{meta}</p>}
       </div>
       <span className="shrink-0 text-sm font-medium tabular-nums text-foreground">
         {percent(indicator.bobot)}

@@ -4,7 +4,7 @@ import type {
   KetikVerificationReview,
   KetikVerificationStatus,
 } from "@trainers/types";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { FIELD_LABELS, STATUS } from "../utils/verificationDisplay";
 import { QuoteButton } from "./KetikReviewAnnotations";
 
@@ -167,12 +167,12 @@ export function KetikVerificationSummary({
         </h3>
         <StatusLabel status={verification.status} />
       </div>
-      <p className="max-w-[65ch] text-[13px] leading-5 text-fg2">
+      <p className="max-w-[65ch] text-label leading-5 text-fg2">
         Data konsumen di sesi ini sengaja tidak sesuai. Agen cukup menanyakan
         atau mengonfirmasinya sekali, walaupun konsumen tidak menjawab.
       </p>
       <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-[13px] break-words">
+        <table className="w-full border-collapse text-label break-words">
           <thead>
             <tr className="text-left text-muted-foreground">
               <th scope="col" className="py-1.5 pr-3 font-medium">

@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import {
   SampleCaseTabs,
   type SampleCaseTab,
@@ -314,14 +314,14 @@ export function TelefunStagePreview() {
         >
           <div className="flex min-h-11 items-center justify-between gap-3 border-b border-border px-3.5 py-2">
             <span className="flex min-w-0 flex-col @md:flex-row @md:items-baseline @md:gap-2">
-              <span className="truncate text-[13px] font-semibold text-foreground">
+              <span className="truncate text-label font-semibold text-foreground">
                 {active.title}
               </span>
               <span className="text-xs whitespace-nowrap text-fg3">
                 {active.meta} · {active.duration}
               </span>
             </span>
-            <span className="text-[13px] whitespace-nowrap text-fg2">
+            <span className="text-label whitespace-nowrap text-fg2">
               Skor{" "}
               <strong className="font-mono font-bold text-foreground tabular-nums">
                 {formatTelefunScore(active.score)}
@@ -396,7 +396,7 @@ export function TelefunStagePreview() {
                 {active.turns.map((turn) => (
                   <li
                     key={turn.time}
-                    className="grid grid-cols-[40px_minmax(0,1fr)] gap-2 text-[13px] leading-normal"
+                    className="grid grid-cols-[40px_minmax(0,1fr)] gap-2 text-label leading-normal"
                   >
                     <span className="pt-px font-mono text-xs text-fg3 tabular-nums">
                       {turn.time}

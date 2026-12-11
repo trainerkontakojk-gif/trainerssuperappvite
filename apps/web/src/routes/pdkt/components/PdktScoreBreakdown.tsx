@@ -1,5 +1,5 @@
 import type { PdktEvaluationResult } from "@trainers/types";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { pdktReviewDimensionRows } from "../utils/reviewSummary";
 
 export function PdktScoreBreakdown({
@@ -28,7 +28,7 @@ export function PdktScoreBreakdown({
               </span>
               <span className="flex shrink-0 items-center gap-2">
                 {row.low && (
-                  <span className="text-[12px] font-semibold text-foreground">
+                  <span className="text-caption font-semibold text-foreground">
                     Perlu perbaikan
                   </span>
                 )}
@@ -48,7 +48,7 @@ export function PdktScoreBreakdown({
               />
             </div>
             {row.explanation ? (
-              <div className="flex flex-col gap-1 text-[13px] leading-6">
+              <div className="flex flex-col gap-1 text-label leading-6">
                 <p>
                   <span className="font-semibold">Alasan penilaian: </span>
                   {row.explanation.reason}
@@ -58,7 +58,7 @@ export function PdktScoreBreakdown({
                 </blockquote>
               </div>
             ) : (
-              <p className="text-[13px] leading-6 text-muted-foreground">
+              <p className="text-label leading-6 text-muted-foreground">
                 Alasan penilaian dengan kutipan belum tersedia untuk aspek ini.
                 Telaah ulang dapat melengkapinya.
               </p>

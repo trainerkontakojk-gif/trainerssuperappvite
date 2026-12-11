@@ -52,7 +52,7 @@ function Field({
         {label}
       </Label>
       {children}
-      {hint && <p className="text-[12px] text-muted-foreground">{hint}</p>}
+      {hint && <p className="text-caption text-muted-foreground">{hint}</p>}
     </div>
   );
 }

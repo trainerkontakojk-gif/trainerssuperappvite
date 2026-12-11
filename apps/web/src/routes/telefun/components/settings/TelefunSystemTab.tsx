@@ -66,7 +66,7 @@ export const TelefunSystemTab: React.FC<TelefunSystemTabProps> = ({
         <h3 className="font-display text-xl font-bold tracking-tight text-foreground">
           Sesi &amp; AI
         </h3>
-        <p className="text-[13px] leading-5 text-fg2">
+        <p className="text-label leading-5 text-fg2">
           Atur lama panggilan, tempo bicara konsumen, dan AI yang memerankan
           konsumen.
         </p>
@@ -84,7 +84,7 @@ export const TelefunSystemTab: React.FC<TelefunSystemTabProps> = ({
           >
             Durasi panggilan
           </h4>
-          <p className="mt-1 text-[13px] leading-5 text-fg2">
+          <p className="mt-1 text-label leading-5 text-fg2">
             Konsumen diberi tahu sisa waktu menjelang akhir, lalu panggilan
             berakhir otomatis saat waktu habis.
           </p>
@@ -140,7 +140,7 @@ export const TelefunSystemTab: React.FC<TelefunSystemTabProps> = ({
           <h4 className="text-[15px] font-semibold text-foreground">
             Model AI
           </h4>
-          <p className="mt-1 text-[13px] leading-5 text-fg2">
+          <p className="mt-1 text-label leading-5 text-fg2">
             Model suara yang memerankan konsumen selama panggilan.
           </p>
         </div>
@@ -172,7 +172,7 @@ export const TelefunSystemTab: React.FC<TelefunSystemTabProps> = ({
         {warning && (
           <p
             role="status"
-            className="flex items-start gap-2 text-[13px] text-fg2"
+            className="flex items-start gap-2 text-label text-fg2"
           >
             <AlertCircle
               aria-hidden="true"

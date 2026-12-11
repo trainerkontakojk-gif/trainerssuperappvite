@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { useAuthStore } from "../../../../store/authStore";
 import { isCapabilityAllowed } from "../../../../lib/app-config";
 import { MANAGEMENT_LINKS } from "../../../../components/layout/nav-config";

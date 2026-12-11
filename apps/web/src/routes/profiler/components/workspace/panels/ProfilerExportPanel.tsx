@@ -15,7 +15,7 @@ import type {
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { notify } from "@/lib/toast";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 import { profilerApi } from "../../../../../lib/profilerService";
 import {

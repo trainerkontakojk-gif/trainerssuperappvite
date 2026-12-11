@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Check } from "lucide-react";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 export type MicCheckStatus =
   "asking" | "ready" | "denied" | "unavailable" | "unsupported";
@@ -219,14 +219,14 @@ export function MicCheck({
           role="alert"
           className="flex flex-col items-start gap-1.5 rounded-lg border border-destructive bg-destructive/10 px-3.5 py-3"
         >
-          <strong className="text-[13px] font-semibold text-foreground">
+          <strong className="text-label font-semibold text-foreground">
             {status === "denied"
               ? "Mikrofon belum diizinkan"
               : status === "unavailable"
                 ? "Mikrofon tidak tersedia"
                 : "Browser ini tidak mendukung mikrofon"}
           </strong>
-          <p className="text-[13px] leading-5 text-fg2">
+          <p className="text-label leading-5 text-fg2">
             {status === "denied"
               ? 'Klik ikon gembok di samping alamat situs, pilih "Izinkan" untuk mikrofon, lalu klik Coba lagi.'
               : status === "unavailable"
@@ -237,7 +237,7 @@ export function MicCheck({
             <button
               type="button"
               onClick={() => setAttempt((value) => value + 1)}
-              className="min-h-11 rounded-md border border-border bg-background px-3 text-[13px] font-medium text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="min-h-11 rounded-md border border-border bg-background px-3 text-label font-medium text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               Coba lagi
             </button>
@@ -254,7 +254,7 @@ export function MicCheck({
                 onChange={(event) =>
                   switchDeviceRef.current(event.target.value)
                 }
-                className="h-[44px] min-h-11 min-w-0 flex-1 truncate rounded-md border-0 bg-background text-[13px] text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="h-[44px] min-h-11 min-w-0 flex-1 truncate rounded-md border-0 bg-background text-label text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 {!devices.some((device) => device.deviceId === deviceId) && (
                   <option value={deviceId}>
@@ -268,7 +268,7 @@ export function MicCheck({
                 ))}
               </select>
             ) : (
-              <span className="truncate text-[13px] text-foreground">
+              <span className="truncate text-label text-foreground">
                 {status === "asking"
                   ? "Meminta izin mikrofon…"
                   : (deviceLabel ?? "Mikrofon bawaan")}

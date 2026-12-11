@@ -11,7 +11,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 import { profilerApi } from "../../../../lib/profilerService";
 import { locateFolder } from "../locate";

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import type { SidakForecastSeriesSet } from "@trainers/types";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import {
   formatCount,
   formatSignedCount,

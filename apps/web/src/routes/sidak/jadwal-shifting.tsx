@@ -791,7 +791,7 @@ export default function SidakJadwalShiftingPage() {
                                     {spansMidnight ? (
                                       <span
                                         title="Shift melintasi tengah malam"
-                                        className="text-[12px] font-semibold text-foreground"
+                                        className="text-caption font-semibold text-foreground"
                                       >
                                         <span className="sr-only">
                                           Shift melintasi tengah malam

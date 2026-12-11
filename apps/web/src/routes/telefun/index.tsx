@@ -8,7 +8,7 @@ import type {
   SimulationSubjectSelection,
   SimulationSubjectSnapshot,
 } from "@trainers/types";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { Button } from "../../components/ui/button";
 import { HeaderActions } from "../../components/layout/HeaderActions";
 import {

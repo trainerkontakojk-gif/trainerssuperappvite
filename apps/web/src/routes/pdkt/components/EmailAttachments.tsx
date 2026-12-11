@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Paperclip, X } from "lucide-react";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import ScenarioImage from "./ScenarioImage";
 import {
   getAttachmentDataUri,

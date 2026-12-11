@@ -1,4 +1,4 @@
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getErrorMessage } from "../../lib/api";
 import { SERVICE_LABELS } from "../../lib/scoring";
@@ -294,7 +294,7 @@ function SegmentField<T extends string>({
 }) {
   return (
     <fieldset className="flex min-w-0 flex-col gap-1.5">
-      <legend className="mb-1.5 text-[12px] font-medium text-fg2">
+      <legend className="mb-1.5 text-caption font-medium text-fg2">
         {legend}
       </legend>
       <div className="inline-flex self-start rounded-lg border border-border p-0.5">

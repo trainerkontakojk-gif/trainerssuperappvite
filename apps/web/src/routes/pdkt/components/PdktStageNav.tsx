@@ -1,5 +1,5 @@
 import { Check } from "lucide-react";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 export type PdktStage = "pahami" | "tanggapi" | "telaah";
 
@@ -41,7 +41,7 @@ export function PdktStageNav({
             <span
               aria-hidden="true"
               className={cn(
-                "inline-flex size-5 items-center justify-center rounded-full text-[12px] font-bold",
+                "inline-flex size-5 items-center justify-center rounded-full text-caption font-bold",
                 index === currentIndex
                   ? "bg-background text-foreground"
                   : "bg-muted text-foreground",

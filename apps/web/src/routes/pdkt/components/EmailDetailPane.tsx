@@ -149,7 +149,7 @@ export function EmailDetailPane({
           <Button
             type="button"
             onClick={onReply}
-            className="min-h-[44px] gap-2 px-5 text-[13px] font-semibold"
+            className="min-h-[44px] gap-2 px-5 text-label font-semibold"
           >
             Tulis balasan
             <ArrowRight aria-hidden="true" />
@@ -184,7 +184,7 @@ export function EmailDetailPane({
             <Button
               type="button"
               onClick={onOpenReview}
-              className="min-h-[44px] gap-2 px-5 text-[13px] font-semibold"
+              className="min-h-[44px] gap-2 px-5 text-label font-semibold"
             >
               Lihat telaah
               <ArrowRight aria-hidden="true" />

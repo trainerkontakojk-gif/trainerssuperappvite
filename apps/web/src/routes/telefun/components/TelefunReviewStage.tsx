@@ -17,7 +17,7 @@ import type {
   TelefunReplayAnnotation,
   TelefunTranscriptEntry,
 } from "@trainers/types";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "../../../components/ConfirmDialog";
 import { ReviewPrintHeader } from "../../../components/ReviewPrintHeader";
 import { withQuoteMarks } from "../../../components/simulation/quoteMarks";
@@ -529,7 +529,7 @@ export function TelefunReviewStage({
           type="button"
           variant="ghost"
           onClick={onBack}
-          className="min-h-[44px] gap-2 px-2 text-[13px] text-fg2"
+          className="min-h-[44px] gap-2 px-2 text-label text-fg2"
         >
           <ArrowLeft data-icon="inline-start" />
           Telefun
@@ -542,7 +542,7 @@ export function TelefunReviewStage({
             aria-controls={reviewVisible ? "telefun-review-result" : undefined}
             aria-expanded={reviewVisible}
             onClick={() => setReviewVisible((visible) => !visible)}
-            className="min-h-[44px] px-3 text-[13px]"
+            className="min-h-[44px] px-3 text-label"
           >
             {reviewVisible ? "Sembunyikan telaah" : "Tampilkan telaah"}
           </Button>
@@ -551,7 +551,7 @@ export function TelefunReviewStage({
             variant="outline"
             disabled={transcript.length === 0}
             onClick={() => downloadTranscript(record, transcript, clockOf)}
-            className="min-h-[44px] gap-2 px-3 text-[13px]"
+            className="min-h-[44px] gap-2 px-3 text-label"
           >
             <Download data-icon="inline-start" />
             <span className="max-sm:sr-only">Unduh transkrip</span>
@@ -561,7 +561,7 @@ export function TelefunReviewStage({
             variant="outline"
             disabled={print.status === "preparing" || !pdfReady}
             onClick={startPrint}
-            className="min-h-[44px] min-w-[44px] gap-2 px-3 text-[13px]"
+            className="min-h-[44px] min-w-[44px] gap-2 px-3 text-label"
           >
             <Download data-icon="inline-start" />
             <span>
@@ -571,7 +571,7 @@ export function TelefunReviewStage({
           <Button
             type="button"
             onClick={onPracticeAgain}
-            className="min-h-[44px] px-4 text-[13px] font-semibold"
+            className="min-h-[44px] px-4 text-label font-semibold"
           >
             Latihan lagi
           </Button>
@@ -597,7 +597,7 @@ export function TelefunReviewStage({
                 <span className="sr-only">Rekaman dan transkrip: </span>
                 {record.scenarioTitle}
               </h2>
-              <p className="text-[13px] text-muted-foreground">
+              <p className="text-label text-muted-foreground">
                 {[
                   record.consumerName,
                   participant,
@@ -625,7 +625,7 @@ export function TelefunReviewStage({
           </div>
 
           {transcript.length === 0 ? (
-            <p className="p-4 text-[13px] text-muted-foreground sm:px-6">
+            <p className="p-4 text-label text-muted-foreground sm:px-6">
               Transkrip belum tersedia untuk panggilan ini.
             </p>
           ) : (
@@ -729,7 +729,7 @@ export function TelefunReviewStage({
                   notesLoaded && (
                     <Suspense
                       fallback={
-                        <p className="text-[13px] text-muted-foreground">
+                        <p className="text-label text-muted-foreground">
                           Memuat catatan…
                         </p>
                       }
@@ -780,7 +780,7 @@ export function TelefunReviewStage({
             className="order-first flex shrink-0 items-center justify-between gap-2 border-border bg-surface-elevated p-3 print:hidden lg:order-last lg:w-20 lg:flex-col lg:justify-start lg:border-l"
           >
             {state === "scored" && voiceScore !== null && (
-              <p className="flex items-baseline gap-2 text-[13px] text-fg2 lg:flex-col lg:items-center">
+              <p className="flex items-baseline gap-2 text-label text-fg2 lg:flex-col lg:items-center">
                 <span>Skor</span>
                 <strong className="font-mono text-lg text-foreground tabular-nums">
                   {formatTelefunScore(voiceScore)}

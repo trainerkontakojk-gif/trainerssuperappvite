@@ -3,7 +3,7 @@ import { Check } from "lucide-react";
 const pill =
   "inline-flex min-h-9 items-center gap-2 rounded-full px-3 text-xs font-medium";
 const marker =
-  "inline-flex size-5 items-center justify-center rounded-full text-[12px] font-bold";
+  "inline-flex size-5 items-center justify-center rounded-full text-caption font-bold";
 
 /**
  * Navigasi tahap Telefun di halaman Telaah: Panggilan sudah selesai, Telaah aktif.

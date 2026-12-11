@@ -39,7 +39,7 @@ export function PdktIdentityTab({
           <h3 className="font-display text-xl font-bold tracking-tight text-foreground">
             Identitas konsumen
           </h3>
-          <p className="text-[13px] leading-5 text-fg2">
+          <p className="text-label leading-5 text-fg2">
             Nama dan alamat konsumen yang mengirim email konsumen. Biarkan
             kosong agar sistem memakai identitas acak di setiap sesi.
           </p>
@@ -101,7 +101,7 @@ export function PdktIdentityTab({
           <h4 className="text-[15px] font-semibold text-foreground">
             Penyebutan nama di email
           </h4>
-          <p className="mt-1 text-[13px] leading-5 text-fg2">
+          <p className="mt-1 text-label leading-5 text-fg2">
             Di bagian mana konsumen menyebut namanya. Pilih "Tidak disebut"
             untuk melatih peserta mencari identitas dari konteks.
           </p>

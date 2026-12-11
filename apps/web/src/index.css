@@ -23,6 +23,17 @@
 
   /* Root 14px membuat text-xs bawaan (0.75rem) jatuh ke 10.5px; batas baca 12px (docs/design.md). */
   --text-xs: 12px;
+
+  /* Tangga tipografi (docs/design.md bagian 3). Ditulis px karena root 14px
+     membuat ukuran rem lebih kecil dari namanya. Sengaja tanpa line-height:
+     utility ini hanya mengganti ukuran huruf, sama seperti text-label yang
+     digantikannya. Nama baru wajib didaftarkan juga di src/lib/utils.ts. */
+  --text-h1: 28px;
+  --text-h2: 22px;
+  --text-h3: 16px;
+  --text-body: 14px;
+  --text-label: 13px;
+  --text-caption: 12px;
 }
 
 /* Warna memakai `inline`: utility langsung menulis var(--token), jadi token

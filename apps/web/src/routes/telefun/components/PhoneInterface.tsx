@@ -21,7 +21,7 @@ import {
   TELEFUN_FIRST_HOLD_LIMIT_MS,
   TELEFUN_SUBSEQUENT_HOLD_LIMIT_MS,
 } from "@trainers/types";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import type { TelefunAppSettings } from "../telefunSettings";
 import {
   createTelefunTransport,
