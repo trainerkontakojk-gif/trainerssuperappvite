@@ -2,19 +2,28 @@ import * as React from "react"
 import { Avatar as AvatarPrimitive } from "@base-ui/react/avatar"
 import { cn } from "cn"
 
+/**
+ * Skala foto orang (docs/design.md, "Foto orang"). Ukuran ditulis dalam px,
+ * bukan rem: root aplikasi 14px, jadi `size-10` hanya 35px.
+ *   xs 24 · sm 32 · md 40 · lg 56 · xl 80 · 2xl 120 · 3xl 160
+ * `default` = sm.
+ */
+export type AvatarSize = "xs" | "sm" | "md" | "lg" | "xl" | "2xl" | "3xl"
+
 function Avatar({
   className,
   size = "default",
   ...props
 }: AvatarPrimitive.Root.Props & {
-  size?: "default" | "sm" | "lg"
+  size?: "default" | AvatarSize
 }) {
   return (
     <AvatarPrimitive.Root
       data-slot="avatar"
       data-size={size}
       className={cn(
-        "group/avatar relative flex size-8 shrink-0 rounded-full select-none after:absolute after:inset-0 after:rounded-full after:border after:border-border after:mix-blend-darken data-[size=lg]:size-10 data-[size=sm]:size-6 dark:after:mix-blend-lighten",
+        "group/avatar relative flex size-[32px] shrink-0 rounded-full select-none after:absolute after:inset-0 after:rounded-full after:border after:border-border after:mix-blend-darken dark:after:mix-blend-lighten",
+        "data-[size=xs]:size-[24px] data-[size=sm]:size-[32px] data-[size=md]:size-[40px] data-[size=lg]:size-[56px] data-[size=xl]:size-[80px] data-[size=2xl]:size-[120px] data-[size=3xl]:size-[160px]",
         className
       )}
       {...props}
@@ -43,7 +52,7 @@ function AvatarFallback({
     <AvatarPrimitive.Fallback
       data-slot="avatar-fallback"
       className={cn(
-        "flex size-full items-center justify-center rounded-full bg-muted text-sm text-muted-foreground group-data-[size=sm]/avatar:text-xs",
+        "flex size-full items-center justify-center rounded-full bg-muted text-sm text-muted-foreground group-data-[size=xs]/avatar:text-xs",
         className
       )}
       {...props}

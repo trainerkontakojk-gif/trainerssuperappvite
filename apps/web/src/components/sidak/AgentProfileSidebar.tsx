@@ -18,7 +18,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { PersonPhoto } from "@/components/ui/person-photo";
+import type { PhotoFrameValue } from "@trainers/types";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -50,6 +51,9 @@ interface Props {
   jabatan: string | null;
   bergabungDate: string | null;
   fotoUrl: string | null;
+  /** Id peserta dan posisi foto dari Profiler. */
+  pesertaId?: string | null;
+  photoFrame?: PhotoFrameValue | null;
   role: string;
   onRefresh?: () => void;
   refreshing?: boolean;
@@ -63,12 +67,6 @@ interface Props {
   latestScore?: ReactNode;
   /** Peringkat dan forecast tahun berjalan. */
   quickview?: ReactNode;
-}
-
-function initialsOf(nama: string): string {
-  const parts = nama.trim().split(/\s+/).filter(Boolean);
-  const letters = parts.slice(0, 2).map((part) => part.charAt(0).toUpperCase());
-  return letters.join("") || "?";
 }
 
 function computeTenure(bergabungDate: string | null): string {
@@ -178,6 +176,8 @@ export default function AgentProfileSidebar({
   jabatan,
   bergabungDate,
   fotoUrl,
+  pesertaId,
+  photoFrame,
   role,
   onRefresh,
   refreshing = false,
@@ -225,21 +225,15 @@ export default function AgentProfileSidebar({
       </div>
 
       <div className="flex min-w-0 items-center gap-4 lg:flex-col lg:items-start">
-        <Avatar
-          size="lg"
-          className="!size-[96px] shrink-0 rounded-2xl border border-border bg-muted after:rounded-2xl lg:!size-[160px]"
-        >
-          {fotoUrl ? (
-            <AvatarImage
-              src={fotoUrl}
-              alt={`Foto ${nama}`}
-              className="rounded-2xl object-cover"
-            />
-          ) : null}
-          <AvatarFallback className="rounded-2xl bg-muted font-display text-3xl font-bold tracking-tight text-muted-foreground lg:text-5xl">
-            {initialsOf(nama)}
-          </AvatarFallback>
-        </Avatar>
+        <PersonPhoto
+          size="2xl"
+          name={nama}
+          src={fotoUrl}
+          personId={pesertaId}
+          frame={photoFrame}
+          alt={`Foto ${nama}`}
+          className="lg:data-[size=2xl]:size-[160px]"
+        />
 
         <div className="min-w-0 flex-1">
           <h1 className="break-words font-display text-xl font-bold leading-tight tracking-tight text-balance text-foreground lg:text-2xl">

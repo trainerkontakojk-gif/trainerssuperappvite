@@ -10,5 +10,6 @@
 - **No AI Slop:** tanpa badge dekoratif, gradien berlebihan, floating blobs, atau neon. Hierarki via tipografi & spasi.
 - **Warna:** CSS variables (default ikut sistem; pengguna bisa memilih terang atau gelap). Jangan hardcode hex.
 - **Tipografi:** Outfit (heading 700–900, letter-spacing -0.02em s/d -0.04em) + Inter (body 400–600).
-- **Layout:** container ≤1400px, spacing kelipatan 4/8px, card radius 12–24px (bukan 32px+), hindari box-shadow.
+- **Layout:** container ≤1400px, spacing kelipatan 4/8px, radius 6–16px (kartu 12px, dialog 16px), hindari box-shadow.
+- **Foto orang:** satu skala (`PersonPhoto`: 24/32/40/56/80/120/160px), selalu bulat.
 - **Detail lengkap:** [`docs/design.md`](docs/design.md)

@@ -2,12 +2,7 @@ import React from "react";
 import { Activity, Check, GripVertical, Pencil } from "lucide-react";
 import type { ProfilerPeserta } from "@trainers/types";
 import { labelJabatan } from "@trainers/types";
-import { getPhotoFrame, getPhotoImageStyle } from "../../../../lib/photo-frame";
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "../../../../components/ui/avatar";
+import { PersonPhoto } from "../../../../components/ui/person-photo";
 import { Button } from "../../../../components/ui/button";
 import { Card, CardContent, CardFooter } from "../../../../components/ui/card";
 import { ReorderButtons } from "./ProfilerParticipantTable";
@@ -196,26 +191,15 @@ export const ProfilerParticipantCard: React.FC<
               {String(index + 1).padStart(2, "0")}
             </span>
           ) : null}
-          <Avatar
-            size={density === "compact" ? "default" : "lg"}
-            className={
-              density === "compact"
-                ? "overflow-hidden"
-                : "!size-16 overflow-hidden"
-            }
-          >
-            {p.foto_url ? (
-              <AvatarImage
-                src={p.foto_url}
-                alt={p.nama || ""}
-                style={getPhotoImageStyle(getPhotoFrame(p.id, p.photo_frame))}
-                referrerPolicy="no-referrer"
-              />
-            ) : null}
-            <AvatarFallback>
-              {p.nama?.charAt(0)?.toUpperCase() || "?"}
-            </AvatarFallback>
-          </Avatar>
+          <PersonPhoto
+            size={density === "compact" ? "lg" : "xl"}
+            name={p.nama}
+            src={p.foto_url}
+            personId={p.id}
+            frame={p.photo_frame}
+            alt=""
+            lazy
+          />
           <div className="min-w-0 flex-1">
             <h3
               className={`break-words font-semibold leading-tight tracking-tight ${density === "compact" ? "text-sm" : "text-base"}`}

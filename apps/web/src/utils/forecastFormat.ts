@@ -68,14 +68,6 @@ export function forecastMethodLabel(method?: string | null) {
   return safeLabel(method);
 }
 
-export function agentInitials(name: string) {
-  return name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part.charAt(0).toUpperCase())
-    .join("");
-}
-
 export function getSidakForecastCutoffOffset(year: number): number {
   const open = getSidakOpenForecastPeriod();
   return (open.year - year) * 12 + open.month - 1;

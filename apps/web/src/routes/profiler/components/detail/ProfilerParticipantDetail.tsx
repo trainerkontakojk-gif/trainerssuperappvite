@@ -20,10 +20,9 @@ import {
   Pencil,
 } from "lucide-react";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { PersonPhoto } from "@/components/ui/person-photo";
 import { Button, buttonVariants } from "@/components/ui/button";
 
-import { getPhotoFrame, getPhotoImageStyle } from "../../../../lib/photo-frame";
 import { profilerApi } from "../../../../lib/profilerService";
 import { notify } from "../../../../lib/toast";
 import { fetchApi } from "../../../../hooks/useApi";
@@ -195,21 +194,14 @@ export default function ProfilerParticipantDetail({
         <>
           <header className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex min-w-0 items-center gap-4 sm:gap-5">
-              <Avatar className="!size-20 shrink-0 overflow-hidden rounded-full border border-module-profiler/20 sm:!size-24">
-                {participant.foto_url ? (
-                  <AvatarImage
-                    src={participant.foto_url}
-                    alt=""
-                    style={getPhotoImageStyle(
-                      getPhotoFrame(participant.id, participant.photo_frame),
-                    )}
-                    referrerPolicy="no-referrer"
-                  />
-                ) : null}
-                <AvatarFallback className="rounded-full bg-module-profiler-bg font-outfit text-2xl font-bold text-module-profiler sm:text-3xl">
-                  {participant.nama?.charAt(0)?.toUpperCase() || "?"}
-                </AvatarFallback>
-              </Avatar>
+              <PersonPhoto
+                size="2xl"
+                name={participant.nama}
+                src={participant.foto_url}
+                personId={participant.id}
+                frame={participant.photo_frame}
+                alt=""
+              />
               <div className="flex min-w-0 flex-col gap-1">
                 <h1 className="break-words font-outfit text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
                   {name}

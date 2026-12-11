@@ -1,9 +1,8 @@
 import type { ReactNode } from "react";
 import type { SidakAgentForecastEntry } from "@trainers/types";
 import { cn } from "cn";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { PersonPhoto } from "@/components/ui/person-photo";
 import {
-  agentInitials,
   formatCount,
   formatSignedCount,
   safeLabel,
@@ -104,18 +103,15 @@ export default function AgentRow({
       )}
     >
       <div className="col-span-2 flex min-w-0 items-center gap-2.5 lg:col-span-1">
-        <Avatar size="sm" className="rounded-lg bg-muted after:rounded-lg">
-          {entry.foto_url ? (
-            <AvatarImage
-              src={entry.foto_url}
-              alt={entry.nama}
-              className="rounded-lg"
-            />
-          ) : null}
-          <AvatarFallback className="rounded-lg font-heading text-[12px] font-semibold text-foreground group-data-[size=sm]/avatar:text-[12px]">
-            {agentInitials(entry.nama)}
-          </AvatarFallback>
-        </Avatar>
+        <PersonPhoto
+          size="md"
+          name={entry.nama}
+          src={entry.foto_url}
+          personId={entry.agentId}
+          frame={entry.photo_frame}
+          alt=""
+          lazy
+        />
         <div className="min-w-0">
           <h3 className="truncate font-heading text-sm font-semibold tracking-tight text-foreground">
             {entry.nama}

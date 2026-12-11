@@ -45,6 +45,7 @@ import type {
   AgentPeriodSummary,
   QAIndicator,
   ServiceWeight,
+  PhotoFrameValue,
 } from "@trainers/types";
 import { formatQAIndicatorName, getSidakCalendarMonth } from "@trainers/types";
 import { toDashboardScoreRows, type DashboardTemuanRow } from "./dashboard-types";
@@ -113,7 +114,7 @@ export async function getAgents(params: {
     build: ({ from, to }) => {
       let q = supabaseAdmin
         .from("profiler_peserta")
-        .select("id, nama, tim, batch_name, foto_url, jabatan")
+        .select("id, nama, tim, batch_name, foto_url, photo_frame, jabatan")
         .order("nama")
         .order("id", { ascending: true })
         .range(from, to);
@@ -352,12 +353,13 @@ async function buildAgentDirectory(
         tim: string | null;
         batch_name: string | null;
         foto_url: string | null;
+        photo_frame: PhotoFrameValue | null;
         jabatan: string | null;
       }>({
         build: ({ from, to }) =>
           supabaseAdmin
             .from("profiler_peserta")
-            .select("id, nama, tim, batch_name, foto_url, jabatan")
+            .select("id, nama, tim, batch_name, foto_url, photo_frame, jabatan")
             .order("nama")
             .order("id", { ascending: true })
             .range(from, to),
@@ -756,6 +758,7 @@ export async function getAgentDetail(
       batch_name: peserta.data.batch_name ?? "",
       jabatan: peserta.data.jabatan ?? null,
       foto_url: peserta.data.foto_url ?? null,
+      photo_frame: peserta.data.photo_frame ?? null,
       bergabung_date: peserta.data.bergabung_date ?? null,
     },
   };
