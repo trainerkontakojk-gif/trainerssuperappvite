@@ -608,6 +608,22 @@ const monitoringModelsRoute = createRoute({
   component: () => <MonitoringPage section="models" />,
 });
 
+const monitoringAccountUsageRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/monitoring/pemakaian",
+  beforeLoad: async () => {
+    await requireCapability("monitoring.read")();
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    const profile = session ? await fetchAuthProfile(session.user.id) : null;
+    if (!profile || !can(profile.role, "monitoring.accountUsage.read")) {
+      throw redirect({ to: "/monitoring", replace: true });
+    }
+  },
+  component: () => <MonitoringPage section="accounts" />,
+});
+
 const telefunRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/telefun",
@@ -1095,6 +1111,7 @@ const routeTree = rootRoute.addChildren([
   monitoringUsageUserRoute,
   monitoringPricingRoute,
   monitoringModelsRoute,
+  monitoringAccountUsageRoute,
   monitoringSessionRoute,
   accountRoute,
   authCallbackRoute,

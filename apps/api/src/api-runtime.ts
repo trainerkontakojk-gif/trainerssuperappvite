@@ -26,6 +26,7 @@ import {
   startPdktMailboxSubjectIntentCleanup,
   type PdktMailboxSubjectIntentCleanupHandle,
 } from "./services/pdkt/mailbox-subject-intent-cleanup";
+import type { ApiUsageFlusherHandle } from "./lib/usage-meter";
 
 type ServeFetch = Parameters<typeof serve>[0]["fetch"];
 
@@ -45,6 +46,8 @@ export interface ApiRuntimeOptions {
   onSignal?: (signal: "SIGTERM" | "SIGINT", handler: () => void) => void;
   setExitCode?: (code: number) => void;
   subjectIntentCleanup?: PdktMailboxSubjectIntentCleanupHandle;
+  /** Periodic Monitoring > Pemakaian akun flush; its last flush runs on shutdown. */
+  usageFlusher?: ApiUsageFlusherHandle;
 }
 
 export interface ApiRuntime {
@@ -103,6 +106,7 @@ export function startApiRuntime(options: ApiRuntimeOptions): ApiRuntime {
         exitCode = 1;
       }),
     ]);
+    await options.usageFlusher?.stop();
     await new Promise<void>((resolve, reject) => {
       server.close((err?: Error) => {
         if (err) reject(err);

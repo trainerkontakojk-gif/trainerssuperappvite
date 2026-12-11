@@ -98,6 +98,12 @@ const rows = [
   ],
   ["GET", "/v1/ai/monitoring/aggregation", "monitoring.read", LEADERS],
   ["GET", "/v1/ai/monitoring/pricing", "monitoring.pricing.read", MANAGERS],
+  [
+    "GET",
+    "/v1/ai/monitoring/account-usage",
+    "monitoring.accountUsage.read",
+    MANAGERS,
+  ],
   ["PUT", "/v1/ai/monitoring/pricing", "monitoring.pricing.write", MANAGERS],
   ["GET", "/v1/ai/monitoring/billing", "monitoring.billing.read", MANAGERS],
   ["POST", "/v1/ai/monitoring/billing", "monitoring.billing.write", MANAGERS],

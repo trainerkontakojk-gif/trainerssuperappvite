@@ -166,6 +166,10 @@ export default defineConfig({
       testMatch: "rate-limit-per-user-api.spec.ts",
     },
     {
+      name: "monitoring-account-usage-stub",
+      testMatch: "monitoring-account-usage-api.spec.ts",
+    },
+    {
       name: "ketik-integrity-real-backend",
       testMatch: "ketik-integrity-api.spec.ts",
     },

@@ -20,6 +20,7 @@ import {
   MonitoringReviewNotFoundError,
 } from "../services/monitoring-review-service";
 import { getAiUsageSummary } from "../services/ai-usage-summary-service";
+import { getAccountUsageSummary } from "../services/account-usage-service";
 import { getBillingRate, upsertBillingRate } from "../lib/ai-billing-settings";
 import {
   deleteMonitoringHistory,
@@ -641,6 +642,40 @@ function modelPolicyErrorResponse(
   }
   return dbErrorResponse(c, scope, error);
 }
+
+const accountUsageQuerySchema = z.object({
+  days: z.coerce.number().int().min(1).max(90).default(7),
+});
+
+// Pemakaian akun: siapa yang paling banyak membuat API membaca data Supabase.
+ai.get(
+  "/monitoring/account-usage",
+  requireCapability("monitoring.accountUsage.read"),
+  async (c) => {
+    const parsed = accountUsageQuerySchema.safeParse(c.req.query());
+    if (!parsed.success) {
+      return c.json(
+        {
+          success: false,
+          error: {
+            code: "VALIDATION_ERROR",
+            message: "Rentang hari harus 1 sampai 90.",
+          },
+        },
+        400,
+      );
+    }
+    try {
+      const data = await getAccountUsageSummary(
+        createAdminClient(),
+        parsed.data.days,
+      );
+      return c.json({ success: true, data });
+    } catch (error) {
+      return dbErrorResponse(c, "monitoring/account-usage", error);
+    }
+  },
+);
 
 ai.get(
   "/monitoring/models",

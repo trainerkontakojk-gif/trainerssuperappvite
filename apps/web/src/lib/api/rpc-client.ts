@@ -3,6 +3,7 @@ import type { ClientResponse } from "hono/client";
 import type { AppType, HealthRouteType, PracticeHistoryRoute, SidakAgentSlideReportRoute, SidakHeatmapRoute, SidakManagementReportRoute } from "@trainers/api/types";
 import type {
   AccessGroupItemRow,
+  AccountUsageSummary,
   AiModelPolicyAuditEntry,
   AiModelPolicyItem,
   AiThinkingLevel,
@@ -324,6 +325,11 @@ type AiClient = {
     $get(args: {
       query: { year: string; month: string; module?: string; user_id?: string };
     }): Promise<RpcResponse<UsageAggregation[]>>;
+  };
+  "monitoring/account-usage": {
+    $get(args: {
+      query: { days?: string };
+    }): Promise<RpcResponse<AccountUsageSummary>>;
   };
   "monitoring/pricing": {
     $get(): Promise<RpcResponse<PricingEntry[]>>;
