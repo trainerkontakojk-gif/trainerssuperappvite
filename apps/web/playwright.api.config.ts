@@ -144,6 +144,10 @@ export default defineConfig({
       testMatch: "gemini-failure-usage-api.spec.ts",
     },
     {
+      name: "gemini-cache-writes-stub",
+      testMatch: "gemini-cache-writes-api.spec.ts",
+    },
+    {
       name: "telefun-live-transcript-fidelity-stub",
       testMatch: "telefun-live-transcript-fidelity-api.spec.ts",
     },

@@ -54,6 +54,12 @@ export interface AiModelInfo {
   supportsTemperature?: boolean;
   /** Explicit Gemini GenerateContent levels verified for this model. */
   supportedThinkingLevels?: readonly AiThinkingLevel[];
+  /**
+   * True when GenerateContent should send `cacheControl: { mode: "OFF" }`.
+   * From 2027-01-12 Google bills Gemini 4 cache writes at 1.25x the input
+   * rate; our calls get no cache reads, so writes would only add cost.
+   */
+  disableCacheWrites?: boolean;
 }
 
 export type AIProvider = "gemini" | "openai" | "sumopod" | "elevenlabs";
@@ -554,6 +560,7 @@ export const TEXT_MODELS: AiModelInfo[] = [
     },
     supportedThinkingLevels: ["LOW", "MEDIUM", "HIGH"],
     supportsTemperature: false,
+    disableCacheWrites: true,
   },
   {
     id: "gemini-4-hydrogen",
@@ -571,6 +578,7 @@ export const TEXT_MODELS: AiModelInfo[] = [
     // XHIGH is not in AI_THINKING_LEVELS yet.
     supportedThinkingLevels: ["LOW", "MEDIUM", "HIGH"],
     supportsTemperature: false,
+    disableCacheWrites: true,
   },
   {
     id: "gemini-3.8-flash",
