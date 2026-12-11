@@ -15,7 +15,7 @@ import { pdfSafeText } from "./agentReportPdfText";
 const pt = (px: number) => px / 2;
 const hex = (color: string) => `#${color}`;
 
-function makePdfCanvas(doc: jsPDF): SlideCanvas {
+export function makePdfCanvas(doc: jsPDF): SlideCanvas {
   function font(style: SlideTextStyle) {
     doc.setFont(
       style.face === "numbers" ? "courier" : "helvetica",

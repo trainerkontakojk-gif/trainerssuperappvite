@@ -420,7 +420,7 @@ test.describe("Ranking SIDAK: pembanding dan Unduh Excel (hermetic)", () => {
     expectHermetic(audit);
   });
 
-  test("Unduh Excel di kepala halaman menyimpan baris ranking yang tampil", async ({
+  test("Unduh > Excel di kepala halaman menyimpan baris ranking yang tampil", async ({
     page,
   }) => {
     const audit = await openRanking(page, TEAM_ROWS);
@@ -428,7 +428,8 @@ test.describe("Ranking SIDAK: pembanding dan Unduh Excel (hermetic)", () => {
       has: page.getByRole("heading", { level: 1, name: "Ranking" }),
     });
     const downloadPromise = page.waitForEvent("download");
-    await header.getByRole("button", { name: "Unduh Excel" }).click();
+    await header.getByRole("button", { name: "Unduh", exact: true }).click();
+    await page.getByRole("menuitem", { name: /^Excel/ }).click();
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toBe(
       `ranking-sidak-call-${YEAR}-01-${pad2(MONTH)}.xlsx`,

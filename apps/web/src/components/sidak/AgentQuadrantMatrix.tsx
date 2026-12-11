@@ -19,8 +19,10 @@ import {
   buildMatrix,
   makeScale,
   placeLabels,
-  type MatrixSplit,
-  type MatrixYMode,
+  QUADRANT_TITLES,
+  activeMatrixParameter,
+  shortAgentName,
+  type MatrixSettings,
   type QuadrantKey,
 } from "./agent-quadrant";
 import { formatSidakScore } from "../../utils/sidakScoreStatus";
@@ -32,19 +34,19 @@ const QUADRANTS: Record<
   { title: string; color: string; describe: (oneParameter: boolean) => string }
 > = {
   prioritas: {
-    title: "Prioritas coaching",
+    title: QUADRANT_TITLES.prioritas,
     color: "var(--destructive-text)",
     describe: () =>
       "Skor di bawah garis dan temuannya banyak. Dampingi lebih dulu.",
   },
   ringan: {
-    title: "Banyak salah kecil",
+    title: QUADRANT_TITLES.ringan,
     color: "var(--warning)",
     describe: () =>
       "Skor memenuhi garis, tapi temuannya banyak. Ingatkan sebelum menumpuk.",
   },
   berat: {
-    title: "Sedikit tapi berat",
+    title: QUADRANT_TITLES.berat,
     color: "var(--info)",
     describe: (one) =>
       one
@@ -52,7 +54,7 @@ const QUADRANTS: Record<
         : "Temuan sedikit tapi skor rendah, biasanya karena temuan kritikal.",
   },
   pertahankan: {
-    title: "Pertahankan",
+    title: QUADRANT_TITLES.pertahankan,
     color: "var(--success)",
     describe: () => "Skor memenuhi garis dan temuannya sedikit.",
   },
@@ -122,26 +124,30 @@ function Segmented<T extends string>({
 type Props = {
   agents: TopAgentData[];
   parameters: SidakRankingParameter[];
+  /** Pilihan tampilan; disimpan halaman supaya unduhan memakai pilihan yang sama. */
+  settings: MatrixSettings;
+  onSettingsChange: (settings: MatrixSettings) => void;
 };
 
 /**
  * Matriks agen: skor QA (mendatar) × temuan (tegak), satu titik per agen,
  * dibagi empat kuadran. Dipakai di Ranking → tab Matriks.
  */
-export default function AgentQuadrantMatrix({ agents, parameters }: Props) {
-  const [parameter, setParameter] = useState<string>(ALL_PARAMETERS);
-  const [mode, setMode] = useState<MatrixYMode>("count");
-  const [split, setSplit] = useState<MatrixSplit>("target");
-  const [scale, setScale] = useState<"equal" | "linear">("equal");
+export default function AgentQuadrantMatrix({
+  agents,
+  parameters,
+  settings,
+  onSettingsChange,
+}: Props) {
+  const { mode, split, equal, showAllNames } = settings;
+  const update = (patch: Partial<MatrixSettings>) =>
+    onSettingsChange({ ...settings, ...patch });
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
   const [plotRef, width] = useElementWidth<HTMLDivElement>();
 
   // Parameter terpilih hilang saat filter berubah: kembali ke semua parameter.
-  const parameterName =
-    parameter !== ALL_PARAMETERS && parameters.some((p) => p.name === parameter)
-      ? parameter
-      : null;
+  const parameterName = activeMatrixParameter(settings, parameters);
   const model = useMemo(
     () => buildMatrix(agents, { parameter: parameterName, mode, split }),
     [agents, parameterName, mode, split],
@@ -160,7 +166,6 @@ export default function AgentQuadrantMatrix({ agents, parameters }: Props) {
     w: W - margin.l - margin.r,
     h: H - margin.t - margin.b,
   };
-  const equal = scale === "equal";
   const fx = makeScale(model.xDomain, model.xSplit, equal);
   const fy = makeScale(model.yDomain, model.ySplit, equal);
   const X = (v: number) => plot.x + fx(v) * plot.w;
@@ -189,10 +194,7 @@ export default function AgentQuadrantMatrix({ agents, parameters }: Props) {
   const matchingIds = new Set(
     model.points.filter((p) => matches(p.agent)).map((p) => p.agent.agentId),
   );
-  const shortName = (nama: string) => {
-    const [first, second] = nama.trim().split(/\s+/);
-    return compact || !second ? (first ?? nama) : `${first} ${second[0]}.`;
-  };
+  const shortName = (nama: string) => shortAgentName(nama, compact);
   const ordered = [...dots].sort(
     (a, b) =>
       Number(b.quadrant === "prioritas") - Number(a.quadrant === "prioritas") ||
@@ -217,7 +219,8 @@ export default function AgentQuadrantMatrix({ agents, parameters }: Props) {
         ...corner,
       },
     ],
-    (id) => id === selected || (q !== "" && matchingIds.has(id)),
+    (id) =>
+      showAllNames || id === selected || (q !== "" && matchingIds.has(id)),
   );
 
   const yName = mode === "count" ? "temuan" : "temuan per sesi";
@@ -275,7 +278,7 @@ export default function AgentQuadrantMatrix({ agents, parameters }: Props) {
           label="Parameter"
           value={parameterName ?? ALL_PARAMETERS}
           onValueChange={(next) => {
-            setParameter(next);
+            update({ parameter: next === ALL_PARAMETERS ? null : next });
             setSelected(null);
           }}
           items={[
@@ -290,7 +293,7 @@ export default function AgentQuadrantMatrix({ agents, parameters }: Props) {
         <Segmented
           label="Hitung temuan"
           value={mode}
-          onChange={setMode}
+          onChange={(next) => update({ mode: next })}
           options={[
             { value: "count", label: "Jumlah" },
             { value: "perSession", label: "Per sesi audit" },
@@ -298,8 +301,8 @@ export default function AgentQuadrantMatrix({ agents, parameters }: Props) {
         />
         <Segmented
           label="Ukuran kotak"
-          value={scale}
-          onChange={setScale}
+          value={equal ? "equal" : "linear"}
+          onChange={(next) => update({ equal: next === "equal" })}
           options={[
             { value: "equal", label: "Sama besar" },
             { value: "linear", label: "Skala asli" },
@@ -308,7 +311,7 @@ export default function AgentQuadrantMatrix({ agents, parameters }: Props) {
         <Segmented
           label="Garis tengah"
           value={split}
-          onChange={setSplit}
+          onChange={(next) => update({ split: next })}
           options={[
             { value: "target", label: "Target · rata-rata" },
             { value: "median", label: "Median" },
@@ -331,6 +334,15 @@ export default function AgentQuadrantMatrix({ agents, parameters }: Props) {
             className="h-[44px] bg-background px-3 text-body any-pointer-coarse:text-[16px]"
           />
         </div>
+        <label className="inline-flex h-[44px] cursor-pointer items-center gap-2 text-body text-fg2">
+          <input
+            type="checkbox"
+            checked={showAllNames}
+            onChange={(e) => update({ showAllNames: e.target.checked })}
+            className="size-[18px] accent-foreground"
+          />
+          Tampilkan semua nama
+        </label>
       </div>
 
       <p className="max-w-[80ch] text-body text-fg2">
@@ -547,6 +559,7 @@ export default function AgentQuadrantMatrix({ agents, parameters }: Props) {
                   <circle cx={d.cx} cy={d.cy} r={10} fill="transparent" />
                   {label ? (
                     <text
+                      data-name
                       x={label.x}
                       y={label.y}
                       fontSize={12}

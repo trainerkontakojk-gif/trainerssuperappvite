@@ -35,3 +35,15 @@ Mockup approved by Fajar 2026-12-11: https://claude.ai/artifact/SHbAuEiZbF72tjyH
    `parameters` on `GET /sidak/ranking`. Browser: `e2e/sidak-ranking.spec.ts` matrix test (hermetic mocks).
 2. GREEN: API + types; then component + tab.
 3. thermo-nuclear review; `pnpm typecheck`, `pnpm lint`, `pnpm build`; docs/design.md section; CHANGELOG.
+
+## Follow-up: PowerPoint/PDF download and "Tampilkan semua nama"
+
+- Fajar asked for PPT landscape + PDF (Ranking had Excel only), a popup asking whether to include the ranking table
+  (the matrix is the important part), the missing force-show-names toggle back, and every name visible in the PPT.
+- `RankingDownloadMenu.tsx`: `Unduh` menu Excel / PowerPoint / PDF; dialog radio `Hanya matriks` (default) /
+  `Matriks dan tabel ranking` with slide counts from `rankingSlideCount`.
+- `utils/rankingSlides.ts`: matrix slide (all labels forced via `placeLabels`, quadrant name lists on the right,
+  overflow to "Nama agen per kuadran" slides), table slides 14 rows each; drawn with the shared `SlideCanvas`.
+- Matrix settings lifted into `ranking.tsx` state so the file follows the Matriks tab.
+- E2E (hermetic): checkbox forces every label; PPTX only-matrix vs with table, PDF with table; 60 agents overflow to
+  slide 2 with every full name.

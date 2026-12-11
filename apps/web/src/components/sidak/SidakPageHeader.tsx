@@ -61,7 +61,7 @@ export function SidakPageHeader({
   );
 }
 
-function formatSidakMonthRange(
+export function formatSidakMonthRange(
   dari: number | null,
   sampai: number | null,
   tahun: number,
