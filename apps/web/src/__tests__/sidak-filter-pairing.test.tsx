@@ -188,6 +188,38 @@ const filteredRankingData = {
   folders: [mockFolders[0], mockFolders[5], mockFolders[6]],
 };
 
+/**
+ * Routes the mocked `useApi` like the real pages see it since 3e039d19:
+ * `useSidakDefaultTeam` reads the scoped team list from `/sidak/folders`
+ * before the page loads, and the page passes `null` (no fetch) until then.
+ */
+function mockSidakApi(
+  pageData: (path: string) => unknown,
+  folders: unknown[],
+  refetch = vi.fn(),
+) {
+  useApiMock.mockImplementation((path: string | null) => ({
+    data:
+      path === null
+        ? null
+        : path === "/sidak/folders"
+          ? folders
+          : pageData(path),
+    loading: false,
+    error: null,
+    refetch,
+  }));
+}
+
+function lastPagePath(): string {
+  const paths = useApiMock.mock.calls
+    .map((call) => call[0] as string | null)
+    .filter(
+      (path): path is string => path !== null && path !== "/sidak/folders",
+    );
+  return paths[paths.length - 1] ?? "";
+}
+
 function selectOption(label: string, optionName: string) {
   fireEvent.click(screen.getByRole("combobox", { name: label }));
   const option = screen.getByRole("option", { name: optionName });
@@ -207,12 +239,7 @@ describe("SIDAK leader scope — single allowed service", () => {
   });
 
   it("renders only Chat service (disabled) and does not show Data Tidak Ditemukan", () => {
-    useApiMock.mockReturnValue({
-      data: chatOnlyDashboardData,
-      loading: false,
-      error: null,
-      refetch: vi.fn(),
-    });
+    mockSidakApi(() => chatOnlyDashboardData, chatOnlyDashboardData.folders);
 
     render(<SidakDashboardPage />);
 
@@ -225,28 +252,16 @@ describe("SIDAK leader scope — single allowed service", () => {
   });
 
   it("uses service_type=chat in API request after normalization effect", () => {
-    useApiMock.mockReturnValue({
-      data: chatOnlyDashboardData,
-      loading: false,
-      error: null,
-      refetch: vi.fn(),
-    });
+    mockSidakApi(() => chatOnlyDashboardData, chatOnlyDashboardData.folders);
 
     render(<SidakDashboardPage />);
 
-    // After effects settle, the last useApi call should reference service_type=chat
-    const calls = useApiMock.mock.calls;
-    const lastCallPath = calls[calls.length - 1]?.[0] ?? "";
-    expect(lastCallPath).toContain("service_type=chat");
+    // After effects settle, the last page request should reference service_type=chat
+    expect(lastPagePath()).toContain("service_type=chat");
   });
 
   it("locks the ranking service selector to Chat and normalizes the request path", () => {
-    useApiMock.mockReturnValue({
-      data: chatOnlyRankingData,
-      loading: false,
-      error: null,
-      refetch: vi.fn(),
-    });
+    mockSidakApi(() => chatOnlyRankingData, chatOnlyDashboardData.folders);
 
     render(<SidakRankingPage />);
 
@@ -255,19 +270,16 @@ describe("SIDAK leader scope — single allowed service", () => {
     expect(serviceSelect).toHaveTextContent("Chat");
     expect(serviceSelect).toBeDisabled();
 
-    const calls = useApiMock.mock.calls;
-    const lastCallPath = calls[calls.length - 1]?.[0] ?? "";
-    expect(lastCallPath).toContain("service_type=chat");
+    expect(lastPagePath()).toContain("service_type=chat");
   });
 
   it("reset handler stays within the scoped service when data is empty", () => {
     const refetchFn = vi.fn();
-    useApiMock.mockReturnValue({
-      data: chatOnlyDashboardDataEmpty,
-      loading: false,
-      error: null,
-      refetch: refetchFn,
-    });
+    mockSidakApi(
+      () => chatOnlyDashboardDataEmpty,
+      chatOnlyDashboardData.folders,
+      refetchFn,
+    );
 
     render(<SidakDashboardPage />);
 
@@ -300,14 +312,19 @@ describe("SIDAK default filter pairing", () => {
   });
 
   it("Dashboard: keeps grouped folder options after API shrinks to the selected folder, then switches to the paired root folder", async () => {
-    useApiMock.mockImplementation((path: string) => ({
-      data: path.includes("folder_ids=team-call-id")
-        ? filteredFolderData
-        : mockDashboardData,
-      loading: false,
-      error: null,
-      refetch: vi.fn(),
-    }));
+    // Known failure, left for Fajar: since 3e039d19 the first dashboard load
+    // already carries the default team (folder_ids=team-call-id), and the
+    // dashboard API answers a filtered request with only the selected team
+    // (`folderFilter.selectedFolders`). The page builds its team options from
+    // that response, so other teams never appear and switching service cannot
+    // pair to them. This test keeps the intended behaviour.
+    mockSidakApi(
+      (path) =>
+        path.includes("folder_ids=team-call-id")
+          ? filteredFolderData
+          : mockDashboardData,
+      mockFolders,
+    );
 
     render(<SidakDashboardPage />);
     const serviceSelect = screen.getByRole("combobox", { name: "Layanan" });
@@ -334,14 +351,16 @@ describe("SIDAK default filter pairing", () => {
   });
 
   it("Ranking: keeps grouped folder options after API shrinks to the selected folder, then switches to the paired root folder", async () => {
-    useApiMock.mockImplementation((path: string) => ({
-      data: path.includes("folder=team-call-id")
-        ? filteredRankingData
-        : mockRankingData,
-      loading: false,
-      error: null,
-      refetch: vi.fn(),
-    }));
+    // Since 3e039d19 the first load already carries the default team, and the
+    // ranking API answers it with the full team list. The shrink this test
+    // guards against comes when the user then narrows to one batch.
+    mockSidakApi(
+      (path) =>
+        path.includes("folder=batch-fahmi-id")
+          ? filteredRankingData
+          : mockRankingData,
+      mockFolders,
+    );
 
     render(<SidakRankingPage />);
     const serviceSelect = screen.getByRole("combobox", { name: "Layanan" });
@@ -349,6 +368,9 @@ describe("SIDAK default filter pairing", () => {
 
     expect(serviceSelect).toHaveTextContent("Call");
     expect(folderSelect).toHaveTextContent("Tim Call — Semua batch");
+
+    selectOption("Tim", "↳ Muhammad Fahmi Nasrulloh");
+    expect(lastPagePath()).toContain("folder=batch-fahmi-id");
 
     fireEvent.click(folderSelect);
     expect(

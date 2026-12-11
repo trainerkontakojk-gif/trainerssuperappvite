@@ -168,13 +168,20 @@ describe("Telefun Session Finalizer", () => {
               "550e8400-e29b-41d4-a716-446655440001/550e8400-e29b-41d4-a716-446655440000/full_call.seekable.webm",
             remuxed: true,
           },
+          "550e8400-e29b-41d4-a716-446655440001/550e8400-e29b-41d4-a716-446655440000/agent_only.webm": {
+            originalPath:
+              "550e8400-e29b-41d4-a716-446655440001/550e8400-e29b-41d4-a716-446655440000/agent_only.webm",
+            seekablePath:
+              "550e8400-e29b-41d4-a716-446655440001/550e8400-e29b-41d4-a716-446655440000/agent_only.seekable.webm",
+            remuxed: true,
+          },
         },
       },
     }));
     const result = await saveTelefunSession({
       sessionId: "550e8400-e29b-41d4-a716-446655440000",
       fullBlob: new Blob(["full"]),
-      agentBlob: null,
+      agentBlob: new Blob(["agent"]),
       duration: 12,
       metrics: baseMetrics(),
       localUrl: "blob:local",
@@ -392,8 +399,8 @@ describe("Telefun Session Finalizer", () => {
       },
     });
 
-    // Order: upload → patch → finalize → remux → score → patch(score)
-    // remux is auto-mocked, not tracked in calls
+    // Order: upload → patch → finalize → remux → score. The score endpoint
+    // persists the score itself, so no client score PATCH follows.
     expect(calls).toEqual([
       "upload:full_call",
       "upload:agent_only",
@@ -401,7 +408,6 @@ describe("Telefun Session Finalizer", () => {
       "finalize",
       "remux",
       "score",
-      "patch",
     ]);
     expect(result.record.score).toBe(8);
     expect(result.record.feedback).toBe("Bagus");
@@ -527,7 +533,7 @@ describe("Telefun Session Finalizer", () => {
     const calls: string[] = [];
     const result = await finalizeTelefunSession({
       sessionId: "session-2",
-      fullBlob: null,
+      fullBlob: new Blob(["full"]),
       agentBlob: new Blob(["agent"]),
       duration: 15,
       metrics: { ...baseMetrics(), sessionDurationMs: 15000 },
@@ -559,11 +565,11 @@ describe("Telefun Session Finalizer", () => {
     expect(result.record.score).toBe(9);
   });
 
-  it("patches score 0 when assessment is valid but score is zero", async () => {
+  it("keeps score 0 when assessment is valid but score is zero", async () => {
     const calls: string[] = [];
     const result = await finalizeTelefunSession({
       sessionId: "session-zero",
-      fullBlob: null,
+      fullBlob: new Blob(["full"]),
       agentBlob: new Blob(["agent"]),
       duration: 15,
       metrics: baseMetrics(),
@@ -590,7 +596,8 @@ describe("Telefun Session Finalizer", () => {
       },
     });
 
-    expect(calls).toContain("patch:score:0");
+    // The score endpoint stores the score; the client never patches it.
+    expect(calls).not.toContain("patch:score:0");
     expect(result.record.score).toBe(0);
     expect(result.scoringStatus).toBe("succeeded");
   });
@@ -630,7 +637,7 @@ describe("Telefun Session Finalizer", () => {
   it("marks scoring failed only when the score boundary rejects an attempted response", async () => {
     const result = await finalizeTelefunSession({
       sessionId: "session-invalid-score",
-      fullBlob: null,
+      fullBlob: new Blob(["full"]),
       agentBlob: new Blob(["agent"]),
       duration: 15,
       metrics: baseMetrics(),
@@ -719,7 +726,7 @@ describe("Telefun Session Finalizer", () => {
 
     await finalizeTelefunSession({
       sessionId: "session-order",
-      fullBlob: null,
+      fullBlob: new Blob(["full"]),
       agentBlob: new Blob(["agent"]),
       duration: 12,
       metrics: { ...baseMetrics(), sessionDurationMs: 12000 },
@@ -855,7 +862,7 @@ describe("Telefun Session Finalizer", () => {
   it("marks the finalized record completed when client scoring succeeds", async () => {
     const result = await finalizeTelefunSession({
       sessionId: "session-finalize-completed",
-      fullBlob: null,
+      fullBlob: new Blob(["full"]),
       agentBlob: new Blob(["agent"]),
       duration: 15,
       metrics: baseMetrics(),

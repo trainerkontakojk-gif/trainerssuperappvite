@@ -51,7 +51,7 @@ describe("PhoneInterface retired provider compatibility", () => {
     render(<PhoneInterface config={config} accessToken="token" onEndSession={vi.fn()} />);
     await act(async () => vi.advanceTimersByTimeAsync(2_500));
 
-    expect(activeSession.connect).toHaveBeenCalledWith("token");
+    expect(activeSession.connect).toHaveBeenCalledWith("token", expect.objectContaining({ pickUp: expect.any(Promise) }));
     expect(transportState.create).toHaveBeenCalledWith(config, expect.objectContaining({ accessToken: "token" }));
   });
 
@@ -60,7 +60,7 @@ describe("PhoneInterface retired provider compatibility", () => {
     transportState.create.mockReturnValue(activeSession);
     render(<PhoneInterface config={{ ...config, telefunTransport: "openai-audio" }} accessToken="token" onEndSession={vi.fn()} />);
     await act(async () => vi.advanceTimersByTimeAsync(2_500));
-    expect(activeSession.connect).toHaveBeenCalledWith("token");
+    expect(activeSession.connect).toHaveBeenCalledWith("token", expect.objectContaining({ pickUp: expect.any(Promise) }));
     fireEvent.click(screen.getByRole("button", { name: "Akhiri" }));
     fireEvent.click(screen.getByRole("button", { name: "Akhiri panggilan" }));
     expect(activeSession.disconnect).toHaveBeenCalledWith("user");

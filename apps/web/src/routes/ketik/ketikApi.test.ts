@@ -88,7 +88,9 @@ describe("ketik settings persistence boundary", () => {
     );
   });
 
-  it("restores a versioned backup before returning a failed-GET fallback", async () => {
+  it("does not treat a local backup as a loaded version when GET fails", async () => {
+    // 63785527 removed the backup fallback on purpose: a local backup is not
+    // proof that the current server settings loaded, so saving must fail closed.
     const storage = new MapStorage();
     const version = "2026-07-29T08:19:09.000Z";
     safeWriteKetikSettingsBackup(storage, "account-a", version, settings);
@@ -99,15 +101,11 @@ describe("ketik settings persistence boundary", () => {
     );
     apiMocks.unwrapResponse.mockResolvedValue(settings);
 
-    await expect(ketikApi.getSettings("account-a")).resolves.toEqual(settings);
+    await expect(ketikApi.getSettings("account-a")).rejects.toThrow("offline");
     await expect(
       ketikApi.saveSettings(settings, "account-a"),
-    ).resolves.toBeUndefined();
-
-    expect(apiMocks.putSettings).toHaveBeenCalledWith(
-      { json: settings },
-      { headers: { "x-settings-version": version } },
-    );
+    ).rejects.toMatchObject({ code: "SETTINGS_VERSION_REQUIRED" });
+    expect(apiMocks.putSettings).not.toHaveBeenCalled();
   });
 
   it("fails closed after an initial GET has no trustworthy version", async () => {

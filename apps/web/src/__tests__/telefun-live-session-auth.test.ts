@@ -109,7 +109,12 @@ describe("LiveSession first-message authentication", () => {
     );
     class FakeAudioContext {
       state = "running";
-      close = vi.fn(async () => undefined);
+      sampleRate = 48_000;
+      // Telefun audio admission waits until every context really closes.
+      close = vi.fn(async () => {
+        this.state = "closed";
+      });
+      resume = vi.fn(async () => undefined);
     }
     vi.stubGlobal("AudioContext", FakeAudioContext);
     vi.stubGlobal("window", { AudioContext: FakeAudioContext });
@@ -128,11 +133,15 @@ describe("LiveSession first-message authentication", () => {
     ).mockResolvedValue(undefined);
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    vi.useRealTimers();
     if (session) {
       (
         session as unknown as { stopStalledWatchdog: () => void }
       ).stopStalledWatchdog();
+      // Release the module-wide Telefun audio admission for the next test.
+      for (const socket of sockets) socket.readyState = FakeWebSocket.CLOSED;
+      await session.disconnect("cleanup").catch(() => undefined);
     }
     session = null;
     sockets.length = 0;
@@ -216,9 +225,8 @@ describe("LiveSession first-message authentication", () => {
   it("clears auth timers and audio resources when the proxy rejects authentication", async () => {
     vi.useFakeTimers();
     session = new LiveSession(createMockConfig());
-    const cleanupAudio = vi
-      .spyOn(session as any, "cleanupAudio")
-      .mockImplementation(() => undefined);
+    // Real cleanup, so the shared audio admission is released afterwards.
+    const cleanupAudio = vi.spyOn(session as any, "cleanupAudio");
     const onError = vi.fn();
     session.onError = onError;
 
@@ -233,6 +241,8 @@ describe("LiveSession first-message authentication", () => {
 
     expect((session as any).setupTimeoutTimer).toBeNull();
     expect((session as any).stalledWatchdogTimer).toBeNull();
+    // Shutdown after a server close starts on the next microtask.
+    await vi.advanceTimersByTimeAsync(0);
     expect(cleanupAudio).toHaveBeenCalledTimes(1);
 
     const errorCountAfterClose = onError.mock.calls.length;

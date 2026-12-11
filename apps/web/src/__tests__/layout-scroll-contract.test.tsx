@@ -28,6 +28,9 @@ vi.mock("../hooks/useThemeMode", () => ({
 }));
 
 vi.mock("../components/layout/index", () => ({
+  HeaderActionsTargetProvider: ({ children }: { children: ReactNode }) => (
+    <>{children}</>
+  ),
   Sidebar: () => null,
   AppHeader: () => null,
   MobileTabBar: () => null,

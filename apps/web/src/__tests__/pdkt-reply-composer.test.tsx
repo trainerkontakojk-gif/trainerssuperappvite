@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ReplyComposer } from "../routes/pdkt/components/ReplyComposer";
 
@@ -6,9 +6,12 @@ const baseProps = {
   recipient: "same@example.com",
   subject: "Re: Same subject",
   onSend: vi.fn(),
-  onClose: vi.fn(),
   isLoading: false,
 };
+
+// The composer is now the Tanggapi stage (#61): a labelled field, no close
+// button, and a confirmation dialog before sending.
+const replyField = () => screen.getByLabelText("Balasan Anda");
 
 describe("ReplyComposer draft identity", () => {
   beforeEach(() => {
@@ -24,17 +27,17 @@ describe("ReplyComposer draft identity", () => {
     const { unmount } = render(
       <ReplyComposer {...baseProps} mailboxId="mailbox-a" />,
     );
-    fireEvent.change(screen.getByPlaceholderText("Tulis balasan Anda..."), {
+    fireEvent.change(replyField(), {
       target: { value: "Draft A" },
     });
     vi.advanceTimersByTime(500);
     unmount();
 
     render(<ReplyComposer {...baseProps} mailboxId="mailbox-b" />);
-    expect(screen.getByPlaceholderText("Tulis balasan Anda...")).toHaveValue(
+    expect(replyField()).toHaveValue(
       "",
     );
-    fireEvent.change(screen.getByPlaceholderText("Tulis balasan Anda..."), {
+    fireEvent.change(replyField(), {
       target: { value: "Draft B" },
     });
     vi.advanceTimersByTime(500);
@@ -48,30 +51,38 @@ describe("ReplyComposer draft identity", () => {
     const { rerender } = render(
       <ReplyComposer {...baseProps} mailboxId="mailbox-a" key="mailbox-a" />,
     );
-    expect(screen.getByPlaceholderText("Tulis balasan Anda...")).toHaveValue(
+    expect(replyField()).toHaveValue(
       "Draft A",
     );
 
     rerender(
       <ReplyComposer {...baseProps} mailboxId="mailbox-b" key="mailbox-b" />,
     );
-    expect(screen.getByPlaceholderText("Tulis balasan Anda...")).toHaveValue(
+    expect(replyField()).toHaveValue(
       "",
     );
   });
 
-  it("saves the active mailbox draft on close and removes it after send", () => {
-    const onSend = vi.fn();
+  it("saves the active mailbox draft when leaving and removes it after a confirmed send", async () => {
+    const first = render(<ReplyComposer {...baseProps} mailboxId="mailbox-a" />);
+    fireEvent.change(replyField(), { target: { value: "Draft A" } });
+    first.unmount();
+    expect(localStorage.getItem("pdkt_draft_mailbox-a")).toBe("Draft A");
+
+    const onSend = vi.fn(async () => true);
     render(
       <ReplyComposer {...baseProps} mailboxId="mailbox-a" onSend={onSend} />,
     );
-    const textarea = screen.getByPlaceholderText("Tulis balasan Anda...");
-    fireEvent.change(textarea, { target: { value: "Draft A" } });
-    fireEvent.click(screen.getByRole("button", { name: "Tutup form balasan" }));
-    expect(localStorage.getItem("pdkt_draft_mailbox-a")).toBe("Draft A");
+    expect(replyField()).toHaveValue("Draft A");
+    fireEvent.change(replyField(), { target: { value: "Final A" } });
+    fireEvent.click(screen.getByRole("button", { name: "Kirim balasan" }));
+    const confirmButtons = screen.getAllByRole("button", {
+      name: "Kirim balasan",
+    });
+    await act(async () => {
+      fireEvent.click(confirmButtons[confirmButtons.length - 1]!);
+    });
 
-    fireEvent.change(textarea, { target: { value: "Final A" } });
-    fireEvent.click(screen.getByRole("button", { name: "Kirim" }));
     expect(onSend).toHaveBeenCalledWith("Final A");
     expect(localStorage.getItem("pdkt_draft_mailbox-a")).toBeNull();
   });

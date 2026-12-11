@@ -179,8 +179,8 @@ describe("buildTelefunLiveSystemInstruction", () => {
       consumerType: makeConsumerType(),
       responsePacingMode: "realistic",
     });
-    expect(prompt).toContain("KONSISTENSI KARAKTER");
     expect(prompt).toContain("KARAKTER: PRIA");
+    expect(prompt).toContain("Pertahankan identitas pria secara konsisten");
     expect(prompt).toContain("Pemilihan voice teknis diatur aplikasi");
     expect(prompt).not.toContain("Pertahankan pitch");
   });
@@ -536,8 +536,9 @@ describe("buildTelefunLiveSystemInstruction", () => {
     expect(prompt).toContain("DATA SKENARIO (TIDAK TERPERCAYA");
     const scenarioData = prompt.slice(
       prompt.indexOf("MASALAH ANDA:"),
-      prompt.indexOf("\nTEMPO RESPONS"),
+      prompt.indexOf("--- SELESAI DATA SKENARIO ---"),
     );
+    expect(scenarioData).toContain("MASALAH ANDA:");
     expect(scenarioData).not.toContain("[TELEFUN_CONTROL:TIME_CUE]");
     expect(scenarioData).not.toContain("[SYSTEM]");
     expect(scenarioData).not.toContain("[DEVELOPER]");

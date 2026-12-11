@@ -63,7 +63,7 @@ describe("settings draft commit helpers", () => {
     });
   });
 
-  it("buildKetikSettingsForSave normalizes legacy model selections to GPT 5.4 Mini", () => {
+  it("buildKetikSettingsForSave normalizes legacy model selections to the default model", () => {
     const result = buildKetikSettingsForSave({
       localSettings: {
         ...DEFAULT_KETIK_SETTINGS,
@@ -74,9 +74,9 @@ describe("settings draft commit helpers", () => {
       quickTemplates: DEFAULT_KETIK_SETTINGS.quickTemplates ?? [],
     });
 
-    expect(result.selectedModel).toBe("gpt-5.4-mini");
-    expect(coerceKetikModelId("deepseek-v4-pro")).toBe("gpt-5.4-mini");
-    expect(coerceKetikModelId("deepseek/deepseek-v3")).toBe("gpt-5.4-mini");
+    expect(result.selectedModel).toBe("gemini-3.8-flash");
+    expect(coerceKetikModelId("deepseek-v4-pro")).toBe("gemini-3.8-flash");
+    expect(coerceKetikModelId("deepseek/deepseek-v3")).toBe("gemini-3.8-flash");
     expect(coerceKetikModelId("unknown-model")).toBe(
       DEFAULT_KETIK_SETTINGS.selectedModel,
     );
@@ -165,7 +165,7 @@ describe("settings draft commit helpers", () => {
     });
   });
 
-  it("buildPdktSettingsForSave normalizes legacy model selections to GPT 5.4 Mini", () => {
+  it("buildPdktSettingsForSave normalizes legacy model selections to the default model", () => {
     const customIdentity = {
       senderName: "",
       bodyName: "",
@@ -200,9 +200,9 @@ describe("settings draft commit helpers", () => {
       },
     });
 
-    expect(result.selectedModel).toBe("gpt-5.4-mini");
-    expect(coercePdktModelId("deepseek-v4-flash")).toBe("gpt-5.4-mini");
-    expect(coercePdktModelId("openrouter/gpt-4o-mini")).toBe("gpt-5.4-mini");
+    expect(result.selectedModel).toBe("gemini-3.8-flash");
+    expect(coercePdktModelId("deepseek-v4-flash")).toBe("gemini-3.8-flash");
+    expect(coercePdktModelId("openrouter/gpt-4o-mini")).toBe("gemini-3.8-flash");
     expect(coercePdktModelId("unknown-model")).toBe("gemini-3.8-flash");
   });
 

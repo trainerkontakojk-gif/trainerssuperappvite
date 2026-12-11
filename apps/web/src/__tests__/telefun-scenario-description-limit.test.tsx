@@ -38,11 +38,10 @@ describe("Telefun scenario description characterization", () => {
     // Kategori Skenario terbuka saat dialog dibuka.
     await user.click(screen.getByRole("button", { name: /skenario baru/i }));
 
-    const descriptionLabel = screen.getByText("Deskripsi Masalah");
-    const descriptionField = descriptionLabel.parentElement;
-    const description = descriptionField?.querySelector(
-      "textarea",
+    const description = screen.getByLabelText(
+      /Deskripsi skenario/,
     ) as HTMLTextAreaElement;
+    const descriptionField = description.parentElement;
 
     expect(description).toBeInTheDocument();
     expect(description).not.toHaveAttribute("maxLength");

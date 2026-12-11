@@ -15,9 +15,13 @@ import {
 } from "../routes/telefun/types";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const landingSource = readFileSync(
-  join(__dirname, "../routes/telefun/index.tsx"),
-  "utf8",
+const readTelefunSource = (path: string) =>
+  readFileSync(join(__dirname, "../routes/telefun", path), "utf8");
+const landingSource = readTelefunSource("index.tsx");
+const historyHookSource = readTelefunSource("hooks/useTelefunHistory.ts");
+const historyPageSource = readTelefunSource("history.tsx");
+const reviewStageSource = readTelefunSource(
+  "components/TelefunReviewStage.tsx",
 );
 
 const localRecord: CallRecord = {
@@ -89,166 +93,142 @@ describe("Telefun local history parsing", () => {
     expect(canOverwriteTelefunLocalHistory(false)).toBe(true);
   });
 
-  it("initializes the corruption guard before awaiting server history", () => {
-    const loadHistorySource = landingSource.slice(
-      landingSource.indexOf("const loadHistory = async"),
-      landingSource.indexOf("loadSettings();"),
-    );
-
-    expect(loadHistorySource.indexOf("parseTelefunLocalHistory")).toBeLessThan(
-      loadHistorySource.indexOf("await getTelefunSessions"),
-    );
-    expect(
-      loadHistorySource.indexOf("localHistoryIsCorruptRef.current"),
-    ).toBeLessThan(loadHistorySource.indexOf("await getTelefunSessions"));
-  });
-
-  it("navigates home before starting background scoring", () => {
+  // The landing page was split in Oct 2026 (c835851b): history loading moved
+  // to hooks/useTelefunHistory, the Riwayat list became its own page, and the
+  // Telaah stage replaced the review modal. These checks follow that layout.
+  const recordingReadySource = () => {
     const handlerStart = landingSource.indexOf("const handleRecordingReady");
     const handlerEnd = landingSource.indexOf(
-      "const handleDeleteSession",
+      "const [serverMonthCount",
       handlerStart,
     );
-    const handlerSource = landingSource.slice(handlerStart, handlerEnd);
+    expect(handlerStart).toBeGreaterThanOrEqual(0);
+    expect(handlerEnd).toBeGreaterThan(handlerStart);
+    return landingSource.slice(handlerStart, handlerEnd);
+  };
 
-    const navigateHomeIndex = handlerSource.indexOf('setView("home")');
-    const startScoringIndex = handlerSource.indexOf("scoreTelefunSession");
+  it("initializes the corruption guard before awaiting server history", () => {
+    const loadStart = historyHookSource.indexOf("const load = useCallback");
+    const loadEnd = historyHookSource.indexOf("useEffect(", loadStart);
+    const loadSource = historyHookSource.slice(loadStart, loadEnd);
 
-    expect(navigateHomeIndex).toBeGreaterThanOrEqual(0);
-    expect(startScoringIndex).toBeGreaterThan(navigateHomeIndex);
+    expect(loadStart).toBeGreaterThanOrEqual(0);
+    expect(loadSource.indexOf("parseTelefunLocalHistory")).toBeGreaterThanOrEqual(0);
+    expect(loadSource.indexOf("parseTelefunLocalHistory")).toBeLessThan(
+      loadSource.indexOf("await getTelefunSessions"),
+    );
+    expect(
+      loadSource.indexOf("localIsCorruptRef.current = isCorrupt"),
+    ).toBeLessThan(loadSource.indexOf("await getTelefunSessions"));
+  });
+
+  it("navigates to the Telaah stage before starting background scoring", () => {
+    const handlerSource = recordingReadySource();
+
+    const navigateIndex = handlerSource.indexOf('tahap: "telaah"');
+    const startScoringIndex = handlerSource.indexOf("scoreTelefunSession(");
+
+    expect(navigateIndex).toBeGreaterThanOrEqual(0);
+    expect(startScoringIndex).toBeGreaterThan(navigateIndex);
   });
 
   it("does not fabricate a zero score when client scoring succeeds without a score", () => {
-    const scoredRecordStart = landingSource.indexOf(
-      "const scoredRecord: CallRecord = {",
-    );
-    const scoredRecordEnd = landingSource.indexOf(
-      "setHistory((prev) => {",
-      scoredRecordStart,
-    );
-    const scoredRecordSource = landingSource.slice(
-      scoredRecordStart,
-      scoredRecordEnd,
-    );
+    const handlerSource = recordingReadySource();
 
-    expect(scoredRecordStart).toBeGreaterThanOrEqual(0);
     // §1.4.1: a missing score must stay undefined ("—"), never forced to 0.
     // Mirrors the fixed buildCallRecord pattern in sessionFinalizer.ts.
-    expect(scoredRecordSource).toContain("score: scoring.score ?? undefined");
-    expect(scoredRecordSource).not.toContain("score: scoring.score ?? 0");
+    expect(handlerSource).toContain("score: result.score ?? undefined");
+    expect(handlerSource).not.toContain("score: result.score ?? 0");
   });
 
-  it("abandons only an untransferred URL and blocks a late review reclaim", () => {
-    const handlerStart = landingSource.indexOf("const handleEndCall");
-    const handlerEnd = landingSource.indexOf(
-      "const handleRecordingReady",
-      handlerStart,
+  it("keeps a failed attempt from opening its Telaah screen late", () => {
+    const endCallStart = landingSource.indexOf("const handleEndCall");
+    const endCallSource = landingSource.slice(
+      endCallStart,
+      landingSource.indexOf("const startUsagePolling", endCallStart),
     );
-    const handlerSource = landingSource.slice(handlerStart, handlerEnd);
+    const handlerSource = recordingReadySource();
 
-    expect(handlerSource).toContain("releaseIfNotTransferredToReview()");
-    expect(landingSource).toContain("createRetainedObjectUrlOwner");
+    expect(endCallSource).toContain("failedSessionIdsRef.current.add(");
+    expect(handlerSource).toContain(
+      "!failedSessionIdsRef.current.has(sessionId)",
+    );
+    expect(
+      handlerSource.indexOf("!failedSessionIdsRef.current.has(sessionId)"),
+    ).toBeLessThan(handlerSource.indexOf('tahap: "telaah"'));
   });
 
   it("does not retain the retired WebRTC missing-session branch", () => {
-    const handlerStart = landingSource.indexOf("const handleRecordingReady");
-    const handlerEnd = landingSource.indexOf(
-      "const handleDeleteSession",
-      handlerStart,
-    );
-    const handlerSource = landingSource.slice(handlerStart, handlerEnd);
+    const handlerSource = recordingReadySource();
 
     expect(handlerSource).not.toContain("returnToSession(url)");
     expect(handlerSource).not.toContain('telefunTransport === "openai-webrtc"');
   });
 
   it("captures the usage run and baseline before background scoring can finish", () => {
-    const handlerStart = landingSource.indexOf("const handleRecordingReady");
-    const handlerEnd = landingSource.indexOf(
-      "const handleDeleteSession",
-      handlerStart,
-    );
-    const handlerSource = landingSource.slice(handlerStart, handlerEnd);
-    const scoringIndex = handlerSource.indexOf("scoreTelefunSession");
+    const handlerSource = recordingReadySource();
+    const scoringIndex = handlerSource.indexOf("scoreTelefunSession(");
 
     expect(handlerSource).toContain(
-      "const usageRunIdAtEndCall = sessionRunIdRef.current",
+      "const usageRunId = sessionRunIdRef.current",
     );
     expect(handlerSource).toContain(
-      "const usageBaselineAtEndCall = sessionBaselineRef.current",
+      "const usageBaseline = sessionBaselineRef.current",
     );
-    expect(
-      handlerSource.indexOf("const usageRunIdAtEndCall"),
-    ).toBeLessThan(scoringIndex);
-    expect(
-      handlerSource.indexOf("const usageBaselineAtEndCall"),
-    ).toBeLessThan(scoringIndex);
+    expect(handlerSource.indexOf("const usageRunId")).toBeLessThan(
+      scoringIndex,
+    );
+    expect(handlerSource.indexOf("const usageBaseline")).toBeLessThan(
+      scoringIndex,
+    );
   });
 
   it("does not start the retired WebRTC reconciler after a Gemini session is saved", () => {
-    const handlerStart = landingSource.indexOf("const handleRecordingReady");
-    const handlerEnd = landingSource.indexOf(
-      "const handleDeleteSession",
-      handlerStart,
-    );
-    const handlerSource = landingSource.slice(handlerStart, handlerEnd);
+    const handlerSource = recordingReadySource();
 
-    expect(handlerSource).toContain("setIsReviewOpen(true)");
+    expect(handlerSource).toContain('tahap: "telaah"');
     expect(handlerSource).not.toContain(
       "sessionReconcilerRef.current?.start(",
     );
   });
 
-  it("stops the reconciler when a session is deleted", () => {
-    const handlerStart = landingSource.indexOf("const handleDeleteSession");
-    const handlerEnd = landingSource.indexOf(
-      "const handleClearHistory",
-      handlerStart,
-    );
-    const handlerSource = landingSource.slice(handlerStart, handlerEnd);
+  it("treats a deleted session as gone when the reconciler polls it", () => {
+    const reconcilerStart = landingSource.indexOf("const sessionReconcilerRef");
+    const reconcilerEnd = landingSource.indexOf("[upsert]", reconcilerStart);
+    const initSource = landingSource.slice(reconcilerStart, reconcilerEnd);
 
-    expect(handlerSource).toContain("sessionReconcilerRef.current?.stop(id)");
+    expect(initSource).toContain('error.code === "NOT_FOUND"');
+    expect(initSource).toContain("return null;");
+    expect(historyPageSource).toContain("await remove(");
   });
 
   it("disposes the reconciler on unmount", () => {
-    const reconcilerInitStart = landingSource.indexOf(
-      "const sessionReconcilerRef",
-    );
-    const reconcilerInitEnd = landingSource.indexOf(
-      "[applyAuthoritativeRecord]",
-      reconcilerInitStart,
-    );
-    const initSource = landingSource.slice(
-      reconcilerInitStart,
-      reconcilerInitEnd,
-    );
+    const reconcilerStart = landingSource.indexOf("const sessionReconcilerRef");
+    const reconcilerEnd = landingSource.indexOf("[upsert]", reconcilerStart);
+    const initSource = landingSource.slice(reconcilerStart, reconcilerEnd);
 
+    expect(reconcilerEnd).toBeGreaterThan(reconcilerStart);
     expect(initSource).toContain("reconciler.dispose()");
   });
 
   it("refetches authoritative detail after manual scoring success", () => {
-    const handlerStart = landingSource.indexOf("const handleAssessmentComplete");
-    const handlerEnd = landingSource.indexOf(
-      "  return (",
-      handlerStart,
+    const analyzeStart = reviewStageSource.indexOf("const analyze = async");
+    const analyzeSource = reviewStageSource.slice(
+      analyzeStart,
+      reviewStageSource.indexOf("const rerun = async", analyzeStart),
     );
-    const handlerSource = landingSource.slice(handlerStart, handlerEnd);
 
-    expect(handlerSource).toContain("getTelefunSession(");
-    expect(handlerSource).toContain("applyAuthoritativeRecord(");
+    expect(analyzeStart).toBeGreaterThanOrEqual(0);
+    expect(analyzeSource).toContain("fetchDetail(record.id)");
+    expect(analyzeSource).toContain("onRecordChange(fresh)");
   });
 
-  it("refetches the history list once when the history modal reopens", () => {
-    const effectStart = landingSource.indexOf("const historyOpenRef");
-    const effectEnd = landingSource.indexOf(
-      "const handleSaveSettings",
-      effectStart,
+  it("refetches the history list when the Riwayat page opens", () => {
+    expect(historyPageSource).toContain("useTelefunHistory()");
+    expect(historyHookSource).toContain("await getTelefunSessions()");
+    expect(historyHookSource).toMatch(
+      /useEffect\(\(\) => \{\s*void load\(\);\s*\}, \[load\]\);/,
     );
-    const effectSource = landingSource.slice(effectStart, effectEnd);
-
-    expect(effectSource).toContain("getTelefunSessions()");
-    expect(effectSource).toContain("historyRef.current");
-    expect(effectSource).toContain("isHistoryOpen");
   });
 });
 

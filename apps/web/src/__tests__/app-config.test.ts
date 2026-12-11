@@ -2,8 +2,18 @@ import { describe, it, expect } from "vitest";
 import { APP_MODULES } from "../lib/app-config";
 
 describe("APP_MODULES", () => {
-  it("has 6 modules", () => {
-    expect(APP_MODULES).toHaveLength(6);
+  it("lists every module in navigation order", () => {
+    expect(APP_MODULES.map((m) => m.id)).toEqual([
+      "dashboard",
+      "ketik",
+      "pdkt",
+      "telefun",
+      "profiler",
+      "sidak-saya",
+      "ktp-saya",
+      "qa-analyzer",
+      "tna",
+    ]);
   });
 
   it("each module has required fields", () => {

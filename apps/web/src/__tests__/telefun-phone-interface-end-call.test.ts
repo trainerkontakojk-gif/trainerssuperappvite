@@ -29,8 +29,10 @@ const liveSessionState = vi.hoisted(() => ({
 
 vi.mock("../routes/telefun/services/liveSession", () => ({
   LiveSession: class MockLiveSession {
-    connect = vi.fn();
-    disconnect = vi.fn();
+    // Real connect/disconnect are async; PhoneInterface chains on them.
+    connect = vi.fn().mockResolvedValue(undefined);
+    disconnect = vi.fn().mockResolvedValue(undefined);
+    waitForAudioRelease = vi.fn().mockResolvedValue(undefined);
     setMute = vi.fn();
     setHold = vi.fn();
     sendTimeCue = vi.fn();
@@ -87,28 +89,70 @@ describe("PhoneInterface end-call finalization", () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
-  it("does not construct or finalize a legacy session when cancelled during the ringtone", async () => {
+  it("connects while ringing but ends without a recording when cancelled during the ringtone", async () => {
     vi.useFakeTimers();
+    // A ringtone that really lasts 2.5 s, so the call can end while ringing.
+    const node = () => ({
+      type: "",
+      frequency: { setValueAtTime: () => undefined },
+      gain: {
+        setValueAtTime: () => undefined,
+        linearRampToValueAtTime: () => undefined,
+      },
+      connect: () => undefined,
+      disconnect: () => undefined,
+      start: () => undefined,
+      stop: () => undefined,
+    });
+    vi.stubGlobal(
+      "AudioContext",
+      class {
+        state = "running";
+        currentTime = 0;
+        destination = {};
+        createOscillator = node;
+        createGain = node;
+        resume = async () => undefined;
+        close = async () => undefined;
+      },
+    );
     const onEndSession = vi.fn();
+    const onRecordingReady = vi.fn();
     render(
       React.createElement(PhoneInterface, {
         config,
         accessToken: "test-access-token",
         onEndSession,
-        onRecordingReady: vi.fn(),
+        onRecordingReady,
       }),
     );
 
+    // The connection is prepared while the phone rings (pickUp is deferred).
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(liveSessionState.instances).toHaveLength(1);
+    const session = liveSessionState.instances[0];
+    expect(session.connect).toHaveBeenCalledWith(
+      "test-access-token",
+      expect.objectContaining({ pickUp: expect.any(Promise) }),
+    );
+
     confirmEndCall();
-    expect(onEndSession).toHaveBeenCalledOnce();
-    expect(liveSessionState.instances).toHaveLength(0);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(session.disconnect).toHaveBeenCalledTimes(1);
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2_500);
     });
-    expect(liveSessionState.instances).toHaveLength(0);
+    expect(liveSessionState.instances).toHaveLength(1);
+    expect(onEndSession).toHaveBeenCalledOnce();
+    expect(onRecordingReady).not.toHaveBeenCalled();
   });
 
   it("memanggil disconnect sekali dan menunda navigasi sampai finalization resolve", async () => {
@@ -126,7 +170,10 @@ describe("PhoneInterface end-call finalization", () => {
 
     await waitFor(() => expect(liveSessionState.instances).toHaveLength(1));
     const session = liveSessionState.instances[0];
-    expect(session.connect).toHaveBeenCalledWith("test-access-token");
+    expect(session.connect).toHaveBeenCalledWith(
+      "test-access-token",
+      expect.objectContaining({ pickUp: expect.any(Promise) }),
+    );
     session.disconnect.mockReturnValue(finalization.promise);
 
     confirmEndCall();
@@ -246,6 +293,7 @@ describe("PhoneInterface end-call finalization", () => {
       fullBlob,
       agentBlob,
       metrics,
+      expect.any(Function),
     );
   });
 
@@ -274,6 +322,7 @@ describe("PhoneInterface end-call finalization", () => {
       null,
       null,
       metrics,
+      expect.any(Function),
     );
   });
 });
@@ -286,7 +335,7 @@ describe("LiveSession disconnect idempotency", () => {
     const session = new actual.LiveSession(config);
     Object.assign(session, {
       ws: null,
-      cleanupAudio: vi.fn(),
+      cleanupAudio: vi.fn().mockResolvedValue(true),
     });
 
     const first = session.disconnect("user");

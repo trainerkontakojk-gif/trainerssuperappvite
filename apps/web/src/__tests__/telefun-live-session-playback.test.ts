@@ -86,6 +86,7 @@ describe("LiveSession AI playback lifecycle", () => {
     const { ctx, sources } = createMockAudio();
 
     session.audioContext = ctx;
+    session.outputAudioContext = ctx;
     session.recordingDestination = {};
     session.hasAuthenticated = true;
     session.hasConfigured = true;
@@ -127,6 +128,7 @@ describe("LiveSession AI playback lifecycle", () => {
     const { ctx } = createMockAudio();
 
     session.audioContext = ctx;
+    session.outputAudioContext = ctx;
     session.recordingDestination = {};
     session.activeSources = new Set();
     session.isAiSpeaking = true;
@@ -161,6 +163,7 @@ describe("LiveSession AI playback lifecycle", () => {
     const { ctx } = createMockAudio();
 
     session.audioContext = ctx;
+    session.outputAudioContext = ctx;
     session.recordingDestination = {};
     session.hasAuthenticated = true;
     session.hasConfigured = true;
@@ -207,6 +210,7 @@ describe("LiveSession AI playback lifecycle", () => {
     const { ctx, sources } = createMockAudio();
 
     session.audioContext = ctx;
+    session.outputAudioContext = ctx;
     session.recordingDestination = {};
     session.hasAuthenticated = true;
     session.hasConfigured = true;
@@ -286,6 +290,7 @@ describe("LiveSession AI playback lifecycle", () => {
     const { ctx, sources } = createMockAudio();
 
     session.audioContext = ctx;
+    session.outputAudioContext = ctx;
     session.recordingDestination = {};
     session.activeSources = new Set();
     session.intentionalClose = true;
@@ -306,6 +311,7 @@ describe("LiveSession AI playback lifecycle", () => {
     const { ctx, sources } = createMockAudio();
 
     session.audioContext = ctx;
+    session.outputAudioContext = ctx;
     session.recordingDestination = {};
     session.activeSources = new Set();
     session.hasAuthenticated = true;
@@ -344,10 +350,11 @@ describe("LiveSession AI playback lifecycle", () => {
     const { ctx, sources } = createMockAudio();
 
     session.audioContext = ctx;
+    session.outputAudioContext = ctx;
     session.recordingDestination = {};
     session.activeSources = new Set();
-    session.cleanupAudio = vi.fn();
-    session.stopRecordingOnce = vi.fn();
+    session.cleanupAudio = vi.fn().mockResolvedValue(true);
+    session.stopRecordingOnce = vi.fn().mockResolvedValue(undefined);
 
     (
       session as unknown as { playPcm: (d: Uint8Array, r: number) => void }
@@ -370,6 +377,7 @@ describe("LiveSession AI playback lifecycle", () => {
     const { ctx, sources } = createMockAudio();
 
     session.audioContext = ctx;
+    session.outputAudioContext = ctx;
     session.recordingDestination = {};
     (session as unknown as { activeSources: Set<unknown> }).activeSources =
       new Set();

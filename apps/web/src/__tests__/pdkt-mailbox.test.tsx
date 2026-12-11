@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { act } from "react";
 import {
   RouterProvider,
@@ -90,11 +90,14 @@ describe("PDKT Mailbox UX", () => {
     const router = createRouter({ routeTree });
     render(<RouterProvider router={router} />);
 
-    expect(await screen.findByText("Gagal Memuat Email")).toBeDefined();
     expect(
-      screen.getByText("Anda tidak memiliki akses ke resource ini."),
+      await screen.findByText("Kotak masuk belum bisa dimuat"),
     ).toBeDefined();
-    expect(screen.getByText("Coba Lagi")).toBeDefined();
+    // Pesan mentah dari server tidak ditampilkan ke peserta.
+    expect(
+      screen.queryByText("Anda tidak memiliki akses ke resource ini."),
+    ).toBeNull();
+    expect(screen.getByRole("button", { name: "Coba lagi" })).toBeDefined();
   });
 
   it("calls refetch when retry button is clicked", async () => {
@@ -116,7 +119,7 @@ describe("PDKT Mailbox UX", () => {
     const router = createRouter({ routeTree });
     render(<RouterProvider router={router} />);
 
-    const retryBtn = await screen.findByText("Coba Lagi");
+    const retryBtn = await screen.findByRole("button", { name: "Coba lagi" });
     fireEvent.click(retryBtn);
     expect(refetchMock).toHaveBeenCalledTimes(1);
   });
@@ -141,7 +144,7 @@ describe("PDKT Mailbox UX", () => {
       render(<RouterProvider router={router} />);
     });
 
-    expect(screen.queryByText("Gagal Memuat Email")).toBeNull();
+    expect(screen.queryByText("Kotak masuk belum bisa dimuat")).toBeNull();
     expect(await screen.findByText("Simulasi PDKT")).toBeDefined();
     expect(document.querySelector(".animate-pulse")).toBeDefined();
     expect(document.querySelector(".animate-spin")).toBeNull();
@@ -191,31 +194,30 @@ describe("PDKT Mailbox UX", () => {
       },
     ]);
 
-    const rootRoute = createRootRoute();
-    const indexRoute = createRoute({
-      getParentRoute: () => rootRoute,
-      path: "/",
-      component: PdktSimulation,
-    });
-    const routeTree = rootRoute.addChildren([indexRoute]);
-    const router = createRouter({ routeTree });
-    const { rerender } = render(<RouterProvider router={router} />);
+    // Riwayat kini halaman sendiri; sesi arsip dibuka lewat URL
+    // (`initialReplaySession` + `replay_<id>`), bukan modal di simulasi.
+    const archived = (await historyGetMock())[0];
+    const renderReplay = () => (
+      <PdktSimulation
+        onBack={() => {}}
+        initialReplaySession={archived}
+        urlSelectedId="replay_history-1"
+      />
+    );
+    const { rerender } = render(renderReplay());
 
-    fireEvent.click(await screen.findByRole("button", { name: "Riwayat" }));
-    expect(await screen.findByText("Riwayat Simulasi PDKT")).toBeDefined();
-    fireEvent.click(await screen.findByText("Re: Archived subject"));
-
-    expect(mailboxResponse).toHaveLength(1);
     expect(
       (await screen.findAllByText("Archived body")).length,
     ).toBeGreaterThan(0);
-    expect(screen.getByLabelText("Target simulasi")).toHaveTextContent("Andi");
+    expect(mailboxResponse).toHaveLength(1);
+    expect((await screen.findAllByText(/Andi/)).length).toBeGreaterThan(0);
 
     mailboxResponse = [...mailboxResponse];
-    rerender(<RouterProvider router={router} />);
+    rerender(renderReplay());
     expect(
       (await screen.findAllByText("Archived body")).length,
     ).toBeGreaterThan(0);
+    expect(mailboxResponse).toHaveLength(1);
 
     fireEvent.click(screen.getByRole("button", { name: "Semua" }));
     fireEvent.click(screen.getAllByText("Subject One")[0]);
@@ -292,26 +294,30 @@ describe("PDKT Mailbox UX", () => {
       },
     ]);
 
-    const rootRoute = createRootRoute();
-    const indexRoute = createRoute({
-      getParentRoute: () => rootRoute,
-      path: "/",
-      component: PdktSimulation,
-    });
-    const router = createRouter({
-      routeTree: rootRoute.addChildren([indexRoute]),
-    });
-    render(<RouterProvider router={router} />);
-
-    fireEvent.click(await screen.findByRole("button", { name: "Riwayat" }));
-    fireEvent.click(await screen.findByText("Re: Archived subject"));
+    const [archived, real] = await historyGetMock();
+    const { rerender } = render(
+      <PdktSimulation
+        onBack={() => {}}
+        initialReplaySession={archived}
+        urlSelectedId="replay_history-archived"
+      />,
+    );
     expect(await screen.findAllByText("Archived body")).not.toHaveLength(0);
 
-    fireEvent.click(screen.getByRole("button", { name: "Riwayat" }));
-    fireEvent.click(await screen.findByText("Re: Subject One"));
-    fireEvent.click(screen.getByRole("button", { name: "Semua" }));
+    // Membuka sesi riwayat yang punya email asli memilih email itu lewat URL.
+    rerender(
+      <PdktSimulation
+        onBack={() => {}}
+        initialReplaySession={real}
+        urlSelectedId="m1"
+      />,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Semua" }));
 
-    expect(screen.queryByText("Archived subject")).toBeNull();
+    await waitFor(() => {
+      expect(screen.queryByText("Archived subject")).toBeNull();
+    });
+    expect(screen.getAllByText("Subject One").length).toBeGreaterThan(0);
   });
 });
 
@@ -341,6 +347,7 @@ describe("EmailDetailPane Component", () => {
   it("disables delete button in EmailDetailPane when permissions.can_delete is false", () => {
     const itemRestricted = {
       ...mockItem,
+      status: "open" as const,
       permissions: {
         can_delete: false,
       },
@@ -350,17 +357,16 @@ describe("EmailDetailPane Component", () => {
         item={itemRestricted}
         onReply={() => {}}
         onDelete={() => {}}
-        evaluation={null}
-        evaluationStatus={null}
-        evaluationError={null}
-        onRetryEval={() => {}}
       />,
     );
-    const deleteBtn = screen.getByTitle(
-      "Hanya pembuat email, admin, atau trainer yang bisa menghapus",
-    );
-    expect(deleteBtn).toBeDefined();
+    const deleteBtn = screen.getByRole("button", { name: "Hapus email" });
     expect((deleteBtn as HTMLButtonElement).disabled).toBe(true);
+    expect(deleteBtn.getAttribute("aria-describedby")).toBe("pdkt-delete-hint");
+    expect(
+      screen.getByText(
+        "Hanya pembuat email, admin, atau trainer yang bisa menghapus.",
+      ),
+    ).toBeDefined();
   });
 
   it("renders back button in EmailDetailPane and calls onBackToList when clicked", () => {
@@ -370,14 +376,10 @@ describe("EmailDetailPane Component", () => {
         item={mockItem}
         onReply={() => {}}
         onDelete={() => {}}
-        evaluation={null}
-        evaluationStatus={null}
-        evaluationError={null}
-        onRetryEval={() => {}}
         onBackToList={handleBackToList}
       />,
     );
-    const backBtn = screen.getByTitle("Kembali ke Daftar Email");
+    const backBtn = screen.getByRole("button", { name: "Kembali ke daftar email" });
     expect(backBtn).toBeDefined();
     fireEvent.click(backBtn);
     expect(handleBackToList).toHaveBeenCalledTimes(1);
@@ -399,14 +401,10 @@ describe("EmailDetailPane Component", () => {
         }}
         onReply={() => {}}
         onDelete={() => {}}
-        evaluation={null}
-        evaluationStatus={null}
-        evaluationError={null}
-        onRetryEval={() => {}}
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "PDF" }));
+    fireEvent.click(screen.getByRole("button", { name: "Lampiran 1 (PDF)" }));
 
     expect(createObjectUrlMock).toHaveBeenCalledWith(
       expect.objectContaining({ type: "application/pdf" }),
@@ -417,7 +415,7 @@ describe("EmailDetailPane Component", () => {
       "noopener,noreferrer",
     );
     expect(openMock.mock.calls[0][0]).not.toMatch(/^data:/);
-    expect(screen.queryByAltText("Zoomed Attachment")).toBeNull();
+    expect(screen.queryByAltText("Lampiran diperbesar")).toBeNull();
     createObjectUrlMock.mockRestore();
     openMock.mockRestore();
   });
@@ -438,14 +436,10 @@ describe("EmailDetailPane Component", () => {
           }}
           onReply={() => {}}
           onDelete={() => {}}
-          evaluation={null}
-          evaluationStatus={null}
-          evaluationError={null}
-          onRetryEval={() => {}}
         />,
       );
 
-      fireEvent.keyDown(screen.getByRole("button", { name: "PDF" }), { key });
+      fireEvent.keyDown(screen.getByRole("button", { name: "Lampiran 1 (PDF)" }), { key });
 
       expect(createObjectUrlMock).toHaveBeenCalledWith(
         expect.objectContaining({ type: "application/pdf" }),
@@ -455,7 +449,7 @@ describe("EmailDetailPane Component", () => {
         "_blank",
         "noopener,noreferrer",
       );
-      expect(screen.queryByAltText("Zoomed Attachment")).toBeNull();
+      expect(screen.queryByAltText("Lampiran diperbesar")).toBeNull();
     },
   );
 
@@ -477,15 +471,11 @@ describe("EmailDetailPane Component", () => {
         }}
         onReply={() => {}}
         onDelete={() => {}}
-        evaluation={null}
-        evaluationStatus={null}
-        evaluationError={null}
-        onRetryEval={() => {}}
       />,
     );
 
     expect(() =>
-      fireEvent.keyDown(screen.getByRole("button", { name: "PDF" }), {
+      fireEvent.keyDown(screen.getByRole("button", { name: "Lampiran 1 (PDF)" }), {
         key: "Enter",
       }),
     ).not.toThrow();
@@ -509,18 +499,14 @@ describe("EmailDetailPane Component", () => {
         }}
         onReply={() => {}}
         onDelete={() => {}}
-        evaluation={null}
-        evaluationStatus={null}
-        evaluationError={null}
-        onRetryEval={() => {}}
       />,
     );
 
-    fireEvent.keyDown(screen.getByRole("button", { name: "Attachment 1" }), {
+    fireEvent.keyDown(screen.getByRole("button", { name: "Lampiran 1" }), {
       key: "Enter",
     });
 
-    expect(screen.getByAltText("Zoomed Attachment")).toBeDefined();
+    expect(screen.getByAltText("Lampiran diperbesar")).toBeDefined();
     expect(openMock).not.toHaveBeenCalled();
     openMock.mockRestore();
   });

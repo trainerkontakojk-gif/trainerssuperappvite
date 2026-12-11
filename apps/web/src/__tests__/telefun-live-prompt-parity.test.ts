@@ -11,8 +11,8 @@ const liveSessionSource = readFileSync(
 
 describe("Telefun live prompt parity wiring", () => {
   it("builds the live prompt from the finalized session config", () => {
-    expect(liveSessionSource).toContain(
-      'buildTelefunLiveSystemInstruction,',
+    expect(liveSessionSource).toMatch(
+      /import \{[^}]*\bbuildTelefunLiveSystemInstruction\b[^}]*\} from "\.\/promptBuilder"/,
     );
     expect(liveSessionSource).toContain("buildTelefunLiveSystemInstruction({");
     expect(liveSessionSource).toContain("identity: resolvedIdentity");

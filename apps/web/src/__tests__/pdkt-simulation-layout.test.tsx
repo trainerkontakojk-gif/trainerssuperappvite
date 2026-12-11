@@ -96,22 +96,27 @@ describe("PDKT simulation session layout contract", () => {
     render(<PdktSimulation onBack={() => {}} />);
 
     const sidebar = await screen.findByRole("complementary", {
-      name: "Mailbox",
+      name: "Kotak masuk",
     });
-    const shell = sidebar.closest('[data-slot="card"]') as HTMLElement | null;
+    // Sidebar dibungkus kolom sendiri; baris induknya memuat panel detail.
+    const row = sidebar.parentElement?.parentElement ?? null;
+    const rowClasses = row?.className.split(/\s+/) ?? [];
 
-    expect(shell).not.toBeNull();
+    expect(row).not.toBeNull();
     expect(
-      shell?.className.split(/\s+/),
-      "shell simulasi harus flex-row agar sidebar dan detail bersebelahan",
-    ).toContain("flex-row");
+      rowClasses,
+      "baris simulasi harus flex (arah baris) agar sidebar dan detail bersebelahan",
+    ).toContain("flex");
+    expect(rowClasses).not.toContain("flex-col");
+    expect(row?.children).toHaveLength(2);
+    expect(row?.children[1]?.className.split(/\s+/)).toContain("flex-1");
   });
 
   it("keeps the mailbox sidebar a full-height scroll column", async () => {
     render(<PdktSimulation onBack={() => {}} />);
 
     const sidebar = await screen.findByRole("complementary", {
-      name: "Mailbox",
+      name: "Kotak masuk",
     });
     const classes = sidebar.className.split(/\s+/);
 

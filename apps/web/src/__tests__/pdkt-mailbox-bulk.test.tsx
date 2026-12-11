@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import {
   RouterProvider,
   createRouter,
@@ -30,13 +31,43 @@ vi.mock("../lib/toast", () => ({
 vi.mock("../lib/api", () => ({
   pdktClient: {
     settings: { $get: vi.fn().mockResolvedValue(null) },
-    history: { $get: vi.fn().mockResolvedValue({ json: () => Promise.resolve([]) }) },
+    history: { $get: vi.fn().mockResolvedValue([]) },
     mailbox: {
       "batch-delete": { $post: (...args: unknown[]) => mockPdktPost(...args) },
     },
   },
   unwrapResponse: (x: any) => x,
 }));
+
+function renderSimulation() {
+  const rootRoute = createRootRoute();
+  const indexRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/",
+    component: PdktSimulation,
+  });
+  const routeTree = rootRoute.addChildren([indexRoute]);
+  const router = createRouter({ routeTree });
+  render(<RouterProvider router={router} />);
+}
+
+// Mode pilih kini dibuka dari menu "Menu lainnya" di kotak masuk.
+async function openBulkMode(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole("button", { name: "Menu lainnya" }));
+  await user.click(
+    await screen.findByRole("menuitem", { name: "Pilih beberapa" }),
+  );
+}
+
+// Hapus massal kini dikonfirmasi lewat dialog, bukan window.confirm.
+async function deleteSelected(
+  user: ReturnType<typeof userEvent.setup>,
+  count: number,
+) {
+  await user.click(screen.getByRole("button", { name: `Hapus ${count} email` }));
+  const dialog = await screen.findByRole("dialog", { name: `Hapus ${count} email?` });
+  await user.click(within(dialog).getByRole("button", { name: "Hapus email" }));
+}
 
 describe("PDKT Mailbox Bulk Delete UX", () => {
   beforeEach(() => {
@@ -78,32 +109,17 @@ describe("PDKT Mailbox Bulk Delete UX", () => {
     "toggles bulk selection mode and shows checkboxes",
     { timeout: 15_000 },
     async () => {
-    const rootRoute = createRootRoute();
-    const indexRoute = createRoute({
-      getParentRoute: () => rootRoute,
-      path: "/",
-      component: PdktSimulation,
-    });
-    const routeTree = rootRoute.addChildren([indexRoute]);
-    const router = createRouter({ routeTree });
-    render(<RouterProvider router={router} />);
+      const user = userEvent.setup();
+      renderSimulation();
 
-    // Click "Pilih Banyak" button
-    const pilihBanyakBtn = await screen.findByTitle("Pilih Banyak");
-    expect(pilihBanyakBtn).toBeDefined();
-    fireEvent.click(pilihBanyakBtn);
+      await openBulkMode(user);
 
-    // Verify checkboxes are rendered
-    const checkboxes = screen.getAllByRole("checkbox");
-    expect(checkboxes).toHaveLength(2);
+      expect(screen.getAllByRole("checkbox")).toHaveLength(2);
 
-    // Verify Cancel button is rendered
-    expect(screen.getByText("Batal")).toBeDefined();
-
-    // Click cancel and verify checkboxes disappear
-    fireEvent.click(screen.getByText("Batal"));
-    expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
-  });
+      await user.click(screen.getByRole("button", { name: "Batal" }));
+      expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
+    },
+  );
 
   it("selects items and triggers bulk delete", async () => {
     mockPdktPost.mockResolvedValue({
@@ -111,37 +127,21 @@ describe("PDKT Mailbox Bulk Delete UX", () => {
       failureCount: 0,
       errors: [],
     });
-    window.confirm = vi.fn().mockReturnValue(true);
+    const user = userEvent.setup();
+    renderSimulation();
 
-    const rootRoute = createRootRoute();
-    const indexRoute = createRoute({
-      getParentRoute: () => rootRoute,
-      path: "/",
-      component: PdktSimulation,
-    });
-    const routeTree = rootRoute.addChildren([indexRoute]);
-    const router = createRouter({ routeTree });
-    render(<RouterProvider router={router} />);
-
-    // Toggle bulk mode
-    fireEvent.click(await screen.findByTitle("Pilih Banyak"));
-
+    await openBulkMode(user);
     const checkboxes = screen.getAllByRole("checkbox");
+    await user.click(checkboxes[0]);
+    await user.click(checkboxes[1]);
 
-    // Select both checkboxes
-    fireEvent.click(checkboxes[0]);
-    fireEvent.click(checkboxes[1]);
+    await deleteSelected(user, 2);
 
-    // Trash/delete icon should appear in header
-    const bulkDeleteBtn = screen.getByTitle("Hapus 2 email terpilih");
-    expect(bulkDeleteBtn).toBeDefined();
-
-    // Click delete
-    fireEvent.click(bulkDeleteBtn);
-
-    expect(window.confirm).toHaveBeenCalledWith("Hapus 2 email terpilih?");
     await waitFor(() => {
-      expect(mockNotify.success).toHaveBeenCalledWith("2 email berhasil dihapus.");
+      expect(mockPdktPost).toHaveBeenCalledWith({
+        json: { ids: ["m1", "m2"] },
+      });
+      expect(mockNotify.success).toHaveBeenCalledWith("2 email dihapus.");
     });
   });
 
@@ -151,29 +151,22 @@ describe("PDKT Mailbox Bulk Delete UX", () => {
       failureCount: 1,
       errors: ["Email dengan ID m2 tidak diizinkan untuk dihapus oleh Anda."],
     });
-    window.confirm = vi.fn().mockReturnValue(true);
+    const user = userEvent.setup();
+    renderSimulation();
 
-    const rootRoute = createRootRoute();
-    const indexRoute = createRoute({
-      getParentRoute: () => rootRoute,
-      path: "/",
-      component: PdktSimulation,
-    });
-    const routeTree = rootRoute.addChildren([indexRoute]);
-    const router = createRouter({ routeTree });
-    render(<RouterProvider router={router} />);
-
-    fireEvent.click(await screen.findByTitle("Pilih Banyak"));
+    await openBulkMode(user);
     const checkboxes = screen.getAllByRole("checkbox");
-    fireEvent.click(checkboxes[0]);
-    fireEvent.click(checkboxes[1]);
-    fireEvent.click(screen.getByTitle("Hapus 2 email terpilih"));
+    await user.click(checkboxes[0]);
+    await user.click(checkboxes[1]);
+    await deleteSelected(user, 2);
 
     await waitFor(() => {
-      expect(mockNotify.warning).toHaveBeenCalledWith(
-        "1 email berhasil dihapus, 1 gagal.",
-        "Email dengan ID m2 tidak diizinkan untuk dihapus oleh Anda.",
-      );
+      expect(mockNotify.warning).toHaveBeenCalledTimes(1);
     });
+    const [message] = mockNotify.warning.mock.calls[0] as [string];
+    expect(message).toContain("1 email dihapus.");
+    expect(message).toContain("1 email tidak bisa dihapus");
+    // Pesan server memuat ID email dan tidak boleh tampil ke pengguna.
+    expect(message).not.toContain("m2");
   });
 });

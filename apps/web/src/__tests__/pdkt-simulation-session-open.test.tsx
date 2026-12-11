@@ -186,10 +186,14 @@ describe("PDKT simulation session open", () => {
       />,
     );
 
-    await user.click(await screen.findByRole("button", { name: "Pengaturan" }));
+    // Pengaturan kini ada di menu "Menu lainnya" pada kotak masuk.
     await user.click(
-      await screen.findByRole("button", { name: /Simpan Perubahan/ }),
+      await screen.findByRole("button", { name: "Menu lainnya" }),
     );
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Pengaturan" }),
+    );
+    await user.click(await screen.findByRole("button", { name: "Simpan" }));
 
     expect(settingsPostMock).toHaveBeenCalledTimes(1);
     expect(settingsPostMock.mock.calls[0][1]).toEqual({
