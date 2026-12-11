@@ -264,6 +264,13 @@ sidakDashboard.get(
       showArchived,
       allowedServiceTypes: filterScope?.allowedServices ?? undefined,
     });
+    // The Tim menu is built from `folders`, so it must list the same teams
+    // whichever team is selected. getDashboardData answers a team-filtered
+    // request with only the selected team, and the web loads the default team
+    // on the first visit, so other teams went missing from the menu.
+    if (folder_ids && folder_ids.length > 0) {
+      data.folders = await sidakService.getAllFolders();
+    }
     return c.json({ success: true, data });
   },
 );

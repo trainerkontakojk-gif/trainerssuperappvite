@@ -312,15 +312,12 @@ describe("SIDAK default filter pairing", () => {
   });
 
   it("Dashboard: keeps grouped folder options after API shrinks to the selected folder, then switches to the paired root folder", async () => {
-    // Known failure, left for Fajar: since 3e039d19 the first dashboard load
-    // already carries the default team (folder_ids=team-call-id), and the
-    // dashboard API answers a filtered request with only the selected team
-    // (`folderFilter.selectedFolders`). The page builds its team options from
-    // that response, so other teams never appear and switching service cannot
-    // pair to them. This test keeps the intended behaviour.
+    // Since 3e039d19 the first load already carries the default team. The
+    // dashboard API now answers it with the full team list (the Tim menu bug
+    // fixed with this test); the shrink below guards a narrowed batch.
     mockSidakApi(
       (path) =>
-        path.includes("folder_ids=team-call-id")
+        path.includes("folder_ids=batch-anis-id")
           ? filteredFolderData
           : mockDashboardData,
       mockFolders,
@@ -332,6 +329,10 @@ describe("SIDAK default filter pairing", () => {
 
     expect(serviceSelect).toHaveTextContent("Call");
     expect(folderSelect).toHaveTextContent("Tim Call — Semua batch");
+    expect(lastPagePath()).toContain("folder_ids=team-call-id");
+
+    selectOption("Tim", "↳ Siti Nur Anisa");
+    expect(lastPagePath()).toContain("folder_ids=batch-anis-id");
 
     fireEvent.click(folderSelect);
     expect(
