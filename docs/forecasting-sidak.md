@@ -7,6 +7,10 @@
 
 Proyeksi layanan dan agen menggunakan periode QA yang sudah selesai dalam waktu Asia/Jakarta. Desember selesai pada akhir 15 Desember. Periode Januari berjalan dari 16 Desember hingga akhir Januari. Bulan lain selesai pada hari kalender terakhirnya.
 
+**Lintas tahun (sejak 11 Desember 2026).** Bila jendela bulan dimulai dari Januari (tanpa `startMonth` atau `startMonth` = 1) dan tidak memakai `periodIds`, proyeksi juga membaca semua periode selesai tahun sebelumnya (`forecastHistoryYears` di `forecast-method.ts`). Riwayat layanan (`historical`) dan agen ikut memuat titik tahun itu. Grafik aktual tetap hanya tahun terpilih. Jendela yang dimulai setelah Januari tetap hanya membaca tahun terpilih. Perbarui semua (`refresh-all`) menghitung periode dari jendela yang sama.
+
+**Desember setengah bulan (sejak 11 Desember 2026).** Hitungan temuan Desember dibagi 0,5 (`DECEMBER_PERIOD_WEIGHT`) sebelum dihaluskan, dan proyeksi untuk bulan Desember dikali 0,5. `expectedError` setiap titik ikut dikali bobot bulannya. Ringkasan layanan (`projectedChange`, `expectedError`) memakai satuan bulan berikutnya, sehingga `forecast[0].value − projectedChange` tetap baseline. Uji laju Poisson agen memakai Desember sebagai paparan 0,5. Skor agen (persen) tidak dikoreksi.
+
 Proyeksi layanan membutuhkan minimal dua periode selesai dengan data dalam filter terpilih. Grafik Forecast, Dashboard SIDAK, dan Beranda menandai angka periode berjalan dengan titik kosong yang terpisah dari garis aktual. Jika bulan tersebut punya proyeksi, kedua titik memakai posisi bulan yang sama. Garis proyeksi total juga memakai pita "Kisaran perkiraan" dari `expectedError` (rata-rata galat mutlak backtest, bukan interval kepercayaan 95%); pita hilang saat galat itu null dan tidak pernah dipakai untuk parameter.
 
 ## Snapshot dan tombol Perbarui (sejak 8 Desember 2026)
@@ -19,7 +23,7 @@ Tombol Perbarui di halaman Forecast memanggil `POST /sidak/dashboard/forecast/re
 
 ## Metode saat ini: exponential smoothing (sejak 8 Desember 2026)
 
-Proyeksi layanan (total dan per parameter) dan proyeksi agen (skor, temuan, temuan kritis) memakai simple exponential smoothing (SES) dengan α = 0,4 (`apps/api/src/services/sidak/forecast-method.ts`). Nilai proyeksi adalah level terakhir yang dihaluskan. Nilai ini sama untuk setiap bulan horizon.
+Proyeksi layanan (total dan per parameter) dan proyeksi agen (skor, temuan, temuan kritis) memakai simple exponential smoothing (SES) dengan α = 0,4 (`apps/api/src/services/sidak/forecast-method.ts`). Nilai proyeksi adalah level terakhir yang dihaluskan. Nilai ini sama untuk setiap bulan horizon, kecuali Desember yang bernilai setengahnya.
 
 - **Galat yang diharapkan.** `expectedError` adalah rata-rata galat absolut backtest rolling-origin. Setiap titik masa lalu diperkirakan hanya dari periode sebelumnya. Nilai ini dikirim di setiap titik proyeksi dan di ringkasan (1 bulan ke depan). Nilainya `null` bila periodenya kurang dari tiga. Pita "Kisaran perkiraan" nanti memakai nilai ini.
 - **Arah layanan.** Pergeseran level = level SES sekarang dikurangi rata-rata nilai sebelum tiga periode terakhir. Arah `up/down` hanya diberikan bila pergeseran ini lebih besar daripada galat 1 bulan. Selain itu arahnya `stable`. Lonjakan sekali tidak mengubah arah. `projectedChange` berisi pergeseran ini, sehingga tandanya selalu searah dengan arah.
@@ -43,6 +47,21 @@ Backtest memakai data prod Jan–Nov 2026: temuan countable, bukan phantom, staf
 | Theil–Sen | 1,05× | 1,30× | 1,08× | 1,32× |
 
 Call adalah pengecualian. Temuannya naik tajam sejak Juli 2026, dan untuk 3 bulan ke depan tidak ada metode yang lebih baik dari metode naif. Ulangi backtest ini setelah data mencapai 18 bulan atau lebih, karena dengan 11 periode pola musiman belum terbaca.
+
+### Backtest 23 bulan (11 Desember 2026)
+
+Setelah data Rekap QA 2025 diimpor, backtest diulang pada data prod Jan 2025–Nov 2026 (23 periode selesai, total temuan countable per layanan, bukan phantom). Setiap bulan Jan–Nov 2026 diperkirakan hanya dari periode sebelumnya. Angka adalah rata-rata geometris galat relatif terhadap naif untuk 7 layanan.
+
+| Metode | 1 bln | 3 bln |
+|---|---|---|
+| **SES α 0,4 (dipakai)** | **0,81×** | **0,80×** |
+| SES per hari periode | 0,81× | 0,81× |
+| Auto-ARIMA (AIC, order kecil) | 0,91× | 0,85× |
+| Rata-rata semua bulan | 0,94× | 0,93× |
+| Musiman naif (angka tahun lalu) | 1,20× | 1,19× |
+| Prophet (musiman tahunan) | 1,37× | 1,72× |
+
+SES tetap dipakai. Prophet lebih buruk daripada naif karena 23 titik bulanan hanya memuat satu siklus tahunan, dan Prophet butuh layanan Python terpisah. ARIMA kalah dari SES di 5 dari 7 layanan. Pola musiman yang konsisten hanya Desember: periode 1–15 Desember berisi sekitar setengah temuan bulan biasa di semua layanan (Des 2025: Call 61, Chat 111). Skala per hari kalender terlalu tinggi untuk Januari (Call 202 vs aktual 174, Chat 362 vs 281), jadi yang dikoreksi hanya Desember dengan bobot 0,5. Bukti Desember baru dari satu tahun; ulangi setelah Desember 2026 selesai.
 
 ### Backtest status agen (9 Desember 2026)
 

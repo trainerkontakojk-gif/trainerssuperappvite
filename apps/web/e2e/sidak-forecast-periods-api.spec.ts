@@ -46,6 +46,12 @@ const rows = periods.flatMap((period, index) =>
   })),
 );
 
+function matchesYear(filter: string | null, rowYear: number) {
+  if (filter === `eq.${rowYear}`) return true;
+  const list = filter?.match(/^in\.\((.*)\)$/)?.[1];
+  return list ? list.split(",").includes(String(rowYear)) : false;
+}
+
 type TestEnv = {
   Variables: {
     user: { id: string };
@@ -77,7 +83,7 @@ test.beforeAll(async () => {
           idFilters.find((entry) => entry.startsWith("lt."))?.slice(3) ?? "z";
         data = rows.filter(
           (row) =>
-            url.searchParams.get("tahun") === `eq.${row.tahun}` &&
+            matchesYear(url.searchParams.get("tahun"), row.tahun) &&
             row.id >= fromId &&
             row.id < beforeId,
         );
@@ -186,7 +192,8 @@ test("forecast layanan mengabaikan Desember sampai tanggal 15 selesai dan menand
   ).toEqual([10, 12]);
   expect(before.snapshot.series.total.forecast[0]).toMatchObject({
     label: "Des 26",
-    value: 10.8,
+    // Desember hanya 1-15 Desember: setengah dari level 10,8.
+    value: 5.4,
   });
   expect(Object.values(before.snapshot.series.parameters)).toEqual(
     expect.arrayContaining([
@@ -229,7 +236,7 @@ test("forecast agen memakai periode selesai dan menunggu Januari sampai akhir bu
   expect(before.watchlistAgents[0]).toMatchObject({
     sourcePointCount: 2,
     latestPeriodLabel: "Nov 26",
-    projectedFindings: 10.8,
+    projectedFindings: 5.4,
   });
 
   mock.timers.setTime(Date.parse("2026-12-15T17:00:00.000Z"));
@@ -247,14 +254,18 @@ test("forecast agen memakai periode selesai dan menunggu Januari sampai akhir bu
     year: 2027,
     serviceType: "call",
   });
-  expect(january.summary.totalEligible).toBe(0);
+  // Januari belum selesai; riwayat 2026 tetap dibaca.
+  expect(january.stableAgents[0]).toMatchObject({
+    sourcePointCount: 3,
+    latestPeriodLabel: "Des 26",
+  });
   mock.timers.setTime(Date.parse("2027-01-31T17:00:00.000Z"));
   const february = await forecast("forecast/agents", {
     year: 2027,
     serviceType: "call",
   });
-  expect(february.watchlistAgents[0]).toMatchObject({
-    sourcePointCount: 1,
+  expect(february.stableAgents[0]).toMatchObject({
+    sourcePointCount: 4,
     latestPeriodLabel: "Jan 27",
   });
 });
