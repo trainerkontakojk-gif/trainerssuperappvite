@@ -388,6 +388,8 @@ export async function getDashboardData(params: {
     let agentPeriodsCount = 0;
     let agentFindings = 0;
     let agentCriticalFindings = 0;
+    let agentSessions = 0;
+    const agentParameterFindings: Record<string, number> = {};
     let hasCritical = false;
 
     for (const [pid, periodRows] of rowsByPeriod) {
@@ -405,6 +407,7 @@ export async function getDashboardData(params: {
 
       agentScoreSum += score.finalScore;
       agentPeriodsCount++;
+      agentSessions += score.sessionCount;
 
       const findingRows = periodRows.filter((r) => r.is_countable);
       agentFindings += findingRows.length;
@@ -427,6 +430,7 @@ export async function getDashboardData(params: {
         const ind = findIndicatorForRow(row, context);
         if (ind) {
           const key = formatQAIndicatorName(ind);
+          agentParameterFindings[key] = (agentParameterFindings[key] ?? 0) + 1;
           paretoMap.set(key, {
             name: key,
             count: (paretoMap.get(key)?.count ?? 0) + 1,
@@ -449,6 +453,8 @@ export async function getDashboardData(params: {
         agentFindings,
         hasCritical,
         criticalFindings: agentCriticalFindings,
+        sessions: agentSessions,
+        parameterFindings: agentParameterFindings,
       }),
     );
 
@@ -560,6 +566,8 @@ export async function getDashboardData(params: {
       score: roundTo(agent.finalAgentScore, 2),
       hasCritical: agent.hasCritical,
       criticalFindings: agent.criticalFindings ?? 0,
+      sessions: agent.sessions,
+      parameterFindings: agent.parameterFindings,
     }))
     .sort((a, b) => b.defects - a.defects || a.nama.localeCompare(b.nama));
 

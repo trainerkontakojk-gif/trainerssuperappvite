@@ -1,4 +1,4 @@
-import type { TopAgentData } from "@trainers/types";
+import type { SidakRankingParameter, TopAgentData } from "@trainers/types";
 import { supabaseAdmin } from "../lib/supabase";
 import * as sidakService from "./sidak-service";
 import { assignRanks, comparePriority } from "./sidak/agent-rank-order";
@@ -30,6 +30,8 @@ export type RankingData = {
    * 2026". `null` bila tidak ada periode pembanding.
    */
   comparison: { label: string } | null;
+  /** Parameter yang punya temuan di cakupan ini, terbanyak dulu (matriks agen). */
+  parameters: SidakRankingParameter[];
 };
 
 const MONTH_SHORT = [
@@ -192,10 +194,8 @@ export async function getRankingData(params: GetRankingDataParams): Promise<Rank
       )
     : dashboardData.availableServices;
 
-  let finalRankings =
-    rangePeriodIds && rangePeriodIds.length === 0
-      ? []
-      : withRankChange(dashboardData.topAgents);
+  const emptyRange = rangePeriodIds !== undefined && rangePeriodIds.length === 0;
+  let finalRankings = emptyRange ? [] : withRankChange(dashboardData.topAgents);
   let comparison: RankingData["comparison"] = null;
 
   if (isRange && rangePeriodIds && rangePeriodIds.length > 0) {
@@ -301,5 +301,8 @@ export async function getRankingData(params: GetRankingDataParams): Promise<Rank
     availableYears,
     availableServices,
     comparison,
+    parameters: emptyRange
+      ? []
+      : dashboardData.paretoData.map(({ name, category }) => ({ name, category })),
   };
 }

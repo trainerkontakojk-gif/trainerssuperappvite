@@ -634,6 +634,16 @@ export interface TopAgentData {
   /** Peringkat prioritas coaching unik, ditetapkan oleh backend ranking. */
   rank?: number;
   rankChange?: number | null;
+  /** Jumlah sesi audit (tiket) dalam cakupan, untuk temuan per sesi. */
+  sessions?: number;
+  /** Temuan per parameter (nama tampilan parameter → jumlah) dalam cakupan. */
+  parameterFindings?: Record<string, number>;
+}
+
+/** Parameter yang punya temuan di cakupan Ranking, untuk pilihan matriks agen. */
+export interface SidakRankingParameter {
+  name: string;
+  category: ParetoData["category"];
 }
 
 export interface ParetoData {

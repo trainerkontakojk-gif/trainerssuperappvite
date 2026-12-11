@@ -183,6 +183,14 @@ Kartu per entitas diperbolehkan ketika setiap kartu adalah target navigasi yang 
 - "Prioritas agen" memakai tab (Memburuk bawaan, Membaik, Stabil/stagnan, Pantauan), tiap tab bertitik warna status dan jumlah agen; jumlah hanya ada di tab. Label tab netral (warna status hanya di titik), dan baris agen di dalam tab tidak mengulang lencana statusnya. Daftar tab bergulir di dalam wadahnya sendiri di layar sempit, bukan halaman.
 - Baris agen di desktop (≥ lg) memakai satu template kolom bersama header: Agen │ Temuan (terakhir → prediksi) │ vs rata-rata lama │ Skor │ Data │ Tren temuan, sehingga angka antar agen sejajar. "vs rata-rata lama" adalah selisih temuan sekarang terhadap rata-rata bulan sebelum 3 bulan terakhir, ditulis "+0,8 temuan" dengan penjelasan di `title`, dan menentukan tab Memburuk/Membaik. Tren temuan adalah grafik kecil satu seri (garis aktual bertinta teks, segmen putus-putus ke prediksi) yang dibacakan lewat `aria-label`. Di bawah lg: nama + grafik kecil, tiga angka sebaris berlabel, lalu satu baris data.
 
+### Ranking: tab Matriks (SIDAK)
+
+- `/sidak/ranking` punya tab `Tabel` (bawaan) dan `Matriks` di bawah filter; keduanya memakai data dan filter yang sama.
+- Matriks: satu titik per agen. Mendatar skor QA (kiri rendah), tegak temuan (bawah sedikit). Kontrol: `Parameter` (Semua parameter atau satu parameter, kritikal diberi "(kritikal)"), `Hitung temuan` Jumlah / Per sesi audit, `Ukuran kotak` Sama besar (bawaan) / Skala asli, `Garis tengah` Target · rata-rata (target QA 95 dan rata-rata temuan agen) / Median, dan `Cari agen` yang meredupkan titik lain.
+- `Sama besar`: tiap sisi garis tengah punya skala linear sendiri sehingga keempat kuadran sama luas; garis tengah selalu diberi angka di sumbu.
+- Kuadran dan warnanya (titik + nama kuadran, isian kuadran hanya 6%): Prioritas coaching `--destructive-text`, Banyak salah kecil `--warning`, Sedikit tapi berat `--info`, Pertahankan `--success`. Skor tepat di garis masuk kanan; temuan tepat di garis masuk bawah.
+- Nama di samping titik hanya bila muat (kanan, kiri, atas, bawah); nama terpilih atau yang dicari dipaksa tampil. Semua nama selalu ada di daftar per kuadran di bawah grafik (1 kolom, 2 kolom mulai container `xl`). Titik adalah tombol (Enter/Spasi) dengan nama "Nama: skor 80,0, 20 temuan"; kartu rincian melayang di samping titik, dan di bawah grafik pada lebar < 520px.
+
 ### Periode QA (SIDAK)
 
 - Kalender tahunan, bukan daftar dengan form terpisah: satu bagian per tahun (terbaru dulu, tahun berjalan selalu ada) dengan `h2` tahun dan ringkasan "{n} dari 12 bulan dibuat · {total} temuan"; 12 kotak bulan Januari–Desember mengisi lebar konten, kolom lewat container query (2/3/4/6), bukan `max-w-3xl`.
