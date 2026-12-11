@@ -1,41 +1,168 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { env } from "../lib/env";
+import { supabaseAdmin } from "../lib/supabase";
+
 export const PROFILER_PHOTO_BUCKET = "profiler-foto";
-const LEGACY_PROFILER_PHOTO_BUCKETS = ["foto-avatar"] as const;
+export const PROFILER_PHOTO_TTL_SECONDS = 300;
+const STORAGE_ORIGIN = new URL(env.VITE_SUPABASE_URL).origin;
+const STORAGE_PHOTO_PATH =
+  /^\/storage\/v1\/object\/(?:public|sign)\/(profiler-foto|foto-avatar)\/(.+)$/;
+const SIGN_BATCH_SIZE = 100;
+const ATTACHMENT_FRAGMENT = "profiler-attachment";
 
-function getSupabaseStorageUrl(): string {
-  return process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "";
-}
+type PhotoReference =
+  | { bucket: string; path: string }
+  | { url: string };
 
-export function extractProfilerPhotoPath(fotoUrl: string): string {
-  return resolveProfilerPhotoObject(fotoUrl).path;
-}
-
-function resolveProfilerPhotoObject(fotoUrl: string): { bucket: string; path: string } {
-  const buckets = [PROFILER_PHOTO_BUCKET, ...LEGACY_PROFILER_PHOTO_BUCKETS];
-  for (const bucket of buckets) {
-    const marker = `/storage/v1/object/public/${bucket}/`;
-    if (fotoUrl.startsWith("http") && fotoUrl.includes(marker)) {
-      return { bucket, path: fotoUrl.split(marker)[1] ?? "" };
+function parsePhotoReference(value: string): PhotoReference | null {
+  let bucket = PROFILER_PHOTO_BUCKET;
+  let path = value.replace(/^\/+/, "");
+  if (/^[a-z][a-z\d+.-]*:/i.test(value) || value.startsWith("//")) {
+    try {
+      const url = new URL(value);
+      if (
+        !["https:", "http:"].includes(url.protocol) || url.username || url.password
+      )
+        return null;
+      const object = url.origin === STORAGE_ORIGIN && url.pathname.match(STORAGE_PHOTO_PATH);
+      if (!object) return { url: url.href };
+      bucket = object[1];
+      path = decodeURIComponent(object[2]);
+    } catch {
+      return null;
     }
   }
-  return { bucket: PROFILER_PHOTO_BUCKET, path: fotoUrl.replace(/^\/+/, "") };
+
+  const segments = path.split("/");
+  if (
+    /[\\?#\p{Cc}]/u.test(path) ||
+    segments.some((part) => !part || part === "." || part === "..")
+  )
+    return null;
+  return { bucket, path };
 }
 
-export async function checkProfilerPhotoUrl(fotoUrl: string | null | undefined): Promise<boolean> {
-  if (!fotoUrl) return true;
-  const supabaseUrl = getSupabaseStorageUrl();
-  if (!supabaseUrl) return true;
+/** Keep a stable reference in the database even when the client submits a signed URL. */
+export function canonicalProfilerPhotoUrl(value: unknown): string | null {
+  if (typeof value !== "string" || !value.trim()) return null;
+  const photo = parsePhotoReference(value.trim());
+  if (!photo) return null;
+  if ("url" in photo) return photo.url;
+  return supabaseAdmin.storage.from(photo.bucket).getPublicUrl(photo.path).data.publicUrl;
+}
 
-  const { bucket, path } = resolveProfilerPhotoObject(fotoUrl);
-  if (!path) return false;
+function signAttachment(actorId: string, path: string, expires: number): string {
+  return createHmac("sha256", env.SUPABASE_SERVICE_ROLE_KEY)
+    .update(JSON.stringify([ATTACHMENT_FRAGMENT, actorId, path, expires]))
+    .digest("base64url");
+}
 
-  const url = `${supabaseUrl}/storage/v1/object/public/${bucket}/${path}`;
-  try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 5000);
-    const response = await fetch(url, { method: "HEAD", signal: controller.signal });
-    clearTimeout(timeout);
-    return response.status !== 404;
-  } catch {
-    return true;
+export function authorizeProfilerPhotoAttachment(
+  url: string,
+  actorId: string,
+  path: string,
+): string {
+  const expires = Date.now() + PROFILER_PHOTO_TTL_SECONDS * 1000;
+  const proof = `${expires}.${signAttachment(actorId, path, expires)}`;
+  // The fragment stays with the API client when it saves the photo and is not
+  // sent to Storage when the preview is loaded.
+  const preview = new URL(url);
+  preview.hash = `${ATTACHMENT_FRAGMENT}=${proof}`;
+  return preview.href;
+}
+
+function isAuthorizedAttachment(value: string, actorId: string, path: string): boolean {
+  const proof = value.match(/#profiler-attachment=(\d+)\.([A-Za-z0-9_-]{43})$/);
+  if (!proof) return false;
+  const [, expiry, signature] = proof;
+  const expires = Number(expiry);
+  if (!Number.isSafeInteger(expires) || expires <= Date.now()) return false;
+  const expected = Buffer.from(signAttachment(actorId, path, expires));
+  const actual = Buffer.from(signature);
+  return expected.length === actual.length && timingSafeEqual(expected, actual);
+}
+
+export async function validateProfilerPhotoUrl(
+  value: unknown,
+  context: {
+    actorId: string;
+    participantId?: string;
+    currentPhoto?: () => Promise<string | null | undefined>;
+  },
+): Promise<string | null> {
+  if (value == null || value === "") return null;
+  if (typeof value !== "string") throw new Error("Referensi foto peserta tidak valid.");
+  const photo = parsePhotoReference(value.trim());
+  if (!photo) throw new Error("Referensi foto peserta tidak valid.");
+  if ("url" in photo) return photo.url;
+  const storage = supabaseAdmin.storage.from(photo.bucket);
+  const canonical = storage.getPublicUrl(photo.path).data.publicUrl;
+  const authorized =
+    photo.bucket === PROFILER_PHOTO_BUCKET &&
+    (!context.participantId || photo.path.startsWith(`${context.participantId}/`)) &&
+    isAuthorizedAttachment(value, context.actorId, photo.path);
+  if (!authorized) {
+    const current = await context.currentPhoto?.();
+    if (canonicalProfilerPhotoUrl(current) === canonical) return canonical;
+    throw new Error("Unggah foto peserta melalui Profiler sebelum menyimpannya.");
   }
+
+  const exists = await storage.exists(photo.path).catch(() => null);
+  if (!exists) throw new Error("Foto peserta belum dapat diperiksa. Silakan coba lagi.");
+  if (!exists.data) throw new Error("Avatar tidak ditemukan di storage");
+  return canonical;
+}
+
+/** Sign only references already selected by an authorized API route. */
+export async function signProfilerPhotoUrls(
+  values: readonly (string | null | undefined)[],
+): Promise<(string | null)[]> {
+  const photos = values.map((value) => value ? parsePhotoReference(value) : null);
+  const pathsByBucket = new Map<string, Set<string>>();
+  for (const photo of photos) {
+    if (!photo || !("path" in photo)) continue;
+    const paths = pathsByBucket.get(photo.bucket) ?? new Set<string>();
+    paths.add(photo.path);
+    pathsByBucket.set(photo.bucket, paths);
+  }
+
+  const signedByBucket = new Map<string, Map<string, string>>();
+  await Promise.all([...pathsByBucket].map(async ([bucket, paths]) => {
+    const urls = new Map<string, string>();
+    signedByBucket.set(bucket, urls);
+    const unique = [...paths];
+    const storage = supabaseAdmin.storage.from(bucket);
+    for (let i = 0; i < unique.length; i += SIGN_BATCH_SIZE) {
+      const { data, error } = await storage.createSignedUrls(
+        unique.slice(i, i + SIGN_BATCH_SIZE), PROFILER_PHOTO_TTL_SECONDS,
+      );
+      if (error) {
+        console.warn("[profiler] photo signing unavailable", { bucket });
+        break;
+      }
+      for (const entry of data ?? []) {
+        if (!entry.error && entry.path && entry.signedUrl) urls.set(entry.path, entry.signedUrl);
+      }
+    }
+  }));
+
+  return photos.map((photo) => {
+    if (!photo) return null;
+    if ("url" in photo) return photo.url;
+    return signedByBucket.get(photo.bucket)?.get(photo.path) ?? null;
+  });
+}
+
+export async function withProfilerPhotoUrls<T extends { foto_url?: string | null }>(
+  rows: readonly T[],
+): Promise<T[]> {
+  const urls = await signProfilerPhotoUrls(rows.map((row) => row.foto_url));
+  return rows.map((row, index) => row.foto_url ? { ...row, foto_url: urls[index] ?? null } : row);
+}
+
+export async function withProfilerPhotoUrl<T extends { foto_url?: string | null }>(
+  row: T,
+): Promise<T> {
+  const [signed] = await withProfilerPhotoUrls([row]);
+  return signed;
 }

@@ -173,9 +173,10 @@ function ProfilerWorkspacePage() {
     if (granted.length === 1) selectBatch(granted[0].name, { replace: true });
   }, [loaded, role, selectedBatch, showTeams, folders, counts, selectBatch]);
 
+  const activeBatchName = activeFolder?.name;
   useEffect(() => {
-    if (!activeFolder || pesertaMap[activeFolder.name]) return;
-    const batchName = activeFolder.name;
+    if (!activeBatchName) return;
+    const batchName = activeBatchName;
     let cancelled = false;
     setPesertaError(null);
     profilerApi
@@ -192,7 +193,7 @@ function ProfilerWorkspacePage() {
     return () => {
       cancelled = true;
     };
-  }, [activeFolder, pesertaMap, pesertaReloadKey]);
+  }, [activeBatchName, pesertaReloadKey]);
 
   const handleAddYear = async () => {
     try {

@@ -2,6 +2,7 @@ import type { ProfilerPeserta } from "@trainers/types";
 import { labelJabatan } from "@trainers/types";
 import { getPhotoFrame } from "../../../lib/photo-frame";
 import { buildFramedPhotoData } from "./profilerExportUtils";
+import { refreshProfilerExportPhotos } from "./profilerExportPhotos";
 import { sanitizeProfilerPptxImageData } from "./profilerPptxImageBoundary";
 import { formatTanggal, hitungMasaDinas, hitungUsia, labelTim, timTheme } from "./profilerFormatters";
 
@@ -27,7 +28,8 @@ export const downloadPPTX = async (
       prs.layout = "A4_PORTRAIT";
     }
 
-    for (const p of peserta) {
+    const rows = await refreshProfilerExportPhotos(peserta);
+    for (const p of rows) {
       const slide = prs.addSlide();
       const theme = timTheme(p.tim || "");
       const accentColor = theme.accentRaw;
