@@ -162,6 +162,7 @@ jobs:
        (github.event_name == 'workflow_dispatch' &&
         needs.ci-passed.result == 'skipped'))
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: docker/setup-buildx-action@v4
 
@@ -187,10 +188,19 @@ jobs:
           # api-image, web-image, telefun-image. Coolify skips unknown UUIDs
           # silently, so each must come back with a deployment_uuid.
           EXPECTED_UUIDS: jdxvcdu9yucarfwmyii8ajby jwcw8s0ih2urla21ycdn0g05 2qjzwzowavdvcmb5so6v8pp6
+          # How long to keep asking again for an app whose earlier deploy is
+          # still running. A normal deploy now takes about a minute; the
+          # first one after a dependency change took 9 to 22 minutes.
+          RETRY_FOR_SECONDS: 1500
+          RETRY_EVERY_SECONDS: 20
         run: |
           # Coolify >= 4.7 answers GET /api/v1/deploy with 405; deploy is POST.
-          response=$(curl -fsS --max-time 30 -X POST \
-            -H "Authorization: Bearer $COOLIFY_TOKEN" "$COOLIFY_WEBHOOK")
+          deploy() {
+            curl -fsS --max-time 30 -X POST \
+              -H "Authorization: Bearer $COOLIFY_TOKEN" "$1"
+          }
+
+          response=$(deploy "$COOLIFY_WEBHOOK")
           jq -r '.deployments[] | "\(.resource_uuid)  \(.deployment_uuid // "-")  \(.message)"' <<<"$response"
           missing=()
           for uuid in $EXPECTED_UUIDS; do
@@ -202,3 +212,43 @@ jobs:
             echo "::error::Coolify did not queue a deployment for: ${missing[*]}. Check that COOLIFY_WEBHOOK lists all three UUIDs and the token's team owns them."
             exit 1
           fi
+
+          # Image apps always deploy commit "HEAD", so while an earlier deploy
+          # of an app is still queued or running, Coolify answers "Deployment
+          # already queued for this commit." and starts nothing new. That
+          # earlier deploy pulled the previous `latest`, so this commit would
+          # never reach the app (11 Dec: PR 163 skipped api and Telefun). Ask
+          # again for just those apps until Coolify queues a fresh deploy.
+          declare -A waiting_on=()
+          while IFS=$'\t' read -r uuid deployment; do
+            waiting_on[$uuid]=$deployment
+          done < <(jq -r '.deployments[]
+            | select((.message // "") | test("already queued"; "i"))
+            | "\(.resource_uuid)\t\(.deployment_uuid)"' <<<"$response")
+
+          if (( ${#waiting_on[@]} == 0 )); then
+            exit 0
+          fi
+
+          base_url=${COOLIFY_WEBHOOK%%\?*}
+          deadline=$(( SECONDS + RETRY_FOR_SECONDS ))
+          while (( ${#waiting_on[@]} > 0 )); do
+            if (( SECONDS >= deadline )); then
+              echo "::error::Coolify was still busy with an earlier deploy of ${!waiting_on[*]} after ${RETRY_FOR_SECONDS}s; this commit did not reach those apps. Redeploy them in Coolify."
+              exit 1
+            fi
+            echo "Earlier deploy still running for: ${!waiting_on[*]}. Asking again in ${RETRY_EVERY_SECONDS} seconds."
+            sleep "$RETRY_EVERY_SECONDS"
+            for uuid in "${!waiting_on[@]}"; do
+              retry=$(deploy "${base_url}?uuid=${uuid}&force=false") || continue
+              line=$(jq -r --arg u "$uuid" '.deployments[]? | select(.resource_uuid == $u)
+                | "\(.deployment_uuid // "")\t\(.message // "")"' <<<"$retry")
+              new_deployment=${line%%$'\t'*}
+              message=${line#*$'\t'}
+              if [[ -n "$new_deployment" && "$new_deployment" != "${waiting_on[$uuid]}" ]] \
+                && ! grep -qi "already queued" <<<"$message"; then
+                echo "$uuid  $new_deployment  $message"
+                unset "waiting_on[$uuid]"
+              fi
+            done
+          done
