@@ -8,7 +8,8 @@
 - **Transient profile read failure tidak lagi menghancurkan sesi**: Jika pembacaan `profiles` gagal sementara, sistem mempertahankan sesi aktif dan membiarkan recovery lanjut di route normal.
 - **Default post-login path**: Setelah sesi login aktif, mapping: `pending -> /waiting-approval`, `rejected -> signOut() + error`, lainnya -> `/dashboard`.
 - **Proteksi Ghost Profile (_Default-Deny_)**: Jika pengguna memiliki sesi aktif namun baris profilnya tidak ditemukan, sistem menerapkan prinsip _default-deny_ dan mengalihkan ke `/waiting-approval`.
-- **RLS Hardening**: Tabel `public.profiles` dilindungi oleh kebijakan RLS khusus. Pengguna biasa hanya diizinkan membuat profil miliknya sendiri dalam status `pending`, tanpa role `admin`, dan hanya dapat memperbarui kolom `full_name`.
+- **RLS Hardening**: Trigger signup membuat profil `pending` dengan peran yang diminta dari allowlist `agent`, `leader`, dan `trainer`. Client dapat membaca profilnya sendiri untuk melihat status persetujuan dan memperbarui `full_name`.
+- **Akun aktif di database**: Helper role untuk Profiles, TNA, EFEK, dan Kegiatan serta policy restriktif pada SIDAK, Profiler, dan grup akses memeriksa status, soft delete, dan hari terakhir masa aktif WIB. Status lama `approved` mengikuti semantik `active` di API. Policy role dan scope peserta tetap menentukan baris yang dapat diakses.
 - **Mutasi Manajerial via Backend**: Perubahan status, role, dan soft-delete pengguna harus memvalidasi caller terlebih dahulu, lalu melakukan mutasi sensitif menggunakan admin client di backend (Hono API).
 
 ### 8. Smoke Test Wajib Setelah Auth/Profile Refactor

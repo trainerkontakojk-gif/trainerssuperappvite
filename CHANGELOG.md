@@ -4,6 +4,10 @@ Every commit that changes the repository adds one entry here, in the same commit
 
 Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scope): summary` bullet per commit. Entries before 2026-10-17 were backfilled from `git log` and carry the short commit hash.
 
+## 2026-12-11
+
+- fix(auth): policy RLS SIDAK, Profiler, grup akses, TNA, EFEK, dan Kegiatan memeriksa kelayakan akun sebelum memberi hak akses. Masa aktif memakai hari terakhir WIB. Profil sendiri dan Kegiatan terpublikasi tetap bisa dibaca sesuai kontrak.
+
 ## 2026-12-10
 
 - fix(simulasi): tampilan Riwayat Admin & Trainer (KETIK, PDKT, Telefun) kini setara dengan Riwayat saya: tab cakupan berbentuk segmen dengan tab aktif yang jelas (dulu "Riwayat saya" ikut ditandai aktif oleh router), judul dan deskripsi bergaya halaman, kolom cari berikon, select dan tombol bergaya, daftar sesi menjadi tabel dalam kartu (Skenario, Pelaksana + peran, Peserta, Tanggal, Skor/status) yang meringkas ke satu baris info di ponsel, skeleton saat memuat, tombol Coba lagi saat gagal, Reset filter saat hasil kosong, paginasi bernomor, dan lencana "Hanya baca" di detail; data, API, dan parameter URL tidak berubah; asersi "Pelaksana Rekan (role)" di `practice-staff-history.spec.ts` diganti pemeriksaan kolom Pelaksana karena tampilan itulah yang diubah

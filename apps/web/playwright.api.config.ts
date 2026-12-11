@@ -279,6 +279,10 @@ export default defineConfig({
       testMatch: "auth-check-cache-api.spec.ts",
     },
     {
+      name: "account-lifecycle-policy-real-backend",
+      testMatch: "account-lifecycle-policy-api.spec.ts",
+    },
+    {
       name: "rls-initplan-fk-indexes-real-backend",
       testMatch: "rls-initplan-fk-indexes-api.spec.ts",
     },
