@@ -112,7 +112,7 @@ export default function AgentTrendTab({
       <CardHeader className="border-b border-border p-4 sm:p-6">
         <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
           <div>
-            <h2 className="font-display text-lg font-bold tracking-tight text-foreground">
+            <h2 className="font-display text-h2 font-bold tracking-tight text-foreground">
               Tren temuan per bulan
             </h2>
             <CardDescription className="mt-1 text-sm text-muted-foreground">

@@ -169,7 +169,7 @@ export default function SidakSimulationHistory({ agentId }: { agentId: string })
           <div className="min-w-0">
             <h2
               id="sidak-simulation-history-title"
-              className="font-display text-lg font-bold tracking-tight text-foreground"
+              className="font-display text-h2 font-bold tracking-tight text-foreground"
             >
               Riwayat simulasi
             </h2>

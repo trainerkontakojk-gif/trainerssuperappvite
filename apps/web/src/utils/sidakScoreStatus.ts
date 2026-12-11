@@ -41,15 +41,26 @@ export const SIDAK_SCORE_FILL: Record<SidakScoreTone, string> = {
   bad: "bg-destructive",
 };
 
+const SCORE_ID = new Intl.NumberFormat("id-ID", {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
+/** Skor atau poin dengan satu desimal berformat Indonesia, mis. "84,1". */
+export function formatSidakScore(value: number): string {
+  return SCORE_ID.format(Number.isFinite(value) ? value : 0);
+}
+
 /**
- * Kalimat perubahan skor antarbulan, mis. "Naik 4.3 poin dari Mei". Selisih
- * dua persentase dinyatakan dalam poin, bukan persen.
+ * Kalimat perubahan skor antarbulan, mis. "naik 4,3 poin dari Mei". Selisih
+ * dua persentase dinyatakan dalam poin, bukan persen. Huruf kecil karena
+ * kalimat ini selalu tampil di tengah baris.
  */
 export function describeScoreChange(
   delta: number,
   previousMonth: string,
 ): string {
-  const amount = Math.abs(delta).toFixed(1);
-  if (amount === "0.0") return `Sama dengan ${previousMonth}`;
-  return `${delta > 0 ? "Naik" : "Turun"} ${amount} poin dari ${previousMonth}`;
+  const amount = formatSidakScore(Math.abs(delta));
+  if (amount === formatSidakScore(0)) return `sama dengan ${previousMonth}`;
+  return `${delta > 0 ? "naik" : "turun"} ${amount} poin dari ${previousMonth}`;
 }
