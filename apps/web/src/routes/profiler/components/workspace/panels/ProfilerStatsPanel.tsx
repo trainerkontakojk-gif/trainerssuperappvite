@@ -3,7 +3,7 @@ import { BarChart3 } from "lucide-react";
 import type { ProfilerPeserta } from "@trainers/types";
 import { labelJabatan } from "@trainers/types";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { PersonPhoto } from "@/components/ui/person-photo";
 import {
   Dialog,
   DialogContent,
@@ -304,16 +304,15 @@ export default function ProfilerStatsPanel({
                     key={participant.id || index}
                     className="flex min-w-0 items-center gap-3 rounded-lg border border-border p-3"
                   >
-                    <Avatar>
-                      <AvatarImage
-                        src={participant.foto_url || undefined}
-                        alt=""
-                        referrerPolicy="no-referrer"
-                      />
-                      <AvatarFallback>
-                        {participant.nama?.charAt(0)?.toUpperCase() || "?"}
-                      </AvatarFallback>
-                    </Avatar>
+                    <PersonPhoto
+                      size="md"
+                      name={participant.nama}
+                      src={participant.foto_url}
+                      personId={participant.id}
+                      frame={participant.photo_frame}
+                      alt=""
+                      lazy
+                    />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">
                         {participant.nama || "Tanpa nama"}

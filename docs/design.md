@@ -19,6 +19,42 @@ Setiap _engineer_ atau sub-agen (AI) **WAJIB** merujuk pada dokumen ini saat mel
 
 ---
 
+## 2. Warna
+
+Semua warna lewat token CSS di `apps/web/src/index.css`; jangan menulis hex di komponen. Tema terang dan gelap memakai nama token yang sama.
+
+| Token | Dipakai untuk |
+| ----- | ------------- |
+| `--bg` / `bg-background` | Latar halaman |
+| `--surface` / `bg-surface`, `bg-card` | Kartu, panel, kolom isian |
+| `--border` / `border-border` | Garis tepi; pemisah utama antar kartu dan baris |
+| `--fg` / `text-foreground` | Teks utama (≥ 7:1) |
+| `--fg2` / `text-fg2` | Deskripsi, teks kedua (≥ 4.5:1) |
+| `--fg3` / `text-muted-foreground` | Meta: tanggal, label kolom, keterangan |
+| `--inv-bg` / `bg-primary` | Tombol utama (hitam di terang, putih di gelap) |
+| `--success` | Membaik, berhasil |
+| `--warning` | Perlu perhatian, periode berjalan |
+| `--destructive-text` | Memburuk, galat (teks di permukaan netral) |
+| `--destructive` | Isi tombol hapus |
+| `--info` | Informasi netral |
+| `--module-*` | Penanda modul: titik, garis aktif navigasi. Profiler cyan `#0e7490`, SIDAK rose, KETIK biru, PDKT ungu, Telefun hijau, TNA cokelat |
+
+- **Status** ditulis sebagai titik warna + kata ("Membaik", "Perlu perhatian", "Memburuk", "Belum diaudit"), bukan pil berlatar warna. Arti tidak boleh hanya lewat warna.
+- **Warna modul** tidak dipakai untuk tombol utama atau latar besar.
+- **Grafik** memakai `--chart-*`; satu seri utama berwarna, seri lain netral.
+
+---
+
+## 3. Tipografi
+
+- **Font:** Outfit (`font-display`) untuk judul h1–h3, berat 700–800, jarak huruf −0,02em. Inter (`font-sans`) untuk isi, label, dan angka. JetBrains Mono hanya untuk kode atau ID teknis.
+- **Ukuran dasar:** root `html` 14px, jadi kelas rem Tailwind lebih kecil dari namanya (`text-sm` = 12,25px, `size-10` = 35px). Untuk ukuran yang harus tepat, tulis px.
+- **Tangga ukuran (px):** 28 nama halaman (h1) · 22 judul bagian (h2) · 16 judul kartu (h3) · 14 isi dan sel tabel · 13 label formulir dan nama di baris daftar · 12 keterangan, label kolom, tanggal. Tidak ada teks yang dibaca di bawah 12px (lihat bagian 7). Token bernama untuk tangga ini menyusul; `text-[13px]` yang tersebar diganti bertahap.
+- **Angka** di kolom memakai `tabular-nums` dan format Indonesia (`id-ID`: koma desimal, titik ribuan).
+- **Label** ditulis huruf biasa (sentence case), tidak HURUF KAPITAL renggang.
+
+---
+
 ## 4. Layout & Spacing
 
 - **Container Width:** Maksimal `1400px` untuk _wrapper_ utama. `max-w-6xl`/`max-w-7xl` — jangan campur.
@@ -48,6 +84,56 @@ Pakai Tailwind spacing scale konsisten: `4` (16px), `6` (24px), `8` (32px) sebag
 ---
 
 ## 5. UI Components
+
+### Foto orang
+
+Satu komponen untuk foto orang di seluruh aplikasi: `PersonPhoto` (`apps/web/src/components/ui/person-photo.tsx`), di atas `Avatar`. Jangan menulis ukuran manual (`!size-[88px]`) di halaman.
+
+| Ukuran | px | Dipakai di |
+| ------ | -- | ---------- |
+| `xs` | 24 | Teks sebaris |
+| `sm` | 32 | Menu, pemilih akun, popover |
+| `md` | 40 | Baris Forecast, tabel peserta, daftar di dialog Statistik, kartu agen SIDAK |
+| `lg` | 56 | Kartu peserta (ringkas) |
+| `xl` | 80 | Kartu peserta (nyaman) |
+| `2xl` | 120 | Kepala profil peserta, KTP saya, profil agen SIDAK (layar sempit) |
+| `3xl` | 160 | Profil agen SIDAK (desktop) |
+
+- Selalu bulat, termasuk di SIDAK, supaya orang yang sama terlihat sama di semua modul.
+- Posisi foto (`photo_frame`) yang diatur di Profiler dipakai di semua modul; API SIDAK ikut mengirimnya.
+- Tanpa foto: dua huruf inisial dari dua kata pertama nama.
+- Foto di daftar `lazy` (dimuat saat terlihat); foto kepala halaman langsung dimuat.
+- Bila nama sudah tertulis di sebelah foto, `alt=""`.
+
+### Tombol
+
+- Varian: utama (`default`, warna terbalik), `outline`, `ghost`, `destructive`. Satu tombol utama per area.
+- Merah (`destructive`) hanya untuk hapus, selalu lewat dialog konfirmasi, bukan `confirm()`.
+- Target sentuh minimal 44 × 44 px di perangkat dengan pointer kasar (`any-pointer-coarse:`).
+- Tombol ikon saja wajib punya `aria-label`. Saat menyimpan, tombol nonaktif dengan label proses ("Menyimpan…").
+
+### Formulir
+
+- Label di atas kolom (`font-medium`), bantuan di bawah kolom, galat di bawah kolom dengan kalimat yang bisa diperbaiki ("NIK OJK berisi 8 angka"), dihubungkan lewat `aria-describedby`.
+- Teks isian 16px di layar sentuh agar iPhone tidak memperbesar halaman.
+- Formulir panjang tampil di halaman area kerja, bukan dialog.
+
+### Muat, kosong, gagal
+
+- **Memuat:** kerangka (skeleton) yang meniru bentuk isi aslinya, bukan pemutar saja.
+- **Kosong:** satu kalimat kondisi sebenarnya ("Belum ada peserta di folder ini") dan paling banyak satu aksi.
+- **Gagal:** pesan untuk manusia tanpa kode galat mentah, dan tombol `Coba lagi` yang memuat ulang bagian itu saja.
+
+### Radius dan bayangan
+
+- Radius: 6px chip, 10px tombol dan kolom isian, 12px kartu, 16px dialog dan panel besar. Tidak lebih dari 16px; `rounded-3xl` tidak dipakai.
+- Kartu cukup garis tepi. Bayangan hanya untuk elemen yang melayang: menu, popover, dialog, toast.
+
+### Dialog atau halaman
+
+- **Dialog:** konfirmasi, pilihan singkat, daftar kecil (mis. peserta di Statistik).
+- **Halaman di area kerja:** semua yang diisi atau diedit (profil, tambah peserta, impor).
+- Tidak memakai `alert()`, `confirm()`, atau `prompt()` bawaan browser.
 
 ### Entity Directory Cards (SIDAK)
 
@@ -112,7 +198,7 @@ Kartu per entitas diperbolehkan ketika setiap kartu adalah target navigasi yang 
 - Statistik: "Dihitung dari N peserta di folder ini", kartu Jabatan, Jenis kelamin, Pendidikan, Masa kerja di 157 (< 1 tahun, 1–3 tahun, > 3 tahun, Belum diisi), Tim; tiap kartu `section` berjudul h2 dan tiap baris tombol yang membuka daftar pesertanya. Kartu "Kelengkapan data" (keputusan Fajar 2026-12-09): jumlah yang belum punya foto, NIK OJK, tanggal bergabung (tombol ke daftarnya) dan "Akun tertaut: x dari N".
 - Slide: kolom "Pilih peserta" di kiri (cari nama di folder ini, peserta aktif `aria-current`), pratinjau di kanan dengan "Slide X dari N", Slide sebelumnya/berikutnya, orientasi Landscape/Portrait, "Layar penuh" (bagian pratinjau masuk fullscreen dan slide diperbesar memenuhi layar), "Simpan gambar", dan "Simpan PDF" (utama). Data sensitif tetap tampil di slide (keputusan Fajar 2026-12-09).
 - Ekspor: kolom kiri "Siapa yang diekspor" (Folder ini · N peserta, Seluruh {tim} · N peserta, K folder bila folder punya tim bersubfolder, Peserta terpilih dari Pilih banyak di tab Peserta; pilihan disimpan di workspace per folder) dan "Kolom yang ikut" untuk Excel/CSV (Identitas & pekerjaan selalu ikut; Data pribadi & latar belakang, Kontak darurat, Data sensitif tercentang default sesuai keputusan Fajar 2026-12-09); kanan "Format file" dengan orientasi slide dan tombol "Unduh .xlsx/.csv/.pptx/.pdf"; nama file `KTP_{tahun}_{Tim}_{Folder}` (seluruh tim `KTP_{tahun}_{Tim}`, terpilih diberi akhiran `_terpilih`); ekspor seluruh tim menambah kolom Folder.
-- KTP saya (`/profiler/saya`): kepala dengan foto bulat 88px, "KTP saya · {folder}" bertitik warna tim, nama, dan "Jabatan · Tim · bergabung {bulan tahun}"; bilah "Data ini hanya bisa dilihat. Jika ada yang salah, hubungi admin atau trainer Anda." dengan tab "Tampilan" (Profil / Slide saya); profil memakai kartu yang sama dengan profil peserta dan data sensitif tetap terbuka (mockup menyamarkannya; tidak diikuti sesuai keputusan); "Slide saya" memakai `SlideStage` yang sama dengan tab Slide.
+- KTP saya (`/profiler/saya`): kepala dengan foto bulat 120px (`2xl`), "KTP saya · {folder}" bertitik warna tim, nama, dan "Jabatan · Tim · bergabung {bulan tahun}"; bilah "Data ini hanya bisa dilihat. Jika ada yang salah, hubungi admin atau trainer Anda." dengan tab "Tampilan" (Profil / Slide saya); profil memakai kartu yang sama dengan profil peserta dan data sensitif tetap terbuka (mockup menyamarkannya; tidak diikuti sesuai keputusan); "Slide saya" memakai `SlideStage` yang sama dengan tab Slide.
 - Hapus folder: folder (atau tim yang subfoldernya) masih berisi peserta membuka dialog "Folder belum bisa dihapus" tanpa tombol hapus, dengan jumlah peserta dan alasannya (temuan QA ikut terhapus). Folder kosong memakai konfirmasi "Hapus folder?"; penolakan backend tampil di dialog (`role="alert"`), bukan `alert()`.
 
 ### Heatmap (SIDAK)

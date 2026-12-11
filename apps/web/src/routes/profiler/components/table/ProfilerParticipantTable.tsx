@@ -2,12 +2,7 @@ import type React from "react";
 import { Activity, ArrowDown, ArrowUp, Check, Pencil } from "lucide-react";
 import type { ProfilerPeserta } from "@trainers/types";
 import { labelJabatan } from "@trainers/types";
-import { getPhotoFrame, getPhotoImageStyle } from "../../../../lib/photo-frame";
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "../../../../components/ui/avatar";
+import { PersonPhoto } from "../../../../components/ui/person-photo";
 import { Button } from "../../../../components/ui/button";
 import {
   Table,
@@ -123,21 +118,15 @@ export function ProfilerParticipantTable({
                 </TableCell>
                 <TableCell>
                   <span className="flex min-w-0 items-center gap-3">
-                    <Avatar size="sm" className="overflow-hidden">
-                      {p.foto_url ? (
-                        <AvatarImage
-                          src={p.foto_url}
-                          alt=""
-                          style={getPhotoImageStyle(
-                            getPhotoFrame(p.id, p.photo_frame),
-                          )}
-                          referrerPolicy="no-referrer"
-                        />
-                      ) : null}
-                      <AvatarFallback>
-                        {p.nama?.charAt(0)?.toUpperCase() || "?"}
-                      </AvatarFallback>
-                    </Avatar>
+                    <PersonPhoto
+                      size="md"
+                      name={p.nama}
+                      src={p.foto_url}
+                      personId={p.id}
+                      frame={p.photo_frame}
+                      alt=""
+                      lazy
+                    />
                     <span className="truncate font-medium text-foreground">
                       {p.nama || "Tanpa nama"}
                     </span>

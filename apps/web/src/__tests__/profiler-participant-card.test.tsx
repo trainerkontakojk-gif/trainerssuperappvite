@@ -39,16 +39,18 @@ describe("ProfilerParticipantCard", () => {
   it("menampilkan foto lebih besar pada density nyaman", () => {
     render(<ProfilerParticipantCard {...defaultProps} density="comfortable" />);
 
-    expect(document.querySelector('[data-slot="avatar"]')).toHaveClass(
-      "!size-16",
+    expect(document.querySelector('[data-slot="avatar"]')).toHaveAttribute(
+      "data-size",
+      "xl",
     );
   });
 
   it("mempertahankan foto compact agar kartu tetap padat", () => {
     render(<ProfilerParticipantCard {...defaultProps} density="compact" />);
 
-    expect(document.querySelector('[data-slot="avatar"]')).not.toHaveClass(
-      "!size-16",
+    expect(document.querySelector('[data-slot="avatar"]')).toHaveAttribute(
+      "data-size",
+      "lg",
     );
   });
 

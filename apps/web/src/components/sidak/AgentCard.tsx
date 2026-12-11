@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ChevronRight, Minus, TrendingDown, TrendingUp } from "lucide-react";
 import type { AgentDirectoryPeriodEntry } from "@trainers/types";
 import { cn } from "cn";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { PersonPhoto } from "@/components/ui/person-photo";
 import { titleize } from "../../lib/humanize";
 import {
   SIDAK_SCORE_TEXT,
@@ -57,17 +57,15 @@ export default function AgentCard({ agent, month, yearLabel }: AgentCardProps) {
     >
       <div className="flex min-w-0 items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
-          <Avatar
-            size="default"
-            className="!size-10 shrink-0 overflow-hidden rounded-lg bg-muted after:rounded-lg"
-          >
-            {agent.foto_url ? (
-              <AvatarImage src={agent.foto_url} alt="" />
-            ) : null}
-            <AvatarFallback className="rounded-lg bg-muted font-outfit text-base font-bold text-primary">
-              {agent.nama.charAt(0).toUpperCase()}
-            </AvatarFallback>
-          </Avatar>
+          <PersonPhoto
+            size="md"
+            name={agent.nama}
+            src={agent.foto_url}
+            personId={agent.id}
+            frame={agent.photo_frame}
+            alt=""
+            lazy
+          />
 
           <div className="min-w-0">
             <p

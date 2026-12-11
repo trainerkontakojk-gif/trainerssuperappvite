@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { EfekTrainingEntry } from "./efek";
+import type { PhotoFrameValue } from "./profiler";
 import { getSidakCalendarMonth } from "./sidak-calendar";
 import { temuanWaktuSchema } from "./sidak-time";
 export * from "./sidak-time";
@@ -572,6 +573,8 @@ export interface AgentDirectoryEntry {
   batch: string;
   batch_name?: string;
   foto_url?: string | null;
+  /** Posisi foto dari Profiler. */
+  photo_frame?: PhotoFrameValue | null;
   jabatan?: string | null;
   avgScore: number | null;
   trend: "up" | "down" | "same" | "none";
@@ -840,6 +843,8 @@ export interface SidakAgentForecastEntry {
   batchName: string;
   jabatan: string | null;
   foto_url: string | null;
+  /** Posisi foto dari Profiler. */
+  photo_frame?: PhotoFrameValue | null;
   latestPeriodLabel: string;
   latestScore: number;
   latestFindingsCount: number;
@@ -1024,6 +1029,8 @@ export interface AgentDetailData {
     batch_name: string;
     jabatan: string | null;
     foto_url: string | null;
+    /** Posisi foto dari Profiler. */
+    photo_frame?: PhotoFrameValue | null;
     bergabung_date: string | null;
   };
 }

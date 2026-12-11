@@ -32,6 +32,7 @@ import type {
   SidakAgentForecastRequest,
   SidakAgentForecastResponse,
   SidakAgentForecastHistoricalPoint,
+  PhotoFrameValue,
 } from "@trainers/types";
 
 type ForecastRow = {
@@ -50,6 +51,7 @@ type ForecastRow = {
     batch_name: string | null;
     jabatan: string | null;
     foto_url: string | null;
+    photo_frame: PhotoFrameValue | null;
   } | null;
 };
 
@@ -123,7 +125,7 @@ export async function generateSidakAgentForecast(
       let query: any = supabaseAdmin
         .from("qa_temuan")
         .select(
-          "peserta_id, period_id, indicator_id, nilai, service_type, no_tiket, is_phantom_padding, is_countable, profiler_peserta!inner(id, nama, tim, batch_name, jabatan, foto_url)",
+          "peserta_id, period_id, indicator_id, nilai, service_type, no_tiket, is_phantom_padding, is_countable, profiler_peserta!inner(id, nama, tim, batch_name, jabatan, foto_url, photo_frame)",
         )
         .in("tahun", years)
         .eq("service_type", serviceType)
@@ -258,6 +260,7 @@ export async function generateSidakAgentForecast(
       batchName: agent.batch_name ?? "",
       jabatan: agent.jabatan ?? null,
       foto_url: agent.foto_url ?? null,
+      photo_frame: agent.photo_frame ?? null,
       latestPeriodLabel: latest.label,
       latestScore: latest.score,
       latestFindingsCount: latest.findingsCount,

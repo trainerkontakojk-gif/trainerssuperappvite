@@ -336,6 +336,8 @@ export default function SidakAgentDetailPage() {
           jabatan={data.peserta.jabatan}
           bergabungDate={data.peserta.bergabung_date}
           fotoUrl={data.peserta.foto_url}
+          pesertaId={data.peserta.id}
+          photoFrame={data.peserta.photo_frame}
           role={role}
           onRefresh={handleRefresh}
           refreshing={loading}

@@ -5,12 +5,11 @@ import {
   type ProfilerPeserta,
 } from "@trainers/types";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { PersonPhoto } from "@/components/ui/person-photo";
 import QaStatePanel from "../../components/ui/QaStatePanel";
 import { Button } from "../../components/ui/button";
 import { Skeleton } from "../../components/ui/skeleton";
 import { useApi } from "../../hooks/useApi";
-import { getPhotoFrame, getPhotoImageStyle } from "../../lib/photo-frame";
 import { useAuthStore } from "../../store/authStore";
 import { SlideStage } from "./components/slides/SlideStage";
 import { timTheme } from "./utils/profilerFormatters";
@@ -72,21 +71,14 @@ export default function KtpSayaPage() {
       ) : (
         <section aria-label="Profil saya" className="flex flex-col gap-5">
           <header className="flex min-w-0 flex-wrap items-center gap-5">
-            <Avatar className="!size-[88px] shrink-0 overflow-hidden rounded-full">
-              {data.peserta.foto_url ? (
-                <AvatarImage
-                  src={data.peserta.foto_url}
-                  alt=""
-                  style={getPhotoImageStyle(
-                    getPhotoFrame(data.peserta.id, data.peserta.photo_frame),
-                  )}
-                  referrerPolicy="no-referrer"
-                />
-              ) : null}
-              <AvatarFallback className="rounded-full text-2xl">
-                {initials(data.peserta.nama)}
-              </AvatarFallback>
-            </Avatar>
+            <PersonPhoto
+              size="2xl"
+              name={data.peserta.nama}
+              src={data.peserta.foto_url}
+              personId={data.peserta.id}
+              frame={data.peserta.photo_frame}
+              alt=""
+            />
             <div className="flex min-w-0 flex-[1_1_18rem] flex-col gap-1">
               <p className="flex items-center gap-2 text-[0.875rem] font-medium text-fg2">
                 <span
@@ -160,14 +152,6 @@ function PageTitle() {
     </h1>
   );
 }
-
-const initials = (nama: string | null | undefined) =>
-  (nama || "?")
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part.charAt(0).toUpperCase())
-    .join("");
 
 /** "Jabatan · Tim · bergabung Mei 2020" di bawah nama. */
 function headline(p: ProfilerPeserta) {

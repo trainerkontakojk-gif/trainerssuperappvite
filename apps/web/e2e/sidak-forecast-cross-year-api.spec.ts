@@ -35,6 +35,8 @@ const agents = [
     batch_name: "Tim Contoh",
     jabatan: "Agent",
     foto_url: null,
+    // Posisi foto dari Profiler: hanya dikirim bila kolomnya dipilih.
+    photo_frame: { x: 40, y: 20, zoom: 1.5 },
   },
 ];
 
@@ -95,13 +97,23 @@ test.beforeAll(async () => {
         const beforeId =
           idFilters.find((entry) => entry.startsWith("lt."))?.slice(3) ?? "z";
         const service = url.searchParams.get("service_type");
-        data = rows.filter(
-          (row) =>
-            matchesYear(url.searchParams.get("tahun"), row.tahun) &&
-            (!service || service === `eq.${row.service_type}`) &&
-            row.id >= fromId &&
-            row.id < beforeId,
+        // Seperti PostgREST: kolom peserta yang tidak dipilih tidak ikut.
+        const withFrame = (url.searchParams.get("select") ?? "").includes(
+          "photo_frame",
         );
+        data = rows
+          .filter(
+            (row) =>
+              matchesYear(url.searchParams.get("tahun"), row.tahun) &&
+              (!service || service === `eq.${row.service_type}`) &&
+              row.id >= fromId &&
+              row.id < beforeId,
+          )
+          .map((row) => {
+            if (withFrame) return row;
+            const { photo_frame: _omit, ...peserta } = row.profiler_peserta;
+            return { ...row, profiler_peserta: peserta };
+          });
         break;
       }
       case "/rest/v1/profiler_peserta":
@@ -274,6 +286,21 @@ test("Desember yang sudah selesai tidak membuat agen tampak membaik", async () =
       latestFindingsCount: 20,
       projectedFindings: 40,
       findingsTrend: 0,
+    }),
+  ]);
+});
+
+test("proyeksi agen mengirim posisi foto dari Profiler", async () => {
+  at("2026-12-01T00:00:00Z");
+  const result = await forecast("forecast/agents", {
+    year,
+    serviceType: "call",
+    horizonMonths: 3,
+  });
+  expect(result.stableAgents).toEqual([
+    expect.objectContaining({
+      nama: "Agen Rata",
+      photo_frame: { x: 40, y: 20, zoom: 1.5 },
     }),
   ]);
 });
