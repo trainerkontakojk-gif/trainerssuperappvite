@@ -15,6 +15,8 @@ import {
   backtestMae,
   classifyRateShift,
   forecastConfidence,
+  forecastHistoryYears,
+  periodWeight,
   projectLevel,
   recentRateShift,
 } from "./forecast-method";
@@ -76,14 +78,25 @@ export async function generateSidakAgentForecast(
     throw new Error("Layanan SIDAK tidak tersedia untuk scope Anda.");
   }
 
+  // A window that starts in January carries the previous year as history;
+  // only the selected year is limited to the month range.
+  const years = forecastHistoryYears(year, context.request.startMonth);
   const periods = await getPeriods();
   const filteredPeriods = periods
-    .filter((period) => period.year === year && isBeforeSidakPeriod(period, cutoff))
-    .filter((period) => context.request.startMonth == null || period.month >= context.request.startMonth)
-    .filter((period) => context.request.endMonth == null || period.month <= context.request.endMonth)
-    .sort((left, right) => left.month - right.month);
+    .filter((period) => years.includes(period.year) && isBeforeSidakPeriod(period, cutoff))
+    .filter(
+      (period) =>
+        period.year < year ||
+        ((context.request.startMonth == null || period.month >= context.request.startMonth) &&
+          (context.request.endMonth == null || period.month <= context.request.endMonth)),
+    )
+    .sort((left, right) => left.year - right.year || left.month - right.month);
 
   const latestPeriod = filteredPeriods.at(-1);
+  // Projections are for the period after the window's latest one.
+  const nextWeight = periodWeight(
+    latestPeriod === undefined ? 0 : (latestPeriod.month % 12) + 1,
+  );
   const latestPeriodLabel =
     latestPeriod?.label ??
     formatSidakForecastPeriod(latestPeriod ?? {
@@ -112,7 +125,7 @@ export async function generateSidakAgentForecast(
         .select(
           "peserta_id, period_id, indicator_id, nilai, service_type, no_tiket, is_phantom_padding, is_countable, profiler_peserta!inner(id, nama, tim, batch_name, jabatan, foto_url)",
         )
-        .eq("tahun", year)
+        .in("tahun", years)
         .eq("service_type", serviceType)
         .order("period_id", { ascending: true })
         .order("peserta_id", { ascending: true })
@@ -160,6 +173,7 @@ export async function generateSidakAgentForecast(
 
     const historical: SidakAgentForecastHistoricalPoint[] = [];
     const findingsTrendValues: number[] = [];
+    const findingsWeights: number[] = [];
 
     for (const period of filteredPeriods) {
       const periodRows = rowsByPeriod.get(period.id) ?? [];
@@ -168,6 +182,7 @@ export async function generateSidakAgentForecast(
       // Findings count — dihitung SEBELUM score check, independen!
       const findingRows = periodRows.filter((row) => row.is_countable);
       findingsTrendValues.push(findingRows.length);
+      findingsWeights.push(periodWeight(period.month));
 
       const scoreRows = getScoreRows(periodRows as any);
       const scoreResult = calculateQAScoreFromTemuan(
@@ -198,9 +213,21 @@ export async function generateSidakAgentForecast(
     const projectedScore = clampScore(
       projectLevel(historical.map((point) => point.score)),
     );
-    const projectedFindings = clampCount(projectLevel(findingsTrendValues));
+    // Counts are smoothed per full month (December is half a month).
+    const fullMonthFindings = findingsTrendValues.map(
+      (value, index) => value / findingsWeights[index],
+    );
+    const projectedFindings = clampCount(
+      projectLevel(fullMonthFindings) * nextWeight,
+    );
     const projectedCriticalFindings = clampCount(
-      projectLevel(historical.map((point) => point.criticalFindingsCount)),
+      projectLevel(
+        historical.map(
+          (point) =>
+            point.criticalFindingsCount /
+            periodWeight(periodMonth(filteredPeriods, point.periodId)),
+        ),
+      ) * nextWeight,
     );
     const projectedScoreChange = roundTo(projectedScore - latest.score, 2);
     const projectedFindingsChange = roundTo(
@@ -212,12 +239,12 @@ export async function generateSidakAgentForecast(
       2,
     );
 
-    const rawFindingsError = backtestMae(findingsTrendValues, 1);
+    const rawFindingsError = backtestMae(fullMonthFindings, 1);
     const findingsError =
       rawFindingsError === null ? null : roundTo(rawFindingsError, 2);
-    const rateShift = recentRateShift(findingsTrendValues);
+    const rateShift = recentRateShift(findingsTrendValues, findingsWeights);
     const findingsTrend = roundTo(rateShift.shift, 2);
-    const confidence = forecastConfidence(findingsTrendValues, findingsError);
+    const confidence = forecastConfidence(fullMonthFindings, findingsError);
     const forecastStatus = classifyStatus(
       rateShift.z,
       findingsError,
@@ -300,6 +327,13 @@ function classifyStatus(
   if (direction === "up") return "declining";
   if (direction === "down") return "improving";
   return "stable";
+}
+
+function periodMonth(
+  periods: Array<{ id: string; month: number }>,
+  periodId: string,
+): number {
+  return periods.find((period) => period.id === periodId)?.month ?? 0;
 }
 
 function clampScore(value: number): number {

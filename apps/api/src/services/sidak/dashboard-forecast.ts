@@ -29,7 +29,9 @@ import {
   backtestMae,
   classifyLevelShift,
   forecastConfidence,
+  forecastHistoryYears,
   levelShift,
+  periodWeight,
   projectLevel,
 } from "./forecast-method";
 import {
@@ -53,7 +55,7 @@ const MONTHS_SHORT = [
   "Des",
 ];
 
-const FORECAST_CONTRACT_VERSION = "exponential-smoothing-v3";
+const FORECAST_CONTRACT_VERSION = "exponential-smoothing-v4";
 
 export interface SidakTrendForecastRequest {
   filters: {
@@ -81,28 +83,48 @@ export async function generateSidakTrendForecast(
   const filterKey = hashValue(canonicalizeFilters(req.filters));
   // The stored fingerprints depend only on the filter, so they are read while
   // the dashboard data loads; a cache-only miss then needs no further trip.
-  const [dashboardData, stored] = await Promise.all([
+  const year = req.filters.year ?? getSidakCalendarMonth(now).year;
+  const forecastCutoff = getSidakOpenForecastPeriod(now);
+  const loadYear = (
+    dataYear: number,
+    months: { startMonth?: number; endMonth?: number },
+  ) =>
     getDashboardData({
       period_ids: req.filters.periodIds,
       service_type: req.filters.serviceType,
       folder_ids: req.filters.folderIds,
-      year: req.filters.year ?? getSidakCalendarMonth(now).year,
-      forecastCutoff: getSidakOpenForecastPeriod(now),
-      startMonth: req.filters.startMonth,
-      endMonth: req.filters.endMonth,
+      year: dataYear,
+      forecastCutoff,
+      ...months,
       agent_ids: req.filters.agentIds,
       allowedServiceTypes: req.filters.allowedServiceTypes,
       // Staff are no longer audited, so their past findings would skew the
       // projection of the team's coming months.
       excludeStaff: true,
+    });
+  // An explicit period list is its own window; otherwise a window that starts
+  // in January carries the previous year's completed periods as history.
+  const [previousYear] = req.filters.periodIds?.length
+    ? []
+    : forecastHistoryYears(year, req.filters.startMonth).filter(
+        (historyYear) => historyYear !== year,
+      );
+  const [dashboardData, previousData, stored] = await Promise.all([
+    loadYear(year, {
+      startMonth: req.filters.startMonth,
+      endMonth: req.filters.endMonth,
     }),
+    previousYear === undefined ? null : loadYear(previousYear, {}),
     req.forceRefresh
       ? { fingerprints: [] as string[], complete: true }
       : listForecastFingerprints({ filterKey, horizonMonths }),
   ]);
 
   const missStatus = stored.fingerprints.length > 0 ? "stale" : "missing";
-  const totalHistorical = extractTotalHistorical(dashboardData);
+  const totalHistorical = [
+    ...(previousData ? extractTotalHistorical(previousData) : []),
+    ...extractTotalHistorical(dashboardData),
+  ];
   if (totalHistorical.length < 2) {
     if (req.cacheOnly && !req.forceRefresh) {
       return { status: missStatus, snapshot: null, series: null };
@@ -110,7 +132,10 @@ export async function generateSidakTrendForecast(
     throw new ForecastHistoryInsufficientError();
   }
 
-  const parameterHistorical = extractParameterHistorical(dashboardData);
+  const parameterHistorical = prependHistory(
+    previousData ? extractParameterHistorical(previousData) : {},
+    extractParameterHistorical(dashboardData),
+  );
   // Snapshots remain reusable when the set of completed observations is identical.
   const dataFingerprint = hashValue({
     contractVersion: FORECAST_CONTRACT_VERSION,
@@ -292,14 +317,19 @@ async function listForecastTargets(
   const now = new Date();
   const cutoff = getSidakOpenForecastPeriod(now);
   const year = filters.year ?? getSidakCalendarMonth(now).year;
+  const years = forecastHistoryYears(year, filters.startMonth);
+  // The same window the forecast reads: earlier years whole, the selected
+  // year within its month range.
   const completed = new Set(
     (await getPeriods())
       .filter(
         (period) =>
-          period.year === year &&
+          years.includes(period.year) &&
           isBeforeSidakPeriod(period, cutoff) &&
-          (filters.startMonth == null || period.month >= filters.startMonth) &&
-          (filters.endMonth == null || period.month <= filters.endMonth),
+          (period.year < year ||
+            ((filters.startMonth == null ||
+              period.month >= filters.startMonth) &&
+              (filters.endMonth == null || period.month <= filters.endMonth))),
       )
       .map((period) => period.id),
   );
@@ -315,7 +345,7 @@ async function listForecastTargets(
           supabaseAdmin
             .from("qa_temuan")
             .select("service_type, period_id, profiler_peserta!inner(batch_name)")
-            .eq("tahun", year)
+            .in("tahun", years)
             .eq("is_phantom_padding", false)
             .in("service_type", services)
             .order("id", { ascending: true })
@@ -436,6 +466,22 @@ function extractParameterHistorical(
   );
 }
 
+/**
+ * The previous year's points go before each parameter of the selected year.
+ * A parameter the previous year never had keeps only its own year.
+ */
+function prependHistory(
+  previous: Record<string, SidakForecastHistoricalPoint[]>,
+  current: Record<string, SidakForecastHistoricalPoint[]>,
+): Record<string, SidakForecastHistoricalPoint[]> {
+  return Object.fromEntries(
+    Object.entries(current).map(([label, points]) => [
+      label,
+      [...(previous[label] ?? []), ...points],
+    ]),
+  );
+}
+
 function buildForecastSeries(
   scope: SidakForecastSeries["scope"],
   historical: SidakForecastHistoricalPoint[],
@@ -454,19 +500,34 @@ function buildForecastSeries(
   };
 }
 
+function labelMonth(label: string): { month: number; year: number } {
+  const [monthLabel, yearLabel] = label.split(" ");
+  return {
+    month: MONTHS_SHORT.indexOf(monthLabel) + 1,
+    year: 2000 + Number.parseInt(yearLabel, 10),
+  };
+}
+
+/**
+ * SES on full-month counts: each period is divided by its weight (December
+ * is half a month) before smoothing, and a projected month is multiplied by
+ * its own weight. The summary is expressed in the next month's units, so
+ * `forecast[0].value - projectedChange` is still the baseline; the direction
+ * compares both sides at the same scale and so does not change.
+ */
 function calculateForecast(
   historical: Array<{ value: number; label: string }>,
   horizon: number,
 ) {
-  const values = historical.map((point) => point.value);
-  const projected = roundTo(projectLevel(values), 1);
+  const values = historical.map(
+    (point) => point.value / periodWeight(labelMonth(point.label).month),
+  );
+  const level = projectLevel(values);
   const oneStepError = backtestMae(values, 1);
 
-  const lastLabel = historical[historical.length - 1].label;
-  const [lastMonthLabel, lastYearLabel] = lastLabel.split(" ");
-  let month = MONTHS_SHORT.indexOf(lastMonthLabel) + 1;
-  let year = 2000 + Number.parseInt(lastYearLabel, 10);
+  let { month, year } = labelMonth(historical[historical.length - 1].label);
   const forecast = [];
+  let nextWeight = 1;
 
   for (let step = 1; step <= horizon; step++) {
     month++;
@@ -474,12 +535,15 @@ function calculateForecast(
       month = 1;
       year++;
     }
+    const weight = periodWeight(month);
+    if (step === 1) nextWeight = weight;
     const expectedError = backtestMae(values, step);
     forecast.push({
       label: `${MONTHS_SHORT[month - 1]} ${String(year).slice(-2)}`,
       date: new Date(Date.UTC(year, month - 1, 1)).toISOString(),
-      value: projected,
-      expectedError: expectedError === null ? null : roundTo(expectedError, 1),
+      value: roundTo(level * weight, 1),
+      expectedError:
+        expectedError === null ? null : roundTo(expectedError * weight, 1),
     });
   }
 
@@ -487,8 +551,9 @@ function calculateForecast(
   // decides the direction, so the sign always agrees with it.
   // Direction is judged on the rounded numbers the API returns.
   const { shift, baseline } = levelShift(values);
-  const projectedChange = roundTo(shift, 1);
-  const summaryError = oneStepError === null ? null : roundTo(oneStepError, 1);
+  const projectedChange = roundTo(shift * nextWeight, 1);
+  const summaryError =
+    oneStepError === null ? null : roundTo(oneStepError * nextWeight, 1);
   const projectedChangePercent =
     baseline === 0 ? null : roundTo((shift / baseline) * 100, 1);
 

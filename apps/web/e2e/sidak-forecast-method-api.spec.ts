@@ -124,6 +124,12 @@ const rows = series.flatMap(({ who, service, counts }) =>
   ),
 );
 
+function matchesYear(filter: string | null, rowYear: number) {
+  if (filter === `eq.${rowYear}`) return true;
+  const list = filter?.match(/^in\.\((.*)\)$/)?.[1];
+  return list ? list.split(",").includes(String(rowYear)) : false;
+}
+
 type TestEnv = {
   Variables: {
     user: { id: string };
@@ -159,7 +165,7 @@ test.beforeAll(async () => {
         const service = url.searchParams.get("service_type");
         data = rows.filter(
           (row) =>
-            url.searchParams.get("tahun") === `eq.${row.tahun}` &&
+            matchesYear(url.searchParams.get("tahun"), row.tahun) &&
             (!service || service === `eq.${row.service_type}`) &&
             row.id >= fromId &&
             row.id < beforeId,
@@ -252,10 +258,11 @@ test("proyeksi layanan memakai level eksponensial dan galat backtest, lonjakan s
     total.historical.map((point: { value: number }) => point.value),
   ).toEqual([20, 20, 20, 20, 20, 60, 20, 20, 20]);
   expect(total.forecast).toEqual([
+    // Desember hanya 1-15 Desember, jadi setengah dari level bulan penuh.
     expect.objectContaining({
       label: "Des 26",
-      value: 23.5,
-      expectedError: 10.2,
+      value: 11.7,
+      expectedError: 5.1,
     }),
     expect.objectContaining({
       label: "Jan 27",
@@ -271,7 +278,7 @@ test("proyeksi layanan memakai level eksponensial dan galat backtest, lonjakan s
   expect(total.summary).toMatchObject({
     method: "exponential-smoothing",
     direction: "stable",
-    expectedError: 10.2,
+    expectedError: 5.1,
     sourcePointCount: 9,
     confidence: "medium",
   });
@@ -293,15 +300,16 @@ test("kenaikan layanan yang bertahan diberi arah naik dengan perubahan bertanda 
       point.expectedError,
     ]),
   ).toEqual([
-    [23.2, 3.5],
+    [11.6, 1.7],
     [23.2, 5.1],
     [23.2, 6.6],
   ]);
   expect(total.summary).toMatchObject({
     direction: "up",
-    projectedChange: 6.7,
+    // Ringkasan memakai satuan bulan berikutnya (Desember, setengah bulan).
+    projectedChange: 3.4,
     projectedChangePercent: 40.8,
-    expectedError: 3.5,
+    expectedError: 1.7,
     confidence: "high",
   });
 });
@@ -322,18 +330,19 @@ test("arah agen mengikuti uji laju Poisson tiga bulan terakhir", async () => {
   expect(result.watchlistAgents).toEqual([
     expect.objectContaining({ nama: "Agen Baru", sourcePointCount: 2 }),
   ]);
-  // Proyeksi tetap SES; findingsTrend = rata-rata 3 bulan terakhir − sebelumnya.
+  // Proyeksi tetap SES, untuk Desember setengah bulan; findingsTrend = rata-rata
+  // 3 bulan terakhir − sebelumnya.
   expect(result.decliningAgents[0]).toMatchObject({
-    projectedFindings: 9.13,
+    projectedFindings: 4.56,
     findingsTrend: 7.33,
     sourcePointCount: 9,
   });
   expect(result.decliningAgents[1]).toMatchObject({
-    projectedFindings: 5.44,
+    projectedFindings: 2.72,
     findingsTrend: 3.33,
   });
   expect(result.improvingAgents[0]).toMatchObject({
-    projectedFindings: 4.67,
+    projectedFindings: 2.33,
     findingsTrend: -5.83,
   });
 });
@@ -409,9 +418,9 @@ test("penjelasan AI dibuat sekali per snapshot dengan parameter dikelompokkan me
       "Susun parameter dalam tiga blok: Perbaikan Terbesar, Risiko Terbesar, dan Stabil",
     );
     const prompt = body.contents[0].parts[0].text;
-    expect(prompt).toContain("Total Temuan: arah up, delta +6,7 (40.8%).");
+    expect(prompt).toContain("Total Temuan: arah up, delta +3,4 (40.8%).");
     expect(prompt).toContain(
-      "**Risiko Terbesar:**\n- Verifikasi (+6,7): berisiko",
+      "**Risiko Terbesar:**\n- Verifikasi (+3,4): berisiko",
     );
     expect(prompt).toContain(
       "**Perbaikan Terbesar:**\n- Tidak ada parameter membaik.",
@@ -421,7 +430,7 @@ test("penjelasan AI dibuat sekali per snapshot dengan parameter dikelompokkan me
     expect(snapshot.insight.text).toContain(
       "### **Analisis Parameter**\n**Perbaikan Terbesar:**",
     );
-    expect(snapshot.insight.text).toContain("- Verifikasi (+6,7): berisiko");
+    expect(snapshot.insight.text).toContain("- Verifikasi (+3,4): berisiko");
   } finally {
     globalThis.fetch = guardedFetch;
     delete process.env.GEMINI_API_KEY;

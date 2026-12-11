@@ -73,6 +73,7 @@ jobs:
           --project profiler-folder-delete-stub
           --project sidak-forecast-periods-stub
           --project sidak-forecast-method-stub
+          --project sidak-forecast-cross-year-stub
           --project sidak-forecast-refresh-all-stub
           --project rate-limit-stub
           --project rate-limit-per-user-stub

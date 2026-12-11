@@ -106,6 +106,10 @@ export default defineConfig({
       testMatch: "sidak-forecast-method-api.spec.ts",
     },
     {
+      name: "sidak-forecast-cross-year-stub",
+      testMatch: "sidak-forecast-cross-year-api.spec.ts",
+    },
+    {
       name: "sidak-forecast-refresh-all-stub",
       testMatch: "sidak-forecast-refresh-all-api.spec.ts",
     },
