@@ -484,6 +484,15 @@ test("focus root cause reads more than 100 findings in chunks", async () => {
   }
 });
 
+test("a team-filtered dashboard still lists every team for the Tim menu", async () => {
+  // The web builds the Tim menu from `folders` and loads the default team on
+  // a first visit, so a filtered answer must not shrink to the selected team.
+  const filtered = await dashboard({ folder_ids: folders[0]! });
+  expect(
+    filtered.folders.map((row: { id: string }) => row.id),
+  ).toEqual(expect.arrayContaining(folders));
+});
+
 test("leader receives only approved agents even with a broad/foreign folder request", async () => {
   const result = await dashboard({}, leader.token);
   expect(result.insights).toBeTruthy();

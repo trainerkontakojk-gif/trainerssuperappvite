@@ -88,12 +88,17 @@ describe("KETIK ChatInterface consumer avatar", () => {
 
     expect(avatar).toBeTruthy();
     expect(avatar).toHaveAttribute("data-size", "lg");
-    expect(avatar).toHaveClass("!size-14", "md:!size-16");
+    expect(avatar).toHaveClass("!size-10", "!rounded-lg");
     expect(avatar).toHaveTextContent("J");
-    expect(avatarUrl).toMatch(
-      /^https:\/\/randomuser\.me\/api\/portraits\/(men|women)\/\d+\.jpg$/,
+    // No known gender for this name: the header shows only the initial.
+    expect(avatarUrl).toBeUndefined();
+
+    const maleIdentity = { ...config.identity, gender: "male" as const };
+    const maleUrl = getKetikConsumerAvatarUrl(maleIdentity);
+    expect(maleUrl).toMatch(
+      /^https:\/\/randomuser\.me\/api\/portraits\/men\/\d+\.jpg$/,
     );
-    expect(getKetikConsumerAvatarUrl(config.identity)).toBe(avatarUrl);
+    expect(getKetikConsumerAvatarUrl(maleIdentity)).toBe(maleUrl);
   });
 
   it("matches known feminine consumer names to women portraits", () => {

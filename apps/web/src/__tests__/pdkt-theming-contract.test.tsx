@@ -2,9 +2,12 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
+// EmailComposer became ReplyComposer + PdktReplyStage in the Oct 2026 stage
+// redesign (#61), and the history modal became the PDKT history page (#63).
 const targets = [
   "src/routes/pdkt/components/CreateEmailModal.tsx",
-  "src/routes/pdkt/components/EmailComposer.tsx",
+  "src/routes/pdkt/components/ReplyComposer.tsx",
+  "src/routes/pdkt/components/PdktReplyStage.tsx",
 ];
 
 describe("PDKT theme contract", () => {
@@ -23,13 +26,8 @@ describe("PDKT theme contract", () => {
       resolve(process.cwd(), targets[0]),
       "utf8",
     );
-    const historyModal = readFileSync(
-      resolve(process.cwd(), targets[2]),
-      "utf8",
-    );
 
     expect(createModal).toContain("<DialogContent");
-    expect(historyModal).toContain("<DialogContent");
   });
 
   it("uses readable light and dark text variants for semantic statuses", () => {
@@ -43,13 +41,14 @@ describe("PDKT theme contract", () => {
   });
 
   it("uses semantic surface and border tokens in every target", () => {
-    const requiredTokens = ["bg-card", "border-border"];
+    const semanticSurface = /\bbg-(?:card|background|surface-[a-z-]+)\b/;
 
     for (const relativePath of targets) {
       const source = readFileSync(resolve(process.cwd(), relativePath), "utf8");
-      for (const token of requiredTokens) {
-        expect(source, `${relativePath}: ${token}`).toContain(token);
-      }
+      expect(source, `${relativePath}: surface`).toMatch(semanticSurface);
+      expect(source, `${relativePath}: border-border`).toContain(
+        "border-border",
+      );
     }
   });
 });

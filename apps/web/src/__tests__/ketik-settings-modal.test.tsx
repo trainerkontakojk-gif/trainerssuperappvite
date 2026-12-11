@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { SettingsModal } from "../routes/ketik/components/SettingsModal";
-import type { KetikAppSettings } from "@trainers/types";
+import { KETIK_PDKT_MODELS, type KetikAppSettings } from "@trainers/types";
 import { ApiError } from "../lib/api";
 import { notify } from "../lib/toast";
 
@@ -96,21 +96,15 @@ describe(
     const systemTabButton = screen.getByRole("tab", { name: /^Sesi & AI/ });
     await user.click(systemTabButton);
 
-    const expectedModels = [
-      "Gemini 3.8 Flash",
-      "Gemini 3.5 Flash Lite",
-      "GPT 5.6 Luna",
-      "GPT 5.4 Mini",
-    ];
-
-    expectedModels.forEach((name) => {
-      expect(screen.getByText(name)).toBeDefined();
+    // The choices come from the shared KETIK/PDKT registry.
+    KETIK_PDKT_MODELS.forEach((model) => {
+      expect(screen.getByText(model.name)).toBeDefined();
     });
     expect(screen.queryByText(/OpenRouter/i)).toBeNull();
-    expect(screen.queryByText(/DeepSeek/i)).toBeNull();
+    expect(screen.queryByText("GPT 5.4 Mini")).toBeNull();
 
-    const gemini35Card = screen.getByText("Gemini 3.5 Flash Lite");
-    await user.click(gemini35Card);
+    const gemini38Card = screen.getByText("Gemini 3.8 Flash");
+    await user.click(gemini38Card);
 
     const saveButton = screen.getByRole("button", {
       name: /^Simpan$/,
@@ -119,7 +113,7 @@ describe(
 
     expect(onSaveMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        selectedModel: "gemini-3.5-flash-lite",
+        selectedModel: "gemini-3.8-flash",
       }),
     );
   });
@@ -469,7 +463,15 @@ describe(
     async () => {
       const user = userEvent.setup();
       const onSaveMock = vi.fn().mockResolvedValue(undefined);
-      render(<SettingsModal {...defaultProps} onSave={onSaveMock} />);
+      // Standard (global) templates are saved through their own endpoint first.
+      const onSaveTemplatesMock = vi.fn().mockResolvedValue(undefined);
+      render(
+        <SettingsModal
+          {...defaultProps}
+          onSave={onSaveMock}
+          onSaveTemplates={onSaveTemplatesMock}
+        />,
+      );
 
       // Click Template Tab (Template)
       const templateTabButton = screen.getByRole("tab", { name: /^Template cepat/ });
@@ -499,6 +501,15 @@ describe(
       });
       await user.click(saveSettingsButton);
 
+      const newTemplate = expect.objectContaining({
+        keyword: "terima-kasih",
+        content: "Terima kasih banyak atas bantuan Anda!",
+      });
+      expect(onSaveTemplatesMock).toHaveBeenCalledWith([
+        ...initialSettings.globalQuickTemplates!,
+        newTemplate,
+      ]);
+      expect(initialSettings.quickTemplates).toHaveLength(1);
       expect(onSaveMock).toHaveBeenCalledWith(
         expect.objectContaining({
           quickTemplates: [

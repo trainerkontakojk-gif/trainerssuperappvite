@@ -35,14 +35,22 @@ describe("PDKT scenario recipient editor", () => {
 
     render(<TestHarness />);
 
-    const primaryRecipient = screen.getByLabelText(/Lawan Bicara Utama/);
-    expect(primaryRecipient).toHaveValue("ojk");
-    await user.selectOptions(primaryRecipient, "reported_company");
-    expect(primaryRecipient).toHaveValue("reported_company");
-    await user.selectOptions(primaryRecipient, "ojk");
+    // Since #59/#60 the primary recipient is a radio group of reply
+    // directions instead of a "Lawan Bicara Utama" select.
+    const directions = screen.getByRole("radiogroup", { name: "Arah balasan" });
+    expect(directions).toBeInTheDocument();
+    const directToOjk = screen.getByRole("radio", { name: /Langsung ke OJK/ });
+    expect(directToOjk).toBeChecked();
+    await user.click(screen.getByRole("radio", { name: /Hanya tembusan ke OJK/ }));
+    expect(
+      screen.getByRole("radio", { name: /Hanya tembusan ke OJK/ }),
+    ).toBeChecked();
+    await user.click(directToOjk);
+    expect(directToOjk).toBeChecked();
     expect(screen.queryByLabelText(/Mode Penerima/)).toBeNull();
     expect(screen.getByText("konsumen@ojk.go.id")).toBeDefined();
     expect(screen.getByText("Disertakan otomatis.")).toBeDefined();
+    expect(screen.getByText("Belum ada email tambahan.")).toBeDefined();
     await user.click(screen.getByRole("button", { name: /tambah email/i }));
     await user.click(screen.getByRole("button", { name: /tambah email/i }));
 

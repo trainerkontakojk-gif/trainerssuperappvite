@@ -1,8 +1,17 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { SettingsModal } from "../routes/pdkt/components/SettingsModal";
-import type { PdktAppSettings as AppSettings } from "../routes/pdkt/pdktSettings";
+import {
+  TEXT_MODELS,
+  type PdktAppSettings as AppSettings,
+} from "../routes/pdkt/pdktSettings";
 import { ApiError } from "../lib/api";
 import { notify } from "../lib/toast";
 
@@ -71,227 +80,237 @@ function renderModal(
   return { onSave, onClose };
 }
 
-async function selectAiModeIfNeeded(user: ReturnType<typeof userEvent.setup>) {
-  const modeButton = screen.queryByRole("button", { name: /^Skenario AI/ });
-  if (modeButton) await user.click(modeButton);
-}
+type User = ReturnType<typeof userEvent.setup>;
 
-async function completeScenarioStage(
-  user: ReturnType<typeof userEvent.setup>,
-  title = " Wizard",
-) {
-  await selectAiModeIfNeeded(user);
-  await user.selectOptions(screen.getByLabelText(/Kategori/), "Kepatuhan");
-  fireEvent.change(
-    screen.getByPlaceholderText("Contoh: Kesalahan Transaksi Real-time"),
-    { target: { value: title } },
-  );
-  fireEvent.change(
-    screen.getByPlaceholderText(
-      "Jelaskan konteks masalah yang harus diselesaikan oleh agen...",
-    ),
-    { target: { value: " Konteks" } },
-  );
-  await user.click(screen.getByRole("button", { name: "Lanjut" }));
-}
-
-async function fillScenarioIdentity(identity: {
+type Identity = {
   senderName: string;
   bodyName: string;
   email: string;
   city: string;
-}) {
-  fireEvent.change(screen.getByLabelText(/Nama pengirim/), {
+};
+
+const MANUAL_SCENARIO = {
+  ...initialSettings.scenarios[0],
+  alwaysUseSampleEmail: true,
+  sampleEmailTemplate: {
+    subject: "Kendala transaksi",
+    body: "Saya ingin menyampaikan kendala transaksi ini.",
+  },
+};
+
+// Editor skenario sejak #60 berupa satu halaman (Kasus, Arah balasan,
+// Kunci jawaban, lalu Opsi tambahan), bukan lagi wizard tiga tahap.
+function editor() {
+  const form = document.getElementById("scenario-form");
+  expect(form).not.toBeNull();
+  return within(form!);
+}
+
+function openNewScenario(user: User) {
+  return user.click(screen.getByRole("button", { name: "Skenario baru" }));
+}
+
+function openEditScenario(user: User, title = "SOP") {
+  return user.click(screen.getByRole("button", { name: `Ubah ${title}` }));
+}
+
+async function fillCase(user: User, title = " Wizard") {
+  await user.selectOptions(editor().getByLabelText(/Kategori/), "Kepatuhan");
+  fireEvent.change(editor().getByLabelText(/Judul skenario/), {
+    target: { value: title },
+  });
+  fireEvent.change(editor().getByLabelText(/Ringkasan masalah/), {
+    target: { value: " Konteks" },
+  });
+}
+
+async function openAdvanced(user: User) {
+  const details = editor()
+    .getByText("Opsi tambahan: identitas pengirim dan lampiran")
+    .closest("details")!;
+  if (!details.open) {
+    await user.click(
+      editor().getByText("Opsi tambahan: identitas pengirim dan lampiran"),
+    );
+  }
+  return details;
+}
+
+function fillScenarioIdentity(identity: Identity) {
+  fireEvent.change(editor().getByLabelText(/Nama lengkap/), {
     target: { value: identity.senderName },
   });
-  fireEvent.change(screen.getByLabelText(/Nama panggilan/), {
+  fireEvent.change(editor().getByLabelText(/Nama panggilan/), {
     target: { value: identity.bodyName },
   });
-  fireEvent.change(document.getElementById("custom-email")!, {
+  fireEvent.change(editor().getByLabelText(/Alamat email/), {
     target: { value: identity.email },
   });
-  fireEvent.change(screen.getByLabelText(/Kota/, { selector: "input" }), {
+  fireEvent.change(editor().getByLabelText(/Kota/), {
     target: { value: identity.city },
   });
 }
 
-async function createScenarioWithIdentity(
-  user: ReturnType<typeof userEvent.setup>,
-  title: string,
-  identity: {
-    senderName: string;
-    bodyName: string;
-    email: string;
-    city: string;
-  },
-) {
-  await user.click(
-    screen.getByRole("button", { name: /tambah skenario baru/i }),
-  );
-  await completeScenarioStage(user, title);
-  fillScenarioIdentity(identity);
-  await user.click(screen.getByRole("button", { name: "Lanjut" }));
-  await user.click(screen.getByRole("button", { name: "Buat Skenario" }));
-}
-
-async function reachEmailStage(user: ReturnType<typeof userEvent.setup>) {
-  await completeScenarioStage(user);
-  await user.click(screen.getByRole("button", { name: "Lanjut" }));
-}
-
-describe("PDKT scenario wizard", { timeout: 30_000 }, () => {
-  it("shows the Gemini/OpenAI-only model registry in the system tab", async () => {
-    const user = userEvent.setup();
-    renderModal();
-
-    await user.click(screen.getByRole("tab", { name: "Sistem" }));
-
-    [
-      "Gemini 3.8 Flash",
-      "Gemini 3.5 Flash Lite",
-      "GPT 5.6 Luna",
-      "GPT 5.4 Mini",
-    ].forEach((name) => {
-      expect(screen.getByText(name)).toBeDefined();
-    });
-    expect(screen.queryByText(/OpenRouter/i)).toBeNull();
-    expect(screen.queryByText(/DeepSeek/i)).toBeNull();
-    expect(screen.getAllByText("Gemini").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("OpenAI").length).toBeGreaterThan(0);
+function applyButton() {
+  return editor().getByRole("button", {
+    name: /^(Tambahkan skenario|Terapkan perubahan)$/,
   });
+}
 
+async function createScenarioWithIdentity(
+  user: User,
+  title: string,
+  identity: Identity,
+) {
+  await openNewScenario(user);
+  await fillCase(user, title);
+  await openAdvanced(user);
+  fillScenarioIdentity(identity);
+  await user.click(applyButton());
+}
+
+function fileInput() {
+  return document.querySelector(
+    "#scenario-attachment-upload",
+  ) as HTMLInputElement;
+}
+
+function saveSettings(user: User) {
+  return user.click(screen.getByRole("button", { name: "Simpan" }));
+}
+
+function controlledFileReader() {
+  class ControlledFileReader {
+    static instances: ControlledFileReader[] = [];
+    result: string | ArrayBuffer | null = null;
+    onloadend: (() => void) | null = null;
+    onerror: (() => void) | null = null;
+
+    readAsDataURL() {
+      ControlledFileReader.instances.push(this);
+    }
+
+    complete(result: string | ArrayBuffer | null) {
+      this.result = result;
+      this.onloadend?.();
+    }
+
+    fail() {
+      this.onerror?.();
+      this.onloadend?.();
+    }
+  }
+  vi.stubGlobal("FileReader", ControlledFileReader);
+  return ControlledFileReader;
+}
+
+describe("PDKT scenario editor", { timeout: 30_000 }, () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    vi.mocked(notify.error).mockClear();
+    vi.mocked(notify.warning).mockClear();
   });
 
-  it("asks for a creation mode before opening the scenario wizard", async () => {
+  it("shows the PDKT model registry in the style and AI tab", async () => {
     const user = userEvent.setup();
     renderModal();
-    await user.click(
-      screen.getByRole("button", { name: /tambah skenario baru/i }),
-    );
 
-    expect(screen.getByText("Pilih cara menyiapkan skenario")).toBeDefined();
-    expect(screen.getByRole("button", { name: /skenario ai/i })).toBeDefined();
-    expect(
-      screen.getByRole("button", { name: /email buatan sendiri/i }),
-    ).toBeDefined();
-    expect(screen.queryByText("1. Skenario")).toBeNull();
+    await user.click(screen.getByRole("tab", { name: "Gaya & AI" }));
 
-    await user.click(screen.getByRole("button", { name: /skenario ai/i }));
-    expect(screen.getByText("1. Skenario AI")).toBeDefined();
-    expect(screen.getByText(/email akan dibuat oleh ai/i)).toBeDefined();
-    expect(
-      screen.queryByRole("textbox", { name: "Isi email buatan sendiri" }),
-    ).toBeNull();
-
-    await user.click(screen.getByRole("button", { name: "Batal" }));
-    await user.click(
-      screen.getByRole("button", { name: /tambah skenario baru/i }),
+    const models = screen.getByRole("radiogroup", { name: "Model AI" });
+    for (const model of TEXT_MODELS) {
+      expect(within(models).getByText(model.name)).toBeDefined();
+    }
+    expect(within(models).getAllByRole("radio")).toHaveLength(
+      TEXT_MODELS.length,
     );
-    await user.click(
-      screen.getByRole("button", { name: /email buatan sendiri/i }),
-    );
-    expect(
-      screen.getByRole("textbox", { name: /Isi email buatan sendiri/ }),
-    ).toBeDefined();
-    expect(screen.queryByRole("button", { name: "Generate" })).toBeNull();
+    expect(screen.queryByText(/OpenRouter/i)).toBeNull();
   });
 
-  it("reopens manual scenarios directly in the manual flow", async () => {
+  it("opens a new scenario in the single-page editor with AI as the default mode", async () => {
     const user = userEvent.setup();
-    renderModal({
-      settings: {
-        ...initialSettings,
-        scenarios: [
-          {
-            ...initialSettings.scenarios[0],
-            alwaysUseSampleEmail: true,
-            sampleEmailTemplate: {
-              subject: "Kendala transaksi",
-              body: "Saya ingin menyampaikan kendala transaksi ini.",
-            },
-          },
-        ],
-      },
-    });
+    renderModal();
+    await openNewScenario(user);
 
-    await user.click(screen.getByTitle("Edit"));
-
-    expect(screen.queryByText("Pilih cara menyiapkan skenario")).toBeNull();
     expect(
-      screen.getByRole("textbox", { name: /Isi email buatan sendiri/ }),
-    ).toHaveValue("Saya ingin menyampaikan kendala transaksi ini.");
-    expect(screen.queryByRole("button", { name: "Generate" })).toBeNull();
+      editor().getByRole("heading", { name: "Skenario baru" }),
+    ).toBeDefined();
+    const mode = editor().getByRole("radiogroup", {
+      name: "Isi email dibuat oleh",
+    });
+    expect(
+      within(mode).getByRole("radio", { name: "Dibuat AI tiap sesi" }),
+    ).toHaveAttribute("aria-checked", "true");
+    expect(editor().getByLabelText(/Ringkasan masalah/)).toBeDefined();
+    expect(editor().queryByRole("textbox", { name: /^Isi email/ })).toBeNull();
+
+    await user.click(
+      within(mode).getByRole("radio", { name: "Ditulis sendiri (email tetap)" }),
+    );
+    expect(editor().getByRole("textbox", { name: /^Isi email/ })).toBeDefined();
+    expect(editor().queryByLabelText(/Ringkasan masalah/)).toBeNull();
+    expect(editor().queryByRole("button", { name: "Generate" })).toBeNull();
   });
 
-  it("uses the scenario save label while editing an existing scenario", async () => {
+  it("reopens manual scenarios directly in the manual mode", async () => {
     const user = userEvent.setup();
     renderModal({
-      settings: {
-        ...initialSettings,
-        scenarios: [
-          {
-            ...initialSettings.scenarios[0],
-            alwaysUseSampleEmail: true,
-            sampleEmailTemplate: {
-              subject: "Kendala transaksi",
-              body: "Saya ingin menyampaikan kendala transaksi ini.",
-            },
-          },
-        ],
-      },
+      settings: { ...initialSettings, scenarios: [MANUAL_SCENARIO] },
     });
 
-    await user.click(screen.getByTitle("Edit"));
-    await user.click(screen.getByRole("button", { name: "Lanjut" }));
-    await user.click(screen.getByRole("button", { name: "Lanjut" }));
+    await openEditScenario(user);
 
     expect(
-      screen.getByRole("button", { name: "Simpan Skenario" }),
+      editor().getByRole("radio", { name: "Ditulis sendiri (email tetap)" }),
+    ).toHaveAttribute("aria-checked", "true");
+    expect(editor().getByRole("textbox", { name: /^Isi email/ })).toHaveValue(
+      "Saya ingin menyampaikan kendala transaksi ini.",
+    );
+    expect(editor().queryByRole("button", { name: "Generate" })).toBeNull();
+  });
+
+  it("uses the apply-changes label while editing an existing scenario", async () => {
+    const user = userEvent.setup();
+    renderModal({
+      settings: { ...initialSettings, scenarios: [MANUAL_SCENARIO] },
+    });
+
+    await openEditScenario(user);
+
+    expect(
+      editor().getByRole("heading", { name: "Ubah skenario" }),
     ).toBeDefined();
     expect(
-      screen.queryByRole("button", { name: "Simpan Perubahan" }),
+      editor().getByRole("button", { name: "Terapkan perubahan" }),
+    ).toBeDefined();
+    expect(
+      editor().queryByRole("button", { name: "Tambahkan skenario" }),
     ).toBeNull();
   });
 
   it("saves and reloads the optional evaluation-only expected answer", async () => {
     const user = userEvent.setup();
     const { onSave } = renderModal();
-    await user.click(
-      screen.getByRole("button", { name: /tambah skenario baru/i }),
-    );
-    await user.click(screen.getByRole("button", { name: /skenario ai/i }));
-    await user.selectOptions(screen.getByLabelText(/Kategori/), "Kepatuhan");
-    fireEvent.change(
-      screen.getByPlaceholderText("Contoh: Kesalahan Transaksi Real-time"),
-      { target: { value: "Jawaban Referensi" } },
-    );
-    fireEvent.change(
-      screen.getByPlaceholderText(
-        "Jelaskan konteks masalah yang harus diselesaikan oleh agen...",
-      ),
-      { target: { value: "Konteks skenario." } },
-    );
+    await openNewScenario(user);
+    await fillCase(user, "Jawaban Referensi");
 
     const expectedAnswer = "Berikan nomor laporan dan estimasi tindak lanjut.";
-    await user.click(screen.getByRole("button", { name: "Lanjut" }));
-    await user.click(screen.getByRole("button", { name: "Lanjut" }));
-
+    const field = editor().getByRole("textbox", { name: "Kunci jawaban" });
     expect(
-      screen.getByText(/hanya digunakan sebagai referensi evaluasi/i),
+      screen.getByText(/tanpa pernah menampilkannya ke peserta/i),
     ).toBeDefined();
-    const expectedAnswerField = screen.getByLabelText(
-      /Jawaban yang Diharapkan/,
-    );
-    expect(expectedAnswerField.closest("#scenario-step-email")).not.toBeNull();
-    fireEvent.change(expectedAnswerField, {
-      target: { value: expectedAnswer },
-    });
+    fireEvent.change(field, { target: { value: expectedAnswer } });
+    expect(
+      editor().getByRole("radio", { name: /Langsung ke OJK/ }),
+    ).toBeChecked();
 
-    expect(screen.getByLabelText(/Lawan Bicara Utama/)).toHaveValue("ojk");
-    await user.click(screen.getByRole("button", { name: "Buat Skenario" }));
-    await user.click(screen.getByRole("button", { name: "Simpan Perubahan" }));
+    await user.click(applyButton());
+    await openEditScenario(user, "Jawaban Referensi");
+    expect(editor().getByRole("textbox", { name: "Kunci jawaban" })).toHaveValue(
+      expectedAnswer,
+    );
+    await user.click(editor().getByRole("button", { name: "Batal" }));
+    await saveSettings(user);
 
     expect(onSave.mock.calls[0][0].scenarios).toEqual(
       expect.arrayContaining([
@@ -318,43 +337,41 @@ describe("PDKT scenario wizard", { timeout: 30_000 }, () => {
       },
     });
 
-    await user.click(screen.getByTitle("Edit"));
+    await openEditScenario(user);
 
-    expect(screen.getByLabelText(/Jawaban yang Diharapkan/)).toHaveValue(
+    expect(editor().getByRole("textbox", { name: "Kunci jawaban" })).toHaveValue(
       "Sampaikan nomor laporan kepada konsumen.",
     );
   });
 
-  it("renders the exact three-stage contract and disables invalid progress", async () => {
+  it("renders the three editor sections and blocks an incomplete scenario", async () => {
     const user = userEvent.setup();
     renderModal();
-    await user.click(
-      screen.getByRole("button", { name: /tambah skenario baru/i }),
-    );
-    await selectAiModeIfNeeded(user);
-    expect(screen.getByText("1. Skenario AI")).toBeDefined();
-    expect(
-      screen.getByText(
-        "Jelaskan situasi yang akan dihadapi agent dalam simulasi email.",
-        { exact: true },
+    await openNewScenario(user);
+
+    for (const heading of ["Kasus", "Arah balasan", "Kunci jawaban"]) {
+      expect(editor().getByRole("heading", { name: heading })).toBeDefined();
+    }
+    expect(editor().getAllByText("Wajib").length).toBeGreaterThan(0);
+    expect(editor().getByRole("button", { name: "Batal" })).toBeDefined();
+
+    await user.click(applyButton());
+
+    expect(editor().getByText("Judul skenario wajib diisi.")).toBeDefined();
+    expect(editor().getByText("Kategori wajib diisi.")).toBeDefined();
+    expect(editor().getByText("Ringkasan masalah wajib diisi.")).toBeDefined();
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        editor().getByLabelText(/Judul skenario/),
       ),
-    ).toBeDefined();
-    expect(screen.getByText("2. Profil Pengirim")).toBeDefined();
-    expect(screen.getByText("3. Penerima & Evaluasi")).toBeDefined();
-    expect(screen.queryByText("3. Review & Pengaturan")).toBeNull();
-    expect(screen.getByRole("button", { name: "Lanjut" })).toBeDisabled();
-    expect(screen.getAllByText("Wajib").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Opsional").length).toBeGreaterThan(0);
-    expect(screen.getByRole("button", { name: "Batal" })).toBeDefined();
+    );
+    expect(document.getElementById("scenario-form")).not.toBeNull();
   });
 
-  it("keeps the active wizard panel scrollable on long profile steps", async () => {
+  it("keeps the editor body scrollable with a fixed footer", async () => {
     const user = userEvent.setup();
     renderModal();
-    await user.click(
-      screen.getByRole("button", { name: /tambah skenario baru/i }),
-    );
-    await completeScenarioStage(user);
+    await openNewScenario(user);
 
     const scenarioPanel = document.querySelector('[data-slot="tabs-content"]');
     expect(scenarioPanel).toHaveClass(
@@ -365,62 +382,42 @@ describe("PDKT scenario wizard", { timeout: 30_000 }, () => {
       "overflow-hidden",
     );
 
-    await user.click(screen.getByRole("button", { name: "Lanjut" }));
-    expect(scenarioPanel).toHaveClass(
-      "min-h-0",
-      "flex",
-      "flex-1",
-      "flex-col",
-      "overflow-hidden",
-    );
+    const form = document.getElementById("scenario-form")!;
+    const body = form.querySelector(":scope > div");
+    const footer = form.querySelector(":scope > footer");
+    expect(body).toHaveClass("min-h-0", "flex-1", "overflow-y-auto");
+    expect(footer).toHaveClass("shrink-0");
 
-    const wizardMain = document.querySelector("#scenario-form main");
-    const wizardFooter = document.querySelector("#scenario-form footer");
-    expect(wizardMain).toHaveClass("min-h-0", "flex-1", "overflow-y-auto");
-    expect(wizardFooter).toHaveClass("shrink-0");
-
-    expect(screen.getByText("Penerima Email")).toBeDefined();
-    const additionalSettings = screen
-      .getByText("Pengaturan tambahan")
+    const details = editor()
+      .getByText("Opsi tambahan: identitas pengirim dan lampiran")
       .closest("details");
-    expect(additionalSettings).not.toBeNull();
-    expect(additionalSettings).not.toHaveAttribute("open");
-    await user.click(screen.getByText("Pengaturan tambahan"));
-    expect(
-      screen.getByRole("heading", { name: "Pengaturan Simulasi" }),
-    ).toBeDefined();
-    expect(screen.getByLabelText(/Model AI/)).toBeDefined();
-    expect(wizardMain).toHaveClass("overflow-y-auto");
-    expect(wizardFooter).toHaveClass("shrink-0");
+    expect(details).not.toHaveAttribute("open");
+    await openAdvanced(user);
+    expect(details).toHaveAttribute("open");
+    expect(body).toHaveClass("overflow-y-auto");
+    expect(footer).toHaveClass("shrink-0");
   });
 
   it("shows and updates the scenario description character counter", async () => {
     const user = userEvent.setup();
     renderModal();
-    await user.click(
-      screen.getByRole("button", { name: /tambah skenario baru/i }),
-    );
-    await selectAiModeIfNeeded(user);
+    await openNewScenario(user);
 
-    const description = screen.getByPlaceholderText(
-      "Jelaskan konteks masalah yang harus diselesaikan oleh agen...",
-    );
-    expect(screen.getByText("0 / 50.000")).toBeDefined();
+    const description = editor().getByLabelText(/Ringkasan masalah/);
+    expect(editor().getByText("0 / 50.000")).toBeDefined();
     expect(description).toHaveAttribute("maxLength", "50000");
     expect(description).toHaveAttribute(
       "aria-describedby",
       "scenario-description-counter",
     );
-    expect(screen.queryByText("Deskripsi masalah wajib diisi.")).toBeNull();
+    expect(editor().queryByText("Ringkasan masalah wajib diisi.")).toBeNull();
 
     fireEvent.change(description, { target: { value: "Konteks" } });
-    expect(screen.getByText("7 / 50.000")).toBeDefined();
+    expect(editor().getByText("7 / 50.000")).toBeDefined();
 
     await user.clear(description);
-    await user.click(
-      screen.getByRole("button", { name: /2\. Profil Pengirim/ }),
-    );
-    expect(screen.getByText("Deskripsi masalah wajib diisi.")).toBeDefined();
+    await user.click(applyButton());
+    expect(editor().getByText("Ringkasan masalah wajib diisi.")).toBeDefined();
     expect(description).toHaveAttribute(
       "aria-describedby",
       "scenario-description-counter scenario-description-error",
@@ -441,332 +438,198 @@ describe("PDKT scenario wizard", { timeout: 30_000 }, () => {
       },
     });
 
-    await user.click(screen.getByTitle("Edit"));
+    await openEditScenario(user);
 
-    const description = screen.getByPlaceholderText(
-      "Jelaskan konteks masalah yang harus diselesaikan oleh agen...",
+    expect(editor().getByLabelText(/Ringkasan masalah/)).toHaveValue(
+      "x".repeat(50_001),
     );
-    expect(description).toHaveValue("x".repeat(50_001));
-    expect(screen.getByText("50.001 / 50.000")).toBeDefined();
+    expect(editor().getByText("50.001 / 50.000")).toBeDefined();
   });
 
-  // These multi-stage user-event flows are intentionally scoped to 15s because
-  // they exercise the complete wizard rather than a single interaction.
-  it(
-    "keeps optional profile fields passable and retains values across stages",
-    { timeout: 30_000 },
-    async () => {
-      const user = userEvent.setup();
-      renderModal({
-        settings: {
-          ...initialSettings,
-          customIdentity: { senderName: "", email: "", city: "", bodyName: "" },
-        },
-      });
-      await user.click(
-        screen.getByRole("button", { name: /tambah skenario baru/i }),
-      );
-      await completeScenarioStage(user);
-      const identitySection = screen
-        .getByRole("heading", { name: "Identitas Pengirim" })
-        .closest("section");
-      const communicationSection = screen
-        .getByRole("heading", { name: "Karakter dan Gaya Komunikasi" })
-        .closest("section");
-      expect(identitySection).toHaveClass(
-        "grid",
-        "grid-cols-1",
-        "md:grid-cols-2",
-      );
-      expect(communicationSection).toHaveClass(
-        "grid",
-        "grid-cols-1",
-        "md:grid-cols-2",
-        "gap-4",
-      );
-      expect(
-        screen.getByRole("heading", { name: "Karakter dan Gaya Komunikasi" })
-          .parentElement,
-      ).toHaveClass("pb-2");
-      expect(
-        identitySection?.querySelectorAll("input, select, textarea"),
-      ).toHaveLength(4);
-      expect(
-        communicationSection?.querySelectorAll("input, select, textarea"),
-      ).toHaveLength(2);
-      await user.selectOptions(screen.getByLabelText(/Karakter aktif/), "c-1");
-      expect(
-        communicationSection?.querySelectorAll("input, select, textarea"),
-      ).toHaveLength(6);
-      expect(screen.getByText("Profil Pengirim")).toBeDefined();
-      expect(screen.getByRole("button", { name: "Lanjut" })).not.toBeDisabled();
-      await user.type(screen.getByLabelText(/Nama pengirim/), "Profil Baru");
-      await user.click(screen.getByRole("button", { name: "Lanjut" }));
-      expect(
-        screen.getByRole("heading", { name: "Penerima & Evaluasi" }),
-      ).toBeDefined();
-      expect(
-        document.getElementById("simulation-settings-title"),
-      ).toBeDefined();
-      await user.click(screen.getByRole("button", { name: "Kembali" }));
-      expect(
-        screen.getByRole("button", {
-          name: /3\. Penerima & Evaluasi, Selesai/,
+  it("keeps the scenario identity optional and retains it while editing", async () => {
+    const user = userEvent.setup();
+    const { onSave } = renderModal({
+      settings: {
+        ...initialSettings,
+        customIdentity: { senderName: "", email: "", city: "", bodyName: "" },
+      },
+    });
+    await openNewScenario(user);
+    await fillCase(user);
+    await openAdvanced(user);
+
+    const identityInputs = ["Nama lengkap", "Nama panggilan", "Alamat email", "Kota"];
+    for (const label of identityInputs) {
+      const field = editor().getByLabelText(new RegExp(label));
+      expect(field).not.toBeRequired();
+    }
+    expect(editor().getAllByText("Opsional").length).toBeGreaterThanOrEqual(4);
+
+    await user.type(editor().getByLabelText(/Nama lengkap/), "Profil Baru");
+    // Menutup dan membuka lagi Opsi tambahan tidak menghapus isian.
+    await user.click(
+      editor().getByText("Opsi tambahan: identitas pengirim dan lampiran"),
+    );
+    await openAdvanced(user);
+    expect(editor().getByDisplayValue("Profil Baru")).toBeDefined();
+
+    await user.click(applyButton());
+    await saveSettings(user);
+    expect(onSave.mock.calls[0][0].scenarios.at(-1)).toMatchObject({
+      title: expect.stringContaining("Wizard"),
+      identity: { name: "Profil Baru" },
+    });
+  });
+
+  it("isolates scenario identity from global identity and saves the override", async () => {
+    const user = userEvent.setup();
+    const { onSave } = renderModal();
+    await openNewScenario(user);
+    await fillCase(user);
+    await openAdvanced(user);
+    fillScenarioIdentity({
+      senderName: "Scenario Sender",
+      bodyName: "Scenario",
+      email: "scenario@example.com",
+      city: "Surabaya",
+    });
+    expect(
+      editor().getByText(
+        "Kosongkan untuk memakai pengaturan di tab Identitas konsumen.",
+      ),
+    ).toBeDefined();
+
+    await user.click(applyButton());
+    await saveSettings(user);
+
+    const savedSettings = onSave.mock.calls[0][0];
+    expect(savedSettings.customIdentity).toEqual(
+      initialSettings.customIdentity,
+    );
+    expect(savedSettings.scenarios).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          identity: {
+            name: "Scenario Sender",
+            bodyName: "Scenario",
+            email: "scenario@example.com",
+            city: "Surabaya",
+          },
         }),
-      ).toBeDefined();
-      expect(screen.getByDisplayValue("Profil Baru")).toBeDefined();
-    },
-  );
+      ]),
+    );
+  });
 
-  it(
-    "isolates scenario identity from global identity and saves the override",
-    { timeout: 30_000 },
-    async () => {
-      const user = userEvent.setup();
-      const { onSave } = renderModal();
-      await user.click(
-        screen.getByRole("button", { name: /tambah skenario baru/i }),
-      );
-      await completeScenarioStage(user);
+  it("keeps distinct scenario identity overrides isolated when reopening each edit", async () => {
+    const user = userEvent.setup();
+    renderModal();
 
-      const scenarioName = screen.getByLabelText(/Nama pengirim/);
-      const scenarioBodyName = screen.getByLabelText(/Nama panggilan/);
-      await user.clear(scenarioName);
-      await user.type(scenarioName, "Scenario Sender");
-      await user.clear(scenarioBodyName);
-      await user.type(scenarioBodyName, "Scenario");
-      const scenarioEmail = document.getElementById("custom-email")!;
-      await user.clear(scenarioEmail);
-      await user.type(scenarioEmail, "scenario@example.com");
-      await user.type(
-        screen.getByLabelText(/Kota/, { selector: "input" }),
-        "Surabaya",
-      );
-      expect(
-        screen.getByText(
-          "Berlaku khusus untuk skenario ini. Field kosong akan memakai nilai skenario terkait, lalu identitas default.",
-        ),
-      ).toBeDefined();
+    await createScenarioWithIdentity(user, "Alpha", {
+      senderName: "Alpha Sender",
+      bodyName: "Alpha",
+      email: "alpha@example.com",
+      city: "Alpha City",
+    });
+    await createScenarioWithIdentity(user, "Beta", {
+      senderName: "Beta Sender",
+      bodyName: "Beta",
+      email: "beta@example.com",
+      city: "Beta City",
+    });
 
-      await user.click(screen.getByRole("button", { name: "Lanjut" }));
-      await user.click(screen.getByRole("button", { name: "Buat Skenario" }));
-      await user.click(
-        screen.getByRole("button", { name: /simpan perubahan/i }),
+    for (const [title, identity] of [
+      ["Alpha", ["Alpha Sender", "Alpha", "alpha@example.com", "Alpha City"]],
+      ["Beta", ["Beta Sender", "Beta", "beta@example.com", "Beta City"]],
+    ] as const) {
+      await openEditScenario(user, title);
+      await openAdvanced(user);
+      expect(editor().getByLabelText(/Nama lengkap/)).toHaveValue(identity[0]);
+      expect(editor().getByLabelText(/Nama panggilan/)).toHaveValue(
+        identity[1],
       );
-
-      const savedSettings = onSave.mock.calls[0][0];
-      expect(savedSettings.customIdentity).toEqual(
-        initialSettings.customIdentity,
+      expect(editor().getByLabelText(/Alamat email/)).toHaveValue(identity[2]);
+      expect(editor().getByLabelText(/Kota/)).toHaveValue(identity[3]);
+      await user.click(editor().getByRole("button", { name: "Batal" }));
+      await waitFor(() =>
+        expect(document.getElementById("scenario-form")).toBeNull(),
       );
-      expect(savedSettings.scenarios).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({
-            identity: {
-              name: "Scenario Sender",
-              bodyName: "Scenario",
-              email: "scenario@example.com",
-              city: "Surabaya",
-            },
-          }),
-        ]),
-      );
-    },
-  );
-
-  it(
-    "keeps distinct scenario identity overrides isolated when reopening each edit",
-    { timeout: 30_000 },
-    async () => {
-      const user = userEvent.setup();
-      renderModal();
-
-      await createScenarioWithIdentity(user, " Alpha", {
-        senderName: "Alpha Sender",
-        bodyName: "Alpha",
-        email: "alpha@example.com",
-        city: "Alpha City",
-      });
-      await createScenarioWithIdentity(user, " Beta", {
-        senderName: "Beta Sender",
-        bodyName: "Beta",
-        email: "beta@example.com",
-        city: "Beta City",
-      });
-
-      await waitFor(() => expect(screen.getAllByTitle("Edit")).toHaveLength(3));
-      await user.click(screen.getAllByTitle("Edit")[1]);
-      await user.click(screen.getByRole("button", { name: "Lanjut" }));
-      expect(screen.getByLabelText(/Nama pengirim/)).toHaveValue(
-        "Alpha Sender",
-      );
-      expect(screen.getByLabelText(/Nama panggilan/)).toHaveValue("Alpha");
-      expect(document.getElementById("custom-email")).toHaveValue(
-        "alpha@example.com",
-      );
-      expect(screen.getByLabelText(/Kota/, { selector: "input" })).toHaveValue(
-        "Alpha City",
-      );
-      await user.click(
-        screen.getByRole("button", { name: "Tutup wizard skenario" }),
-      );
-      await waitFor(() => expect(screen.getAllByTitle("Edit")).toHaveLength(3));
-
-      await user.click(screen.getAllByTitle("Edit")[2]);
-      await user.click(screen.getByRole("button", { name: "Lanjut" }));
-      expect(screen.getByLabelText(/Nama pengirim/)).toHaveValue("Beta Sender");
-      expect(screen.getByLabelText(/Nama panggilan/)).toHaveValue("Beta");
-      expect(document.getElementById("custom-email")).toHaveValue(
-        "beta@example.com",
-      );
-      expect(screen.getByLabelText(/Kota/, { selector: "input" })).toHaveValue(
-        "Beta City",
-      );
-    },
-  );
+    }
+  });
 
   it("canceling a scenario identity edit leaves the global identity unchanged", async () => {
     const user = userEvent.setup();
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     renderModal();
+    await openNewScenario(user);
+    await fillCase(user);
+    await openAdvanced(user);
+    await user.type(editor().getByLabelText(/Nama lengkap/), "Canceled Scenario");
+    await user.click(editor().getByRole("button", { name: "Batal" }));
     await user.click(
-      screen.getByRole("button", { name: /tambah skenario baru/i }),
+      await screen.findByRole("button", { name: "Buang perubahan" }),
     );
-    await completeScenarioStage(user);
-    const scenarioName = screen.getByLabelText(/Nama pengirim/);
-    await user.clear(scenarioName);
-    await user.type(scenarioName, "Canceled Scenario");
-    await user.click(
-      screen.getByRole("button", { name: "Tutup wizard skenario" }),
-    );
-    await user.click(screen.getByRole("tab", { name: "Identitas" }));
-    expect(screen.getByLabelText(/Nama Pengirim \(Header\)/)).toHaveValue(
-      "Jane Doe",
-    );
+
+    await user.click(screen.getByRole("tab", { name: /Identitas konsumen/ }));
+    expect(screen.getByLabelText(/Nama lengkap/)).toHaveValue("Jane Doe");
   });
 
-  it("balances recipients against attachments and evaluation without an email preview", async () => {
+  it("shows reply directions, recipients, answer key and attachments without an email preview", async () => {
     const user = userEvent.setup();
     renderModal();
-    await user.click(
-      screen.getByRole("button", { name: /tambah skenario baru/i }),
-    );
-    await reachEmailStage(user);
+    await openNewScenario(user);
 
-    expect(screen.queryByText(/Pratinjau Email/i)).toBeNull();
+    expect(editor().queryByText(/Pratinjau Email/i)).toBeNull();
     expect(
-      screen.queryByRole("button", { name: /Buat (Pratinjau|Ulang)/i }),
+      editor().queryByRole("button", { name: /Buat (Pratinjau|Ulang)/i }),
     ).toBeNull();
+
+    const directions = editor().getByRole("radiogroup", {
+      name: "Arah balasan",
+    });
+    expect(within(directions).getAllByRole("radio")).toHaveLength(3);
     expect(
-      screen.getByRole("heading", { name: "Penerima & Evaluasi" }),
-    ).toBeDefined();
-    expect(
-      screen.getByRole("heading", { name: "Penerima Email" }),
-    ).toBeDefined();
-    expect(screen.getByText("Email Tambahan")).toBeDefined();
-    expect(screen.getByText("Lampiran (opsional)")).toBeDefined();
-    expect(screen.getByText("Disertakan otomatis.")).toBeDefined();
-    expect(screen.getByLabelText(/Lawan Bicara Utama/)).toBeDefined();
-    expect(screen.queryByLabelText(/Mode Penerima/)).toBeNull();
+      within(directions).getByRole("radio", { name: /Langsung ke OJK/ }),
+    ).toBeChecked();
+    expect(editor().getByText("Email penerima lain")).toBeDefined();
+    expect(editor().getByText("Disertakan otomatis.")).toBeDefined();
 
     const recipientSection = document.getElementById(
       "scenario-recipient-targets",
-    );
-    const attachmentSection = document.getElementById("scenario-attachments");
-    const expectedAnswer = screen.getByLabelText(/Jawaban yang Diharapkan/);
-    const emailLayout = document.getElementById("scenario-email-content");
-    expect(emailLayout).toHaveClass("min-w-0", "grid-cols-1", "lg:grid-cols-2");
-    expect(document.getElementById("scenario-email-preview")).toBeNull();
-    expect(recipientSection).not.toBeNull();
-    expect(attachmentSection).not.toBeNull();
-    const columns = Array.from(emailLayout!.children);
-    expect(columns).toHaveLength(2);
-    expect(columns[0]).toContainElement(recipientSection!);
-    expect(columns[0]).not.toContainElement(attachmentSection!);
-    expect(columns[1]).toContainElement(attachmentSection!);
-    expect(columns[1]).toContainElement(expectedAnswer);
+    )!;
+    const expectedAnswer = editor().getByRole("textbox", {
+      name: "Kunci jawaban",
+    });
     expect(
-      recipientSection!.compareDocumentPosition(attachmentSection!) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(
-      attachmentSection!.compareDocumentPosition(expectedAnswer) &
+      recipientSection.compareDocumentPosition(expectedAnswer) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
 
-    const additionalSettings = screen
-      .getByText("Pengaturan tambahan")
-      .closest("details");
-    expect(additionalSettings).not.toBeNull();
-    expect(additionalSettings).not.toHaveAttribute("open");
-    await user.click(screen.getByText("Pengaturan tambahan"));
+    await openAdvanced(user);
+    const attachmentSection = document.getElementById("scenario-attachments")!;
+    expect(editor().getByText("Lampiran (opsional)")).toBeDefined();
+    expect(editor().getByText("Pilih gambar atau PDF")).toBeDefined();
     expect(
-      screen.getByRole("heading", { name: "Pengaturan Simulasi" }),
-    ).toBeDefined();
-    expect(screen.getByLabelText(/Buat gambar/)).toBeDefined();
-    expect(screen.getByLabelText(/Model AI/)).toBeDefined();
-    expect(screen.getByLabelText(/Gaya penulisan/)).toBeDefined();
-    expect(screen.getByText("Pilih Gambar / PDF")).toBeDefined();
-    expect(screen.queryByText("Konfigurasi Email")).toBeNull();
-    expect(screen.queryByText("Pengaturan Lanjutan")).toBeNull();
-    expect(screen.queryByTestId("advanced-summary")).toBeNull();
+      expectedAnswer.compareDocumentPosition(attachmentSection) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
-  it("keeps manual email editing in step one without a stage-three preview", async () => {
+  it("saves a manually written email as the scenario description", async () => {
     const user = userEvent.setup();
     const { onSave } = renderModal();
+    await openNewScenario(user);
     await user.click(
-      screen.getByRole("button", { name: /tambah skenario baru/i }),
+      editor().getByRole("radio", { name: "Ditulis sendiri (email tetap)" }),
     );
-    await user.click(
-      screen.getByRole("button", { name: /email buatan sendiri/i }),
-    );
-    await user.selectOptions(screen.getByLabelText(/Kategori/), "Kepatuhan");
-    await user.type(
-      screen.getByPlaceholderText("Contoh: Kesalahan Transaksi Real-time"),
-      "Email Manual",
-    );
-    await user.type(
-      screen.getByRole("textbox", { name: /Isi email buatan sendiri/ }),
-      "Isi email yang ditulis trainer.",
-    );
-    await user.click(screen.getByRole("button", { name: "Lanjut" }));
-    await user.click(screen.getByRole("button", { name: "Lanjut" }));
+    await user.selectOptions(editor().getByLabelText(/Kategori/), "Kepatuhan");
+    await user.type(editor().getByLabelText(/Judul skenario/), "Email Manual");
+    const body = editor().getByRole("textbox", { name: /^Isi email/ });
+    await user.type(body, "Isi email yang ditulis trainer.");
+    await user.clear(body);
+    await user.type(body, "Email manual yang diperbarui.");
 
-    expect(
-      screen.getByRole("button", {
-        name: /3\. Penerima & Evaluasi, Sedang diisi/,
-      }),
-    ).toBeDefined();
-    expect(screen.queryByText(/Pratinjau Email/i)).toBeNull();
-    expect(screen.queryByRole("button", { name: "Edit Email" })).toBeNull();
-    expect(
-      screen.queryByRole("button", { name: /Buat (Pratinjau|Ulang)/i }),
-    ).toBeNull();
-    expect(
-      screen.queryByRole("textbox", { name: /Isi email buatan sendiri/ }),
-    ).toBeNull();
-    expect(
-      screen.getByRole("heading", { name: "Penerima Email" }),
-    ).toBeDefined();
-    expect(screen.getByText("Lampiran (opsional)")).toBeDefined();
-    expect(screen.getByLabelText(/Jawaban yang Diharapkan/)).toBeDefined();
-    expect(document.getElementById("simulation-settings-title")).toBeDefined();
-    expect(screen.getByLabelText(/Lawan Bicara Utama/)).toBeDefined();
-    expect(screen.queryByLabelText(/Mode Penerima/)).toBeNull();
-    expect(screen.getByText("Pilih Gambar / PDF")).toBeDefined();
+    await user.click(applyButton());
+    await saveSettings(user);
 
-    await user.click(screen.getByRole("button", { name: "Kembali" }));
-    await user.click(screen.getByRole("button", { name: "Kembali" }));
-    const manualEmailBody = screen.getByRole("textbox", {
-      name: /Isi email buatan sendiri/,
-    });
-    expect(manualEmailBody).toHaveValue("Isi email yang ditulis trainer.");
-    await user.clear(manualEmailBody);
-    await user.type(manualEmailBody, "Email manual yang diperbarui.");
-    await user.click(screen.getByRole("button", { name: "Lanjut" }));
-    await user.click(screen.getByRole("button", { name: "Lanjut" }));
-    await user.click(screen.getByRole("button", { name: "Buat Skenario" }));
-    await user.click(screen.getByRole("button", { name: /Simpan Perubahan/ }));
     expect(onSave.mock.calls[0][0].scenarios.at(-1)).toMatchObject({
       description: "Email manual yang diperbarui.",
       alwaysUseSampleEmail: true,
@@ -774,42 +637,32 @@ describe("PDKT scenario wizard", { timeout: 30_000 }, () => {
         body: "Email manual yang diperbarui.",
       },
     });
-  }, 60_000);
+  });
 
-  it("preserves normalized OJK recipients through the three-stage wizard and outer save", async () => {
+  it("preserves normalized OJK recipients through the editor and outer save", async () => {
     const user = userEvent.setup();
     const { onSave } = renderModal();
-    fireEvent.click(
-      screen.getByRole("button", { name: /tambah skenario baru/i }),
+    await openNewScenario(user);
+    await fillCase(user);
+
+    await user.click(editor().getByRole("radio", { name: /Langsung ke OJK/ }));
+    await user.click(editor().getByRole("button", { name: "Tambah email" }));
+    fireEvent.change(
+      editor().getByRole("textbox", { name: "Email tambahan 1" }),
+      { target: { value: "Compliance@Example.com" } },
     );
-    await completeScenarioStage(user);
-    fireEvent.click(screen.getByRole("button", { name: "Lanjut" }));
+    await user.click(editor().getByRole("button", { name: "Tambah email" }));
+    fireEvent.change(
+      editor().getByRole("textbox", { name: "Email tambahan 2" }),
+      { target: { value: "audit@example.com" } },
+    );
 
-    fireEvent.change(screen.getByLabelText(/Lawan Bicara Utama/), {
-      target: { value: "ojk" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Tambah Email" }));
-    const firstRecipient = screen.getByRole("textbox", {
-      name: "Email tambahan 1",
-    });
-    fireEvent.change(firstRecipient, {
-      target: { value: "Compliance@Example.com" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Tambah Email" }));
-    const secondRecipient = screen.getByRole("textbox", {
-      name: "Email tambahan 2",
-    });
-    fireEvent.change(secondRecipient, {
-      target: { value: "audit@example.com" },
-    });
-
-    fireEvent.click(screen.getByRole("button", { name: "Buat Skenario" }));
-    expect(screen.queryByRole("button", { name: "Buat Skenario" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Simpan Perubahan" }));
+    await user.click(applyButton());
+    expect(document.getElementById("scenario-form")).toBeNull();
+    await saveSettings(user);
 
     expect(onSave).toHaveBeenCalledTimes(1);
-    const savedSettings = onSave.mock.calls[0][0];
-    const savedScenario = savedSettings.scenarios.find(
+    const savedScenario = onSave.mock.calls[0][0].scenarios.find(
       (scenario: AppSettings["scenarios"][number]) =>
         scenario.title.includes("Wizard"),
     );
@@ -845,9 +698,9 @@ describe("PDKT scenario wizard", { timeout: 30_000 }, () => {
       settings: { ...initialSettings, scenarios: [legacyScenario] },
     });
 
-    await user.click(screen.getByRole("tab", { name: "Sistem" }));
+    await user.click(screen.getByRole("tab", { name: "Gaya & AI" }));
     await user.click(screen.getByRole("radio", { name: /^Realistis/ }));
-    await user.click(screen.getByRole("button", { name: "Simpan Perubahan" }));
+    await saveSettings(user);
 
     expect(onSave).toHaveBeenCalled();
     const savedScenario = onSave.mock.calls.at(-1)![0].scenarios[0];
@@ -870,65 +723,63 @@ describe("PDKT scenario wizard", { timeout: 30_000 }, () => {
     expect(onSave.mock.calls.at(-1)![0].writingStyleMode).toBe("realistic");
   });
 
-  it("focuses the first invalid recipient row on final save", async () => {
+  it("focuses the first invalid recipient row when applying the scenario", async () => {
     const user = userEvent.setup();
     renderModal();
-    await user.click(
-      screen.getByRole("button", { name: /tambah skenario baru/i }),
+    await openNewScenario(user);
+    await fillCase(user);
+    await user.click(editor().getByRole("button", { name: "Tambah email" }));
+    await user.click(editor().getByRole("button", { name: "Tambah email" }));
+
+    fireEvent.change(
+      editor().getByRole("textbox", { name: "Email tambahan 1" }),
+      { target: { value: "valid@example.com" } },
     );
-    await reachEmailStage(user);
-    await user.click(screen.getByRole("button", { name: /tambah email/i }));
-    await user.click(screen.getByRole("button", { name: /tambah email/i }));
-
-    const recipientInputs = screen.getAllByPlaceholderText(
-      "email.tambahan@domain.com",
+    fireEvent.change(
+      editor().getByRole("textbox", { name: "Email tambahan 2" }),
+      { target: { value: "bad" } },
     );
-    fireEvent.change(recipientInputs[0], {
-      target: { value: "valid@example.com" },
-    });
-    fireEvent.change(recipientInputs[1], { target: { value: "bad" } });
 
-    await user.click(screen.getByRole("button", { name: "Buat Skenario" }));
+    await user.click(applyButton());
 
-    expect(screen.getByText(/format email tidak valid/i)).toBeDefined();
-    const invalidRecipient = screen.getByRole("textbox", {
+    expect(editor().getByText(/Alamat email tidak valid/)).toBeDefined();
+    const invalidRecipient = editor().getByRole("textbox", {
       name: "Email tambahan 2",
     });
     await waitFor(() => expect(document.activeElement).toBe(invalidRecipient));
     expect(invalidRecipient).toHaveAttribute("aria-invalid", "true");
     expect(
-      screen.getByRole("textbox", { name: "Email tambahan 1" }),
+      editor().getByRole("textbox", { name: "Email tambahan 1" }),
     ).not.toHaveAttribute("aria-invalid", "true");
   });
 
   it("accepts PDF attachments and saves only supported normalized scenario fields", async () => {
     const user = userEvent.setup();
     const { onSave } = renderModal();
-    await user.click(
-      screen.getByRole("button", { name: /tambah skenario baru/i }),
-    );
-    await reachEmailStage(user);
-    const input = document.querySelector(
-      'input[type="file"]',
-    ) as HTMLInputElement;
-    expect(input.accept).toContain("application/pdf");
+    await openNewScenario(user);
+    await fillCase(user);
+    await openAdvanced(user);
+    expect(fileInput().accept).toContain("application/pdf");
     await user.upload(
-      input,
+      fileInput(),
       new File(["%PDF"], "evidence.pdf", { type: "application/pdf" }),
     );
-    await waitFor(() => expect(screen.getByText("PDF")).toBeDefined());
-    expect(
-      screen.getByRole("button", { name: "Hapus lampiran 1" }),
-    ).toBeDefined();
-    await user.click(screen.getByRole("button", { name: "Buat Skenario" }));
-    await user.click(screen.getByRole("button", { name: /simpan perubahan/i }));
+    await waitFor(() =>
+      expect(
+        editor().getByRole("button", { name: "Hapus lampiran 1" }),
+      ).toBeDefined(),
+    );
+    expect(editor().getByText("PDF")).toBeDefined();
+
+    await user.click(applyButton());
+    await saveSettings(user);
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({
         scenarios: expect.arrayContaining([
           expect.objectContaining({
             category: "Kepatuhan",
             title: expect.stringContaining("Wizard"),
-            description: expect.stringContaining("Konteks"),
+            description: "Konteks",
             isActive: true,
             recipientMode: "single",
             recipientEmails: [],
@@ -945,85 +796,50 @@ describe("PDKT scenario wizard", { timeout: 30_000 }, () => {
   it("removes an attachment through its accessible control", async () => {
     const user = userEvent.setup();
     renderModal();
-    await user.click(
-      screen.getByRole("button", { name: /tambah skenario baru/i }),
-    );
-    await reachEmailStage(user);
-    const input = document.querySelector(
-      'input[type="file"]',
-    ) as HTMLInputElement;
+    await openNewScenario(user);
+    await openAdvanced(user);
     await user.upload(
-      input,
+      fileInput(),
       new File(["%PDF"], "evidence.pdf", { type: "application/pdf" }),
     );
-    await waitFor(
-      () =>
-        expect(
-          screen.getByRole("button", { name: "Hapus lampiran 1" }),
-        ).toBeDefined(),
+    const remove = await editor().findByRole(
+      "button",
+      { name: "Hapus lampiran 1" },
       { timeout: 15_000 },
     );
-    await user.click(screen.getByRole("button", { name: "Hapus lampiran 1" }));
+    await user.click(remove);
     expect(
-      screen.queryByRole("button", { name: "Hapus lampiran 1" }),
+      editor().queryByRole("button", { name: "Hapus lampiran 1" }),
     ).toBeNull();
   });
 
-  it("accumulates out-of-order attachment reads and blocks wizard save until reads finish", async () => {
-    class ControlledFileReader {
-      static instances: ControlledFileReader[] = [];
-      result: string | null = null;
-      onloadend: (() => void) | null = null;
-      onerror: (() => void) | null = null;
-
-      readAsDataURL() {
-        ControlledFileReader.instances.push(this);
-      }
-
-      complete(result: string) {
-        this.result = result;
-        this.onloadend?.();
-      }
-    }
-
-    vi.stubGlobal("FileReader", ControlledFileReader);
+  it("accumulates out-of-order attachment reads and blocks apply until reads finish", async () => {
+    const Reader = controlledFileReader();
     try {
       const user = userEvent.setup();
       const { onSave } = renderModal();
-      await user.click(
-        screen.getByRole("button", { name: /tambah skenario baru/i }),
-      );
-      await reachEmailStage(user);
-      const input = document.querySelector(
-        'input[type="file"]',
-      ) as HTMLInputElement;
-      fireEvent.change(input, {
+      await openNewScenario(user);
+      await fillCase(user);
+      await openAdvanced(user);
+      fireEvent.change(fileInput(), {
         target: {
           files: [new File(["one"], "one.pdf", { type: "application/pdf" })],
         },
       });
-      fireEvent.change(input, {
+      fireEvent.change(fileInput(), {
         target: {
           files: [new File(["two"], "two.png", { type: "image/png" })],
         },
       });
-      expect(ControlledFileReader.instances).toHaveLength(2);
-      const wizardSave = screen.getByRole("button", { name: "Buat Skenario" });
-      await waitFor(() => expect(wizardSave).toBeDisabled());
-      await user.click(wizardSave);
-      expect(
-        screen.getByRole("button", { name: "Buat Skenario" }),
-      ).toBeDisabled();
+      expect(Reader.instances).toHaveLength(2);
+      await waitFor(() => expect(applyButton()).toBeDisabled());
+      expect(editor().getByText("Membaca lampiran…")).toBeDefined();
 
-      ControlledFileReader.instances[1].complete("data:image/png;base64,two");
-      ControlledFileReader.instances[0].complete(
-        "data:application/pdf;base64,one",
-      );
-      await waitFor(() => expect(wizardSave).not.toBeDisabled());
-      await user.click(wizardSave);
-      await user.click(
-        screen.getByRole("button", { name: "Simpan Perubahan" }),
-      );
+      Reader.instances[1].complete("data:image/png;base64,two");
+      Reader.instances[0].complete("data:application/pdf;base64,one");
+      await waitFor(() => expect(applyButton()).not.toBeDisabled());
+      await user.click(applyButton());
+      await saveSettings(user);
 
       expect(onSave).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -1043,108 +859,58 @@ describe("PDKT scenario wizard", { timeout: 30_000 }, () => {
   });
 
   it("ignores a late attachment completion after cancel and reopen", async () => {
-    class ControlledFileReader {
-      static instances: ControlledFileReader[] = [];
-      result: string | null = null;
-      onloadend: (() => void) | null = null;
-      onerror: (() => void) | null = null;
-
-      readAsDataURL() {
-        ControlledFileReader.instances.push(this);
-      }
-
-      complete(result: string) {
-        this.result = result;
-        this.onloadend?.();
-      }
-    }
-
-    vi.stubGlobal("FileReader", ControlledFileReader);
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    const Reader = controlledFileReader();
     try {
       const user = userEvent.setup();
       renderModal();
-      await user.click(
-        screen.getByRole("button", { name: /tambah skenario baru/i }),
-      );
-      await reachEmailStage(user);
-      const input = document.querySelector(
-        'input[type="file"]',
-      ) as HTMLInputElement;
-      fireEvent.change(input, {
+      await openNewScenario(user);
+      await fillCase(user);
+      await openAdvanced(user);
+      fireEvent.change(fileInput(), {
         target: {
           files: [new File(["old"], "old.pdf", { type: "application/pdf" })],
         },
       });
-      expect(ControlledFileReader.instances).toHaveLength(1);
+      expect(Reader.instances).toHaveLength(1);
 
-      await user.click(
-        screen.getByRole("button", { name: "Tutup wizard skenario" }),
-      );
-      await user.click(
-        screen.getByRole("button", { name: /tambah skenario baru/i }),
-      );
-      await reachEmailStage(user);
-      ControlledFileReader.instances[0].complete(
-        "data:application/pdf;base64,old",
-      );
+      await user.click(editor().getByRole("button", { name: "Batal" }));
+      expect(
+        await screen.findByRole("dialog", {
+          name: "Buang perubahan skenario?",
+        }),
+      ).toBeDefined();
+      await user.click(screen.getByRole("button", { name: "Buang perubahan" }));
+      await openNewScenario(user);
+      await openAdvanced(user);
+      Reader.instances[0].complete("data:application/pdf;base64,old");
 
       expect(
-        screen.queryByRole("button", { name: "Hapus lampiran 1" }),
+        editor().queryByRole("button", { name: "Hapus lampiran 1" }),
       ).toBeNull();
-      expect(confirm).toHaveBeenCalledWith(
-        "Perubahan belum disimpan. Yakin ingin keluar?",
-      );
+      expect(applyButton()).not.toBeDisabled();
     } finally {
       vi.unstubAllGlobals();
-      confirm.mockRestore();
     }
   });
 
   it("rejects non-string and error FileReader results without attachments", async () => {
-    class ControlledFileReader {
-      static instances: ControlledFileReader[] = [];
-      result: string | ArrayBuffer | null = null;
-      onloadend: (() => void) | null = null;
-      onerror: (() => void) | null = null;
-
-      readAsDataURL() {
-        ControlledFileReader.instances.push(this);
-      }
-
-      complete(result: string | ArrayBuffer | null) {
-        this.result = result;
-        this.onloadend?.();
-      }
-
-      fail() {
-        this.onerror?.();
-        this.onloadend?.();
-      }
-    }
-
-    vi.stubGlobal("FileReader", ControlledFileReader);
+    const Reader = controlledFileReader();
     try {
       const user = userEvent.setup();
       renderModal();
-      await user.click(
-        screen.getByRole("button", { name: /tambah skenario baru/i }),
-      );
-      await reachEmailStage(user);
-      const input = document.querySelector(
-        'input[type="file"]',
-      ) as HTMLInputElement;
-      fireEvent.change(input, {
+      await openNewScenario(user);
+      await openAdvanced(user);
+      fireEvent.change(fileInput(), {
         target: {
           files: [new File(["bad"], "bad.pdf", { type: "application/pdf" })],
         },
       });
-      ControlledFileReader.instances[0].complete(new ArrayBuffer(1));
+      Reader.instances[0].complete(new ArrayBuffer(1));
       expect(
-        screen.queryByRole("button", { name: "Hapus lampiran 1" }),
+        editor().queryByRole("button", { name: "Hapus lampiran 1" }),
       ).toBeNull();
 
-      fireEvent.change(input, {
+      fireEvent.change(fileInput(), {
         target: {
           files: [
             new File(["error"], "error.pdf", { type: "application/pdf" }),
@@ -1152,10 +918,10 @@ describe("PDKT scenario wizard", { timeout: 30_000 }, () => {
         },
       });
       vi.mocked(notify.error).mockClear();
-      ControlledFileReader.instances[1].fail();
+      Reader.instances[1].fail();
       expect(notify.error).toHaveBeenCalledTimes(1);
       expect(
-        screen.queryByRole("button", { name: "Hapus lampiran 1" }),
+        editor().queryByRole("button", { name: "Hapus lampiran 1" }),
       ).toBeNull();
     } finally {
       vi.unstubAllGlobals();
@@ -1169,29 +935,35 @@ describe("PDKT scenario wizard", { timeout: 30_000 }, () => {
     });
     const onSave = vi.fn().mockReturnValue(savePromise);
     const user = userEvent.setup();
-    renderModal({ onSave });
+    const { onClose } = renderModal({ onSave });
 
-    const saveButton = screen.getByRole("button", {
-      name: /simpan perubahan/i,
-    });
-    await user.click(saveButton);
-    expect(saveButton).toBeDisabled();
-    await user.click(saveButton);
+    await saveSettings(user);
+    const savingButton = screen.getByRole("button", { name: "Menyimpan…" });
+    expect(savingButton).toBeDisabled();
+    await user.click(savingButton);
     expect(onSave).toHaveBeenCalledTimes(1);
 
     rejectSave(new Error("network failure"));
-    await waitFor(() => expect(saveButton).not.toBeDisabled());
-    expect(screen.getByText("Pengaturan Simulasi")).toBeDefined();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Simpan" })).not.toBeDisabled(),
+    );
+    expect(screen.getByText("Pengaturan PDKT")).toBeDefined();
+    expect(onClose).not.toHaveBeenCalled();
   });
 
-  it("keeps reset confirmation and uses the exact dirty confirmation for wizard close", async () => {
+  it("asks before restoring the default settings", async () => {
     const user = userEvent.setup();
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
-    renderModal();
-    await user.click(screen.getByRole("button", { name: /reset default/i }));
-    expect(confirm).toHaveBeenCalledWith(
-      "Apakah Anda yakin ingin mereset semua pengaturan (skenario & karakteristik) ke awal? Data yang Anda buat akan hilang.",
-    );
+    const { onSave } = renderModal();
+    await user.click(screen.getByRole("button", { name: "Pulihkan bawaan" }));
+
+    const dialog = await screen.findByRole("dialog", {
+      name: "Pulihkan pengaturan bawaan?",
+    });
+    expect(
+      within(dialog).getByText(/Skenario dan karakter buatan Anda akan hilang/),
+    ).toBeDefined();
+    await user.click(within(dialog).getByRole("button", { name: "Batal" }));
+    expect(onSave).not.toHaveBeenCalled();
   });
 
   it("shows changed-elsewhere guidance for a settings conflict and retains the modal", async () => {
@@ -1201,13 +973,13 @@ describe("PDKT scenario wizard", { timeout: 30_000 }, () => {
       .mockRejectedValue(new ApiError("SETTINGS_CONFLICT", "stale settings"));
     renderModal({ onSave });
 
-    await user.click(screen.getByRole("button", { name: /simpan perubahan/i }));
+    await saveSettings(user);
     await waitFor(() =>
       expect(notify.error).toHaveBeenCalledWith(
         expect.stringContaining("diubah di tempat lain"),
       ),
     );
-    expect(screen.getByText("Pengaturan Simulasi")).toBeDefined();
+    expect(screen.getByText("Pengaturan PDKT")).toBeDefined();
   });
 
   it("preserves the visible draft when reset persistence is rejected", async () => {
@@ -1218,94 +990,88 @@ describe("PDKT scenario wizard", { timeout: 30_000 }, () => {
       }),
     );
     const user = userEvent.setup();
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
     renderModal({ onSave });
 
-    await user.click(screen.getByRole("tab", { name: "Identitas" }));
-    const sender = screen.getByLabelText(/Nama Pengirim \(Header\)/);
+    await user.click(screen.getByRole("tab", { name: /Identitas konsumen/ }));
+    const sender = screen.getByLabelText(/Nama lengkap/);
     await user.clear(sender);
     await user.type(sender, "Draft yang harus dipertahankan");
-    await user.click(screen.getByRole("button", { name: /reset default/i }));
+    await user.click(screen.getByRole("button", { name: "Pulihkan bawaan" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "Pulihkan pengaturan bawaan?",
+    });
+    await user.click(
+      within(dialog).getByRole("button", { name: "Pulihkan bawaan" }),
+    );
     expect(onSave).toHaveBeenCalledTimes(1);
     expect(
       screen.getByDisplayValue("Draft yang harus dipertahankan"),
     ).toBeDefined();
 
     rejectSave(new Error("network failure"));
-    await waitFor(() =>
-      expect(
-        screen.getByDisplayValue("Draft yang harus dipertahankan"),
-      ).toBeDefined(),
-    );
-    expect(screen.getByText("Pengaturan Simulasi")).toBeDefined();
-    confirm.mockRestore();
+    await waitFor(() => expect(notify.error).toHaveBeenCalled());
+    expect(
+      screen.getByDisplayValue("Draft yang harus dipertahankan"),
+    ).toBeDefined();
+    expect(screen.getByText("Pengaturan PDKT")).toBeDefined();
   });
 
-  it("scopes wizard cancel to wizard changes and preserves unrelated modal edits", async () => {
+  it("scopes editor cancel to scenario changes and preserves unrelated modal edits", async () => {
     const user = userEvent.setup();
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
     renderModal();
-    await user.click(screen.getByRole("tab", { name: "Identitas" }));
-    const sender = screen.getByLabelText(/Nama Pengirim \(Header\)/);
+    await user.click(screen.getByRole("tab", { name: /Identitas konsumen/ }));
+    const sender = screen.getByLabelText(/Nama lengkap/);
     await user.clear(sender);
-    await user.type(sender, "Edit sebelum wizard");
-    await user.click(screen.getByRole("tab", { name: "Masalah" }));
+    await user.type(sender, "Edit sebelum editor");
+    await user.click(screen.getByRole("tab", { name: /Skenario/ }));
+    await openNewScenario(user);
+    await user.type(editor().getByLabelText(/Judul skenario/), "Editor change");
+    await user.click(editor().getByRole("button", { name: "Batal" }));
     await user.click(
-      screen.getByRole("button", { name: /tambah skenario baru/i }),
+      await screen.findByRole("button", { name: "Buang perubahan" }),
     );
-    await selectAiModeIfNeeded(user);
-    await user.type(
-      screen.getByPlaceholderText("Contoh: Kesalahan Transaksi Real-time"),
-      "Wizard change",
-    );
-    await user.click(screen.getByRole("button", { name: "Batal" }));
-    expect(confirm).toHaveBeenCalledWith(
-      "Perubahan belum disimpan. Yakin ingin keluar?",
-    );
-    await user.click(screen.getByRole("tab", { name: "Identitas" }));
-    expect(screen.getByDisplayValue("Edit sebelum wizard")).toBeDefined();
+
+    await user.click(screen.getByRole("tab", { name: /Identitas konsumen/ }));
+    expect(screen.getByDisplayValue("Edit sebelum editor")).toBeDefined();
   });
 
-  it("does not confirm when a pristine add wizard follows an edited wizard", async () => {
+  it("does not confirm when a pristine new scenario follows an edited one", async () => {
     const user = userEvent.setup();
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     renderModal();
 
-    await user.click(screen.getByTitle("Edit"));
-    await user.click(screen.getByRole("button", { name: "Batal" }));
-    await user.click(
-      screen.getByRole("button", { name: /tambah skenario baru/i }),
-    );
-    await user.click(
-      screen.getByRole("button", { name: "Tutup wizard skenario" }),
-    );
+    await openEditScenario(user);
+    await user.click(editor().getByRole("button", { name: "Batal" }));
+    await openNewScenario(user);
+    await user.click(editor().getByRole("button", { name: "Semua skenario" }));
 
-    expect(confirm).not.toHaveBeenCalled();
+    expect(
+      screen.queryByRole("dialog", { name: "Buang perubahan skenario?" }),
+    ).toBeNull();
+    expect(document.getElementById("scenario-form")).toBeNull();
   });
 
-  it("uses the exact dirty confirmation for wizard close", async () => {
+  it("confirms before discarding a changed scenario", async () => {
     const user = userEvent.setup();
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     const { onClose } = renderModal();
+    await openNewScenario(user);
+    await user.type(editor().getByLabelText(/Judul skenario/), "Dirty");
+
+    await user.click(editor().getByRole("button", { name: "Semua skenario" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "Buang perubahan skenario?",
+    });
     await user.click(
-      screen.getByRole("button", { name: /tambah skenario baru/i }),
-    );
-    await selectAiModeIfNeeded(user);
-    await user.type(
-      screen.getByPlaceholderText("Contoh: Kesalahan Transaksi Real-time"),
-      "Dirty",
-    );
-    await user.click(
-      screen.getByRole("button", { name: "Tutup wizard skenario" }),
-    );
-    expect(confirm).toHaveBeenCalledWith(
-      "Perubahan belum disimpan. Yakin ingin keluar?",
+      within(dialog).getByRole("button", { name: "Lanjut mengubah" }),
     );
     expect(onClose).not.toHaveBeenCalled();
-    confirm.mockReturnValue(true);
+    expect(editor().getByLabelText(/Judul skenario/)).toHaveValue("Dirty");
+
+    await user.click(editor().getByRole("button", { name: "Semua skenario" }));
     await user.click(
-      screen.getByRole("button", { name: "Tutup wizard skenario" }),
+      await screen.findByRole("button", { name: "Buang perubahan" }),
     );
-    expect(screen.getByText("Pengaturan Simulasi")).toBeDefined();
+    expect(document.getElementById("scenario-form")).toBeNull();
+    expect(screen.getByText("Pengaturan PDKT")).toBeDefined();
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

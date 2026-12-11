@@ -94,16 +94,19 @@ describe("PDKT settings and riwayat dialog shell", () => {
     renderSettings();
 
     const tabs = screen.getAllByRole("tab");
-    expect(tabs.map((tab) => tab.textContent)).toEqual([
-      "Masalah",
-      "Karakter",
-      "Identitas",
-      "Sistem",
+    // The Skenario tab also shows its scenario count after the label.
+    expect(
+      tabs.map((tab) => tab.querySelector("span")?.textContent),
+    ).toEqual([
+      "Skenario",
+      "Karakter konsumen",
+      "Identitas konsumen",
+      "Gaya & AI",
     ]);
 
-    await user.click(screen.getByRole("tab", { name: "Sistem" }));
+    await user.click(screen.getByRole("tab", { name: "Gaya & AI" }));
     expect(
-      screen.getByRole("radiogroup", { name: "Mode penulisan" }),
+      screen.getByRole("radiogroup", { name: "Gaya tulisan konsumen" }),
     ).toBeTruthy();
   });
 });

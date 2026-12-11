@@ -3,7 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 import TemuanGroupGrid from "../components/sidak/TemuanGroupGrid";
 
 describe("TemuanGroupGrid", () => {
-  it("renders temuan groups in a responsive grid", () => {
+  // Sejak bec5199e (16 Okt) Input temuan memakai daftar satu kolom, satu blok
+  // per tiket, mengikuti mockup; grid 1/2/3 kolom sudah tidak dipakai.
+  it("renders temuan groups as a one-column list, one block per ticket", () => {
     render(
       <TemuanGroupGrid
         groups={[
@@ -35,10 +37,11 @@ describe("TemuanGroupGrid", () => {
       />,
     );
 
-    const grid = screen.getByTestId("temuan-group-grid");
-    expect(grid.className).toContain("grid-cols-1");
-    expect(grid.className).toContain("md:grid-cols-2");
-    expect(grid.className).toContain("2xl:grid-cols-3");
+    const list = screen.getByRole("list", { name: "Temuan per tiket" });
+    expect(list).toBe(screen.getByTestId("temuan-group-grid"));
+    expect(list.className).toContain("space-y-3");
+    expect(list.className).not.toContain("grid-cols");
+    expect(list.querySelectorAll(":scope > li")).toHaveLength(1);
     expect(screen.getByText("Greeting")).toBeInTheDocument();
   });
 });

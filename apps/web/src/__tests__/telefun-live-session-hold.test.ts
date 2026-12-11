@@ -85,7 +85,7 @@ describe("LiveSession hold metrics integration", () => {
     expect(metrics.hold.count).toBe(1);
   });
 
-  it("disconnect while held finalizes the interval", () => {
+  it("disconnect while held finalizes the interval", async () => {
     const session = new LiveSession(createMockConfig());
     const startTime = Date.now();
     (session as any).sessionStartTime = startTime;
@@ -94,8 +94,10 @@ describe("LiveSession hold metrics integration", () => {
 
     session.setHold(true);
     vi.advanceTimersByTime(40_000);
-    session.disconnect();
-    vi.advanceTimersByTime(500);
+    // Shutdown and recording emission are asynchronous.
+    const disconnect = session.disconnect();
+    await vi.advanceTimersByTimeAsync(500);
+    await disconnect;
 
     const capturedMetrics = onRecordingComplete.mock.calls[0]?.[3] as
       | SessionMetrics

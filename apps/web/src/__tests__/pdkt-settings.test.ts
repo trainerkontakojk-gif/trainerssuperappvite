@@ -7,6 +7,7 @@ import {
   type PdktAppSettings,
 } from "../routes/pdkt/pdktSettings";
 import {
+  KETIK_PDKT_MODEL_IDS,
   pdktPromptScenarioSchema,
   type PdktScenario,
   type PdktConsumerType,
@@ -46,18 +47,30 @@ describe("PDKT Settings Helpers", () => {
   };
 
   it("coerces legacy model IDs to supported direct models", () => {
+    // Since #92 (Oct 2026) KETIK/PDKT keep only the selectable registry; any
+    // other ID falls back to the default, and old Flash Lite IDs to 3.5 Lite.
     expect(coercePdktModelId("invalid-model")).toBe("gemini-3.8-flash");
-    expect(coercePdktModelId("gemini-3.1-pro-preview")).toBe(
-      "gemini-3.1-pro-preview",
+    for (const id of KETIK_PDKT_MODEL_IDS) {
+      expect(coercePdktModelId(id)).toBe(id);
+    }
+    expect(coercePdktModelId("gemini-3.8-flash")).toBe("gemini-3.8-flash");
+    expect(coercePdktModelId("gemini-3.5-flash-lite")).toBe(
+      "gemini-3.5-flash-lite",
     );
-    expect(coercePdktModelId("gpt-5.4-mini")).toBe("gpt-5.4-mini");
-    expect(coercePdktModelId("deepseek-v4-pro")).toBe("gpt-5.4-mini");
-    expect(coercePdktModelId("deepseek-v4-flash")).toBe("gpt-5.4-mini");
-    expect(coercePdktModelId("openai/gpt-4o-mini")).toBe("gpt-5.4-mini");
-    expect(coercePdktModelId("openrouter/gpt-4o-mini")).toBe("gpt-5.4-mini");
-    expect(coercePdktModelId("deepseek/deepseek-v3")).toBe("gpt-5.4-mini");
+    expect(coercePdktModelId("gemini-3.1-flash-lite")).toBe(
+      "gemini-3.5-flash-lite",
+    );
+    expect(coercePdktModelId("gemini-3.1-pro-preview")).toBe(
+      "gemini-3.8-flash",
+    );
+    expect(coercePdktModelId("gpt-5.4-mini")).toBe("gemini-3.8-flash");
+    expect(coercePdktModelId("deepseek-v4-pro")).toBe("gemini-3.8-flash");
+    expect(coercePdktModelId("openai/gpt-4o-mini")).toBe("gemini-3.8-flash");
+    expect(coercePdktModelId("openrouter/gpt-4o-mini")).toBe(
+      "gemini-3.8-flash",
+    );
     expect(coercePdktModelId("legacy-provider/gpt-4o-mini")).toBe(
-      "gpt-5.4-mini",
+      "gemini-3.8-flash",
     );
   });
 

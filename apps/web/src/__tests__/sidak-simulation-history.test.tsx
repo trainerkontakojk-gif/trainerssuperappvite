@@ -61,7 +61,10 @@ describe("SidakSimulationHistory", () => {
       signal: expect.any(AbortSignal),
     }));
 
-    fireEvent.click(screen.getByRole("tab", { name: "KETIK" }));
+    // bcb13e95 turned the module filter into a group of toggle buttons.
+    const ketikFilter = screen.getByRole("button", { name: "KETIK" });
+    fireEvent.click(ketikFilter);
+    expect(ketikFilter).toHaveAttribute("aria-pressed", "true");
     await waitFor(() => {
       expect(getList).toHaveBeenLastCalledWith(expect.objectContaining({
         param: { id: agentId },
@@ -70,7 +73,9 @@ describe("SidakSimulationHistory", () => {
       }));
     });
 
-    fireEvent.click(screen.getByRole("button", { name: /Buka detail KETIK/ }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Lihat telaah Chat Tagihan" }),
+    );
     await waitFor(() => expect(getDetail).toHaveBeenCalled());
     expect(await screen.findByTestId("sidak-review-modal")).toHaveTextContent(
       "ketik",

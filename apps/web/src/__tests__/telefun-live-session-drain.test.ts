@@ -9,7 +9,7 @@ interface FakeMessageEvent {
 class FakeSocket {
   readyState: number = 1; // WebSocket.OPEN
   sent: string[] = [];
-  onmessage: ((event: FakeMessageEvent) => void) | null = null;
+  private listeners = new Map<string, Set<(event: FakeMessageEvent) => void>>();
   close = vi.fn(() => {
     this.readyState = 3; // WebSocket.CLOSED
   });
@@ -18,13 +18,21 @@ class FakeSocket {
     this.sent.push(data);
   }
 
-  addEventListener(_type: string, handler: (event: FakeMessageEvent) => void) {
-    this.onmessage = handler;
+  addEventListener(type: string, handler: (event: FakeMessageEvent) => void) {
+    if (!this.listeners.has(type)) this.listeners.set(type, new Set());
+    this.listeners.get(type)!.add(handler);
+  }
+
+  removeEventListener(
+    type: string,
+    handler: (event: FakeMessageEvent) => void,
+  ) {
+    this.listeners.get(type)?.delete(handler);
   }
 
   emitMessage(data: unknown) {
-    if (this.onmessage) {
-      this.onmessage({ data: JSON.stringify(data) });
+    for (const handler of this.listeners.get("message") ?? []) {
+      handler({ data: JSON.stringify(data) });
     }
   }
 }
@@ -38,8 +46,8 @@ function createSession(socket: FakeSocket) {
   Object.assign(session, {
     ws: socket,
     hasConfigured: true,
-    cleanupAudio: vi.fn(),
-    stopRecordingOnce: vi.fn(),
+    cleanupAudio: vi.fn().mockResolvedValue(true),
+    stopRecordingOnce: vi.fn().mockResolvedValue(undefined),
   });
   return session;
 }
@@ -58,6 +66,8 @@ describe("LiveSession graceful drain", () => {
     const session = createSession(socket);
 
     const disconnect = session.disconnect("user");
+    // Shutdown starts on the next microtask.
+    await Promise.resolve();
     const parseJson = (s: string) => JSON.parse(s);
     expect(socket.sent.map(parseJson)).toEqual([
       { realtimeInput: { audioStreamEnd: true } },
@@ -92,8 +102,9 @@ describe("LiveSession graceful drain", () => {
 
     const first = session.disconnect("cleanup");
     const second = session.disconnect("cleanup");
-    // Second call still returns a Promise but doesn't send duplicate messages
-    expect(second).toBeInstanceOf(Promise);
+    // Second call joins the same shutdown and doesn't send duplicate messages
+    expect(second).toBe(first);
+    await Promise.resolve();
 
     socket.emitMessage({
       type: "session_end_complete",

@@ -134,21 +134,35 @@ describe("PDKT evaluation polling", () => {
   });
 
   it("batches refresh and activity notification when multiple histories finish together", async () => {
-    evalGetMock.mockImplementation(({ param }: { param: { id: string } }) =>
-      Promise.resolve({
-        evaluation: { score: param.id === "history-1" ? 80 : 90 },
-        evaluation_status: "completed",
-        evaluation_error: null,
-      }),
-    );
+    // Since #117 the first answer for an email without a loaded history row
+    // only records its status; a finish is a later change out of processing.
+    const polls = new Map<string, number>();
+    evalGetMock.mockImplementation(({ param }: { param: { id: string } }) => {
+      const count = (polls.get(param.id) ?? 0) + 1;
+      polls.set(param.id, count);
+      return Promise.resolve(
+        count === 1
+          ? {
+              evaluation: null,
+              evaluation_status: "processing",
+              evaluation_error: null,
+            }
+          : {
+              evaluation: { score: param.id === "history-1" ? 80 : 90 },
+              evaluation_status: "completed",
+              evaluation_error: null,
+            },
+      );
+    });
     const onAfterActivity = vi.fn();
 
     await renderSimulation(onAfterActivity);
 
-    act(() => {
-      vi.advanceTimersByTime(5_000);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5_000);
     });
 
+    expect(evalGetMock).toHaveBeenCalledTimes(4);
     expect(refetchMock).toHaveBeenCalledTimes(1);
     expect(historyGetMock).toHaveBeenCalledTimes(2);
     expect(onAfterActivity).toHaveBeenCalledTimes(1);
@@ -156,19 +170,27 @@ describe("PDKT evaluation polling", () => {
 
   it("suppresses duplicate terminal side effects for the same history", async () => {
     mailboxItems = [mailboxItem("m1", "history-1")];
-    evalGetMock.mockResolvedValue({
-      evaluation: { score: 90 },
-      evaluation_status: "completed",
-      evaluation_error: null,
-    });
+    evalGetMock
+      .mockResolvedValueOnce({
+        evaluation: null,
+        evaluation_status: "processing",
+        evaluation_error: null,
+      })
+      .mockResolvedValue({
+        evaluation: { score: 90 },
+        evaluation_status: "completed",
+        evaluation_error: null,
+      });
     const onAfterActivity = vi.fn();
 
     await renderSimulation(onAfterActivity);
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(10_000);
+      await vi.advanceTimersByTimeAsync(15_000);
     });
 
-    expect(evalGetMock).toHaveBeenCalledTimes(1);
+    // processing on mount, then completed on every later poll: the finish
+    // side effects still run only once for this history.
+    expect(evalGetMock.mock.calls.length).toBeGreaterThanOrEqual(3);
     expect(refetchMock).toHaveBeenCalledTimes(1);
     expect(onAfterActivity).toHaveBeenCalledTimes(1);
   });
@@ -244,11 +266,21 @@ describe("PDKT evaluation polling", () => {
 
     await renderSimulation();
 
-    fireEvent.click(screen.getByRole("button", { name: "Terbalas" }));
+    // Since the Oct 2026 workspace redesign the inbox opens on unanswered
+    // email; a replied email shows "Lihat telaah", and its Telaah stage offers
+    // "Coba lagi" for a failed review.
+    fireEvent.click(screen.getByRole("button", { name: "Dibalas" }));
+    fireEvent.click(screen.getByRole("button", { name: /Subject m1/ }));
     await act(async () => {
       await Promise.resolve();
+      await Promise.resolve();
     });
-    fireEvent.click(screen.getByRole("button", { name: "Coba Lagi" }));
+    fireEvent.click(screen.getByRole("button", { name: "Lihat telaah" }));
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Coba lagi" }));
 
     act(() => {
       vi.advanceTimersByTime(5_000);

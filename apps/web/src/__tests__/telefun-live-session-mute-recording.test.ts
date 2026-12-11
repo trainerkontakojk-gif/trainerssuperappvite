@@ -29,7 +29,12 @@ function createMockConfig(): TelefunAppSettings {
 }
 
 function createFakeTrack(initialEnabled = true) {
-  return { enabled: initialEnabled, kind: "audio" as const, label: "mic" } as unknown as MediaStreamTrack;
+  return {
+    enabled: initialEnabled,
+    kind: "audio" as const,
+    label: "mic",
+    stop: () => undefined,
+  } as unknown as MediaStreamTrack;
 }
 
 function createFakeStream(tracks: MediaStreamTrack[]) {
@@ -236,7 +241,10 @@ describe("LiveSession mute recording capture regression", () => {
     );
     class FakeAudioContext {
       state = "running";
-      close = vi.fn(async () => undefined);
+      // Telefun audio admission waits until every context really closes.
+      close = vi.fn(async () => {
+        this.state = "closed";
+      });
     }
     vi.stubGlobal("AudioContext", FakeAudioContext as unknown as typeof AudioContext);
     vi.stubGlobal("window", { AudioContext: FakeAudioContext } as unknown as Window & typeof globalThis);
@@ -285,7 +293,8 @@ describe("LiveSession mute recording capture regression", () => {
     // Cleanup timers/watchdog to avoid leaks
     (session as unknown as { stopStalledWatchdog: () => void }).stopStalledWatchdog();
     (session as unknown as { clearSetupTimeout: () => void }).clearSetupTimeout();
-    // Prevent disconnect side-effects
+    // Release the shared Telefun audio admission for the next case.
+    await session.disconnect("cleanup");
     recorderSpy.mockRestore();
     inputSpy.mockRestore();
   });

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LiveSession } from "../routes/telefun/services/liveSession";
+import { AudioCleanupPendingError } from "../routes/telefun/services/audioDisposal";
 import type { TelefunAppSettings } from "../routes/telefun/telefunSettings";
 
 function createDeferred() {
@@ -30,7 +31,7 @@ describe("LiveSession recording finalizer", () => {
     session.onRecordingComplete = vi.fn(() => callback.promise);
     Object.assign(session, {
       ws: null,
-      cleanupAudio: vi.fn(),
+      cleanupAudio: vi.fn().mockResolvedValue(true),
     });
 
     let disconnected = false;
@@ -55,7 +56,7 @@ describe("LiveSession recording finalizer", () => {
     });
     Object.assign(session, {
       ws: null,
-      cleanupAudio: vi.fn(),
+      cleanupAudio: vi.fn().mockResolvedValue(true),
     });
 
     const disconnect = session.disconnect("user");
@@ -70,19 +71,24 @@ describe("LiveSession recording finalizer", () => {
     session.onRecordingComplete = vi.fn(() => new Promise<void>(() => {}));
     Object.assign(session, {
       ws: null,
-      cleanupAudio: vi.fn(),
+      cleanupAudio: vi.fn().mockResolvedValue(true),
     });
 
+    // At the deadline, disconnect settles with "cleanup pending" so a retry
+    // waits until the recording callback really finishes.
     const settled = Promise.race([
-      session.disconnect("user").then(() => true),
-      new Promise<boolean>((resolve) => {
-        setTimeout(() => resolve(false), 10_001);
+      session.disconnect("user").then(
+        () => "resolved",
+        (error: unknown) => error,
+      ),
+      new Promise<string>((resolve) => {
+        setTimeout(() => resolve("still pending"), 10_001);
       }),
     ]);
 
     await vi.advanceTimersByTimeAsync(10_001);
 
-    await expect(settled).resolves.toBe(true);
+    await expect(settled).resolves.toBeInstanceOf(AudioCleanupPendingError);
   });
 
   it("memakai satu budget 10 detik untuk drain dan callback recording yang hang", async () => {
@@ -91,25 +97,32 @@ describe("LiveSession recording finalizer", () => {
       send: vi.fn(),
       close: vi.fn(),
       addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
     };
     const session = new LiveSession(config);
     session.onRecordingComplete = vi.fn(() => new Promise<void>(() => {}));
     Object.assign(session, {
       ws: socket,
       hasConfigured: true,
-      cleanupAudio: vi.fn(),
+      cleanupAudio: vi.fn().mockResolvedValue(true),
     });
 
-    let disconnected = false;
-    const disconnect = session.disconnect("user").then(() => {
-      disconnected = true;
-    });
+    let settled = false;
+    const disconnect = session.disconnect("user").then(
+      () => {
+        settled = true;
+      },
+      (error: unknown) => {
+        settled = true;
+        expect(error).toBeInstanceOf(AudioCleanupPendingError);
+      },
+    );
 
     await vi.advanceTimersByTimeAsync(9_999);
-    expect(disconnected).toBe(false);
+    expect(settled).toBe(false);
 
     await vi.advanceTimersByTimeAsync(1);
-    expect(disconnected).toBe(true);
+    expect(settled).toBe(true);
     await disconnect;
   });
 });
