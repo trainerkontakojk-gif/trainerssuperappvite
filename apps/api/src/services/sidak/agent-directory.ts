@@ -12,6 +12,7 @@ import {
   EXCLUDED_FOLDERS,
   EXCLUDED_JABATAN,
   isCountableFinding,
+  availableYearsFromPeriods,
 } from "./shared-constants";
 import { deriveAgentRootCauses } from "./agent-root-causes";
 import { getPeriods, getIndicators } from "./period-indicator";
@@ -719,10 +720,7 @@ export async function getAgentDetail(
     personalTrend = { labels: [], datasets: [] };
   }
 
-  const availableYears = [
-    ...new Set(rows.map((r) => r.tahun).filter(Boolean)),
-  ].sort((a, b) => b - a) as number[];
-  if (availableYears.length === 0) availableYears.push(currentYear);
+  const availableYears = availableYearsFromPeriods(periods, currentYear);
 
   const comparisonTable = await buildAgentComparisonTable({
     agentId,
