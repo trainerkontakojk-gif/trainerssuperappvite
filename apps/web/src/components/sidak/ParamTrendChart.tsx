@@ -49,6 +49,8 @@ interface Props {
   parameterRange?: boolean;
   /** Halaman Forecast menampilkan anotasi periode berjalan untuk satu seri terpilih. */
   showForecastAnnotations?: boolean;
+  /** Garis putus-putus datar sebagai pembanding (mis. rata-rata tim per bulan). */
+  averageLine?: { value: number; label: string };
 }
 
 const VALUE_FORMAT = new Intl.NumberFormat("id-ID", {
@@ -153,6 +155,7 @@ export default function ParamTrendChart({
   accessibleSummary,
   parameterRange = false,
   showForecastAnnotations = false,
+  averageLine,
 }: Props) {
   const [mounted, setMounted] = useState(false);
   const [containerReady, setContainerReady] = useState(false);
@@ -439,6 +442,17 @@ export default function ParamTrendChart({
               ];
             }}
           />
+
+          {averageLine ? (
+            <ReferenceLine
+              className="trend-average-line"
+              y={averageLine.value}
+              stroke="var(--fg2)"
+              strokeWidth={1.5}
+              strokeDasharray="6 4"
+              ifOverflow="extendDomain"
+            />
+          ) : null}
 
           {/* Parameter lines */}
           {showParameters &&
