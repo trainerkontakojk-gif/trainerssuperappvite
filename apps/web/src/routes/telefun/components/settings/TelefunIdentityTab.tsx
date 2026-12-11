@@ -53,7 +53,7 @@ export const TelefunIdentityTab: React.FC<TelefunIdentityTabProps> = ({
           <h3 className="font-display text-xl font-bold tracking-tight text-foreground">
             Identitas konsumen
           </h3>
-          <p className="text-[13px] leading-5 text-fg2">
+          <p className="text-label leading-5 text-fg2">
             Nama, nomor, kota, dan suara konsumen di telepon. Kosongkan nama,
             nomor, atau kota agar dibuat acak di setiap panggilan.
           </p>

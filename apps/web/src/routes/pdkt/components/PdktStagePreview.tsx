@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { CircleAlert, Check, Mail, Reply } from "lucide-react";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import {
   SampleCaseTabs,
   type SampleCaseTab,
@@ -236,14 +236,14 @@ export function PdktStagePreview() {
         >
           <div className="flex min-h-11 items-center justify-between gap-3 border-b border-border px-3.5 py-2">
             <span className="flex min-w-0 flex-col @md:flex-row @md:items-baseline @md:gap-2">
-              <span className="truncate text-[13px] font-semibold text-foreground">
+              <span className="truncate text-label font-semibold text-foreground">
                 {active.title}
               </span>
               <span className="text-xs whitespace-nowrap text-fg3">
                 {active.meta}
               </span>
             </span>
-            <span className="text-[13px] whitespace-nowrap text-fg2">
+            <span className="text-label whitespace-nowrap text-fg2">
               Skor{" "}
               <strong className="font-mono font-bold text-foreground tabular-nums">
                 {caseScore(active)}
@@ -267,7 +267,7 @@ export function PdktStagePreview() {
                   Email konsumen
                 </p>
                 <p className="mt-1 text-xs text-fg3">{active.from}</p>
-                <p className="mt-2.5 text-[13px] leading-[21px] text-foreground">
+                <p className="mt-2.5 text-label leading-[21px] text-foreground">
                   {active.inbound}
                 </p>
               </div>
@@ -280,7 +280,7 @@ export function PdktStagePreview() {
                   Balasan agen
                 </p>
                 <p className="mt-1 text-xs text-fg3">Kepada: {active.to}</p>
-                <div className="mt-2.5 flex flex-col gap-2 text-[13px] leading-[21px] text-foreground">
+                <div className="mt-2.5 flex flex-col gap-2 text-label leading-[21px] text-foreground">
                   {active.reply.map((paragraph, index) => (
                     <p key={index}>
                       {paragraph.segments.map((segment, segmentIndex) =>

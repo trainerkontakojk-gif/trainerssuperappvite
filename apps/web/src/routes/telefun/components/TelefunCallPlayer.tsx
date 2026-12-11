@@ -8,7 +8,7 @@ import {
 } from "react";
 import { Download, Pause, Play, RotateCcw } from "lucide-react";
 import { Button } from "../../../components/ui/button";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { notify } from "../../../lib/toast";
 import type { RecordingAnalysis } from "../hooks/useRecordingAnalysis";
 import type { TelefunRecordingSource } from "../hooks/useTelefunRecordingUrl";

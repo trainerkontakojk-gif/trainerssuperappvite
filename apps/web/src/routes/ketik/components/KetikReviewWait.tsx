@@ -24,7 +24,7 @@ export function KetikReviewWait() {
 
   return (
     <div className="flex w-full flex-col gap-2 rounded-xl border border-border bg-background px-4 py-3">
-      <p className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-[13px] text-fg2">
+      <p className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-label text-fg2">
         <span className="font-semibold text-foreground">
           AI sedang menelaah percakapan ini
         </span>
@@ -44,7 +44,7 @@ export function KetikReviewWait() {
       >
         <span className="block h-full w-full rounded-full bg-module-ketik/60 motion-safe:animate-pulse" />
       </span>
-      <p className="text-[13px] leading-5 text-muted-foreground">
+      <p className="text-label leading-5 text-muted-foreground">
         {late
           ? "Lebih lama dari biasanya. Tunggu sebentar lagi."
           : "Biasanya 1–2 menit, paling lama sekitar 3 menit."}

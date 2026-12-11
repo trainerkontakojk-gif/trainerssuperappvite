@@ -1,7 +1,7 @@
 import React from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "../../../../../components/ui/button";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { PdktScenario } from "@trainers/types";
 import {
   findInvalidPdktRecipientEmails,
@@ -134,7 +134,7 @@ export function ScenarioRecipientsField({
       <div className="flex flex-col gap-3 border-t border-border pt-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <div className="text-[13px] font-medium text-foreground">
+            <div className="text-label font-medium text-foreground">
               Email penerima lain
             </div>
             <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">

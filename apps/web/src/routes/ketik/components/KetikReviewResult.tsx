@@ -6,7 +6,7 @@ import type {
   KetikSessionReview,
   KetikTypoFinding,
 } from "@trainers/types";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { buildKetikReviewView } from "../utils/reviewView";
 import { pointLetter } from "../utils/quoteMarks";
 import { Button } from "../../../components/ui/button";
@@ -132,7 +132,7 @@ export function ReviewResult({
     <div ref={root} className="flex min-w-0 flex-col gap-6">
       <div className="flex flex-wrap items-end gap-x-5 gap-y-2 border-b border-border pb-5">
         <div className="flex flex-col">
-          <span className="text-[13px] text-muted-foreground">Skor akhir</span>
+          <span className="text-label text-muted-foreground">Skor akhir</span>
           <span
             data-testid="ketik-final-score"
             className="font-mono text-5xl leading-none font-extrabold tracking-[-0.04em] text-foreground tabular-nums"
@@ -145,7 +145,7 @@ export function ReviewResult({
             {scoreVerdict(finalScore)}
           </strong>
           {change && (
-            <span className="text-[13px] text-muted-foreground">{change}</span>
+            <span className="text-label text-muted-foreground">{change}</span>
           )}
         </p>
         {onRerun && !rerunUsed && (
@@ -153,7 +153,7 @@ export function ReviewResult({
             type="button"
             variant="outline"
             onClick={onRerun}
-            className="ml-auto min-h-[44px] gap-2 px-3 text-[13px] print:hidden"
+            className="ml-auto min-h-[44px] gap-2 px-3 text-label print:hidden"
           >
             <RotateCcw data-icon="inline-start" />
             Telaah ulang
@@ -162,17 +162,17 @@ export function ReviewResult({
       </div>
 
       {rerunRefusal ? (
-        <p role="alert" className="text-[13px] leading-5 text-fg2">
+        <p role="alert" className="text-label leading-5 text-fg2">
           {rerunRefusal}
         </p>
       ) : onRerun && rerunUsed ? (
-        <p className="text-[13px] leading-5 text-muted-foreground">
+        <p className="text-label leading-5 text-muted-foreground">
           Telaah ulang sudah dipakai untuk sesi ini.
         </p>
       ) : null}
 
       {rerunFailed && (
-        <p role="alert" className="text-[13px] leading-5 text-fg2">
+        <p role="alert" className="text-label leading-5 text-fg2">
           <strong className="font-semibold text-foreground">
             Telaah ulang belum berhasil.
           </strong>{" "}
@@ -184,7 +184,7 @@ export function ReviewResult({
         {aspects.map((aspect) => (
           <li
             key={aspect.key}
-            className="grid grid-cols-[minmax(0,10rem)_1fr_2.5rem] items-center gap-3 text-[13px]"
+            className="grid grid-cols-[minmax(0,10rem)_1fr_2.5rem] items-center gap-3 text-label"
           >
             <button
               type="button"
@@ -225,7 +225,7 @@ export function ReviewResult({
               key={item.id}
               type="button"
               onClick={() => jump(item.id)}
-              className="min-h-[44px] shrink-0 whitespace-nowrap rounded-md px-3 text-[13px] text-fg2 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+              className="min-h-[44px] shrink-0 whitespace-nowrap rounded-md px-3 text-label text-fg2 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
             >
               {item.label}
             </button>
@@ -245,7 +245,7 @@ export function ReviewResult({
         <ReviewSection id="summary" title="Ringkasan">
           {caseCore && (
             <div className="flex flex-col gap-1">
-              <h4 className="text-[13px] font-semibold text-foreground">
+              <h4 className="text-label font-semibold text-foreground">
                 Inti kasus
               </h4>
               <p className="max-w-[65ch] text-[15px] leading-6 text-fg2">
@@ -328,7 +328,7 @@ export function ReviewResult({
       </ReviewSection>
 
       <ReviewSection id="scores" title="Alasan skor">
-        <p className="text-[13px] leading-6 text-fg2">
+        <p className="text-label leading-6 text-fg2">
           Setiap aspek dapat memiliki kekuatan dan kekurangan sekaligus. Skor
           tinggi tetap dapat memiliki temuan perbaikan.
         </p>
@@ -412,7 +412,7 @@ export function ReviewResult({
                     {typo.correctedWord}
                   </strong>
                 </span>
-                {why && <span className="text-[13px] text-fg2">{why}</span>}
+                {why && <span className="text-label text-fg2">{why}</span>}
               </button>
             );
           })
@@ -456,11 +456,11 @@ function GuidanceItem({
       <div className="flex flex-col gap-2 pb-4">
         {verified ? (
           <>
-            <p className="text-[13px] leading-6 text-fg2">
+            <p className="text-label leading-6 text-fg2">
               <strong className="font-semibold">Alasan skor: </strong>
               {item.diagnosis}
             </p>
-            <p className="text-[13px] font-semibold">Bukti percakapan</p>
+            <p className="text-label font-semibold">Bukti percakapan</p>
             {item.evidence?.map((evidence, index) => (
               <QuoteButton
                 key={index}
@@ -473,20 +473,20 @@ function GuidanceItem({
             ))}
           </>
         ) : (
-          <p className="text-[13px] leading-6 text-fg2">
+          <p className="text-label leading-6 text-fg2">
             Alasan skor berdasarkan percakapan belum tersedia untuk aspek ini.
             Panduan umum di bawah bukan penjelasan spesifik atas nilai{" "}
             {item.score}.
           </p>
         )}
-        <p className="text-[13px] leading-6 text-foreground">
+        <p className="text-label leading-6 text-foreground">
           <strong className="font-semibold">
             {verified ? "Langkah berikutnya: " : "Panduan umum: "}
           </strong>
           {item.howToFix}
         </p>
         {item.exampleRewrite && (
-          <p className="rounded-lg bg-muted px-3 py-2 text-[13px] leading-6 text-foreground">
+          <p className="rounded-lg bg-muted px-3 py-2 text-label leading-6 text-foreground">
             <span className="font-semibold">
               {verified ? "Contoh lebih baik: " : "Contoh latihan: "}
             </span>
@@ -522,7 +522,7 @@ function ReviewSection({
       >
         {title}
         {count && (
-          <span className="text-[13px] font-normal text-fg2">{count}</span>
+          <span className="text-label font-normal text-fg2">{count}</span>
         )}
       </h3>
       {children}
@@ -532,7 +532,7 @@ function ReviewSection({
 
 function PlainList({ items }: { items: readonly string[] }) {
   return (
-    <ul className="flex list-disc flex-col gap-1.5 pl-5 text-[13px] leading-6 text-fg2 marker:text-muted-foreground">
+    <ul className="flex list-disc flex-col gap-1.5 pl-5 text-label leading-6 text-fg2 marker:text-muted-foreground">
       {items.map((item, index) => (
         <li key={index}>{item}</li>
       ))}
@@ -541,5 +541,5 @@ function PlainList({ items }: { items: readonly string[] }) {
 }
 
 function Empty({ children }: { children: ReactNode }) {
-  return <p className="text-[13px] text-muted-foreground">{children}</p>;
+  return <p className="text-label text-muted-foreground">{children}</p>;
 }

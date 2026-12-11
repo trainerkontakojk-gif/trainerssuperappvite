@@ -228,10 +228,10 @@ export function AttentionList() {
                     )}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[13px] font-semibold text-fg">
+                    <p className="text-label font-semibold text-fg">
                       {copy.title}
                     </p>
-                    <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[12px] text-fg2">
+                    <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-caption text-fg2">
                       <span className="inline-flex items-center gap-1.5">
                         <span
                           className="h-1.5 w-1.5 rounded-full"
@@ -243,7 +243,7 @@ export function AttentionList() {
                       <span>{copy.meta}</span>
                     </p>
                     {worst && (
-                      <p className="mt-1 text-[12px] text-fg2">{worst}</p>
+                      <p className="mt-1 text-caption text-fg2">{worst}</p>
                     )}
                   </div>
                   <Link
@@ -262,7 +262,7 @@ export function AttentionList() {
             })}
           </ul>
           {state.partial && (
-            <div className="mt-3 flex flex-wrap items-center gap-3 text-[12px] text-fg2">
+            <div className="mt-3 flex flex-wrap items-center gap-3 text-caption text-fg2">
               <p>
                 Sebagian data tidak termuat, jadi daftar ini mungkin belum
                 lengkap.

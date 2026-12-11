@@ -13,7 +13,7 @@ import {
   Search,
   X,
 } from "lucide-react";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "../../../../components/ConfirmDialog";
 import { SettingsSwitch } from "../../../../components/settings/SettingsSwitch";
 import { Button } from "../../../../components/ui/button";
@@ -546,7 +546,7 @@ export function KetikScenariosTab({
           <h3 className="font-display text-xl font-bold tracking-tight text-foreground">
             Skenario
           </h3>
-          <p className="text-[13px] leading-5 text-fg2">
+          <p className="text-label leading-5 text-fg2">
             Setiap sesi mengambil satu skenario aktif secara acak. Nama skenario
             baru terlihat oleh peserta di Telaah, setelah chat selesai.
           </p>
@@ -570,7 +570,7 @@ export function KetikScenariosTab({
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Cari skenario"
             aria-label="Cari skenario"
-            className="min-w-0 flex-1 bg-transparent text-[13px] text-foreground outline-none placeholder:text-muted-foreground"
+            className="min-w-0 flex-1 bg-transparent text-label text-foreground outline-none placeholder:text-muted-foreground"
           />
         </label>
         {categories.length > 1 && (
@@ -603,7 +603,7 @@ export function KetikScenariosTab({
       </div>
 
       {visible.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-border px-4 py-6 text-center text-[13px] text-muted-foreground">
+        <p className="rounded-xl border border-dashed border-border px-4 py-6 text-center text-label text-muted-foreground">
           {scenarios.length === 0
             ? "Belum ada skenario. Tambahkan skenario baru untuk mulai."
             : "Tidak ada skenario yang cocok dengan pencarian."}

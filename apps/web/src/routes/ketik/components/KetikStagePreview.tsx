@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import {
   SampleCaseTabs,
   type SampleCaseTab,
@@ -181,14 +181,14 @@ export function KetikStagePreview() {
         >
           <div className="flex h-11 items-center justify-between gap-3 border-b border-border px-3.5">
             <span className="flex min-w-0 items-baseline gap-2">
-              <span className="truncate text-[13px] font-semibold text-foreground">
+              <span className="truncate text-label font-semibold text-foreground">
                 {active.title}
               </span>
               <span className="hidden text-xs whitespace-nowrap text-fg3 @sm:inline">
                 {active.meta}
               </span>
             </span>
-            <span className="text-[13px] whitespace-nowrap text-fg2">
+            <span className="text-label whitespace-nowrap text-fg2">
               Skor{" "}
               <strong className="font-semibold text-foreground tabular-nums">
                 {active.score}
@@ -215,7 +215,7 @@ export function KetikStagePreview() {
                 {active.turns.map((turn, index) => (
                   <li
                     key={index}
-                    className="grid grid-cols-[20px_minmax(0,1fr)] gap-2 text-[13px] leading-normal"
+                    className="grid grid-cols-[20px_minmax(0,1fr)] gap-2 text-label leading-normal"
                   >
                     <span className="pt-px text-xs text-fg3 tabular-nums">
                       {index + 1}

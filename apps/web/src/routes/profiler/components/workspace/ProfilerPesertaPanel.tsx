@@ -20,7 +20,7 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 import { profilerApi } from "../../../../lib/profilerService";
 import { notify } from "../../../../lib/toast";

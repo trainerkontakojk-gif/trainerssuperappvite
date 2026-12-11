@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { Copy } from "lucide-react";
 import type { RootCauseResult } from "@trainers/types";
 import { Button } from "@/components/ui/button";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { notify } from "../../lib/toast";
 import { ScoreSourceInfoTip } from "./ScoreSourceInfoTip";
 import { topTicketLabel } from "./rootCauseTicketUtils";

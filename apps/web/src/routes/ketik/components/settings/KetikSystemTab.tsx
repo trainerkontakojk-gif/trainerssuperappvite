@@ -63,7 +63,7 @@ export function KetikSystemTab({
         <h3 className="font-display text-xl font-bold tracking-tight text-foreground">
           Sesi &amp; AI
         </h3>
-        <p className="text-[13px] leading-5 text-fg2">
+        <p className="text-label leading-5 text-fg2">
           Atur lama sesi, tempo balasan konsumen, dan AI yang memerankan
           konsumen.
         </p>
@@ -77,7 +77,7 @@ export function KetikSystemTab({
           >
             Durasi sesi
           </h4>
-          <p className="mt-1 text-[13px] leading-5 text-fg2">
+          <p className="mt-1 text-label leading-5 text-fg2">
             Peserta tidak melihat durasi. Saat waktu habis, konsumen menutup
             chat dengan pesan penutup.
           </p>
@@ -112,7 +112,7 @@ export function KetikSystemTab({
           <div className="flex flex-wrap items-center gap-3">
             <label
               htmlFor="ketik-custom-duration"
-              className="text-[13px] text-fg2"
+              className="text-label text-fg2"
             >
               Durasi kustom ({MIN_DURATION}–{MAX_DURATION} menit)
             </label>
@@ -192,7 +192,7 @@ export function KetikSystemTab({
           <h4 className="text-[15px] font-semibold text-foreground">
             Model AI
           </h4>
-          <p className="mt-1 text-[13px] leading-5 text-fg2">
+          <p className="mt-1 text-label leading-5 text-fg2">
             Model yang memerankan konsumen selama chat.
           </p>
         </div>

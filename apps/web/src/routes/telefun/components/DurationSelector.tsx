@@ -109,7 +109,7 @@ export const DurationSelector: React.FC<DurationSelectorProps> = ({
         <div className="flex flex-wrap items-center gap-3">
           <label
             htmlFor="telefun-custom-duration"
-            className="text-[13px] text-fg2"
+            className="text-label text-fg2"
           >
             Durasi kustom ({MIN_DURATION}–{MAX_DURATION} menit)
           </label>

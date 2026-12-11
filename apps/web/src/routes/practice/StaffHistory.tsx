@@ -46,7 +46,7 @@ export function PracticeHistoryScope({
       <div className="mx-auto w-full max-w-6xl px-4 pt-6 sm:px-6">
         <nav
           aria-label="Cakupan riwayat"
-          className="inline-flex gap-1 rounded-xl border border-border bg-muted/50 p-1 text-[13px]"
+          className="inline-flex gap-1 rounded-xl border border-border bg-muted/50 p-1 text-label"
         >
           <Link
             to={to}
@@ -106,7 +106,7 @@ function formatDate(value: string | null | undefined): string {
 }
 
 const inputClass =
-  "min-h-[44px] rounded-lg border border-border bg-background text-[13px] text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
+  "min-h-[44px] rounded-lg border border-border bg-background text-label text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 
 type Result =
   | { kind: "loading" }
@@ -175,7 +175,7 @@ function StaffHistory({
     <Link
       to={id ? to : `/${module}`}
       search={id ? link("sesi") : {}}
-      className="inline-flex min-h-[44px] items-center gap-2 self-start rounded-lg text-[13px] font-medium text-fg2 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="inline-flex min-h-[44px] items-center gap-2 self-start rounded-lg text-label font-medium text-fg2 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       <ArrowLeft aria-hidden="true" className="size-4" />
       {id ? "Kembali ke riwayat" : moduleLabels[module]}
@@ -208,7 +208,7 @@ function StaffHistory({
           )}
         </div>
         {result.kind === "list" && result.page.total > 0 && (
-          <p className="text-[13px] font-medium text-fg2">
+          <p className="text-label font-medium text-fg2">
             {result.page.total} sesi
           </p>
         )}
@@ -269,7 +269,7 @@ function StaffHistory({
                 <Button
                   type="submit"
                   variant="outline"
-                  className="min-h-[44px] px-4 text-[13px]"
+                  className="min-h-[44px] px-4 text-label"
                 >
                   Cari
                 </Button>
@@ -290,13 +290,13 @@ function StaffHistory({
             ) : result.kind === "error" ? (
               <div
                 role="alert"
-                className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-[13px] text-foreground"
+                className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-label text-foreground"
               >
                 Riwayat atau sesi belum bisa dibuka.
                 <Button
                   type="button"
                   variant="outline"
-                  className="min-h-[44px] px-4 text-[13px]"
+                  className="min-h-[44px] px-4 text-label"
                   onClick={() => {
                     setResult({ kind: "loading" });
                     setAttempt((value) => value + 1);
@@ -306,7 +306,7 @@ function StaffHistory({
                 </Button>
               </div>
             ) : result.page.items.length === 0 ? (
-              <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-[13px] text-foreground">
+              <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-label text-foreground">
                 Tidak ada sesi yang cocok.
                 {(q || status) && (
                   <Link
@@ -321,7 +321,7 @@ function StaffHistory({
             ) : (
               <table
                 aria-label="Daftar sesi Admin & Trainer"
-                className="w-full table-fixed border-collapse text-[13px]"
+                className="w-full table-fixed border-collapse text-label"
               >
                 <thead>
                   <tr className="text-left text-xs text-muted-foreground">

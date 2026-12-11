@@ -250,7 +250,7 @@ function ChangeSummary({
             {diff.changed.map(({ before, after, fields }) => (
               <li key={after.id} className="text-sm text-foreground">
                 {after.name}
-                <span className="block text-[12px] text-muted-foreground">
+                <span className="block text-caption text-muted-foreground">
                   {fields
                     .map(
                       (field) =>

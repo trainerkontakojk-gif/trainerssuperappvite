@@ -49,7 +49,21 @@ Semua warna lewat token CSS di `apps/web/src/index.css`; jangan menulis hex di k
 
 - **Font:** Outfit (`font-display`) untuk judul h1–h3, berat 700–800, jarak huruf −0,02em. Inter (`font-sans`) untuk isi, label, dan angka. JetBrains Mono hanya untuk kode atau ID teknis.
 - **Ukuran dasar:** root `html` 14px, jadi kelas rem Tailwind lebih kecil dari namanya (`text-sm` = 12,25px, `size-10` = 35px). Untuk ukuran yang harus tepat, tulis px.
-- **Tangga ukuran (px):** 28 nama halaman (h1) · 22 judul bagian (h2) · 16 judul kartu (h3) · 14 isi dan sel tabel · 13 label formulir dan nama di baris daftar · 12 keterangan, label kolom, tanggal. Tidak ada teks yang dibaca di bawah 12px (lihat bagian 7). Token bernama untuk tangga ini menyusul; `text-[13px]` yang tersebar diganti bertahap.
+- **Tangga ukuran:** pakai token bernama, bukan `text-[13px]` atau kelas rem bawaan. Tidak ada teks yang dibaca di bawah 12px (lihat bagian 7).
+
+| Token | px | Dipakai untuk |
+| ----- | -- | ------------- |
+| `text-h1` | 28 | Nama halaman (h1) |
+| `text-h2` | 22 | Judul bagian (h2) |
+| `text-h3` | 16 | Judul kartu (h3) |
+| `text-body` | 14 | Isi dan sel tabel |
+| `text-label` | 13 | Label formulir, nama di baris daftar |
+| `text-caption` | 12 | Keterangan, label kolom, tanggal |
+
+- Token hanya mengatur ukuran huruf. Tinggi baris, berat, dan jarak huruf tetap ditulis terpisah (`leading-tight`, `font-semibold`).
+- Token didefinisikan di `apps/web/src/index.css` (`@theme`) dan didaftarkan di `apps/web/src/lib/utils.ts`. Selalu impor `cn` dari `@/lib/utils`, bukan dari paket `cn`, supaya `cn` tahu `text-label` adalah ukuran huruf dan tidak membuang warna teks.
+- Kelas lama `.text-page-title`, `.text-section-title`, `.text-card-title` di `index.css` adalah gaya lama (ukuran rem); jangan dipakai di halaman baru.
+- Ukuran di luar tangga (`text-[15px]`, `text-[11px]`, `text-[10px]`) masih ada di beberapa halaman dan dirapikan saat halaman itu disentuh.
 - **Angka** di kolom memakai `tabular-nums` dan format Indonesia (`id-ID`: koma desimal, titik ribuan).
 - **Label** ditulis huruf biasa (sentence case), tidak HURUF KAPITAL renggang.
 

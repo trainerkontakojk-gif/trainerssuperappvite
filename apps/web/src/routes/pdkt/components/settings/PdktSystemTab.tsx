@@ -1,4 +1,4 @@
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { sortModelOptionsByRecency } from "@trainers/types";
 import { Button } from "../../../../components/ui/button";
 import { DEFAULT_PDKT_MODEL_ID, TEXT_MODELS } from "../../pdktSettings";
@@ -47,7 +47,7 @@ export function PdktSystemTab({
         <h3 className="font-display text-xl font-bold tracking-tight text-foreground">
           Gaya &amp; AI
         </h3>
-        <p className="text-[13px] leading-5 text-fg2">
+        <p className="text-label leading-5 text-fg2">
           Atur gaya tulisan konsumen dan AI yang membuat email konsumen dan
           menelaah balasan.
         </p>
@@ -103,7 +103,7 @@ export function PdktSystemTab({
           <h4 className="text-[15px] font-semibold text-foreground">
             Model AI
           </h4>
-          <p className="mt-1 text-[13px] leading-5 text-fg2">
+          <p className="mt-1 text-label leading-5 text-fg2">
             Model yang dipakai untuk membuat email konsumen dan menelaah
             balasan.
           </p>

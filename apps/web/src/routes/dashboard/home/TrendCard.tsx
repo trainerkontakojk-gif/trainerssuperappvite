@@ -333,7 +333,7 @@ export function TrendCard({
       </dl>
 
       {points.length === 0 ? (
-        <p className="py-10 text-center text-[13px] text-fg2">
+        <p className="py-10 text-center text-label text-fg2">
           Belum ada periode QA dengan temuan.
         </p>
       ) : (

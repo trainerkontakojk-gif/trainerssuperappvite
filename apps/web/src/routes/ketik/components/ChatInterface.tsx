@@ -60,7 +60,7 @@ function SimulationTimer({
     <span
       role="timer"
       aria-label="Durasi simulasi"
-      className="shrink-0 rounded-md bg-muted px-2 py-1 text-[13px] font-medium tabular-nums text-muted-foreground"
+      className="shrink-0 rounded-md bg-muted px-2 py-1 text-label font-medium tabular-nums text-muted-foreground"
     >
       {label}
     </span>
@@ -231,7 +231,7 @@ export function ChatInterface({
           <h1 className="truncate text-[15px] font-semibold text-foreground">
             {config.identity.name}
           </h1>
-          <p className="truncate text-[13px] text-muted-foreground">
+          <p className="truncate text-label text-muted-foreground">
             {config.identity.city}
           </p>
         </div>
@@ -246,7 +246,7 @@ export function ChatInterface({
           aria-expanded={dataPanelOpen}
           aria-controls="ketik-consumer-data"
           onClick={() => setDataPanelOpen((open) => !open)}
-          className="min-h-[44px] shrink-0 gap-2 px-3 text-[13px] font-medium aria-expanded:bg-muted"
+          className="min-h-[44px] shrink-0 gap-2 px-3 text-label font-medium aria-expanded:bg-muted"
         >
           <IdCard data-icon="inline-start" />
           <span className="max-sm:sr-only">Data konsumen</span>
@@ -256,7 +256,7 @@ export function ChatInterface({
           variant="outline"
           onClick={() => setConfirmEnd(true)}
           disabled={(isLoading && sessionPhase === "active") || isEnding}
-          className="min-h-[44px] shrink-0 px-4 text-[13px] font-medium"
+          className="min-h-[44px] shrink-0 px-4 text-label font-medium"
         >
           {isEnding ? (
             <>
@@ -294,7 +294,7 @@ export function ChatInterface({
                     >
                       <div className="flex flex-col items-center gap-2">
                         {systemTextWithoutTag ? (
-                          <p className="max-w-[75ch] text-center text-[14px] font-medium text-muted-foreground">
+                          <p className="max-w-[75ch] text-center text-body font-medium text-muted-foreground">
                             {systemTextWithoutTag}
                           </p>
                         ) : null}
@@ -428,7 +428,7 @@ export function ChatInterface({
                 {/* Character Counter */}
                 <div
                   id="ketik-char-counter"
-                  className={`flex items-center justify-end gap-1 px-1 pt-1 text-[14px] font-medium tabular-nums ${
+                  className={`flex items-center justify-end gap-1 px-1 pt-1 text-body font-medium tabular-nums ${
                     isOverLimit ? "text-destructive" : "text-muted-foreground"
                   }`}
                   role="status"
@@ -447,7 +447,7 @@ export function ChatInterface({
                     className="mt-1 px-2 py-1"
                     aria-live="assertive"
                   >
-                    <AlertDescription className="text-[14px] font-semibold">
+                    <AlertDescription className="text-body font-semibold">
                       Pesan terlalu panjang ({charCount.toLocaleString()}{" "}
                       karakter). Maksimum {maxChars.toLocaleString()} karakter.
                     </AlertDescription>
@@ -468,10 +468,10 @@ export function ChatInterface({
                       aria-label="Pilihan template cepat"
                     >
                       <div className="mb-1 flex items-center justify-between border-b border-border px-3 py-2">
-                        <span className="text-[13px] font-semibold text-muted-foreground">
+                        <span className="text-label font-semibold text-muted-foreground">
                           Pilih Template
                         </span>
-                        <span className="text-[13px] font-medium text-muted-foreground">
+                        <span className="text-label font-medium text-muted-foreground">
                           ↑↓ Navigasi
                         </span>
                       </div>
@@ -491,18 +491,18 @@ export function ChatInterface({
                             aria-selected={i === selectedTemplateIndex}
                           >
                             <span
-                              className={`text-[13px] font-semibold ${i === selectedTemplateIndex ? "text-module-ketik" : "text-muted-foreground"}`}
+                              className={`text-label font-semibold ${i === selectedTemplateIndex ? "text-module-ketik" : "text-muted-foreground"}`}
                             >
                               /{t.keyword}
                             </span>
-                            <span className="text-[14px] text-foreground font-medium line-clamp-1 opacity-80">
+                            <span className="text-body text-foreground font-medium line-clamp-1 opacity-80">
                               {t.content}
                             </span>
                           </button>
                         ))
                       ) : (
                         <div className="px-4 py-3 text-center">
-                          <span className="text-[14px] text-muted-foreground font-medium">
+                          <span className="text-body text-muted-foreground font-medium">
                             Tidak ada template yang cocok
                           </span>
                         </div>

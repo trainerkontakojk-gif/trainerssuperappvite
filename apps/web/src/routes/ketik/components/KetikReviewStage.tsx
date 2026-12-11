@@ -14,7 +14,7 @@ import type {
   KetikHistoryAttachment,
   KetikSessionHistoryItem,
 } from "@trainers/types";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "../../../components/ConfirmDialog";
 import { ReviewPrintHeader } from "../../../components/ReviewPrintHeader";
 import { Button } from "../../../components/ui/button";
@@ -180,14 +180,14 @@ export function KetikReviewStage({
           type="button"
           variant="ghost"
           onClick={onBack}
-          className="min-h-[44px] gap-2 px-2 text-[13px] text-fg2"
+          className="min-h-[44px] gap-2 px-2 text-label text-fg2"
         >
           <ArrowLeft data-icon="inline-start" />
           KETIK
         </Button>
         <KetikStageNav />
         {session.transcriptProvenance === "legacy" && (
-          <p className="text-[13px] text-muted-foreground">
+          <p className="text-label text-muted-foreground">
             Transkrip lama belum terverifikasi server.
           </p>
         )}
@@ -196,7 +196,7 @@ export function KetikReviewStage({
             type="button"
             variant="outline"
             onClick={() => setReplayOpen(true)}
-            className="min-h-[44px] gap-2 px-3 text-[13px]"
+            className="min-h-[44px] gap-2 px-3 text-label"
           >
             <Play data-icon="inline-start" />
             Putar ulang chat
@@ -207,7 +207,7 @@ export function KetikReviewStage({
             aria-controls="ketik-review-result"
             aria-expanded={reviewVisible}
             onClick={() => setReviewVisible((visible) => !visible)}
-            className="min-h-[44px] px-3 text-[13px]"
+            className="min-h-[44px] px-3 text-label"
           >
             {reviewVisible ? "Sembunyikan telaah" : "Tampilkan telaah"}
           </Button>
@@ -215,7 +215,7 @@ export function KetikReviewStage({
             type="button"
             variant="outline"
             onClick={() => downloadKetikTranscript(session)}
-            className="min-h-[44px] gap-2 px-3 text-[13px]"
+            className="min-h-[44px] gap-2 px-3 text-label"
           >
             <Download data-icon="inline-start" />
             <span className="max-sm:sr-only">Unduh transkrip</span>
@@ -225,7 +225,7 @@ export function KetikReviewStage({
             variant="outline"
             disabled={!canPrint}
             onClick={printReview}
-            className="min-h-[44px] min-w-[44px] gap-2 px-3 text-[13px]"
+            className="min-h-[44px] min-w-[44px] gap-2 px-3 text-label"
           >
             <Download data-icon="inline-start" />
             <span>
@@ -235,7 +235,7 @@ export function KetikReviewStage({
           <Button
             type="button"
             onClick={onPracticeAgain}
-            className="min-h-[44px] px-4 text-[13px] font-semibold"
+            className="min-h-[44px] px-4 text-label font-semibold"
           >
             Latihan lagi
           </Button>
@@ -259,7 +259,7 @@ export function KetikReviewStage({
             <h2 id="ketik-transcript-title" className={sectionTitle}>
               Percakapan
             </h2>
-            <p className="text-[13px] text-muted-foreground">
+            <p className="text-label text-muted-foreground">
               {[session.scenarioTitle, session.consumerName, participant]
                 .filter(Boolean)
                 .join(" · ")}
@@ -275,7 +275,7 @@ export function KetikReviewStage({
             anomalies={anomalies}
           />
           {hasConsumerGap && (
-            <p className="text-[13px] text-muted-foreground">
+            <p className="text-label text-muted-foreground">
               Respons konsumen termasuk jeda simulasi dan waktu AI menyusun
               balasan.
             </p>
@@ -349,7 +349,7 @@ export function KetikReviewStage({
                       {timestamp && (
                         <span
                           className={cn(
-                            "mt-1 flex flex-wrap items-baseline justify-end gap-x-2 text-[13px] font-medium tabular-nums",
+                            "mt-1 flex flex-wrap items-baseline justify-end gap-x-2 text-label font-medium tabular-nums",
                             isAgent
                               ? "text-module-ketik-foreground"
                               : "text-muted-foreground",
@@ -444,7 +444,7 @@ export function KetikReviewStage({
             className="order-first flex shrink-0 items-center justify-between gap-2 border-border bg-surface-elevated p-3 print:hidden lg:order-last lg:w-20 lg:flex-col lg:justify-start lg:border-l"
           >
             {review.phase === "ready" && (
-              <p className="flex items-baseline gap-2 text-[13px] text-fg2 lg:flex-col lg:items-center">
+              <p className="flex items-baseline gap-2 text-label text-fg2 lg:flex-col lg:items-center">
                 <span>Skor</span>
                 <strong className="font-mono text-lg text-foreground tabular-nums">
                   {session.finalScore ?? 0}
@@ -528,7 +528,7 @@ function NotReviewed({
           <Button
             type="button"
             onClick={onStart}
-            className="min-h-[44px] px-4 text-[13px] font-semibold"
+            className="min-h-[44px] px-4 text-label font-semibold"
           >
             Mulai telaah
           </Button>
@@ -542,7 +542,7 @@ function NotReviewed({
             type="button"
             variant="outline"
             onClick={() => void copyLink()}
-            className="min-h-[44px] gap-2 px-3 text-[13px]"
+            className="min-h-[44px] gap-2 px-3 text-label"
           >
             <Link2 data-icon="inline-start" />
             Salin tautan sesi
@@ -607,7 +607,7 @@ function ReviewFailed({
         <Button
           type="button"
           onClick={onRetryResult}
-          className="min-h-[44px] gap-2 px-4 text-[13px] font-semibold"
+          className="min-h-[44px] gap-2 px-4 text-label font-semibold"
         >
           <RotateCcw data-icon="inline-start" />
           Muat ulang hasil
@@ -616,13 +616,13 @@ function ReviewFailed({
         <Button
           type="button"
           onClick={onRetry}
-          className="min-h-[44px] gap-2 px-4 text-[13px] font-semibold"
+          className="min-h-[44px] gap-2 px-4 text-label font-semibold"
         >
           <RotateCcw data-icon="inline-start" />
           Coba telaah lagi
         </Button>
       ) : (
-        <p className="text-[13px] text-muted-foreground">
+        <p className="text-label text-muted-foreground">
           Minta trainer Anda menjalankan ulang telaah dari halaman Riwayat.
         </p>
       )}

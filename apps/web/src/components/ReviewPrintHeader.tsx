@@ -15,7 +15,7 @@ export function ReviewPrintHeader({
   date: string;
 }) {
   return (
-    <p className="hidden border-b border-border pb-3 text-[13px] text-muted-foreground print:block">
+    <p className="hidden border-b border-border pb-3 text-label text-muted-foreground print:block">
       <strong className="font-semibold text-foreground">Telaah {module}</strong>
       {" · "}
       {formatSimulationSubjectLabel(subject, {

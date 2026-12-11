@@ -11,7 +11,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 import { timTheme } from "../../../utils/profilerFormatters";
 import { SlideStage } from "../../slides/SlideStage";

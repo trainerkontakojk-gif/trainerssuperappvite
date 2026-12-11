@@ -238,7 +238,7 @@ export default function SidakRankingPage() {
                               >
                                 {agent.nama}
                               </Link>
-                              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-muted-foreground md:hidden">
+                              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-muted-foreground md:hidden">
                                 {agent.batch && <span>{agent.batch}</span>}
                                 <span>{agent.defects} temuan</span>
                                 {(agent.criticalFindings ?? 0) > 0 ? (
@@ -249,7 +249,7 @@ export default function SidakRankingPage() {
                                 <span>Skor QA {agent.score.toFixed(1)}%</span>
                               </div>
                               {rankChangeLabel && (
-                                <span className={`mt-2 block text-[12px] font-semibold md:hidden ${rankChangeClass}`}>
+                                <span className={`mt-2 block text-caption font-semibold md:hidden ${rankChangeClass}`}>
                                   {rankChangeLabel}
                                 </span>
                               )}
@@ -277,7 +277,7 @@ export default function SidakRankingPage() {
                               {agent.score.toFixed(1)}%
                             </td>
                             <td className="hidden px-4 py-4 text-left align-middle md:table-cell">
-                              <div className="space-y-1 text-[12px]">
+                              <div className="space-y-1 text-caption">
                                 {rankChangeLabel && (
                                   <span className={`block font-semibold ${rankChangeClass}`}>
                                     {rankChangeLabel}
@@ -458,58 +458,58 @@ export default function SidakRankingPage() {
               <table className="w-full text-left border-collapse">
                 <thead className="hidden md:table-header-group">
                   <tr className="border-b border-border">
-                    <th className="px-4 py-3 text-[12px] font-semibold text-muted-foreground w-16">
+                    <th className="px-4 py-3 text-caption font-semibold text-muted-foreground w-16">
                       Rank
                     </th>
                     <th
                       aria-sort={ariaSort("nama")}
-                      className="px-4 py-1 text-[12px] font-semibold text-muted-foreground"
+                      className="px-4 py-1 text-caption font-semibold text-muted-foreground"
                     >
                       <Button
                         type="button"
                         variant="ghost"
                         onClick={() => toggleSort("nama", "asc")}
-                        className="-ml-2 h-[44px] gap-1.5 px-2 text-[12px] font-semibold text-muted-foreground"
+                        className="-ml-2 h-[44px] gap-1.5 px-2 text-caption font-semibold text-muted-foreground"
                       >
                         Agen
                         {renderSortIcon("nama")}
                       </Button>
                     </th>
-                    <th className="px-4 py-3 text-[12px] font-semibold text-muted-foreground">
+                    <th className="px-4 py-3 text-caption font-semibold text-muted-foreground">
                       Tim · Batch
                     </th>
                     <th
                       aria-sort={ariaSort("defects")}
-                      className="px-4 py-1 text-right text-[12px] font-semibold text-muted-foreground"
+                      className="px-4 py-1 text-right text-caption font-semibold text-muted-foreground"
                     >
                       <Button
                         type="button"
                         variant="ghost"
                         onClick={() => toggleSort("defects", "desc")}
-                        className="-mr-2 h-[44px] gap-1.5 px-2 text-[12px] font-semibold text-muted-foreground"
+                        className="-mr-2 h-[44px] gap-1.5 px-2 text-caption font-semibold text-muted-foreground"
                       >
                         Temuan
                         {renderSortIcon("defects")}
                       </Button>
                     </th>
-                    <th className="px-4 py-3 text-right text-[12px] font-semibold text-muted-foreground">
+                    <th className="px-4 py-3 text-right text-caption font-semibold text-muted-foreground">
                       Kritikal
                     </th>
                     <th
                       aria-sort={ariaSort("score")}
-                      className="px-4 py-1 text-right text-[12px] font-semibold text-muted-foreground"
+                      className="px-4 py-1 text-right text-caption font-semibold text-muted-foreground"
                     >
                       <Button
                         type="button"
                         variant="ghost"
                         onClick={() => toggleSort("score", "desc")}
-                        className="-mr-2 h-[44px] gap-1.5 px-2 text-[12px] font-semibold text-muted-foreground"
+                        className="-mr-2 h-[44px] gap-1.5 px-2 text-caption font-semibold text-muted-foreground"
                       >
                         {scoreColumnLabel}
                         {renderSortIcon("score")}
                       </Button>
                     </th>
-                    <th className="px-4 py-3 text-[12px] font-semibold text-muted-foreground text-center">
+                    <th className="px-4 py-3 text-caption font-semibold text-muted-foreground text-center">
                       Perubahan posisi
                     </th>
                   </tr>

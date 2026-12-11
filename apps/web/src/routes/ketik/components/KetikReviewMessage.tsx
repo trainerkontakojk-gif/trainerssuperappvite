@@ -23,7 +23,7 @@ function AttachmentButton({
       className="my-2 flex min-h-[44px] w-full flex-col gap-2 overflow-hidden rounded-lg border border-border bg-background p-2 text-left text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       {failed ? (
-        <span className="text-[13px] leading-5">
+        <span className="text-label leading-5">
           Gambar tidak dapat dimuat. Buka untuk mencoba lagi.
         </span>
       ) : (
@@ -35,7 +35,7 @@ function AttachmentButton({
           className="max-h-64 w-full rounded-sm object-contain"
         />
       )}
-      <span className="text-[13px] leading-5">
+      <span className="text-label leading-5">
         Buka lampiran {attachment.index + 1} · {attachment.alt}
       </span>
     </button>
@@ -72,7 +72,7 @@ export function KetikReviewMessage({
           onOpen={onOpen}
         />
       ) : (
-        <span key={key} className="my-2 block text-[13px] leading-5">
+        <span key={key} className="my-2 block text-label leading-5">
           Lampiran {index + 1} tidak tersedia dalam riwayat sesi ini.
         </span>
       );

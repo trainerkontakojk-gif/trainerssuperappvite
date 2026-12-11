@@ -11,7 +11,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 import GlobalBirthdaysWidget from "./GlobalBirthdaysWidget";
 import type ProfilerLibraryNav from "./ProfilerLibraryNav";

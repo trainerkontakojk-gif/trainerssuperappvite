@@ -30,7 +30,7 @@ import {
   TableHeader,
   TableRow,
 } from "../../../../components/ui/table";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { locateFolder } from "../locate";
 import ProfilerBreadcrumb from "../ProfilerBreadcrumb";
 

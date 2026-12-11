@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ArrowRight, ChevronRight } from "lucide-react";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { Button } from "../../../components/ui/button";
 import {
   LandingLoadProblem,
@@ -131,7 +131,7 @@ function AspectProfile({ summary }: { summary: PdktLandingSummary }) {
           return (
             <li
               key={aspect.label}
-              className="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)_2rem] items-center gap-3 text-[13px]"
+              className="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)_2rem] items-center gap-3 text-label"
             >
               <span className="truncate text-fg2">
                 {aspect.label}
@@ -289,7 +289,7 @@ export function PdktLandingOverview({
             <Button
               type="button"
               variant="outline"
-              className={cn("min-h-[44px] px-4 text-[13px]", landingPressClass)}
+              className={cn("min-h-[44px] px-4 text-label", landingPressClass)}
               onClick={() => onOpenMailbox()}
             >
               Buka kotak masuk
@@ -344,7 +344,7 @@ export function PdktLandingOverview({
         >
           <h3
             id="pdkt-followup-title"
-            className="text-[13px] font-semibold text-fg2"
+            className="text-label font-semibold text-fg2"
           >
             Perlu tindak lanjut
           </h3>
@@ -402,7 +402,7 @@ export function PdktLandingOverview({
             <Button
               type="button"
               variant="link"
-              className="h-auto min-h-[44px] px-0 text-[13px] text-fg2 hover:text-foreground"
+              className="h-auto min-h-[44px] px-0 text-label text-fg2 hover:text-foreground"
               onClick={onOpenHistory}
             >
               Lihat semua riwayat
@@ -421,7 +421,7 @@ export function PdktLandingOverview({
             </LandingMuted>
           ) : (
             <ResultsTableScroller>
-              <table className="w-full border-collapse text-[13px]">
+              <table className="w-full border-collapse text-label">
                 <thead>
                   <tr className="border-y border-border text-left text-xs text-fg3">
                     <th scope="col" className="px-2.5 py-2.5 font-medium">

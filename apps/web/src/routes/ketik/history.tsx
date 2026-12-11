@@ -178,7 +178,7 @@ function ExistingHistory() {
         <Link
           to="/ketik"
           search={{}}
-          className="inline-flex min-h-[44px] items-center gap-2 self-start rounded-lg text-[13px] font-medium text-fg2 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="inline-flex min-h-[44px] items-center gap-2 self-start rounded-lg text-label font-medium text-fg2 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <ArrowLeft aria-hidden="true" className="size-4" />
           KETIK
@@ -196,7 +196,7 @@ function ExistingHistory() {
           <Button
             type="button"
             variant="outline"
-            className="min-h-[44px] gap-2 px-4 text-[13px]"
+            className="min-h-[44px] gap-2 px-4 text-label"
             disabled={
               state !== "ready" || data.total === 0 || csv.progress !== null
             }
@@ -209,29 +209,29 @@ function ExistingHistory() {
           </Button>
         </div>
         {summary && (
-          <p className="text-[13px] font-medium text-fg2">{summary}</p>
+          <p className="text-label font-medium text-fg2">{summary}</p>
         )}
       </header>
 
       <section aria-label="Sesi KETIK" className="flex flex-col gap-4">
         {csv.progress !== null && (
-          <p role="status" className="text-[13px] text-fg2">
+          <p role="status" className="text-label text-fg2">
             Menyiapkan seluruh hasil filter: {csv.progress} sesi…
           </p>
         )}
         {csv.error && (
-          <p role="alert" className="text-[13px] text-destructive">
+          <p role="alert" className="text-label text-destructive">
             CSV belum bisa diunduh. Coba lagi; maksimum 10.000 sesi per ekspor.
             Tidak ada file parsial yang diunduh.
           </p>
         )}
         {replayPending && (
-          <p role="status" className="text-[13px] text-fg2">
+          <p role="status" className="text-label text-fg2">
             Memuat transkrip…
           </p>
         )}
         {replayError && (
-          <div role="alert" className="flex items-center gap-3 text-[13px]">
+          <div role="alert" className="flex items-center gap-3 text-label">
             Transkrip belum bisa dimuat.
             <Button
               variant="outline"
@@ -255,7 +255,7 @@ function ExistingHistory() {
                   type="button"
                   variant={filter === value ? "secondary" : "ghost"}
                   aria-pressed={filter === value}
-                  className="min-h-[44px] px-3 text-[13px] aria-pressed:font-semibold"
+                  className="min-h-[44px] px-3 text-label aria-pressed:font-semibold"
                   onClick={() => {
                     setFilter(value);
                   }}
@@ -281,7 +281,7 @@ function ExistingHistory() {
                 onChange={(event) => {
                   setQuery(event.target.value);
                 }}
-                className="min-h-[44px] w-full rounded-lg border border-border bg-background pr-3 pl-9 text-[13px] text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="min-h-[44px] w-full rounded-lg border border-border bg-background pr-3 pl-9 text-label text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               />
             </label>
           </div>
@@ -298,13 +298,13 @@ function ExistingHistory() {
           ) : state === "error" ? (
             <div
               role="alert"
-              className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-[13px] text-foreground"
+              className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-label text-foreground"
             >
               Riwayat belum bisa dimuat.
               <Button
                 type="button"
                 variant="outline"
-                className="min-h-[44px] px-4 text-[13px]"
+                className="min-h-[44px] px-4 text-label"
                 onClick={() => void loadHistory()}
               >
                 Coba lagi
@@ -315,25 +315,25 @@ function ExistingHistory() {
               <p className="text-[15px] font-semibold text-foreground">
                 Belum ada sesi latihan
               </p>
-              <p className="max-w-[52ch] text-[13px] text-fg2">
+              <p className="max-w-[52ch] text-label text-fg2">
                 Mulai simulasi di KETIK. Setiap chat yang diakhiri akan tercatat
                 di sini bersama hasil telaahnya.
               </p>
               <Link
                 to="/ketik"
                 search={{}}
-                className="inline-flex min-h-[44px] items-center rounded-lg bg-primary px-4 text-[13px] font-medium text-primary-foreground outline-none hover:bg-primary/80 focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="inline-flex min-h-[44px] items-center rounded-lg bg-primary px-4 text-label font-medium text-primary-foreground outline-none hover:bg-primary/80 focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 Mulai simulasi
               </Link>
             </div>
           ) : history.length === 0 ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-[13px] text-foreground">
+            <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-label text-foreground">
               Tidak ada sesi yang cocok.
               <Button
                 type="button"
                 variant="outline"
-                className="min-h-[44px] px-4 text-[13px]"
+                className="min-h-[44px] px-4 text-label"
                 onClick={resetFilters}
               >
                 Reset filter
@@ -342,7 +342,7 @@ function ExistingHistory() {
           ) : (
             <table
               aria-label="Daftar sesi KETIK"
-              className="w-full table-fixed border-collapse text-[13px]"
+              className="w-full table-fixed border-collapse text-label"
             >
               <thead>
                 <tr className="text-left text-xs text-muted-foreground">
@@ -383,7 +383,7 @@ function ExistingHistory() {
         {state === "ready" && (page > 1 || data.nextCursor) && (
           <nav
             aria-label="Halaman riwayat"
-            className="flex flex-wrap items-center justify-between gap-3 text-[13px]"
+            className="flex flex-wrap items-center justify-between gap-3 text-label"
           >
             <p>
               Halaman {page} · {data.total} sesi
@@ -411,12 +411,12 @@ function ExistingHistory() {
       </section>
 
       {state === "ready" && counts.all > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5 text-[13px] text-fg2">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5 text-label text-fg2">
           <p>Hapus semua sesi dan hasil telaahnya dari riwayat Anda.</p>
           <Button
             type="button"
             variant="destructive"
-            className="min-h-[44px] px-4 text-[13px]"
+            className="min-h-[44px] px-4 text-label"
             onClick={() => askDelete({ kind: "all" })}
           >
             Hapus semua riwayat

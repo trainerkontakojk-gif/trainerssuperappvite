@@ -72,13 +72,13 @@ export function TelefunLivePolicySwitch() {
     <section className="flex items-start gap-3 rounded-xl border border-border p-3">
       <div className="min-w-0 flex-1 space-y-1">
         <h4 className="text-[15px] font-semibold text-foreground">{LABEL}</h4>
-        <p className="text-[13px] leading-5 text-fg2">
+        <p className="text-label leading-5 text-fg2">
           Berlaku untuk semua panggilan baru yang memakai Gemini Live.
           Pemangkasan mengurangi biaya panggilan panjang dengan membuang bagian
           percakapan paling awal.
         </p>
         {policy?.updatedAt && (
-          <p className="text-[13px] leading-5 text-fg2">
+          <p className="text-label leading-5 text-fg2">
             Terakhir diubah
             {policy.updatedByName ? ` ${policy.updatedByName}` : ""}
             {", "}
@@ -87,14 +87,14 @@ export function TelefunLivePolicySwitch() {
         )}
         <p
           role="status"
-          className="text-[13px] leading-5 text-fg2 empty:hidden"
+          className="text-label leading-5 text-fg2 empty:hidden"
         >
           {status === "loading" && "Memuat pengaturan…"}
           {status === "saving" && "Menyimpan perubahan…"}
         </p>
         {status === "loadFailed" && (
           <>
-            <p role="alert" className="text-[13px] leading-5 text-destructive">
+            <p role="alert" className="text-label leading-5 text-destructive">
               Gagal memuat pengaturan pemangkasan konteks.
             </p>
             <Button
@@ -108,7 +108,7 @@ export function TelefunLivePolicySwitch() {
           </>
         )}
         {status === "saveFailed" && (
-          <p role="alert" className="text-[13px] leading-5 text-destructive">
+          <p role="alert" className="text-label leading-5 text-destructive">
             Gagal menyimpan perubahan. Coba tekan saklar lagi.
           </p>
         )}

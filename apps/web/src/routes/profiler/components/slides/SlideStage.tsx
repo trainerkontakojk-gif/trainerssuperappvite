@@ -5,7 +5,7 @@ import type { ProfilerPeserta } from "@trainers/types";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { notify } from "@/lib/toast";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 import { timTheme } from "../../utils/profilerFormatters";
 import { ParticipantSlide } from "./ParticipantSlide";

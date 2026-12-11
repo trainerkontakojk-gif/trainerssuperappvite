@@ -126,7 +126,7 @@ export function ServiceBreakdown({ trend }: { trend: TrendData }) {
           })}
         </ul>
       ) : (
-        <p className="mt-4 text-[13px] text-fg2">
+        <p className="mt-4 text-label text-fg2">
           Belum ada temuan pada periode ini.
         </p>
       )}

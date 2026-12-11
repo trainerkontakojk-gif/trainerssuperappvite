@@ -74,7 +74,7 @@ function SectionHeading({
         </h4>
       </div>
       {description && (
-        <p className="pl-[34px] text-[13px] leading-5 text-fg2">
+        <p className="pl-[34px] text-label leading-5 text-fg2">
           {description}
         </p>
       )}
@@ -344,13 +344,13 @@ export function ScenarioEditor({
             onToggle={(event) => onAdvancedOpenChange(event.currentTarget.open)}
             className="rounded-xl border border-border"
           >
-            <summary className="flex min-h-[44px] cursor-pointer items-center px-4 text-[13px] font-medium text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+            <summary className="flex min-h-[44px] cursor-pointer items-center px-4 text-label font-medium text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
               Opsi tambahan: identitas pengirim dan lampiran
             </summary>
             <div className="flex flex-col gap-6 border-t border-border p-4">
               <div className="flex flex-col gap-4">
                 <div>
-                  <h4 className="text-[13px] font-medium text-foreground">
+                  <h4 className="text-label font-medium text-foreground">
                     Identitas pengirim khusus skenario ini
                   </h4>
                   <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">

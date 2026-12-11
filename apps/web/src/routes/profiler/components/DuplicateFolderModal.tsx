@@ -23,7 +23,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 import { profilerApi } from "../../../lib/profilerService";
 import { notify } from "../../../lib/toast";

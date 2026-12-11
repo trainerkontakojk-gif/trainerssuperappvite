@@ -16,7 +16,7 @@ import {
   landingRowHoverClass,
   type ResultFilterValue,
 } from "../../../components/simulation/landing/LandingParts";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import {
   KETIK_FIX_THRESHOLD,
   formatKetikDate,
@@ -108,7 +108,7 @@ function AspectProfile({ summary }: { summary: KetikLandingSummary }) {
           return (
             <li
               key={aspect.label}
-              className="grid grid-cols-[minmax(0,9.5rem)_minmax(0,1fr)_2rem] items-center gap-3 text-[13px]"
+              className="grid grid-cols-[minmax(0,9.5rem)_minmax(0,1fr)_2rem] items-center gap-3 text-label"
             >
               <span className="truncate text-fg2">
                 {aspect.label}
@@ -227,7 +227,7 @@ export function KetikLandingOverview({
         >
           <h3
             id="ketik-followup-title"
-            className="text-[13px] font-semibold text-fg2"
+            className="text-label font-semibold text-fg2"
           >
             Perlu tindak lanjut
             {followUps.length > 0 && ` · ${followUps.length}`}
@@ -298,7 +298,7 @@ export function KetikLandingOverview({
             <Button
               type="button"
               variant="link"
-              className="h-auto min-h-[44px] px-0 text-[13px] text-fg2 hover:text-foreground"
+              className="h-auto min-h-[44px] px-0 text-label text-fg2 hover:text-foreground"
               onClick={onOpenHistory}
             >
               Lihat semua riwayat
@@ -317,7 +317,7 @@ export function KetikLandingOverview({
             </LandingMuted>
           ) : (
             <ResultsTableScroller>
-              <table className="w-full border-collapse text-[13px] sm:min-w-[640px]">
+              <table className="w-full border-collapse text-label sm:min-w-[640px]">
                 <thead>
                   <tr className="border-y border-border text-left text-xs text-fg3">
                     <th className="px-2.5 py-2.5 font-medium">Skenario</th>

@@ -4,7 +4,7 @@ import type {
   TelefunTranscriptEntry,
   VoiceQualityAssessment,
 } from "@trainers/types";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { Button } from "../../../components/ui/button";
 import { focusReviewTarget } from "../utils/contentMarks";
 import { buildTelefunReviewView } from "../utils/reviewView";
@@ -64,7 +64,7 @@ function ScoreBlock({
   return (
     <div className="flex flex-wrap items-end gap-x-5 gap-y-2 border-b border-border pb-5">
       <div className="flex flex-col">
-        <span className="text-[13px] text-muted-foreground">Skor suara</span>
+        <span className="text-label text-muted-foreground">Skor suara</span>
         <span className="flex items-baseline gap-1.5">
           <span
             data-testid="telefun-voice-score"
@@ -82,7 +82,7 @@ function ScoreBlock({
           {telefunScoreVerdict(score)}
         </strong>
         {change && (
-          <span className="text-[13px] text-muted-foreground">{change}</span>
+          <span className="text-label text-muted-foreground">{change}</span>
         )}
       </p>
       {action}
@@ -166,7 +166,7 @@ export function ReviewResult({
               variant="outline"
               disabled={rerunStartedAt !== null}
               onClick={onRerun}
-              className="ml-auto min-h-[44px] gap-2 px-3 text-[13px] print:hidden"
+              className="ml-auto min-h-[44px] gap-2 px-3 text-label print:hidden"
             >
               <RotateCcw data-icon="inline-start" />
               {rerunStartedAt !== null ? "Menelaah ulang…" : "Telaah ulang"}
@@ -183,7 +183,7 @@ export function ReviewResult({
         />
       )}
       {rerunFailed && (
-        <p role="alert" className="text-[13px] leading-5 text-fg2">
+        <p role="alert" className="text-label leading-5 text-fg2">
           <strong className="font-semibold text-foreground">
             Telaah ulang belum berhasil.
           </strong>{" "}
@@ -195,7 +195,7 @@ export function ReviewResult({
         {aspects.map((aspect) => (
           <li
             key={aspect.key}
-            className="grid h-16 grid-cols-[minmax(0,9.5rem)_1fr_2.5rem] items-center gap-x-3 text-[13px]"
+            className="grid h-16 grid-cols-[minmax(0,9.5rem)_1fr_2.5rem] items-center gap-x-3 text-label"
           >
             <button
               type="button"
@@ -250,7 +250,7 @@ export function ReviewResult({
                 if (item.id === "notes") onNotesOpenChange(true);
                 jump(`telefun-review-${item.id}`);
               }}
-              className="min-h-[44px] shrink-0 whitespace-nowrap rounded-md px-3 text-[13px] font-medium text-fg2 hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+              className="min-h-[44px] shrink-0 whitespace-nowrap rounded-md px-3 text-label font-medium text-fg2 hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
             >
               {item.label}
             </button>
@@ -261,7 +261,7 @@ export function ReviewResult({
         <ReviewSection id="summary" title="Ringkasan">
           {content?.caseCore && (
             <div className="flex flex-col gap-1">
-              <h4 className="text-[13px] font-semibold text-foreground">
+              <h4 className="text-label font-semibold text-foreground">
                 Inti kasus
               </h4>
               <p className="max-w-[65ch] text-sm leading-6 text-fg2">
@@ -272,10 +272,10 @@ export function ReviewResult({
           {profile && (
             <div className="flex flex-col gap-4 @min-[38rem]:flex-row @min-[38rem]:items-center">
               <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <h4 className="text-[13px] font-semibold text-foreground">
+                <h4 className="text-label font-semibold text-foreground">
                   Profil suara
                 </h4>
-                <p className="max-w-[65ch] text-[13px] leading-6 text-fg2">
+                <p className="max-w-[65ch] text-label leading-6 text-fg2">
                   {profile.overallSummary}
                 </p>
               </div>
@@ -303,7 +303,7 @@ export function ReviewResult({
         )}
         {nextSteps.length > 0 && (
           <div className="flex flex-col gap-2">
-            <h4 className="text-[13px] font-semibold text-foreground">
+            <h4 className="text-label font-semibold text-foreground">
               Langkah latihan berikutnya
             </h4>
             <PlainList items={nextSteps.slice(0, 3)} ordered />
@@ -337,7 +337,7 @@ export function ReviewResult({
       </ReviewSection>
 
       <ReviewSection id="scores" title="Alasan skor">
-        <p className="text-[13px] leading-6 text-muted-foreground">
+        <p className="text-label leading-6 text-muted-foreground">
           Penilaian suara dan saran latihan per aspek. Skor tinggi masih dapat
           disertai koreksi; contoh ucapan dibahas pada bagian Sudah baik dan
           Perbaiki dulu.
@@ -361,7 +361,7 @@ export function ReviewResult({
           />
         ) : assessment.strengths.length > 0 ? (
           <div className="flex flex-col gap-2">
-            <h4 className="text-[13px] font-semibold">
+            <h4 className="text-label font-semibold">
               Kekuatan menurut penilaian AI
             </h4>
             <PlainList items={assessment.strengths} />
@@ -423,7 +423,7 @@ function ReviewSection({
       >
         {title}
         {count && (
-          <span className="text-[13px] font-normal text-fg2">{count}</span>
+          <span className="text-label font-normal text-fg2">{count}</span>
         )}
       </h3>
       {children}
@@ -442,7 +442,7 @@ function PlainList({
   return (
     <List
       className={cn(
-        "flex flex-col gap-1.5 pl-5 text-[13px] leading-6 text-fg2 marker:text-muted-foreground",
+        "flex flex-col gap-1.5 pl-5 text-label leading-6 text-fg2 marker:text-muted-foreground",
         ordered ? "list-decimal" : "list-disc",
       )}
     >
@@ -454,5 +454,5 @@ function PlainList({
 }
 
 function Empty({ children }: { children: ReactNode }) {
-  return <p className="text-[13px] text-muted-foreground">{children}</p>;
+  return <p className="text-label text-muted-foreground">{children}</p>;
 }

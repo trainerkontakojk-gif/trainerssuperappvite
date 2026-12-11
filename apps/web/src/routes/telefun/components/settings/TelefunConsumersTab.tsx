@@ -220,7 +220,7 @@ export const TelefunConsumersTab: React.FC<TelefunConsumersTabProps> = ({
           <h3 className="font-display text-xl font-bold tracking-tight text-foreground">
             Karakter konsumen
           </h3>
-          <p className="text-[13px] leading-5 text-fg2">
+          <p className="text-label leading-5 text-fg2">
             Sifat dan gaya bicara konsumen di telepon. Berlaku untuk semua
             skenario. Pilih{" "}
             <span className="font-medium text-foreground">Acak</span> agar
@@ -290,7 +290,7 @@ export const TelefunConsumersTab: React.FC<TelefunConsumersTabProps> = ({
       {isLastConsumer && (
         <p
           id="telefun-last-consumer-note"
-          className="text-[13px] text-muted-foreground"
+          className="text-label text-muted-foreground"
         >
           Minimal satu karakter konsumen harus ada.
         </p>

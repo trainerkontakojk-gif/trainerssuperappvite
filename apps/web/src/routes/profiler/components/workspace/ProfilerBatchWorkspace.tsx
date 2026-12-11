@@ -25,7 +25,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 import type { BirthdayEntry } from "../../utils/birthday";
 import type { ProfilerBatchView } from "./batch-views";

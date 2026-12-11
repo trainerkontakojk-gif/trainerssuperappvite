@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import type { JadwalShiftingMonthRow } from "@trainers/types";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import {
   agentTestIdKey,
   isCutiCode,
@@ -185,7 +185,7 @@ export function MonthMatrix({ month, rows }: Props) {
                       {index + 1}
                     </span>
                     <span className="min-w-0">
-                      <span className="block truncate text-[13px] font-semibold text-foreground">
+                      <span className="block truncate text-label font-semibold text-foreground">
                         {agent.nama}
                       </span>
                       {agent.tl ? (
@@ -231,7 +231,7 @@ export function MonthMatrix({ month, rows }: Props) {
                         data-testid={field.testId}
                         className={
                           field.key === "work"
-                            ? "text-[13px] font-semibold text-foreground"
+                            ? "text-label font-semibold text-foreground"
                             : "text-xs text-muted-foreground"
                         }
                       >

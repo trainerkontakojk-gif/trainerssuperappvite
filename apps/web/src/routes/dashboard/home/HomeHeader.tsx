@@ -39,10 +39,10 @@ export function HomeHeader({
   return (
     <header className="home-head">
       <div className="min-w-0">
-        <h1 className="font-display text-[28px] font-extrabold leading-tight tracking-[-0.03em] text-fg text-balance">
+        <h1 className="font-display text-h1 font-extrabold leading-tight tracking-[-0.03em] text-fg text-balance">
           {greeting(now)}, {firstName}.
         </h1>
-        <p className="mt-1.5 text-[13px] text-fg2">
+        <p className="mt-1.5 text-label text-fg2">
           {DATE.format(now)}
           {meta ? ` · ${meta}` : ""}
         </p>

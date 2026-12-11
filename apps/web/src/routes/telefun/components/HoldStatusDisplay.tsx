@@ -1,4 +1,4 @@
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { useTelefunHoldClock } from "../hooks/useTelefunHoldClock";
 
 interface HoldStatusDisplayProps {
@@ -40,7 +40,7 @@ export function HoldStatusDisplay({
       aria-live={isOvertime ? "assertive" : "polite"}
       aria-label={`Hold ke-${sequence}`}
       className={cn(
-        "flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-border px-4 py-2.5 text-[13px] text-foreground sm:px-6",
+        "flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-border px-4 py-2.5 text-label text-foreground sm:px-6",
         isOvertime ? "bg-destructive/10" : "bg-chart-orange/10",
       )}
     >

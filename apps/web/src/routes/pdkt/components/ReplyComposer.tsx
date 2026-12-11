@@ -140,7 +140,7 @@ export function ReplyComposer({
       aria-busy={sending}
       className="flex min-h-0 flex-1 flex-col bg-surface-elevated"
     >
-      <dl className="flex shrink-0 flex-col gap-1.5 border-b border-border px-4 py-3 text-[12px] md:px-6">
+      <dl className="flex shrink-0 flex-col gap-1.5 border-b border-border px-4 py-3 text-caption md:px-6">
         <div className="flex gap-3">
           <dt className="w-14 shrink-0 text-muted-foreground">Kepada</dt>
           <dd className="truncate font-medium text-foreground">{recipient}</dd>
@@ -179,7 +179,7 @@ export function ReplyComposer({
           type="button"
           onClick={() => dispatch("confirm")}
           disabled={!canSend}
-          className="min-h-[44px] gap-2 px-5 text-[13px] font-semibold"
+          className="min-h-[44px] gap-2 px-5 text-label font-semibold"
         >
           {sending ? (
             <>

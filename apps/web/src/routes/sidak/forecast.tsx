@@ -8,7 +8,7 @@ import {
   type SidakForecastLookupResult,
   type SidakForecastRefreshAllResult,
 } from "@trainers/types";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useApi } from "../../hooks/useApi";

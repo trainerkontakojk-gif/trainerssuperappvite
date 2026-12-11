@@ -4,7 +4,7 @@ import type {
   SidakBatchForecastSnapshot,
   SidakForecastSummary,
 } from "@trainers/types";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { forecastMethodLabel } from "../../utils/forecastFormat";
 import {

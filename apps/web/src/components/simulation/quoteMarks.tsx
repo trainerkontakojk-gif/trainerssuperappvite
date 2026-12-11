@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 /**
  * Tanda kutipan anotasi Telaah di transkrip, dipakai bersama KETIK dan

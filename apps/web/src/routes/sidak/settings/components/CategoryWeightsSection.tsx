@@ -104,7 +104,7 @@ export function CategoryWeightsSection({
             Critical <span className="tabular-nums">{shownCritical}%</span>
             <span className="text-muted-foreground"> (sisa dari Non-critical)</span>
           </p>
-          <div className="min-h-5 text-[12px]">
+          <div className="min-h-5 text-caption">
             {status === "saving" && (
               <p role="status" className="text-muted-foreground">Menyimpan…</p>
             )}

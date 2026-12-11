@@ -8,7 +8,7 @@ import {
   RotateCcw,
   Trash2,
 } from "lucide-react";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import type {
   PdktEvaluationResult,
   PdktMailboxDetailItem,
@@ -186,14 +186,14 @@ function ScoreSummary({
       </div>
 
       {first && (
-        <p className="text-[13px] leading-6 text-muted-foreground">
+        <p className="text-label leading-6 text-muted-foreground">
           Langkah tanpa kutipan merupakan saran umum, bukan bukti kesalahan pada
           kalimat tertentu.
         </p>
       )}
       {first && (
         <div className="flex flex-col gap-1.5 border-t border-border pt-4">
-          <span className="text-[12px] font-semibold text-foreground">
+          <span className="text-caption font-semibold text-foreground">
             Perbaiki ini dulu
           </span>
           <p className="text-sm leading-6 text-foreground">{first.text}</p>
@@ -203,7 +203,7 @@ function ScoreSummary({
               Contoh: <q>{first.example}</q>
             </p>
           )}
-          <span className="text-[12px] text-fg2">
+          <span className="text-caption text-fg2">
             Aspek: {PDKT_DIMENSION_LABELS[first.dimension]}
           </span>
         </div>
@@ -885,7 +885,7 @@ export function PdktReviewStage({
                   `pdkt_telaah_${item.history_id ?? item.id}`,
                 );
             }}
-            className="min-h-[44px] min-w-[44px] gap-2 px-3 text-[13px] print:hidden"
+            className="min-h-[44px] min-w-[44px] gap-2 px-3 text-label print:hidden"
           >
             <Download data-icon="inline-start" />
             <span>

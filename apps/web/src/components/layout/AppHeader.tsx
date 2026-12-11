@@ -36,7 +36,7 @@ export function AppHeader({ onOpenMobileMenu, actionsRef }: AppHeaderProps) {
         {/* Breadcrumb */}
         <nav
           aria-label="Breadcrumb"
-          className="flex items-center gap-1 text-[13px] font-medium min-w-0"
+          className="flex items-center gap-1 text-label font-medium min-w-0"
         >
           {crumbs.map((crumb, i) => (
             <span key={i} className="flex items-center gap-1 min-w-0">

@@ -6,7 +6,7 @@ import { SimulationSubjectPicker } from "../../components/simulation/SimulationS
 import { useAuthStore } from "../../store/authStore";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { ArrowRight, History, SlidersHorizontal } from "lucide-react";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { Button } from "../../components/ui/button";
 import { HeaderActions } from "../../components/layout/HeaderActions";
 import {
@@ -533,7 +533,7 @@ function PdktLandingForAccount() {
               {mailboxState === "ready" && landingSummary.waiting.count > 0 && (
                 <p
                   data-testid="pdkt-mailbox-status"
-                  className="mt-3 text-[13px] text-fg2"
+                  className="mt-3 text-label text-fg2"
                 >
                   Kotak masuk:{" "}
                   <strong className="font-semibold text-foreground">

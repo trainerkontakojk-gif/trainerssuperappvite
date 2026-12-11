@@ -127,7 +127,7 @@ export function KetikMessageBubble({
           )}
         </div>
         <div
-          className={`mt-2 flex items-center justify-end gap-2 text-[13px] font-medium tabular-nums ${isAgent ? "text-module-ketik-foreground/80" : "text-muted-foreground"}`}
+          className={`mt-2 flex items-center justify-end gap-2 text-label font-medium tabular-nums ${isAgent ? "text-module-ketik-foreground/80" : "text-muted-foreground"}`}
         >
           {sentAt && (
             <time dateTime={message.timestamp}>

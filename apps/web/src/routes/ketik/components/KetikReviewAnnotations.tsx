@@ -1,6 +1,6 @@
 import { Check } from "lucide-react";
 import type { KetikAgentNote, KetikConsumerPoint } from "@trainers/types";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { pointStatus, statusLine } from "../utils/quoteMarks";
 import { KETIK_ASPECTS } from "../utils/reviewDisplay";
 
@@ -34,7 +34,7 @@ export function QuoteButton({
       <span className="font-mono text-xs text-module-ketik">
         {number !== undefined ? `${prefix} ${number}` : "Pesan tidak ditemukan"}
       </span>
-      <span className="text-[13px] leading-5 text-foreground">“{quote}”</span>
+      <span className="text-label leading-5 text-foreground">“{quote}”</span>
     </button>
   );
 }
@@ -80,7 +80,7 @@ export function ConsumerPointItem({
         </span>
       </p>
       {point.reason && (
-        <p className="text-[13px] leading-6 text-fg2">{point.reason}</p>
+        <p className="text-label leading-6 text-fg2">{point.reason}</p>
       )}
       <QuoteButton
         prefix="Pesan"
@@ -98,7 +98,7 @@ export function ConsumerPointItem({
           onShowMessage={onShowMessage}
         />
       ) : (
-        <p className="text-[13px] text-muted-foreground">
+        <p className="text-label text-muted-foreground">
           Belum ada balasan agen untuk poin ini.
         </p>
       )}
@@ -155,9 +155,9 @@ export function AgentNoteItem({
         numbers={numbers}
         onShowMessage={onShowMessage}
       />
-      <p className="text-[13px] leading-6 text-fg2">{note.note}</p>
+      <p className="text-label leading-6 text-fg2">{note.note}</p>
       {isFix && note.example && (
-        <p className="rounded-lg border border-chart-green/40 px-3 py-2 text-[13px] leading-6 text-foreground">
+        <p className="rounded-lg border border-chart-green/40 px-3 py-2 text-label leading-6 text-foreground">
           <span className="font-semibold">Kalimat yang lebih tepat: </span>
           {note.example}
         </p>
@@ -168,7 +168,7 @@ export function AgentNoteItem({
 
 export function NotAvailable({ canRerun }: { canRerun: boolean }) {
   return (
-    <p className="text-[13px] text-muted-foreground">
+    <p className="text-label text-muted-foreground">
       Belum tersedia untuk telaah ini. Penanda pertanyaan konsumen dan kalimat
       agen hanya ada di telaah yang dibuat setelah fitur ini dirilis.
       {canRerun && " Jalankan Telaah ulang untuk melengkapinya."}
