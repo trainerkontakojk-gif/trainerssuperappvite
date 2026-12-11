@@ -189,6 +189,14 @@ Kartu per entitas diperbolehkan ketika setiap kartu adalah target navigasi yang 
 - Bulan kosong = satu tombol bergaris putus "Tambah {bulan tahun}" (klik langsung membuat periode, tanpa form). Bulan berisi = kartu dengan jumlah temuan (angka mono) dan bar relatif terhadap bulan terbanyak di tahun itu (`aria-hidden`). Tombol hapus hanya muncul bila boleh dihapus; alasan terkunci ditulis sekali di catatan bawah. "Bulan ini" ditandai titik `module-sidak` beserta teksnya.
 - Tahun lain dibuka lewat Select "Buka tahun" di kepala halaman (rentang: tahun terlama di data − 1 s.d. tahun depan).
 
+### Parameter QA (SIDAK)
+
+- Riwayat versi = satu garis waktu di atas detail (`nav` "Riwayat versi"), urut periode efektif kiri ke kanan, sama di desktop dan HP (bergulir ke samping, bukan Select). Titik: draft bergaris putus amber, berlaku terisi hijau, digantikan netral; versi terpilih ditandai `aria-current` dan garis bawah.
+- Kepala versi: "Efektif mulai … · dibuat … · disalin dari v{n}" + satu kalimat status. Draft yang punya versi berlaku pembanding mendapat satu baris "Dibanding v{n} yang berlaku: …" dari `diffRuleVersions`, pembanding sama dengan dialog Publish.
+- Bobot kategori = satu bilah Non-critical | Critical (label di atas bilah supaya tidak terpotong di 0% atau 100%), slider native transparan di atasnya, plus kotak angka. Simpan sekali per commit.
+- Tabel parameter: Parameter · Bobot · Porsi skor · N/A · Ambang. Porsi skor dihitung seperti `scoreSession` (bobot dibagi jumlah bobot kategori, dikali porsi kategori; mode flat dan tanpa kategori atas semua parameter). Baris jumlah per kategori memberi peringatan bila bukan 100%. Di draft, bobot bisa diketik langsung dan baris diberi tanda "Baru di versi ini", "Bobot a% → b%", atau "Dihapus dari v{n}" (dicoret, tanpa aksi). Istilah sistem (urutan, tautan parameter lama) tidak tampil di baris.
+- Di bawah ±588px lebar tabel (container `2xl`), tiap parameter dua baris: nama + tanda (+ aksi) di atas, bobot + porsi skor di bawah; N/A dan ambang pindah ke keterangan di bawah nama.
+
 ### KTP / Profiler: pindah tim dan cari nama
 
 - Saat folder terbuka, navigasi ada di strip di atas konten, bukan panel kiri: kotak "Cari nama peserta di semua folder", lalu baris tombol tim (`nav` "Pilih tim", `aria-current`, jumlah peserta; menggeser horizontal di layar sempit dan tim aktif dibawa ke pandangan) dan chip folder tim aktif (`aria-current`; keduanya hanya mengubah `?batch=`). Ini navigasi URL, jadi bukan pola ARIA tablist.

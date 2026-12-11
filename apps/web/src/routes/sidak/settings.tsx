@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Plus } from "lucide-react";
-import type { QARuleIndicator, RuleVersion, ServiceType } from "@trainers/types";
+import type { Category, QARuleIndicator, RuleVersion, ServiceType } from "@trainers/types";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -15,18 +15,20 @@ import { IndicatorFormDialog } from "./settings/components/IndicatorFormDialog";
 import { PublishRuleDialog } from "./settings/components/PublishRuleDialog";
 import { RuleIndicatorsSection } from "./settings/components/RuleIndicatorsSection";
 import { RuleVersionHeader } from "./settings/components/RuleVersionHeader";
-import {
-  RuleVersionList,
-  RuleVersionSelect,
-} from "./settings/components/RuleVersionList";
+import { RuleVersionTimeline } from "./settings/components/RuleVersionList";
+import { useVersionIndicators } from "./settings/hooks/useVersionIndicators";
 import { ServiceTabs } from "./settings/components/ServiceTabs";
 import type { IndicatorFormState } from "./settings/types";
 import {
   createEmptyIndicatorForm,
+  diffRuleVersions,
+  estimateIndicatorShare,
   findEffectiveBaseline,
   indicatorFormToPayload,
   indicatorToFormState,
+  normalizeIndicatorCategory,
   pickDefaultVersion,
+  sortVersionsByTimeline,
 } from "./settings/utils";
 import { SidakPageHeader } from "../../components/sidak/SidakPageHeader";
 
@@ -140,6 +142,49 @@ export default function SidakSettingsPage() {
       setIndicators([]);
     }
   }, [selectedVersionId, loadIndicators]);
+
+  // ── Garis waktu dan pembanding draft ──
+  const timelineVersions = useMemo(
+    () => sortVersionsByTimeline(versions, periods),
+    [versions, periods],
+  );
+  const sourceVersionNumber = selectedVersion?.created_from_version_id
+    ? (versions.find((v) => v.id === selectedVersion.created_from_version_id)
+        ?.version_number ?? null)
+    : null;
+  // Pembanding sama dengan dialog Publish: versi berlaku untuk periode efektif draft.
+  const draftBaseline = useMemo(
+    () =>
+      isDraft && selectedVersion
+        ? findEffectiveBaseline(versions, periods, selectedVersion.effective_period_id)
+        : null,
+    [isDraft, selectedVersion, versions, periods],
+  );
+  const draftBaselineIndicators = useVersionIndicators(draftBaseline?.id ?? null);
+  const comparison = useMemo(() => {
+    if (
+      !selectedVersion ||
+      !draftBaseline ||
+      loadingIndicators ||
+      draftBaselineIndicators.status !== "ready"
+    )
+      return null;
+    return {
+      baseNumber: draftBaseline.version_number,
+      diff: diffRuleVersions(
+        {
+          indicators: draftBaselineIndicators.indicators,
+          nonCriticalWeight: draftBaseline.non_critical_weight,
+          criticalWeight: draftBaseline.critical_weight,
+        },
+        {
+          indicators,
+          nonCriticalWeight: selectedVersion.non_critical_weight,
+          criticalWeight: selectedVersion.critical_weight,
+        },
+      ),
+    };
+  }, [selectedVersion, draftBaseline, draftBaselineIndicators, loadingIndicators, indicators]);
 
   const changeTeam = (team: ServiceType) => {
     setActiveTeam(team);
@@ -325,6 +370,38 @@ export default function SidakSettingsPage() {
     }
   };
 
+  /** Bobot (persen) yang diketik langsung di tabel: PUT parameter yang sama. */
+  const handleBobotCommit = async (indicator: QARuleIndicator, percent: number) => {
+    if (!selectedVersion) return;
+    const versionId = selectedVersion.id;
+    try {
+      await unwrapResponse(
+        await sidakClient["rule-versions"][":versionId"].indicators[
+          ":indicatorId"
+        ].$put({
+          param: { versionId, indicatorId: indicator.id },
+          json: indicatorFormToPayload(
+            { ...indicatorToFormState(indicator), bobot: String(percent) },
+            selectedVersion.scoring_mode,
+          ),
+        }),
+      );
+      void loadIndicators(versionId);
+    } catch (e) {
+      notify.error(e instanceof Error ? e.message : "Gagal memperbarui parameter");
+      throw e;
+    }
+  };
+
+  const estimateShare = (category: Category, bobot: number) =>
+    selectedVersion
+      ? estimateIndicatorShare(selectedVersion, indicators, {
+          id: formTarget.mode === "edit" ? formTarget.indicator.id : null,
+          category: normalizeIndicatorCategory(category, selectedVersion.scoring_mode),
+          bobot,
+        })
+      : null;
+
   const handleDeleteIndicator = async () => {
     if (!selectedVersion || !deleteTarget) return;
     setDeleting(true);
@@ -415,6 +492,8 @@ export default function SidakSettingsPage() {
         <RuleVersionHeader
           version={selectedVersion}
           periodLabel={getPeriodLabel(selectedVersion.effective_period_id)}
+          sourceVersionNumber={sourceVersionNumber}
+          comparison={comparison}
           busy={busy}
           onPublish={openPublish}
           onDeleteDraft={() => setConfirmDraftDelete(true)}
@@ -430,6 +509,7 @@ export default function SidakSettingsPage() {
           indicators={indicators}
           loading={loadingIndicators}
           isDraft={isDraft}
+          comparison={comparison}
           publishedForRevision={publishedForRevision}
           onAdd={() => {
             setFormTarget({ mode: "add" });
@@ -440,6 +520,7 @@ export default function SidakSettingsPage() {
             setFormOpen(true);
           }}
           onDelete={setDeleteTarget}
+          onBobotCommit={handleBobotCommit}
           onCreateRevision={(sourceId) => void handleCreateDraft(sourceId)}
         />
       </div>
@@ -453,37 +534,21 @@ export default function SidakSettingsPage() {
           <SidakPageHeader
             title="Parameter QA"
             eyebrow="SIDAK · Audit"
-            description="Versi aturan penilaian per layanan. Setiap publish mengubah skor semua agen."
+            description="Aturan penilaian per layanan. Setiap publish mengubah skor semua agen mulai periode efektifnya."
           />
 
           <ServiceTabs value={activeTeam} onChange={changeTeam} />
 
-          <div className="grid min-w-0 gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
-            {hasList ? (
-              <>
-                <RuleVersionList
-                  versions={versions}
-                  loading={initialLoading}
-                  selectedId={selectedVersion?.id ?? null}
-                  onSelect={setSelectedId}
-                  getPeriodLabel={getPeriodLabel}
-                />
-                {versions.length > 0 && (
-                  <RuleVersionSelect
-                    versions={versions}
-                    selectedId={selectedVersion?.id ?? null}
-                    onSelect={setSelectedId}
-                    getPeriodLabel={getPeriodLabel}
-                  />
-                )}
-              </>
-            ) : null}
-            <div
-              className={`min-w-0 ${hasList ? "lg:col-start-2 lg:row-start-1" : "lg:col-span-2"}`}
-            >
-              {renderDetail()}
-            </div>
-          </div>
+          {hasList && (
+            <RuleVersionTimeline
+              versions={timelineVersions}
+              loading={initialLoading}
+              selectedId={selectedVersion?.id ?? null}
+              onSelect={setSelectedId}
+              getPeriodLabel={getPeriodLabel}
+            />
+          )}
+          <div className="min-w-0">{renderDetail()}</div>
         </div>
       </div>
 
@@ -498,6 +563,7 @@ export default function SidakSettingsPage() {
         scoringMode={selectedVersion?.scoring_mode ?? "weighted"}
         serviceType={activeTeam}
         saving={savingForm}
+        estimateShare={estimateShare}
         onClose={() => setFormOpen(false)}
         onSubmit={handleSubmitIndicator}
       />

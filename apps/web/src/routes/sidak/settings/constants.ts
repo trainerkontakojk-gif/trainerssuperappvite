@@ -29,11 +29,9 @@ export function ruleVersionStatusLabel(status: RuleVersionStatus): string {
 /** Penjelasan status satu kalimat (pengganti banner berwarna penuh). */
 export const RULE_STATUS_HINT: Record<RuleVersionStatus, string> = {
   draft:
-    "Draft masih dapat diubah. Publish untuk menjadikannya aturan penilaian mulai periode yang dipilih.",
-  published:
-    "Versi ini berlaku dan tidak dapat diubah. Buat revisi untuk mengubah parameter atau bobot.",
-  superseded:
-    "Versi ini sudah digantikan. Data historis yang memakainya tetap dipertahankan.",
+    "Masih bisa diubah. Publish untuk menjadikannya aturan penilaian mulai periode efektif.",
+  published: "Berlaku dan terkunci. Buat revisi untuk mengubah parameter atau bobot.",
+  superseded: "Sudah digantikan. Skor lama yang memakainya tetap tersimpan.",
 };
 
 export const SCORING_MODE_LABEL: Record<ScoringMode, string> = {

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import type { ScoringMode, ServiceType } from "@trainers/types";
+import type { Category, ScoringMode, ServiceType } from "@trainers/types";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/select";
 import { CAT_LABEL } from "../constants";
 import type { IndicatorFormState } from "../types";
-import { parseIndicatorCategory } from "../utils";
+import { formatPercent, parseIndicatorCategory } from "../utils";
 
 interface IndicatorFormDialogProps {
   open: boolean;
@@ -29,11 +29,13 @@ interface IndicatorFormDialogProps {
   scoringMode: ScoringMode;
   serviceType: ServiceType;
   saving: boolean;
+  /** Perkiraan porsi skor akhir (0-100) untuk kategori dan bobot (0-1) isian. */
+  estimateShare: (category: Category, bobot: number) => number | null;
   onClose: () => void;
   onSubmit: (form: IndicatorFormState) => Promise<void>;
 }
 
-const fieldClass = "!h-[44px]";
+const fieldClass = "!h-[44px] text-[16px] md:text-body";
 
 function Field({
   label,
@@ -48,7 +50,7 @@ function Field({
 }) {
   return (
     <div className="space-y-1.5">
-      <Label htmlFor={htmlFor} className="text-sm">
+      <Label htmlFor={htmlFor} className="text-label font-medium">
         {label}
       </Label>
       {children}
@@ -63,12 +65,18 @@ function IndicatorForm({
   scoringMode,
   serviceType,
   saving,
+  estimateShare,
   onClose,
   onSubmit,
 }: Omit<IndicatorFormDialogProps, "open">) {
   const [form, setForm] = useState<IndicatorFormState>(initialForm);
   const isSlik = serviceType === "slik";
   const hasGroup = isSlik && form.parameter_group.trim().length > 0;
+  const bobotValue = Number.parseFloat(form.bobot);
+  const share =
+    form.bobot.trim() !== "" && Number.isFinite(bobotValue)
+      ? estimateShare(form.category, bobotValue / 100)
+      : null;
 
   const categoryItems = [
     { value: "non_critical", label: CAT_LABEL.non_critical },
@@ -149,7 +157,11 @@ function IndicatorForm({
               </SelectContent>
             </Select>
           </Field>
-          <Field label="Bobot (%)" htmlFor="indicator-bobot">
+          <Field
+            label={scoringMode === "weighted" ? "Bobot di kategori (%)" : "Bobot (%)"}
+            htmlFor="indicator-bobot"
+            hint={share !== null ? `≈ ${formatPercent(share)} dari skor akhir` : undefined}
+          >
             <Input
               id="indicator-bobot"
               type="number"
@@ -172,20 +184,10 @@ function IndicatorForm({
               placeholder="Opsional"
             />
           </Field>
-          <Field label="Urutan" htmlFor="indicator-sort-order">
-            <Input
-              id="indicator-sort-order"
-              type="number"
-              inputMode="numeric"
-              className={fieldClass}
-              value={form.sort_order}
-              onChange={(e) => setForm({ ...form, sort_order: e.target.value })}
-            />
-          </Field>
         </div>
         <Label
           htmlFor="indicator-has-na"
-          className="min-h-[44px] cursor-pointer gap-3 text-sm"
+          className="min-h-[44px] cursor-pointer gap-3 text-body"
         >
           <input
             id="indicator-has-na"
@@ -196,6 +198,22 @@ function IndicatorForm({
           />
           N/A diizinkan
         </Label>
+        <div className="grid grid-cols-2 gap-4">
+          <Field
+            label="Urutan"
+            htmlFor="indicator-sort-order"
+            hint="Menentukan urutan parameter di daftar."
+          >
+            <Input
+              id="indicator-sort-order"
+              type="number"
+              inputMode="numeric"
+              className={fieldClass}
+              value={form.sort_order}
+              onChange={(e) => setForm({ ...form, sort_order: e.target.value })}
+            />
+          </Field>
+        </div>
       </div>
 
       <DialogFooter className="mx-0 mb-0">

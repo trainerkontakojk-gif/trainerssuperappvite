@@ -1,127 +1,101 @@
+import { useEffect, useRef } from "react";
 import type { RuleVersion } from "@trainers/types";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { RULE_STATUS_DOT, ruleVersionStatusLabel } from "../constants";
+import { cn } from "@/lib/utils";
+import { ruleVersionStatusLabel } from "../constants";
 
-interface CommonProps {
+interface RuleVersionTimelineProps {
+  /** Sudah diurutkan dari periode efektif paling awal. */
   versions: RuleVersion[];
+  loading: boolean;
   selectedId: string | null;
   onSelect: (id: string) => void;
   getPeriodLabel: (periodId: string) => string;
 }
 
-const createdFormat = new Intl.DateTimeFormat("id-ID", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-});
+/** Titik garis waktu: draft bergaris putus, berlaku terisi, digantikan netral. */
+const MARKER: Record<RuleVersion["status"], string> = {
+  draft: "border-dashed border-chart-amber bg-background",
+  published: "border-chart-green bg-chart-green",
+  superseded: "border-muted-foreground bg-background",
+};
 
-function createdLabel(version: RuleVersion): string {
-  return createdFormat.format(new Date(version.created_at));
-}
-
-/** Riwayat versi sebagai kolom kiri (≥lg). Satu baris = satu tombol utuh. */
-export function RuleVersionList({
+/**
+ * Riwayat versi sebagai satu garis waktu di atas detail, untuk desktop dan HP.
+ * Kiri ke kanan mengikuti periode efektif; bergulir ke samping bila sempit.
+ */
+export function RuleVersionTimeline({
   versions,
   loading,
   selectedId,
   onSelect,
   getPeriodLabel,
-}: CommonProps & { loading: boolean }) {
+}: RuleVersionTimelineProps) {
+  const listRef = useRef<HTMLOListElement>(null);
+
+  // Versi terpilih selalu terlihat di garis waktu tanpa menggulir halaman.
+  useEffect(() => {
+    const list = listRef.current;
+    const item = list?.querySelector<HTMLElement>('[aria-current="true"]');
+    if (!list || !item) return;
+    const left = item.offsetLeft - list.offsetLeft;
+    if (left < list.scrollLeft || left + item.offsetWidth > list.scrollLeft + list.clientWidth) {
+      list.scrollLeft = Math.max(0, left - 16);
+    }
+  }, [selectedId, versions.length]);
+
   return (
-    <nav
-      aria-label="Riwayat versi"
-      className="hidden min-w-0 self-start rounded-lg border border-border bg-surface lg:block"
-    >
-      <h2 className="border-b border-border px-3 py-3 text-sm font-medium text-foreground">
-        Riwayat versi
-      </h2>
+    <nav aria-label="Riwayat versi" className="min-w-0">
       {loading ? (
-        <div className="space-y-2 p-3">
+        <div className="flex gap-4" aria-busy="true">
           {[1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-[56px] w-full" />
+            <Skeleton key={i} className="h-[52px] w-28" />
           ))}
         </div>
       ) : (
-        <ul className="divide-y divide-border">
+        <ol
+          ref={listRef}
+          className="grid auto-cols-[minmax(8rem,1fr)] grid-flow-col overflow-x-auto overscroll-x-contain pb-1 [scrollbar-width:thin]"
+        >
           {versions.map((version) => {
             const selected = version.id === selectedId;
             return (
-              <li key={version.id}>
+              <li key={version.id} className="relative min-w-0">
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-x-0 top-[7px] h-0.5 bg-border"
+                />
                 <button
                   type="button"
                   aria-current={selected ? "true" : undefined}
                   onClick={() => onSelect(version.id)}
-                  className={`flex min-h-[44px] w-full flex-col gap-0.5 px-3 py-3 text-left transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${selected ? "bg-muted" : ""}`}
+                  className="relative flex min-h-[44px] w-full flex-col items-start rounded-md pt-[22px] pr-3 pb-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <span className="flex items-center justify-between gap-2 text-sm">
-                    <span className="font-semibold text-foreground">
-                      v{version.version_number}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
-                      <span
-                        aria-hidden="true"
-                        className={`size-2 rounded-full ${RULE_STATUS_DOT[version.status]}`}
-                      />
-                      {ruleVersionStatusLabel(version.status)}
-                    </span>
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "absolute top-0.5 left-0 size-3 rounded-full border-2",
+                      MARKER[version.status],
+                    )}
+                  />
+                  <span
+                    className={cn(
+                      "text-body font-semibold whitespace-nowrap text-foreground",
+                      selected &&
+                        "underline decoration-2 underline-offset-4",
+                    )}
+                  >
+                    v{version.version_number} · {ruleVersionStatusLabel(version.status)}
                   </span>
-                  <span className="text-caption text-muted-foreground">
-                    Efektif {getPeriodLabel(version.effective_period_id)} · Dibuat{" "}
-                    {createdLabel(version)}
+                  <span className="text-caption whitespace-nowrap text-muted-foreground">
+                    Mulai {getPeriodLabel(version.effective_period_id)}
                   </span>
                 </button>
               </li>
             );
           })}
-        </ul>
+        </ol>
       )}
     </nav>
-  );
-}
-
-/** Pilihan versi di mobile (<lg): menggantikan sidebar. */
-export function RuleVersionSelect({
-  versions,
-  selectedId,
-  onSelect,
-  getPeriodLabel,
-}: CommonProps) {
-  const items = versions.map((version) => ({
-    value: version.id,
-    label: `v${version.version_number} · ${ruleVersionStatusLabel(version.status)} · Efektif ${getPeriodLabel(version.effective_period_id)}`,
-  }));
-  return (
-    <div className="min-w-0 lg:hidden">
-      <Label
-        htmlFor="rule-version-select"
-        className="mb-1.5 text-xs font-medium text-muted-foreground"
-      >
-        Versi
-      </Label>
-      <Select
-        items={items}
-        value={selectedId}
-        onValueChange={(value) => {
-          if (value !== null) onSelect(value);
-        }}
-      >
-        <SelectTrigger
-          id="rule-version-select"
-          aria-label="Versi"
-          className="!h-[44px] w-full min-w-0 rounded-lg border-border bg-background px-3 text-sm text-foreground hover:bg-muted/60"
-        >
-          <SelectValue placeholder="Pilih versi" />
-        </SelectTrigger>
-        <SelectContent align="start">
-          {items.map((item) => (
-            <SelectItem key={item.value} value={item.value}>
-              {item.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
   );
 }

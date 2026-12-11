@@ -5,7 +5,9 @@
  * guard jaringan fail-closed, target dibuktikan dev-server lokal. Tidak ada
  * Supabase/produksi yang disentuh.
  *
- * Satu test per kontrak di `plans/markdown/sidak-settings-redesign.md`.
+ * Satu test per kontrak di `plans/markdown/sidak-settings-redesign.md` (1x) dan
+ * `plans/markdown/sidak-parameter-qa-v2.md` (2x: porsi skor, tanda perubahan,
+ * garis waktu versi).
  */
 
 import { expect, test, type Locator, type Page } from "@playwright/test";
@@ -48,6 +50,13 @@ async function open(
 const versionList = (page: Page) =>
   page.getByRole("navigation", { name: "Riwayat versi" });
 
+/** Baris tabel parameter (aktif atau dihapus) yang memuat nama ini. */
+const paramRow = (page: Page, name: string) =>
+  page
+    .getByRole("table", { name: "Parameter" })
+    .getByRole("row")
+    .filter({ hasText: name });
+
 /** Geser slider native lewat pointer sungguhan (down, banyak move, up). */
 async function dragSlider(slider: Locator, from: number, to: number) {
   const page = slider.page();
@@ -81,25 +90,27 @@ test.describe("Parameter QA (SIDAK) settings", () => {
       "true",
     );
 
-    // Riwayat versi: v4 Draft, v3 Berlaku, v2 Digantikan; seleksi awal = draft.
+    // Garis waktu versi: v4 Draft, v3 Berlaku, v2 Digantikan; seleksi awal = draft.
     const list = versionList(page);
-    await expect(list.getByRole("button", { name: /v4.*Draft.*Efektif Januari 2027/ })).toHaveAttribute(
+    await expect(list.getByRole("button", { name: /v4 · Draft.*Mulai Januari 2027/ })).toHaveAttribute(
       "aria-current",
       "true",
     );
-    await expect(list.getByRole("button", { name: /v3.*Berlaku.*Efektif Oktober 2026/ })).toBeVisible();
-    await expect(list.getByRole("button", { name: /v2.*Digantikan.*Efektif Maret 2026/ })).toBeVisible();
+    await expect(list.getByRole("button", { name: /v3 · Berlaku.*Mulai Oktober 2026/ })).toBeVisible();
+    await expect(list.getByRole("button", { name: /v2 · Digantikan.*Mulai Maret 2026/ })).toBeVisible();
 
     await expect(page.getByRole("heading", { name: "Versi 4 · Draft" })).toBeVisible();
-    await expect(page.getByText("Efektif mulai Januari 2027")).toBeVisible();
+    await expect(page.getByText(/Efektif mulai Januari 2027 · dibuat 5 Okt 2026 · disalin dari v3/)).toBeVisible();
     await expect(page.getByRole("button", { name: "Publish…" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Hapus draft" })).toBeVisible();
 
-    // Metadata parameter: teks netral berbahasa Indonesia, bukan badge.
-    await expect(page.getByText(/N\/A diizinkan/).first()).toBeVisible();
-    await expect(page.getByText(/Urutan #3/).first()).toBeVisible();
-    await expect(page.getByText(/Ambang 2/).first()).toBeVisible();
-    await expect(page.getByText(/Tertaut ke parameter lama/).first()).toBeVisible();
+    // Kolom N/A dan Ambang berisi teks netral; istilah sistem tidak tampil di baris.
+    const table = page.getByRole("table", { name: "Parameter" });
+    await expect(table.getByRole("columnheader", { name: "Porsi skor" })).toBeVisible();
+    await expect(paramRow(page, "Salam Pembuka")).toContainText("Boleh");
+    await expect(paramRow(page, "Ketepatan Informasi")).toContainText("2");
+    await expect(page.getByText(/Urutan #/)).toHaveCount(0);
+    await expect(page.getByText(/Tertaut ke parameter lama/)).toHaveCount(0);
 
     // Tidak ada status mentah berbahasa Inggris.
     const text = (await page.getByRole("region", { name: "Konten halaman" }).innerText());
@@ -287,7 +298,7 @@ test.describe("Parameter QA (SIDAK) settings", () => {
     await addDialog.getByLabel("Nama parameter").fill("Kejelasan Suara");
     await addDialog.getByRole("combobox", { name: "Kategori" }).click();
     await page.getByRole("option", { name: "Critical", exact: true }).click();
-    await addDialog.getByLabel("Bobot (%)").fill("15");
+    await addDialog.getByLabel("Bobot di kategori (%)").fill("15");
     await addDialog.getByLabel("Ambang").fill("2");
     await addDialog.getByLabel("Urutan").fill("3");
     await addDialog.getByRole("checkbox", { name: "N/A diizinkan" }).check();
@@ -312,8 +323,12 @@ test.describe("Parameter QA (SIDAK) settings", () => {
     await edit.click();
     const editDialog = page.getByRole("dialog", { name: "Edit parameter" });
     await expect(editDialog.getByLabel("Nama parameter")).toHaveValue("Empati");
-    await expect(editDialog.getByLabel("Bobot (%)")).toHaveValue("30");
-    await editDialog.getByLabel("Bobot (%)").fill("35");
+    await expect(editDialog.getByLabel("Bobot di kategori (%)")).toHaveValue("30");
+    // Petunjuk porsi skor dihitung langsung dari isian (30 dari 100 x 40%).
+    await expect(editDialog.getByText("≈ 12% dari skor akhir")).toBeVisible();
+    await editDialog.getByLabel("Bobot di kategori (%)").fill("35");
+    // 35 / (25 + 35 + 45) x 40% = 13,3%.
+    await expect(editDialog.getByText("≈ 13,3% dari skor akhir")).toBeVisible();
     await editDialog.getByRole("button", { name: "Simpan perubahan" }).click();
     await expect(editDialog).toBeHidden();
 
@@ -331,7 +346,7 @@ test.describe("Parameter QA (SIDAK) settings", () => {
     expectIsolation(audit);
   });
 
-  test("1g SLIK: teks porsi kategori mengikuti bobot versi, bukan angka tetap", async ({
+  test("1g SLIK: porsi kategori dan porsi skor mengikuti bobot versi, bukan angka tetap", async ({
     page,
   }) => {
     const audit = await open(page);
@@ -339,7 +354,9 @@ test.describe("Parameter QA (SIDAK) settings", () => {
     await page.getByRole("tab", { name: "SLIK", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Versi 1 · Draft" })).toBeVisible();
     await expect(page.getByText("Pemeriksaan Data", { exact: true })).toBeVisible();
-    await expect(page.getByText(/porsi Non-critical 40% dan Critical 60%/)).toBeVisible();
+    await expect(page.getByText(/2 parameter · 3 item penilaian/)).toBeVisible();
+    await expect(paramRow(page, "Non-critical").first()).toContainText("40% dari skor akhir");
+    await expect(paramRow(page, "Nama debitur")).toContainText("20%");
 
     const number = page.getByRole("spinbutton", { name: "Bobot Non-critical, angka", exact: true });
     await number.fill("70");
@@ -348,8 +365,9 @@ test.describe("Parameter QA (SIDAK) settings", () => {
     expect(captured("updateWeights")).toEqual([
       { non_critical_weight: 0.7, critical_weight: 0.3 },
     ]);
-    await expect(page.getByText(/porsi Non-critical 70% dan Critical 30%/)).toBeVisible();
-    await expect(page.getByText(/Non-critical 40% dan Critical 60%/)).toHaveCount(0);
+    await expect(paramRow(page, "Non-critical").first()).toContainText("70% dari skor akhir");
+    await expect(paramRow(page, "Nama debitur")).toContainText("35%");
+    await expect(paramRow(page, "Kolektibilitas")).toContainText("30%");
 
     expectIsolation(audit);
   });
@@ -432,30 +450,28 @@ test.describe("Parameter QA (SIDAK) settings", () => {
     await expect(page.getByRole("heading", { name: "Versi 4 · Draft" })).toBeVisible();
   });
 
-  test("1i responsif: 1440 dua kolom; 390 Select Versi, tanpa overflow, kontrol 44px", async ({
+  test("1i responsif: garis waktu di atas detail; 390 tetap garis waktu, tanpa overflow, kontrol 44px", async ({
     page,
   }) => {
     const audit = await open(page, { viewport: { width: 1440, height: 900 } });
 
-    // Desktop: riwayat di kiri, detail di kanan, tanpa Select Versi.
+    // Desktop: garis waktu di atas judul versi, detail selebar halaman, tanpa Select Versi.
     const list = versionList(page);
     await expect(list).toBeVisible();
-    await expect(page.getByRole("combobox", { name: "Versi", exact: true })).toBeHidden();
+    await expect(page.getByRole("combobox", { name: "Versi", exact: true })).toHaveCount(0);
     const listBox = await list.boundingBox();
     const headingBox = await page.getByRole("heading", { name: "Versi 4 · Draft" }).boundingBox();
-    expect(listBox && headingBox && listBox.x + listBox.width <= headingBox.x).toBeTruthy();
+    expect(listBox && headingBox && listBox.y + listBox.height <= headingBox.y).toBeTruthy();
 
-    // Mobile 390: Select menggantikan sidebar.
+    // Mobile 390: garis waktu yang sama, bisa dipakai tanpa dropdown.
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect(list).toBeHidden();
-    const select = page.getByRole("combobox", { name: "Versi", exact: true });
-    await expect(select).toBeVisible();
-    await select.click();
-    await page.getByRole("option", { name: /v3.*Berlaku/ }).click();
+    await expect(list).toBeVisible();
+    await list.getByRole("button", { name: /v3 · Berlaku/ }).click();
     await expect(page.getByRole("heading", { name: "Versi 3 · Berlaku" })).toBeVisible();
-    await select.click();
-    await page.getByRole("option", { name: /v4.*Draft/ }).click();
+    await list.getByRole("button", { name: /v4 · Draft/ }).click();
     await expect(page.getByRole("heading", { name: "Versi 4 · Draft" })).toBeVisible();
+    // Parameter tetap terbaca di layar sempit: bobot dan porsi skor di baris yang sama.
+    await expect(paramRow(page, "Empati")).toContainText("12%");
 
     // Kontrol di area konten minimal 44px.
     const small = await page
@@ -498,6 +514,117 @@ test.describe("Parameter QA (SIDAK) settings", () => {
         overflow.regionClient,
       );
     }
+
+    expectIsolation(audit);
+  });
+  test("2a porsi skor: tiap parameter menunjukkan bagiannya di skor akhir 100", async ({
+    page,
+  }) => {
+    const audit = await open(page);
+
+    await expect(paramRow(page, "Non-critical").first()).toContainText("40% dari skor akhir");
+    await expect(paramRow(page, "Critical").filter({ hasText: "dari skor akhir" }).last()).toContainText(
+      "60% dari skor akhir",
+    );
+    // Bobot dalam kategori x porsi kategori (40/60).
+    await expect(paramRow(page, "Salam Pembuka")).toContainText("10%");
+    await expect(paramRow(page, "Empati")).toContainText("12%");
+    await expect(paramRow(page, "Verifikasi Identitas")).toContainText("18%");
+    await expect(paramRow(page, "Ketepatan Informasi")).toContainText("36%");
+    await expect(paramRow(page, "Penutupan Layanan")).toContainText("24%");
+    await expect(page.getByText("Jumlah bobot Non-critical: 100%")).toBeVisible();
+    await expect(page.getByText("Jumlah bobot Critical: 100%")).toBeVisible();
+    await expect(page.getByText(/bukan 100%/)).toHaveCount(0);
+
+    expectIsolation(audit);
+  });
+
+  test("2b bobot diketik di tabel: satu PUT, jumlah bukan 100% diberi peringatan, gagal kembali", async ({
+    page,
+  }) => {
+    const audit = await open(page);
+
+    const empati = page.getByRole("spinbutton", {
+      name: "Bobot Empati dalam kategori, persen",
+      exact: true,
+    });
+    await expect(empati).toHaveValue("30");
+    await empati.fill("35");
+    await empati.press("Enter");
+
+    await expect(page.getByText("Jumlah bobot Non-critical: 105%")).toBeVisible();
+    await expect(page.getByText(/bukan 100%/)).toBeVisible();
+    // 35 / 105 x 40% = 13,3%.
+    await expect(paramRow(page, "Empati")).toContainText("13,3%");
+    // Blur setelah Enter tidak boleh mengirim PUT kedua; jumlah akhir
+    // (2, satu sukses + satu gagal) di bawah menangkapnya.
+    await empati.blur();
+    await expect.poll(() => captured("updateIndicator").length).toBe(1);
+    expect(captured("updateIndicator")).toEqual([
+      {
+        parameter_group: null,
+        name: "Empati",
+        category: "non_critical",
+        bobot: 0.35,
+        has_na: false,
+        sort_order: 3,
+      },
+    ]);
+    expect(capturedWithParam("updateIndicator")[0].param).toBe(
+      "5e771195-0000-4000-8000-000000000312",
+    );
+
+    // Gagal simpan: angka kembali ke nilai server dan ada pesan.
+    failNext("updateIndicator");
+    await empati.fill("40");
+    await empati.press("Enter");
+    await expect(page.getByText(/Gagal memperbarui parameter/).first()).toBeVisible();
+    await expect(empati).toHaveValue("35");
+    expect(captured("updateIndicator")).toHaveLength(2);
+
+    expectIsolation(audit);
+  });
+
+  test("2c tanda perubahan: draft dibanding versi berlaku, versi berlaku tanpa tanda", async ({
+    page,
+  }) => {
+    const audit = await open(page);
+
+    const summary = page.getByText(/Dibanding v3 yang berlaku/);
+    await expect(summary).toContainText("Bobot kategori 50/50 → 40/60");
+    await expect(summary).toContainText("1 ditambah");
+    await expect(summary).toContainText("1 dihapus");
+    await expect(summary).toContainText("1 diubah");
+
+    await expect(paramRow(page, "Verifikasi Identitas")).toContainText("Baru di versi ini");
+    await expect(paramRow(page, "Empati")).toContainText("Bobot 50% → 30%");
+    await expect(paramRow(page, "Pemahaman Masalah")).toContainText("Dihapus dari v3");
+    // Baris yang dihapus tidak bisa diedit dan tidak dihitung ke porsi skor.
+    await expect(page.getByRole("button", { name: "Edit Pemahaman Masalah" })).toHaveCount(0);
+    await expect(page.getByText("Jumlah bobot Non-critical: 100%")).toBeVisible();
+
+    await versionList(page).getByRole("button", { name: /v3 · Berlaku/ }).click();
+    await expect(page.getByRole("heading", { name: "Versi 3 · Berlaku" })).toBeVisible();
+    await expect(page.getByText(/Dibanding v/)).toHaveCount(0);
+    await expect(page.getByText("Baru di versi ini")).toHaveCount(0);
+    // Versi berlaku hanya dibaca: tidak ada kotak bobot.
+    await expect(
+      page.getByRole("spinbutton", { name: /dalam kategori, persen/ }),
+    ).toHaveCount(0);
+    await expect(paramRow(page, "Empati")).toContainText("25%");
+
+    expectIsolation(audit);
+  });
+
+  test("2d garis waktu: urut periode efektif dari kiri ke kanan", async ({ page }) => {
+    const audit = await open(page);
+
+    const labels = await versionList(page).getByRole("button").allInnerTexts();
+    expect(labels.map((label) => label.replace(/\s+/g, " ").trim())).toEqual([
+      "v2 · Digantikan Mulai Maret 2026",
+      "v3 · Berlaku Mulai Oktober 2026",
+      "v4 · Draft Mulai Januari 2027",
+    ]);
 
     expectIsolation(audit);
   });
