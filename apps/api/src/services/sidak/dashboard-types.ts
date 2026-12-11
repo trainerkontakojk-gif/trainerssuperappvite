@@ -78,6 +78,10 @@ export type DashboardAgentMetrics = {
   agentFindings: number;
   hasCritical: boolean;
   criticalFindings?: number;
+  /** Sesi audit (tiket) dalam cakupan. */
+  sessions?: number;
+  /** Temuan per parameter (nama tampilan → jumlah). */
+  parameterFindings?: Record<string, number>;
 };
 
 export type DashboardAgentWithMetrics = DashboardAgentGroup &

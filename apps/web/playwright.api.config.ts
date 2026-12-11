@@ -113,6 +113,10 @@ export default defineConfig({
       name: "sidak-forecast-refresh-all-stub",
       testMatch: "sidak-forecast-refresh-all-api.spec.ts",
     },
+    {
+      name: "sidak-ranking-matrix-stub",
+      testMatch: "sidak-ranking-matrix-api.spec.ts",
+    },
     { name: "gate-stub", testMatch: "access-matrix-api.spec.ts" },
     {
       name: "profiler-people-search-stub",

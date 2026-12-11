@@ -2,7 +2,12 @@ import { useState, useMemo, useEffect, useCallback } from "react";
 import { Link } from "@tanstack/react-router";
 import { useApi } from "../../hooks/useApi";
 import { DEFAULT_SERVICE_FOLDER_MAP } from "../../lib/scoring";
-import type { TopAgentData, QAPeriod, ServiceType } from "@trainers/types";
+import type {
+  TopAgentData,
+  QAPeriod,
+  ServiceType,
+  SidakRankingParameter,
+} from "@trainers/types";
 import {
   SidakPageHeader,
   SidakScopeLine,
@@ -31,6 +36,8 @@ import { FilterSelect } from "../../components/sidak/FilterSelect";
 import { MonthRangePicker } from "../../components/ui/MonthRangePicker";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import AgentQuadrantMatrix from "../../components/sidak/AgentQuadrantMatrix";
 import {
   SIDAK_SCORE_TEXT,
   sidakScoreTone,
@@ -58,6 +65,8 @@ interface RankingResponse {
   availableServices?: string[];
   /** Rentang pembanding "Perubahan posisi", mis. "Jan–Sep 2026". */
   comparison?: { label: string } | null;
+  /** Parameter yang punya temuan, untuk pilihan di tab Matriks. */
+  parameters?: SidakRankingParameter[];
 }
 
 type SortKey = "defects" | "nama" | "score";
@@ -79,6 +88,7 @@ export default function SidakRankingPage() {
     (folder: string) => setScope({ tim: folder }),
     [setScope],
   );
+  const [view, setView] = useState<"tabel" | "matriks">("tabel");
   const [sortKey, setSortKey] = useState<SortKey>("defects");
   const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
   const queryParams = useMemo(() => {
@@ -432,6 +442,46 @@ export default function SidakRankingPage() {
               </Button>
           </section>
 
+          <Tabs
+            value={view}
+            onValueChange={(next) =>
+              setView(next === "matriks" ? "matriks" : "tabel")
+            }
+            className="gap-5"
+          >
+            <TabsList
+              variant="line"
+              aria-label="Tampilan ranking"
+              className="w-full justify-start border-b border-border px-0.5 py-1"
+            >
+              {(["tabel", "matriks"] as const).map((key) => (
+                <TabsTrigger
+                  key={key}
+                  value={key}
+                  className="h-[44px] flex-none rounded-md px-3 text-muted-foreground hover:bg-muted hover:text-foreground data-active:text-foreground group-data-[orientation=horizontal]/tabs:after:bottom-0"
+                >
+                  {key === "tabel" ? "Tabel" : "Matriks"}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+            <TabsContent value="matriks">
+              {loading ? (
+                <Skeleton className="h-[420px] w-full rounded-xl" />
+              ) : sortedRankings.length > 0 ? (
+                <AgentQuadrantMatrix
+                  agents={sortedRankings}
+                  parameters={data?.parameters ?? []}
+                />
+              ) : (
+                <QaStatePanel
+                  type="empty"
+                  title="Data ranking belum tersedia untuk filter ini"
+                  description="Ubah layanan, periode, tahun, atau folder untuk menampilkan matriks agen."
+                  className="mx-auto max-w-md text-left"
+                />
+              )}
+            </TabsContent>
+            <TabsContent value="tabel" className="space-y-6">
           {!loading && sortedRankings.length > 0 ? (
             <div>
               <p className="mb-2 text-sm text-fg2">
@@ -541,6 +591,8 @@ export default function SidakRankingPage() {
               </table>
             </div>
           </section>
+            </TabsContent>
+          </Tabs>
         </div>
       </div>
     </div>
