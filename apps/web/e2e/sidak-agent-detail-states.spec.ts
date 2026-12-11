@@ -80,13 +80,13 @@ test.describe("Detail agent — profil dan rail bulan", () => {
     );
 
     const june = summary(page).getByRole("button", {
-      name: "Pilih bulan Jun 2026, skor 84.1 persen, 5 temuan, QA di bawah target 95 persen",
+      name: "Pilih bulan Jun 2026, skor 84,1 persen, 5 temuan, QA di bawah target 95 persen",
     });
     await expect(june).toHaveAttribute("aria-pressed", "true");
     // Bulan yang memenuhi target tidak menyebut "di bawah target".
     await expect(
       summary(page).getByRole("button", {
-        name: "Pilih bulan Jan 2026, skor 96.4 persen, 1 temuan",
+        name: "Pilih bulan Jan 2026, skor 96,4 persen, 1 temuan",
         exact: true,
       }),
     ).toHaveAttribute("aria-pressed", "false");
@@ -110,7 +110,7 @@ test.describe("Detail agent — quickview performa", () => {
       name: "Tim Gabungan: peringkat 7",
     });
     await expect(combined.getByText("Peringkat tim gabungan")).toBeVisible();
-    await expect(combined.getByText("7 / 42")).toBeVisible();
+    await expect(combined.getByText("7 dari 42")).toBeVisible();
     await expect(
       strip.getByRole("group", { name: "Tim Leader: peringkat 3" }),
     ).toBeVisible();
@@ -252,7 +252,7 @@ test.describe("Detail agent — quickview performa", () => {
     ["insufficient_data", "Data belum cukup"],
   ] as const;
   for (const [status, label] of forecasts) {
-    test(`forecast ${status} punya ikon dan label`, async ({ page }) => {
+    test(`forecast ${status} punya titik status dan label`, async ({ page }) => {
       await open(page, {
         quickviewPayload: quickview((q) => ({
           ...q,
@@ -269,7 +269,9 @@ test.describe("Detail agent — quickview performa", () => {
       });
       await expect(metric.getByText(label, { exact: true })).toBeVisible();
       await expect(metric.getByText(`Catatan ${label}`)).toBeVisible();
-      await expect(metric.locator('svg[aria-hidden="true"]')).toHaveCount(1);
+      // Status = titik + kata, tanpa ikon.
+      await expect(metric.locator("[data-status-dot]")).toHaveCount(1);
+      await expect(metric.locator("svg")).toHaveCount(0);
     });
   }
 
@@ -351,7 +353,7 @@ test.describe("Detail agent — quickview performa", () => {
 test.describe("Detail agent — bulan terpilih dan akar masalah", () => {
   test.slow();
 
-  test("tiket pengurang memuat urutan, nomor, parameter, poin, dan jumlah temuan", async ({
+  test("tiket pengurang memuat nomor, parameter, poin, dan jumlah temuan", async ({
     page,
   }) => {
     await open(page);
@@ -361,13 +363,9 @@ test.describe("Detail agent — bulan terpilih dan akar masalah", () => {
     const rows = tickets.getByRole("listitem");
     await expect(rows).toHaveCount(3);
     const first = rows.first();
-    await expect(first.getByText("1", { exact: true })).toBeVisible();
     await expect(first.getByText("TKT-2026-06-118")).toBeVisible();
-    await expect(
-      first.getByText("Parameter terberat: Ketepatan Solusi"),
-    ).toBeVisible();
-    await expect(first.getByText("−45.0 poin")).toBeVisible();
-    await expect(first.getByText("2 temuan")).toBeVisible();
+    await expect(first.getByText("Ketepatan Solusi · 2 temuan")).toBeVisible();
+    await expect(first.getByText("−45,0 poin")).toBeVisible();
   });
 
   test("bulan pertama tanpa pembanding menampilkan selisih kosong", async ({
@@ -380,8 +378,8 @@ test.describe("Detail agent — bulan terpilih dan akar masalah", () => {
     const jan = summary(page).getByRole("region", {
       name: "Detail Januari 2026",
     });
-    await expect(jan.getByText("96.4", { exact: true })).toBeVisible();
-    await expect(jan.getByText("—", { exact: true })).toBeVisible();
+    await expect(jan.getByText("96,4%", { exact: true })).toBeVisible();
+    await expect(jan).toContainText("belum ada bulan pembanding");
   });
 
   test("akar masalah: header, kritis, pola lain, tiket tersembunyi sampai dibuka", async ({
@@ -389,10 +387,8 @@ test.describe("Detail agent — bulan terpilih dan akar masalah", () => {
   }) => {
     await open(page);
     const causes = summary(page).getByRole("region", { name: "Akar masalah" });
-    await expect(
-      causes.getByText("Akumulasi temuan Jan–Jun 2026"),
-    ).toBeVisible();
-    await expect(causes.getByText("3 pola")).toBeVisible();
+    await expect(causes.getByText("Jan–Jun 2026", { exact: true })).toBeVisible();
+    await expect(causes.getByText("Pola utama ·")).toBeVisible();
     await expect(causes.getByText("2 temuan kritis")).toBeVisible();
     await expect(causes.getByText(/Prioritas/)).toHaveCount(0);
     await expect(
@@ -420,8 +416,7 @@ test.describe("Detail agent — bulan terpilih dan akar masalah", () => {
       detailPayload: () => ({ ...richAgentDetailPayload(), rootCauses: [] }),
     });
     const causes = summary(page).getByRole("region", { name: "Akar masalah" });
-    await expect(causes.getByText("Belum ada pola akar masalah")).toBeVisible();
-    await expect(causes.getByText("0 pola")).toBeVisible();
+    await expect(causes.getByText(/^Belum ada pola akar masalah\./)).toBeVisible();
   });
 });
 

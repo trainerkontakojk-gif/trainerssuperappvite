@@ -142,7 +142,7 @@ export default function SidakAgentHeatmapPanel({
     <section aria-labelledby={headingId} className="flex min-w-0 flex-col gap-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 id={headingId} className="font-display text-lg font-bold tracking-tight text-foreground">
+          <h2 id={headingId} className="font-display text-h2 font-bold tracking-tight text-foreground">
             Heatmap temuan
           </h2>
           <p className="mt-1 max-w-[75ch] text-sm text-muted-foreground">

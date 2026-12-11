@@ -1,18 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  AlertCircle,
-  BarChart2,
-  ChevronDown,
-  ChevronUp,
-  Loader2,
-  Pencil,
-  ShieldCheck,
-  Ticket,
-  Trash2,
-} from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { ChevronDown, Loader2, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 import {
   Collapsible,
   CollapsibleContent,
@@ -22,12 +11,12 @@ import {
   Empty,
   EmptyDescription,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import type { TemuanDisplayItem as TemuanItem } from "../../hooks/useAgentDetail";
+import { SidakStatusText } from "./SidakStatusText";
 import { SidakTemuanTimeValue } from "./SidakTemuanTimeField";
 
 export interface PhantomSessionItem {
@@ -118,27 +107,21 @@ export default function AgentTemuanTab({
   if (items.length === 0 && phantomSessions.length === 0) {
     if (loading) {
       return (
-        <Card className="border-border bg-surface ring-0">
-          <CardContent
-            role="status"
-            aria-label="Memuat temuan"
-            className="flex flex-col gap-3 p-6"
-          >
-            <Skeleton className="h-5 w-40 motion-reduce:animate-none" />
-            <Skeleton className="h-4 w-full max-w-md motion-reduce:animate-none" />
-          </CardContent>
-        </Card>
+        <div
+          role="status"
+          aria-label="Memuat temuan"
+          className="flex flex-col gap-3 border-t border-border py-4"
+        >
+          <Skeleton className="h-5 w-40 motion-reduce:animate-none" />
+          <Skeleton className="h-4 w-full max-w-md motion-reduce:animate-none" />
+        </div>
       );
     }
 
     return (
-      <Card className="border-border bg-surface ring-0">
-        <Empty className="border-0 p-8 sm:p-12">
+      <Empty className="border-0 border-t border-border p-8 sm:p-12">
           <EmptyHeader>
-            <EmptyMedia variant="icon" className="size-12 rounded-xl bg-muted text-muted-foreground">
-              <Ticket className="size-6" aria-hidden="true" />
-            </EmptyMedia>
-            <EmptyTitle className="text-lg font-bold">
+            <EmptyTitle className="text-h3 font-bold">
               {filtered ? "Tidak ada temuan yang cocok" : "Belum ada temuan"}
             </EmptyTitle>
             <EmptyDescription>
@@ -148,7 +131,6 @@ export default function AgentTemuanTab({
             </EmptyDescription>
           </EmptyHeader>
         </Empty>
-      </Card>
     );
   }
 
@@ -186,10 +168,9 @@ export default function AgentTemuanTab({
   };
 
   return (
-    <Card ref={rootRef} className="border-border bg-surface py-0 ring-0" aria-busy={loading}>
-      <CardContent className="flex flex-col gap-4 p-4 sm:p-6">
+    <div ref={rootRef} className="flex flex-col border-t border-border" aria-busy={loading}>
         {loading ? (
-          <p role="status" className="text-sm text-muted-foreground">
+          <p role="status" className="py-2 text-label text-muted-foreground">
             Memuat pembaruan temuan…
           </p>
         ) : null}
@@ -221,7 +202,7 @@ export default function AgentTemuanTab({
               key={key}
               open={isOpen}
               onOpenChange={(open) => toggleMonth(key, open)}
-              className="border-b border-border pb-4 last:border-0 last:pb-0"
+              className="border-b border-border"
             >
               <section aria-labelledby={headingId}>
                 <h3>
@@ -231,20 +212,17 @@ export default function AgentTemuanTab({
                         id={headingId}
                         variant="ghost"
                         size="lg"
-                        className="h-auto min-h-11 w-full justify-between rounded-xl px-3 py-3 text-left hover:bg-muted/40"
+                        className="h-auto min-h-11 w-full justify-between rounded-none px-0 py-3.5 text-left hover:bg-transparent"
                         aria-controls={panelId}
                       />
                     }
                   >
                     <span className="flex min-w-0 items-center gap-3">
-                      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-border bg-muted text-muted-foreground">
-                        <BarChart2 className="size-4" aria-hidden="true" />
-                      </span>
                       <span className="min-w-0">
-                        <span className="block break-words font-display text-base font-bold tracking-tight text-foreground">
+                        <span className="block break-words font-display text-h3 font-bold tracking-tight text-foreground">
                           {monthLabel}
                         </span>
-                        <span className="mt-1 block text-xs text-muted-foreground">
+                        <span className="mt-0.5 block text-label font-normal text-muted-foreground">
                           {monthItems.length} temuan · {Object.keys(tickets).length}{" "}
                           tiket
                           {monthPhantoms.length > 0 ? (
@@ -256,21 +234,21 @@ export default function AgentTemuanTab({
                         </span>
                       </span>
                     </span>
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl text-muted-foreground">
-                      {isOpen ? (
-                        <ChevronUp className="size-5" aria-hidden="true" />
-                      ) : (
-                        <ChevronDown className="size-5" aria-hidden="true" />
+                    <ChevronDown
+                      aria-hidden="true"
+                      className={cn(
+                        "size-4 shrink-0 text-fg2 transition-transform duration-200 ease-out motion-reduce:transition-none",
+                        isOpen && "rotate-180",
                       )}
-                    </span>
+                    />
                   </CollapsibleTrigger>
                 </h3>
 
                 <CollapsibleContent
                   id={panelId}
-                  className="flex flex-col gap-6 px-2 pt-4 sm:px-4"
+                  className="flex flex-col gap-6 pb-5"
                 >
-                  {Object.entries(tickets).map(([ticketKey, ticket], ticketIndex) => (
+                  {Object.entries(tickets).map(([ticketKey, ticket]) => (
                     <section
                       key={ticketKey}
                       data-ticket-key={ticketKey}
@@ -279,22 +257,16 @@ export default function AgentTemuanTab({
                       aria-label={"Tiket " + ticket.label}
                       className="flex scroll-mt-6 flex-col gap-4 rounded-lg outline-none focus:ring-2 focus:ring-primary/60 focus:ring-offset-4 focus:ring-offset-surface"
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
-                        <div className="flex min-w-0 items-center gap-3">
-                          <span className="w-6 shrink-0 text-sm font-semibold text-muted-foreground">
-                            #{ticketIndex + 1}
-                          </span>
-                          <Ticket className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                          <div className="min-w-0">
-                            <p className="text-xs font-semibold text-muted-foreground">
-                              No. Tiket
-                            </p>
-                            <h4 className="mt-0.5 break-words font-display text-sm font-bold tracking-tight text-foreground">
-                              {ticket.label}
-                            </h4>
-                          </div>
+                      <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-border pb-2">
+                        <div className="min-w-0">
+                          <p className="text-caption text-muted-foreground">
+                            No. tiket
+                          </p>
+                          <h4 className="mt-0.5 break-words font-mono text-label font-medium text-foreground">
+                            {ticket.label}
+                          </h4>
                         </div>
-                        <span className="text-xs text-muted-foreground">
+                        <span className="text-caption text-muted-foreground">
                           {ticket.items.length} temuan
                         </span>
                       </div>
@@ -305,10 +277,10 @@ export default function AgentTemuanTab({
                           return (
                             <article key={item.id} className="flex min-w-0 items-start gap-4">
                               <div className="flex w-12 shrink-0 flex-col items-center gap-1 pt-1">
-                                <span className="text-xl font-bold leading-none tabular-nums text-foreground">
+                                <span className="text-h3 font-semibold leading-none tabular-nums text-foreground">
                                   {item.nilai}
                                 </span>
-                                <span className="text-xs font-semibold text-muted-foreground">
+                                <span className="text-caption text-muted-foreground">
                                   dari 3
                                 </span>
                               </div>
@@ -316,17 +288,13 @@ export default function AgentTemuanTab({
                               <div className="flex min-w-0 flex-1 flex-col gap-4">
                                 <div className="flex min-w-0 items-start justify-between gap-3">
                                   <div className="min-w-0">
-                                    <Badge
-                                      variant="outline"
-                                      className={
-                                        isCritical
-                                          ? "h-auto rounded-lg border-destructive/30 bg-destructive/5 px-2 py-1 text-xs font-semibold text-destructive-text"
-                                          : "h-auto rounded-lg border-info/30 bg-info/5 px-2 py-1 text-xs font-semibold text-info"
-                                      }
+                                    <SidakStatusText
+                                      tone={isCritical ? "bad" : "neutral"}
+                                      className="text-caption"
                                     >
                                       {isCritical ? "Kritis" : "Non-kritis"}
-                                    </Badge>
-                                    <h5 className="mt-2 break-words font-display text-base font-bold leading-snug text-foreground">
+                                    </SidakStatusText>
+                                    <h5 className="mt-1 break-words font-display text-body font-bold leading-snug text-foreground">
                                       {item.indicatorName}
                                     </h5>
                                   </div>
@@ -369,20 +337,18 @@ export default function AgentTemuanTab({
                                 </div>
                                 <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
                                   <div className="flex min-w-0 flex-col gap-2">
-                                    <div className="flex items-center gap-2 text-muted-foreground">
-                                      <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
-                                      <span className="text-xs font-semibold">Ketidaksesuaian</span>
-                                    </div>
-                                    <p className="break-words text-sm leading-relaxed text-muted-foreground">
+                                    <span className="text-caption font-medium text-muted-foreground">
+                                      Ketidaksesuaian
+                                    </span>
+                                    <p className="break-words text-label leading-relaxed text-fg2">
                                       {item.ketidaksesuaian || "—"}
                                     </p>
                                   </div>
                                   <div className="flex min-w-0 flex-col gap-2">
-                                    <div className="flex items-center gap-2 text-primary">
-                                      <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
-                                      <span className="text-xs font-semibold">Rekomendasi</span>
-                                    </div>
-                                    <p className="break-words text-sm font-semibold leading-relaxed text-foreground">
+                                    <span className="text-caption font-medium text-muted-foreground">
+                                      Rekomendasi
+                                    </span>
+                                    <p className="break-words text-label font-medium leading-relaxed text-foreground">
                                       {item.sebaiknya || "—"}
                                     </p>
                                   </div>
@@ -398,30 +364,22 @@ export default function AgentTemuanTab({
                     <section
                       key={session.id}
                       aria-label="Sesi tanpa temuan"
-                      className="rounded-xl border border-dashed border-success/40 bg-chart-green/5 p-4"
+                      className="border-b border-border pb-3 last:border-0"
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex items-center gap-3">
-                          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-chart-green/5 text-success">
-                            <ShieldCheck className="size-4" aria-hidden="true" />
-                          </span>
-                          <div>
-                            <Badge
-                              variant="outline"
-                              className="border-success/30 bg-chart-green/5 text-success"
-                            >
-                              Sesi tanpa temuan
-                            </Badge>
-                            <p className="mt-1 text-sm font-semibold text-foreground">
-                              Audit #{sessionIndex + 1}
-                            </p>
-                          </div>
+                      <div className="flex flex-wrap items-baseline justify-between gap-3">
+                        <div>
+                          <SidakStatusText tone="ok" className="text-caption">
+                            Sesi tanpa temuan
+                          </SidakStatusText>
+                          <p className="mt-0.5 text-label font-semibold text-foreground">
+                            Audit #{sessionIndex + 1}
+                          </p>
                         </div>
-                        <span className="text-xs font-medium text-success">
+                        <span className="text-caption tabular-nums text-fg2">
                           Skor audit {session.score}
                         </span>
                       </div>
-                      <p className="mt-3 text-sm text-muted-foreground">
+                      <p className="mt-1 text-label text-fg2">
                         Tidak ada ketidaksesuaian pada {session.parameterCount}{" "}
                         parameter yang dinilai.
                       </p>
@@ -432,7 +390,6 @@ export default function AgentTemuanTab({
             </Collapsible>
           );
         })}
-      </CardContent>
-    </Card>
+    </div>
   );
 }

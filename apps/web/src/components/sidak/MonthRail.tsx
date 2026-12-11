@@ -1,7 +1,9 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { cn } from "@/lib/utils";
 import {
   SIDAK_QA_TARGET,
-  SIDAK_SCORE_FILL,
+  SIDAK_SCORE_TEXT,
+  formatSidakScore,
   sidakScoreTone,
 } from "../../utils/sidakScoreStatus";
 
@@ -35,7 +37,8 @@ interface Props {
 
 /**
  * Grafik batang skor Jan–Des dengan garis target QA. Bulan berdata adalah
- * tombol pemilih bulan; bulan tanpa audit tampil sebagai slot kosong.
+ * tombol pemilih bulan; bulan tanpa audit tampil sebagai slot kosong. Batang
+ * netral, bulan terpilih berwarna teks; warna status hanya di angka skor.
  */
 export default function MonthRail({
   summaries,
@@ -62,9 +65,6 @@ export default function MonthRail({
 
   const byMonth = new Map(summaries.map((summary) => [summary.month, summary]));
   const year = summaries[0]!.year;
-  const belowTarget = summaries.filter(
-    (summary) => summary.finalScore < SIDAK_QA_TARGET,
-  ).length;
 
   // Sumbu bawah dibulatkan ke kelipatan 10 di bawah skor terendah supaya
   // selisih antarbulan terlihat, tapi tidak pernah di atas 60.
@@ -78,17 +78,7 @@ export default function MonthRail({
   const targetPct = toPct(SIDAK_QA_TARGET);
 
   return (
-    <div className="flex min-w-0 flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-muted-foreground">
-        <p>
-          {belowTarget > 0
-            ? `${belowTarget} dari ${summaries.length} bulan di bawah target QA ${SIDAK_QA_TARGET}%`
-            : `Semua bulan memenuhi target QA ${SIDAK_QA_TARGET}%`}
-        </p>
-        <p className="tabular-nums" aria-hidden="true">
-          Skala grafik {floor}–100%
-        </p>
-      </div>
+    <div className="flex min-w-0 flex-col gap-2">
 
       <div
         ref={scrollRef}
@@ -107,7 +97,7 @@ export default function MonthRail({
               bottom: `calc(1.75rem + (100% - 3.25rem) * ${targetPct / 100})`,
             }}
           >
-            <span className="sticky right-0 -mt-2.5 bg-background pl-1.5 text-xs font-medium text-foreground/70">
+            <span className="sticky right-0 -mt-2.5 bg-background pl-1.5 text-caption text-fg2">
               Target {SIDAK_QA_TARGET}%
             </span>
           </div>
@@ -126,7 +116,7 @@ export default function MonthRail({
                   <span className="flex w-full flex-1 items-end justify-center">
                     <span className="h-px w-full bg-border" />
                   </span>
-                  <span className="flex h-6 items-center text-xs text-muted-foreground/70">
+                  <span className="flex h-6 items-center text-caption text-muted-foreground">
                     {label}
                   </span>
                 </div>
@@ -143,31 +133,38 @@ export default function MonthRail({
                 type="button"
                 onClick={() => onMonthSelect(month)}
                 aria-pressed={isActive}
-                aria-label={`Pilih bulan ${label} ${year}, skor ${summary.finalScore.toFixed(1)} persen, ${summary.findingsCount} temuan${isBelowQaTarget ? `, QA di bawah target ${SIDAK_QA_TARGET} persen` : ""}`}
-                className={`group flex h-48 flex-col items-center gap-1 rounded-lg px-0.5 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none sm:h-56 ${
-                  isActive ? "bg-muted ring-1 ring-border" : "hover:bg-muted/60"
-                }`}
+                aria-label={`Pilih bulan ${label} ${year}, skor ${formatSidakScore(summary.finalScore)} persen, ${summary.findingsCount} temuan${isBelowQaTarget ? `, QA di bawah target ${SIDAK_QA_TARGET} persen` : ""}`}
+                className="group flex h-48 flex-col items-center gap-1 rounded-lg px-0.5 transition-transform duration-150 ease-out focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 sm:h-56"
               >
                 <span
-                  className={`flex h-5 items-end text-xs font-semibold tabular-nums ${
-                    isActive ? "text-foreground" : "text-muted-foreground"
-                  }`}
+                  className={cn(
+                    "flex h-5 items-end text-caption font-semibold tabular-nums",
+                    SIDAK_SCORE_TEXT[tone],
+                    // Di layar sempit tanpa gulir, hanya angka bulan terpilih.
+                    !isActive && "any-pointer-fine:max-[26rem]:invisible",
+                  )}
                 >
-                  {summary.finalScore.toFixed(1)}
+                  {formatSidakScore(summary.finalScore)}
                 </span>
                 <span className="flex w-full flex-1 items-end justify-center">
                   <span
                     data-bar
-                    className={`block w-full max-w-10 rounded-t-md ${SIDAK_SCORE_FILL[tone]}`}
+                    className={cn(
+                      "block w-full max-w-9 rounded-t-md transition-colors duration-150 ease-out motion-reduce:transition-none forced-colors:bg-[CanvasText]",
+                      isActive
+                        ? "bg-foreground forced-colors:bg-[Highlight]"
+                        : "bg-foreground/15 group-hover:bg-foreground/30",
+                    )}
                     style={{ height: `${toPct(summary.finalScore)}%` }}
                   />
                 </span>
                 <span
-                  className={`flex h-6 items-center text-xs ${
+                  className={cn(
+                    "flex h-6 items-center text-caption",
                     isActive
                       ? "font-semibold text-foreground"
-                      : "text-muted-foreground"
-                  }`}
+                      : "text-muted-foreground",
+                  )}
                 >
                   {label}
                 </span>
@@ -176,6 +173,9 @@ export default function MonthRail({
           })}
         </div>
       </div>
+      <p className="text-caption tabular-nums text-muted-foreground" aria-hidden="true">
+        Skala grafik {floor}–100%
+      </p>
     </div>
   );
 }

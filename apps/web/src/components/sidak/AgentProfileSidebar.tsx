@@ -1,15 +1,10 @@
 import {
-  Briefcase,
-  Calendar,
   ChevronDown,
-  Clock,
   Code,
-  Download,
   FileDown,
   Plus,
   RefreshCw,
   Table,
-  Users,
 } from "lucide-react";
 import {
   useId,
@@ -19,6 +14,7 @@ import {
   type ReactNode,
 } from "react";
 import { PersonPhoto } from "@/components/ui/person-photo";
+import { LG_MEDIA_QUERY, useMediaQuery } from "../../hooks/useMediaQuery";
 import type { PhotoFrameValue } from "@trainers/types";
 import { Button } from "@/components/ui/button";
 import {
@@ -63,10 +59,8 @@ interface Props {
   backAction?: ReactNode;
   /** Pemilih agen (hanya untuk staf). */
   switcher?: ReactNode;
-  /** Skor bulan terbaru beserta statusnya. */
-  latestScore?: ReactNode;
-  /** Peringkat dan forecast tahun berjalan. */
-  quickview?: ReactNode;
+  /** Posisi agen dan pelatihan; hanya diisi di desktop (lihat halaman). */
+  details?: ReactNode;
 }
 
 function computeTenure(bergabungDate: string | null): string {
@@ -185,8 +179,7 @@ export default function AgentProfileSidebar({
   onInputAudit,
   backAction,
   switcher,
-  latestScore,
-  quickview,
+  details,
 }: Props) {
   const [slideFormat, setSlideFormat] = useState<AgentSlideReportFormat | null>(
     null,
@@ -195,20 +188,17 @@ export default function AgentProfileSidebar({
   const isStaff = role === "trainer" || role === "admin" || role === "leader";
   const masaKerja = computeTenure(bergabungDate);
   const { ref, fits } = useStickyWhenFits();
-  const meta: Array<{ icon: ReactNode; label: string; text: string }> = [
-    { icon: <Users aria-hidden="true" />, label: "Tim", text: tim },
-    { icon: <Calendar aria-hidden="true" />, label: "Batch", text: batchName },
-    {
-      icon: <Briefcase aria-hidden="true" />,
-      label: "Jabatan",
-      text: jabatan || "Agen",
-    },
-    {
-      icon: <Clock aria-hidden="true" />,
-      label: "Masa kerja",
-      text: masaKerja,
-    },
-  ];
+  const isDesktop = useMediaQuery(LG_MEDIA_QUERY);
+  const roleLine = [jabatan || "Agen", tim].filter(Boolean).join(" · ");
+  // Nama batch di data kadang sudah diawali "Batch".
+  const batchText = batchName
+    ? /^batch\b/i.test(batchName.trim())
+      ? batchName.trim()
+      : `Batch ${batchName.trim()}`
+    : null;
+  const batchLine = [batchText, masaKerja === "-" ? null : masaKerja]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <aside
@@ -224,51 +214,40 @@ export default function AgentProfileSidebar({
         ) : null}
       </div>
 
-      <div className="flex min-w-0 items-center gap-4 lg:flex-col lg:items-start">
+      <div className="flex min-w-0 items-center gap-4 lg:flex-col lg:items-start lg:gap-3.5">
+        {/* Nama tertulis di sebelah foto, jadi foto tidak perlu teks alternatif. */}
         <PersonPhoto
-          size="2xl"
+          size={isDesktop ? "3xl" : "2xl"}
           name={nama}
           src={fotoUrl}
           personId={pesertaId}
           frame={photoFrame}
-          alt={`Foto ${nama}`}
-          className="lg:data-[size=2xl]:size-[160px]"
+          alt=""
         />
 
         <div className="min-w-0 flex-1">
-          <h1 className="break-words font-display text-xl font-bold leading-tight tracking-tight text-balance text-foreground lg:text-2xl">
+          <h1 className="break-words font-display text-h2 font-extrabold leading-tight tracking-tight text-balance text-foreground lg:text-h1">
             {nama}
           </h1>
-          <ul
-            aria-label="Info agen"
-            className="mt-2 flex flex-col gap-1 text-sm text-muted-foreground"
-          >
-            {meta.map((item) => (
-              <li
-                key={item.label}
-                className="flex min-w-0 items-center gap-2 [&_svg]:size-3.5 [&_svg]:shrink-0"
-              >
-                {item.icon}
-                <span className="sr-only">{item.label}: </span>
-                <span className="truncate">{item.text}</span>
-              </li>
-            ))}
-          </ul>
+          <p className="mt-1.5 text-label leading-normal text-fg2">
+            <span className="block">{roleLine}</span>
+            {batchLine ? <span className="block">{batchLine}</span> : null}
+          </p>
         </div>
       </div>
 
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap gap-2">
         {isStaff ? (
           <Button
             type="button"
             onClick={onInputAudit}
-            className="h-10 w-full any-pointer-coarse:min-h-[44px]"
+            className="h-10 min-w-0 flex-1 px-3 lg:basis-full any-pointer-coarse:min-h-[44px]"
           >
             <Plus data-icon="inline-start" aria-hidden="true" />
-            <span>Input Audit</span>
+            <span>Input audit</span>
           </Button>
         ) : null}
-        <div className="flex gap-2">
+        <div className="flex min-w-0 flex-[1.5] gap-2 lg:flex-1">
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
@@ -279,8 +258,7 @@ export default function AgentProfileSidebar({
                 />
               }
             >
-              <Download data-icon="inline-start" aria-hidden="true" />
-              <span>Unduh Laporan</span>
+              <span className="truncate">Unduh laporan</span>
               <ChevronDown data-icon="inline-end" aria-hidden="true" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-72">
@@ -391,12 +369,7 @@ export default function AgentProfileSidebar({
         </div>
       </div>
 
-      {latestScore || quickview ? (
-        <div className="grid gap-x-6 border-t border-border pt-1.5 sm:grid-cols-2 lg:grid-cols-1">
-          {latestScore}
-          {quickview}
-        </div>
-      ) : null}
+      {details}
     </aside>
   );
 }

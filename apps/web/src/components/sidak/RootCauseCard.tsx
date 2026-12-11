@@ -1,28 +1,23 @@
-import { AlertCircle, SearchCheck } from "lucide-react";
 import { useState } from "react";
 import type { RootCauseResult } from "@trainers/types";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import TicketEvidenceGroups from "./RootCauseTicketEvidence";
 
 interface RootCauseCardProps {
   causes: RootCauseResult[];
+  /** Rentang yang diakumulasi, mis. "Jan–Jun 2026". */
   monthLabel?: string;
   showSecondary?: boolean;
 }
 
+/**
+ * Pola akar masalah sebagai daftar bergaris tanpa kartu: pola utama ditandai
+ * dengan kata, bukan lencana, lalu hingga tiga pola lain.
+ */
 export default function RootCauseCard({
   causes,
   monthLabel,
@@ -31,8 +26,7 @@ export default function RootCauseCard({
   const [expandedCauseIds, setExpandedCauseIds] = useState<Set<string>>(
     () => new Set(),
   );
-  const primary = causes[0];
-  const secondary = causes.slice(1, 4);
+  const shown = showSecondary ? causes.slice(0, 4) : causes.slice(0, 1);
 
   const toggleCause = (clusterId: string) => {
     setExpandedCauseIds((current) => {
@@ -45,116 +39,59 @@ export default function RootCauseCard({
 
   return (
     <section aria-label="Akar masalah" className="flex min-w-0 flex-col">
-      <div className="flex items-baseline justify-between gap-3 pb-2">
-        <div className="min-w-0">
-          <h4 className="font-display text-base font-semibold tracking-tight text-foreground">
-            Akar masalah
-          </h4>
-          <p className="text-xs text-muted-foreground">
-            {monthLabel
-              ? `Akumulasi temuan ${monthLabel}`
-              : "Akumulasi temuan sampai bulan terpilih"}
-          </p>
-        </div>
-        <span className="shrink-0 text-xs font-medium tabular-nums text-muted-foreground">
-          {causes.length} pola
+      <h3 className="flex flex-wrap items-baseline gap-x-2 pb-1 font-display text-h3 font-bold tracking-tight text-foreground">
+        Akar masalah
+        <span className="font-sans text-caption font-normal tracking-normal text-muted-foreground tabular-nums">
+          {monthLabel ?? "sampai bulan terpilih"}
         </span>
-      </div>
+      </h3>
 
-      {!primary ? (
-        <Empty className="border border-dashed border-border px-4 py-8">
-          <EmptyHeader>
-            <EmptyMedia
-              variant="icon"
-              className="bg-muted text-muted-foreground"
-            >
-              <SearchCheck className="size-4" aria-hidden="true" />
-            </EmptyMedia>
-            <EmptyTitle>Belum ada pola akar masalah</EmptyTitle>
-            <EmptyDescription>
-              Pola dibentuk dari kata kunci pada catatan ketidaksesuaian temuan.
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
+      {shown.length === 0 ? (
+        <p className="py-2.5 text-label text-fg2">
+          Belum ada pola akar masalah. Pola dibentuk dari kata kunci pada
+          catatan ketidaksesuaian temuan.
+        </p>
       ) : (
-        <div className="flex flex-col border-t border-border">
-          <div className="mt-3 rounded-lg border border-border bg-background p-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge
-                variant="secondary"
-                className="h-auto px-2 py-0.5 text-xs font-semibold"
+        <ul className="flex flex-col">
+          {shown.map((cause, index) => {
+            const references = cause.ticketReferences ?? [];
+            const meta = [
+              `${cause.findingsCount} temuan`,
+              `${cause.affectedTickets} tiket`,
+              ...(index === 0 && cause.criticalFindingsCount > 0
+                ? [`${cause.criticalFindingsCount} temuan kritis`]
+                : []),
+            ].join(" · ");
+            return (
+              <li
+                key={cause.clusterId}
+                className="border-b border-border py-2.5 last:border-b-0"
               >
-                Pola utama
-              </Badge>
-              {primary.criticalFindingsCount > 0 ? (
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-rose-700 dark:text-rose-400">
-                  <AlertCircle className="size-3.5" aria-hidden="true" />
-                  {primary.criticalFindingsCount} temuan kritis
-                </span>
-              ) : null}
-            </div>
-            <h5 className="mt-2 break-words font-display text-sm font-semibold leading-snug text-foreground">
-              {primary.label}
-            </h5>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              {primary.findingsCount} temuan · {primary.affectedTickets} tiket
-              {primary.matchedKeywords[0]
-                ? ` · Kata kunci: ${primary.matchedKeywords[0]}`
-                : ""}
-            </p>
-            <p className="mt-2 max-w-[65ch] text-sm leading-relaxed text-foreground">
-              {primary.recommendation}
-            </p>
-            {primary.ticketReferences && primary.ticketReferences.length > 0 ? (
-              <div className="mt-3">
-                <TicketToggle
-                  expanded={expandedCauseIds.has(primary.clusterId)}
-                  onToggle={() => toggleCause(primary.clusterId)}
-                  references={primary.ticketReferences}
-                  className="rounded-lg border border-border bg-muted/20 p-3"
-                />
-              </div>
-            ) : null}
-          </div>
-
-          {showSecondary && secondary.length > 0 ? (
-            <ul
-              aria-label="Pola lainnya"
-              className="mt-2 divide-y divide-border"
-            >
-              {secondary.map((cause) => {
-                const hasTicketReferences =
-                  (cause.ticketReferences?.length ?? 0) > 0;
-                return (
-                  <li key={cause.clusterId} className="py-3">
-                    <div className="min-w-0">
-                      <p className="break-words text-sm font-semibold leading-snug text-foreground">
-                        {cause.label}
-                      </p>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        {cause.findingsCount} temuan · {cause.affectedTickets}{" "}
-                        tiket
-                      </p>
-                      <p className="mt-1 max-w-[65ch] text-sm leading-relaxed text-muted-foreground">
-                        {cause.recommendation}
-                      </p>
-                      {hasTicketReferences ? (
-                        <div className="mt-2">
-                          <TicketToggle
-                            expanded={expandedCauseIds.has(cause.clusterId)}
-                            onToggle={() => toggleCause(cause.clusterId)}
-                            references={cause.ticketReferences ?? []}
-                            className="rounded-lg border border-border bg-muted/20 p-3"
-                          />
-                        </div>
-                      ) : null}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : null}
-        </div>
+                <p className="break-words text-body leading-snug text-foreground">
+                  {index === 0 ? (
+                    <span className="mr-1.5 text-caption font-medium text-fg2">
+                      Pola utama ·
+                    </span>
+                  ) : null}
+                  <span className="font-semibold">{cause.label}</span>
+                </p>
+                <p className="mt-0.5 text-caption text-muted-foreground tabular-nums">
+                  {meta}
+                </p>
+                <p className="mt-1 max-w-[65ch] text-label leading-relaxed text-fg2">
+                  {cause.recommendation}
+                </p>
+                {references.length > 0 ? (
+                  <TicketToggle
+                    expanded={expandedCauseIds.has(cause.clusterId)}
+                    onToggle={() => toggleCause(cause.clusterId)}
+                    references={references}
+                  />
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
       )}
     </section>
   );
@@ -164,12 +101,10 @@ function TicketToggle({
   expanded,
   onToggle,
   references,
-  className,
 }: {
   expanded: boolean;
   onToggle: () => void;
-  references: RootCauseResult["ticketReferences"];
-  className?: string;
+  references: NonNullable<RootCauseResult["ticketReferences"]>;
 }) {
   return (
     <Collapsible
@@ -178,24 +113,12 @@ function TicketToggle({
         if (open !== expanded) onToggle();
       }}
     >
-      <CollapsibleTrigger
-        render={
-          <Button
-            type="button"
-            variant="outline"
-            className="h-10 px-3 text-sm font-medium"
-          />
-        }
-      >
-        {expanded
-          ? "Sembunyikan tiket"
-          : `Tampilkan ${references?.length ?? 0} tiket`}
+      <CollapsibleTrigger className="mt-1 inline-flex min-h-8 items-center text-label font-medium text-foreground underline underline-offset-[3px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring any-pointer-coarse:min-h-[44px]">
+        {expanded ? "Sembunyikan tiket" : `Tampilkan ${references.length} tiket`}
       </CollapsibleTrigger>
-      {references && references.length > 0 ? (
-        <CollapsibleContent className="mt-3">
-          <TicketEvidenceGroups references={references} className={className} />
-        </CollapsibleContent>
-      ) : null}
+      <CollapsibleContent className="mt-1.5">
+        <TicketEvidenceGroups references={references} className="" />
+      </CollapsibleContent>
     </Collapsible>
   );
 }

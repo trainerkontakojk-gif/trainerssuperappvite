@@ -1,12 +1,6 @@
-import { Ticket, TrendingDown } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { topTicketLabel } from "./rootCauseTicketUtils";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
+import { formatSidakScore } from "../../utils/sidakScoreStatus";
 
 interface TicketItem {
   no_tiket: string;
@@ -23,93 +17,68 @@ interface Props {
 }
 
 const rowClass =
-  "grid grid-cols-[1.25rem_minmax(0,1fr)_auto] items-start gap-3 px-1 py-3";
+  "grid w-full grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-0.5 border-b border-border py-2.5 text-left";
 
+/**
+ * Tiket dengan pengurang skor terbesar di bulan terpilih, tanpa kartu:
+ * nomor tiket, poin yang hilang, lalu parameter terberat dan jumlah temuan.
+ */
 export default function TopTicketsCard({ tickets, onTicketSelect }: Props) {
   return (
     <section
       aria-label="Tiket pengurang skor terbesar"
       className="flex min-w-0 flex-col"
     >
-      <div className="flex items-baseline justify-between gap-3 pb-2">
-        <h4 className="font-display text-base font-semibold tracking-tight text-foreground">
-          Tiket pengurang skor terbesar
-        </h4>
-        <span className="shrink-0 text-xs font-medium tabular-nums text-muted-foreground">
+      <h3 className="flex items-baseline gap-2 pb-1 font-display text-h3 font-bold tracking-tight text-foreground">
+        Tiket pengurang terbesar
+        <span className="font-sans text-caption font-normal tracking-normal text-muted-foreground tabular-nums">
           {tickets.length} tiket
         </span>
-      </div>
+      </h3>
 
-      <div>
-        {tickets.length === 0 ? (
-          <Empty className="border-0 py-8">
-            <EmptyHeader>
-              <EmptyMedia
-                variant="icon"
-                className="bg-muted text-muted-foreground"
-              >
-                <Ticket className="size-4" aria-hidden="true" />
-              </EmptyMedia>
-              <EmptyTitle>Tidak ada tiket yang mengurangi skor</EmptyTitle>
-              <EmptyDescription>
-                Tidak ada temuan yang mengurangi skor di bulan ini.
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        ) : (
-          <ol className="divide-y divide-border border-t border-border">
-            {tickets.map((ticket, idx) => {
-              const ticketLabel = topTicketLabel(ticket);
-
-              const content = (
-                <>
-                  <span className="pt-0.5 text-xs font-medium tabular-nums text-muted-foreground">
-                    {idx + 1}
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block break-words font-mono text-sm font-semibold text-foreground">
-                      <span className="sr-only">No. Tiket </span>
-                      {ticketLabel}
-                    </span>
-                    <span className="mt-0.5 block break-words text-xs text-muted-foreground">
-                      Parameter terberat: {ticket.heaviestParam}
-                    </span>
-                  </span>
-                  <span className="flex flex-col items-end gap-0.5">
-                    <span className="inline-flex items-center gap-1 whitespace-nowrap text-sm font-semibold tabular-nums text-rose-700 dark:text-rose-400">
-                      <TrendingDown
-                        className="size-3.5 shrink-0"
-                        aria-hidden="true"
-                      />
-                      −{ticket.scoreDeduction.toFixed(1)} poin
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      {ticket.findingCount} temuan
-                    </span>
-                  </span>
-                </>
-              );
-
-              return (
-                <li key={ticket.no_tiket}>
-                  {onTicketSelect ? (
-                    <button
-                      type="button"
-                      onClick={() => onTicketSelect(ticket.no_tiket)}
-                      title="Lihat di tab Temuan"
-                      className={`${rowClass} w-full rounded-md text-left transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary motion-reduce:transition-none`}
-                    >
-                      {content}
-                    </button>
-                  ) : (
-                    <div className={rowClass}>{content}</div>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-        )}
-      </div>
+      {tickets.length === 0 ? (
+        <p className="py-2.5 text-label text-fg2">
+          Tidak ada tiket yang mengurangi skor di bulan ini.
+        </p>
+      ) : (
+        <ul className="flex flex-col">
+          {tickets.map((ticket) => {
+            const content = (
+              <>
+                <span className="min-w-0 break-words font-mono text-label font-medium text-foreground">
+                  <span className="sr-only">No. tiket </span>
+                  {topTicketLabel(ticket)}
+                </span>
+                <span className="whitespace-nowrap font-semibold tabular-nums text-destructive-text">
+                  −{formatSidakScore(ticket.scoreDeduction)} poin
+                </span>
+                <span className="col-span-2 break-words text-caption text-muted-foreground">
+                  {ticket.heaviestParam} · {ticket.findingCount} temuan
+                </span>
+              </>
+            );
+            return (
+              <li key={ticket.no_tiket}>
+                {onTicketSelect ? (
+                  <button
+                    type="button"
+                    onClick={() => onTicketSelect(ticket.no_tiket)}
+                    title="Buka di tab Temuan"
+                    className={cn(
+                      rowClass,
+                      "-mx-2 w-[calc(100%+1rem)] min-h-[44px] rounded-lg px-2 transition-[background-color,scale] duration-150 ease-out hover:bg-muted/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100",
+                    )}
+                  >
+                    {content}
+                  </button>
+                ) : (
+                  <div className={rowClass}>{content}</div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </section>
   );
 }
