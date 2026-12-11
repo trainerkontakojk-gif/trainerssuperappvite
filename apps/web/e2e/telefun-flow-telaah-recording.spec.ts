@@ -12,6 +12,7 @@ import {
   waitForMockedApi,
 } from "./helpers/hermeticShell";
 import { assertLocalDevOnlyTargetAt as assertLocalDevOnlyTarget } from "./helpers/sidakJadwalShiftingHarness";
+import { E2E_SUPABASE_URL } from "./helpers/e2eTargets";
 import {
   AGENT_RECORDING_URL,
   ANNOTATED_ROW,
@@ -499,7 +500,9 @@ test.describe("Telefun Telaah (hermetic)", () => {
               response,
               headers: {
                 ...response.headers(),
-                "content-security-policy": connectSrc,
+                // The E2E Supabase origin stands in for prod's
+                // https://*.supabase.co, which the route guard reads profiles from.
+                "content-security-policy": `${connectSrc} ${new URL(E2E_SUPABASE_URL).origin}`,
               },
             });
           },

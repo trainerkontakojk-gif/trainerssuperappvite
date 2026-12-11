@@ -647,7 +647,7 @@ const accountRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/account",
   component: AccountPage,
-  beforeLoad: requireAuth(),
+  beforeLoad: requireSession(),
 });
 
 /** Past its masa aktif: sign out and say why on the login page. */
@@ -714,7 +714,8 @@ const unauthorizedRoute = createRoute({
   component: UnauthorizedPage,
 });
 
-function requireAuth() {
+/** Signed in only: pages a not-yet-active account may still use. */
+function requireSession() {
   return async () => {
     const {
       data: { session },
@@ -725,6 +726,32 @@ function requireAuth() {
   };
 }
 
+/**
+ * App pages need an active account, the same rule the API applies
+ * (`apps/api/src/middleware/auth.ts`): `pending` or an unknown status waits
+ * for approval, a deleted or inactive account leaves, an expired one ends.
+ */
+async function requireActiveProfile(
+  profile: Awaited<ReturnType<typeof fetchAuthProfile>>,
+) {
+  if (!profile) throw redirect({ to: "/" });
+  if (profile.is_deleted || profile.status === "inactive")
+    throw redirect({ to: "/waiting-approval" });
+  if (isAccountExpired(profile.active_until)) await endExpiredSession();
+  if (profile.status !== "active") throw redirect({ to: "/waiting-approval" });
+  return profile;
+}
+
+function requireAuth() {
+  return async () => {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    if (!session) throw redirect({ to: "/" });
+    await requireActiveProfile(await fetchAuthProfile(session.user.id));
+  };
+}
+
 /** Beranda is staff-only; an agent's home is their own SIDAK page. */
 function guardStaffHome() {
   return async () => {
@@ -732,8 +759,10 @@ function guardStaffHome() {
       data: { session },
     } = await supabase.auth.getSession();
     if (!session) throw redirect({ to: "/" });
-    const profile = await fetchAuthProfile(session.user.id);
-    const home = getHomePath(profile?.role);
+    const profile = await requireActiveProfile(
+      await fetchAuthProfile(session.user.id),
+    );
+    const home = getHomePath(profile.role);
     if (home !== "/dashboard") throw redirect({ to: home, replace: true });
   };
 }
@@ -745,11 +774,9 @@ export function requireCapability(capability: Capability) {
     } = await supabase.auth.getSession();
     if (!session) throw redirect({ to: "/" });
     try {
-      const profile = await fetchAuthProfile(session.user.id);
-      if (!profile) throw redirect({ to: "/" });
-      if (profile.is_deleted || profile.status === "inactive")
-        throw redirect({ to: "/waiting-approval" });
-      if (isAccountExpired(profile.active_until)) await endExpiredSession();
+      const profile = await requireActiveProfile(
+        await fetchAuthProfile(session.user.id),
+      );
       if (!can(profile.role, capability))
         throw redirect({ to: "/unauthorized" });
       const module = LEADER_APPROVAL_MODULE[capability];
