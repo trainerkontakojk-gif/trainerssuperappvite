@@ -141,11 +141,11 @@ export const FAUX_CHROME: ReadonlyArray<{
   variant: "static" | "both";
 }> = [
   {
-    pattern: /Unduh Laporan/,
+    pattern: /Unduh laporan/i,
     label: "tombol 'Unduh Laporan'",
     variant: "both",
   },
-  { pattern: /Input Audit/, label: "tombol 'Input Audit'", variant: "both" },
+  { pattern: /Input audit/i, label: "tombol 'Input Audit'", variant: "both" },
   { pattern: /Muat ulang/, label: "kontrol 'Muat ulang'", variant: "both" },
   { pattern: /<select\b/i, label: "<select> non-fungsional", variant: "both" },
   {

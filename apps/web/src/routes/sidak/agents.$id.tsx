@@ -17,16 +17,17 @@ import {
 import { useSidakScope } from "../../hooks/useSidakScope";
 import { useAgentQuickview } from "../../hooks/useAgentQuickview";
 import AgentAuditDossier from "../../components/sidak/AgentAuditDossier";
-import AgentCoachingBrief from "../../components/sidak/AgentCoachingBrief";
-import AgentPerformanceQuickview from "../../components/sidak/AgentPerformanceQuickview";
-import AgentEfekTraining from "../../components/sidak/AgentEfekTraining";
+import AgentPositionSummary from "../../components/sidak/AgentPositionSummary";
 import AgentProfileSidebar from "../../components/sidak/AgentProfileSidebar";
 import AgentSwitcher from "../../components/sidak/AgentSwitcher";
 import AgentTemuanTab, {
   type TemuanFocusRequest,
 } from "../../components/sidak/AgentTemuanTab";
 import AgentTrendTab from "../../components/sidak/AgentTrendTab";
-import ContextControlBar from "../../components/sidak/ContextControlBar";
+import ContextControlBar, {
+  TemuanFilters,
+  TrendRangeFilter,
+} from "../../components/sidak/ContextControlBar";
 import EditTemuanModal from "../../components/sidak/EditTemuanModal";
 import MonthRail from "../../components/sidak/MonthRail";
 import QaStatePanel from "../../components/sidak/QaStatePanel";
@@ -41,15 +42,9 @@ import {
   temuanMonthOptions,
   type TemuanFilter,
 } from "../../utils/sidakTemuanFilter";
-import {
-  SIDAK_QA_TARGET,
-  SIDAK_SCORE_TEXT,
-  describeScoreChange,
-  sidakScoreLabel,
-  sidakScoreTone,
-} from "../../utils/sidakScoreStatus";
+import { SIDAK_QA_TARGET } from "../../utils/sidakScoreStatus";
 import { SERVICE_LABELS } from "../../lib/scoring";
-import { ScoreSourceInfoTip } from "../../components/sidak/ScoreSourceInfoTip";
+import { LG_MEDIA_QUERY, useMediaQuery } from "../../hooks/useMediaQuery";
 import {
   VALID_SERVICE_TYPES,
   type ServiceType,
@@ -125,6 +120,7 @@ export default function SidakAgentDetailPage() {
     error: quickviewError,
     refetch: refetchQuickview,
   } = useAgentQuickview(id, selectedYear, selectedService);
+  const isDesktop = useMediaQuery(LG_MEDIA_QUERY);
   // Tab aktif disimpan di alamat (`?tab=`) supaya bisa dibagikan dan bertahan
   // saat dimuat ulang.
   const search = useSearch({ from: "/sidak/agents/$id" });
@@ -301,15 +297,35 @@ export default function SidakAgentDetailPage() {
       ? (monthsFull[selectedMonth - 1] ?? "") + " " + selectedYear
       : undefined;
   const latestSummary = monthlySummaries[monthlySummaries.length - 1] ?? null;
-  const priorSummary = monthlySummaries[monthlySummaries.length - 2] ?? null;
-  const latestDelta =
-    latestSummary && priorSummary
-      ? latestSummary.finalScore - priorSummary.finalScore
-      : null;
   const serviceLabel = selectedService
     ? (SERVICE_LABELS[selectedService as ServiceType] ?? selectedService)
     : "—";
   const quickviewScopeLabel = "tahun " + selectedYear + " · " + serviceLabel;
+  const belowTargetMonths = monthlySummaries.filter(
+    (summary) => summary.finalScore < SIDAK_QA_TARGET,
+  ).length;
+  // Posisi agen dirender sekali: di sidebar (desktop) atau di awal Ringkasan.
+  const positionSummary = (
+    <AgentPositionSummary
+      latest={
+        latestSummary
+          ? {
+              monthName: monthsFull[latestSummary.month - 1] ?? "",
+              year: latestSummary.year,
+              score: latestSummary.finalScore,
+            }
+          : null
+      }
+      quickview={{
+        data: quickviewData,
+        loading: quickviewLoading,
+        error: quickviewError,
+        scopeLabel: quickviewScopeLabel,
+        onRetry: refetchQuickview,
+      }}
+      efekTraining={quickviewData?.efekTraining}
+    />
+  );
 
   return (
     <div className="min-w-0 overflow-x-clip pb-16">
@@ -362,54 +378,7 @@ export default function SidakAgentDetailPage() {
               onAgentChange={handleAgentChange}
             />
           }
-          latestScore={
-            latestSummary ? (
-              <section aria-label="Skor terbaru" className="py-2.5">
-                <div className="flex items-baseline justify-between gap-3">
-                  <div className="flex min-w-0 items-center gap-1">
-                    <h2 className="min-w-0 font-display text-lg font-bold tracking-tight text-foreground">
-                      Skor {monthsFull[latestSummary.month - 1]}{" "}
-                      {latestSummary.year}
-                    </h2>
-                    <ScoreSourceInfoTip />
-                  </div>
-                  <span
-                    className={`font-semibold tabular-nums ${SIDAK_SCORE_TEXT[sidakScoreTone(latestSummary.finalScore)]}`}
-                  >
-                    {latestSummary.finalScore.toFixed(1)}
-                  </span>
-                </div>
-                <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
-                  <span
-                    className={`font-medium ${SIDAK_SCORE_TEXT[sidakScoreTone(latestSummary.finalScore)]}`}
-                  >
-                    {sidakScoreLabel(latestSummary.finalScore)}
-                  </span>
-                  {" · "}
-                  {latestDelta !== null && priorSummary
-                    ? describeScoreChange(
-                        latestDelta,
-                        monthsFull[priorSummary.month - 1] ??
-                          "bulan sebelumnya",
-                      )
-                    : "Belum ada bulan pembanding"}
-                  {" · "}Target QA {SIDAK_QA_TARGET}%
-                </p>
-              </section>
-            ) : null
-          }
-          quickview={
-            <>
-              <AgentPerformanceQuickview
-                data={quickviewData}
-                loading={quickviewLoading}
-                error={quickviewError}
-                scopeLabel={quickviewScopeLabel}
-                onRetry={refetchQuickview}
-              />
-              <AgentEfekTraining entries={quickviewData?.efekTraining} />
-            </>
-          }
+          details={isDesktop ? positionSummary : null}
         />
 
         <SidakAgentDetailTabs
@@ -417,32 +386,22 @@ export default function SidakAgentDetailPage() {
           mountedTabs={mountedTabs}
           onTabChange={handleTabChange}
           counts={loading ? undefined : { temuan: temuanDisplayItems.length }}
-          toolbar={
-            <ContextControlBar
-              activeTab={activeTab}
-              selectedYear={selectedYear}
-              availableYears={data.availableYears}
-              onYearChange={handleYearChange}
-              selectedService={selectedService}
-              availableServices={availableServiceTypes}
-              onServiceChange={handleServiceChange}
-              trendStartMonth={trendStartMonth}
-              trendEndMonth={trendEndMonth}
-              onTrendRangeChange={handleTrendRangeChange}
-              temuanMonth={effectiveTemuanFilter.month}
-              temuanMonths={temuanMonths}
-              onTemuanMonthChange={(month) =>
-                setTemuanFilter((current) => ({ ...current, month }))
-              }
-              temuanQuery={temuanFilter.query}
-              onTemuanQueryChange={(query) =>
-                setTemuanFilter((current) => ({ ...current, query }))
-              }
-            />
+          scope={
+            activeTab === "simulations" ? null : (
+              <ContextControlBar
+                selectedYear={selectedYear}
+                availableYears={data.availableYears}
+                onYearChange={handleYearChange}
+                selectedService={selectedService}
+                availableServices={availableServiceTypes}
+                onServiceChange={handleServiceChange}
+              />
+            )
           }
           panels={{
             summary: (
               <div className="flex min-w-0 flex-col gap-8">
+                {isDesktop ? null : positionSummary}
                 {monthlySummaries.length === 0 ? (
                   <QaStatePanel
                     type="empty"
@@ -453,18 +412,44 @@ export default function SidakAgentDetailPage() {
                     }
                     description={
                       isStaff
-                        ? "Pilih tahun atau layanan lain, atau tambahkan audit lewat Input Audit."
+                        ? "Pilih tahun atau layanan lain, atau tambahkan audit lewat Input audit."
                         : "Pilih tahun atau layanan lain."
                     }
                   />
                 ) : (
                   <>
+                    <section
+                      aria-labelledby="agent-monthly-score-heading"
+                      className="flex min-w-0 flex-col gap-3"
+                    >
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                        <h2
+                          id="agent-monthly-score-heading"
+                          className="font-display text-h2 font-bold tracking-tight text-foreground"
+                        >
+                          Skor per bulan
+                        </h2>
+                        <p className="text-label text-fg2">
+                          {belowTargetMonths > 0
+                            ? `${belowTargetMonths} dari ${monthlySummaries.length} bulan di bawah target.`
+                            : `Semua bulan memenuhi target ${SIDAK_QA_TARGET}%.`}{" "}
+                          Pilih bulan untuk melihat rinciannya.
+                        </p>
+                      </div>
+                      <MonthRail
+                        summaries={monthlySummaries}
+                        selectedMonth={selectedMonth}
+                        onMonthSelect={handleMonthSelect}
+                      />
+                    </section>
                     {latestPeriod && selectedMonth && activeTitle ? (
-                      <AgentCoachingBrief
+                      <AgentAuditDossier
                         monthTitle={activeTitle}
                         month={selectedMonth}
                         year={selectedYear}
-                        score={latestPeriod.finalScore}
+                        finalScore={latestPeriod.finalScore}
+                        sessionCount={latestPeriod.sessionCount}
+                        findingsCount={latestPeriod.findingsCount}
                         previousScore={previousPeriod?.finalScore ?? null}
                         previousMonthName={
                           previousPeriod
@@ -474,73 +459,49 @@ export default function SidakAgentDetailPage() {
                         findings={temuanDisplayItems}
                         tickets={topTickets}
                         causes={activeRootCauses}
+                        rootCauseMonthLabel={rootCauseScopeLabel}
                         onTicketSelect={handleTicketSelect}
                       />
                     ) : null}
-                    <section
-                      aria-labelledby="agent-monthly-score-heading"
-                      className="flex min-w-0 flex-col gap-3"
-                    >
-                      <div className="flex flex-col gap-0.5">
-                        <h2
-                          id="agent-monthly-score-heading"
-                          className="font-display text-lg font-bold tracking-tight text-foreground"
-                        >
-                          Skor per bulan
-                        </h2>
-                        <p className="text-sm text-muted-foreground">
-                          Klik batang bulan untuk melihat tiket pengurang skor
-                          dan akar masalahnya.
-                        </p>
-                      </div>
-                      <MonthRail
-                        summaries={monthlySummaries}
-                        selectedMonth={selectedMonth}
-                        onMonthSelect={handleMonthSelect}
-                      />
-                      {latestPeriod && (
-                        <div className="pt-2">
-                          <AgentAuditDossier
-                            finalScore={latestPeriod.finalScore}
-                            sessionCount={latestPeriod.sessionCount}
-                            findingsCount={latestPeriod.findingsCount}
-                            previousScore={previousPeriod?.finalScore ?? null}
-                            previousMonthName={
-                              previousPeriod
-                                ? monthsFull[previousPeriod.month - 1]
-                                : undefined
-                            }
-                            monthLabel={activeLabel}
-                            monthTitle={activeTitle}
-                            tickets={topTickets}
-                            causes={activeRootCauses}
-                            rootCauseMonthLabel={rootCauseScopeLabel}
-                            onTicketSelect={handleTicketSelect}
-                          />
-                        </div>
-                      )}
-                    </section>
                   </>
                 )}
               </div>
             ),
             trend: (
-              <AgentTrendTab
-                labels={data.personalTrend.labels}
-                datasets={data.personalTrend.datasets}
-                loading={loading}
-                comparisonTable={data.comparisonTable}
-              />
+              <div className="flex min-w-0 flex-col gap-6">
+                <TrendRangeFilter
+                  selectedYear={selectedYear}
+                  startMonth={trendStartMonth}
+                  endMonth={trendEndMonth}
+                  onRangeChange={handleTrendRangeChange}
+                />
+                <AgentTrendTab
+                  labels={data.personalTrend.labels}
+                  datasets={data.personalTrend.datasets}
+                  loading={loading}
+                  comparisonTable={data.comparisonTable}
+                />
+              </div>
             ),
             temuan: (
               <div className="flex min-w-0 flex-col gap-5">
+                <TemuanFilters
+                  month={effectiveTemuanFilter.month}
+                  months={temuanMonths}
+                  onMonthChange={(month) =>
+                    setTemuanFilter((current) => ({ ...current, month }))
+                  }
+                  query={temuanFilter.query}
+                  onQueryChange={(query) =>
+                    setTemuanFilter((current) => ({ ...current, query }))
+                  }
+                />
                 <div className="flex flex-col gap-0.5">
-                  <h2 className="font-display text-lg font-bold tracking-tight text-foreground">
+                  <h2 className="font-display text-h2 font-bold tracking-tight text-foreground">
                     Temuan audit
                   </h2>
-                  <p className="text-sm text-muted-foreground">
-                    Dikelompokkan per bulan dan nomor tiket, termasuk sesi audit
-                    tanpa temuan.
+                  <p className="text-label text-fg2">
+                    Per bulan dan nomor tiket, termasuk sesi audit tanpa temuan.
                   </p>
                 </div>
                 <AgentTemuanTab

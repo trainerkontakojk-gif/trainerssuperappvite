@@ -1,10 +1,3 @@
-import {
-  Minus,
-  ShieldAlert,
-  TrendingDown,
-  TrendingUp,
-  type LucideIcon,
-} from "lucide-react";
 import { useRef, type ReactNode } from "react";
 import type {
   SidakAgentForecastQuickview,
@@ -13,43 +6,54 @@ import type {
 } from "@trainers/types";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
+import { SidakStatusText, type SidakStatusTone } from "./SidakStatusText";
 
-/** Satu baris sidebar: label di kiri, nilai di kanan. */
-function MetricRow({
+/**
+ * Satu baris daftar "Posisi agen": label di kiri, nilai di kanan, dan
+ * keterangan opsional selebar baris di bawahnya.
+ */
+export function PositionRow({
   label,
-  children,
+  value,
+  note,
+  groupLabel,
+  className,
 }: {
-  label: string;
-  children: ReactNode;
+  label: ReactNode;
+  value: ReactNode;
+  note?: ReactNode;
+  /** Nama grup untuk pembaca layar (dan E2E). */
+  groupLabel: string;
+  className?: string;
 }) {
   return (
-    <div className="flex items-baseline justify-between gap-3">
-      <span className="min-w-0 text-sm text-fg2">{label}</span>
-      {children}
+    <div
+      role="group"
+      aria-label={groupLabel}
+      className={cn(
+        "flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-t border-border py-2.5",
+        className,
+      )}
+    >
+      <span className="min-w-0 text-label text-fg2">{label}</span>
+      <span className="whitespace-nowrap text-right font-semibold tabular-nums text-foreground">
+        {value}
+      </span>
+      {note ? (
+        <span className="basis-full text-caption text-muted-foreground">
+          {note}
+        </span>
+      ) : null}
     </div>
   );
 }
 
-const FORECAST_PRESENTATION: Record<
-  SidakAgentForecastQuickview["status"],
-  { Icon: LucideIcon; className: string }
-> = {
-  improving: {
-    Icon: TrendingDown,
-    className: "text-success",
-  },
-  declining: {
-    Icon: TrendingUp,
-    className: "text-destructive-text",
-  },
-  stable: {
-    Icon: Minus,
-    className: "text-foreground",
-  },
-  insufficient_data: {
-    Icon: ShieldAlert,
-    className: "text-warning",
-  },
+const FORECAST_TONE: Record<SidakAgentForecastQuickview["status"], SidakStatusTone> = {
+  improving: "ok",
+  declining: "bad",
+  stable: "neutral",
+  insufficient_data: "warn",
 };
 
 interface AgentPerformanceQuickviewProps {
@@ -61,12 +65,11 @@ interface AgentPerformanceQuickviewProps {
 }
 
 interface RankMetricProps {
-  /** Nama cohort untuk aria-label (dipertahankan untuk E2E dan pembaca layar). */
+  /** Nama cohort untuk nama grup (dipertahankan untuk E2E dan pembaca layar). */
   label: string;
   /** Label baris yang terlihat, mis. "Peringkat tim gabungan". */
   rowLabel: string;
   metric: SidakAgentRankQuickview | null;
-  className: string;
   sameAsCombined?: boolean;
 }
 
@@ -74,7 +77,6 @@ function RankMetric({
   label,
   rowLabel,
   metric,
-  className,
   sameAsCombined = false,
 }: RankMetricProps) {
   const hasRank = metric?.rank !== null && metric?.rank !== undefined;
@@ -89,20 +91,12 @@ function RankMetric({
           : "Belum ada agen pembanding";
 
   return (
-    <div
-      role="group"
-      aria-label={`${label}: ${hasRank ? `peringkat ${metric.rank}` : "belum tersedia"}`}
-      className={`py-2.5 ${className}`}
-    >
-      <MetricRow label={rowLabel}>
-        <span className="font-semibold tabular-nums text-foreground">
-          {hasRank ? `${metric.rank} / ${metric.total}` : "—"}
-        </span>
-      </MetricRow>
-      {supportingText ? (
-        <p className="mt-0.5 text-xs text-muted-foreground">{supportingText}</p>
-      ) : null}
-    </div>
+    <PositionRow
+      groupLabel={`${label}: ${hasRank ? `peringkat ${metric.rank}` : "belum tersedia"}`}
+      label={rowLabel}
+      value={hasRank ? `${metric.rank} dari ${metric.total}` : "—"}
+      note={supportingText}
+    />
   );
 }
 
@@ -113,62 +107,53 @@ function ForecastMetric({
 }) {
   if (!forecast) {
     return (
-      <div role="group" aria-label="Forecast: belum tersedia" className="py-2.5">
-        <MetricRow label="Forecast 3 bulan">
-          <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
-            <Minus aria-hidden="true" className="size-4 text-muted-foreground" />
-            —
-          </span>
-        </MetricRow>
-        <p className="mt-0.5 text-xs text-muted-foreground">
-          Forecast belum tersedia
-        </p>
-      </div>
+      <PositionRow
+        groupLabel="Forecast: belum tersedia"
+        label="Forecast 3 bulan"
+        value="—"
+        note="Forecast belum tersedia"
+      />
     );
   }
 
-  const { Icon, className } = FORECAST_PRESENTATION[forecast.status];
-
   return (
-    <div
-      role="group"
-      aria-label={`Forecast: ${forecast.label}`}
-      className="py-2.5"
-    >
-      <MetricRow label="Forecast 3 bulan">
-        <span
-          className={`inline-flex items-center gap-1.5 font-semibold ${className}`}
-        >
-          <Icon aria-hidden="true" className="size-4" />
-          <span>{forecast.label}</span>
-        </span>
-      </MetricRow>
-      <p className="mt-0.5 text-xs text-muted-foreground">
-        {forecast.supportingText}
-      </p>
-    </div>
+    <PositionRow
+      groupLabel={`Forecast: ${forecast.label}`}
+      label="Forecast 3 bulan"
+      value={
+        <SidakStatusText tone={FORECAST_TONE[forecast.status]}>
+          {forecast.label}
+        </SidakStatusText>
+      }
+      note={forecast.supportingText}
+    />
   );
 }
 
 function QuickviewSkeleton() {
   return (
-    <div>
-      <section
-        aria-label="Memuat peringkat dan forecast"
-        className="flex flex-col divide-y divide-border"
-      >
-        {[0, 1, 2].map((index) => (
-          <div key={index} aria-hidden="true" className="py-3">
-            <Skeleton className="h-4 w-28 motion-reduce:animate-none" />
-            <Skeleton className="mt-3 h-6 w-20 motion-reduce:animate-none" />
-            <Skeleton className="mt-2 h-3 w-36 motion-reduce:animate-none" />
-          </div>
-        ))}
-      </section>
-    </div>
+    <section
+      aria-label="Memuat peringkat dan forecast"
+      className="flex flex-col"
+    >
+      {[0, 1, 2].map((index) => (
+        <div
+          key={index}
+          aria-hidden="true"
+          className="flex items-center justify-between gap-3 border-t border-border py-3"
+        >
+          <Skeleton className="h-4 w-32 motion-reduce:animate-none" />
+          <Skeleton className="h-4 w-14 motion-reduce:animate-none" />
+        </div>
+      ))}
+    </section>
   );
 }
 
+/**
+ * Peringkat dua cohort dan forecast 3 bulan, sebagai baris lanjutan daftar
+ * "Posisi agen". Hanya bagian ini yang dimuat ulang oleh "Coba lagi".
+ */
 export default function AgentPerformanceQuickview({
   data,
   loading,
@@ -187,37 +172,32 @@ export default function AgentPerformanceQuickview({
       data.combinedTeam.scopeId === data.leaderTeam?.scopeId;
     content = (
       <>
-        <div className="flex flex-col">
-          <RankMetric
-            label="Tim Gabungan"
-            rowLabel="Peringkat tim gabungan"
-            metric={data.combinedTeam}
-            className=""
-          />
-          <RankMetric
-            label="Tim Leader"
-            rowLabel={`Peringkat ${data.leaderTeam?.scopeLabel ?? "tim leader"}`}
-            metric={data.leaderTeam}
-            sameAsCombined={sameScope}
-            className=""
-          />
-          <ForecastMetric forecast={data.forecast} />
-        </div>
+        <RankMetric
+          label="Tim Gabungan"
+          rowLabel="Peringkat tim gabungan"
+          metric={data.combinedTeam}
+        />
+        <RankMetric
+          label="Tim Leader"
+          rowLabel={`Peringkat ${data.leaderTeam?.scopeLabel ?? "tim leader"}`}
+          metric={data.leaderTeam}
+          sameAsCombined={sameScope}
+        />
+        <ForecastMetric forecast={data.forecast} />
       </>
     );
   } else if (loading) {
     content = <QuickviewSkeleton />;
   } else {
     content = (
-      <div className="grid grid-cols-[auto_1fr] items-start gap-x-2 gap-y-2 rounded-xl border border-border bg-card p-3">
-        <ShieldAlert className="mt-0.5 size-4 text-warning" aria-hidden="true" />
-        <p role="status" className="text-sm font-medium text-foreground">
+      <div className="flex flex-col items-start gap-2 border-t border-border py-3">
+        <p role="status" className="text-label text-foreground">
           Peringkat dan forecast belum dapat dimuat
         </p>
         <Button
           type="button"
           variant="outline"
-          className="col-start-2 min-h-11 justify-self-start"
+          className="h-9 any-pointer-coarse:min-h-[44px]"
           onClick={() => {
             sectionRef.current?.focus({ preventScroll: true });
             onRetry();

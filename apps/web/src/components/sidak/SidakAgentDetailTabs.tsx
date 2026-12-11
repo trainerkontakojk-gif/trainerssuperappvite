@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { LG_MEDIA_QUERY, useMediaQuery } from "../../hooks/useMediaQuery";
 import {
   SIDAK_AGENT_DETAIL_TABS,
   type SidakAgentDetailTab,
@@ -10,8 +11,12 @@ interface Props {
   mountedTabs: ReadonlySet<SidakAgentDetailTab>;
   onTabChange: (tab: SidakAgentDetailTab) => void;
   panels: Record<SidakAgentDetailTab, ReactNode>;
-  /** Filter konteks, dirender di antara daftar tab dan panel aktif. */
-  toolbar?: ReactNode;
+  /**
+   * Cakupan data (tahun, layanan). Desktop: sebaris di kanan tab, setelah tab
+   * dalam urutan fokus. Layar sempit: di atas tab, keduanya menempel saat
+   * digulir.
+   */
+  scope?: ReactNode;
   /** Jumlah isi tab (mis. temuan), ditulis setelah label tab. */
   counts?: Partial<Record<SidakAgentDetailTab, number>>;
 }
@@ -21,9 +26,10 @@ export default function SidakAgentDetailTabs({
   mountedTabs,
   onTabChange,
   panels,
-  toolbar,
+  scope,
   counts,
 }: Props) {
+  const isDesktop = useMediaQuery(LG_MEDIA_QUERY);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ start: false, end: false });
   const [focusWithinList, setFocusWithinList] = useState(false);
@@ -73,11 +79,15 @@ export default function SidakAgentDetailTabs({
       onValueChange={(value) => onTabChange(value as SidakAgentDetailTab)}
       className="min-w-0 flex-col"
     >
-      <div className="relative -mx-4 border-b border-border sm:mx-0">
+      <div className="z-20 -mx-4 border-b border-border bg-background max-lg:sticky max-lg:top-0 sm:-mx-6 lg:mx-0 lg:flex lg:items-center lg:gap-4">
+        {scope && !isDesktop ? (
+          <div className="px-4 pt-3 pb-1 sm:px-6">{scope}</div>
+        ) : null}
+        <div className="relative min-w-0 lg:flex-1">
         <div
           ref={scrollRef}
           data-scroll-x="agent-tabs"
-          className="overflow-x-auto overscroll-x-contain scroll-px-4 px-4 sm:px-0"
+          className="overflow-x-auto overscroll-x-contain scroll-px-4 px-4 sm:scroll-px-6 sm:px-6 lg:scroll-px-0 lg:px-0"
         >
           <TabsList
             variant="line"
@@ -103,7 +113,7 @@ export default function SidakAgentDetailTabs({
                 {counts?.[tab.id] !== undefined ? (
                   <>
                     {" "}
-                    <span className="rounded-full bg-muted px-1.5 text-xs font-medium tabular-nums text-fg2">
+                    <span className="text-caption font-normal tabular-nums text-muted-foreground">
                       {counts[tab.id]}
                     </span>
                   </>
@@ -126,9 +136,9 @@ export default function SidakAgentDetailTabs({
             className="pointer-events-none absolute inset-y-0 right-0 w-4 bg-linear-to-l from-background to-transparent forced-colors:hidden"
           />
         ) : null}
+        </div>
+        {scope && isDesktop ? <div className="shrink-0">{scope}</div> : null}
       </div>
-
-      {toolbar ? <div className="pt-4">{toolbar}</div> : null}
 
       <div className="pt-6">
         {/* Keep ID targets in the DOM without mounting content before activation. */}

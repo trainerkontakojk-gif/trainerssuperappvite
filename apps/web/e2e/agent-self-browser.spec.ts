@@ -158,13 +158,13 @@ test.describe("Agent self views", () => {
       page.getByRole("heading", { level: 1, name: OWN_NAME }),
     ).toBeVisible({ timeout: 20000 });
     await expect(
-      page.getByRole("button", { name: /Unduh Laporan/ }),
+      page.getByRole("button", { name: /Unduh laporan/i }),
     ).toBeVisible();
     await expect(page.getByRole("tab", { name: "Temuan" })).toBeVisible();
     await expect(page.getByRole("tab", { name: "Simulasi" })).toBeVisible();
     // Staff-only tools are absent for an agent.
     await expect(page.getByText("Ganti agen")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /Input Audit/ })).toHaveCount(
+    await expect(page.getByRole("button", { name: /Input audit/i })).toHaveCount(
       0,
     );
     await expect(page.locator('a[href="/sidak/agents"]')).toHaveCount(0);
