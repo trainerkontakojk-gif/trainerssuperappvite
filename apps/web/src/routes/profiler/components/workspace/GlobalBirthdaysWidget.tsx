@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
-import type { ProfilerUpcomingBirthday } from "@trainers/types";
+import type {
+  ProfilerFolder,
+  ProfilerUpcomingBirthday,
+} from "@trainers/types";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -8,6 +11,7 @@ import { cn } from "cn";
 
 import { profilerApi } from "../../../../lib/profilerService";
 import { formatDate } from "../../utils/birthday";
+import { useFolderPath } from "./useProfilerPersonSearch";
 
 type Status = "loading" | "error" | "ready";
 
@@ -15,13 +19,26 @@ type Status = "loading" | "error" | "ready";
 const LIMIT = 5;
 
 interface GlobalBirthdaysWidgetProps {
+  /** Untuk menulis folder sebagai "Tim › Folder". */
+  folders: ProfilerFolder[];
+  /** Membuka folder peserta dan menandai peserta di URL. */
+  onOpenPeserta: (batchName: string, pesertaId: string) => void;
   className?: string;
 }
 
-/** Daftar ulang tahun terdekat dari seluruh data, sejajar dengan tabel folder. */
+function whenLabel(daysUntil: number): string {
+  if (daysUntil === 0) return "Hari ini";
+  if (daysUntil === 1) return "Besok";
+  return `${daysUntil} hari lagi`;
+}
+
+/** Strip ulang tahun terdekat dari seluruh data di beranda tahun. */
 export default function GlobalBirthdaysWidget({
+  folders,
+  onOpenPeserta,
   className,
 }: GlobalBirthdaysWidgetProps) {
+  const pathOf = useFolderPath(folders);
   const [status, setStatus] = useState<Status>("loading");
   const [data, setData] = useState<ProfilerUpcomingBirthday[]>([]);
 
@@ -43,32 +60,32 @@ export default function GlobalBirthdaysWidget({
   return (
     <section
       aria-labelledby="profiler-birthdays-title"
-      className={cn(
-        "overflow-hidden rounded-xl border border-border bg-card",
-        className,
-      )}
+      className={cn("flex flex-col gap-3", className)}
     >
-      <div className="flex items-baseline justify-between gap-3 border-b border-border px-4 py-2.5">
+      <div className="flex items-baseline justify-between gap-3">
         <h2
           id="profiler-birthdays-title"
-          className="text-sm font-semibold text-foreground"
+          className="font-outfit text-base font-semibold text-foreground"
         >
           Ulang tahun terdekat
         </h2>
-        <span className="text-xs text-muted-foreground">Seluruh data</span>
+        <span className="text-xs text-fg3">
+          {LIMIT} terdekat · seluruh data
+        </span>
       </div>
 
       {status === "loading" ? (
         <div
           role="status"
           aria-label="Memuat ulang tahun"
-          className="flex flex-col gap-2 p-4"
+          className="grid grid-cols-[repeat(auto-fit,minmax(12.5rem,1fr))] gap-2"
         >
-          <Skeleton className="h-4 w-2/3" />
-          <Skeleton className="h-4 w-1/2" />
+          <Skeleton className="h-24 rounded-xl" />
+          <Skeleton className="h-24 rounded-xl" />
+          <Skeleton className="h-24 rounded-xl" />
         </div>
       ) : status === "error" ? (
-        <div className="flex flex-col items-start gap-3 p-4">
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface-elevated p-4">
           <p role="alert" className="text-sm text-destructive">
             Gagal memuat ulang tahun.
           </p>
@@ -84,37 +101,43 @@ export default function GlobalBirthdaysWidget({
           </Button>
         </div>
       ) : data.length === 0 ? (
-        <p className="p-4 text-sm text-muted-foreground">
+        <p className="rounded-xl border border-dashed border-border p-4 text-sm text-fg3">
           Belum ada data tanggal lahir.
         </p>
       ) : (
-        <ul className="divide-y divide-border">
+        <ul className="grid grid-cols-[repeat(auto-fit,minmax(12.5rem,1fr))] gap-2">
           {data.map((birthday) => {
             const isToday = birthday.daysUntil === 0;
             return (
-              <li
-                key={birthday.id}
-                className="flex min-h-14 items-center justify-between gap-3 px-4 py-2.5"
-              >
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-medium text-foreground">
+              <li key={birthday.id} className="flex">
+                <button
+                  type="button"
+                  onClick={() =>
+                    onOpenPeserta(birthday.batch_name, birthday.id)
+                  }
+                  className="flex min-h-11 w-full min-w-0 flex-col items-start gap-1 rounded-xl border border-border bg-surface-elevated p-3.5 text-left outline-none transition-[background-color,border-color,scale] duration-150 ease-[cubic-bezier(.23,1,.32,1)] hover:border-fg3/40 hover:bg-muted active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+                >
+                  <span
+                    className={cn(
+                      "text-xs tabular-nums",
+                      isToday
+                        ? "font-semibold text-module-profiler"
+                        : "text-fg3",
+                    )}
+                  >
+                    {whenLabel(birthday.daysUntil)} ·{" "}
+                    {formatDate(birthday.tgl_lahir)}
+                  </span>
+                  <span className="w-full truncate text-sm font-semibold text-foreground">
                     {birthday.nama}
                   </span>
-                  <span className="block truncate text-xs text-muted-foreground">
-                    {formatDate(birthday.tgl_lahir)} · {birthday.age} tahun ·{" "}
-                    {birthday.batch_name}
+                  <span className="text-xs text-fg2 tabular-nums">
+                    Genap {birthday.age} tahun
                   </span>
-                </span>
-                <span
-                  className={cn(
-                    "shrink-0 text-sm tabular-nums",
-                    isToday
-                      ? "font-semibold text-foreground"
-                      : "text-muted-foreground",
-                  )}
-                >
-                  {isToday ? "Hari ini" : `${birthday.daysUntil} hari lagi`}
-                </span>
+                  <span className="w-full truncate text-xs text-fg3">
+                    {pathOf(birthday.batch_name)}
+                  </span>
+                </button>
               </li>
             );
           })}

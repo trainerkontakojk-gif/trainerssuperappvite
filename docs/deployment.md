@@ -2,6 +2,10 @@
 
 > **Telefun provider status:** GPT/OpenAI Realtime Telefun work is concluded and permanently disabled for all users. Deployments must not enable a new WebSocket, WebRTC, sideband, or OpenAI scoring path. Historical rows and owner-bound DELETE cleanup remain available. The optional Telefun cleanup reference key is not a feature flag. `OPENAI_API_KEY` remains required for direct OpenAI text operations in the API, outside Telefun. Do not use paid/provider smoke calls as evidence for this change.
 
+## Coolify (VPS) Environment Variables
+
+Templat per service ada di `deploy/coolify/`: `api.env.example`, `telefun.env.example`, `web.env.example`. Tempel isinya di Coolify (Environment Variables → Developer view) lalu ganti setiap nilai `GANTI_...`. Variabel `VITE_*` web tidak dibaca dari Coolify; nilainya ditanam saat image dibangun dari GitHub Actions Variables.
+
 ## Railway Environment Variables
 
 ### Catatan Penting: VITE_API_URL

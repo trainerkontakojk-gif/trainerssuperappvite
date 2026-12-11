@@ -1,52 +1,52 @@
-import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { checkProfilerPhotoUrl, extractProfilerPhotoPath } from "../services/profiler-photo-storage";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { authorizeProfilerPhotoAttachment, canonicalProfilerPhotoUrl, validateProfilerPhotoUrl } from "../services/profiler-photo-storage";
+
+const { exists, from } = vi.hoisted(() => ({ exists: vi.fn(), from: vi.fn() }));
+vi.mock("../lib/env", () => ({ env: {
+  VITE_SUPABASE_URL: "https://project.supabase.co",
+  SUPABASE_SERVICE_ROLE_KEY: "fixture-photo-secret",
+} }));
+vi.mock("../lib/supabase", () => ({ supabaseAdmin: { storage: { from } } }));
+
+const base = "https://project.supabase.co/storage/v1/object";
 
 describe("profiler-photo-storage", () => {
   beforeEach(() => {
-    vi.stubEnv("VITE_SUPABASE_URL", "https://project.supabase.co");
-    vi.stubGlobal("fetch", vi.fn());
+    vi.resetAllMocks();
+    from.mockImplementation((bucket: string) => ({
+      exists,
+      getPublicUrl: (path: string) => ({ data: { publicUrl: `${base}/public/${bucket}/${path}` } }),
+    }));
   });
 
-  afterEach(() => {
-    vi.unstubAllEnvs();
-    vi.restoreAllMocks();
+  it("keeps a stable path when a signed photo is submitted", () => {
+    expect(canonicalProfilerPhotoUrl(`${base}/sign/profiler-foto/avatar.jpg?token=fixture`))
+      .toBe(`${base}/public/profiler-foto/avatar.jpg`);
   });
 
-  it("extracts path from canonical profiler-foto public URL", () => {
-    expect(
-      extractProfilerPhotoPath("https://project.supabase.co/storage/v1/object/public/profiler-foto/peserta-1/avatar.jpg"),
-    ).toBe("peserta-1/avatar.jpg");
+  it("checks canonical profiler-foto objects through backend Storage", async () => {
+    exists.mockResolvedValue({ data: true, error: null });
+    const path = "peserta-1/avatar.jpg";
+    const url = authorizeProfilerPhotoAttachment(`${base}/sign/profiler-foto/${path}?token=fixture`, "trainer", path);
+    await expect(validateProfilerPhotoUrl(url, { actorId: "trainer" }))
+      .resolves.toBe(`${base}/public/profiler-foto/${path}`);
+    expect(from).toHaveBeenCalledWith("profiler-foto");
+    expect(exists).toHaveBeenCalledWith("peserta-1/avatar.jpg");
   });
 
-  it("checks canonical profiler-foto URL via HEAD", async () => {
-    vi.mocked(fetch).mockResolvedValue({ status: 200 } as Response);
-
-    await expect(
-      checkProfilerPhotoUrl("https://project.supabase.co/storage/v1/object/public/profiler-foto/peserta-1/avatar.jpg"),
-    ).resolves.toBe(true);
-
-    expect(fetch).toHaveBeenCalledWith(
-      "https://project.supabase.co/storage/v1/object/public/profiler-foto/peserta-1/avatar.jpg",
-      expect.objectContaining({ method: "HEAD" }),
-    );
+  it("keeps an already attached legacy foto-avatar reference", async () => {
+    const url = `${base}/public/foto-avatar/peserta-1/avatar.jpg`;
+    await expect(validateProfilerPhotoUrl(url, { actorId: "trainer", currentPhoto: async () => url }))
+      .resolves.toBe(url);
+    expect(from).toHaveBeenCalledWith("foto-avatar");
+    expect(exists).not.toHaveBeenCalled();
   });
 
-  it("keeps legacy foto-avatar URLs checkable during migration", async () => {
-    vi.mocked(fetch).mockResolvedValue({ status: 200 } as Response);
-
-    await expect(
-      checkProfilerPhotoUrl("https://project.supabase.co/storage/v1/object/public/foto-avatar/peserta-1/avatar.jpg"),
-    ).resolves.toBe(true);
-
-    expect(fetch).toHaveBeenCalledWith(
-      "https://project.supabase.co/storage/v1/object/public/foto-avatar/peserta-1/avatar.jpg",
-      expect.objectContaining({ method: "HEAD" }),
-    );
-  });
-
-  it("returns false for missing canonical photo", async () => {
-    vi.mocked(fetch).mockResolvedValue({ status: 404 } as Response);
-
-    await expect(checkProfilerPhotoUrl("peserta-1/missing.jpg")).resolves.toBe(false);
+  it("rejects a missing canonical photo", async () => {
+    exists.mockResolvedValue({ data: false });
+    const path = "peserta-1/missing.jpg";
+    const url = authorizeProfilerPhotoAttachment(`${base}/sign/profiler-foto/${path}?token=fixture`, "trainer", path);
+    await expect(validateProfilerPhotoUrl(url, { actorId: "trainer" }))
+      .rejects.toThrow("Avatar tidak ditemukan di storage");
   });
 });

@@ -47,7 +47,8 @@ jobs:
   # need no backend. Each spec boots its own loopback stubs and sets its own
   # env, so no Supabase stack, browser, or secret is involved. Real-backend
   # projects read apps/api/.env.integration from
-  # scripts/integration/supabase-bootstrap.sh and stay local-only gates.
+  # scripts/integration/supabase-bootstrap.sh and stay local-only gates; the
+  # one exception, db-guard-real-backend, runs in the migrations job below.
   api-e2e:
     runs-on: ubuntu-latest
     steps:
@@ -77,10 +78,14 @@ jobs:
           --project rate-limit-per-user-stub
           --project pdkt-consumer-email-stub
           --project telefun-language-evidence-stub
+          --project telefun-coaching-model-stub
           --project dev-database-guard
           --project subdomain-robots
           --project gemini-egress-proxy
+          --project service-stop-signal
+          --project gemini-failure-usage-stub
           --project telefun-live-transcript-fidelity-stub
+          --project telefun-relay-providers-stub
           --reporter=line
 
   changelog:
@@ -147,3 +152,25 @@ jobs:
             echo "::warning title=Migration replay failed::${failed:-unknown migration} - $(grep -m1 '^ERROR' replay.log)"
             exit 1
           fi
+
+      # RPC guard gate on the replayed stack (security audit S4): every
+      # SECURITY DEFINER function a client can call must start with the
+      # service-role guard or be a reviewed client RPC with a denial matrix.
+      # Loopback-only: the spec reads this disposable stack via
+      # E2E_SUPABASE_WORKDIR and refuses any non-loopback target.
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Exposed-function guard E2E (replayed stack)
+        working-directory: apps/web
+        env:
+          E2E_SUPABASE_WORKDIR: ${{ github.workspace }}
+        run: >-
+          pnpm exec playwright test --config=playwright.api.config.ts
+          --project db-guard-real-backend

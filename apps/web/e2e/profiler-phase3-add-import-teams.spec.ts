@@ -442,41 +442,50 @@ test.describe("Profiler tahap 3: tambah, impor, dan tim di workspace", () => {
     expectHermetic(audit);
   });
 
-  test("rute lama tambah, impor, dan tim dialihkan ke workspace", async ({
-    page,
-  }) => {
-    const audit = await openHermeticShell(page, {
+  // Satu pemuatan aplikasi per tes: tiap `page.goto` memuat ulang seluruh app
+  // (±4 detik di mesin santai), dan tes yang memuat tiga kali pernah melewati
+  // batas 30 detik saat CPU sibuk.
+  for (const legacy of [
+    {
+      name: "tambah",
       path: "/profiler/add?batch=Batch%20Pagi",
-      waitForUrl: /\/profiler/,
-      apiMocks: MOCKS,
+      url: /\/profiler\?.*view=tambah/,
+      shows: (page: Page) =>
+        page.getByRole("heading", { level: 1, name: "Tambah peserta" }),
+    },
+    {
+      name: "impor",
+      path: "/profiler/import?batch=Batch%20Pagi",
+      url: /\/profiler\?.*view=impor/,
+      shows: (page: Page) => page.getByRole("list", { name: "Langkah impor" }),
+    },
+    {
+      name: "tim",
+      path: "/profiler/teams",
+      url: /\/profiler\?tim=1/,
+      shows: (page: Page) =>
+        page.getByRole("dialog", { name: "Kelola daftar tim" }),
+    },
+  ]) {
+    test(`rute lama ${legacy.name} dialihkan ke workspace`, async ({
+      page,
+    }) => {
+      const audit = await openHermeticShell(page, {
+        path: legacy.path,
+        waitForUrl: /\/profiler/,
+        apiMocks: MOCKS,
+      });
+      await expect(page).toHaveURL(legacy.url, { timeout: 20000 });
+      if (legacy.path.includes("batch="))
+        await expect(page).toHaveURL(/batch=Batch(%20|\+)Pagi/);
+      await expect(legacy.shows(page)).toBeVisible({ timeout: 20000 });
+
+      console.log("[audit]", formatAudit(audit));
+      expectHermetic(audit);
     });
-    await expect(page).toHaveURL(/\/profiler\?.*view=tambah/, {
-      timeout: 20000,
-    });
-    await expect(page).toHaveURL(/batch=Batch(%20|\+)Pagi/);
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Tambah peserta" }),
-    ).toBeVisible();
+  }
 
-    await page.goto("/profiler/import?batch=Batch%20Pagi");
-    await expect(page).toHaveURL(/\/profiler\?.*view=impor/);
-    await expect(page.getByRole("list", { name: "Langkah impor" })).toBeVisible(
-      { timeout: 20000 },
-    );
-
-    await page.goto("/profiler/teams");
-    await expect(page).toHaveURL(/\/profiler\?tim=1/);
-    await expect(
-      page.getByRole("dialog", { name: "Kelola daftar tim" }),
-    ).toBeVisible({ timeout: 20000 });
-
-    console.log("[audit]", formatAudit(audit));
-    expectHermetic(audit);
-  });
-
-  test("leader: tanpa form tambah/impor, daftar tim hanya dibaca", async ({
-    page,
-  }) => {
+  test("leader: tanpa form tambah/impor", async ({ page }) => {
     const audit = await openHermeticShell(page, {
       path: "/profiler?batch=Batch%20Pagi&view=tambah",
       waitForUrl: /\/profiler/,
@@ -491,7 +500,18 @@ test.describe("Profiler tahap 3: tambah, impor, dan tim di workspace", () => {
       page.getByRole("heading", { level: 1, name: "Tambah peserta" }),
     ).toHaveCount(0);
 
-    await page.goto("/profiler?tim=1");
+    console.log("[audit]", formatAudit(audit));
+    expectHermetic(audit);
+  });
+
+  test("leader: daftar tim hanya dibaca", async ({ page }) => {
+    const audit = await openHermeticShell(page, {
+      path: "/profiler?tim=1",
+      waitForUrl: /\/profiler/,
+      apiMocks: LEADER_MOCKS,
+      auth: { role: "leader" },
+    });
+
     const dialog = page.getByRole("dialog", { name: "Kelola daftar tim" });
     await expect(dialog).toBeVisible({ timeout: 20000 });
     await expect(dialog.getByLabel("Nama tim baru")).toHaveCount(0);

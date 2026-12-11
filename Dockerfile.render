@@ -1,9 +1,22 @@
+# syntax=docker/dockerfile:1
 # Image for the API and Telefun services on Render (see render.yaml), also
 # published to GHCR for Coolify on a VPS.
 # Named Dockerfile.render on purpose: a root `Dockerfile` would make Railway
 # switch from Railpack to this image.
 # One image holds both; the SERVICE env var (api | telefun) picks which starts.
-FROM node:22.23.4-bookworm-slim
+#
+# The Coolify VPS downloads every changed layer, and its link to GHCR can be
+# slow (100 KB/s or less), so each layer here is kept small and changes only
+# when its own input changes:
+#   - base: Node, FFmpeg, curl. Changes only when this block changes.
+#   - dependencies: production packages of api + telefun only (about 30 MB
+#     compressed instead of 166 MB with dev tools). Built in a separate stage
+#     and copied, so a lockfile change that does not touch these packages
+#     (a dev-only bump) produces identical files and BuildKit reuses the
+#     cached layer with the same digest: nothing new to download.
+#   - source: api, telefun and packages/types (web is excluded by
+#     Dockerfile.render.dockerignore), a few MB.
+FROM node:22.23.4-bookworm-slim AS base
 
 # The API remuxes Telefun recordings with FFmpeg; without it WebRTC scoring
 # is never enqueued. Coolify runs its health check inside the container with
@@ -15,10 +28,55 @@ RUN apt-get update \
 RUN npm install -g --no-fund --no-audit pnpm@12.9.1
 
 WORKDIR /app
+
+FROM base AS deps
+
+# Package manifests only. apps/web/package.json is copied because the
+# lockfile lists every workspace package; web's own dependencies are not
+# installed.
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY patches ./patches
+COPY apps/api/package.json ./apps/api/
+COPY apps/telefun/package.json ./apps/telefun/
+COPY apps/web/package.json ./apps/web/
+COPY packages/types/package.json ./packages/types/
+
+# --prod: the services run TypeScript through tsx, which is a runtime
+# dependency of both api and telefun; compilers, linters and test tools stay
+# out of the image. The store lives in a cache mount so it is not part of any
+# layer.
+# The cleanup makes the result depend only on the installed packages, so the
+# copy below is a cache hit (same layer digest) when they did not change:
+#   - pnpm's bookkeeping files embed the whole lockfile and the install time;
+#     nothing reads them at runtime.
+#   - install scripts may leave empty .tmp folders behind.
+#   - every file time is set to 1970, so the time of the build does not count.
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm-store \
+  pnpm install --frozen-lockfile --prod \
+    --store-dir /pnpm-store --config.package-import-method=copy \
+    --filter "@trainers/api..." --filter "@trainers/telefun..." \
+  && rm -f node_modules/.modules.yaml node_modules/.pnpm/lock.yaml \
+    node_modules/.pnpm-workspace-state-v1.json \
+  && find node_modules -type d -name .tmp -empty -delete \
+  && find node_modules apps/api/node_modules apps/telefun/node_modules \
+    packages/types/node_modules -exec touch -h -d @0 {} +
+
+FROM base AS runtime
+
+COPY --from=deps /app/node_modules ./node_modules
+COPY --from=deps /app/apps/api/node_modules ./apps/api/node_modules
+COPY --from=deps /app/apps/telefun/node_modules ./apps/telefun/node_modules
+COPY --from=deps /app/packages/types/node_modules ./packages/types/node_modules
+
+# Source code last: a normal commit only changes this small layer.
+# node_modules and apps/web are excluded by Dockerfile.render.dockerignore,
+# so this copy does not overwrite the dependencies copied above.
 COPY . .
-RUN pnpm install --frozen-lockfile \
-  --filter "@trainers/api..." --filter "@trainers/telefun..."
 
 ENV NODE_ENV=production
 ENV SERVICE=api
-CMD ["sh", "-c", "pnpm --filter \"@trainers/${SERVICE}\" start"]
+# `exec` makes Node itself the container's main process, so the SIGTERM that
+# Coolify/Docker send on every deploy reaches the service and its graceful
+# shutdown runs. Started through pnpm (sh -> pnpm -> tsx -> node), the signal
+# never arrived and the container was killed mid-request after the timeout.
+CMD ["sh", "-c", "case \"$SERVICE\" in api) cd apps/api && exec node --import tsx src/index.ts ;; telefun) cd apps/telefun && exec node --import tsx src/server.ts ;; *) echo \"Unknown SERVICE: $SERVICE\" >&2; exit 64 ;; esac"]

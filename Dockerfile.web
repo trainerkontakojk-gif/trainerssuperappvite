@@ -1,13 +1,30 @@
+# syntax=docker/dockerfile:1
+# Image for the web app on Coolify. The Coolify VPS downloads every changed
+# layer over a link that can be slow (100 KB/s or less), so the runtime image
+# is kept to small layers that change only when their own input changes:
+#   - base: Node and curl.
+#   - server packages: serve-handler and its dependencies only (under 1 MB),
+#     changed only when those packages change in the lockfile.
+#   - dist: the built site, a few MB, identical when the web code did not
+#     change (an API-only commit gives the same layer digest).
 FROM node:22.23.4-bookworm-slim AS build
 
 RUN npm install -g --no-fund --no-audit pnpm@12.9.1
 
 WORKDIR /app
-COPY . .
+# Manifests first, so GitHub Actions reuses the installed packages from its
+# build cache when only code changed.
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY patches ./patches
+COPY apps/api/package.json ./apps/api/
+COPY apps/telefun/package.json ./apps/telefun/
+COPY apps/web/package.json ./apps/web/
+COPY packages/types/package.json ./packages/types/
 # The web build runs `tsc` over all of src/, and a web test imports Telefun
 # source, so Telefun's dependencies must be linked too.
 RUN pnpm install --frozen-lockfile \
   --filter "@trainers/web..." --filter "@trainers/telefun..."
+COPY . .
 
 ARG VITE_API_URL
 ARG VITE_APP_URL
@@ -32,8 +49,40 @@ RUN set -eu; \
     exit 1; \
   fi
 
+# File times are set to 1970 so the copy below depends only on the built
+# files: when they are the same, the layer is a cache hit with the same digest.
 RUN pnpm --filter @trainers/web build \
-  && pnpm --filter @trainers/web deploy --prod --legacy /runtime-deploy
+  && mkdir -p /site/scripts \
+  && cp -a apps/web/dist /site/dist \
+  && cp apps/web/scripts/serve-static.mjs /site/scripts/ \
+  && find /site -exec touch -h -d @0 {} +
+
+# The static server (apps/web/scripts/serve-static.mjs) needs serve-handler
+# only. Its packages are installed from the manifests, so this stage does not
+# rerun for a code-only commit.
+FROM node:22.23.4-bookworm-slim AS server-packages
+
+RUN npm install -g --no-fund --no-audit pnpm@12.9.1
+
+WORKDIR /app
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY patches ./patches
+COPY apps/api/package.json ./apps/api/
+COPY apps/telefun/package.json ./apps/telefun/
+COPY apps/web/package.json ./apps/web/
+COPY packages/types/package.json ./packages/types/
+COPY scripts/docker/copy-runtime-packages.mjs /tools/
+
+RUN --mount=type=cache,id=pnpm-store-web,target=/pnpm-store \
+  pnpm install --frozen-lockfile --prod \
+    --store-dir /pnpm-store --config.package-import-method=copy \
+    --filter "@trainers/web" \
+  && pnpm --filter @trainers/web deploy --prod --legacy \
+    --store-dir /pnpm-store --config.package-import-method=copy \
+    /runtime-deploy \
+  && node /tools/copy-runtime-packages.mjs /runtime-deploy/node_modules \
+    /runtime/node_modules serve-handler \
+  && find /runtime -exec touch -h -d @0 {} +
 
 FROM node:22.23.4-bookworm-slim AS runtime
 
@@ -43,11 +92,22 @@ RUN apt-get update \
   && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
-COPY --from=build --chown=node:node /runtime-deploy/node_modules ./node_modules
-COPY --from=build --chown=node:node /app/apps/web/dist ./dist
-COPY --from=build --chown=node:node /app/apps/web/scripts/serve-static.mjs ./scripts/serve-static.mjs
+COPY --from=server-packages --chown=node:node /runtime/node_modules ./node_modules
+COPY --from=build --chown=node:node /site/scripts ./scripts
+COPY --from=build --chown=node:node /site/dist ./dist
 
 ENV NODE_ENV=production PORT=3005
 EXPOSE 3005
 USER node
+
+# Fails the image build if the server cannot start or serve the home page,
+# for example when it starts importing a package that is not copied above.
+RUN node scripts/serve-static.mjs & pid=$!; \
+  ok=""; for i in 1 2 3 4 5 6 7 8 9 10; do \
+    if curl -fsS -o /dev/null http://127.0.0.1:3005/; then ok=1; break; fi; \
+    sleep 1; \
+  done; \
+  kill "$pid"; \
+  [ -n "$ok" ] || { echo "Static web server did not serve / during the image build" >&2; exit 1; }
+
 CMD ["node", "scripts/serve-static.mjs"]

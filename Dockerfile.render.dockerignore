@@ -23,3 +23,8 @@ scratch
 .hermes
 .handoff
 .superpowers
+# The web app ships in its own image (Dockerfile.web). Leaving it out here
+# keeps web-only commits from changing the API / Telefun image at all. Its
+# package.json stays: the lockfile lists every workspace package.
+apps/web/*
+!apps/web/package.json

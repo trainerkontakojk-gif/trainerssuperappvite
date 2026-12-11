@@ -157,7 +157,7 @@ test.afterAll(async () => {
   }
 });
 
-test("policy baca qa_temuan, profiler_peserta, dan profiler_folders hanya read_admin_trainer dan write_trainer", () => {
+test("policy baca SIDAK dan Profiler juga mensyaratkan akun aktif", () => {
   const policies = JSON.parse(
     runSql(
       env,
@@ -170,7 +170,7 @@ test("policy baca qa_temuan, profiler_peserta, dan profiler_folders hanya read_a
   ) as Record<string, string[]>;
   expect(policies).toEqual(
     Object.fromEntries(
-      TABLES.map((table) => [table, ["read_admin_trainer", "write_trainer"]]),
+      TABLES.map((table) => [table, ["read_admin_trainer", "require_active_account", "write_trainer"]]),
     ),
   );
 });

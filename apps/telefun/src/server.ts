@@ -3,7 +3,10 @@ import { randomUUID } from "crypto";
 import { WebSocketServer, WebSocket } from "ws";
 import {
   DEFAULT_TELEFUN_LIVE_MODEL_ID,
+  getTelefunLiveModel,
+  isGptLiveModel,
   TELEFUN_GEMINI_4_LIVE_MODEL_ID,
+  type TelefunRelayLiveModel,
 } from "@trainers/types";
 import { env } from "./env.js";
 import { getGeminiProxyOptions } from "./gemini-proxy.js";
@@ -14,9 +17,15 @@ import {
   observeLiveUsageMetadata,
   commitPendingLiveUsageTurn,
   summarizeLiveUsageAccumulator,
+  createOpenAIUsageAccumulator,
+  observeOpenAIUsage,
+  summarizeOpenAIUsageAccumulator,
+  flushOpenAIRealtimeUsage,
 } from "./usage.js";
+import { flushPerMinuteRealtimeUsage } from "./usage-per-minute.js";
 import {
   updateSession,
+  readLiveContextCompressionEnabled,
   readLiveThinkingLevel,
   createTelefunWebRtcDb,
   getOwnedSessionId,
@@ -37,6 +46,12 @@ import { TelefunAuthGate } from "./server-auth.js";
 import { GeminiLiveAdapter } from "./providers/GeminiLiveAdapter.js";
 import type { RealtimeProviderAdapter } from "./providers/RealtimeProviderAdapter.js";
 import { createRealtimeProviderAdapter } from "./providers/provider-router.js";
+import {
+  RealtimeRelayAdapter,
+  type RelayAdapterDiagnostic,
+  type RelayProvider,
+} from "./providers/RealtimeRelayAdapter.js";
+import { GptLiveRelayAdapter } from "./providers/GptLiveRelayAdapter.js";
 import {
   TELEFUN_WEBSOCKET_SERVER_OPTIONS,
   TelefunProviderConfigurationGate,
@@ -201,6 +216,40 @@ function connectGemini(): WebSocket {
   return options ? new WebSocket(geminiUrl, options) : new WebSocket(geminiUrl);
 }
 
+// Premade ElevenLabs voices; override with Indonesian-sounding voice ids.
+const ELEVENLABS_VOICES = {
+  male: env.ELEVENLABS_REALTIME_VOICE_MALE ?? "nPczCjzI2devNBz1zQrb",
+  female: env.ELEVENLABS_REALTIME_VOICE_FEMALE ?? "EXAVITQu4vr4xnSDxMaL",
+} as const;
+
+// GPT-Live presets publish no gender; override if a preset sounds wrong.
+const GPT_LIVE_VOICES = {
+  male: env.OPENAI_GPT_LIVE_VOICE_MALE ?? "meridian",
+  female: env.OPENAI_GPT_LIVE_VOICE_FEMALE ?? "marin",
+} as const;
+
+function relayKey(provider: RelayProvider): string | undefined {
+  return provider === "openai" ? env.OPENAI_API_KEY : env.ELEVENLABS_API_KEY;
+}
+
+function connectRelay(model: TelefunRelayLiveModel): WebSocket {
+  const key = relayKey(model.provider) ?? "";
+  if (model.realtime.relay.protocol === "gpt-live") {
+    // GPT-Live takes the model in session.start, not in the URL.
+    const url = env.OPENAI_LIVE_URL ?? "wss://api.openai.com/v1/live/sessions";
+    return new WebSocket(url, { headers: { Authorization: `Bearer ${key}` } });
+  }
+  if (model.provider === "openai") {
+    const base = env.OPENAI_REALTIME_URL ?? "wss://api.openai.com/v1/realtime";
+    const url = `${base}?model=${encodeURIComponent(model.realtime.relay.providerModelId)}`;
+    return new WebSocket(url, { headers: { Authorization: `Bearer ${key}` } });
+  }
+  // ElevenLabs takes the model in session.update and the key as xi-api-key.
+  const url =
+    env.ELEVENLABS_REALTIME_URL ?? "wss://api.elevenlabs.io/v1/convai/realtime";
+  return new WebSocket(url, { headers: { "xi-api-key": key } });
+}
+
 wss.on("connection", async (ws, req) => {
   const callStartedAt = Date.now();
   const requestId = `telefun-live-${randomUUID()}`;
@@ -225,6 +274,9 @@ wss.on("connection", async (ws, req) => {
     `http://${req.headers.host || "localhost"}`,
   );
   const usageAccumulator = createLiveUsageAccumulator();
+  const relayUsageAccumulator = createOpenAIUsageAccumulator();
+  let relayResponseCount = 0;
+  let gptLiveVoiceSeconds = 0;
   let usageFlushed = false;
   let usageFlushPromise: Promise<void> | null = null;
   let activeModelId = DEFAULT_TELEFUN_LIVE_MODEL_ID;
@@ -257,6 +309,40 @@ wss.on("connection", async (ws, req) => {
     if (usageFlushPromise) return usageFlushPromise;
 
     const attempt = async () => {
+      const model = getTelefunLiveModel(activeModelId);
+      const provider = model?.provider;
+      const perMinute = provider === "elevenlabs" || isGptLiveModel(model);
+      if (perMinute) {
+        // Billed per voice minute, so only a finished call has a cost.
+        // Exact milliseconds: the session row's duration is whole seconds.
+        // GPT-Live's own count can lag by up to a minute, so the longer of it
+        // and the connected time is billed.
+        if (sessionDurationMs === undefined) return;
+        usageFlushed = true;
+        await flushPerMinuteRealtimeUsage(
+          requestId,
+          userId,
+          activeModelId,
+          Math.max(Date.now() - callStartedAt, gptLiveVoiceSeconds * 1000),
+          relayResponseCount,
+        );
+        return;
+      }
+      if (provider === "openai") {
+        const aggregate = summarizeOpenAIUsageAccumulator(
+          relayUsageAccumulator,
+        );
+        if (!aggregate) return;
+        usageFlushed = true;
+        await flushOpenAIRealtimeUsage(
+          requestId,
+          userId,
+          aggregate,
+          activeModelId,
+          sessionDurationMs,
+        );
+        return;
+      }
       commitPendingLiveUsageTurn(usageAccumulator, "session_flush");
       const usageAggregate = summarizeLiveUsageAccumulator(usageAccumulator);
       if (!usageAggregate) return;
@@ -325,6 +411,7 @@ wss.on("connection", async (ws, req) => {
     new GeminiLiveAdapter({
       configuration,
       createSocket: connectGemini,
+      loadContextCompression: readLiveContextCompressionEnabled,
       loadThinkingLevel:
         configuration.model.id === TELEFUN_GEMINI_4_LIVE_MODEL_ID
           ? readLiveThinkingLevel
@@ -367,9 +454,89 @@ wss.on("connection", async (ws, req) => {
       },
     });
 
+  const relayLifecycle = {
+    forwardToClient: (raw: string) => {
+      if (ws.readyState === WebSocket.OPEN) ws.send(raw);
+    },
+    appendTranscript: (
+      entry: Parameters<TranscriptCollector["appendDelta"]>[0],
+    ) => transcriptCollector.appendDelta(entry),
+    startAiSpeaking: () => turnManager.startAiSpeaking(),
+    completeTurn: () => {
+      transcriptCollector.completeTurn("consumer");
+      turnManager.endAiSpeaking();
+    },
+    interruptTurn: () => {
+      transcriptCollector.interruptTurn();
+      turnManager.endAiSpeaking();
+    },
+    notifyActivity: () => drainCoordinator?.notifyActivity(),
+    notifyTurnComplete: () => drainCoordinator?.notifyTurnComplete(),
+    notifyInterrupted: () => drainCoordinator?.notifyInterrupted(),
+    onFinalClose: (code: number, reason: string) => {
+      void flushUsage(Date.now() - callStartedAt);
+      const closeMeta = buildSafeCloseMetadata(code, reason);
+      if (ws.readyState === WebSocket.OPEN) {
+        ws.close(closeMeta.code, closeMeta.reason);
+      }
+    },
+    onDiagnostic: (diagnostic: RelayAdapterDiagnostic) => {
+      console.warn("[Telefun] Relay adapter diagnostic", {
+        requestId,
+        ...diagnostic,
+      });
+    },
+  };
+
+  const createRelayAdapter = (
+    configuration: Parameters<typeof createRealtimeProviderAdapter>[0] & {
+      model: TelefunRelayLiveModel;
+    },
+  ): RealtimeProviderAdapter => {
+    if (configuration.model.realtime.relay.protocol === "gpt-live") {
+      return new GptLiveRelayAdapter({
+        configuration,
+        createSocket: () => connectRelay(configuration.model),
+        voices: GPT_LIVE_VOICES,
+        callbacks: {
+          ...relayLifecycle,
+          completeTurn: () => {
+            relayResponseCount += 1;
+            relayLifecycle.completeTurn();
+          },
+          observeVoiceSeconds: (seconds) => {
+            gptLiveVoiceSeconds = Math.max(gptLiveVoiceSeconds, seconds);
+          },
+        },
+      });
+    }
+    return new RealtimeRelayAdapter({
+      configuration,
+      createSocket: () => connectRelay(configuration.model),
+      elevenLabsVoices: ELEVENLABS_VOICES,
+      callbacks: {
+        ...relayLifecycle,
+        observeUsage: (responseId, usage, observedAtMs) => {
+          relayResponseCount += 1;
+          if (usage !== null) {
+            observeOpenAIUsage(
+              relayUsageAccumulator,
+              { source: "openai_realtime_response", id: responseId, usage },
+              observedAtMs,
+            );
+          }
+        },
+      },
+    });
+  };
+
   const configurationGate = new TelefunProviderConfigurationGate({
     createAdapter: (configuration) =>
-      createRealtimeProviderAdapter(configuration, { createGeminiAdapter }),
+      createRealtimeProviderAdapter(configuration, {
+        createGeminiAdapter,
+        createRelayAdapter,
+        hasRelayKey: (provider) => Boolean(relayKey(provider)),
+      }),
     onConfigured: (configuration, adapter) => {
       providerAdapter = adapter;
       activeModelId = configuration.model.id;
@@ -520,6 +687,9 @@ server.listen(env.PORT, "0.0.0.0", () => {
   console.log(`[Telefun] Server running on http://0.0.0.0:${env.PORT}`);
   console.log(
     `[Telefun] Gemini API Key: ${env.GEMINI_API_KEY ? "configured" : "missing"}`,
+  );
+  console.log(
+    `[Telefun] Relay keys: OpenAI ${env.OPENAI_API_KEY ? "configured" : "missing"}, ElevenLabs ${env.ELEVENLABS_API_KEY ? "configured" : "missing"}`,
   );
 });
 

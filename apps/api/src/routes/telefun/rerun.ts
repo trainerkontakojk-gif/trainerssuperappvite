@@ -199,7 +199,7 @@ telefunRerun.post(
         // Hasil baru sudah tersimpan. Ringkasan coaching adalah panggilan AI
         // kedua (batas 3 menit); dijalankan setelah respons supaya pengguna
         // tidak ikut menunggunya.
-        void generateCoachingSummary(id, user.id, modelId).catch(() => null);
+        void generateCoachingSummary(id, user.id).catch(() => null);
         return c.json({
           success: true,
           data: {

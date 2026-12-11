@@ -226,9 +226,8 @@ test.describe("Telefun konsumen AI (hermetic)", () => {
       });
       const call = await startCall(page);
       expect(
-        messages.find(
-          (message) => message.type === "telefun_session_configure",
-        )?.hardcomplainHoldContext,
+        messages.find((message) => message.type === "telefun_session_configure")
+          ?.hardcomplainHoldContext,
       ).toBe(modelId === "gemini-4-live" ? true : undefined);
       expect(
         messages.find((message) => "setup" in message)?.setup,
@@ -764,6 +763,60 @@ test.describe("Telefun konsumen AI (hermetic)", () => {
     expectHermetic(audit);
   });
 
+  for (const holdCase of [
+    {
+      modelId: undefined,
+      title: "model dengan kode HOLD_END",
+      expected: [
+        "Hold pertama dalam panggilan ini WAJIB kamu terima tanpa menolak atau menawar",
+        "sebelum kamu menerima kode HOLD_END pertama, setiap permintaan hold adalah hold pertama",
+        "Permintaan menunggu, mengecek, atau verifikasi tanpa hold tidak dihitung sebagai hold",
+        "boleh menolak SATU KALI",
+      ],
+      forbidden: ["boleh sampaikan keberatan"],
+    },
+    {
+      modelId: "gemini-3.1-flash-live-preview",
+      title: "Gemini 3.1 tanpa kode HOLD_END",
+      expected: [
+        "Setiap permintaan hold kamu terima, termasuk hold berikutnya; jangan menolak atau menawar",
+      ],
+      forbidden: [
+        "boleh menolak",
+        "Contoh penolakan",
+        "HOLD_END",
+        "boleh sampaikan keberatan",
+      ],
+    },
+  ]) {
+    for (const consumerTypeId of ["marah", "kritis", "terburu-buru"]) {
+      test(`hold pertama tidak ditolak (${consumerTypeId}, ${holdCase.title})`, async ({
+        page,
+      }) => {
+        const messages: Record<string, unknown>[] = [];
+        await mockTelefunVoiceServer(page, NEW_ID, messages);
+        const audit = await openHermeticShell(page, {
+          path: "/telefun",
+          apiMocks: callMocks({
+            preferredConsumerTypeId: consumerTypeId,
+            ...(holdCase.modelId ? { telefunModelId: holdCase.modelId } : {}),
+          }),
+          waitForUrl: /\/telefun/,
+          expectedThirdPartyHosts: ["randomuser.me"],
+        });
+        await startCall(page);
+
+        const prompt = configuredInstructions(messages);
+        expect.soft(prompt).toContain("SELALU kamu terima");
+        for (const text of holdCase.expected)
+          expect.soft(prompt).toContain(text);
+        for (const text of holdCase.forbidden)
+          expect.soft(prompt).not.toContain(text);
+        expectHermetic(audit);
+      });
+    }
+  }
+
   test("konsumen marah: Gemini 4 Live menerima arahan vokal Hardcomplain setelah kontrak peran", async ({
     page,
   }) => {
@@ -803,10 +856,12 @@ test.describe("Telefun konsumen AI (hermetic)", () => {
     expect(prompt).toContain(
       "Setelah hold yang terasa lama, boleh tekankan keberatan dalam satu kalimat",
     );
-    expect(messages.find((message) => "setup" in message)?.setup).toMatchObject({
-      model: "models/gemini-4-live",
-      systemInstruction: { parts: [{ text: prompt }] },
-    });
+    expect(messages.find((message) => "setup" in message)?.setup).toMatchObject(
+      {
+        model: "models/gemini-4-live",
+        systemInstruction: { parts: [{ text: prompt }] },
+      },
+    );
     // Emosi dibaca sebelum data skenario.
     expect(prompt.indexOf("EMOSI: MARAH/KESAL")).toBeLessThan(
       prompt.indexOf("DATA SKENARIO"),

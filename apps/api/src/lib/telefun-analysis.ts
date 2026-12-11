@@ -1,7 +1,9 @@
 import { createAdminClient } from "./supabase";
 import { generateGeminiContent } from "./gemini";
 import { resolveAiThinkingLevel } from "./ai-thinking-policy";
-import { TELEFUN_ASSESSMENT_MODEL } from "./ai-models";
+import { TELEFUN_ASSESSMENT_MODEL, getProviderFromModelId } from "./ai-models";
+import { generateCompatibleContent } from "./ai-text";
+import { z } from "zod";
 import { resolveTaskModel } from "./ai-model-policy";
 import { isTelefunCaptureScoringReady } from "./telefun-capture-readiness";
 import {
@@ -282,7 +284,8 @@ export async function analyzeVoiceQuality(
     console.info(
       `[Telefun ReviewTranscript] session=${sessionId} status=${merged.status}${merged.status === "unmatched" ? ` matchRatio=${merged.matchRatio.toFixed(2)}` : ""}`,
     );
-  const reviewTranscript = merged.status === "merged" ? merged.transcript : null;
+  const reviewTranscript =
+    merged.status === "merged" ? merged.transcript : null;
   const transcript = reviewTranscript ?? liveTranscript;
   const reviewContent = canReviewTelefunContent(transcript);
   // Capture failure or a superseded claim may win during transcription. Do not
@@ -433,17 +436,53 @@ export async function analyzeVoiceQuality(
   };
 }
 
+const COACHING_SYSTEM_INSTRUCTION =
+  "Anda adalah pelatih customer service senior dan mentor QA OJK 157 dengan pengalaman coaching agent. Berikan rekomendasi yang TAJAM, SPESIFIK, dan MEMBANGUN — setiap saran harus actionable, merujuk ke indikator penilaian Telefun yang sudah ditentukan, dan dapat langsung dipraktikkan agen. Hindari saran generik atau singkat. Semua balasan WAJIB Bahasa Indonesia.";
+
+/** One reply shape for every provider: JSON-object mode cannot return an array. */
+const coachingSummarySchema = z.object({
+  recommendations: z
+    .array(
+      z.object({
+        text: z.string().trim().min(1),
+        priority: z.number(),
+      }),
+    )
+    .min(1),
+});
+
+const COACHING_RESPONSE_SCHEMA = {
+  type: "object",
+  properties: {
+    recommendations: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          text: { type: "string" },
+          priority: { type: "number" },
+        },
+        required: ["text", "priority"],
+      },
+    },
+  },
+  required: ["recommendations"],
+};
+
+/**
+ * Text-only coaching after scoring. Its model comes from the
+ * `telefun_coaching` policy, so any text provider can write it while the
+ * audio assessment stays on Gemini.
+ */
 export async function generateCoachingSummary(
   sessionId: string,
   userId: string,
-  selectedModelId?: string,
 ): Promise<{
   success: boolean;
-  summary?: any;
+  summary?: { recommendations: Array<{ text: string; priority: number }> };
   error?: string;
 }> {
-  const modelId =
-    selectedModelId ?? (await resolveTaskModel("telefun_assessment")).modelId;
+  const { modelId } = await resolveTaskModel("telefun_coaching");
   const adminClient = createAdminClient();
 
   // 1. Fetch session and existing assessment/messages
@@ -476,57 +515,59 @@ export async function generateCoachingSummary(
     - Contoh baik: "Latih kecepatan 130-150 WPM dengan jeda 1 detik antar kalimat agar konsumen lebih mudah memahami penjelasan produk tanpa terkesan terburu-buru." (bukan: "Perbaiki artikulasi.")
     - Priority 5 = paling kritis/mendesak, 1 = penguatan. Urutkan dari priority tertinggi.
     - Minimal 3, maksimal 5 rekomendasi. Jangan kurang, jangan lebih.
-    - Gunakan format JSON array of objects dengan keys "text" (string) dan "priority" (number 1-5).
-    - Contoh: [{"text": "Kurangi filler 'anu' dan 'eh' dengan mengganti jeda senyap 1 detik; rekam latihan harian 2 menit untuk membiasakan jeda.", "priority": 5}]
+    - Balas dengan objek JSON {"recommendations": [...]}; setiap item punya keys "text" (string) dan "priority" (number 1-5).
+    - Contoh: {"recommendations": [{"text": "Kurangi filler 'anu' dan 'eh' dengan mengganti jeda senyap 1 detik; rekam latihan harian 2 menit untuk membiasakan jeda.", "priority": 5}]}
 
     SEMUA TEKS WAJIB DALAM BAHASA INDONESIA, detail, dan tidak generik.
   `;
+  const usageContext = {
+    module: "telefun",
+    action: "coaching_summary",
+  } as const;
+  const contents = [{ role: "user", parts: [{ text: prompt }] }];
+  const provider = getProviderFromModelId(modelId);
+  const response =
+    provider === "gemini"
+      ? await generateGeminiContent({
+          model: modelId,
+          thinkingLevel: await resolveAiThinkingLevel(
+            "telefun_coaching",
+            modelId,
+          ),
+          systemInstruction: COACHING_SYSTEM_INSTRUCTION,
+          contents,
+          responseMimeType: "application/json",
+          responseSchema: COACHING_RESPONSE_SCHEMA,
+          usageContext,
+          userId,
+        })
+      : await generateCompatibleContent(provider, {
+          model: modelId,
+          systemInstruction: COACHING_SYSTEM_INSTRUCTION,
+          contents,
+          responseMimeType: "application/json",
+          usageContext,
+          userId,
+        });
 
-  const response = await generateGeminiContent({
-    model: modelId || TELEFUN_ASSESSMENT_MODEL,
-    thinkingLevel: await resolveAiThinkingLevel(
-      "telefun_coaching",
-      modelId || TELEFUN_ASSESSMENT_MODEL,
-    ),
-    systemInstruction:
-      "Anda adalah pelatih customer service senior dan mentor QA OJK 157 dengan pengalaman coaching agent. Berikan rekomendasi yang TAJAM, SPESIFIK, dan MEMBANGUN — setiap saran harus actionable, merujuk ke indikator penilaian Telefun yang sudah ditentukan, dan dapat langsung dipraktikkan agen. Hindari saran generik atau singkat. Semua balasan WAJIB Bahasa Indonesia.",
-    contents: [{ role: "user", parts: [{ text: prompt }] }],
-    responseMimeType: "application/json",
-    responseSchema: {
-      type: "array",
-      items: {
-        type: "object",
-        properties: {
-          text: { type: "string" },
-          priority: { type: "number" },
-        },
-        required: ["text", "priority"],
-      },
-    },
-    usageContext: { module: "telefun", action: "coaching_summary" },
-    userId,
-  });
-
-  if (response.success && response.text) {
-    try {
-      const recommendations = parseJsonFromModelText(response.text);
-
-      // Upsert via RPC
-      const { error: rpcError } = await adminClient.rpc(
-        "upsert_telefun_coaching_summary",
-        {
-          p_session_id: sessionId,
-          p_recommendations: recommendations,
-        },
-      );
-
-      if (rpcError) throw rpcError;
-      return { success: true, summary: { recommendations } };
-    } catch (err) {
-      console.error("[Telefun] Error generating summary:", err);
-      return { success: false, error: "Gagal membuat ringkasan coaching." };
-    }
+  if (!response.success || !response.text) {
+    return { success: false, error: "Gagal membuat ringkasan coaching." };
   }
-
-  return { success: false, error: response.error || "Gemini summary failed" };
+  try {
+    const { recommendations } = coachingSummarySchema.parse(
+      parseJsonFromModelText(response.text),
+    );
+    const { error: rpcError } = await adminClient.rpc(
+      "upsert_telefun_coaching_summary",
+      {
+        p_session_id: sessionId,
+        p_recommendations: recommendations,
+      },
+    );
+    if (rpcError) throw rpcError;
+    return { success: true, summary: { recommendations } };
+  } catch (err) {
+    console.error("[Telefun] Error generating summary:", err);
+    return { success: false, error: "Gagal membuat ringkasan coaching." };
+  }
 }

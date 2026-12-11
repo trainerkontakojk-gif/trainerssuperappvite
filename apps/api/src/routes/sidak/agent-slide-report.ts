@@ -11,6 +11,7 @@ import {
   isPesertaInScope,
   pesertaScopeFromIds,
 } from "../../services/access/scope";
+import { signProfilerPhotoUrls } from "../../services/profiler-photo-storage";
 import { getAccessibleSidakFilters } from "../../services/sidak/access-scope";
 import {
   AgentSlideReportError,
@@ -63,7 +64,8 @@ export const sidakAgentSlideReport = new Hono<{ Variables: Variables }>().get(
         accessibleAgentIds: self ? null : (filterScope?.agentIds ?? null),
       });
       c.header("Cache-Control", "private, no-store");
-      return c.json({ success: true, data });
+      const [photoUrl] = await signProfilerPhotoUrls([data.photoUrl]);
+      return c.json({ success: true, data: { ...data, photoUrl: photoUrl ?? null } });
     } catch (error) {
       if (error instanceof ScopeUnavailableError) throw error;
       if (error instanceof AgentSlideReportError) {

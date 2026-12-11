@@ -98,9 +98,7 @@ test.describe("Telefun landing (hermetic)", () => {
       /^Penggunaan hold/,
     ]);
     // Contoh tidak punya audio: tidak ada tombol putar palsu.
-    await expect(preview.getByRole("button", { name: /Putar/ })).toHaveCount(
-      0,
-    );
+    await expect(preview.getByRole("button", { name: /Putar/ })).toHaveCount(0);
     await cases
       .getByRole("tab", { name: /Tagihan Kartu Kredit Ganda/ })
       .click();
@@ -611,6 +609,79 @@ test.describe("Telefun Pengaturan (hermetic)", () => {
     expectHermetic(audit);
   });
 
+  test("trainer mematikan pemangkasan konteks Gemini Live dari Sesi & AI", async ({
+    page,
+  }) => {
+    const path = "/api/v1/ai/monitoring/telefun-live-policy";
+    const audit = await open(page, "/telefun", [
+      ...telefunMocks([]),
+      {
+        method: "PUT",
+        path,
+        body: {
+          success: true,
+          data: {
+            contextCompressionEnabled: false,
+            source: "policy",
+            updatedAt: "2026-12-10T06:00:00.000Z",
+            updatedByName: "Trainer Uji",
+          },
+        },
+      },
+    ]);
+    await page
+      .getByRole("navigation", { name: "Menu Telefun" })
+      .getByRole("button", { name: /^Pengaturan/ })
+      .click();
+    const dialog = page.getByRole("dialog", { name: "Pengaturan Telefun" });
+    await dialog.getByRole("tab", { name: /^Sesi & AI/ }).click();
+    const toggle = dialog.getByRole("switch", {
+      name: "Pangkas konteks panggilan panjang",
+    });
+    await expect(toggle).toBeChecked();
+    await expect(
+      dialog.getByText(/semua panggilan baru.*Gemini Live/i),
+    ).toBeVisible();
+    const saved = page.waitForRequest(
+      (request) =>
+        request.method() === "PUT" && new URL(request.url()).pathname === path,
+    );
+    await toggle.click();
+    expect((await saved).postDataJSON()).toEqual({
+      contextCompressionEnabled: false,
+    });
+    await expect(toggle).not.toBeChecked();
+    await expect(dialog.getByText(/Terakhir diubah Trainer Uji/)).toBeVisible();
+    expectHermetic(audit);
+  });
+
+  test("agen tidak melihat saklar pemangkasan konteks Gemini Live", async ({
+    page,
+  }) => {
+    const audit = await openHermeticShell(page, {
+      path: "/telefun",
+      waitForUrl: /\/telefun/,
+      apiMocks: telefunMocks([]),
+      auth: { role: "agent" },
+    });
+    await page
+      .getByRole("navigation", { name: "Menu Telefun" })
+      .getByRole("button", { name: /^Pengaturan/ })
+      .click();
+    const dialog = page.getByRole("dialog", { name: "Pengaturan Telefun" });
+    await dialog.getByRole("tab", { name: /^Sesi & AI/ }).click();
+    await expect(
+      dialog.getByRole("heading", { name: "Sesi & AI", exact: true }),
+    ).toBeVisible();
+    await expect(
+      dialog.getByRole("switch", { name: "Pangkas konteks panggilan panjang" }),
+    ).toHaveCount(0);
+    expect(audit.mockedApi).not.toContain(
+      "GET /api/v1/ai/monitoring/telefun-live-policy",
+    );
+    expectHermetic(audit);
+  });
+
   test("Model terbaru tampil dulu; Gemini 4 Live dapat disimpan dari pilihan lama", async ({
     page,
   }) => {
@@ -633,10 +704,16 @@ test.describe("Telefun Pengaturan (hermetic)", () => {
     await dialog.getByRole("tab", { name: /^Sesi & AI/ }).click();
 
     const models = dialog.getByRole("radiogroup", { name: "Model AI" });
+    // Gemini first; the server-relayed non-Google backups follow.
     await expect(models.getByRole("radio")).toHaveText([
       /^Gemini 4 Live/,
       /^Gemini 3\.8 Live/,
       /^Gemini 3\.1 Flash Live/,
+      /^OpenAI GPT-Live 1\.1/,
+      /^OpenAI Realtime 2\.1(?! Mini)/,
+      /^OpenAI Realtime 2\.1 Mini/,
+      /^Eleven Realtime Max/,
+      /^Eleven Realtime Mini/,
     ]);
     await expect(
       models.getByRole("radio", { name: /^Gemini 3\.8 Live/ }),
@@ -662,6 +739,45 @@ test.describe("Telefun Pengaturan (hermetic)", () => {
     await dialog.getByRole("button", { name: "Simpan", exact: true }).click();
     expect((await saved).postDataJSON()).toMatchObject({
       telefunModelId: "gemini-4-live",
+      telefunTransport: "gemini-live",
+    });
+    await expect(dialog).toBeHidden();
+    expectHermetic(audit);
+  });
+
+  test("Model cadangan OpenAI dapat dipilih dan disimpan, tanpa menyebut kunci API", async ({
+    page,
+  }) => {
+    const audit = await open(page, "/telefun", [
+      ...telefunMocks([]),
+      {
+        method: "PUT",
+        path: "/api/v1/telefun/settings",
+        body: { success: true, data: null },
+      },
+    ]);
+    await page
+      .getByRole("navigation", { name: "Menu Telefun" })
+      .getByRole("button", { name: /^Pengaturan/ })
+      .click({ timeout: 20000 });
+    const dialog = page.getByRole("dialog", { name: "Pengaturan Telefun" });
+    await dialog.getByRole("tab", { name: /^Sesi & AI/ }).click();
+    const models = dialog.getByRole("radiogroup", { name: "Model AI" });
+    const openai = models.getByRole("radio", {
+      name: /^OpenAI GPT-Live 1\.1/,
+    });
+    // The picker never talks about server keys.
+    await expect(models).not.toContainText(/API_KEY|kunci API/i);
+    await openai.click();
+    await expect(openai).toHaveAttribute("aria-checked", "true");
+    const saved = page.waitForRequest(
+      (request) =>
+        request.method() === "PUT" &&
+        new URL(request.url()).pathname === "/api/v1/telefun/settings",
+    );
+    await dialog.getByRole("button", { name: "Simpan", exact: true }).click();
+    expect((await saved).postDataJSON()).toMatchObject({
+      telefunModelId: "openai-gpt-live-1.1",
       telefunTransport: "gemini-live",
     });
     await expect(dialog).toBeHidden();

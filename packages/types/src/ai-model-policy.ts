@@ -13,6 +13,7 @@ export const AI_TASKS = [
   "ketik_review",
   "ketik_review_fallback",
   "telefun_assessment",
+  "telefun_coaching",
   "sidak_forecast",
   "default_text",
 ] as const;
@@ -51,11 +52,18 @@ export const AI_TASK_DEFINITIONS: Record<AiTask, AiTaskDefinition> = {
   telefun_assessment: {
     task: "telefun_assessment",
     label: "Penilaian Telefun",
-    description:
-      "Scoring audio, content review, coaching summary, dan anotasi Telefun.",
+    description: "Scoring audio, content review, dan anotasi Telefun.",
     codeDefault: "gemini-3.8-flash",
     requires: { supportsText: true, supportsAudioInput: true },
     providers: ["gemini"],
+  },
+  telefun_coaching: {
+    task: "telefun_coaching",
+    label: "Coaching Telefun",
+    description:
+      "Rekomendasi coaching dari hasil penilaian Telefun (teks saja, tanpa audio).",
+    codeDefault: "gemini-3.8-flash",
+    requires: { supportsText: true },
   },
   sidak_forecast: {
     task: "sidak_forecast",

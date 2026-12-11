@@ -5,6 +5,7 @@ import React, {
   useMemo,
   useCallback,
 } from "react";
+import { useIsPresent } from "framer-motion";
 import {
   MailboxSidebar,
   type MailboxFilter,
@@ -94,7 +95,7 @@ export default function PdktSimulation({
   initialReplaySession = null,
   selectedId,
   isReviewOpen = false,
-  onSelectedIdChange: setSelectedId,
+  onSelectedIdChange,
   onBackToHistory,
   settingsResource,
   initialHistory,
@@ -102,6 +103,28 @@ export default function PdktSimulation({
   initialConsumerTypes,
   onHistoryChange,
 }: PdktSimulationProps) {
+  // Once the person leaves the room (Back, or the exit animation of any other
+  // navigation), a mailbox response that lands late must not auto-select an
+  // email: that navigation would win over the Back still in flight and put
+  // them back in the room.
+  const isPresent = useIsPresent();
+  const leavingRef = useRef(false);
+  const setSelectedId = useCallback(
+    (id: string | null, replace?: boolean, review?: boolean) =>
+      isPresent && !leavingRef.current
+        ? onSelectedIdChange(id, replace, review)
+        : Promise.resolve(),
+    [isPresent, onSelectedIdChange],
+  );
+  const handleBack = useMemo(
+    () =>
+      onBack &&
+      (() => {
+        leavingRef.current = true;
+        onBack();
+      }),
+    [onBack],
+  );
   const hasInitialHistory = initialHistory !== undefined;
   const hasInitialScenarios = initialScenarios !== undefined;
   const hasInitialConsumerTypes = initialConsumerTypes !== undefined;
@@ -539,11 +562,11 @@ export default function PdktSimulation({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [telaahHistoryId]);
   if (loading && !mailboxItems) {
-    return <PdktInboxLoading onBack={onBack} />;
+    return <PdktInboxLoading onBack={handleBack} />;
   }
 
   if (error && !mailboxItems) {
-    return <PdktInboxError onBack={onBack} onRetry={refetch} />;
+    return <PdktInboxError onBack={handleBack} onRetry={refetch} />;
   }
 
   // Active scenarios for CreateEmailModal: fallback to defaultScenarios if no custom settings exist
@@ -785,7 +808,7 @@ export default function PdktSimulation({
       ) : (
         <PdktWorkspaceHeader
           mode="inbox"
-          onBack={onBack}
+          onBack={handleBack}
           item={headerItem}
           hideBackOnMobile={Boolean(selectedId)}
         />

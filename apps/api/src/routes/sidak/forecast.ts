@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { User } from "@supabase/supabase-js";
 import { requireCapability } from "../../middleware/role";
+import { withProfilerPhotoUrls } from "../../services/profiler-photo-storage";
 import * as sidakService from "../../services/sidak-service";
 import { serviceTypeSchema, type ServiceType } from "@trainers/types";
 
@@ -81,7 +82,18 @@ sidakForecast.post(
         allowedServiceTypes: filterScope?.allowedServices ?? undefined,
       });
 
-      return c.json({ success: true, data: result });
+      const [improvingAgents, decliningAgents, stableAgents, watchlistAgents] =
+        await Promise.all([
+          withProfilerPhotoUrls(result.improvingAgents),
+          withProfilerPhotoUrls(result.decliningAgents),
+          withProfilerPhotoUrls(result.stableAgents),
+          withProfilerPhotoUrls(result.watchlistAgents),
+        ]);
+      c.header("Cache-Control", "private, no-store");
+      return c.json({
+        success: true,
+        data: { ...result, improvingAgents, decliningAgents, stableAgents, watchlistAgents },
+      });
     } catch (e: any) {
       if (e instanceof ScopeUnavailableError) throw e;
       return c.json(

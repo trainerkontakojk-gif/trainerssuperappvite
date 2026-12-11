@@ -198,17 +198,17 @@ describe("profiler-service", () => {
         calls++ === 0
           ? { data: null, error: null }
           : { data: { id: "p1", nama: "Test" }, error: null };
-      const r = await profilerService.createPeserta({
-        nama: "Test",
-        batch_name: "B1",
-      });
+      const r = await profilerService.createPeserta(
+        { nama: "Test", batch_name: "B1" },
+        "trainer-1",
+      );
       expect(r.nama).toBe("Test");
     });
 
     it("rejects duplicate names in the same batch before insert", async () => {
       pendingResolve = () => ({ data: { id: "p1" }, error: null });
       await expect(
-        profilerService.createPeserta({ nama: "Test", batch_name: "B1" }),
+        profilerService.createPeserta({ nama: "Test", batch_name: "B1" }, "trainer-1"),
       ).rejects.toThrow(
         'Peserta dengan nama "Test" sudah terdaftar di batch "B1"',
       );
@@ -221,7 +221,7 @@ describe("profiler-service", () => {
         data: { id: "p1", nama: "Updated" },
         error: null,
       });
-      const r = await profilerService.updatePeserta("p1", { nama: "Updated" });
+      const r = await profilerService.updatePeserta("p1", { nama: "Updated" }, "trainer-1");
       expect(r.nama).toBe("Updated");
     });
   });

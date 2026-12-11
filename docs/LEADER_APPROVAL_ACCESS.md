@@ -206,20 +206,20 @@ Used in `apps/web/src/routes/profiler/index.tsx` and `apps/web/src/routes/sidak/
 
 ### Frontend: Route Guard (Subroute Protection)
 
-The `requireCapability` guard in `apps/web/src/router.tsx:441` protects SIDAK and KTP subroutes from deep-link bypass. It checks the shared capability catalog and applies `LEADER_APPROVAL_MODULE` metadata for leaders. Caught redirects are rethrown with TanStack `isRedirect()`:
+The `requireCapability` guard in `apps/web/src/router.tsx` protects SIDAK subroutes from deep-link bypass (KTP has no separate view routes, see below). It checks the shared capability catalog and applies `LEADER_APPROVAL_MODULE` metadata for leaders. Caught redirects are rethrown with TanStack `isRedirect()`:
 
 - Admin/Trainer → passes immediately (no approval check)
 - Leader with `approved` access status for the target module → passes
-- Leader with non-approved status → redirected to the module landing page (`/sidak` or `/profiler`)
+- Leader with non-approved status → redirected to the module landing page (`/sidak`)
 
 **Protected subroutes:**
 
-| Module | Routes                                                                                                                                   |
-| ------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| SIDAK  | `/sidak/dashboard`, `/sidak/ranking`, `/sidak/agents`, `/sidak/agents/$id`                                                               |
-| KTP    | `/profiler/table`, `/profiler/slides`, `/profiler/analytics`, `/profiler/export`, `/profiler/add`, `/profiler/import`, `/profiler/teams` |
+| Module | Routes                                                                                                                                                                                                                                            |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SIDAK  | `/sidak/dashboard`, `/sidak/ranking`, `/sidak/agents`, `/sidak/agents/$id`                                                                                                                                                                        |
+| KTP    | none: every view lives inside `/profiler` (`?batch=`, `?view=`); the old subroutes (`/profiler/table`, `/profiler/slides`, `/profiler/analytics`, `/profiler/export`, `/profiler/add`, `/profiler/import`, `/profiler/teams`) only redirect there |
 
-**Landing pages** (`/sidak`, `/profiler`) are intentionally NOT guarded — they serve as the UX surface where leaders see their access status and CTA buttons.
+**Landing pages** (`/sidak`, `/profiler`) are intentionally NOT guarded by a route redirect — they serve as the UX surface where leaders see their access status and CTA buttons. On `/profiler`, `LeaderAccessGate` renders the workspace (and so loads any Profiler data) only once KTP access is approved.
 
 ### Frontend: Access Status Refetch
 
@@ -257,7 +257,7 @@ Leader submits request via Supabase client RLS INSERT into `leader_access_reques
 11. Admin/trainer reassigns access groups on approved request → Leader scope updates immediately.
 12. Leader with historical revoked row + newer approved row → status shows approved (precedence override).
 13. Leader with `module = "all"` approval → has access to both KTP and SIDAK, scope resolver works for both.
-14. Leader non-approved deep-links to `/sidak/dashboard` or `/profiler/table` → redirected to landing page.
+14. Leader non-approved deep-links to `/sidak/dashboard` → redirected to `/sidak`; to `/profiler?batch=…` (or an old `/profiler/table` link) → sees the KTP access status page, no Profiler data request.
 15. Leader re-opens blocked tab → status refetches and reflects latest approval/revoke.
 16. **Leader KTP metadata**: Year/folder/team dropdowns only show options with participants in scope, including the parent team row when the approval targets a specific subfolder/batch.
 17. **Leader SIDAK folders**: Dashboard and ranking folder selector only shows folders with scoped agents.
@@ -277,4 +277,4 @@ git diff --check
 
 ## Integrasi katalog capability
 
-Guard view menggunakan `requireCapability("sidak.view")` / `requireCapability("profiler.view")`; metadata `LEADER_APPROVAL_MODULE` mengarahkan leader tanpa approval ke landing modul. Resolver backend `resolveDataScope` memakai snapshot approval sebagai batas peserta. Scope kosong selalu menghasilkan nol baris; kegagalan snapshot menghasilkan 503 `SCOPE_UNAVAILABLE`. Ownership history/settings akun dan shared mailbox PDKT tetap terpisah dari scope peserta.
+Guard view SIDAK menggunakan `requireCapability("sidak.view")`; metadata `LEADER_APPROVAL_MODULE` mengarahkan leader tanpa approval ke landing modul. KTP tidak punya route view terpisah: semua tampilan ada di dalam `/profiler` (route lama seperti `/profiler/table` dialihkan ke sana), dan isinya baru dimuat setelah `LeaderAccessGate` menyatakan akses disetujui. Resolver backend `resolveDataScope` memakai snapshot approval sebagai batas peserta. Scope kosong selalu menghasilkan nol baris; kegagalan snapshot menghasilkan 503 `SCOPE_UNAVAILABLE`. Ownership history/settings akun dan shared mailbox PDKT tetap terpisah dari scope peserta.

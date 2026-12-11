@@ -10,6 +10,7 @@ import {
 } from "@trainers/types";
 import * as pdktService from "../../services/pdkt-service";
 import { requireCapability } from "../../middleware/role";
+import { requirePracticeOpen } from "../../middleware/practice";
 import { SimulationSubjectError } from "../../services/simulation-subject-service";
 import {
   PDKT_MAILBOX_RETRY_TOKEN_MAX_LENGTH,
@@ -44,46 +45,60 @@ const pdktMailboxBatchRequestSchema = z.union([
 
 const mailbox = new Hono<{ Variables: Variables }>();
 
-mailbox.get("/", requireCapability("pdkt.mailbox.read"), async (c) => {
-  const user = c.get("user");
-  const profile = c.get("profile");
-  const userClient = getUserClient(c);
+// Limit 0 closes the shared mailbox: no reading, no answering (option A in
+// plans/markdown/pdkt-simulation-access.md). RLS enforces the same rule.
+const requirePdktOpen = requirePracticeOpen("pdkt");
 
-  try {
-    const data = await pdktService.fetchMailboxItems(userClient, {
-      id: user.id,
-      role: profile.role,
-    });
-    return c.json({ success: true, data });
-  } catch (error: unknown) {
-    return jsonServerError(c, error);
-  }
-});
+mailbox.get(
+  "/",
+  requireCapability("pdkt.mailbox.read"),
+  requirePdktOpen,
+  async (c) => {
+    const user = c.get("user");
+    const profile = c.get("profile");
+    const userClient = getUserClient(c);
 
-mailbox.get("/:id", requireCapability("pdkt.mailbox.read"), async (c) => {
-  const id = c.req.param("id");
-  const user = c.get("user");
-  const profile = c.get("profile");
-  const userClient = getUserClient(c);
-
-  try {
-    // Detail rows keep inline attachments; the list stays text-only so
-    // opening the session does not download every attachment up front.
-    const data = await pdktService.fetchMailboxItemById(
-      userClient,
-      { id: user.id, role: profile.role },
-      id,
-    );
-
-    if (!data) {
-      return jsonNotFound(c, "Email tidak ditemukan.");
+    try {
+      const data = await pdktService.fetchMailboxItems(userClient, {
+        id: user.id,
+        role: profile.role,
+      });
+      return c.json({ success: true, data });
+    } catch (error: unknown) {
+      return jsonServerError(c, error);
     }
+  },
+);
 
-    return c.json({ success: true, data });
-  } catch (error: unknown) {
-    return jsonServerError(c, error);
-  }
-});
+mailbox.get(
+  "/:id",
+  requireCapability("pdkt.mailbox.read"),
+  requirePdktOpen,
+  async (c) => {
+    const id = c.req.param("id");
+    const user = c.get("user");
+    const profile = c.get("profile");
+    const userClient = getUserClient(c);
+
+    try {
+      // Detail rows keep inline attachments; the list stays text-only so
+      // opening the session does not download every attachment up front.
+      const data = await pdktService.fetchMailboxItemById(
+        userClient,
+        { id: user.id, role: profile.role },
+        id,
+      );
+
+      if (!data) {
+        return jsonNotFound(c, "Email tidak ditemukan.");
+      }
+
+      return c.json({ success: true, data });
+    } catch (error: unknown) {
+      return jsonServerError(c, error);
+    }
+  },
+);
 
 mailbox.post(
   "/batch",
@@ -215,6 +230,7 @@ mailbox.post(
 mailbox.post(
   "/reply",
   requireCapability("pdkt.mailbox.reply"),
+  requirePdktOpen,
   zValidator("json", pdktMailboxReplyPromptSchema),
   async (c) => {
     const body = c.req.valid("json");

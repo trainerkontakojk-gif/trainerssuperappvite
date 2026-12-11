@@ -5,8 +5,8 @@ import { expect, test } from "@playwright/test";
 /**
  * API dan Telefun yang dijalankan di luar server produksi (laptop, Codex)
  * menolak menyala bila Supabase-nya proyek produksi, kecuali sengaja
- * diizinkan dengan ALLOW_PROD_DB_IN_DEV=1. Railway, Render, dan Vercel tetap
- * menyala.
+ * diizinkan dengan ALLOW_PROD_DB_IN_DEV=1. Railway, Render, Vercel, dan
+ * Coolify tetap menyala.
  * Proses dijalankan sungguhan; semua akses jaringan non-loopback diblokir.
  */
 
@@ -22,6 +22,7 @@ const HOSTED_KEYS = [
   "RAILWAY_DEPLOYMENT_ID",
   "VERCEL",
   "RENDER",
+  "COOLIFY_RESOURCE_UUID",
   "ALLOW_PROD_DB_IN_DEV",
 ];
 
@@ -118,6 +119,14 @@ for (const service of ["api", "telefun"] as const) {
 
   test(`${service}: di Render tetap menyala tanpa peringatan`, async () => {
     const { code, log } = await boot(service, { RENDER: "true" });
+    expect(code, log).toBeNull();
+    expect(log).not.toContain("database produksi");
+  });
+
+  test(`${service}: di Coolify tetap menyala tanpa peringatan`, async () => {
+    const { code, log } = await boot(service, {
+      COOLIFY_RESOURCE_UUID: "e2e-coolify-resource",
+    });
     expect(code, log).toBeNull();
     expect(log).not.toContain("database produksi");
   });

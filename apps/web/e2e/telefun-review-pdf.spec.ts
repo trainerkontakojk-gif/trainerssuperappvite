@@ -128,6 +128,12 @@ test("PDF Telefun mencetak tampilan telaah, catatan trainer, dan transkrip lengk
   expect(audit.mockedApi.some((x) => x.includes("/telefun/annotations/"))).toBe(
     false,
   );
+  // Read the title once the review has loaded and set it, not mid-route.
+  await expect(
+    page
+      .getByRole("region", { name: "Hasil telaah" })
+      .getByTestId("telefun-voice-score"),
+  ).toHaveText("7,6", { timeout: 20_000 });
   const title = await page.title();
   const { call } = await printReview(page);
   expect(call).toEqual({
