@@ -58,9 +58,9 @@ describe("AgentComparisonTable", () => {
     expect(screen.getByText("Parameter")).toBeInTheDocument();
     expect(screen.getByText("Agen ini")).toBeInTheDocument();
     expect(screen.getByText("Rata-rata tim")).toBeInTheDocument();
-    expect(screen.getByText("Rata-rata layanan sama")).toBeInTheDocument();
+    expect(screen.getByText("Rata-rata layanan")).toBeInTheDocument();
     expect(screen.getByText("% vs tim")).toBeInTheDocument();
-    expect(screen.getByText("% vs layanan sama")).toBeInTheDocument();
+    expect(screen.getByText("% vs layanan")).toBeInTheDocument();
 
     // Total row
     expect(screen.getByText("Total Temuan")).toBeInTheDocument();
@@ -76,19 +76,17 @@ describe("AgentComparisonTable", () => {
     expect(screen.getByText("+25%")).toBeInTheDocument();
   });
 
-  it("keeps all columns within the card width while wrapping text", () => {
+  it("keeps headers on one line and scrolls the table inside a focusable region", () => {
     render(<AgentComparisonTable comparisonTable={baseTable} />);
 
-    const table = screen.getByRole("table");
-
-    expect(table).toHaveClass("w-full", "min-w-0", "table-fixed");
-    expect(table).not.toHaveClass("min-w-[720px]");
     expect(
-      screen.getByRole("columnheader", { name: "Rata-rata layanan sama" }),
-    ).toHaveClass("!whitespace-normal", "break-words");
+      screen.getByRole("region", { name: "Gulir tabel perbandingan temuan" }),
+    ).toHaveAttribute("tabindex", "0");
+    expect(
+      screen.getByRole("columnheader", { name: "Rata-rata layanan" }),
+    ).toHaveClass("whitespace-nowrap");
     expect(screen.getByRole("cell", { name: "Salam Pembuka" })).toHaveClass(
-      "!whitespace-normal",
-      "break-words",
+      "whitespace-normal",
     );
   });
 

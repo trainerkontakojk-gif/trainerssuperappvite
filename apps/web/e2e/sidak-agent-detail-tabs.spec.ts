@@ -31,6 +31,30 @@ const TREND = {
   ],
 };
 
+const COMPARISON = {
+  scope: {
+    year: 2026,
+    serviceType: "call",
+    startMonth: 6,
+    endMonth: 10,
+    teamLabel: "Tim Kartu Kredit",
+    serviceLabel: "Call",
+  },
+  rows: [
+    ["total", "Total Temuan", 17, 11.5, 14],
+    ["p1", "Verifikasi data", 7, 4, 4.5],
+    ["p2", "Informasi tidak lengkap", 5, 3, 3.5],
+  ].map(([key, label, agentCount, teamAverage, serviceAverage]) => ({
+    key,
+    label,
+    agentCount,
+    teamAverage,
+    serviceAverage,
+    teamAgentCount: 12,
+    serviceAgentCount: 42,
+  })),
+};
+
 function simulation(
   id: string,
   module: "ketik" | "pdkt" | "telefun",
@@ -94,6 +118,7 @@ async function open(
     detailPayload: () => ({
       ...(richAgentDetailPayload() as Record<string, unknown>),
       personalTrend: TREND,
+      comparisonTable: COMPARISON,
     }),
     quickviewPayload: richQuickviewPayload(),
     folders: LAYOUT_FOLDERS,
@@ -249,14 +274,15 @@ test.describe("Aksesibilitas detail agen", () => {
     await page.getByRole("tab", { name: "Tren" }).click();
     const panel = page.getByRole("tabpanel", { name: "Tren" });
     const chart = panel.getByRole("img", {
-      name: "Grafik tren temuan per bulan: Total dan parameter",
+      name: "Grafik tren temuan per bulan: Total temuan",
     });
     const monthlyTotals = /Total temuan: Jun 2, Jul 2, Agu 4, Sep 3, Okt 6/;
     await expect(chart).toHaveAccessibleDescription(monthlyTotals);
     await expect(panel.getByText(monthlyTotals)).toBeVisible();
     await expect(panel.locator('svg[role="application"]')).toHaveCount(0);
 
-    await panel.getByRole("button", { name: "Verifikasi data" }).click();
+    await panel.getByRole("combobox", { name: "Tampilkan" }).click();
+    await page.getByRole("option", { name: "Verifikasi data" }).click();
     await expect(panel.getByRole("img", {
       name: "Grafik tren temuan per bulan: Verifikasi data",
     })).toHaveAccessibleDescription(/Temuan per parameter/);
@@ -266,8 +292,7 @@ test.describe("Aksesibilitas detail agen", () => {
     await open(page);
     await page.setViewportSize({ width: 375, height: 812 });
     await page.getByRole("tab", { name: "Tren" }).click();
-    const series = page.getByRole("group", { name: "Filter seri grafik" });
-    await series.getByRole("button").last().focus();
+    await page.getByRole("combobox", { name: "Garis pembanding" }).focus();
     await page.keyboard.press("Tab");
     await expectKeyboardScrollable(
       page.getByRole("region", { name: "Gulir tabel temuan per parameter" }),
@@ -289,16 +314,46 @@ test.describe("Aksesibilitas detail agen", () => {
 test.describe("Tab detail agen sesuai mockup (hermetic)", () => {
   test.slow();
 
-  test("Tren: kontrol seri Total + parameter, lalu tabel temuan per parameter dengan Arah", async ({
+  test("Tren: dropdown seri dan garis pembanding, lalu tabel temuan per parameter dengan Arah", async ({
     page,
   }) => {
     await open(page);
     await page.getByRole("tab", { name: "Tren" }).click();
+    const panel = page.getByRole("tabpanel", { name: "Tren" });
 
-    const series = page.getByRole("group", { name: "Filter seri grafik" });
+    // Bawaan: Total temuan dengan garis putus-putus rata-rata tim per bulan
+    // (rata-rata tim 11,5 temuan selama 5 bulan = 2,3 per bulan).
+    const series = panel.getByRole("combobox", { name: "Tampilkan" });
+    const cohort = panel.getByRole("combobox", { name: "Garis pembanding" });
+    await expect(series).toContainText("Total temuan");
+    await expect(cohort).toContainText("Rata-rata tim");
     await expect(
-      series.getByRole("button", { name: "Total + parameter" }),
-    ).toHaveAttribute("aria-pressed", "true");
+      panel.getByText("Rata-rata tim (Tim Kartu Kredit) per bulan: 2,3"),
+    ).toBeVisible();
+    await expect(panel.locator(".trend-average-line")).toHaveCount(1);
+    await expect(panel.getByRole("button", { name: "Total saja" })).toHaveCount(0);
+
+    await series.click();
+    await expect(page.getByRole("option")).toHaveText([
+      "Total temuan",
+      "Total + semua parameter",
+      "Verifikasi data",
+      "Informasi tidak lengkap",
+      "Hold tanpa izin",
+      "Salam penutup",
+    ]);
+    await page.getByRole("option", { name: "Verifikasi data" }).click();
+    await cohort.click();
+    await page.getByRole("option", { name: "Rata-rata layanan" }).click();
+    // Rata-rata layanan untuk Verifikasi data 4,5 temuan / 5 bulan.
+    await expect(
+      panel.getByText("Rata-rata layanan Call per bulan: 0,9"),
+    ).toBeVisible();
+
+    await cohort.click();
+    await page.getByRole("option", { name: "Tanpa garis" }).click();
+    await expect(panel.getByText(/per bulan: /)).toHaveCount(0);
+    await expect(panel.locator(".trend-average-line")).toHaveCount(0);
 
     const table = page.getByRole("table", { name: "Temuan per parameter" });
     await expect(table).toBeVisible();

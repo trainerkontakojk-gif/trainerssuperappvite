@@ -1,6 +1,5 @@
 import { useId, useState } from "react";
 import type { AgentComparisonTable } from "@trainers/types";
-import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -8,11 +7,12 @@ import {
   CardHeader,
 } from "@/components/ui/card";
 import ParamTrendChart from "./ParamTrendChart";
+import { FilterSelect } from "./FilterSelect";
 import QaStatePanel from "./QaStatePanel";
 import AgentComparisonTableView from "./AgentComparisonTable";
 import { cn } from "@/lib/utils";
 import { parameterDirection } from "../../utils/parameterTrendDirection";
-import { SIDAK_SCORE_TEXT } from "../../utils/sidakScoreStatus";
+import { SidakStatusText } from "./SidakStatusText";
 
 interface TrendDataset {
   label: string;
@@ -36,13 +36,55 @@ const TREND_COLORS = [
   "var(--chart-cyan)",
 ];
 
+const TOTAL_ONLY = "__total__";
+const ALL_SERIES = "__all__";
+
+type Cohort = "team" | "service" | "none";
+const COHORT_ITEMS = [
+  { value: "team", label: "Rata-rata tim" },
+  { value: "service", label: "Rata-rata layanan" },
+  { value: "none", label: "Tanpa garis" },
+];
+
+const AVERAGE_FORMAT = new Intl.NumberFormat("id-ID", {
+  maximumFractionDigits: 1,
+});
+
+/**
+ * Garis datar rata-rata per bulan dari tabel perbandingan: rata-rata temuan
+ * satu agen di tim/layanan selama rentang, dibagi jumlah bulan di grafik.
+ */
+function monthlyAverageLine(
+  table: AgentComparisonTable | undefined,
+  seriesLabel: string,
+  cohort: Cohort,
+  monthCount: number,
+) {
+  if (!table || cohort === "none" || monthCount === 0) return null;
+  const row = table.rows.find((r) =>
+    seriesLabel === "total" ? r.key === "total" : r.label === seriesLabel,
+  );
+  if (!row) return null;
+  const total = cohort === "team" ? row.teamAverage : row.serviceAverage;
+  const value = total / monthCount;
+  const scope =
+    cohort === "team"
+      ? `tim (${table.scope.teamLabel})`
+      : `layanan ${table.scope.serviceLabel || table.scope.serviceType}`;
+  return {
+    value,
+    label: `Rata-rata ${scope} per bulan: ${AVERAGE_FORMAT.format(value)}`,
+  };
+}
+
 export default function AgentTrendTab({
   labels,
   datasets,
   loading,
   comparisonTable,
 }: Props) {
-  const [activeFilter, setActiveFilter] = useState<string | null>(null);
+  const [series, setSeries] = useState<string>(TOTAL_ONLY);
+  const [cohort, setCohort] = useState<Cohort>("team");
   const chartDescriptionId = useId();
 
   const trendRangeLabel =
@@ -73,8 +115,8 @@ export default function AgentTrendTab({
   }
 
   const paramDatasets = datasets.filter((ds) => !ds.isTotal);
-  const isFiltered = activeFilter !== null && activeFilter !== "TOTAL_ONLY";
-  const isTotalOnly = activeFilter === "TOTAL_ONLY";
+  const isFiltered = series !== TOTAL_ONLY && series !== ALL_SERIES;
+  const isTotalOnly = series === TOTAL_ONLY;
 
   const colorMap: Record<string, string> = {};
   datasets.forEach((ds, i) => {
@@ -84,7 +126,7 @@ export default function AgentTrendTab({
   });
 
   const chartDatasets = isFiltered
-    ? datasets.filter((ds) => ds.isTotal || ds.label === activeFilter)
+    ? datasets.filter((ds) => ds.isTotal || ds.label === series)
     : isTotalOnly
       ? datasets.filter((ds) => ds.isTotal)
       : datasets;
@@ -92,7 +134,7 @@ export default function AgentTrendTab({
   const hiddenKeys = isFiltered
     ? new Set(
         paramDatasets
-          .filter((ds) => ds.label !== activeFilter)
+          .filter((ds) => ds.label !== series)
           .map((ds) => ds.label),
       )
     : new Set<string>();
@@ -104,8 +146,22 @@ export default function AgentTrendTab({
     : "";
   const hasParameterDescription = !isTotalOnly && paramDatasets.length > 0;
   const chartSeriesLabel = isTotalOnly
-    ? "Total saja"
-    : (activeFilter ?? "Total dan parameter");
+    ? "Total temuan"
+    : series === ALL_SERIES
+      ? "Total dan parameter"
+      : series;
+
+  const seriesItems = [
+    { value: TOTAL_ONLY, label: "Total temuan" },
+    { value: ALL_SERIES, label: "Total + semua parameter" },
+    ...paramDatasets.map((ds) => ({ value: ds.label, label: ds.label })),
+  ];
+  const averageLine = monthlyAverageLine(
+    comparisonTable,
+    isFiltered ? series : "total",
+    cohort,
+    labels.length,
+  );
 
   return (
     <Card className="gap-0 border-border bg-surface py-0 ring-0">
@@ -115,91 +171,43 @@ export default function AgentTrendTab({
             <h2 className="font-display text-h2 font-bold tracking-tight text-foreground">
               Tren temuan per bulan
             </h2>
-            <CardDescription className="mt-1 text-sm text-muted-foreground">
+            <CardDescription className="mt-1 text-body text-fg2">
               Jumlah temuan {trendRangeLabel ? `${trendRangeLabel} ` : ""}
-              ({labels.length} bulan berdata). Pilih satu parameter untuk
-              melihat polanya.
+              ({labels.length} bulan berdata).
             </CardDescription>
           </div>
         </div>
       </CardHeader>
 
       <CardContent className="p-4 sm:p-6">
-        <div
-          className="mb-6 flex flex-wrap gap-2"
-          role="group"
-          aria-label="Filter seri grafik"
-        >
-          <Button
-            type="button"
-            variant={activeFilter === null ? "default" : "outline"}
-            size="lg"
-            onClick={() => setActiveFilter(null)}
-            aria-pressed={activeFilter === null}
-            className="min-h-11 rounded-xl px-3 text-sm font-semibold motion-reduce:transition-none"
-          >
-            Total + parameter
-          </Button>
-          <Button
-            type="button"
-            variant={activeFilter === "TOTAL_ONLY" ? "default" : "outline"}
-            size="lg"
-            onClick={() =>
-              setActiveFilter(activeFilter === "TOTAL_ONLY" ? null : "TOTAL_ONLY")
-            }
-            aria-pressed={activeFilter === "TOTAL_ONLY"}
-            className="min-h-11 gap-2 rounded-xl px-3 text-sm font-semibold motion-reduce:transition-none"
-          >
-            <span
-              className="size-2 rounded-full"
-              style={{
-                backgroundColor:
-                  activeFilter === "TOTAL_ONLY"
-                    ? "var(--primary-foreground)"
-                    : "var(--primary)",
-              }}
-              aria-hidden="true"
-            />
-            Total saja
-          </Button>
-          {paramDatasets.map((ds) => {
-            const isActive = activeFilter === ds.label;
-            const color = colorMap[ds.label] || "var(--chart-blue)";
-            return (
-              <Button
-                key={ds.label}
-                type="button"
-                variant={isActive ? "default" : "outline"}
-                size="lg"
-                onClick={() => setActiveFilter(isActive ? null : ds.label)}
-                aria-pressed={isActive}
-                className="min-h-11 gap-2 rounded-xl px-3 text-sm font-semibold motion-reduce:transition-none"
-              >
-                <span
-                  className="size-2 rounded-full"
-                  style={{
-                    backgroundColor: isActive
-                      ? "var(--primary-foreground)"
-                      : color,
-                  }}
-                  aria-hidden="true"
-                />
-                {ds.label}
-              </Button>
-            );
-          })}
+        <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:max-w-2xl">
+          <FilterSelect
+            id={`${chartDescriptionId}-series`}
+            label="Tampilkan"
+            value={series}
+            onValueChange={setSeries}
+            items={seriesItems}
+          />
+          <FilterSelect
+            id={`${chartDescriptionId}-cohort`}
+            label="Garis pembanding"
+            value={cohort}
+            onValueChange={(next) => setCohort(next as Cohort)}
+            items={COHORT_ITEMS}
+          />
         </div>
 
-        <div className="relative h-[22rem] w-full overflow-hidden rounded-xl border border-border bg-background p-2 sm:h-[24rem] sm:p-3">
+        <div className="relative h-[22rem] w-full overflow-hidden sm:h-[24rem]">
           <ParamTrendChart
             labels={labels}
             datasets={chartDatasets}
             showParameters={true}
             hiddenKeys={hiddenKeys}
             hideTotal={!showTotal}
-            filterLabel={activeFilter || undefined}
+            filterLabel={isFiltered ? series : undefined}
             isFiltered={isFiltered}
             colorMap={colorMap}
+            averageLine={averageLine ?? undefined}
             accessibleSummary={{
               label: `Grafik tren temuan per bulan: ${chartSeriesLabel}`,
               descriptionId: chartDescriptionId,
@@ -207,9 +215,19 @@ export default function AgentTrendTab({
           />
         </div>
 
+        {averageLine ? (
+          <p className="mt-3 flex items-center gap-2 text-label text-fg2">
+            <span
+              aria-hidden="true"
+              className="h-0 w-5 border-t-2 border-dashed border-fg2"
+            />
+            {averageLine.label}
+          </p>
+        ) : null}
+
         <p
           id={chartDescriptionId}
-          className={totalDescription ? "mt-2 text-sm text-fg2" : "sr-only"}
+          className={totalDescription ? "mt-1 text-label text-fg2" : "sr-only"}
         >
           {totalDescription}
           {hasParameterDescription ? (
@@ -229,11 +247,6 @@ export default function AgentTrendTab({
   );
 }
 
-const DIRECTION_TEXT = {
-  bad: SIDAK_SCORE_TEXT.bad,
-  ok: SIDAK_SCORE_TEXT.ok,
-  neutral: "text-fg2",
-} as const;
 
 /** Temuan per parameter per bulan, terbanyak dulu, dengan arah dalam kata. */
 function ParameterTable({
@@ -260,11 +273,11 @@ function ParameterTable({
   return (
     <section
       aria-labelledby="agent-parameter-table-title"
-      className="mt-6 flex min-w-0 flex-col gap-2"
+      className="mt-8 flex min-w-0 flex-col gap-2 border-t border-border pt-6"
     >
       <h3
         id="agent-parameter-table-title"
-        className="font-display text-base font-bold tracking-tight text-foreground"
+        className="font-display text-h3 font-bold tracking-tight text-foreground"
       >
         Temuan per parameter
       </h3>
@@ -274,33 +287,36 @@ function ParameterTable({
         tabIndex={0}
         className="min-w-0 overflow-x-auto rounded-xl border border-border focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
       >
-        <table className="w-full border-collapse text-left text-sm">
+        <table className="w-full border-collapse text-left text-body">
           <caption className="sr-only">Temuan per parameter</caption>
           <thead>
             <tr className="border-b border-border">
-              <th scope="col" className="px-3 py-2 text-xs font-semibold text-muted-foreground">
+              <th scope="col" className="whitespace-nowrap px-3 py-2 text-caption font-medium text-muted-foreground">
                 Parameter
               </th>
               {labels.map((label) => (
                 <th
                   key={label}
                   scope="col"
-                  className="px-3 py-2 text-right text-xs font-semibold text-muted-foreground"
+                  className="whitespace-nowrap px-3 py-2 text-right text-caption font-medium text-muted-foreground"
                 >
                   {label}
                 </th>
               ))}
-              <th scope="col" className="px-3 py-2 text-right text-xs font-semibold text-muted-foreground">
+              <th scope="col" className="whitespace-nowrap px-3 py-2 text-right text-caption font-medium text-muted-foreground">
                 Total
               </th>
-              <th scope="col" className="px-3 py-2 text-xs font-semibold text-muted-foreground">
+              <th scope="col" className="whitespace-nowrap px-3 py-2 text-caption font-medium text-muted-foreground">
                 Arah
               </th>
             </tr>
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={row.label} className="border-b border-border last:border-0">
+              <tr
+                key={row.label}
+                className="border-b border-border last:border-0 even:bg-muted/50"
+              >
                 <th
                   scope="row"
                   className="min-w-[12rem] px-3 py-2 font-medium text-foreground"
@@ -311,23 +327,24 @@ function ParameterTable({
                   <td
                     key={labels[i]}
                     className={cn(
-                      "px-3 py-2 text-right font-mono tabular-nums",
+                      "px-3 py-2 text-right tabular-nums",
                       value === 0 ? "text-muted-foreground" : "text-foreground",
                     )}
                   >
                     {value}
                   </td>
                 ))}
-                <td className="px-3 py-2 text-right font-mono font-semibold tabular-nums text-foreground">
+                <td className="px-3 py-2 text-right font-semibold tabular-nums text-foreground">
                   {row.total}
                 </td>
-                <td
-                  className={cn(
-                    "whitespace-nowrap px-3 py-2",
-                    DIRECTION_TEXT[row.direction.tone],
+                <td className="whitespace-nowrap px-3 py-2">
+                  {row.direction.tone === "neutral" ? (
+                    <span className="text-fg2">{row.direction.label}</span>
+                  ) : (
+                    <SidakStatusText tone={row.direction.tone}>
+                      {row.direction.label}
+                    </SidakStatusText>
                   )}
-                >
-                  {row.direction.label}
                 </td>
               </tr>
             ))}
