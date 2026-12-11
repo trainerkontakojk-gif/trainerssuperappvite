@@ -1,5 +1,6 @@
 import React, {
   useEffect,
+  useReducer,
   useRef,
   useState,
   useCallback,
@@ -73,6 +74,41 @@ interface ActiveHoldUi {
 /** Level di bawah ini dianggap senyap (skala 0–100). */
 const SILENT_VOLUME = 6;
 const SILENCE_NOTICE_MS = 6000;
+/** Ajakan greeting tampil minimal selama ini sebelum suara agen menutupnya. */
+const GREETING_CUE_MIN_MS = 1500;
+
+/**
+ * Ajakan "Silakan bicara" sekali di awal panggilan:
+ * waiting → shown (telepon diangkat, giliran agen) → done (agen bicara,
+ * konsumen bicara, ditahan, gagal, atau panggilan diakhiri). Tidak kembali.
+ */
+type GreetingCue =
+  | { status: "waiting" }
+  | { status: "shown"; shownAt: number }
+  | { status: "done" };
+type GreetingCueEvent =
+  | { type: "picked-up"; at: number }
+  | { type: "voice-heard"; at: number }
+  | { type: "interrupted" };
+
+function greetingCueReducer(
+  cue: GreetingCue,
+  event: GreetingCueEvent,
+): GreetingCue {
+  switch (event.type) {
+    case "picked-up":
+      return cue.status === "waiting"
+        ? { status: "shown", shownAt: event.at }
+        : cue;
+    case "voice-heard":
+      return cue.status === "shown" &&
+        event.at - cue.shownAt >= GREETING_CUE_MIN_MS
+        ? { status: "done" }
+        : cue;
+    case "interrupted":
+      return cue.status === "done" ? cue : { status: "done" };
+  }
+}
 const CLEANUP_PENDING_MESSAGE =
   "Panggilan belum tersimpan. Coba lagi untuk mengakhiri.";
 function getInitials(name: string): string {
@@ -660,6 +696,33 @@ export const PhoneInterface: React.FC<PhoneInterfaceProps> = ({
     return () => clearInterval(timer);
   }, [listening]);
 
+  const [greetingCue, dispatchGreetingCue] = useReducer(greetingCueReducer, {
+    status: "waiting",
+  });
+  const greetingTurn =
+    !isRinging && isConnected && !isOnHold && !isAiSpeaking && !isDisconnecting;
+  const greetingInterrupted =
+    isOnHold ||
+    isAiSpeaking ||
+    isDisconnecting ||
+    terminalFailure ||
+    !!error ||
+    connectionState === "Selesai";
+  useEffect(() => {
+    if (greetingInterrupted && !isRinging) {
+      dispatchGreetingCue({ type: "interrupted" });
+    } else if (greetingTurn) {
+      dispatchGreetingCue({ type: "picked-up", at: Date.now() });
+    }
+  }, [greetingTurn, greetingInterrupted, isRinging]);
+  useEffect(() => {
+    if (greetingCue.status !== "shown" || isMuted) return;
+    if (micActivity.level >= SILENT_VOLUME) {
+      dispatchGreetingCue({ type: "voice-heard", at: Date.now() });
+    }
+  }, [greetingCue.status, isMuted, micActivity.level]);
+  const showGreetingCue = greetingCue.status === "shown";
+
   const displayName = config.resolvedIdentity?.name || config.consumerName;
   const displayPhone = config.resolvedIdentity?.phone || "08123456789";
   const displayCity = config.resolvedIdentity?.city || "Jakarta";
@@ -746,6 +809,32 @@ export const PhoneInterface: React.FC<PhoneInterfaceProps> = ({
           {formatTime(callDuration)}
         </span>
       </header>
+
+      {showGreetingCue && (
+        <div
+          data-testid="greeting-cue"
+          className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-black/75 px-6 text-center text-white backdrop-blur-sm motion-safe:animate-in motion-safe:fade-in"
+        >
+          <span
+            aria-hidden="true"
+            className="mb-2 flex size-16 items-center justify-center rounded-full bg-white/15"
+          >
+            <Mic className="size-7" />
+          </span>
+          <p className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
+            Silakan bicara
+          </p>
+          <p className="max-w-[36ch] text-base text-white/85">
+            Ucapkan greeting sekarang.
+          </p>
+          {micSilent && (
+            <p className="mt-2 max-w-[40ch] text-xs text-white/85">
+              Suara Anda tidak terdeteksi. Periksa mikrofon atau bicara lebih
+              dekat.
+            </p>
+          )}
+        </div>
+      )}
 
       {activeHold && !failed && (
         <HoldStatusDisplay

@@ -40,6 +40,8 @@ export type MockAuthOptions = {
   email?: string;
   role?: string;
   fullName?: string;
+  /** Raw `profiles.status`; defaults to "active". */
+  status?: string;
 };
 
 const MOCK_SESSION_LIFETIME_SECONDS = 100 * 365 * 24 * 60 * 60;
@@ -73,14 +75,24 @@ export function buildMockAuth(opts: MockAuthOptions = {}, now = Date.now()) {
     email: authUser.email,
     full_name: fullName,
     role,
-    status: "active",
+    status: opts.status ?? "active",
     is_deleted: false,
   };
 
-  return { authUser, authSession, authProfile, storageKey: SUPABASE_STORAGE_KEY, supabaseUrl: SUPABASE_URL };
+  return {
+    authUser,
+    authSession,
+    authProfile,
+    storageKey: SUPABASE_STORAGE_KEY,
+    supabaseUrl: SUPABASE_URL,
+  };
 }
 
-function toJson(body: unknown, status = 200, headers: Record<string, string> = {}) {
+function toJson(
+  body: unknown,
+  status = 200,
+  headers: Record<string, string> = {},
+) {
   return {
     status,
     contentType: "application/json",

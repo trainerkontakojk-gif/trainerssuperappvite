@@ -2,6 +2,7 @@ import {
   can,
   isAiThinkingLevel,
   normalizeRole,
+  TELEFUN_LIVE_CONTEXT_COMPRESSION_DEFAULT,
   TELEFUN_LIVE_THINKING_SCOPE,
   type AiThinkingLevel,
 } from "@trainers/types";
@@ -46,6 +47,24 @@ export async function readLiveThinkingLevel(): Promise<
   return isAiThinkingLevel(data?.thinking_level)
     ? data.thinking_level
     : undefined;
+}
+
+export async function readLiveContextCompressionEnabled(): Promise<boolean> {
+  const { data, error } = await admin
+    .from("telefun_live_policy")
+    .select("context_compression_enabled")
+    .eq("id", true)
+    .abortSignal(AbortSignal.timeout(3_000))
+    .maybeSingle();
+  if (error) {
+    console.warn("[Telefun] Could not read live context policy; using default", {
+      code: error.code,
+    });
+    return TELEFUN_LIVE_CONTEXT_COMPRESSION_DEFAULT;
+  }
+  return (
+    data?.context_compression_enabled ?? TELEFUN_LIVE_CONTEXT_COMPRESSION_DEFAULT
+  );
 }
 
 type TelefunActorProfile = {

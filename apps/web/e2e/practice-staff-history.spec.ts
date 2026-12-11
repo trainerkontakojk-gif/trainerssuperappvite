@@ -57,7 +57,14 @@ for (const [module, role, owner] of [
     await expect(
       page.getByRole("heading", { name: "Riwayat Admin & Trainer" }),
     ).toBeVisible();
-    await expect(page.getByText(`Pelaksana Rekan (${owner})`)).toBeVisible();
+    const actorCell = page
+      .getByRole("row", { name: /Latihan bersama/ })
+      .getByRole("cell")
+      .nth(1);
+    await expect(actorCell).toContainText("Rekan");
+    await expect(actorCell).toContainText(
+      owner === "admin" ? "Admin" : "Trainer",
+    );
     await expect(
       page.getByRole("link", { name: "Latihan bersama" }),
     ).toHaveAttribute("href", /q=Latihan.*sesi=/);

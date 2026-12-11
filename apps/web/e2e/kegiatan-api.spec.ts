@@ -8,6 +8,7 @@ import {
   createAdmin,
   createUserWithJwt,
   installLoopbackFetchGuard,
+  readLoopbackEnv,
   type LoopbackEnv,
 } from "./helpers/sidakRealBackend";
 import { tnaApiRequest } from "./helpers/tnaApi";
@@ -65,7 +66,7 @@ type ActivityInput = {
   updated_by?: string | null;
 };
 
-const env = readLocalSupabaseEnv();
+const env = process.env.E2E_SUPABASE_WORKDIR ? readLoopbackEnv() : readLocalSupabaseEnv();
 const namespace = `kegiatan-e2e-${randomUUID().slice(0, 8)}`;
 const bucketName = "trainer-activity-media";
 const roles = ["admin", "trainer", "leader", "agent"] as const;

@@ -7,7 +7,7 @@ import {
   resolveDataScope,
   scopePesertaIds,
 } from "./access/scope";
-import { checkProfilerPhotoUrl } from "./profiler-photo-storage";
+import { canonicalProfilerPhotoUrl, validateProfilerPhotoUrl } from "./profiler-photo-storage";
 import { quotedInList } from "./postgrest-filters";
 import { invalidateSidakTemuanCaches } from "./sidak/agent-directory";
 import type {
@@ -330,13 +330,10 @@ function cleanEmptyStrings(obj: any) {
 
 export async function createPeserta(
   peserta: Partial<ProfilerPeserta>,
+  actorId: string,
 ): Promise<ProfilerPeserta> {
-  const isFotoValid = await checkProfilerPhotoUrl(peserta.foto_url);
-  if (!isFotoValid) {
-    throw new Error("Avatar tidak ditemukan di storage");
-  }
-
   const cleaned = cleanEmptyStrings(peserta);
+  const fotoUrl = await validateProfilerPhotoUrl(cleaned.foto_url, { actorId });
 
   if (cleaned.batch_name && cleaned.nama) {
     const { data: existing, error: existingError } = await supabaseAdmin
@@ -364,7 +361,7 @@ export async function createPeserta(
         nama: cleaned.nama,
         tim: cleaned.tim,
         jabatan: cleaned.jabatan,
-        foto_url: cleaned.foto_url ?? null,
+        foto_url: fotoUrl,
         photo_frame: cleaned.photo_frame ?? null,
         nik_ojk: cleaned.nik_ojk ?? null,
         bergabung_date: cleaned.bergabung_date ?? null,
@@ -410,14 +407,8 @@ export async function createPeserta(
 export async function updatePeserta(
   id: string,
   updates: Partial<ProfilerPeserta>,
+  actorId: string,
 ): Promise<ProfilerPeserta> {
-  if (updates && "foto_url" in updates) {
-    const isFotoValid = await checkProfilerPhotoUrl(updates.foto_url);
-    if (!isFotoValid) {
-      throw new Error("Avatar tidak ditemukan di storage");
-    }
-  }
-
   // Identity and account-link columns are never editable through the KTP
   // form; the account link changes only through the admin user endpoints.
   const {
@@ -428,6 +419,13 @@ export async function updatePeserta(
     ...editable
   } = (updates ?? {}) as Partial<ProfilerPeserta> & { created_at?: unknown };
   const cleaned = cleanEmptyStrings(editable);
+  if ("foto_url" in cleaned) {
+    cleaned.foto_url = await validateProfilerPhotoUrl(cleaned.foto_url, {
+      actorId,
+      participantId: id,
+      currentPhoto: async () => (await getPesertaById(id)).foto_url,
+    });
+  }
 
   try {
     const { data, error } = await supabaseAdmin
@@ -530,7 +528,7 @@ export async function bulkCreatePeserta(
     nama: item.nama,
     tim: item.tim,
     jabatan: item.jabatan,
-    foto_url: item.foto_url ?? null,
+    foto_url: canonicalProfilerPhotoUrl(item.foto_url),
     nik_ojk: item.nik_ojk ?? null,
     bergabung_date: item.bergabung_date ?? null,
     email_ojk: item.email_ojk ?? null,
@@ -622,7 +620,7 @@ export async function copyPesertaToFolder(
     nama: p.nama,
     tim: p.tim,
     jabatan: p.jabatan,
-    foto_url: p.foto_url,
+    foto_url: canonicalProfilerPhotoUrl(p.foto_url),
     nik_ojk: p.nik_ojk,
     bergabung_date: p.bergabung_date,
     email_ojk: p.email_ojk,

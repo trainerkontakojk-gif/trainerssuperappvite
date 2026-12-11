@@ -112,7 +112,7 @@ test.describe("Profiler tahap 4: ringkasan, statistik, slide, HP", () => {
       apiMocks: MOCKS,
     });
 
-    const overview = page.getByRole("region", { name: /Folder tahun 2026/ });
+    const overview = page.getByRole("region", { name: /Peserta 2026/ });
     await expect(overview).toBeVisible({ timeout: 20000 });
     await expect(
       overview.getByText(/\d+ peserta · \d+ tim · \d+ folder/),
@@ -171,14 +171,14 @@ test.describe("Profiler tahap 4: ringkasan, statistik, slide, HP", () => {
     expectHermetic(audit);
   });
 
-  test("slide: deret nama peserta untuk lompat langsung", async ({ page }) => {
+  test("slide: kolom Pilih peserta untuk lompat langsung", async ({ page }) => {
     const audit = await openHermeticShell(page, {
       path: "/profiler?batch=Batch%20Pagi&view=slide",
       waitForUrl: /\/profiler/,
       apiMocks: MOCKS,
     });
 
-    const strip = page.getByRole("navigation", { name: "Daftar slide" });
+    const strip = page.getByRole("complementary", { name: "Pilih peserta" });
     await expect(strip).toBeVisible({ timeout: 20000 });
     await expect(strip.getByRole("button")).toHaveCount(3);
     await expect(

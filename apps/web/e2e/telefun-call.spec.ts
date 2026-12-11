@@ -687,6 +687,50 @@ test.describe("Telefun panggilan (hermetic, mikrofon palsu)", () => {
     expectHermetic(audit);
   });
 
+  test("telepon diangkat: layar redup dengan ajakan greeting, normal lagi setelah agen bicara", async ({
+    page,
+  }, testInfo) => {
+    await mockTelefunVoiceServer(page, NEW_ID);
+    const audit = await open(page, "/telefun", callMocks({ identitySettings }));
+    const call = await startFromPicker(page);
+    const cue = call.getByTestId("greeting-cue");
+    await expect(call.getByRole("status")).toHaveText("Memanggil…");
+    await expect(cue).toHaveCount(0);
+
+    await expect(call.getByRole("status")).toHaveText("Giliran Anda", {
+      timeout: 20000,
+    });
+    await expect(cue).toBeVisible();
+    await expect(cue).toContainText("Silakan bicara");
+    await expect(cue).toContainText("Ucapkan greeting sekarang.");
+    await page.screenshot({ path: testInfo.outputPath("greeting-cue.png") });
+
+    // Mikrofon palsu Chromium berbunyi: suara agen terdeteksi, layar normal.
+    await expect(cue).toHaveCount(0, { timeout: 10000 });
+    await call.getByRole("button", { name: "Hold", exact: true }).click();
+    await call.getByRole("button", { name: "Unhold", exact: true }).click();
+    await expect(call.getByRole("status")).toHaveText("Giliran Anda");
+    await expect(cue).toHaveCount(0);
+    expectHermetic(audit);
+  });
+
+  test("ajakan greeting tidak menghalangi tombol panggilan", async ({
+    page,
+  }) => {
+    await mockTelefunVoiceServer(page, NEW_ID);
+    const audit = await open(page, "/telefun", callMocks({ identitySettings }));
+    const call = await startFromPicker(page);
+    await expect(call.getByTestId("greeting-cue")).toBeVisible({
+      timeout: 20000,
+    });
+    await call.getByRole("button", { name: "Hold", exact: true }).click();
+    await expect(call.getByTestId("greeting-cue")).toHaveCount(0);
+    await expect(
+      call.getByRole("button", { name: "Unhold", exact: true }),
+    ).toBeVisible();
+    expectHermetic(audit);
+  });
+
   test("klik ganda Mulai panggilan hanya membuat satu sesi", async ({
     page,
   }) => {

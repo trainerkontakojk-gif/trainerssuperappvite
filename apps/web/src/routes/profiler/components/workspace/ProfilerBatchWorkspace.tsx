@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import type {
   ProfilerFolder,
@@ -62,6 +62,8 @@ interface ProfilerBatchWorkspaceProps {
   peserta: ProfilerPeserta[];
   folders: ProfilerFolder[];
   years: ProfilerYear[];
+  /** Jumlah peserta per nama folder (untuk cakupan "Seluruh tim" di Ekspor). */
+  counts: Record<string, number>;
   onPesertaChange: (next: ProfilerPeserta[]) => void;
   onMoved: (ids: string[], targetFolder: string) => void;
   loading: boolean;
@@ -84,6 +86,7 @@ export default function ProfilerBatchWorkspace({
   peserta,
   folders,
   years,
+  counts,
   onPesertaChange,
   onMoved,
   loading,
@@ -96,6 +99,12 @@ export default function ProfilerBatchWorkspace({
   onOpenTeams,
 }: ProfilerBatchWorkspaceProps) {
   const navigate = useNavigate();
+  // Pilih banyak hidup di sini (workspace di-key per folder) agar pilihan di
+  // tab Peserta tetap tersedia di tab Ekspor.
+  const [selectMode, setSelectMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
   const search = { batch: batchName };
   const layoutSearch = layout === "tabel" ? { layout } : {};
 
@@ -118,7 +127,12 @@ export default function ProfilerBatchWorkspace({
     navigate({
       to: "/profiler",
       search: id
-        ? { ...search, ...layoutSearch, participant: id, ...(options.edit ? { edit: 1 } : {}) }
+        ? {
+            ...search,
+            ...layoutSearch,
+            participant: id,
+            ...(options.edit ? { edit: 1 } : {}),
+          }
         : { ...search, ...layoutSearch },
       replace: options.replace,
     });
@@ -298,7 +312,14 @@ export default function ProfilerBatchWorkspace({
               }
             />
           ) : (
-            <ProfilerExportPanel batchName={batchName} peserta={peserta} />
+            <ProfilerExportPanel
+              batchName={batchName}
+              peserta={peserta}
+              folders={folders}
+              years={years}
+              counts={counts}
+              selectedIds={isReadOnly ? null : selectedIds}
+            />
           )}
         </Suspense>
       ) : (
@@ -367,6 +388,10 @@ export default function ProfilerBatchWorkspace({
             onAddPeserta={onPickPeserta}
             onPesertaChange={onPesertaChange}
             onMoved={onMoved}
+            selectMode={selectMode}
+            onSelectModeChange={setSelectMode}
+            selectedIds={selectedIds}
+            onSelectedIdsChange={setSelectedIds}
           />
         </>
       )}

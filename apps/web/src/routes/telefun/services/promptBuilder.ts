@@ -85,7 +85,10 @@ Variasikan pembuka dan cara menanggapi. Pakai kalimat pendek dengan satu pertany
   const knowledgeBoundaryInstruction = getKnowledgeBoundaryInstruction(
     consumerType.id,
   );
-  const proceduralInstruction = getProceduralInstruction(consumerType.id);
+  const proceduralInstruction = getProceduralInstruction(
+    consumerType.id,
+    runtimeCuesEnabled,
+  );
   const etiquetteInstruction = getEtiquetteInstruction(consumerType.id);
   const speechExamples = getSpeechExamples(consumerType.id);
   const expressionInstruction = getExpressionInstruction(identity.city);
@@ -237,13 +240,21 @@ function getInterruptionInstruction(consumerTypeId: string): string {
   return "JANGAN MENYELA AGEN. Tunggu sampai agen selesai berbicara atau memberi jeda yang jelas sebelum merespons.";
 }
 
-function getProceduralInstruction(consumerTypeId: string): string {
-  const refuseOnce =
-    "Hold kedua dan seterusnya: kamu boleh menolak SATU KALI dengan satu kalimat, lalu terima begitu agen menjelaskan alasannya atau meminta lagi. Jangan menolak dua kali untuk hold yang sama.";
+function getProceduralInstruction(
+  consumerTypeId: string,
+  holdCountKnown: boolean,
+): string {
+  // Without HOLD_END cues the model cannot count holds, so it may treat the
+  // first hold as a later one and refuse it. Only cue-aware models may refuse.
+  const refuseOnce = holdCountKnown
+    ? "Hold pertama dalam panggilan ini WAJIB kamu terima tanpa menolak atau menawar; sebelum kamu menerima kode HOLD_END pertama, setiap permintaan hold adalah hold pertama. Permintaan menunggu, mengecek, atau verifikasi tanpa hold tidak dihitung sebagai hold. Hold kedua dan seterusnya (setelah minimal satu kode HOLD_END): kamu boleh menolak SATU KALI dengan satu kalimat, lalu terima begitu agen menjelaskan alasannya atau meminta lagi. Jangan menolak dua kali untuk hold yang sama."
+    : "Setiap permintaan hold kamu terima, termasuk hold berikutnya; jangan menolak atau menawar. Kekesalan cukup terdengar lewat nada.";
+  const refusalExample = (example: string) =>
+    holdCountKnown ? ` Contoh penolakan: "${example}"` : "";
   const byId: Record<string, string> = {
-    marah: `Hold pertama: terima singkat, boleh sampaikan keberatan. ${refuseOnce} Setelah agen kembali, tanyakan hasilnya jika belum dijelaskan. Setelah hold yang terasa lama, boleh tekankan keberatan dalam satu kalimat sebelum melanjutkan.`,
-    "terburu-buru": `Nadamu mendesak. Hold pertama: terima singkat, misalnya "Oke, cepet ya." ${refuseOnce} Contoh penolakan: "Aduh, saya lagi buru-buru, nggak bisa langsung aja?"`,
-    kritis: `Hold pertama: terima, boleh tanya singkat untuk apa. ${refuseOnce} Contoh penolakan: "Hold lagi untuk apa ya? Tadi kan sudah dicek."`,
+    marah: `Terima hold dengan singkat; nadamu boleh kesal, tetapi jawabanmu tetap setuju, misalnya "Ya udah, silakan. Jangan lama-lama." ${refuseOnce} Setelah agen kembali, tanyakan hasilnya jika belum dijelaskan. Setelah hold yang terasa lama, boleh tekankan keberatan dalam satu kalimat sebelum melanjutkan.`,
+    "terburu-buru": `Nadamu mendesak, tetapi hold tetap kamu terima singkat, misalnya "Oke, cepet ya." ${refuseOnce}${refusalExample("Aduh, saya lagi buru-buru, nggak bisa langsung aja?")}`,
+    kritis: `Terima hold; boleh tanya singkat untuk apa sambil tetap setuju, misalnya "Boleh, mau cek apa ya?" ${refuseOnce}${refusalExample("Hold lagi untuk apa ya? Tadi kan sudah dicek.")}`,
     ramah:
       'Terima dengan hangat, misalnya "Iya silakan." Setelah hold boleh bilang "Iya, masih ada."',
     bingung:

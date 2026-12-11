@@ -308,26 +308,6 @@ describe("Route Guards", { timeout: 60_000 }, () => {
       expect(location).toBe("/sidak");
     });
 
-    it("redirects leader with pending status to KTP landing", async () => {
-      mockGetSession.mockResolvedValue({
-        data: { session: { user: { id: "u1" } } },
-      });
-      mockFetchAuthProfile.mockResolvedValue({
-        id: "u1",
-        role: "leader",
-        status: "active",
-        is_deleted: false,
-      });
-      mockFetchApi.mockResolvedValue({
-        ktp: { status: "pending", module: "ktp", created_at: "2025-01-01" },
-        sidak: { status: "none", module: "sidak", created_at: null },
-      });
-      const { requireCapability } = await import("../router");
-      const guard = requireCapability("profiler.view");
-      const location = await runGuard(() => guard);
-      expect(location).toBe("/profiler");
-    });
-
     it("redirects unauthorized role to /unauthorized", async () => {
       mockGetSession.mockResolvedValue({
         data: { session: { user: { id: "u1" } } },

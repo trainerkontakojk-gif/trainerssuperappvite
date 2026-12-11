@@ -13,10 +13,10 @@ import { resolveFolderFiltersByIds } from "./access-scope";
 import { isAgentExcluded } from "./agent-directory";
 import {
   backtestMae,
-  classifyLevelShift,
+  classifyRateShift,
   forecastConfidence,
-  levelShift,
   projectLevel,
+  recentRateShift,
 } from "./forecast-method";
 import {
   formatSidakForecastPeriod,
@@ -215,10 +215,11 @@ export async function generateSidakAgentForecast(
     const rawFindingsError = backtestMae(findingsTrendValues, 1);
     const findingsError =
       rawFindingsError === null ? null : roundTo(rawFindingsError, 2);
-    const findingsTrend = roundTo(levelShift(findingsTrendValues).shift, 2);
+    const rateShift = recentRateShift(findingsTrendValues);
+    const findingsTrend = roundTo(rateShift.shift, 2);
     const confidence = forecastConfidence(findingsTrendValues, findingsError);
     const forecastStatus = classifyStatus(
-      findingsTrend,
+      rateShift.z,
       findingsError,
       historical.length,
     );
@@ -288,14 +289,14 @@ const MIN_STATUS_PERIODS = 3;
  * backtest error) there is not enough history to call a direction.
  */
 function classifyStatus(
-  findingsTrend: number,
+  rateShiftZ: number,
   findingsError: number | null,
   scoredPeriods: number,
 ): SidakAgentForecastEntry["forecastStatus"] {
   if (findingsError === null || scoredPeriods < MIN_STATUS_PERIODS) {
     return "insufficient_data";
   }
-  const direction = classifyLevelShift(findingsTrend, findingsError);
+  const direction = classifyRateShift(rateShiftZ);
   if (direction === "up") return "declining";
   if (direction === "down") return "improving";
   return "stable";

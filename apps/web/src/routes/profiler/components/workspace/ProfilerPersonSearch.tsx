@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Search } from "lucide-react";
 import type {
   ProfilerFolder,
@@ -6,7 +6,6 @@ import type {
 } from "@trainers/types";
 import { labelJabatan } from "@trainers/types";
 
-import { profilerApi } from "../../../../lib/profilerService";
 import {
   Combobox,
   ComboboxContent,
@@ -16,16 +15,13 @@ import {
   ComboboxList,
 } from "@/components/ui/combobox";
 
-const MIN_QUERY = 2;
-const DEBOUNCE_MS = 250;
+import {
+  MIN_PERSON_QUERY as MIN_QUERY,
+  useFolderPath,
+  useProfilerPersonSearch,
+} from "./useProfilerPersonSearch";
 
 const NO_SELECTION = null as ProfilerPesertaSearchItem | null;
-
-type SearchState =
-  | { status: "idle" }
-  | { status: "loading" }
-  | { status: "error" }
-  | { status: "done"; items: ProfilerPesertaSearchItem[]; total: number };
 
 interface ProfilerPersonSearchProps {
   yearLabel: string | null;
@@ -52,48 +48,11 @@ export default function ProfilerPersonSearch({
   // Nilai input terbaru, dibaca handler yang dipanggil sebelum render ulang.
   const queryRef = useRef("");
   const [open, setOpen] = useState(false);
-  const [state, setState] = useState<SearchState>({ status: "idle" });
   // Naik saat popup dibuka lagi setelah gagal, supaya "Coba lagi" benar-benar mengulang.
   const [retryKey, setRetryKey] = useState(0);
-
-  const folderByName = useMemo(
-    () => new Map(folders.map((folder) => [folder.name, folder])),
-    [folders],
-  );
-
-  const pathOf = useMemo(() => {
-    const byId = new Map(folders.map((folder) => [folder.id, folder]));
-    return (batchName: string): string => {
-      const folder = folderByName.get(batchName);
-      if (!folder) return batchName;
-      const parent = folder.parent_id ? byId.get(folder.parent_id) : null;
-      return parent ? `${parent.name} › ${folder.name}` : folder.name;
-    };
-  }, [folders, folderByName]);
-
+  const state = useProfilerPersonSearch(query, selectedYearId, retryKey);
+  const pathOf = useFolderPath(folders);
   const term = query.trim();
-  useEffect(() => {
-    if (term.length < MIN_QUERY || !selectedYearId) {
-      setState({ status: "idle" });
-      return;
-    }
-    let cancelled = false;
-    setState({ status: "loading" });
-    const timer = window.setTimeout(() => {
-      profilerApi
-        .searchPeserta(term, selectedYearId)
-        .then(({ items, total }) => {
-          if (!cancelled) setState({ status: "done", items, total });
-        })
-        .catch(() => {
-          if (!cancelled) setState({ status: "error" });
-        });
-    }, DEBOUNCE_MS);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [term, selectedYearId, retryKey]);
 
   const items = state.status === "done" ? state.items : [];
   // Bila backend memotong hasil, "kosong" belum berarti tidak ada.

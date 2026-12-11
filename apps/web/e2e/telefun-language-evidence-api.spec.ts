@@ -159,7 +159,15 @@ test.beforeAll(async () => {
     const isAssessment = payload.contents[0].parts.some(
       (p: { inlineData?: unknown }) => p.inlineData,
     );
-    let result: unknown = [];
+    // Coaching replies with the shared {recommendations} object shape.
+    let result: unknown = {
+      recommendations: [
+        {
+          text: "Minta nomor tiket di awal agar pemeriksaan lebih cepat.",
+          priority: 4,
+        },
+      ],
+    };
     const requestPrompt =
       payload.contents[0].parts.find((p: { text?: string }) => p.text)?.text ??
       "";

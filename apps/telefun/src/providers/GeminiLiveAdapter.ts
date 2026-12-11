@@ -1,6 +1,9 @@
 import {
   TELEFUN_GEMINI_4_LIVE_MODEL_ID,
   TELEFUN_HOLD_END_CUES,
+  TELEFUN_GEMINI_CONTEXT_WINDOW_COMPRESSION,
+  TELEFUN_GEMINI_CONTEXT_WINDOW_UNCAPPED,
+  TELEFUN_LIVE_CONTEXT_COMPRESSION_DEFAULT,
   TELEFUN_TRANSCRIPTION_CONFIG,
   type AiThinkingLevel,
 } from "@trainers/types";
@@ -79,6 +82,7 @@ export interface GeminiLiveAdapterOptions {
   configuration: ValidatedTelefunSessionConfigure;
   createSocket: () => GeminiSocketLike;
   loadThinkingLevel?: () => Promise<AiThinkingLevel | undefined>;
+  loadContextCompression?: () => Promise<boolean>;
   callbacks: GeminiLiveAdapterCallbacks;
   maxQueuedMessages?: number;
   maxQueuedBytes?: number;
@@ -109,6 +113,7 @@ export class GeminiLiveAdapter implements RealtimeProviderAdapter {
   private readonly maxToolCallsPerSession: number;
   private readonly maxToolCancellationsPerMessage: number;
   private thinkingLevel?: AiThinkingLevel;
+  private contextCompressionEnabled = TELEFUN_LIVE_CONTEXT_COMPRESSION_DEFAULT;
   private interactionStatus: "IDLE" | "IN_PROGRESS" = "IDLE";
   private socket: GeminiSocketLike | null = null;
   private hardcomplainContextSocket: GeminiSocketLike | null = null;
@@ -148,14 +153,19 @@ export class GeminiLiveAdapter implements RealtimeProviderAdapter {
   }
 
   connect(): void | Promise<void> {
-    if (!this.options.loadThinkingLevel) {
+    const { loadThinkingLevel, loadContextCompression } = this.options;
+    if (!loadThinkingLevel && !loadContextCompression) {
       this.connectSocket();
       return;
     }
-    return this.options.loadThinkingLevel().then((level) => {
-      this.thinkingLevel = level;
-      this.connectSocket();
-    });
+    return Promise.all([loadThinkingLevel?.(), loadContextCompression?.()]).then(
+      ([level, contextCompressionEnabled]) => {
+        this.thinkingLevel = level;
+        this.contextCompressionEnabled =
+          contextCompressionEnabled ?? TELEFUN_LIVE_CONTEXT_COMPRESSION_DEFAULT;
+        this.connectSocket();
+      },
+    );
   }
 
   private connectSocket(): void {
@@ -177,6 +187,7 @@ export class GeminiLiveAdapter implements RealtimeProviderAdapter {
           this.options.configuration,
           this.toolDispatcher,
           this.thinkingLevel,
+          this.contextCompressionEnabled,
         ),
       );
       this.cachedSetupMessage = canonicalSetup;
@@ -658,6 +669,7 @@ export function buildCanonicalGeminiSetup(
   configuration: ValidatedTelefunSessionConfigure,
   toolDispatcher = createProductionRealtimeToolDispatcher(),
   thinkingLevel?: AiThinkingLevel,
+  contextCompressionEnabled = TELEFUN_LIVE_CONTEXT_COMPRESSION_DEFAULT,
 ) {
   const definitions = toolDispatcher.getDefinitions();
   const functionDeclarations = usesBackgroundReasoning(thinkingLevel)
@@ -698,9 +710,9 @@ export function buildCanonicalGeminiSetup(
       inputAudioTranscription: TELEFUN_TRANSCRIPTION_CONFIG,
       outputAudioTranscription: TELEFUN_TRANSCRIPTION_CONFIG,
       sessionResumption: {},
-      contextWindowCompression: {
-        slidingWindow: {},
-      },
+      contextWindowCompression: contextCompressionEnabled
+        ? TELEFUN_GEMINI_CONTEXT_WINDOW_COMPRESSION
+        : TELEFUN_GEMINI_CONTEXT_WINDOW_UNCAPPED,
       ...(functionDeclarations.length > 0
         ? { tools: [{ functionDeclarations }] }
         : {}),

@@ -1,0 +1,126 @@
+import { useEffect, useReducer } from "react";
+import type { TelefunLivePolicy } from "@trainers/types";
+import { SettingsSwitch } from "../../../../components/settings/SettingsSwitch";
+import { Button } from "../../../../components/ui/button";
+import { aiClient, unwrapResponse } from "../../../../lib/api";
+import { formatTelefunDate } from "../../utils/reviewDisplay";
+
+const LABEL = "Pangkas konteks panggilan panjang";
+const policyClient = aiClient["monitoring/telefun-live-policy"];
+
+type State =
+  | { status: "loading" | "loadFailed" }
+  | { status: "ready" | "saving" | "saveFailed"; policy: TelefunLivePolicy };
+
+type Action =
+  | { type: "reload" | "loadFailed" | "save" | "saveFailed" }
+  | { type: "resolved"; policy: TelefunLivePolicy };
+
+function reducer(state: State, action: Action): State {
+  switch (action.type) {
+    case "reload":
+      return { status: "loading" };
+    case "loadFailed":
+      return { status: "loadFailed" };
+    case "resolved":
+      return { status: "ready", policy: action.policy };
+    case "save":
+      return "policy" in state ? { ...state, status: "saving" } : state;
+    case "saveFailed":
+      return "policy" in state ? { ...state, status: "saveFailed" } : state;
+  }
+}
+
+export function TelefunLivePolicySwitch() {
+  const [state, dispatch] = useReducer(reducer, { status: "loading" });
+  const { status } = state;
+  const policy = "policy" in state ? state.policy : null;
+
+  useEffect(() => {
+    if (status !== "loading") return;
+    let active = true;
+    void policyClient
+      .$get()
+      .then(unwrapResponse)
+      .then(
+        (policy) => {
+          if (active) dispatch({ type: "resolved", policy });
+        },
+        () => {
+          if (active) dispatch({ type: "loadFailed" });
+        },
+      );
+    return () => {
+      active = false;
+    };
+  }, [status]);
+
+  async function save(contextCompressionEnabled: boolean) {
+    if (!policy || status === "saving") return;
+    dispatch({ type: "save" });
+    try {
+      const policy = await unwrapResponse(
+        await policyClient.$put({ json: { contextCompressionEnabled } }),
+      );
+      dispatch({ type: "resolved", policy });
+    } catch {
+      dispatch({ type: "saveFailed" });
+    }
+  }
+
+  return (
+    <section className="flex items-start gap-3 rounded-xl border border-border p-3">
+      <div className="min-w-0 flex-1 space-y-1">
+        <h4 className="text-[15px] font-semibold text-foreground">{LABEL}</h4>
+        <p className="text-[13px] leading-5 text-fg2">
+          Berlaku untuk semua panggilan baru yang memakai Gemini Live.
+          Pemangkasan mengurangi biaya panggilan panjang dengan membuang bagian
+          percakapan paling awal.
+        </p>
+        {policy?.updatedAt && (
+          <p className="text-[13px] leading-5 text-fg2">
+            Terakhir diubah
+            {policy.updatedByName ? ` ${policy.updatedByName}` : ""}
+            {", "}
+            {formatTelefunDate(policy.updatedAt)} WIB
+          </p>
+        )}
+        <p
+          role="status"
+          className="text-[13px] leading-5 text-fg2 empty:hidden"
+        >
+          {status === "loading" && "Memuat pengaturan…"}
+          {status === "saving" && "Menyimpan perubahan…"}
+        </p>
+        {status === "loadFailed" && (
+          <>
+            <p role="alert" className="text-[13px] leading-5 text-destructive">
+              Gagal memuat pengaturan pemangkasan konteks.
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-[44px]"
+              onClick={() => dispatch({ type: "reload" })}
+            >
+              Muat ulang
+            </Button>
+          </>
+        )}
+        {status === "saveFailed" && (
+          <p role="alert" className="text-[13px] leading-5 text-destructive">
+            Gagal menyimpan perubahan. Coba tekan saklar lagi.
+          </p>
+        )}
+      </div>
+      {policy && (
+        <SettingsSwitch
+          label={LABEL}
+          checked={policy.contextCompressionEnabled}
+          disabled={status === "saving"}
+          onCheckedChange={save}
+        />
+      )}
+    </section>
+  );
+}

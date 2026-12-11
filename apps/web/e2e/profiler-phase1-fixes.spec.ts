@@ -249,7 +249,7 @@ test.describe("Profiler tahap 1: perbaikan bug", () => {
     // Gambar yang disimpan tetap berukuran desain penuh (1000px × skala 3),
     // bukan ukuran pratinjau yang diperkecil di HP.
     const downloadPromise = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Simpan Gambar" }).click();
+    await page.getByRole("button", { name: "Simpan gambar" }).click();
     const download = await downloadPromise;
     const png = await readFile((await download.path())!);
     expect(png.readUInt32BE(16)).toBe(3000);

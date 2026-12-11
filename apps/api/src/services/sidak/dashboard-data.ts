@@ -37,6 +37,7 @@ import {
   countFindingTickets,
   emptyDashboardResponse,
   SIDAK_COMPLIANCE_TARGET,
+  availableYearsFromPeriods,
 } from "./shared-constants";
 import { roundTo } from "../../lib/math-utils";
 import { fetchAllByIdPartitions } from "../../lib/supabase-pagination";
@@ -648,14 +649,8 @@ export async function getDashboardData(params: {
     folderIds = await getAllFolders();
   }
 
-  const availableYears = [
-    ...new Set(
-      rows
-        .map((r) => r.tahun)
-        .filter((year): year is number => typeof year === "number"),
-    ),
-  ].sort((a, b) => b - a);
   const currentYear = params.year ?? new Date().getFullYear();
+  const availableYears = availableYearsFromPeriods(periods, currentYear);
 
   const availableServices = allowedSvcs
     ? VALID_SERVICE_TYPES.filter((svc) => allowedSvcs.includes(svc))

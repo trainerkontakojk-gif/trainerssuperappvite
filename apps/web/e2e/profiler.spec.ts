@@ -33,7 +33,7 @@ test.describe("Profiler (hermetic)", () => {
     console.log("[audit]", formatAudit(audit));
 
     await expect(
-      page.getByRole("heading", { level: 1, name: /Folder tahun 2026/ }),
+      page.getByRole("heading", { level: 1, name: /Peserta 2026/ }),
     ).toBeVisible({ timeout: 20000 });
 
     // Buktikan fetch awal benar-benar terjadi DAN semuanya dilayani mock.

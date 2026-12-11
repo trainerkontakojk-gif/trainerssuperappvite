@@ -19,7 +19,7 @@ interface ProfilerParticipantGridProps {
   displayList: ProfilerPeserta[];
   sortMode: boolean;
   selectMode: boolean;
-  selectedIds: Set<string>;
+  selectedIds: ReadonlySet<string>;
   toggleSelect: (id: string) => void;
   density: "comfortable" | "compact";
   isReadOnly: boolean;

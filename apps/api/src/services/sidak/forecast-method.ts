@@ -70,6 +70,38 @@ export function levelShift(values: number[]): { shift: number; baseline: number 
   return { shift: projectLevel(values) - baseline, baseline };
 }
 
+/** |z| at which an agent's recent findings rate counts as a real change. */
+const RATE_SHIFT_Z = 1.28;
+
+/**
+ * Mean findings of the last three periods minus the mean of the periods
+ * before them, with a Poisson rate-test z. Findings per agent-month behave like
+ * Poisson counts (variance near the mean, no month-to-month autocorrelation),
+ * so a change only counts when it is too large for sampling noise. A 2026-12-09
+ * backtest on prod data (docs/forecasting-sidak.md) found this rule right more
+ * often than the SES level shift against the backtest error. The shift needs
+ * one earlier period and `z` needs two; below that each is 0.
+ */
+export function recentRateShift(values: number[]): { shift: number; z: number } {
+  const earlier = values.slice(0, -RECENT_PERIODS);
+  if (earlier.length === 0) return { shift: 0, z: 0 };
+  const mean = (list: number[]) =>
+    list.reduce((sum, value) => sum + value, 0) / list.length;
+  const recentRate = mean(values.slice(-RECENT_PERIODS));
+  const earlierRate = mean(earlier);
+  const shift = recentRate - earlierRate;
+  const standardError = Math.sqrt(
+    recentRate / RECENT_PERIODS + earlierRate / earlier.length,
+  );
+  const testable = earlier.length >= 2 && standardError > 0;
+  return { shift, z: testable ? shift / standardError : 0 };
+}
+
+export function classifyRateShift(z: number): ForecastDirection {
+  if (Math.abs(z) < RATE_SHIFT_Z) return "stable";
+  return z > 0 ? "up" : "down";
+}
+
 /** A direction only when the shift exceeds the one-step backtest error. */
 export function classifyLevelShift(
   shift: number,

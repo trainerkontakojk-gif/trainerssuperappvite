@@ -1,6 +1,9 @@
-import { useRef, useState } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import type { AgentKtpSelf, ProfilerPeserta } from "@trainers/types";
+import {
+  labelJabatan,
+  type AgentKtpSelf,
+  type ProfilerPeserta,
+} from "@trainers/types";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import QaStatePanel from "../../components/ui/QaStatePanel";
@@ -8,20 +11,10 @@ import { Button } from "../../components/ui/button";
 import { Skeleton } from "../../components/ui/skeleton";
 import { useApi } from "../../hooks/useApi";
 import { getPhotoFrame, getPhotoImageStyle } from "../../lib/photo-frame";
-import { notify } from "../../lib/toast";
 import { useAuthStore } from "../../store/authStore";
-import { ParticipantSlide } from "./components/slides/ParticipantSlide";
-import {
-  SlideCanvas,
-  type SlideCanvasRef,
-} from "./components/slides/SlideCanvas";
-import {
-  SlideModeControls,
-  type SlideMode,
-} from "./components/slides/SlideModeControls";
+import { SlideStage } from "./components/slides/SlideStage";
 import { timTheme } from "./utils/profilerFormatters";
 import { ProfileFields } from "./components/detail/ProfilerParticipantDetail";
-import { summaryLine } from "./utils/profilerSummary";
 import type { KtpSayaSearch } from "./saya-search";
 
 type KtpSayaView = "profil" | "slide";
@@ -77,9 +70,9 @@ export default function KtpSayaPage() {
           />
         </>
       ) : (
-        <section aria-label="Profil saya" className="flex flex-col gap-6">
-          <header className="flex min-w-0 items-center gap-4 border-b border-border pb-6">
-            <Avatar className="!size-20 shrink-0 overflow-hidden rounded-xl">
+        <section aria-label="Profil saya" className="flex flex-col gap-5">
+          <header className="flex min-w-0 flex-wrap items-center gap-5">
+            <Avatar className="!size-[88px] shrink-0 overflow-hidden rounded-full">
               {data.peserta.foto_url ? (
                 <AvatarImage
                   src={data.peserta.foto_url}
@@ -90,29 +83,34 @@ export default function KtpSayaPage() {
                   referrerPolicy="no-referrer"
                 />
               ) : null}
-              <AvatarFallback className="rounded-xl text-2xl">
-                {data.peserta.nama?.charAt(0)?.toUpperCase() || "?"}
+              <AvatarFallback className="rounded-full text-2xl">
+                {initials(data.peserta.nama)}
               </AvatarFallback>
             </Avatar>
-            <div className="min-w-0">
-              <p className="text-sm text-muted-foreground">
+            <div className="flex min-w-0 flex-[1_1_18rem] flex-col gap-1">
+              <p className="flex items-center gap-2 text-[0.875rem] font-medium text-fg2">
+                <span
+                  aria-hidden="true"
+                  className="size-2 shrink-0 rounded-full"
+                  style={{
+                    background: timTheme(data.peserta.tim || "").accent,
+                  }}
+                />
                 KTP saya · {data.peserta.batch_name}
               </p>
               <h1
                 tabIndex={-1}
-                className="font-outfit text-2xl font-bold tracking-tight break-words text-foreground focus:outline-none sm:text-3xl"
+                className="font-outfit text-2xl font-bold tracking-tight break-words text-foreground focus:outline-none sm:text-[2.25rem] sm:leading-tight"
               >
                 {data.peserta.nama || "Tanpa nama"}
               </h1>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {summaryLine(data.peserta)}
-              </p>
+              <p className="text-fg2">{headline(data.peserta)}</p>
             </div>
           </header>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-fg2">
-              Data ini hanya bisa dilihat. Jika ada yang perlu diubah, hubungi
-              admin atau trainer.
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
+            <p className="text-[0.9375rem] text-fg2">
+              Data ini hanya bisa dilihat. Jika ada yang salah, hubungi admin
+              atau trainer Anda.
             </p>
             <Tabs
               value={current}
@@ -124,18 +122,25 @@ export default function KtpSayaPage() {
                 })
               }
             >
-              <TabsList variant="default" className="h-11">
+              <TabsList
+                aria-label="Tampilan"
+                variant="default"
+                className="h-11"
+              >
                 <TabsTrigger value="profil" className="h-9 px-4">
                   Profil
                 </TabsTrigger>
                 <TabsTrigger value="slide" className="h-9 px-4">
-                  Slide
+                  Slide saya
                 </TabsTrigger>
               </TabsList>
             </Tabs>
           </div>
           {current === "slide" ? (
-            <OwnSlide participant={data.peserta} />
+            <SlideStage
+              participant={data.peserta}
+              batchName={data.peserta.batch_name}
+            />
           ) : (
             <ProfileFields p={data.peserta} account={email ?? null} showNotes />
           )}
@@ -156,58 +161,26 @@ function PageTitle() {
   );
 }
 
-/** The KTP workspace slide for one participant, with PNG/PDF save. */
-function OwnSlide({ participant }: { participant: ProfilerPeserta }) {
-  const [slideMode, setSlideMode] = useState<SlideMode>("original");
-  const [saving, setSaving] = useState<"image" | "pdf" | null>(null);
-  const canvasRef = useRef<SlideCanvasRef>(null);
+const initials = (nama: string | null | undefined) =>
+  (nama || "?")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join("");
 
-  const save = async (kind: "image" | "pdf") => {
-    if (saving) return;
-    setSaving(kind);
-    try {
-      if (kind === "image")
-        await canvasRef.current?.saveAsImage(
-          participant.batch_name,
-          participant,
-        );
-      else
-        await canvasRef.current?.saveAsPDF(participant.batch_name, participant);
-    } catch {
-      notify.error(
-        `Gagal menyimpan ${kind === "image" ? "gambar" : "PDF"}. Silakan coba lagi.`,
-      );
-    } finally {
-      setSaving(null);
-    }
-  };
-
-  return (
-    <div className="flex flex-col gap-4">
-      <SlideModeControls
-        slideMode={slideMode}
-        setSlideMode={setSlideMode}
-        onSaveImage={() => void save("image")}
-        onSavePDF={() => void save("pdf")}
-        saving={saving === "image"}
-        savingPdf={saving === "pdf"}
-        disabled={false}
-      />
-      <div
-        tabIndex={0}
-        role="region"
-        aria-label={`Slide ${participant.nama || "peserta"}`}
-        className="w-full rounded-xl border border-border bg-card p-3 outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-5"
-      >
-        <SlideCanvas
-          ref={canvasRef}
-          slideMode={slideMode}
-          fade
-          theme={timTheme(participant.tim || "")}
-        >
-          <ParticipantSlide participant={participant} slideMode={slideMode} />
-        </SlideCanvas>
-      </div>
-    </div>
-  );
+/** "Jabatan · Tim · bergabung Mei 2020" di bawah nama. */
+function headline(p: ProfilerPeserta) {
+  const joined = p.bergabung_date
+    ? new Date(`${p.bergabung_date.slice(0, 10)}T00:00:00`)
+    : null;
+  return [
+    p.jabatan ? labelJabatan[p.jabatan] || p.jabatan : null,
+    p.tim,
+    joined && !Number.isNaN(joined.getTime())
+      ? `bergabung ${joined.toLocaleDateString("id-ID", { month: "long", year: "numeric" })}`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }

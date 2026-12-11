@@ -25,11 +25,9 @@ import { tnaApiRequest } from "./helpers/tnaApi";
  * - fungsi dan tabel prod-only yang bisa dipakai `anon`.
  *
  * Kontrak:
- * - `profiler-foto` tetap bucket public (URL public `/object/public/...`
- *   disajikan storage tanpa RLS) dan hanya punya policy INSERT/UPDATE
- *   trainer dari repo; anon, agent, leader, dan trainer tidak melihat objek
- *   lewat RLS `storage.objects`; trainer tetap bisa mengunggah, leader tidak
- *   bisa menulis atau menghapus;
+ * - `profiler-foto` private, dengan policy restriktif yang mewajibkan akses
+ *   Storage melalui backend. Policy historis trainer tidak lagi memberi
+ *   akses langsung kepada klien;
  * - `profiles` tepat empat policy repo, tanpa policy INSERT: sejak
  *   `20261201110000` profil signup hanya dibuat trigger `handle_new_user`
  *   (lihat `auth-signup-requested-role.spec.ts`), jadi setiap insert langsung
@@ -159,22 +157,23 @@ test.afterAll(async () => {
   }
 });
 
-test("bucket profiler-foto tetap public dan policy-nya hanya INSERT dan UPDATE trainer dari repo", () => {
+test("bucket profiler-foto private dan akses klien ditutup oleh policy restriktif", () => {
   const catalog = JSON.parse(
     runSql(
       env,
       `SELECT json_build_object(
          'public', (SELECT public FROM storage.buckets WHERE id = ${quoted(BUCKET)}),
-         'policies', (SELECT coalesce(json_agg(json_build_array(policyname, cmd)), '[]'::json)
+         'policies', (SELECT coalesce(json_agg(json_build_array(policyname, cmd, permissive)), '[]'::json)
                       FROM pg_policies
                       WHERE schemaname = 'storage' AND tablename = 'objects'
                         AND (coalesce(qual, '') || coalesce(with_check, '')) LIKE '%profiler-foto%'));`,
     ),
-  ) as { public: boolean; policies: [string, string][] };
-  expect(catalog.public).toBe(true);
+  ) as { public: boolean; policies: [string, string, string][] };
+  expect(catalog.public).toBe(false);
   expect(catalog.policies.sort()).toEqual([
-    ["Trainers can update profiler photos", "UPDATE"],
-    ["Trainers can upload profiler photos", "INSERT"],
+    ["Trainers can update profiler photos", "UPDATE", "PERMISSIVE"],
+    ["Trainers can upload profiler photos", "INSERT", "PERMISSIVE"],
+    ["profiler_photos_backend_only", "ALL", "RESTRICTIVE"],
   ]);
 });
 
@@ -193,31 +192,16 @@ test("anon, agent, leader, dan trainer tidak bisa me-list foto profiler lewat RL
   }
 });
 
-test("trainer tetap bisa mengunggah lewat policy repo, leader tidak bisa mengunggah atau menghapus foto profiler langsung", () => {
-  // Tanpa RETURNING: INSERT ... RETURNING juga butuh policy SELECT, yang
-  // sengaja tidak ada, sehingga penolakan leader tidak lagi membuktikan apa
-  // pun tentang policy INSERT. Kontrol positif trainer mengikat penolakan
-  // leader ke policy INSERT.
+test("trainer dan leader tidak bisa mengunggah foto Profiler langsung", () => {
+  // Without RETURNING, a SELECT denial cannot mask the INSERT policy result.
   const insertAs = (who: Identity, file: string) =>
     storageAs(
       who,
       `INSERT INTO storage.objects (bucket_id, name) VALUES (${quoted(BUCKET)}, ${quoted(`${ns}/${file}`)});
        SELECT 'inserted'`,
     );
-  expect(insertAs(people.trainer, "trainer.png")).toBe("inserted");
-  expect(() => insertAs(people.leader, "leader.png")).toThrow(
-    /row-level security/,
-  );
-
-  // Hitung ulang sebagai superuser di transaksi yang sama: foto run tetap ada
-  // setelah DELETE leader.
-  const remaining = storageAs(
-    people.leader,
-    `DELETE FROM storage.objects WHERE ${runObjects};
-     RESET ROLE;
-     SELECT count(*) FROM storage.objects WHERE ${runObjects}`,
-  );
-  expect(remaining).toBe("1");
+  for (const role of ["trainer", "leader"] as const)
+    expect(() => insertAs(people[role], `${role}.png`)).toThrow(/row-level security/);
 });
 
 test("policy profiles tepat empat policy repo tanpa INSERT, dan UPDATE hanya full_name", () => {

@@ -147,6 +147,96 @@ function ListItemRow({ item }: { item: ForecastInsightListItem }) {
   );
 }
 
+const STABLE_GROUP = /^stabil\b/i;
+const EMPTY_GROUP_ITEM = /^tidak ada\b/i;
+
+/** "Perbaikan Terbesar" → "Perbaikan terbesar", selaras label lain di panel. */
+function sentenceCase(title: string): string {
+  return title.charAt(0).toUpperCase() + title.slice(1).toLowerCase();
+}
+
+function isZeroChange(change: string): boolean {
+  return Number.parseFloat(change.replace(",", ".")) === 0;
+}
+
+/** "Empati (0): stabil" → "Empati"; angka hanya ditulis bila bukan nol. */
+function stableItemLabel(item: ForecastInsightListItem): string {
+  const parts = splitParameterItem(item.text);
+  if (!parts) return item.text.replace(/\*\*/g, "");
+  return isZeroChange(parts.change)
+    ? parts.name
+    : `${parts.name} ${formatChange(parts.change)}`;
+}
+
+/**
+ * Perbaikan dan Risiko adalah sinyal utama: kolom setara, berdampingan di
+ * layar lebar. Stabil bobotnya rendah, jadi satu baris ringkas selebar penuh
+ * di bawahnya, bukan kolom ketiga yang jatuh sendirian di baris kedua.
+ */
+function ParameterSection({ section }: { section: ForecastInsightSection }) {
+  const main = section.subsections.filter((sub) => !STABLE_GROUP.test(sub.title));
+  const stableItems = section.subsections
+    .filter((sub) => STABLE_GROUP.test(sub.title))
+    .flatMap((sub) => sub.items)
+    .filter((item) => !EMPTY_GROUP_ITEM.test(item.text));
+
+  return (
+    <div className="flex flex-col gap-3">
+      <h4 className="font-heading text-sm font-semibold tracking-tight text-foreground">
+        {section.title}
+      </h4>
+      {main.length > 0 ? (
+        <div
+          className={cn(
+            "grid gap-x-8 gap-y-5",
+            main.length > 1 && "md:grid-cols-2",
+          )}
+        >
+          {main.map((subsection) => (
+            <div
+              key={subsection.title}
+              data-testid="insight-parameter-group"
+              className="min-w-0"
+            >
+              <p className="text-xs font-semibold text-muted-foreground">
+                {sentenceCase(subsection.title)}
+              </p>
+              <ul className="mt-2">
+                {subsection.items.map((item) =>
+                  EMPTY_GROUP_ITEM.test(item.text) ? (
+                    <li
+                      key={item.text}
+                      data-testid="insight-parameter-empty"
+                      className="border-t border-border/70 py-2 text-sm leading-6 text-muted-foreground"
+                    >
+                      {item.text}
+                    </li>
+                  ) : (
+                    <ListItemRow key={item.text} item={item} />
+                  ),
+                )}
+              </ul>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {stableItems.length > 0 ? (
+        <p
+          data-testid="insight-parameter-stable"
+          className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t border-border/70 pt-3 text-sm leading-6"
+        >
+          <span className="text-xs font-semibold text-muted-foreground">
+            Stabil
+          </span>
+          <span className="min-w-0 text-muted-foreground">
+            {stableItems.map(stableItemLabel).join(" · ")}
+          </span>
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 function SectionBlock({ section }: { section: ForecastInsightSection }) {
   if (section.kind === "disclaimer") {
     return (
@@ -192,27 +282,7 @@ function SectionBlock({ section }: { section: ForecastInsightSection }) {
   }
 
   if (section.kind === "parameters" && section.subsections.length > 0) {
-    return (
-      <div className="flex flex-col gap-3">
-        <h4 className="font-heading text-sm font-semibold tracking-tight text-foreground">
-          {section.title}
-        </h4>
-        <div className="grid gap-4 md:grid-cols-2">
-          {section.subsections.map((subsection) => (
-            <div key={subsection.title} className="min-w-0">
-              <p className="text-xs font-semibold text-muted-foreground">
-                {subsection.title}
-              </p>
-              <ul className="mt-2">
-                {subsection.items.map((item) => (
-                  <ListItemRow key={item.text} item={item} />
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-      </div>
-    );
+    return <ParameterSection section={section} />;
   }
 
   return (

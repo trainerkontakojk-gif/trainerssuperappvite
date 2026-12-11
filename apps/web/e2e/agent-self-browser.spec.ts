@@ -214,16 +214,16 @@ test.describe("Agent self views", () => {
       main.getByRole("button", { name: /Edit|Pindah folder/ }),
     ).toHaveCount(0);
 
-    await main.getByRole("tab", { name: "Slide" }).click();
+    await main.getByRole("tab", { name: "Slide saya" }).click();
     await expect(page).toHaveURL(/view=slide/);
     await expect(
       main.getByRole("region", { name: "Slide Sari Agen" }),
     ).toBeVisible();
     await expect(
-      main.getByRole("button", { name: /Simpan Gambar/ }),
+      main.getByRole("button", { name: "Simpan gambar" }),
     ).toBeVisible();
     await expect(
-      main.getByRole("button", { name: /Simpan PDF/ }),
+      main.getByRole("button", { name: "Simpan PDF" }),
     ).toBeVisible();
     expectHermetic(audit);
   });

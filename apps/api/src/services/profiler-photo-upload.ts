@@ -1,7 +1,11 @@
 import { randomUUID } from "node:crypto";
 import sharp from "sharp";
 import { createAdminClient } from "../lib/supabase";
-import { PROFILER_PHOTO_BUCKET } from "./profiler-photo-storage";
+import {
+  authorizeProfilerPhotoAttachment,
+  PROFILER_PHOTO_BUCKET,
+  PROFILER_PHOTO_TTL_SECONDS,
+} from "./profiler-photo-storage";
 
 /** Matches the bucket limits in migration 20260604100000_restore_profiler_foto_bucket.sql. */
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
@@ -62,21 +66,28 @@ async function parsePhotoDataUrl(dataUrl: string) {
 
 /**
  * Stores the photo unchanged at `<peserta id>/<timestamp>-<uuid>.<ext>` and
- * returns its public URL. The add form uploads before the peserta row exists,
- * so the id is a path namespace, not an existence check. Service role is used
- * only for this Storage write.
+ * returns a short-lived preview. The add form uploads before the peserta row
+ * exists, so the ID is a path namespace.
  */
 export async function uploadProfilerPhoto(
   pesertaId: string,
   dataUrl: string,
+  actorId: string,
 ): Promise<string> {
   const { bytes, mime, ext } = await parsePhotoDataUrl(dataUrl);
   const path = `${pesertaId}/${Date.now()}-${randomUUID()}.${ext}`;
   const bucket = createAdminClient().storage.from(PROFILER_PHOTO_BUCKET);
   const { error } = await bucket.upload(path, bytes, {
     contentType: mime,
+    cacheControl: "0",
     upsert: false,
   });
   if (error) throw new ProfilerPhotoUploadError(error);
-  return bucket.getPublicUrl(path).data.publicUrl;
+  const signed = await bucket.createSignedUrl(path, PROFILER_PHOTO_TTL_SECONDS);
+  if (signed.error || !signed.data?.signedUrl) {
+    const cleanup = await bucket.remove([path]);
+    if (cleanup.error) console.warn("[profiler] unsigned upload could not be removed");
+    throw new ProfilerPhotoUploadError(signed.error);
+  }
+  return authorizeProfilerPhotoAttachment(signed.data.signedUrl, actorId, path);
 }

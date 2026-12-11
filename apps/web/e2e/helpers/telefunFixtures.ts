@@ -340,6 +340,19 @@ export function telefunMocks(
       path: "/api/v1/telefun/sessions",
       body: { success: true, data: history },
     },
+    {
+      method: "GET",
+      path: "/api/v1/ai/monitoring/telefun-live-policy",
+      body: {
+        success: true,
+        data: {
+          contextCompressionEnabled: true,
+          source: "default",
+          updatedAt: null,
+          updatedByName: null,
+        },
+      },
+    },
   ];
 }
 

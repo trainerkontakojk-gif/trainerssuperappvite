@@ -7,6 +7,7 @@ import * as profilerService from "../services/profiler-service";
 import { logActivity } from "../services/activity-log-service";
 import { getPesertaAccount } from "../services/admin-user-service";
 import { getUserClient } from "./pdkt/route-utils";
+import { withProfilerPhotoUrl, withProfilerPhotoUrls } from "../services/profiler-photo-storage";
 import {
   ProfilerPhotoUploadError,
   ProfilerPhotoValidationError,
@@ -16,6 +17,11 @@ import {
 type Variables = { user: User; profile: any };
 
 const profiler = new Hono<{ Variables: Variables }>();
+
+profiler.use("*", async (c, next) => {
+  c.header("Cache-Control", "private, no-store");
+  await next();
+});
 
 async function resolveKtpScope(c: any): Promise<string[] | null> {
   const user = c.get("user");
@@ -38,9 +44,10 @@ profiler.get("/me", requireCapability("profiler.self.read"), async (c) => {
       400,
     );
   try {
+    const data = await profilerService.getOwnPeserta(getActor(c).id);
     return c.json({
       success: true as const,
-      data: await profilerService.getOwnPeserta(getActor(c).id),
+      data: data.linked ? { ...data, peserta: await withProfilerPhotoUrl(data.peserta) } : data,
     });
   } catch {
     return c.json(
@@ -246,7 +253,8 @@ profiler.post(
         parsed.data.folder_id,
         parsed.data.target_year_id,
       );
-      return c.json({ success: true, data: result }, 201);
+      const participants = await withProfilerPhotoUrls(result.participants);
+      return c.json({ success: true, data: { ...result, participants } }, 201);
     } catch (e: any) {
       if (e instanceof ScopeUnavailableError) throw e;
       return c.json(
@@ -289,7 +297,7 @@ profiler.get("/peserta", requireCapability("profiler.read"), async (c) => {
   );
   return c.json({
     success: true,
-    data: { items: result.data, total: result.total },
+    data: { items: await withProfilerPhotoUrls(result.data), total: result.total },
   });
 });
 
@@ -378,7 +386,7 @@ profiler.get(
       excludeBatch,
       scope,
     );
-    return c.json({ success: true, data: pool });
+    return c.json({ success: true, data: await withProfilerPhotoUrls(pool) });
   },
 );
 
@@ -400,7 +408,7 @@ profiler.get(
     const batchName = c.req.param("batchName");
     const scope = await resolveKtpScope(c);
     const peserta = await profilerService.getPesertaByBatch(batchName, scope);
-    return c.json({ success: true, data: peserta });
+    return c.json({ success: true, data: await withProfilerPhotoUrls(peserta) });
   },
 );
 
@@ -446,7 +454,7 @@ profiler.get("/peserta/:id", requireCapability("profiler.read"), async (c) => {
   try {
     const scope = await resolveKtpScope(c);
     const peserta = await profilerService.getPesertaById(id, scope);
-    return c.json({ success: true, data: peserta });
+    return c.json({ success: true, data: await withProfilerPhotoUrl(peserta) });
   } catch (e: any) {
     if (e instanceof ScopeUnavailableError) throw e;
     return c.json(
@@ -536,7 +544,7 @@ profiler.post("/peserta", requireCapability("profiler.write"), async (c) => {
       400,
     );
   try {
-    const peserta = await profilerService.createPeserta(parsed.data);
+    const peserta = await profilerService.createPeserta(parsed.data, c.get("user").id);
     await logActivity({
       user_id: c.get("user").id,
       user_name: c.get("user").email ?? "",
@@ -544,7 +552,7 @@ profiler.post("/peserta", requireCapability("profiler.write"), async (c) => {
       module: "KTP",
       type: "add",
     });
-    return c.json({ success: true, data: peserta }, 201);
+    return c.json({ success: true, data: await withProfilerPhotoUrl(peserta) }, 201);
   } catch (e: any) {
     if (e instanceof ScopeUnavailableError) throw e;
     return c.json(
@@ -564,6 +572,7 @@ profiler.post("/foto", requireCapability("profiler.write"), async (c) => {
     const url = await uploadProfilerPhoto(
       parsed.data.peserta_id,
       parsed.data.image,
+      c.get("user").id,
     );
     return c.json({ success: true, data: { url } }, 201);
   } catch (e) {
@@ -592,7 +601,7 @@ profiler.put("/peserta/:id", requireCapability("profiler.write"), async (c) => {
   const body = await c.req.json();
   const user = c.get("user");
   try {
-    const peserta = await profilerService.updatePeserta(id, body);
+    const peserta = await profilerService.updatePeserta(id, body, user.id);
     await logActivity({
       user_id: user.id,
       user_name: user.email ?? "",
@@ -600,7 +609,7 @@ profiler.put("/peserta/:id", requireCapability("profiler.write"), async (c) => {
       module: "KTP",
       type: "edit",
     });
-    return c.json({ success: true, data: peserta });
+    return c.json({ success: true, data: await withProfilerPhotoUrl(peserta) });
   } catch (e: any) {
     if (e instanceof ScopeUnavailableError) throw e;
     return c.json(
@@ -727,7 +736,7 @@ profiler.post(
         parsed.data.peserta_ids,
         parsed.data.target_batch_name,
       );
-      return c.json({ success: true, data: peserta }, 201);
+      return c.json({ success: true, data: await withProfilerPhotoUrls(peserta) }, 201);
     } catch (e: any) {
       if (e instanceof ScopeUnavailableError) throw e;
       return c.json(
