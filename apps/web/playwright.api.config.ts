@@ -259,6 +259,10 @@ export default defineConfig({
       testMatch: "sidak-dashboard-kpi-api.spec.ts",
     },
     {
+      name: "sidak-year-picker-real-backend",
+      testMatch: "sidak-year-picker-api.spec.ts",
+    },
+    {
       name: "sidak-management-reports-real-backend",
       testMatch: "sidak-management-reports-api.spec.ts",
     },

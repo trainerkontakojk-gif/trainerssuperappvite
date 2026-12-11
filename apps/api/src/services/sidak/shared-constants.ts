@@ -66,6 +66,26 @@ export function countFindingTickets(
 
 export const SIDAK_COMPLIANCE_TARGET = 95;
 
+/**
+ * Years a SIDAK year picker can offer: every year that has a QA period, up to
+ * the later of this year and the selected one, plus the selected year itself.
+ * Built from periods, not from the rows of the selected year, so an older year
+ * (such as an imported 2025) stays selectable while another year is open.
+ */
+export function availableYearsFromPeriods(
+  periods: Pick<QAPeriod, "year">[],
+  selectedYear: number = new Date().getFullYear(),
+): number[] {
+  const latest = Math.max(new Date().getFullYear(), selectedYear);
+  const years = new Set<number>([selectedYear]);
+  for (const period of periods) {
+    if (Number.isInteger(period.year) && period.year <= latest) {
+      years.add(period.year);
+    }
+  }
+  return [...years].sort((a, b) => b - a);
+}
+
 export function emptyDashboardResponse(periods: QAPeriod[]): DashboardData {
   return {
     periods,
@@ -87,7 +107,7 @@ export function emptyDashboardResponse(periods: QAPeriod[]): DashboardData {
     paramTrend: { labels: [], datasets: [] },
     periodMetrics: [],
     sparklines: {},
-    availableYears: [],
+    availableYears: availableYearsFromPeriods(periods),
     currentYear: new Date().getFullYear(),
     availableServices: [],
   };
