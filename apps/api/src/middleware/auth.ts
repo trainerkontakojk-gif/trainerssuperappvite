@@ -2,6 +2,7 @@ import { Context, Next } from "hono";
 import { createUserClient, supabaseAdmin } from "../lib/supabase";
 import { normalizeAuthProfileStatus } from "../lib/profile";
 import { endAllLogins } from "../services/end-all-logins";
+import { recallAuth, rememberAuth } from "../lib/auth-cache";
 import { User } from "@supabase/supabase-js";
 import {
   accountExpiredMessage,
@@ -49,12 +50,15 @@ export const authMiddleware = async (
   }
 
   const token = authHeader.split(" ")[1];
-  const {
-    data: { user },
-    error,
-  } = await supabaseAdmin.auth.getUser(token);
+  const recalled = recallAuth<AuthProfile>(token);
+  let user: User | null = recalled?.user ?? null;
+  let profile: AuthProfile | null = recalled?.profile ?? null;
+  if (!recalled) {
+    const verified = await supabaseAdmin.auth.getUser(token);
+    user = verified.error ? null : verified.data.user;
+  }
 
-  if (error || !user) {
+  if (!user) {
     return c.json(
       {
         success: false,
@@ -64,22 +68,24 @@ export const authMiddleware = async (
     );
   }
 
-  const userClient = createUserClient(token);
-  const { data: profile, error: profileError } = await userClient
-    .from("profiles")
-    // "*" so a database without active_until yet keeps signing users in.
-    .select("*")
-    .eq("id", user.id)
-    .maybeSingle<AuthProfile>();
+  if (!recalled) {
+    const { data, error: profileError } = await createUserClient(token)
+      .from("profiles")
+      // "*" so a database without active_until yet keeps signing users in.
+      .select("*")
+      .eq("id", user.id)
+      .maybeSingle<AuthProfile>();
 
-  if (profileError) {
-    return c.json(
-      buildForbidden(
-        "PROFILE_ERROR",
-        "Gagal memverifikasi profil Anda. Silakan coba lagi.",
-      ),
-      403,
-    );
+    if (profileError) {
+      return c.json(
+        buildForbidden(
+          "PROFILE_ERROR",
+          "Gagal memverifikasi profil Anda. Silakan coba lagi.",
+        ),
+        403,
+      );
+    }
+    profile = data;
   }
 
   if (!profile) {
@@ -144,6 +150,7 @@ export const authMiddleware = async (
       buildForbidden("FORBIDDEN", "Anda tidak memiliki akses ke resource ini."),
       403,
     );
+  if (!recalled) rememberAuth(token, user, profile);
   c.set("user", user);
   c.set("profile", {
     status: profile.status,

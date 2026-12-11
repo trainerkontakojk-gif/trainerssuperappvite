@@ -18,6 +18,7 @@ import { PdktStagePreview } from "./components/PdktStagePreview";
 import {
   PdktLandingOverview,
   type PdktLoadState,
+  type PdktMailboxState,
 } from "./components/PdktLandingOverview";
 import {
   formatPdktRelativeDay,
@@ -30,6 +31,8 @@ import { usePdktSettings } from "./utils/usePdktSettings";
 import { mapHistoryRow, type SessionHistory } from "./utils/sessionHistory";
 import { UsagePopover } from "../../components/simulation/UsagePopover";
 import { useApi } from "../../hooks/useApi";
+import { usePracticeQuota } from "../../hooks/usePracticeQuota";
+import { QuotaLine } from "../../components/simulation/QuotaLine";
 import { pdktClient, unwrapResponse } from "../../lib/api";
 import type { PdktAppSettings } from "./pdktSettings";
 import {
@@ -57,7 +60,16 @@ const PDKT_EXPANDED_TITLE =
   APP_MODULES.find((module) => module.id === "pdkt")?.expandedTitle ??
   "Paham Dulu Kasih Tanggapan";
 
+/**
+ * Remounts the page per signed-in account, so practice access, the shared
+ * mailbox and history from a previous account are never shown to the next.
+ */
 export default function PdktLanding() {
+  const accountKey = useAuthStore((st) => st.session?.user?.id ?? null);
+  return <PdktLandingForAccount key={accountKey ?? "signed-out"} />;
+}
+
+function PdktLandingForAccount() {
   const navigate = useNavigate();
   const {
     sesi: requestedSessionId,
@@ -66,7 +78,16 @@ export default function PdktLanding() {
     tahap,
     dari,
   } = useSearch({ from: "/pdkt" });
-  const view = ruang === 1 || requestedSessionId || email ? "mailbox" : "home";
+  // Limit 0 means PDKT practice is not opened for the account: the room and
+  // the shared mailbox stay closed until the limit is known to be open
+  // (plans/markdown/pdkt-simulation-access.md, option A).
+  const quota = usePracticeQuota("pdkt");
+  const roomRequested =
+    ruang === 1 || Boolean(requestedSessionId) || Boolean(email);
+  const view =
+    roomRequested && (quota.open || quota.state === "loading")
+      ? "mailbox"
+      : "home";
   const [showSubjectPicker, setShowSubjectPicker] = useState(false);
   const profile = useAuthStore((st) => st.profile);
   const session = useAuthStore((st) => st.session);
@@ -99,7 +120,7 @@ export default function PdktLanding() {
     data: mailboxItems,
     error: mailboxError,
     refetch: refetchMailbox,
-  } = useApi<PdktMailboxListItem[]>("/pdkt/mailbox");
+  } = useApi<PdktMailboxListItem[]>(quota.open ? "/pdkt/mailbox" : null);
 
   const fetchHistory = async () => {
     setHistoryError(false);
@@ -180,6 +201,13 @@ export default function PdktLanding() {
   const handleSelectSession = (session: SessionHistory) => {
     void navigate({ to: "/pdkt", search: { ruang: 1, sesi: session.id } });
   };
+
+  // Tautan ke ruang dari akun yang belum dibuka kembali ke landing, tempat
+  // keterangan aksesnya tampil.
+  useEffect(() => {
+    if (!roomRequested || quota.state !== "ready" || quota.open) return;
+    void navigate({ to: "/pdkt", search: {}, replace: true });
+  }, [roomRequested, quota.state, quota.open, navigate]);
 
   // Tautan valid tetap di URL. Hanya sesi hilang/gagal yang kembali ke landing.
   useEffect(() => {
@@ -290,6 +318,7 @@ export default function PdktLanding() {
   }, [accountKey, canPickParticipant]);
 
   const handleStartSimulation = (mailboxId: string | null = null) => {
+    if (!quota.open) return;
     if (mailboxId) {
       void navigate({ to: "/pdkt", search: { ruang: 1, email: mailboxId } });
     } else if (canPickParticipant) {
@@ -300,8 +329,9 @@ export default function PdktLanding() {
   };
 
   const handleConfirmSubject = (selection: SimulationSubjectSelection) => {
-    setSimulationSubject(selection);
     setShowSubjectPicker(false);
+    if (!quota.open) return;
+    setSimulationSubject(selection);
     void navigate({ to: "/pdkt", search: { ruang: 1 } });
   };
 
@@ -332,11 +362,23 @@ export default function PdktLanding() {
     : historyError
       ? "error"
       : "ready";
-  const mailboxState: PdktLoadState = mailboxError
-    ? "error"
-    : mailboxItems
-      ? "ready"
-      : "loading";
+  const mailboxState: PdktMailboxState = !quota.open
+    ? quota.state === "loading"
+      ? "loading"
+      : "locked"
+    : mailboxError
+      ? "error"
+      : mailboxItems
+        ? "ready"
+        : "loading";
+  // Only a closed module or a failed check needs a line under the button;
+  // the room itself shows today's remaining new emails.
+  const accessNoteId =
+    quota.state === "error"
+      ? "pdkt-access-problem"
+      : quota.status?.limit === 0
+        ? "pdkt-access-status"
+        : undefined;
   const landingSummary = useMemo(
     () => summarizePdktLanding(history, mailboxItems ?? []),
     [history, mailboxItems],
@@ -443,6 +485,8 @@ export default function PdktLanding() {
                   type="button"
                   size="lg"
                   onClick={() => handleStartSimulation()}
+                  disabled={!quota.open}
+                  aria-describedby={accessNoteId}
                   className={cn(
                     landingPressClass,
                     "min-h-[44px] gap-2.5 px-5 font-semibold",
@@ -461,6 +505,30 @@ export default function PdktLanding() {
                   Lihat riwayat
                 </Button>
               </div>
+
+              {quota.state === "error" ? (
+                <div
+                  id="pdkt-access-problem"
+                  role="alert"
+                  className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-fg2"
+                >
+                  <span>Akses latihan PDKT belum bisa diperiksa.</span>
+                  <Button
+                    type="button"
+                    variant="link"
+                    className="h-auto min-h-[44px] px-0"
+                    onClick={() => void quota.refetch()}
+                  >
+                    Coba lagi
+                  </Button>
+                </div>
+              ) : (
+                quota.status?.limit === 0 && (
+                  <div className="mt-3">
+                    <QuotaLine id="pdkt-access-status" status={quota.status} />
+                  </div>
+                )
+              )}
 
               {mailboxState === "ready" && landingSummary.waiting.count > 0 && (
                 <p
@@ -512,7 +580,14 @@ export default function PdktLanding() {
             className="fixed inset-0 z-[100] flex flex-col overflow-hidden transition-colors duration-500 bg-background"
           >
             <div className="w-full h-full relative flex flex-col bg-card">
-              {requestedSessionId && !replaySession ? (
+              {!quota.open ? (
+                <div
+                  role="status"
+                  className="p-6 text-sm text-muted-foreground"
+                >
+                  Memeriksa akses latihan…
+                </div>
+              ) : requestedSessionId && !replaySession ? (
                 <div
                   role="status"
                   className="p-6 text-sm text-muted-foreground"

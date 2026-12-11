@@ -121,9 +121,22 @@ const SERVICE_ROLE_ONLY_BY_DESIGN = [
   "public.settle_ketik_review(uuid,uuid,jsonb,boolean)",
   "public.settle_ketik_session_response(uuid,uuid,uuid,uuid,jsonb,boolean,integer)",
   "public.start_ketik_session(uuid,uuid,jsonb,text,uuid)",
+  "public.telefun_live_policy_set(boolean,boolean,uuid)",
   "public.transition_ketik_review_job(uuid,text,uuid,uuid,text,integer)",
   "public.transition_ketik_session_status(uuid,uuid,text,uuid,uuid,integer)",
 ] as const;
+
+// Reviewed client-facing SECURITY DEFINER functions. Each one checks its
+// caller in the body (auth.uid()/auth.role() or the active-account helper)
+// instead of the service-role guard: Group B and the reply RPC have their own
+// denial matrices, and is_admin()/is_admin_or_trainer() only report the
+// caller's own active role for RLS. D5.10 fails on any other unguarded one.
+const CLIENT_DEFINER_BY_DESIGN = [
+  ...GROUP_B.map((signature) => `public.${signature}`),
+  ...AUTHENTICATED_ONLY_BY_DESIGN,
+  "public.is_admin()",
+  "public.is_admin_or_trainer()",
+].sort();
 
 let env: LoopbackEnv;
 test.beforeAll(() => {
@@ -236,7 +249,10 @@ function readRpcCatalog(signatures: readonly string[] = GROUP_A): GroupARow[] {
   ) f`);
 }
 
-function hasFirstGuard(row: GroupARow): boolean {
+function hasFirstGuard(
+  row: GroupARow,
+  guardSchemas: readonly string[] = ["app_internal"],
+): boolean {
   // DECLARE initialisers were reviewed and frozen by T0/T2 (STOP S3).
   const source = (row.source ?? "")
     .replace(/\/\*[\s\S]*?\*\//g, "")
@@ -246,7 +262,10 @@ function hasFirstGuard(row: GroupARow): boolean {
   return (
     row.language === "plpgsql" &&
     row.securityDefiner === true &&
-    /^\s*BEGIN\s+PERFORM\s+app_internal\.assert_service_role\(\);/i.test(source)
+    new RegExp(
+      `^\\s*BEGIN\\s+PERFORM\\s+(?:${guardSchemas.join("|")})\\.assert_service_role\\(\\);`,
+      "i",
+    ).test(source)
   );
 }
 
@@ -326,6 +345,63 @@ test("D5.2 guard-placement invariant: every Group A overload guarded first", asy
     checked: rows.length,
     grantedAndGuarded: true,
   });
+});
+
+test("D5.10 every client-callable SECURITY DEFINER function is guarded or a reviewed client RPC", async () => {
+  const rows =
+    readCatalog<GroupARow[] | null>(`SELECT json_agg(row_to_json(f) ORDER BY signature) FROM (
+      SELECT n.nspname || '.' || p.oid::regprocedure::text AS signature,
+        p.proname AS name, l.lanname AS language, p.prosrc AS source,
+        p.prosecdef AS "securityDefiner",
+        has_function_privilege('anon', p.oid, 'EXECUTE') AS anon,
+        has_function_privilege('authenticated', p.oid, 'EXECUTE') AS authenticated,
+        has_function_privilege('service_role', p.oid, 'EXECUTE') AS "serviceRole",
+        p.proargnames AS "argNames", oidvectortypes(p.proargtypes) AS "argTypes"
+      FROM pg_proc p
+      JOIN pg_namespace n ON n.oid = p.pronamespace
+      JOIN pg_language l ON l.oid = p.prolang
+      WHERE n.nspname IN ('public', 'graphql_public') AND p.prokind = 'f'
+        AND p.prosecdef AND p.prorettype <> 'trigger'::regtype
+        AND NOT EXISTS (SELECT 1 FROM pg_depend d
+          WHERE d.objid = p.oid AND d.deptype = 'e')
+        AND (has_function_privilege('anon', p.oid, 'EXECUTE')
+          OR has_function_privilege('authenticated', p.oid, 'EXECUTE'))
+    ) f`) ?? [];
+  const guarded = (row: GroupARow) =>
+    hasFirstGuard(row, ["app_internal", "tna_internal"]);
+  const reviewed = new Set<string>(CLIENT_DEFINER_BY_DESIGN);
+  const unguarded = rows
+    .filter((row) => !guarded(row) && !reviewed.has(row.signature))
+    .map((row) => row.signature);
+  const staleReviewed = CLIENT_DEFINER_BY_DESIGN.filter(
+    (signature) =>
+      !rows.some((row) => row.signature === signature && !guarded(row)),
+  );
+  console.log(
+    "D5.10",
+    JSON.stringify({
+      checked: rows.length,
+      guarded: rows.filter(guarded).length,
+      unguarded,
+      staleReviewed,
+    }),
+  );
+  await attachJson("definer-guard-invariant.json", {
+    checked: rows.length,
+    unguarded,
+    staleReviewed,
+  });
+  expect(
+    unguarded,
+    "SECURITY DEFINER functions in public/graphql_public run with the owner's rights and are callable by anon/authenticated over PostgREST. " +
+      "Make the first statement after BEGIN `PERFORM app_internal.assert_service_role();` (docs/architecture.md, RPC rules). " +
+      "Only if signed-in clients must call it directly: reject unauthorised callers at the top of the body, add a denial-matrix E2E, " +
+      "and list the exact signature in CLIENT_DEFINER_BY_DESIGN.",
+  ).toEqual([]);
+  expect(
+    staleReviewed,
+    "CLIENT_DEFINER_BY_DESIGN entries must still exist unguarded and client-callable; remove entries that were dropped, renamed or guarded.",
+  ).toEqual([]);
 });
 
 // One connection for the entire matrix, never recreated/reconnected. Comparing
@@ -477,6 +553,8 @@ const SIDE_EFFECT_TABLES = [
   "pdkt_history",
   "telefun_history",
   "telefun_coaching_summary",
+  "telefun_live_policy",
+  "telefun_live_policy_audit",
   "profiler_peserta",
   "qa_temuan",
   "ketik_sessions",

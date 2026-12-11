@@ -4,11 +4,12 @@
 
 - **PROFILE_FIELDS**: Gunakan subset kolom yang memang diperlukan untuk kueri feature-specific, batasi hanya pada field yang benar-benar ada di skema database.
 - **Terminal states tetap hard-fail**: Jika profil berhasil terbaca dan status menunjukkan `rejected` atau `is_deleted = true`, sesi harus dianggap tidak valid dan user di-redirect ke landing page.
-- **Pending tetap diarahkan ke waiting approval**: Jika profil berhasil terbaca dan status `pending`, user diarahkan ke `/waiting-approval`.
+- **Pending tetap diarahkan ke waiting approval**: Jika profil berhasil terbaca dan status `pending`, user diarahkan ke `/waiting-approval`. Guard route web (`requireAuth`, `requireCapability`, `guardStaffHome` di `apps/web/src/router.tsx`) menerapkan aturan yang sama pada tautan langsung dan refresh: hanya status `active` (termasuk `approved` lama) yang boleh membuka halaman aplikasi, dan status yang tidak dikenali ikut diarahkan ke `/waiting-approval`. `/account` dan `/reset-password` cukup membutuhkan sesi.
 - **Transient profile read failure tidak lagi menghancurkan sesi**: Jika pembacaan `profiles` gagal sementara, sistem mempertahankan sesi aktif dan membiarkan recovery lanjut di route normal.
 - **Default post-login path**: Setelah sesi login aktif, mapping: `pending -> /waiting-approval`, `rejected -> signOut() + error`, lainnya -> `/dashboard`.
 - **Proteksi Ghost Profile (_Default-Deny_)**: Jika pengguna memiliki sesi aktif namun baris profilnya tidak ditemukan, sistem menerapkan prinsip _default-deny_ dan mengalihkan ke `/waiting-approval`.
-- **RLS Hardening**: Tabel `public.profiles` dilindungi oleh kebijakan RLS khusus. Pengguna biasa hanya diizinkan membuat profil miliknya sendiri dalam status `pending`, tanpa role `admin`, dan hanya dapat memperbarui kolom `full_name`.
+- **RLS Hardening**: Trigger signup membuat profil `pending` dengan peran yang diminta dari allowlist `agent`, `leader`, dan `trainer`. Client dapat membaca profilnya sendiri untuk melihat status persetujuan dan memperbarui `full_name`.
+- **Akun aktif di database**: Helper role untuk Profiles, TNA, EFEK, dan Kegiatan serta policy restriktif pada SIDAK, Profiler, dan grup akses memeriksa status, soft delete, dan hari terakhir masa aktif WIB. Status lama `approved` mengikuti semantik `active` di API. Policy role dan scope peserta tetap menentukan baris yang dapat diakses.
 - **Mutasi Manajerial via Backend**: Perubahan status, role, dan soft-delete pengguna harus memvalidasi caller terlebih dahulu, lalu melakukan mutasi sensitif menggunakan admin client di backend (Hono API).
 
 ### 8. Smoke Test Wajib Setelah Auth/Profile Refactor
@@ -37,3 +38,10 @@ Bukti lokal: [laporan T6](../plans/markdown/tna-phase-1-t6-report.md); tidak men
 ### Rencana lanjutan RLS peserta
 
 Usulkan pekerjaan terpisah `can_access_peserta(auth.uid(), peserta_id, module)` sebagai policy SELECT bagi leader: memakai approval approved + access group peserta, fail closed pada scope kosong, indeks join terkait dan parity E2E untuk all/self/team/none. Audit dahulu policy service-role dan relasi `trainer_id`; migrasi bertahap per resource setelah parity terbukti. Rencana ini tidak menambahkan policy peserta baru atau mengubah shared mailbox.
+
+## Akses mailbox bersama PDKT
+
+- Batas latihan PDKT `0` (role atau override per pengguna) berarti PDKT belum dibuka untuk akun itu. Akun tersebut tidak bisa membuka ruang simulasi, membaca daftar atau detail email bersama, maupun membalasnya. Tombol **Mulai simulasi** nonaktif dengan keterangan, dan tautan langsung ke ruang kembali ke landing.
+- Batas positif yang sudah habis hari ini tetap boleh masuk, membaca, dan membalas email yang tertunda. Yang dibatasi hanya pembuatan email baru.
+- Penegakan berlapis dengan aturan batas yang sama (`resolve_practice_limit`): guard API `requirePracticeOpen("pdkt")` pada `GET /pdkt/mailbox`, `GET /pdkt/mailbox/:id`, dan `POST /pdkt/mailbox/reply` (403 `PRACTICE_NOT_ALLOWED`); policy SELECT `pdkt_mailbox_select_practice_open`; dan trigger `pdkt_mailbox_reply_requires_practice` yang menolak RPC balasan dari JWT pengguna dengan batas `0`. Migrasi `20261211120000_pdkt_mailbox_practice_access`; spec `pdkt-practice-access-api.spec.ts` dan `pdkt-flow-access.spec.ts`.
+- Izin RBAC (`pdkt.use`, `pdkt.mailbox.read`) tetap syarat terpisah; batas latihan tidak memberi izin modul.

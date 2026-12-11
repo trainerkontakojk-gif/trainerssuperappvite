@@ -20,10 +20,10 @@ const AGENT_ROW_GRID =
 
 const TREND_COLUMN = "Tren temuan";
 const SHIFT_LABEL = "vs rata-rata lama";
-// Sama dengan `levelShift` di API: level SES sekarang dikurangi rata-rata
-// nilai sebelum tiga periode terakhir; dipakai untuk menentukan status tab.
+// Sama dengan `recentRateShift` di API: rata-rata tiga periode terakhir
+// dikurangi rata-rata periode sebelumnya; uji Poisson-nya menentukan tab.
 const SHIFT_EXPLANATION =
-  "Temuan sekarang dibanding rata-rata bulan sebelum 3 bulan terakhir. Angka ini menentukan tab Memburuk atau Membaik.";
+  "Rata-rata 3 bulan terakhir dibanding rata-rata bulan sebelumnya. Agen masuk tab Memburuk atau Membaik hanya bila selisih ini terlalu besar untuk kebetulan sampel.";
 
 const COLUMNS = ["Agen", "Temuan", SHIFT_LABEL, "Skor", "Data", TREND_COLUMN];
 

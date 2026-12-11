@@ -20,7 +20,10 @@ const DESIGN_SIZE: Record<SlideMode, { width: number; height: number }> = {
 };
 
 export interface SlideCanvasRef {
-  saveAsImage: (batchName: string, participant: ProfilerPeserta) => Promise<void>;
+  saveAsImage: (
+    batchName: string,
+    participant: ProfilerPeserta,
+  ) => Promise<void>;
   saveAsPDF: (batchName: string, participant: ProfilerPeserta) => Promise<void>;
 }
 
@@ -33,10 +36,15 @@ interface SlideCanvasProps {
     label: string;
   };
   children: React.ReactNode;
+  /**
+   * Layar penuh: slide diperbesar sampai memenuhi lebar dan tinggi bingkai.
+   * Di luar layar penuh slide hanya diperkecil, tidak pernah diperbesar.
+   */
+  fill?: boolean;
 }
 
 export const SlideCanvas = forwardRef<SlideCanvasRef, SlideCanvasProps>(
-  ({ slideMode, fade, theme, children }, ref) => {
+  ({ slideMode, fade, theme, children, fill = false }, ref) => {
     const slideRef = useRef<HTMLDivElement>(null);
     const frameRef = useRef<HTMLDivElement>(null);
     const [scale, setScale] = useState(1);
@@ -47,19 +55,25 @@ export const SlideCanvas = forwardRef<SlideCanvasRef, SlideCanvasProps>(
       const frame = frameRef.current;
       if (!frame) return;
       const update = () =>
-        setScale(Math.min(1, frame.clientWidth / design.width));
+        setScale(
+          fill
+            ? Math.min(
+                frame.clientWidth / design.width,
+                frame.clientHeight / design.height,
+              )
+            : Math.min(1, frame.clientWidth / design.width),
+        );
       update();
       const observer = new ResizeObserver(update);
       observer.observe(frame);
       return () => observer.disconnect();
-    }, [design.width]);
+    }, [design.width, design.height, fill]);
 
     const captureElementCanvas = async (target: HTMLElement | null) => {
       if (!target) return null;
       const html2canvas = (await import("html2canvas")).default;
-      const { prepareHtml2CanvasClone } = await import(
-        "../../../../lib/html2canvas-tailwind-fix"
-      );
+      const { prepareHtml2CanvasClone } =
+        await import("../../../../lib/html2canvas-tailwind-fix");
       return await html2canvas(target, {
         scale: 3,
         useCORS: true,
@@ -116,13 +130,16 @@ export const SlideCanvas = forwardRef<SlideCanvasRef, SlideCanvasProps>(
         pdf.save(
           `${batchName}_${
             participant.nama?.replace(/\s+/g, "_") || "participant"
-          }_${modeSuffix}.pdf`
+          }_${modeSuffix}.pdf`,
         );
       },
     }));
 
     return (
-      <div ref={frameRef} className="w-full">
+      <div
+        ref={frameRef}
+        className={fill ? "flex h-full w-full items-center" : "w-full"}
+      >
         <div
           className="mx-auto overflow-hidden"
           style={{
@@ -154,7 +171,7 @@ export const SlideCanvas = forwardRef<SlideCanvasRef, SlideCanvasProps>(
         </div>
       </div>
     );
-  }
+  },
 );
 
 SlideCanvas.displayName = "SlideCanvas";

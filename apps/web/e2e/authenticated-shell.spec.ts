@@ -232,27 +232,62 @@ test("agent: protected management route redirects to unauthorized", async ({
   expectHermetic(audit);
 });
 
-for (const [module, path, landing] of [
-  ["ktp", "/profiler/table", "/profiler"],
-  ["sidak", "/sidak/dashboard", "/sidak"],
-] as const) {
-  test(`leader: ${module} view requires approval`, async ({ page }) => {
-    await assertLocalDevOnlyTarget();
-    const audit = await openHermeticShell(page, {
-      path,
-      auth: { role: "leader" },
-      apiMocks: [
-        {
-          method: "GET",
-          path: "/api/v1/me/access-status",
-          body: { success: true, data: { [module!]: { status: "pending" } } },
+test("leader: sidak view requires approval", async ({ page }) => {
+  await assertLocalDevOnlyTarget();
+  const audit = await openHermeticShell(page, {
+    path: "/sidak/dashboard",
+    auth: { role: "leader" },
+    apiMocks: [
+      {
+        method: "GET",
+        path: "/api/v1/me/access-status",
+        body: {
+          success: true,
+          data: {
+            sidak: { status: "pending", module: "sidak", created_at: null },
+          },
         },
-      ],
-    });
-    await expect(page).toHaveURL(new RegExp(`${landing}$`));
-    expectHermetic(audit);
+      },
+    ],
   });
-}
+  await expect(page).toHaveURL(/\/sidak$/);
+  expectHermetic(audit);
+});
+
+// Semua tampilan KTP kini ada di dalam `/profiler` (route lama seperti
+// `/profiler/table` langsung dialihkan ke sana), jadi yang dijaga adalah
+// gerbang persetujuan di halaman itu: leader yang masih menunggu tidak melihat
+// folder dan tidak memicu satu pun panggilan data Profiler.
+test("leader: ktp view requires approval", async ({ page }) => {
+  await assertLocalDevOnlyTarget();
+  const audit = await openHermeticShell(page, {
+    path: "/profiler?batch=Batch%20Pagi",
+    waitForUrl: /\/profiler/,
+    auth: { role: "leader" },
+    apiMocks: [
+      {
+        method: "GET",
+        path: "/api/v1/me/access-status",
+        body: {
+          success: true,
+          data: {
+            ktp: { status: "pending", module: "ktp", created_at: null },
+          },
+        },
+      },
+    ],
+  });
+  await expect(page.getByText("Menunggu Persetujuan")).toBeVisible({
+    timeout: 20000,
+  });
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Batch Pagi" }),
+  ).toHaveCount(0);
+  expect(
+    audit.blockedApi.filter((entry) => entry.includes("/profiler/")),
+  ).toEqual([]);
+  expectHermetic(audit);
+});
 
 /**
  * Batas teks untuk shell yang tampil di setiap halaman: sidebar berlabel

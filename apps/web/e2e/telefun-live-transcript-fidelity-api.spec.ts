@@ -88,8 +88,26 @@ function issueCertificate(dir: string) {
   return { key, cert };
 }
 
-async function fixtures(certDir: string) {
+const EXACT_LIVE_USAGE = {
+  promptTokensDetails: [
+    { modality: "TEXT", tokenCount: 100 },
+    { modality: "AUDIO", tokenCount: 50 },
+  ],
+  responseTokensDetails: [{ modality: "AUDIO", tokenCount: 25 }],
+};
+
+async function fixtures(
+  certDir: string,
+  liveUsage: Record<string, unknown> = EXACT_LIVE_USAGE,
+) {
   let thinkingLevel: string | null = null;
+  let contextCompression: boolean | null = null;
+  let contextPolicyUnavailable = false;
+  const contextPolicyRow = () => ({
+    context_compression_enabled: contextCompression,
+    updated_by: USER,
+    updated_at: "2026-12-10T06:00:00.000Z",
+  });
   const { key, cert } = issueCertificate(certDir);
   const setups: Record<string, any>[] = [];
   const providerInputs: unknown[] = [];
@@ -142,17 +160,7 @@ async function fixtures(certDir: string) {
         return;
       }
       if (message.setup.model === "models/gemini-4-live") {
-        socket.send(
-          JSON.stringify({
-            usageMetadata: {
-              promptTokensDetails: [
-                { modality: "TEXT", tokenCount: 100 },
-                { modality: "AUDIO", tokenCount: 50 },
-              ],
-              responseTokensDetails: [{ modality: "AUDIO", tokenCount: 25 }],
-            },
-          }),
-        );
+        socket.send(JSON.stringify({ usageMetadata: liveUsage }));
       }
       for (const step of UPSTREAM_SCRIPT) socket.send(JSON.stringify(step));
     });
@@ -200,6 +208,7 @@ async function fixtures(certDir: string) {
           JSON.stringify({
             id: USER,
             role: "trainer",
+            full_name: "Trainer Uji",
             status: "active",
             is_deleted: false,
           }),
@@ -245,6 +254,37 @@ async function fixtures(certDir: string) {
         thinkingLevel = payload.p_thinking_level;
         res.end("null");
       } else if (
+        req.method === "GET" &&
+        path === "/rest/v1/telefun_live_policy"
+      ) {
+        if (contextPolicyUnavailable) {
+          res.writeHead(503).end(JSON.stringify({ message: "Policy unavailable" }));
+          return;
+        }
+        res.end(
+          JSON.stringify(
+            contextCompression === null
+              ? []
+              : [contextPolicyRow()],
+          ),
+        );
+      } else if (
+        req.method === "POST" &&
+        path === "/rest/v1/rpc/telefun_live_policy_set"
+      ) {
+        const payload = JSON.parse(body);
+        if (
+          payload.p_actor !== USER ||
+          payload.p_code_default !== true ||
+          typeof payload.p_context_compression_enabled !== "boolean"
+        ) {
+          unexpected.push("unexpected live policy write");
+          res.writeHead(400).end();
+          return;
+        }
+        contextCompression = payload.p_context_compression_enabled;
+        res.end(JSON.stringify(contextPolicyRow()));
+      } else if (
         req.method === "POST" &&
         path === "/rest/v1/rpc/cleanup_pdkt_mailbox_subject_intents"
       ) {
@@ -270,6 +310,9 @@ async function fixtures(certDir: string) {
     saved,
     usage,
     unexpected,
+    failContextPolicyRead() {
+      contextPolicyUnavailable = true;
+    },
     proxyUrl: `http://127.0.0.1:${proxyPort}`,
     supabaseUrl: `http://127.0.0.1:${supabasePort}`,
     async close() {
@@ -531,6 +574,132 @@ test("Gemini 4 Live reaches the upstream setup and logs text and audio usage", a
           input_audio_tokens: 50,
           output_audio_tokens: 25,
           estimated_cost_usd: 0.000525,
+        },
+      ]);
+    expect(local.unexpected).toEqual([]);
+  } finally {
+    await app.close();
+    await local.close();
+  }
+});
+
+for (const modelId of [DEFAULT_TELEFUN_LIVE_MODEL_ID, "gemini-4-live"]) {
+  test(`Gemini Live context is compressed from 14k down to 10k tokens: ${modelId}`, async ({
+    baseURL: _baseURL,
+  }, testInfo) => {
+    // Gemini Live bills the whole context on every turn; without a trigger
+    // it only compresses at 80% of the model limit (~102k tokens).
+    const local = await fixtures(testInfo.outputDir);
+    const app = bootLocalService("telefun", local.supabaseUrl, {
+      GEMINI_PROXY_URL: local.proxyUrl,
+      NODE_EXTRA_CA_CERTS: local.cert,
+    });
+    try {
+      await runCall(await app.url(), modelId);
+
+      expect(local.setups).toHaveLength(1);
+      expect(local.setups[0]!.contextWindowCompression).toEqual({
+        triggerTokens: 14000,
+        slidingWindow: { targetTokens: 10000 },
+      });
+      expect(local.unexpected).toEqual([]);
+    } finally {
+      await app.close();
+      await local.close();
+    }
+  });
+}
+
+test("A trainer turns the context cap off and the next Gemini Live setup is uncapped", async ({
+  baseURL: _baseURL,
+}, testInfo) => {
+  const local = await fixtures(testInfo.outputDir);
+  const api = bootLocalService("api", local.supabaseUrl);
+  const app = bootLocalService("telefun", local.supabaseUrl, {
+    GEMINI_PROXY_URL: local.proxyUrl,
+    NODE_EXTRA_CA_CERTS: local.cert,
+  });
+  try {
+    const policyUrl =
+      (await api.url()) + "/api/v1/ai/monitoring/telefun-live-policy";
+    const headers = {
+      Authorization: "Bearer e2e",
+      Origin: ORIGIN,
+      "Content-Type": "application/json",
+    };
+    const save = await fetch(policyUrl, {
+      method: "PUT",
+      headers,
+      body: JSON.stringify({ contextCompressionEnabled: false }),
+    });
+    expect(save.status).toBe(200);
+    expect(await save.json()).toMatchObject({ success: true });
+    const policy = await fetch(policyUrl, { headers });
+    expect(policy.status).toBe(200);
+    expect(await policy.json()).toMatchObject({
+      success: true,
+      data: { contextCompressionEnabled: false, source: "policy" },
+    });
+
+    const appUrl = await app.url();
+    await runCall(appUrl, DEFAULT_TELEFUN_LIVE_MODEL_ID);
+    await runCall(appUrl, "gemini-4-live");
+    // Off restores Gemini's own compression settings.
+    expect(local.setups.map((setup) => setup.contextWindowCompression)).toEqual([
+      { slidingWindow: {} },
+      { slidingWindow: {} },
+    ]);
+
+    local.failContextPolicyRead();
+    await runCall(appUrl, DEFAULT_TELEFUN_LIVE_MODEL_ID);
+    expect(local.setups[2]!.contextWindowCompression).toEqual({
+      triggerTokens: 14000,
+      slidingWindow: { targetTokens: 10000 },
+    });
+    expect(app.log()).toContain("Could not read live context policy");
+    expect(local.unexpected).toEqual([]);
+  } finally {
+    await app.close();
+    await api.close();
+    await local.close();
+  }
+});
+
+test("Gemini 4 Live prices the labelled text share at the text rate when the breakdown is partial", async ({
+  baseURL: _baseURL,
+}, testInfo) => {
+  // Production shape (2026-12-10): TEXT + AUDIO falls a few tokens short of
+  // promptTokenCount. Only the unlabelled remainder takes the flat rate.
+  const local = await fixtures(testInfo.outputDir, {
+    promptTokenCount: 177,
+    promptTokensDetails: [
+      { modality: "TEXT", tokenCount: 100 },
+      { modality: "AUDIO", tokenCount: 50 },
+    ],
+    responseTokenCount: 25,
+    responseTokensDetails: [{ modality: "AUDIO", tokenCount: 25 }],
+    totalTokenCount: 202,
+  });
+  const app = bootLocalService("telefun", local.supabaseUrl, {
+    GEMINI_PROXY_URL: local.proxyUrl,
+    NODE_EXTRA_CA_CERTS: local.cert,
+  });
+  try {
+    await runCall(await app.url(), "gemini-4-live");
+
+    // 100 × $0.75 + 50 × $3 + 27 × $3 (flat) + 25 × $12 per million.
+    await expect
+      .poll(() => local.usage)
+      .toMatchObject([
+        {
+          model_id: "gemini-4-live",
+          action: "voice_live",
+          input_tokens: 177,
+          input_text_tokens: 100,
+          input_audio_tokens: 50,
+          input_unspecified_tokens: 27,
+          output_audio_tokens: 25,
+          estimated_cost_usd: 0.000606,
         },
       ]);
     expect(local.unexpected).toEqual([]);

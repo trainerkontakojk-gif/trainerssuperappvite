@@ -36,6 +36,14 @@ export class PracticeQuotaError extends Error {
   }
 }
 
+function practiceNotAllowed(module: PracticeModule): PracticeQuotaError {
+  return new PracticeQuotaError(
+    "PRACTICE_NOT_ALLOWED",
+    403,
+    `${PRACTICE_MODULE_LABELS[module]} belum dibuka untuk akunmu. Hubungi trainer jika perlu.`,
+  );
+}
+
 /**
  * Counts one start, or throws PracticeQuotaError when the day's limit is used
  * up. Returns true when this call added the count (only then may the caller
@@ -54,13 +62,8 @@ export async function consumePracticeQuota(
   const result = data as ConsumeResult;
   if (result.allowed) return result.reason === "counted";
 
+  if (result.reason === "not_allowed") throw practiceNotAllowed(module);
   const label = PRACTICE_MODULE_LABELS[module];
-  if (result.reason === "not_allowed")
-    throw new PracticeQuotaError(
-      "PRACTICE_NOT_ALLOWED",
-      403,
-      `${label} belum dibuka untuk akunmu. Hubungi trainer jika perlu.`,
-    );
   throw new PracticeQuotaError(
     "PRACTICE_LIMIT_REACHED",
     429,
@@ -78,6 +81,22 @@ export async function getPracticeQuotaStatus(
   );
   if (error) throw error;
   return data as PracticeQuotaStatus[];
+}
+
+/**
+ * Throws PRACTICE_NOT_ALLOWED when the module is closed (limit 0) for the
+ * account. A positive limit that is used up today stays open: it only stops
+ * new starts, so pending work can still be read and answered.
+ */
+export async function assertPracticeOpen(
+  userId: string,
+  module: PracticeModule,
+): Promise<void> {
+  const status = (await getPracticeQuotaStatus(userId)).find(
+    (entry) => entry.module === module,
+  );
+  if (status && status.limit !== 0) return;
+  throw practiceNotAllowed(module);
 }
 
 /** Gives back a start that failed before the person could use it. */

@@ -27,7 +27,7 @@ interface ProfilerParticipantTableProps {
   displayList: ProfilerPeserta[];
   sortMode: boolean;
   selectMode: boolean;
-  selectedIds: Set<string>;
+  selectedIds: ReadonlySet<string>;
   isReadOnly: boolean;
   toggleSelect: (id: string) => void;
   onOpenProfile: (p: ProfilerPeserta) => void;

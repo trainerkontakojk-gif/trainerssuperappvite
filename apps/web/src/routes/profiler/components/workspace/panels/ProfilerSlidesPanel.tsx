@@ -1,19 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, GalleryHorizontal } from "lucide-react";
 import type { ProfilerPeserta } from "@trainers/types";
-import { labelJabatan } from "@trainers/types";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import {
-  Combobox,
-  ComboboxContent,
-  ComboboxEmpty,
-  ComboboxInput,
-  ComboboxItem,
-  ComboboxList,
-  ComboboxTrigger,
-} from "@/components/ui/combobox";
 import {
   Empty,
   EmptyDescription,
@@ -25,18 +14,7 @@ import {
 import { cn } from "cn";
 
 import { timTheme } from "../../../utils/profilerFormatters";
-import { ParticipantSlide } from "../../slides/ParticipantSlide";
-import { SlideCanvas, type SlideCanvasRef } from "../../slides/SlideCanvas";
-import {
-  SlideModeControls,
-  type SlideMode,
-} from "../../slides/SlideModeControls";
-
-type ParticipantOption = {
-  value: string;
-  label: string;
-  participant: ProfilerPeserta;
-};
+import { SlideStage } from "../../slides/SlideStage";
 
 interface ProfilerSlidesPanelProps {
   batchName: string;
@@ -47,7 +25,19 @@ interface ProfilerSlidesPanelProps {
   onParticipantChange: (id: string | null) => void;
 }
 
-/** Slide profil satu peserta per halaman, dengan simpan PNG/PDF. */
+const initials = (nama: string | null | undefined) =>
+  (nama || "?")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join("");
+
+/**
+ * Tab Slide: kolom "Pilih peserta" di kiri (cari nama di folder ini), pratinjau
+ * slide satu peserta di kanan dengan navigasi, layar penuh, dan simpan PNG/PDF.
+ * Data sensitif tetap tampil di slide (keputusan Fajar 2026-12-09).
+ */
 export default function ProfilerSlidesPanel({
   batchName,
   peserta,
@@ -55,11 +45,8 @@ export default function ProfilerSlidesPanel({
   onParticipantChange,
 }: ProfilerSlidesPanelProps) {
   const [fade, setFade] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [savingPdf, setSavingPdf] = useState(false);
-  const [slideMode, setSlideMode] = useState<SlideMode>("original");
-  const canvasRef = useRef<SlideCanvasRef>(null);
-  const stripRef = useRef<HTMLOListElement>(null);
+  const [query, setQuery] = useState("");
+  const listRef = useRef<HTMLUListElement>(null);
 
   const foundIndex = participantId
     ? peserta.findIndex((p) => p.id === participantId)
@@ -74,15 +61,19 @@ export default function ProfilerSlidesPanel({
   }, [hasStaleParticipant, onParticipantChange]);
   const current = peserta[index];
 
-  // Nama yang sedang tampil selalu terlihat di deret slide. Hanya deretnya
-  // yang digeser, bukan halamannya.
+  // Nama yang sedang tampil selalu terlihat di daftar kiri; hanya daftarnya
+  // yang digulir, bukan halamannya.
   useEffect(() => {
-    const strip = stripRef.current?.parentElement;
-    const active = stripRef.current?.querySelector<HTMLElement>("[data-active]");
-    if (!strip || !active) return;
-    strip.scrollLeft =
-      active.offsetLeft - (strip.clientWidth - active.offsetWidth) / 2;
-  }, [index]);
+    const list = listRef.current;
+    const active = list?.querySelector<HTMLElement>("[aria-current]");
+    if (!list || !active) return;
+    const top = active.offsetTop - list.offsetTop;
+    if (
+      top < list.scrollTop ||
+      top + active.offsetHeight > list.scrollTop + list.clientHeight
+    )
+      list.scrollTop = top - (list.clientHeight - active.offsetHeight) / 2;
+  }, [index, query]);
 
   const goTo = useCallback(
     (nextIndex: number) => {
@@ -110,38 +101,6 @@ export default function ProfilerSlidesPanel({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [next, prev]);
 
-  const save = async (kind: "image" | "pdf") => {
-    if (saving || savingPdf || !current) return;
-    const setBusy = kind === "image" ? setSaving : setSavingPdf;
-    setBusy(true);
-    try {
-      if (kind === "image") {
-        await canvasRef.current?.saveAsImage(batchName, current);
-      } else {
-        await canvasRef.current?.saveAsPDF(batchName, current);
-      }
-    } catch (err: any) {
-      alert(
-        `Gagal simpan ${kind === "image" ? "gambar" : "PDF"}: ${err.message}`,
-      );
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const options = useMemo<ParticipantOption[]>(
-    () =>
-      peserta.map((p) => ({
-        value: p.id,
-        label: p.nama || "Tanpa nama",
-        participant: p,
-      })),
-    [peserta],
-  );
-  const selectedOption = current
-    ? (options.find((option) => option.value === current.id) ?? null)
-    : null;
-
   if (!current) {
     return (
       <Empty className="min-h-56 border border-dashed border-border p-8">
@@ -158,155 +117,67 @@ export default function ProfilerSlidesPanel({
     );
   }
 
+  const needle = query.trim().toLocaleLowerCase("id-ID");
+  const visible = peserta
+    .map((p, itemIndex) => ({ p, itemIndex }))
+    .filter(
+      ({ p }) =>
+        !needle || (p.nama || "").toLocaleLowerCase("id-ID").includes(needle),
+    );
+
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="w-full lg:w-72">
-          <Combobox
-            items={options}
-            value={selectedOption}
-            autoHighlight
-            isItemEqualToValue={(itemValue, nextValue) =>
-              itemValue?.value === nextValue?.value
-            }
-            itemToStringLabel={(option) => option?.label ?? ""}
-            itemToStringValue={(option) => option?.value ?? ""}
-            filter={(option, query) => {
-              const search = query.trim().toLocaleLowerCase("id-ID");
-              return `${option.label} ${option.participant.tim ?? ""} ${
-                labelJabatan[option.participant.jabatan || ""] || ""
-              }`
-                .toLocaleLowerCase("id-ID")
-                .includes(search);
-            }}
-            onValueChange={(nextValue) => {
-              if (!nextValue) return;
-              const nextIndex = peserta.findIndex(
-                (item) => item.id === nextValue.value,
-              );
-              if (nextIndex !== -1) goTo(nextIndex);
-            }}
-          >
-            <ComboboxTrigger
-              aria-label="Pilih peserta"
-              render={
-                <Button
-                  variant="outline"
-                  size="lg"
-                  className="min-h-11 w-full min-w-0 justify-between bg-background"
-                />
-              }
-            >
-              <span className="min-w-0 flex-1 truncate text-left">
-                {selectedOption?.label ?? "Pilih peserta"}
-              </span>
-            </ComboboxTrigger>
-            <ComboboxContent
-              align="start"
-              className="min-w-[min(24rem,calc(100vw-2rem))]"
-            >
-              <div className="border-b border-border p-1">
-                <ComboboxInput
-                  aria-label="Cari peserta slide"
-                  placeholder="Cari nama, tim, jabatan..."
-                />
-              </div>
-              <ComboboxEmpty>Tidak ada peserta yang cocok.</ComboboxEmpty>
-              <ComboboxList>
-                {(option: ParticipantOption) => (
-                  <ComboboxItem key={option.value} value={option}>
-                    <Avatar size="sm">
-                      {option.participant.foto_url ? (
-                        <AvatarImage
-                          src={option.participant.foto_url}
-                          alt=""
-                          referrerPolicy="no-referrer"
-                        />
-                      ) : null}
-                      <AvatarFallback>
-                        {option.label.charAt(0).toUpperCase()}
-                      </AvatarFallback>
-                    </Avatar>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium">
-                        {option.label}
-                      </span>
-                      <span className="block truncate text-xs text-muted-foreground">
-                        {option.participant.tim || "Tanpa tim"} ·{" "}
-                        {labelJabatan[option.participant.jabatan || ""] ||
-                          option.participant.jabatan ||
-                          "Tanpa jabatan"}
-                      </span>
-                    </span>
-                  </ComboboxItem>
-                )}
-              </ComboboxList>
-            </ComboboxContent>
-          </Combobox>
-        </div>
-        <SlideModeControls
-          slideMode={slideMode}
-          setSlideMode={setSlideMode}
-          onSaveImage={() => save("image")}
-          onSavePDF={() => save("pdf")}
-          saving={saving}
-          savingPdf={savingPdf}
-          disabled={!current}
-        />
-      </div>
-
-      {/* Slide diperkecil otomatis agar muat utuh di lebar layar. */}
-      <div
-        tabIndex={0}
-        role="region"
-        aria-label={`Slide ${current.nama || "peserta"}`}
-        className="w-full rounded-xl border border-border bg-card p-3 outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-5"
+    <div className="flex flex-wrap items-start gap-5">
+      <aside
+        aria-label="Pilih peserta"
+        className="flex w-full flex-col gap-2 rounded-2xl border border-border bg-card p-3 lg:w-auto lg:max-w-[18rem] lg:flex-[1_1_15rem]"
       >
-        <SlideCanvas
-          ref={canvasRef}
-          slideMode={slideMode}
-          fade={fade}
-          theme={timTheme(current.tim || "")}
-        >
-          <ParticipantSlide participant={current} slideMode={slideMode} />
-        </SlideCanvas>
-      </div>
-
-      <div className="flex items-center gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          size="icon-lg"
-          className="size-11 shrink-0"
-          onClick={prev}
-          disabled={index === 0}
-          aria-label="Peserta sebelumnya"
-        >
-          <ChevronLeft aria-hidden="true" />
-        </Button>
-        <nav
-          aria-label="Daftar slide"
-          className="relative min-w-0 flex-1 overflow-x-auto custom-scrollbar"
-        >
-          <ol ref={stripRef} className="flex gap-2 py-1">
-            {peserta.map((p, itemIndex) => {
+        <input
+          type="search"
+          aria-label="Cari peserta slide"
+          placeholder="Cari nama di folder ini"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          className="min-h-[44px] rounded-lg border border-border bg-background px-3 text-[0.9375rem] outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        />
+        {visible.length === 0 ? (
+          <p className="px-2.5 py-2 text-[0.875rem] text-muted-foreground">
+            Tidak ada nama yang cocok.
+          </p>
+        ) : (
+          <ul
+            ref={listRef}
+            className="flex max-h-56 flex-col overflow-y-auto custom-scrollbar lg:max-h-[32rem]"
+          >
+            {visible.map(({ p, itemIndex }) => {
               const active = itemIndex === index;
+              const accent = timTheme(p.tim || "").accent;
               return (
-                <li key={p.id} className="shrink-0">
+                <li key={p.id}>
                   <button
                     type="button"
-                    data-active={active || undefined}
                     aria-current={active ? "true" : undefined}
                     onClick={() => goTo(itemIndex)}
                     className={cn(
-                      "flex min-h-11 w-40 items-center gap-2 rounded-lg border px-3 text-left text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                      "flex min-h-[48px] w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[0.9375rem] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
                       active
-                        ? "border-foreground bg-card font-medium text-foreground"
-                        : "border-border text-muted-foreground hover:bg-muted/50 hover:text-foreground",
+                        ? "bg-muted font-semibold text-foreground"
+                        : "text-foreground hover:bg-muted/50",
                     )}
                   >
-                    <span className="font-mono text-xs tabular-nums">
-                      {String(itemIndex + 1).padStart(2, "0")}
+                    <span
+                      aria-hidden="true"
+                      className="inline-flex size-7 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-[0.8rem] font-semibold text-fg2"
+                      style={
+                        active
+                          ? {
+                              color: accent,
+                              borderColor: `${accent}55`,
+                              background: `${accent}18`,
+                            }
+                          : undefined
+                      }
+                    >
+                      {initials(p.nama)}
                     </span>
                     <span className="min-w-0 truncate">
                       {p.nama || "Tanpa nama"}
@@ -315,23 +186,45 @@ export default function ProfilerSlidesPanel({
                 </li>
               );
             })}
-          </ol>
-        </nav>
-        <Button
-          type="button"
-          variant="outline"
-          size="icon-lg"
-          className="size-11 shrink-0"
-          onClick={next}
-          disabled={index === peserta.length - 1}
-          aria-label="Peserta berikutnya"
-        >
-          <ChevronRight aria-hidden="true" />
-        </Button>
-        <span className="hidden shrink-0 text-sm text-muted-foreground tabular-nums sm:inline">
-          {index + 1} / {peserta.length}
-        </span>
-      </div>
+          </ul>
+        )}
+      </aside>
+
+      <SlideStage
+        participant={current}
+        batchName={batchName}
+        fade={fade}
+        className="flex-[999_1_36rem]"
+        leading={
+          <div className="flex items-center gap-1">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon-lg"
+              className="size-11 shrink-0"
+              onClick={prev}
+              disabled={index === 0}
+              aria-label="Slide sebelumnya"
+            >
+              <ChevronLeft aria-hidden="true" />
+            </Button>
+            <span className="px-2 text-[0.875rem] text-fg2 tabular-nums">
+              Slide {index + 1} dari {peserta.length}
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon-lg"
+              className="size-11 shrink-0"
+              onClick={next}
+              disabled={index === peserta.length - 1}
+              aria-label="Slide berikutnya"
+            >
+              <ChevronRight aria-hidden="true" />
+            </Button>
+          </div>
+        }
+      />
     </div>
   );
 }

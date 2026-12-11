@@ -10,6 +10,7 @@ import { can, getSidakCalendarMonth, normalizeRole, serviceTypeSchema } from "@t
 import { requireCapability } from "../../middleware/role";
 import * as sidakService from "../../services/sidak-service";
 import { listEfekTrainingForAgent } from "../../services/efek/training";
+import { withProfilerPhotoUrl, withProfilerPhotoUrls } from "../../services/profiler-photo-storage";
 import {
   getRankingData,
   RankingInputError,
@@ -79,7 +80,11 @@ sidakDashboard.get("/agents", requireCapability("sidak.read"), async (c) => {
     monthQuery === undefined
       ? await sidakService.getAgentDirectorySummary(...directoryArgs)
       : await sidakService.getAgentDirectorySummary(...directoryArgs, month);
-  return c.json({ success: true, data: result });
+  c.header("Cache-Control", "private, no-store");
+  return c.json({
+    success: true,
+    data: { ...result, agents: await withProfilerPhotoUrls(result.agents) },
+  });
 });
 
 sidakDashboard.get(
@@ -203,7 +208,11 @@ sidakDashboard.get(
         // cohorts; the comparison rows carry averages, never identities.
         isSelfAgent(profile?.role) ? null : accessibleIds,
       );
-      return c.json({ success: true, data: detail });
+      c.header("Cache-Control", "private, no-store");
+      return c.json({
+        success: true,
+        data: { ...detail, peserta: await withProfilerPhotoUrl(detail.peserta) },
+      });
     } catch (e: any) {
       if (e instanceof ScopeUnavailableError) throw e;
       return c.json(

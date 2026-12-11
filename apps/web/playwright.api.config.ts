@@ -3,8 +3,8 @@ import { defineConfig } from "@playwright/test";
 // Explicit API-only verification: no root dev servers or inherited frontend/
 // provider targets. Real-backend specs guard their Supabase endpoints as loopback.
 //
-// The two projects must stay separate. The access-matrix spec points the API's
-// Supabase env at a local stub, and API modules read that env once at import.
+// Keep projects with different Supabase targets separate. API modules read
+// the Supabase env once at import, including when it points at a local stub.
 // Playwright never shares a worker process between projects, so each project
 // imports the API with its own env.
 export default defineConfig({
@@ -54,12 +54,20 @@ export default defineConfig({
       testMatch: "telefun-month-count-api.spec.ts",
     },
     {
+      name: "telefun-live-policy-real-backend",
+      testMatch: "telefun-live-policy-api.spec.ts",
+    },
+    {
       name: "telefun-history-list-real-backend",
       testMatch: "telefun-history-list-api.spec.ts",
     },
     {
       name: "telefun-language-evidence-stub",
       testMatch: "telefun-language-evidence-api.spec.ts",
+    },
+    {
+      name: "telefun-coaching-model-stub",
+      testMatch: "telefun-coaching-model-api.spec.ts",
     },
     {
       name: "telefun-annotations-real-backend",
@@ -89,9 +97,18 @@ export default defineConfig({
       name: "user-controls-real-backend",
       testMatch: ["user-controls-api.spec.ts", "account-controls-api.spec.ts"],
     },
-    { name: "sidak-forecast-periods-stub", testMatch: "sidak-forecast-periods-api.spec.ts" },
-    { name: "sidak-forecast-method-stub", testMatch: "sidak-forecast-method-api.spec.ts" },
-    { name: "sidak-forecast-refresh-all-stub", testMatch: "sidak-forecast-refresh-all-api.spec.ts" },
+    {
+      name: "sidak-forecast-periods-stub",
+      testMatch: "sidak-forecast-periods-api.spec.ts",
+    },
+    {
+      name: "sidak-forecast-method-stub",
+      testMatch: "sidak-forecast-method-api.spec.ts",
+    },
+    {
+      name: "sidak-forecast-refresh-all-stub",
+      testMatch: "sidak-forecast-refresh-all-api.spec.ts",
+    },
     { name: "gate-stub", testMatch: "access-matrix-api.spec.ts" },
     {
       name: "profiler-people-search-stub",
@@ -115,8 +132,20 @@ export default defineConfig({
       testMatch: "gemini-egress-proxy-api.spec.ts",
     },
     {
+      name: "service-stop-signal",
+      testMatch: "service-stop-signal-api.spec.ts",
+    },
+    {
+      name: "gemini-failure-usage-stub",
+      testMatch: "gemini-failure-usage-api.spec.ts",
+    },
+    {
       name: "telefun-live-transcript-fidelity-stub",
       testMatch: "telefun-live-transcript-fidelity-api.spec.ts",
+    },
+    {
+      name: "telefun-relay-providers-stub",
+      testMatch: "telefun-relay-providers-api.spec.ts",
     },
     { name: "subdomain-robots", testMatch: "subdomain-robots-api.spec.ts" },
     {
@@ -230,6 +259,10 @@ export default defineConfig({
       testMatch: "sidak-dashboard-kpi-api.spec.ts",
     },
     {
+      name: "sidak-year-picker-real-backend",
+      testMatch: "sidak-year-picker-api.spec.ts",
+    },
+    {
       name: "sidak-management-reports-real-backend",
       testMatch: "sidak-management-reports-api.spec.ts",
     },
@@ -244,6 +277,18 @@ export default defineConfig({
     {
       name: "activity-logs-lockdown-real-backend",
       testMatch: "activity-logs-lockdown-api.spec.ts",
+    },
+    {
+      name: "auth-check-cache-real-backend",
+      testMatch: "auth-check-cache-api.spec.ts",
+    },
+    {
+      name: "account-lifecycle-policy-real-backend",
+      testMatch: "account-lifecycle-policy-api.spec.ts",
+    },
+    {
+      name: "rls-initplan-fk-indexes-real-backend",
+      testMatch: "rls-initplan-fk-indexes-api.spec.ts",
     },
     {
       name: "qa-dashboard-summary-lockdown-real-backend",
@@ -332,6 +377,10 @@ export default defineConfig({
     {
       name: "pdkt-privacy-real-backend",
       testMatch: "pdkt-mailbox-privacy-api.spec.ts",
+    },
+    {
+      name: "pdkt-practice-access-real-backend",
+      testMatch: "pdkt-practice-access-api.spec.ts",
     },
   ],
 });

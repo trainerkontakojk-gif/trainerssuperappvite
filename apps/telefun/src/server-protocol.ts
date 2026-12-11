@@ -1,5 +1,6 @@
 import {
   getTelefunLiveModel,
+  isRelayLiveModel,
   isGeminiLiveVoiceName,
   TELEFUN_GEMINI_LIVE_TRANSPORT,
   type HistoricalTelefunOpenAiRealtimeModel,
@@ -35,7 +36,8 @@ export type TelefunConfigureErrorReason =
 
 export interface ValidatedTelefunSessionConfigure {
   configure: TelefunSessionConfigure;
-  // The parser returns only an active Gemini model. The historical member is
+  // The parser returns only an active Telefun model (Gemini, or a model the
+  // server relays to OpenAI/ElevenLabs). The historical member is
   // retained solely so the unwired legacy adapter can typecheck while cleanup
   // compatibility identifiers remain in the build.
   model: TelefunLiveModel | HistoricalTelefunOpenAiRealtimeModel;
@@ -69,8 +71,8 @@ export function parseTelefunSessionConfigure(
   const model = getTelefunLiveModel(value.modelId);
   if (
     !model ||
-    model.provider !== "gemini" ||
-    model.realtime.transport !== TELEFUN_GEMINI_LIVE_TRANSPORT
+    model.realtime.transport !== TELEFUN_GEMINI_LIVE_TRANSPORT ||
+    (model.provider !== "gemini" && !isRelayLiveModel(model))
   ) {
     return { ok: false, reason: "unknown_model" };
   }

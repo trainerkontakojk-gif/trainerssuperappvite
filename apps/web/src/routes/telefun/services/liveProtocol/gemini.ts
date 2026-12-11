@@ -1,4 +1,7 @@
-import { TELEFUN_TRANSCRIPTION_CONFIG } from "@trainers/types";
+import {
+  TELEFUN_GEMINI_CONTEXT_WINDOW_COMPRESSION,
+  TELEFUN_TRANSCRIPTION_CONFIG,
+} from "@trainers/types";
 import type { LiveControlCue } from "../liveControlCues";
 import { arrayBufferToBase64, base64ToUint8Array } from "./common";
 
@@ -34,9 +37,7 @@ export function buildTelefunLiveSetupMessage(params: {
       inputAudioTranscription: TELEFUN_TRANSCRIPTION_CONFIG,
       outputAudioTranscription: TELEFUN_TRANSCRIPTION_CONFIG,
       sessionResumption: {},
-      contextWindowCompression: {
-        slidingWindow: {},
-      },
+      contextWindowCompression: TELEFUN_GEMINI_CONTEXT_WINDOW_COMPRESSION,
     },
   };
 }

@@ -48,6 +48,10 @@ import {
   listAiThinkingPolicyAudit,
   setAiThinkingPolicy,
 } from "../lib/ai-thinking-policy";
+import {
+  readTelefunLivePolicy,
+  setTelefunLivePolicy,
+} from "../lib/telefun-live-policy";
 
 type Variables = { user: User; profile: any };
 
@@ -792,6 +796,42 @@ ai.delete(
       return c.json({ success: true, data: null });
     } catch (error) {
       return thinkingPolicyErrorResponse(c, "monitoring/thinking DELETE", error);
+    }
+  },
+);
+
+ai.get(
+  "/monitoring/telefun-live-policy",
+  requireCapability("monitoring.models.read"),
+  async (c) => {
+    try {
+      const data = await readTelefunLivePolicy(createAdminClient());
+      return c.json({ success: true, data });
+    } catch (error) {
+      return dbErrorResponse(c, "monitoring/telefun-live-policy GET", error);
+    }
+  },
+);
+
+ai.put(
+  "/monitoring/telefun-live-policy",
+  requireCapability("monitoring.models.write"),
+  zValidator("json", z.object({ contextCompressionEnabled: z.boolean() })),
+  async (c) => {
+    try {
+      const data = await setTelefunLivePolicy(
+        createAdminClient(),
+        c.req.valid("json").contextCompressionEnabled,
+        c.get("user").id,
+      );
+      return c.json({ success: true, data });
+    } catch (error) {
+      return dbErrorResponse(
+        c,
+        "monitoring/telefun-live-policy PUT",
+        error,
+        "Gagal menyimpan pengaturan konteks panggilan. Coba lagi beberapa saat lagi.",
+      );
     }
   },
 );

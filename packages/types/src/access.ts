@@ -62,7 +62,6 @@ export const CAPABILITIES = {
   "profiler.read": ["admin", "trainer", "leader"],
   /** Own linked participant row only (`GET /profiler/me`). */
   "profiler.self.read": ["agent"],
-  "profiler.view": ["admin", "trainer", "leader"],
   "profiler.write": ["admin", "trainer"],
   "sidak.config.manage": ["admin", "trainer"],
   "sidak.config.read": ["admin", "trainer", "leader"],
@@ -106,9 +105,9 @@ export function can(
 }
 
 // Approval guards protect UI views; backend participant access uses data scope.
+// KTP has no guarded route: its views live inside /profiler behind LeaderAccessGate.
 export const LEADER_APPROVAL_MODULE: Partial<
   Record<Capability, "ktp" | "sidak">
 > = {
-  "profiler.view": "ktp",
   "sidak.view": "sidak",
 };

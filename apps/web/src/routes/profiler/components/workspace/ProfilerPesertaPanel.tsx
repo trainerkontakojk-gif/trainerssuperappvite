@@ -42,6 +42,14 @@ interface ProfilerPesertaPanelProps {
   onAddPeserta: () => void;
   onPesertaChange: (next: ProfilerPeserta[]) => void;
   onMoved: (ids: string[], targetFolder: string) => void;
+  /**
+   * Pilih banyak disimpan di workspace agar pilihan tetap ada saat pindah ke
+   * tab Ekspor ("Peserta terpilih").
+   */
+  selectMode: boolean;
+  onSelectModeChange: (active: boolean) => void;
+  selectedIds: ReadonlySet<string>;
+  onSelectedIdsChange: (ids: ReadonlySet<string>) => void;
 }
 
 const matchesQuery = (p: ProfilerPeserta, query: string) =>
@@ -69,12 +77,14 @@ export default function ProfilerPesertaPanel({
   onAddPeserta,
   onPesertaChange,
   onMoved,
+  selectMode,
+  onSelectModeChange: setSelectMode,
+  selectedIds,
+  onSelectedIdsChange: setSelectedIds,
 }: ProfilerPesertaPanelProps) {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [filterTim, setFilterTim] = useState<string | null>(null);
-  const [selectMode, setSelectMode] = useState(false);
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [showMove, setShowMove] = useState(false);
   // Selama Atur urutan, daftar yang disusun disimpan terpisah sampai disimpan.
   const [sortDraft, setSortDraft] = useState<ProfilerPeserta[] | null>(null);
@@ -110,13 +120,12 @@ export default function ProfilerPesertaPanel({
     setQuery("");
     setFilterTim(null);
   };
-  const toggleSelect = (id: string) =>
-    setSelectedIds((previous) => {
-      const next = new Set(previous);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+  const toggleSelect = (id: string) => {
+    const next = new Set(selectedIds);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    setSelectedIds(next);
+  };
   const exitSelectMode = () => {
     setSelectMode(false);
     setSelectedIds(new Set());
@@ -198,43 +207,43 @@ export default function ProfilerPesertaPanel({
       ) : (
         <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <div className="relative w-full sm:w-72">
-            <Search
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Filter folder ini: nama, NIK, email"
-              aria-label="Filter peserta di folder ini"
-              className="h-11 pl-9"
-            />
-          </div>
-          {teams.length > 1 ? (
-            <div
-              role="group"
-              aria-label="Filter tim"
-              className="flex flex-wrap gap-2"
-            >
-              <FilterChip
-                active={filterTim === null}
-                onClick={() => setFilterTim(null)}
-              >
-                Semua tim
-              </FilterChip>
-              {teams.map((tim) => (
-                <FilterChip
-                  key={tim}
-                  active={filterTim === tim}
-                  onClick={() => setFilterTim(tim)}
-                >
-                  {tim}
-                </FilterChip>
-              ))}
+            <div className="relative w-full sm:w-72">
+              <Search
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+              />
+              <Input
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Filter folder ini: nama, NIK, email"
+                aria-label="Filter peserta di folder ini"
+                className="h-11 pl-9"
+              />
             </div>
-          ) : null}
+            {teams.length > 1 ? (
+              <div
+                role="group"
+                aria-label="Filter tim"
+                className="flex flex-wrap gap-2"
+              >
+                <FilterChip
+                  active={filterTim === null}
+                  onClick={() => setFilterTim(null)}
+                >
+                  Semua tim
+                </FilterChip>
+                {teams.map((tim) => (
+                  <FilterChip
+                    key={tim}
+                    active={filterTim === tim}
+                    onClick={() => setFilterTim(tim)}
+                  >
+                    {tim}
+                  </FilterChip>
+                ))}
+              </div>
+            ) : null}
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             <div

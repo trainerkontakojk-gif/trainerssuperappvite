@@ -7,6 +7,9 @@ The most recently applied migration is rolled back first, and `000_profiles_core
 
 | #      | Rollback Script                                                                    | Dependency                                                                                                                                                                                                              |
 | ------ | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| New    | `rollback_20261211120000_pdkt_mailbox_practice_access.sql`                         | No data loss. Restores the shared PDKT mailbox read policy for every signed-in account and removes the reply trigger, so accounts with PDKT limit 0 can read and answer shared emails again. Revert the API guard together. |
+| New    | `rollback_20261211003609_private_profiler_photos.sql`                                | No data loss. Restores public delivery of existing Profiler photo URLs and removes the client policy restriction. This reopens public access. |
+| New    | `rollback_20261211003400_enforce_active_account_rls.sql`                              | No data loss. Restores the role-only checks in both helpers and the participant reorder RPC, and removes the restrictive account policies. |
 | New    | `rollback_20261204094008_add_gemini_4_neon_pricing.sql`                            | Removes the unchanged Neon seed rate after Neon model policies and app code are reverted. Preserve pricing that predates the migration. |
 | New    | `rollback_20261203080015_sidak_period_usage_rpc.sql`                               | No data loss. Restore the previous API before dropping the period usage RPC. |
 | New    | `rollback_20261201110000_signup_requested_role.sql`                               | No data loss: restores `handle_new_user` from `20261006120000` (signup role always the column default `agent`) and the `profiles` self-insert policy from `20261201090000`; profiles created meanwhile keep their requested role. New signups end as `agent` again with either web build; signup keeps working. |
@@ -238,3 +241,11 @@ done
 - `rollback_20261209130000_practice_staff_history_search_subject.sql` restores the
   `practice_staff_history` search text without the participant name. No data
   is lost; the staff history search stops matching participants.
+- `rollback_20261209160000_rls_auth_initplan_and_fk_indexes.sql` unwraps
+  `(SELECT auth.uid())` / `(SELECT auth.role())` in every public RLS policy and
+  drops the six foreign key indexes. No data loss and no access change; queries
+  go back to evaluating the auth call per row.
+- `rollback_20261210060243_telefun_live_policy.sql` removes the global Gemini
+  Live context policy and its RPC. DATA LOSS: the saved setting and all its
+  audit rows are dropped. Revert the application code first. The context cap
+  returns to its enabled default.

@@ -151,8 +151,9 @@ test.describe("Profiler: pindah tim dan cari nama (hermetic)", () => {
   test("cari nama lewat keyboard: panah bawah + Enter membuka peserta dan mengosongkan kotak", async ({
     page,
   }) => {
+    // Kotak cari atas hanya ada di dalam folder; beranda punya kotak sendiri.
     const audit = await openHermeticShell(page, {
-      path: "/profiler",
+      path: "/profiler?batch=Tim%20Email",
       apiMocks: SEARCH_MOCKS,
     });
     await searchBox(page).fill("dim");
@@ -173,8 +174,9 @@ test.describe("Profiler: pindah tim dan cari nama (hermetic)", () => {
   test("cari nama: kosong dan gagal punya pesan berbeda, <2 huruf tidak memanggil API", async ({
     page,
   }) => {
+    // Kotak cari atas hanya ada di dalam folder; beranda punya kotak sendiri.
     const audit = await openHermeticShell(page, {
-      path: "/profiler",
+      path: "/profiler?batch=Tim%20Email",
       apiMocks: SEARCH_MOCKS,
     });
 

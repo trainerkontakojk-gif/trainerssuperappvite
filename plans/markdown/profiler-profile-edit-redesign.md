@@ -96,3 +96,41 @@ Profil peserta (`/profiler?batch=&participant=`) mengikuti mockup, kecuali data 
   menyertakan data sensitif.
 - RED `profiler-stats-panel.spec.ts` -> 1 failed; GREEN -> 1 passed. `profiler-workspace.spec.ts`: dua judul kartu
   lama ("Distribusi jabatan", "Tingkat pendidikan") diganti "Jabatan"/"Pendidikan" -> 22 passed.
+
+## Slide (tahap 2e, 2026-12-09)
+
+- RED `profiler-slide-panel.spec.ts` -> 2 failed; GREEN -> 2 passed. Regresi slide-panel + phase4 + workspace +
+  phase1-fixes + agent-self-browser -> 43 passed. Label lama diganti: "Peserta sebelumnya/berikutnya" -> "Slide
+  sebelumnya/berikutnya", "Simpan Gambar" -> "Simpan gambar", landmark "Daftar slide" -> aside "Pilih peserta".
+
+## Ekspor (tahap 2f, 2026-12-09)
+
+- RED `profiler-export-panel.spec.ts` -> 3 failed; GREEN -> 3 passed. Regresi semua spec Profiler hermetic (15 file) +
+  `agent-self-browser` -> 89 passed. `profiler-workspace.spec.ts`: tombol "Unduh Excel (.xlsx)" -> "Unduh .xlsx", nama
+  file `Batch Pagi_peserta.xlsx` -> `KTP_2026_Tim-Call_Batch-Pagi.xlsx`.
+- Pilihan kolom hanya berlaku untuk Excel/CSV; PPTX/PDF tetap tata letak slide lengkap (termasuk data sensitif).
+
+## KTP saya (tahap 2g, 2026-12-09)
+
+- RED `profiler-saya-page.spec.ts` -> 1 failed; GREEN bersama `agent-self-browser` + `profiler-slide-panel` -> 12 passed;
+  regresi semua spec Profiler hermetic + `agent-self-browser` -> 90 passed.
+- Tidak diikuti dari mockup: penyamaran data sensitif dan nomor telepon (keputusan: tetap terbuka). Terbuka: "Tim › Folder"
+  di kepala dan baris "Leader" butuh field baru di `GET /profiler/me` (perubahan kontrak API), belum dibuat.
+
+## Tes phase3 yang sesekali gagal (diselidiki 2026-12-09)
+
+- Gejala: "rute lama … dialihkan" dan "leader: tanpa form tambah/impor" gagal sekali dalam batch 61 tes, lalu lulus 30/30
+  saat diulang sendiri. Keduanya satu-satunya tes di spec itu yang memuat ulang aplikasi di tengah tes (`page.goto`).
+- Ukuran: "rute lama" 13,3 detik saat santai; dengan 16 proses `yes` (CPU 4×) 27,7–29,1 detik, di ambang batas 30 detik.
+  Saat run yang gagal, sesi lain sedang menjalankan typecheck, prettier, dan Supabase CLI.
+- Perbaikan: dipecah menjadi lima tes yang masing-masing memuat aplikasi sekali -> phase3 12 passed (santai); pada CPU 4×
+  semua <= 9,2 detik.
+- Temuan terbuka: menutup context menunggu ±5 detik bila route handler mock masih berjalan (di "rute lama tim":
+  `upcoming-birthdays` belum selesai saat tes usai). `page.unrouteAll({ behavior: "ignoreErrors" })` di akhir tes
+  menurunkannya 7,9 -> 3,2 detik.
+- Penyelidikan lanjut: tidak ada handler yang masih berjalan saat halaman ditutup, dan trace bukan penyebab (`--trace off`
+  tetap 8,2 detik). Yang menentukan adalah cegatan `page.route` yang masih aktif saat context ditutup: `page.unrouteAll()`
+  biasa (37 ms) cukup, dan mendaftarkan penjaga lewat `page.context().route` juga memangkasnya (8,2 -> 4,3 detik).
+- Keputusan Fajar 2026-12-09: ditunda. `context.route` mengubah urutan prioritas: `page.route` milik ±40 spec yang dipasang
+  sebelum penjaga akan mengalahkannya, dan `route.continue()` di handler itu bisa lolos dari penjaga hermetic. Bila
+  dikerjakan nanti, periksa urutan pemasangan di file-file itu, lalu jalankan seluruh suite hermetic.

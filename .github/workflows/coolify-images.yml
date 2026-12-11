@@ -1,31 +1,29 @@
 name: Coolify images
 
+# Builds the images at the same time as CI instead of after it, and moves the
+# `latest` tag that Coolify pulls only once CI has passed for the same commit.
+# Before, the images were built only after CI finished, which added their
+# build time (about 2.5 minutes) to every deploy.
 on:
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
+  push:
     branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
   packages: write
+  actions: read
 
 concurrency:
   group: coolify-images
   cancel-in-progress: false
 
 env:
-  # workflow_run: the commit CI just passed. workflow_dispatch: the selected ref.
-  IMAGE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+  IMAGE_SHA: ${{ github.sha }}
 
 jobs:
   backend:
     name: Build and push API / Telefun image
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -47,9 +45,8 @@ jobs:
           file: Dockerfile.render
           platforms: linux/amd64
           push: true
-          tags: |
-            ghcr.io/trainerkontakojk-gif/trainers-backend:${{ env.IMAGE_SHA }}
-            ghcr.io/trainerkontakojk-gif/trainers-backend:latest
+          # `latest` moves in the deploy job, once CI has passed.
+          tags: ghcr.io/trainerkontakojk-gif/trainers-backend:${{ env.IMAGE_SHA }}
           labels: org.opencontainers.image.source=https://github.com/trainerkontakojk-gif/trainerssuperappvite
           cache-from: type=gha,scope=trainers-backend
           cache-to: type=gha,mode=max,scope=trainers-backend
@@ -59,15 +56,10 @@ jobs:
           {
             echo '### Backend image pushed'
             echo "- ghcr.io/trainerkontakojk-gif/trainers-backend:${IMAGE_SHA}"
-            echo '- `ghcr.io/trainerkontakojk-gif/trainers-backend:latest`'
           } >> "$GITHUB_STEP_SUMMARY"
 
   web:
     name: Build and push Web image
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -108,9 +100,8 @@ jobs:
           file: Dockerfile.web
           platforms: linux/amd64
           push: true
-          tags: |
-            ghcr.io/trainerkontakojk-gif/trainers-web:${{ env.IMAGE_SHA }}
-            ghcr.io/trainerkontakojk-gif/trainers-web:latest
+          # `latest` moves in the deploy job, once CI has passed.
+          tags: ghcr.io/trainerkontakojk-gif/trainers-web:${{ env.IMAGE_SHA }}
           labels: org.opencontainers.image.source=https://github.com/trainerkontakojk-gif/trainerssuperappvite
           cache-from: type=gha,scope=trainers-web
           cache-to: type=gha,mode=max,scope=trainers-web
@@ -126,14 +117,70 @@ jobs:
           {
             echo '### Web image pushed'
             echo "- ghcr.io/trainerkontakojk-gif/trainers-web:${IMAGE_SHA}"
-            echo '- `ghcr.io/trainerkontakojk-gif/trainers-web:latest`'
           } >> "$GITHUB_STEP_SUMMARY"
+
+  ci-passed:
+    name: Tunggu CI lulus untuk commit ini
+    # A manual run deploys the selected ref without waiting, as before.
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Wait for the CI workflow on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # CI (ci.yml) runs on the same push. Its run may not exist yet in
+          # the first seconds, so "null null" means keep waiting.
+          while true; do
+            state=$(gh api \
+              "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?head_sha=${IMAGE_SHA}&event=push&per_page=1" \
+              --jq '.workflow_runs[0] | "\(.status) \(.conclusion)"')
+            case "$state" in
+              "completed success")
+                echo "CI passed for ${IMAGE_SHA}."
+                exit 0
+                ;;
+              completed*)
+                echo "::error::CI did not pass for ${IMAGE_SHA} (${state}); latest is not moved and Coolify is not asked to deploy."
+                exit 1
+                ;;
+            esac
+            echo "CI for ${IMAGE_SHA}: ${state}. Checking again in 10 seconds."
+            sleep 10
+          done
 
   deploy:
     name: Minta Coolify redeploy
-    needs: [backend, web]
+    needs: [backend, web, ci-passed]
+    # ci-passed is skipped on a manual run; on a push it must have passed.
+    if: >-
+      !cancelled() &&
+      needs.backend.result == 'success' &&
+      needs.web.result == 'success' &&
+      (needs.ci-passed.result == 'success' ||
+       (github.event_name == 'workflow_dispatch' &&
+        needs.ci-passed.result == 'skipped'))
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Point latest at this commit's images
+        run: |
+          # Copies the tag inside GHCR; nothing is rebuilt or re-uploaded.
+          for image in trainers-backend trainers-web; do
+            docker buildx imagetools create \
+              --tag "ghcr.io/trainerkontakojk-gif/${image}:latest" \
+              "ghcr.io/trainerkontakojk-gif/${image}:${IMAGE_SHA}"
+          done
+
       - name: Panggil webhook Coolify
         env:
           COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
@@ -141,10 +188,19 @@ jobs:
           # api-image, web-image, telefun-image. Coolify skips unknown UUIDs
           # silently, so each must come back with a deployment_uuid.
           EXPECTED_UUIDS: jdxvcdu9yucarfwmyii8ajby jwcw8s0ih2urla21ycdn0g05 2qjzwzowavdvcmb5so6v8pp6
+          # How long to keep asking again for an app whose earlier deploy is
+          # still running. A normal deploy now takes about a minute; the
+          # first one after a dependency change took 9 to 22 minutes.
+          RETRY_FOR_SECONDS: 1500
+          RETRY_EVERY_SECONDS: 20
         run: |
           # Coolify >= 4.7 answers GET /api/v1/deploy with 405; deploy is POST.
-          response=$(curl -fsS --max-time 30 -X POST \
-            -H "Authorization: Bearer $COOLIFY_TOKEN" "$COOLIFY_WEBHOOK")
+          deploy() {
+            curl -fsS --max-time 30 -X POST \
+              -H "Authorization: Bearer $COOLIFY_TOKEN" "$1"
+          }
+
+          response=$(deploy "$COOLIFY_WEBHOOK")
           jq -r '.deployments[] | "\(.resource_uuid)  \(.deployment_uuid // "-")  \(.message)"' <<<"$response"
           missing=()
           for uuid in $EXPECTED_UUIDS; do
@@ -156,3 +212,43 @@ jobs:
             echo "::error::Coolify did not queue a deployment for: ${missing[*]}. Check that COOLIFY_WEBHOOK lists all three UUIDs and the token's team owns them."
             exit 1
           fi
+
+          # Image apps always deploy commit "HEAD", so while an earlier deploy
+          # of an app is still queued or running, Coolify answers "Deployment
+          # already queued for this commit." and starts nothing new. That
+          # earlier deploy pulled the previous `latest`, so this commit would
+          # never reach the app (11 Dec: PR 163 skipped api and Telefun). Ask
+          # again for just those apps until Coolify queues a fresh deploy.
+          declare -A waiting_on=()
+          while IFS=$'\t' read -r uuid deployment; do
+            waiting_on[$uuid]=$deployment
+          done < <(jq -r '.deployments[]
+            | select((.message // "") | test("already queued"; "i"))
+            | "\(.resource_uuid)\t\(.deployment_uuid)"' <<<"$response")
+
+          if (( ${#waiting_on[@]} == 0 )); then
+            exit 0
+          fi
+
+          base_url=${COOLIFY_WEBHOOK%%\?*}
+          deadline=$(( SECONDS + RETRY_FOR_SECONDS ))
+          while (( ${#waiting_on[@]} > 0 )); do
+            if (( SECONDS >= deadline )); then
+              echo "::error::Coolify was still busy with an earlier deploy of ${!waiting_on[*]} after ${RETRY_FOR_SECONDS}s; this commit did not reach those apps. Redeploy them in Coolify."
+              exit 1
+            fi
+            echo "Earlier deploy still running for: ${!waiting_on[*]}. Asking again in ${RETRY_EVERY_SECONDS} seconds."
+            sleep "$RETRY_EVERY_SECONDS"
+            for uuid in "${!waiting_on[@]}"; do
+              retry=$(deploy "${base_url}?uuid=${uuid}&force=false") || continue
+              line=$(jq -r --arg u "$uuid" '.deployments[]? | select(.resource_uuid == $u)
+                | "\(.deployment_uuid // "")\t\(.message // "")"' <<<"$retry")
+              new_deployment=${line%%$'\t'*}
+              message=${line#*$'\t'}
+              if [[ -n "$new_deployment" && "$new_deployment" != "${waiting_on[$uuid]}" ]] \
+                && ! grep -qi "already queued" <<<"$message"; then
+                echo "$uuid  $new_deployment  $message"
+                unset "waiting_on[$uuid]"
+              fi
+            done
+          done
