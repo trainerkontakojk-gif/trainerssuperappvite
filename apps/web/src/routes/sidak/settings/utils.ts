@@ -231,3 +231,105 @@ export function pickDefaultVersion(versions: RuleVersion[]): RuleVersion | null 
     [...versions].sort((a, b) => b.version_number - a.version_number)[0]
   );
 }
+
+/** Satu kelompok penilaian: kategori pada mode berbobot, atau semua parameter. */
+export interface ScoreGroup {
+  key: Category;
+  /** Porsi kelompok di skor akhir, 0-1. */
+  weight: number;
+  /** Jumlah bobot parameter di kelompok ini (0-1, idealnya 1). */
+  bobotTotal: number;
+  items: QARuleIndicator[];
+}
+
+export interface ScoreShares {
+  groups: ScoreGroup[];
+  /** Porsi tiap parameter di skor akhir 100, per id parameter (0-100). */
+  shareById: Map<string, number>;
+}
+
+type WeightSource = Pick<
+  RuleVersion,
+  "scoring_mode" | "non_critical_weight" | "critical_weight"
+>;
+
+/**
+ * Porsi tiap parameter di skor akhir, mengikuti `scoreSession` di
+ * `apps/api/src/lib/scoring.ts`: pada mode berbobot nilai kategori dibagi jumlah
+ * bobot kategorinya lalu dikali porsi kategori; pada mode flat dan tanpa
+ * kategori semua parameter dibagi jumlah bobot seluruhnya (porsi kategori tidak
+ * dipakai). Kategori kosong tetap dihitung penuh oleh server.
+ */
+export function computeScoreShares(
+  version: WeightSource,
+  indicators: QARuleIndicator[],
+): ScoreShares {
+  const sum = (items: QARuleIndicator[]) =>
+    items.reduce((total, item) => total + item.bobot, 0);
+  const groups: ScoreGroup[] =
+    version.scoring_mode === "weighted"
+      ? (["non_critical", "critical"] as const).map((key) => {
+          const items = indicators.filter((item) => item.category === key);
+          return {
+            key,
+            weight:
+              key === "critical" ? version.critical_weight : version.non_critical_weight,
+            bobotTotal: sum(items),
+            items,
+          };
+        })
+      : [{ key: "none", weight: 1, bobotTotal: sum(indicators), items: indicators }];
+
+  const shareById = new Map<string, number>();
+  for (const group of groups) {
+    for (const item of group.items) {
+      shareById.set(
+        item.id,
+        group.bobotTotal > 0 ? (item.bobot / group.bobotTotal) * group.weight * 100 : 0,
+      );
+    }
+  }
+  return { groups, shareById };
+}
+
+/**
+ * Perkiraan porsi skor satu parameter saat bobotnya diisi di dialog: parameter
+ * lain di kelompok yang sama tetap, parameter ini memakai `bobot` baru (0-1).
+ * `null` bila bobot belum valid.
+ */
+export function estimateIndicatorShare(
+  version: WeightSource,
+  indicators: QARuleIndicator[],
+  target: { id: string | null; category: Category; bobot: number },
+): number | null {
+  if (!Number.isFinite(target.bobot) || target.bobot < 0) return null;
+  const draftId = target.id ?? "__baru__";
+  const next = [
+    ...indicators.filter((item) => item.id !== target.id),
+    { id: draftId, category: target.category, bobot: target.bobot } as QARuleIndicator,
+  ];
+  return computeScoreShares(version, next).shareById.get(draftId) ?? null;
+}
+
+const shareFormat = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 });
+
+/** Persen untuk tampilan: maksimal satu desimal, koma desimal (`13,3%`). */
+export function formatPercent(value: number): string {
+  return `${shareFormat.format(Math.round(value * 10) / 10)}%`;
+}
+
+/** Urutan garis waktu: periode efektif paling awal di kiri, lalu nomor versi. */
+export function sortVersionsByTimeline(
+  versions: RuleVersion[],
+  periods: Array<{ id: string; month: number; year: number }>,
+): RuleVersion[] {
+  const order = (periodId: string) => {
+    const period = periods.find((item) => item.id === periodId);
+    return period ? period.year * 12 + period.month : Number.POSITIVE_INFINITY;
+  };
+  return [...versions].sort(
+    (a, b) =>
+      order(a.effective_period_id) - order(b.effective_period_id) ||
+      a.version_number - b.version_number,
+  );
+}

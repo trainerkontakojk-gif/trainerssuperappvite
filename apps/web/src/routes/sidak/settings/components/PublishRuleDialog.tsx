@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import type { QARuleIndicator, RuleVersion } from "@trainers/types";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -21,13 +21,13 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { periodLabel } from "../../../../components/sidak/sidak-input.constants";
-import { sidakClient, unwrapResponse } from "../../../../lib/api";
 import { CAT_LABEL, SCORING_MODE_LABEL, SERVICE_LABELS } from "../constants";
 import {
   diffRuleVersions,
   getIndicatorCategoryTotals,
   hasValidWeightedCategoryTotals,
 } from "../utils";
+import { useVersionIndicators } from "../hooks/useVersionIndicators";
 
 interface Period {
   id: string;
@@ -82,52 +82,6 @@ function fieldValue(
   }
 }
 
-type BaselineState =
-  | { status: "none" }
-  | { status: "loading" }
-  | { status: "error"; message: string }
-  | { status: "ready"; indicators: QARuleIndicator[] };
-
-function useBaselineIndicators(baselineId: string | null): BaselineState {
-  const [state, setState] = useState<{ id: string | null; value: BaselineState }>({
-    id: null,
-    value: { status: "none" },
-  });
-  useEffect(() => {
-    if (!baselineId) return;
-    let cancelled = false;
-    void (async () => {
-      try {
-        const rows = await unwrapResponse(
-          await sidakClient["rule-versions"][":id"].indicators.$get({
-            param: { id: baselineId },
-          }),
-        );
-        if (!cancelled)
-          setState({
-            id: baselineId,
-            value: { status: "ready", indicators: (rows as QARuleIndicator[]) ?? [] },
-          });
-      } catch (e) {
-        if (!cancelled)
-          setState({
-            id: baselineId,
-            value: {
-              status: "error",
-              message: e instanceof Error ? e.message : "Terjadi kesalahan",
-            },
-          });
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [baselineId]);
-
-  if (!baselineId) return { status: "none" };
-  return state.id === baselineId ? state.value : { status: "loading" };
-}
-
 function DiffSection({
   title,
   children,
@@ -148,7 +102,7 @@ function ChangeSummary({
   baseline,
   draftIndicators,
 }: Pick<PublishRuleDialogProps, "version" | "baseline" | "draftIndicators">) {
-  const state = useBaselineIndicators(baseline?.id ?? null);
+  const state = useVersionIndicators(baseline?.id ?? null);
   const diff = useMemo(
     () =>
       baseline && state.status === "ready"
