@@ -38,3 +38,10 @@ Bukti lokal: [laporan T6](../plans/markdown/tna-phase-1-t6-report.md); tidak men
 ### Rencana lanjutan RLS peserta
 
 Usulkan pekerjaan terpisah `can_access_peserta(auth.uid(), peserta_id, module)` sebagai policy SELECT bagi leader: memakai approval approved + access group peserta, fail closed pada scope kosong, indeks join terkait dan parity E2E untuk all/self/team/none. Audit dahulu policy service-role dan relasi `trainer_id`; migrasi bertahap per resource setelah parity terbukti. Rencana ini tidak menambahkan policy peserta baru atau mengubah shared mailbox.
+
+## Akses mailbox bersama PDKT
+
+- Batas latihan PDKT `0` (role atau override per pengguna) berarti PDKT belum dibuka untuk akun itu. Akun tersebut tidak bisa membuka ruang simulasi, membaca daftar atau detail email bersama, maupun membalasnya. Tombol **Mulai simulasi** nonaktif dengan keterangan, dan tautan langsung ke ruang kembali ke landing.
+- Batas positif yang sudah habis hari ini tetap boleh masuk, membaca, dan membalas email yang tertunda. Yang dibatasi hanya pembuatan email baru.
+- Penegakan berlapis dengan aturan batas yang sama (`resolve_practice_limit`): guard API `requirePracticeOpen("pdkt")` pada `GET /pdkt/mailbox`, `GET /pdkt/mailbox/:id`, dan `POST /pdkt/mailbox/reply` (403 `PRACTICE_NOT_ALLOWED`); policy SELECT `pdkt_mailbox_select_practice_open`; dan trigger `pdkt_mailbox_reply_requires_practice` yang menolak RPC balasan dari JWT pengguna dengan batas `0`. Migrasi `20261211120000_pdkt_mailbox_practice_access`; spec `pdkt-practice-access-api.spec.ts` dan `pdkt-flow-access.spec.ts`.
+- Izin RBAC (`pdkt.use`, `pdkt.mailbox.read`) tetap syarat terpisah; batas latihan tidak memberi izin modul.

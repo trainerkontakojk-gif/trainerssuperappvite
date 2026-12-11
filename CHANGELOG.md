@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-11
 
+- fix(pdkt): akun dengan batas latihan PDKT 0 (belum dibuka) tidak lagi bisa membuka ruang simulasi atau melihat email bersama. Tombol Mulai simulasi nonaktif dengan keterangan, daftar email bersama tidak dimuat, dan tautan langsung ke ruang kembali ke landing. API menolak daftar, detail, dan balasan dengan 403 `PRACTICE_NOT_ALLOWED`, dan migrasi `20261211120000_pdkt_mailbox_practice_access` menerapkan aturan yang sama di RLS dan RPC balasan. Batas positif yang habis tetap bisa membaca dan membalas email tertunda. E2E baru `pdkt-practice-access-api.spec.ts` (project `pdkt-practice-access-real-backend`) dan `pdkt-flow-access.spec.ts`; rencana `plans/markdown/pdkt-simulation-access.md`
 - chore(security): laporan audit keamanan `docs/security-audit-*.md` tidak di-commit karena repo publik dan laporan memuat celah yang belum ditutup.
 - fix(auth): policy RLS SIDAK, Profiler, grup akses, TNA, EFEK, dan Kegiatan memeriksa kelayakan akun sebelum memberi hak akses. Masa aktif memakai hari terakhir WIB. Profil sendiri dan Kegiatan terpublikasi tetap bisa dibaca sesuai kontrak.
 - fix(profiler): foto peserta di bucket private memakai URL signed lima menit di Profiler dan SIDAK. Referensi foto lama tetap berlaku di database dan ekspor mengambil URL baru. Spec Storage dan policy diperbarui sesuai kontrak privasi yang berubah.

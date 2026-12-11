@@ -374,5 +374,9 @@ export default defineConfig({
       name: "pdkt-privacy-real-backend",
       testMatch: "pdkt-mailbox-privacy-api.spec.ts",
     },
+    {
+      name: "pdkt-practice-access-real-backend",
+      testMatch: "pdkt-practice-access-api.spec.ts",
+    },
   ],
 });

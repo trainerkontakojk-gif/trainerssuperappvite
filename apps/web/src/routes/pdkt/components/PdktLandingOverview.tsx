@@ -25,11 +25,13 @@ import {
 } from "../utils/reviewSummary";
 
 export type PdktLoadState = "loading" | "ready" | "error";
+/** `locked`: PDKT practice is not opened, so the shared mailbox is not loaded. */
+export type PdktMailboxState = PdktLoadState | "locked";
 
 interface PdktLandingOverviewProps {
   summary: PdktLandingSummary;
   historyState: PdktLoadState;
-  mailboxState: PdktLoadState;
+  mailboxState: PdktMailboxState;
   onRetryHistory: () => void;
   onRetryMailbox: () => void;
   onOpenMailbox: (mailboxId?: string) => void;
@@ -226,12 +228,14 @@ export function PdktLandingOverview({
   const historyBusy = historyState === "loading";
   const historyFailed = historyState === "error";
   const mailboxReady = mailboxState === "ready";
+  const mailboxLocked = mailboxState === "locked";
+  const mailboxSettled = mailboxReady || mailboxLocked;
   const { waiting, average, reviewing, unreplied, failed, recent } = summary;
   const latestReviewed = recent[0]?.session;
   // Pengguna baru: belum ada email yang menunggu dan belum ada sesi sama sekali.
   const isNewUser =
     historyState === "ready" &&
-    mailboxReady &&
+    mailboxSettled &&
     waiting.count === 0 &&
     unreplied.length === 0 &&
     failed.length === 0 &&
@@ -254,11 +258,13 @@ export function PdktLandingOverview({
         : historyBusy
           ? "Memuat riwayat…"
           : null;
-  const followUpEmpty = !mailboxReady
+  const followUpEmpty = !mailboxSettled
     ? null
     : historyState === "ready"
-      ? "Tidak ada email yang menunggu balasan atau telaah yang gagal."
-      : historyFailed
+      ? mailboxLocked
+        ? "Tidak ada telaah yang gagal."
+        : "Tidak ada email yang menunggu balasan atau telaah yang gagal."
+      : historyFailed && mailboxReady
         ? "Tidak ada email yang menunggu balasan."
         : null;
 
@@ -279,14 +285,16 @@ export function PdktLandingOverview({
               dilatih, dan hasil telaah terbaru.
             </p>
           </div>
-          <Button
-            type="button"
-            variant="outline"
-            className={cn("min-h-[44px] px-4 text-[13px]", landingPressClass)}
-            onClick={() => onOpenMailbox()}
-          >
-            Buka kotak masuk
-          </Button>
+          {!mailboxLocked && (
+            <Button
+              type="button"
+              variant="outline"
+              className={cn("min-h-[44px] px-4 text-[13px]", landingPressClass)}
+              onClick={() => onOpenMailbox()}
+            >
+              Buka kotak masuk
+            </Button>
+          )}
         </section>
       </div>
     );
