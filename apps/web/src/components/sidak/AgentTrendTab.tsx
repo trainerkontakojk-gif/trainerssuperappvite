@@ -12,7 +12,7 @@ import QaStatePanel from "./QaStatePanel";
 import AgentComparisonTableView from "./AgentComparisonTable";
 import { cn } from "@/lib/utils";
 import { parameterDirection } from "../../utils/parameterTrendDirection";
-import { SIDAK_SCORE_TEXT } from "../../utils/sidakScoreStatus";
+import { SidakStatusText } from "./SidakStatusText";
 
 interface TrendDataset {
   label: string;
@@ -171,10 +171,9 @@ export default function AgentTrendTab({
             <h2 className="font-display text-h2 font-bold tracking-tight text-foreground">
               Tren temuan per bulan
             </h2>
-            <CardDescription className="mt-1 text-sm text-muted-foreground">
+            <CardDescription className="mt-1 text-body text-fg2">
               Jumlah temuan {trendRangeLabel ? `${trendRangeLabel} ` : ""}
-              ({labels.length} bulan berdata). Pilih parameter untuk melihat
-              polanya.
+              ({labels.length} bulan berdata).
             </CardDescription>
           </div>
         </div>
@@ -198,7 +197,7 @@ export default function AgentTrendTab({
           />
         </div>
 
-        <div className="relative h-[22rem] w-full overflow-hidden rounded-xl border border-border bg-background p-2 sm:h-[24rem] sm:p-3">
+        <div className="relative h-[22rem] w-full overflow-hidden sm:h-[24rem]">
           <ParamTrendChart
             labels={labels}
             datasets={chartDatasets}
@@ -217,7 +216,7 @@ export default function AgentTrendTab({
         </div>
 
         {averageLine ? (
-          <p className="mt-2 flex items-center gap-2 text-sm text-fg2">
+          <p className="mt-3 flex items-center gap-2 text-label text-fg2">
             <span
               aria-hidden="true"
               className="h-0 w-5 border-t-2 border-dashed border-fg2"
@@ -228,7 +227,7 @@ export default function AgentTrendTab({
 
         <p
           id={chartDescriptionId}
-          className={totalDescription ? "mt-2 text-sm text-fg2" : "sr-only"}
+          className={totalDescription ? "mt-1 text-label text-fg2" : "sr-only"}
         >
           {totalDescription}
           {hasParameterDescription ? (
@@ -248,11 +247,6 @@ export default function AgentTrendTab({
   );
 }
 
-const DIRECTION_TEXT = {
-  bad: SIDAK_SCORE_TEXT.bad,
-  ok: SIDAK_SCORE_TEXT.ok,
-  neutral: "text-fg2",
-} as const;
 
 /** Temuan per parameter per bulan, terbanyak dulu, dengan arah dalam kata. */
 function ParameterTable({
@@ -279,11 +273,11 @@ function ParameterTable({
   return (
     <section
       aria-labelledby="agent-parameter-table-title"
-      className="mt-6 flex min-w-0 flex-col gap-2"
+      className="mt-8 flex min-w-0 flex-col gap-2 border-t border-border pt-6"
     >
       <h3
         id="agent-parameter-table-title"
-        className="font-display text-base font-bold tracking-tight text-foreground"
+        className="font-display text-h3 font-bold tracking-tight text-foreground"
       >
         Temuan per parameter
       </h3>
@@ -293,33 +287,36 @@ function ParameterTable({
         tabIndex={0}
         className="min-w-0 overflow-x-auto rounded-xl border border-border focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
       >
-        <table className="w-full border-collapse text-left text-sm">
+        <table className="w-full border-collapse text-left text-body">
           <caption className="sr-only">Temuan per parameter</caption>
           <thead>
             <tr className="border-b border-border">
-              <th scope="col" className="px-3 py-2 text-xs font-semibold text-muted-foreground">
+              <th scope="col" className="whitespace-nowrap px-3 py-2 text-caption font-medium text-muted-foreground">
                 Parameter
               </th>
               {labels.map((label) => (
                 <th
                   key={label}
                   scope="col"
-                  className="px-3 py-2 text-right text-xs font-semibold text-muted-foreground"
+                  className="whitespace-nowrap px-3 py-2 text-right text-caption font-medium text-muted-foreground"
                 >
                   {label}
                 </th>
               ))}
-              <th scope="col" className="px-3 py-2 text-right text-xs font-semibold text-muted-foreground">
+              <th scope="col" className="whitespace-nowrap px-3 py-2 text-right text-caption font-medium text-muted-foreground">
                 Total
               </th>
-              <th scope="col" className="px-3 py-2 text-xs font-semibold text-muted-foreground">
+              <th scope="col" className="whitespace-nowrap px-3 py-2 text-caption font-medium text-muted-foreground">
                 Arah
               </th>
             </tr>
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={row.label} className="border-b border-border last:border-0">
+              <tr
+                key={row.label}
+                className="border-b border-border last:border-0 even:bg-muted/50"
+              >
                 <th
                   scope="row"
                   className="min-w-[12rem] px-3 py-2 font-medium text-foreground"
@@ -330,23 +327,24 @@ function ParameterTable({
                   <td
                     key={labels[i]}
                     className={cn(
-                      "px-3 py-2 text-right font-mono tabular-nums",
+                      "px-3 py-2 text-right tabular-nums",
                       value === 0 ? "text-muted-foreground" : "text-foreground",
                     )}
                   >
                     {value}
                   </td>
                 ))}
-                <td className="px-3 py-2 text-right font-mono font-semibold tabular-nums text-foreground">
+                <td className="px-3 py-2 text-right font-semibold tabular-nums text-foreground">
                   {row.total}
                 </td>
-                <td
-                  className={cn(
-                    "whitespace-nowrap px-3 py-2",
-                    DIRECTION_TEXT[row.direction.tone],
+                <td className="whitespace-nowrap px-3 py-2">
+                  {row.direction.tone === "neutral" ? (
+                    <span className="text-fg2">{row.direction.label}</span>
+                  ) : (
+                    <SidakStatusText tone={row.direction.tone}>
+                      {row.direction.label}
+                    </SidakStatusText>
                   )}
-                >
-                  {row.direction.label}
                 </td>
               </tr>
             ))}

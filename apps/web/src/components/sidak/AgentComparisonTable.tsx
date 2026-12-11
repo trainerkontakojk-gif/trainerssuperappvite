@@ -1,10 +1,5 @@
 import type { AgentComparisonTable } from "@trainers/types";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-} from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 import {
   Table,
   TableBody,
@@ -65,10 +60,10 @@ function formatDeltaPercent(value: number | null): string {
 function deltaTone(value: number | null): string {
   // Positive delta means the agent has MORE findings than the average
   // (worse quality), so use the attention tone.
-  if (value === null) return "text-muted-foreground";
+  if (value === null) return "text-fg2";
   if (value > 0) return "text-destructive-text";
   if (value < 0) return "text-success";
-  return "text-muted-foreground";
+  return "text-fg2";
 }
 
 export default function AgentComparisonTable({
@@ -81,19 +76,14 @@ export default function AgentComparisonTable({
 
   if (!hasComparison) {
     return (
-      <Card
-        className={
-          embedded
-            ? "gap-0 rounded-none border-0 bg-transparent py-6 ring-0"
-            : "border-border bg-surface py-0"
-        }
+      <p
+        className={cn(
+          "text-body text-fg2",
+          embedded && "mt-8 border-t border-border pt-6",
+        )}
       >
-        <CardContent className="px-5 py-6">
-          <p className="text-sm text-muted-foreground">
-            Belum ada data pembanding untuk periode ini
-          </p>
-        </CardContent>
-      </Card>
+        Belum ada data pembanding untuk periode ini
+      </p>
     );
   }
 
@@ -108,72 +98,64 @@ export default function AgentComparisonTable({
     totalRow?.teamAgentCount ?? 0
   } agen tim / ${totalRow?.serviceAgentCount ?? 0} agen layanan sama`;
 
+  const headClass =
+    "whitespace-nowrap px-3 py-2 text-right text-caption font-medium text-muted-foreground";
+  const numClass = "whitespace-nowrap px-3 py-2 text-right tabular-nums";
+
   return (
-    <Card
-      className={
+    <section
+      aria-labelledby="agent-comparison-title"
+      className={cn(
+        "flex min-w-0 flex-col gap-2",
         embedded
-          ? "gap-0 rounded-none border-0 bg-transparent py-6 ring-0"
-          : "gap-0 border-border bg-surface py-0"
-      }
+          ? "mt-8 border-t border-border pt-6"
+          : "rounded-xl border border-border bg-surface p-4 sm:p-6",
+      )}
     >
-      <CardHeader className="min-w-0 border-b border-border px-5 py-4">
-        <h3 className="font-display text-base font-bold tracking-tight text-foreground">
-          Perbandingan Temuan
-        </h3>
-        <CardDescription className="mt-1 break-words text-sm text-muted-foreground">
-          {scopeLine}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="min-w-0 px-0">
-        <Table className="w-full min-w-0 table-fixed text-xs sm:text-sm">
+      <h3
+        id="agent-comparison-title"
+        className="font-display text-h3 font-bold tracking-tight text-foreground"
+      >
+        Perbandingan temuan
+      </h3>
+      <p className="text-label text-fg2">{scopeLine}</p>
+      <p className="text-caption text-muted-foreground">
+        Persen membandingkan temuan agen dengan rata-rata satu agen. +40% berarti
+        agen punya 40% lebih banyak temuan; merah lebih banyak, hijau lebih
+        sedikit.
+      </p>
+      <div
+        role="region"
+        aria-label="Gulir tabel perbandingan temuan"
+        tabIndex={0}
+        className="mt-1 min-w-0 overflow-x-auto rounded-xl border border-border focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      >
+        <Table className="w-full min-w-[36rem] text-body">
           <TableCaption className="sr-only">
             Perbandingan temuan agen dengan rata-rata tim dan layanan yang sama
           </TableCaption>
-          <colgroup>
-            <col className="w-1/4" />
-            <col className="w-[15%]" />
-            <col className="w-[15%]" />
-            <col className="w-[15%]" />
-            <col className="w-[15%]" />
-            <col className="w-[15%]" />
-          </colgroup>
           <TableHeader>
-            <TableRow className="border-b border-border text-left text-xs font-semibold text-muted-foreground hover:bg-transparent">
+            <TableRow className="border-b border-border hover:bg-transparent">
               <TableHead
                 scope="col"
-                className="!whitespace-normal break-words px-3 py-3 font-bold leading-tight sm:px-5"
+                className="whitespace-nowrap px-3 py-2 text-left text-caption font-medium text-muted-foreground"
               >
                 Parameter
               </TableHead>
-              <TableHead
-                scope="col"
-                className="!whitespace-normal break-words px-1.5 py-3 text-right font-bold leading-tight tabular-nums sm:px-5"
-              >
+              <TableHead scope="col" className={headClass}>
                 Agen ini
               </TableHead>
-              <TableHead
-                scope="col"
-                className="!whitespace-normal break-words px-1.5 py-3 text-right font-bold leading-tight tabular-nums sm:px-5"
-              >
+              <TableHead scope="col" className={headClass}>
                 Rata-rata tim
               </TableHead>
-              <TableHead
-                scope="col"
-                className="!whitespace-normal break-words px-1.5 py-3 text-right font-bold leading-tight tabular-nums sm:px-5"
-              >
-                Rata-rata layanan sama
+              <TableHead scope="col" className={headClass}>
+                Rata-rata layanan
               </TableHead>
-              <TableHead
-                scope="col"
-                className="!whitespace-normal break-words px-1.5 py-3 text-right font-bold leading-tight tabular-nums sm:px-5"
-              >
+              <TableHead scope="col" className={headClass}>
                 % vs tim
               </TableHead>
-              <TableHead
-                scope="col"
-                className="!whitespace-normal break-words px-1.5 py-3 text-right font-bold leading-tight tabular-nums sm:px-5"
-              >
-                % vs layanan sama
+              <TableHead scope="col" className={headClass}>
+                % vs layanan
               </TableHead>
             </TableRow>
           </TableHeader>
@@ -191,32 +173,27 @@ export default function AgentComparisonTable({
               return (
                 <TableRow
                   key={row.key}
-                  className={isTotal ? "bg-muted/30 font-semibold" : ""}
+                  className={cn(
+                    "border-b border-border last:border-0 even:bg-muted/50 hover:bg-transparent",
+                    isTotal && "font-semibold",
+                  )}
                 >
-                  <TableCell className="!whitespace-normal break-words px-3 py-3 align-top leading-snug text-foreground sm:px-5">
+                  <TableCell className="min-w-[10rem] whitespace-normal px-3 py-2 text-foreground">
                     {row.label}
                   </TableCell>
-                  <TableCell className="whitespace-nowrap px-1.5 py-3 text-right align-top text-foreground tabular-nums sm:px-5">
+                  <TableCell className={cn(numClass, "text-foreground")}>
                     {row.agentCount}
                   </TableCell>
-                  <TableCell className="whitespace-nowrap px-1.5 py-3 text-right align-top text-muted-foreground tabular-nums sm:px-5">
+                  <TableCell className={cn(numClass, "text-fg2")}>
                     {formatNumber(row.teamAverage)}
                   </TableCell>
-                  <TableCell className="whitespace-nowrap px-1.5 py-3 text-right align-top text-muted-foreground tabular-nums sm:px-5">
+                  <TableCell className={cn(numClass, "text-fg2")}>
                     {formatNumber(row.serviceAverage)}
                   </TableCell>
-                  <TableCell
-                    className={`whitespace-nowrap px-1.5 py-3 text-right align-top tabular-nums sm:px-5 ${deltaTone(
-                      deltaTeam,
-                    )}`}
-                  >
+                  <TableCell className={cn(numClass, deltaTone(deltaTeam))}>
                     {formatDeltaPercent(deltaTeam)}
                   </TableCell>
-                  <TableCell
-                    className={`whitespace-nowrap px-1.5 py-3 text-right align-top tabular-nums sm:px-5 ${deltaTone(
-                      deltaService,
-                    )}`}
-                  >
+                  <TableCell className={cn(numClass, deltaTone(deltaService))}>
                     {formatDeltaPercent(deltaService)}
                   </TableCell>
                 </TableRow>
@@ -224,7 +201,7 @@ export default function AgentComparisonTable({
             })}
           </TableBody>
         </Table>
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }
