@@ -17,14 +17,21 @@ import { HistoryTab } from "./components/HistoryTab";
 import { BiayaTab } from "./components/BiayaTab";
 import { PricingTab, type PricingEntry } from "./components/PricingTab";
 import { ModelTab } from "./components/ModelTab";
+import { PemakaianAkunTab } from "./components/PemakaianAkunTab";
 
-export type MonitoringSection = "history" | "usage" | "pricing" | "models";
+export type MonitoringSection =
+  | "history"
+  | "usage"
+  | "pricing"
+  | "models"
+  | "accounts";
 
 const SECTION_PATHS = {
   history: "/monitoring",
   usage: "/monitoring/biaya",
   pricing: "/monitoring/harga",
   models: "/monitoring/model",
+  accounts: "/monitoring/pemakaian",
 } as const satisfies Record<MonitoringSection, string>;
 
 export default function MonitoringPage({
@@ -38,6 +45,10 @@ export default function MonitoringPage({
   const role = profile?.role?.toLowerCase() || "";
   const canEditPricing = can(normalizeRole(role), "monitoring.pricing.write");
   const canReadModels = can(normalizeRole(role), "monitoring.models.read");
+  const canReadAccountUsage = can(
+    normalizeRole(role),
+    "monitoring.accountUsage.read",
+  );
 
   const [pricing, setPricing] = useState<PricingEntry[]>([]);
   const [billingRate, setBillingRate] = useState(15000);
@@ -70,7 +81,8 @@ export default function MonitoringPage({
           Monitoring
         </h1>
         <p className="text-sm text-muted-foreground">
-          Riwayat simulasi agen, biaya pemakaian AI, dan harga model.
+          Riwayat simulasi agen, biaya pemakaian AI, harga model, dan
+          pemakaian aplikasi per akun.
         </p>
       </div>
 
@@ -116,6 +128,15 @@ export default function MonitoringPage({
               className="min-h-12 flex-none px-5 text-sm font-semibold text-muted-foreground data-active:text-foreground data-active:after:bg-primary"
             >
               Model
+            </TabsTrigger>
+          )}
+          {canReadAccountUsage && (
+            <TabsTrigger
+              value="accounts"
+              id="monitoring-tab-accounts"
+              className="min-h-12 flex-none px-5 text-sm font-semibold text-muted-foreground data-active:text-foreground data-active:after:bg-primary"
+            >
+              Pemakaian akun
             </TabsTrigger>
           )}
         </TabsList>
@@ -179,6 +200,16 @@ export default function MonitoringPage({
                 navigate({ to: SECTION_PATHS.pricing });
               }}
             />
+          </TabsContent>
+        )}
+        {canReadAccountUsage && (
+          <TabsContent
+            value="accounts"
+            id="monitoring-panel-accounts"
+            aria-labelledby="monitoring-tab-accounts"
+            tabIndex={0}
+          >
+            <PemakaianAkunTab />
           </TabsContent>
         )}
       </Tabs>

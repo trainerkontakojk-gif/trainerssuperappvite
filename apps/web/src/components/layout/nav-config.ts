@@ -411,7 +411,8 @@ export function buildBreadcrumb(
   if (
     pathname === "/monitoring/biaya" ||
     pathname === "/monitoring/harga" ||
-    pathname === "/monitoring/model"
+    pathname === "/monitoring/model" ||
+    pathname === "/monitoring/pemakaian"
   ) {
     return [
       { label: "Monitoring", href: "/monitoring" },
@@ -421,7 +422,9 @@ export function buildBreadcrumb(
             ? "Biaya AI"
             : pathname === "/monitoring/model"
               ? "Model"
-              : "Harga & kurs",
+              : pathname === "/monitoring/pemakaian"
+                ? "Pemakaian akun"
+                : "Harga & kurs",
       },
     ];
   }

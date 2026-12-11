@@ -316,3 +316,27 @@ export interface MonitoringSessionPage {
   counts: MonitoringSessionCounts;
   scope: MonitoringHistoryScope;
 }
+
+/**
+ * Pemakaian akun (Monitoring): permintaan ke API dan data yang dibaca API dari
+ * Supabase atas nama satu akun selama beberapa hari terakhir. Baris dengan
+ * `user_id` null adalah pekerjaan tanpa akun (latar belakang dan rute publik)
+ * di satu server, yang namanya ada di `instance`.
+ */
+export interface AccountUsageItem {
+  user_id: string | null;
+  full_name: string | null;
+  role: string | null;
+  instance: string | null;
+  requests: number;
+  bytes_read: number;
+  top_module: string | null;
+  last_seen_at: string | null;
+}
+
+export const ACCOUNT_USAGE_DAY_OPTIONS = [7, 30, 90] as const;
+
+export interface AccountUsageSummary {
+  days: number;
+  items: AccountUsageItem[];
+}

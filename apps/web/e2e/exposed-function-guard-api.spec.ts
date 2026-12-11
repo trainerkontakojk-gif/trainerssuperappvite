@@ -74,7 +74,8 @@ const AUTHENTICATED_ONLY_BY_DESIGN = [
 // (ketik-*-api), scenario attachment backfill, practice quota/limits, monitoring
 // Riwayat, profiler account link, end-all-logins, Telefun OpenAI scoring
 // retirement, Telefun permanent scoring failure, the SIDAK dashboard summary
-// refresh, the AI model and thinking-level policy writes (Monitoring -> Model)
+// refresh, the AI model and thinking-level policy writes (Monitoring -> Model),
+// the per-account API usage summary (Monitoring -> Pemakaian akun)
 // and the SIDAK qa_temuan year version and period usage; ketik-session, practice-quota,
 // telefun-scoring-queue, qa-dashboard-summary-lockdown and
 // sidak-temuan-row-cache specs also assert the denial themselves. Exact
@@ -97,6 +98,7 @@ const SERVICE_ROLE_ONLY_BY_DESIGN = [
   "public.fail_ketik_session_turn(uuid,uuid,uuid,uuid)",
   "public.fail_telefun_scoring_permanently(uuid,text,text)",
   "public.finish_ketik_session(uuid,uuid)",
+  "public.get_api_usage_summary(integer)",
   "public.get_qa_period_usage()",
   "public.get_qa_temuan_year_version(integer)",
   "public.ketik_history_page(uuid,integer,text,text,timestamp with time zone,uuid)",
@@ -106,6 +108,7 @@ const SERVICE_ROLE_ONLY_BY_DESIGN = [
   "public.practice_today_summary()",
   "public.publish_ketik_session_turn(uuid,uuid,uuid,uuid,jsonb,boolean)",
   "public.read_ketik_review(uuid,uuid)",
+  "public.record_api_usage(text,jsonb)",
   "public.refresh_qa_dashboard_summary_for_period(uuid,text)",
   "public.refund_practice_quota(uuid,text,text)",
   "public.resolve_practice_limit(uuid,text,date)",

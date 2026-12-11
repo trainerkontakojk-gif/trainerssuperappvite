@@ -19,7 +19,7 @@ Tujuan utamanya:
 
 ### 1. Dashboard Monitoring
 
-Halaman monitoring dengan tiga tab: `Riwayat` (`/monitoring`), `Biaya AI` (`/monitoring/biaya`), dan `Harga & kurs` (`/monitoring/harga`). Riwayat dibagi per halaman di server; detail sesi ada di `/monitoring/sesi/:modul/:id`.
+Halaman monitoring dengan tab `Riwayat` (`/monitoring`), `Biaya AI` (`/monitoring/biaya`), `Harga & kurs` (`/monitoring/harga`), `Model` (`/monitoring/model`), dan `Pemakaian akun` (`/monitoring/pemakaian`). Riwayat dibagi per halaman di server; detail sesi ada di `/monitoring/sesi/:modul/:id`.
 
 Tab `Biaya AI` (`/monitoring/biaya?bulan=YYYY-MM&modul=…&q=…`):
 
@@ -37,6 +37,15 @@ Tab `Harga & kurs`:
 - hanya tersedia untuk `trainer` dan `admin`
 - menampilkan editor harga input/output per model
 - menampilkan editor kurs USD/IDR
+
+Tab `Pemakaian akun` (`/monitoring/pemakaian`):
+
+- hanya tersedia untuk `trainer` dan `admin` (capability `monitoring.accountUsage.read`)
+- menjawab "akun mana yang membuat egress Supabase naik": per akun jumlah permintaan ke API, data yang dibaca API dari Supabase untuk akun itu, menu terbanyak (bagian pertama alamat `/api/v1/<menu>`), dan terakhir aktif; terbesar dulu; pilihan 7, 30, atau 90 hari terakhir (WIB)
+- pekerjaan tanpa akun (proses latar belakang seperti polling antrean, rute publik) tampil satu baris per server (`instance`: `coolify`, `railway`, atau `API_USAGE_INSTANCE`)
+- cara menghitung: semua klien Supabase di `apps/api/src/lib/supabase.ts` memakai `meteredFetch` (`apps/api/src/lib/usage-meter.ts`), yang menghitung `content-length` respons atau, bila tidak ada, byte isi respons saat dibaca. `requestLogger` menjalankan tiap permintaan di dalam meteran (AsyncLocalStorage) dan menetapkan akunnya setelah auth. Angka dikumpulkan di memori dan dikirim ke RPC `record_api_usage` setiap 5 menit dan saat server berhenti; bila gagal, angka disimpan untuk percobaan berikutnya
+- tabel `api_usage_daily` (satu baris per hari WIB, akun, menu, server; disimpan 90 hari) hanya bisa dibaca dan ditulis `service_role`; `GET /ai/monitoring/account-usage?days=1..90` memanggil RPC `get_api_usage_summary`
+- angka mendekati, tidak sama persis, dengan egress di dashboard Supabase: foto dan file yang dibuka langsung dari browser, server Telefun (`apps/telefun`), dan skrip di luar API tidak terhitung
 
 #### Kontrak UI Monitoring
 
@@ -268,6 +277,7 @@ Saat admin/trainer menyimpan kurs baru:
 | Hapus riwayat simulasi (Atomic)       | Ya    | Ya      | Tidak  | Tidak |
 | Editor pricing model                  | Ya    | Ya      | Tidak  | Tidak |
 | Editor kurs USD/IDR                   | Ya    | Ya      | Tidak  | Tidak |
+| Pemakaian akun (egress per akun)      | Ya    | Ya      | Tidak  | Tidak |
 | Quick-view `Usage Bulan Ini` di modul | Ya    | Ya      | Ya     | Ya    |
 
 ### Penghapusan Riwayat (Atomic Delete)
