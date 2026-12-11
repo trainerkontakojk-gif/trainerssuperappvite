@@ -15,9 +15,25 @@ RUN apt-get update \
 RUN npm install -g --no-fund --no-audit pnpm@12.9.1
 
 WORKDIR /app
-COPY . .
+
+# Dependencies first, from the package manifests only. This layer (about
+# 175 MB compressed) is rebuilt and re-downloaded by the VPS only when a
+# package.json, the lockfile or a patch changes, not on every commit.
+# apps/web/package.json is copied too because the lockfile lists every
+# workspace package; web's own dependencies are still not installed.
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY patches ./patches
+COPY apps/api/package.json ./apps/api/
+COPY apps/telefun/package.json ./apps/telefun/
+COPY apps/web/package.json ./apps/web/
+COPY packages/types/package.json ./packages/types/
 RUN pnpm install --frozen-lockfile \
   --filter "@trainers/api..." --filter "@trainers/telefun..."
+
+# Source code last: a normal commit only changes this small layer.
+# node_modules is excluded by Dockerfile.render.dockerignore, so this copy
+# does not overwrite the dependencies installed above.
+COPY . .
 
 ENV NODE_ENV=production
 ENV SERVICE=api
