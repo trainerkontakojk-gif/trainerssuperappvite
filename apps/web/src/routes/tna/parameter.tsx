@@ -9,7 +9,7 @@ import { useApi } from "../../hooks/useApi";
 import { rpcClient } from "../../lib/api/rpc-client";
 import { Button } from "../../components/ui/button";
 import { Textarea } from "../../components/ui/textarea";
-import QaStatePanel from "../../components/ui/QaStatePanel";
+import StatePanel from "@/components/ui/state-panel";
 import { Surface, State, Metrics, Field, MutationState } from "./shared";
 import {
   trend,
@@ -63,14 +63,14 @@ function ParameterContent({ detail: d }: { detail: TnaParameterDetail }) {
         </p>
       )}
       {d.metrics.periodStatus === "berjalan" ? (
-        <QaStatePanel
+        <StatePanel
           className="text-foreground!"
           type="warning"
           {...runningPeriodNotice}
         />
       ) : (
         !d.metrics.isCandidate && (
-          <QaStatePanel
+          <StatePanel
             className="text-foreground!"
             type="warning"
             title="Parameter ini bukan kandidat otomatis"
@@ -223,7 +223,7 @@ function ParameterContent({ detail: d }: { detail: TnaParameterDetail }) {
       >
         <h2 className="font-heading text-xl font-bold">Validasi kebutuhan</h2>
         {noFindings && (
-          <QaStatePanel
+          <StatePanel
             className="text-foreground!"
             type="warning"
             title="Validasi belum tersedia"

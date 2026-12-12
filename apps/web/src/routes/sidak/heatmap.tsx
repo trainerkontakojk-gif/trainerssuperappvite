@@ -11,7 +11,7 @@ import { InfoTip } from "../../components/sidak/InfoTip";
 import { formatInsightDateWithWeekday } from "../../components/sidak/heatmap-insights";
 import { SidakHeatmapTimeProfile } from "../../components/sidak/SidakHeatmapTimeProfile";
 import { SidakWeekdayPattern } from "../../components/sidak/SidakWeekdayBars";
-import QaStatePanel from "../../components/sidak/QaStatePanel";
+import StatePanel from "@/components/ui/state-panel";
 import { FilterSelect } from "../../components/sidak/FilterSelect";
 import { SidakPageHeader } from "../../components/sidak/SidakPageHeader";
 import { useSidakScope } from "../../hooks/useSidakScope";
@@ -196,7 +196,7 @@ export default function SidakHeatmap() {
       </section>
 
       {error && (
-        <QaStatePanel
+        <StatePanel
           type="error"
           title="Gagal memuat heatmap"
           description={error}

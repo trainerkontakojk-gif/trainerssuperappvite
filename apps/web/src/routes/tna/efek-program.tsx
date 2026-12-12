@@ -2,7 +2,7 @@ import { Fragment, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import type { EfekParticipantResult, EfekProgramReport } from "@trainers/types";
 import { useApi } from "../../hooks/useApi";
-import QaStatePanel from "../../components/ui/QaStatePanel";
+import StatePanel from "@/components/ui/state-panel";
 import { SERVICE_LABELS } from "../../lib/scoring";
 import { Button } from "../../components/ui/button";
 import { downloadEfekProgramHtml } from "./efek-export";
@@ -140,7 +140,7 @@ export default function EfekProgramPage() {
           </div>
           {data.participants.length === 0 ? (
             <>
-              <QaStatePanel
+              <StatePanel
                 type="empty"
                 title="Belum ada peserta untuk filter ini"
                 description="Ubah filter, atau tambah sesi pelatihan untuk program ini."

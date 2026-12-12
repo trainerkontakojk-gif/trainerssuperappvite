@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/card";
 import ParamTrendChart from "./ParamTrendChart";
 import { FilterSelect } from "./FilterSelect";
-import QaStatePanel from "./QaStatePanel";
+import StatePanel from "@/components/ui/state-panel";
 import AgentComparisonTableView from "./AgentComparisonTable";
 import { cn } from "@/lib/utils";
 import { parameterDirection } from "../../utils/parameterTrendDirection";
@@ -93,7 +93,7 @@ export default function AgentTrendTab({
   if (loading) {
     return (
       <Card className="flex min-h-[24rem] items-center justify-center border-border bg-surface p-4 ring-0 sm:p-6">
-        <QaStatePanel
+        <StatePanel
           type="loading"
           title="Memuat tren temuan"
           className="w-full max-w-lg"
@@ -105,7 +105,7 @@ export default function AgentTrendTab({
   if (!labels.length || !datasets.length) {
     return (
       <Card className="border-border bg-surface p-4 ring-0 sm:p-6">
-        <QaStatePanel
+        <StatePanel
           type="empty"
           title="Belum ada data tren"
           description="Tren muncul setelah ada audit pada rentang bulan yang dipilih."

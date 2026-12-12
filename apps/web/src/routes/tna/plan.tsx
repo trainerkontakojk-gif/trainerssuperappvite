@@ -11,7 +11,7 @@ import { useAuthStore } from "../../store/authStore";
 import { useApi } from "../../hooks/useApi";
 import { rpcClient } from "../../lib/api/rpc-client";
 import { Button } from "../../components/ui/button";
-import QaStatePanel from "../../components/ui/QaStatePanel";
+import StatePanel from "@/components/ui/state-panel";
 import {
   Dialog,
   DialogContent,
@@ -430,7 +430,7 @@ function LinkedEfekSessions({
         {createLink}
       </div>
       {d.efek.state === "unavailable" ? (
-        <QaStatePanel
+        <StatePanel
           type="error"
           title="Data sesi kelas belum bisa dimuat."
           description="Rencana tetap dapat dibaca. Coba lagi untuk memuat sesi kelas."

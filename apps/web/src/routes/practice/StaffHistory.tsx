@@ -1,4 +1,5 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
+import { pageTitleClass } from "@/components/ui/page-header";
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowLeft, Eye, Search } from "lucide-react";
 import { can, normalizeRole } from "@trainers/types";
@@ -188,7 +189,7 @@ function StaffHistory({
         {backLink}
         <div className="flex max-w-[62ch] flex-col gap-2">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="font-display text-3xl leading-tight font-extrabold tracking-[-0.03em] text-foreground">
+            <h1 className={`${pageTitleClass}`}>
               {result.kind === "detail"
                 ? result.review.header?.scenario_title || "Detail latihan"
                 : "Riwayat Admin & Trainer"}

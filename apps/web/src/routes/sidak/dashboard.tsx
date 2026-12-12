@@ -1,4 +1,5 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
+import StatePanel from "@/components/ui/state-panel";
 import { useApi } from "../../hooks/useApi";
 import { sidakClient, unwrapResponse } from "../../lib/api";
 import { notify } from "../../lib/toast";
@@ -11,7 +12,8 @@ import {
   type SidakForecastLookupStatus,
   type SidakForecastSeries,
 } from "@trainers/types";
-import { RefreshCw, Loader2, AlertTriangle, ArrowUp } from "lucide-react";
+import { RefreshCw, Loader2, ArrowUp } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import KpiCard from "../../components/sidak/KpiCard";
 import { buildKpiDelta } from "../../lib/sidak-kpi-delta";
 import { hasSidakForecastHistory } from "../../utils/forecastFormat";
@@ -629,44 +631,40 @@ export default function SidakDashboardPage() {
 
         {/* Error */}
         {hasNoData && (
-          <div className="flex flex-col items-center justify-center py-32 bg-surface rounded-2xl border border-border">
-            <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mb-4">
-              <AlertTriangle className="w-8 h-8 text-muted-foreground" />
-            </div>
-            <h2 className="font-outfit text-lg font-bold mb-2">
-              Gagal memuat data
-            </h2>
-            <p className="text-muted-foreground text-sm max-w-sm text-center px-6">
-              Terjadi kesalahan. Silakan coba lagi.
-            </p>
-            <button
-              onClick={() => refetch()}
-              className="mt-6 px-6 py-2.5 rounded-lg text-sm font-medium border border-border bg-transparent hover:bg-muted transition-colors inline-flex items-center gap-2"
-            >
-              <RefreshCw className="w-4 h-4" /> Coba Lagi
-            </button>
-          </div>
+          <StatePanel
+            type="error"
+            title="Data dashboard belum bisa dimuat"
+            description={error || "Coba lagi beberapa saat lagi."}
+            action={
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-[44px]"
+                onClick={() => void refetch()}
+              >
+                Coba lagi
+              </Button>
+            }
+          />
         )}
 
         {/* No Data */}
         {hasNoPeriods && (
-          <div className="flex flex-col items-center justify-center py-32 bg-surface rounded-2xl border border-border">
-            <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mb-4">
-              <AlertTriangle className="w-8 h-8 text-muted-foreground" />
-            </div>
-            <h2 className="font-outfit text-lg font-bold mb-2">
-              Data Tidak Ditemukan
-            </h2>
-            <p className="text-muted-foreground text-sm max-w-sm text-center px-6">
-              Tidak ada rekaman QA untuk filter yang Anda pilih.
-            </p>
-            <button
-              onClick={handleReset}
-              className="mt-6 px-6 py-2.5 rounded-lg text-sm font-medium border border-border bg-transparent hover:bg-muted transition-colors inline-flex items-center gap-2"
-            >
-              <RefreshCw className="w-4 h-4" /> Reset Filter
-            </button>
-          </div>
+          <StatePanel
+            type="empty"
+            title="Belum ada rekaman QA untuk filter ini"
+            description="Ubah layanan, tim, tahun, atau bulan untuk melihat data."
+            action={
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-[44px]"
+                onClick={handleReset}
+              >
+                Atur ulang filter
+              </Button>
+            }
+          />
         )}
 
         {data && hasSummary && (

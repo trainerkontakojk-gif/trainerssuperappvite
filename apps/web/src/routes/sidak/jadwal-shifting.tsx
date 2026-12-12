@@ -20,7 +20,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import QaStatePanel from "../../components/sidak/QaStatePanel";
+import StatePanel from "@/components/ui/state-panel";
 import { MonthMatrix } from "../../components/sidak/jadwal-shifting/MonthMatrix";
 import { SectionFilter } from "../../components/sidak/jadwal-shifting/SectionFilter";
 import {
@@ -651,7 +651,7 @@ export default function SidakJadwalShiftingPage() {
                 className="flex flex-col gap-3"
                 data-testid="jadwal-shifting-state-loading"
               >
-                <QaStatePanel
+                <StatePanel
                   type="loading"
                   title="Memuat jadwal shifting"
                   description="Mengambil jadwal satu tanggal dari sumber WFM."
@@ -667,7 +667,7 @@ export default function SidakJadwalShiftingPage() {
               </div>
             ) : dayState.kind === "error" ? (
               <div data-testid="jadwal-shifting-state-error">
-                <QaStatePanel
+                <StatePanel
                   type="error"
                   title="Jadwal shifting tidak dapat ditampilkan"
                   description={dayState.message}
@@ -692,7 +692,7 @@ export default function SidakJadwalShiftingPage() {
               </div>
             ) : data && data.rows.length === 0 ? (
               <div data-testid="jadwal-shifting-state-empty">
-                <QaStatePanel
+                <StatePanel
                   type="empty"
                   title="Belum ada jadwal pada tanggal ini"
                   description={`Sumber WFM tidak mengirim baris jadwal untuk ${data.date}. Coba pilih tanggal lain.`}
@@ -714,7 +714,7 @@ export default function SidakJadwalShiftingPage() {
 
                   {data.truncated ? (
                     <div data-testid="jadwal-shifting-truncated">
-                      <QaStatePanel
+                      <StatePanel
                         type="warning"
                         title="Daftar dipotong oleh batas server"
                         description={`Hanya ${data.total} baris pertama yang ditampilkan. Baris sisanya tidak dimuat, jadi daftar ini belum tentu lengkap.`}
@@ -911,7 +911,7 @@ export default function SidakJadwalShiftingPage() {
                   </div>
                   {monthData.truncated ? (
                     <div data-testid="jadwal-shifting-month-truncated">
-                      <QaStatePanel
+                      <StatePanel
                         type="warning"
                         title="Kalender dipotong oleh batas server"
                         description={`Hanya ${monthData.total} baris pertama yang ditampilkan. Beberapa tanggal mungkin belum lengkap.`}
@@ -946,7 +946,7 @@ export default function SidakJadwalShiftingPage() {
                   className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto"
                   data-testid="jadwal-shifting-month-state-loading"
                 >
-                  <QaStatePanel
+                  <StatePanel
                     type="loading"
                     title="Memuat kalender jadwal"
                     description="Mengambil jadwal satu bulan dari sumber WFM."
@@ -961,7 +961,7 @@ export default function SidakJadwalShiftingPage() {
                   className="min-h-0 flex-1 overflow-auto"
                   data-testid="jadwal-shifting-month-state-error"
                 >
-                  <QaStatePanel
+                  <StatePanel
                     type="error"
                     title="Kalender jadwal tidak dapat ditampilkan"
                     description={monthState.message}
@@ -989,7 +989,7 @@ export default function SidakJadwalShiftingPage() {
                   className="min-h-0 flex-1 overflow-auto"
                   data-testid="jadwal-shifting-month-state-empty"
                 >
-                  <QaStatePanel
+                  <StatePanel
                     type="empty"
                     title="Belum ada jadwal pada bulan ini"
                     description={`Sumber WFM tidak mengirim baris jadwal untuk ${monthLabel(
@@ -1002,7 +1002,7 @@ export default function SidakJadwalShiftingPage() {
                   className="min-h-0 flex-1 overflow-auto"
                   data-testid="jadwal-shifting-month-state-no-results"
                 >
-                  <QaStatePanel
+                  <StatePanel
                     type="empty"
                     title="Tidak ada agen yang cocok"
                     description={`Tidak ada nama agen yang mengandung "${agentQuery.trim()}" pada bagian ini.`}

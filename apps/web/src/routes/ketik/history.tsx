@@ -1,4 +1,5 @@
 import { PracticeHistoryScope } from "../practice/StaffHistory";
+import { pageTitleClass } from "@/components/ui/page-header";
 import { useCallback, useEffect, useReducer, useRef } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Download, Play, Search, Trash2 } from "lucide-react";
@@ -185,7 +186,7 @@ function ExistingHistory() {
         </Link>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="flex max-w-[62ch] flex-col gap-2">
-            <h1 className="font-display text-3xl leading-tight font-extrabold tracking-[-0.03em] text-foreground">
+            <h1 className={`${pageTitleClass}`}>
               Riwayat latihan
             </h1>
             <p className="text-[15px] leading-6 text-fg2">

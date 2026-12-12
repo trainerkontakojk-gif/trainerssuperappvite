@@ -15,7 +15,7 @@ import { useApi } from "../../hooks/useApi";
 import { sidakClient, unwrapResponse } from "../../lib/api";
 import { notify } from "../../lib/toast";
 import ParamTrendChart from "../../components/sidak/ParamTrendChart";
-import QaStatePanel from "../../components/sidak/QaStatePanel";
+import StatePanel from "@/components/ui/state-panel";
 import {
   SidakPageHeader,
   SidakScopeLine,
@@ -540,13 +540,13 @@ export default function SidakForecastPage() {
             ) : null}
 
             {loading && !data ? (
-              <QaStatePanel
+              <StatePanel
                 type="loading"
                 title="Memuat data layanan"
                 description="Menarik periode, folder, dan trend dasar SIDAK."
               />
             ) : error ? (
-              <QaStatePanel
+              <StatePanel
                 type="error"
                 title="Data dashboard gagal dimuat"
                 description="Periksa koneksi atau scope akses Anda."
@@ -564,7 +564,7 @@ export default function SidakForecastPage() {
                 }
               />
             ) : !showTrend ? (
-              <QaStatePanel
+              <StatePanel
                 type="empty"
                 title="Data historis minimal 2 periode diperlukan."
                 description="Proyeksi layanan belum bisa dihitung untuk filter ini."
@@ -636,19 +636,19 @@ export default function SidakForecastPage() {
 
           <div className="pt-4">
             {agentForecastLoading && !agentForecastResult ? (
-              <QaStatePanel
+              <StatePanel
                 type="loading"
                 title="Memproses proyeksi agen"
                 description="Menghitung proyeksi skor, temuan, dan critical findings per agen."
               />
             ) : agentForecastError ? (
-              <QaStatePanel
+              <StatePanel
                 type="error"
                 title="Forecast agen gagal dimuat"
                 description={agentForecastError}
               />
             ) : onlyWatchlist ? (
-              <QaStatePanel
+              <StatePanel
                 type="empty"
                 title="Belum cukup periode audit untuk memproyeksikan agen."
                 description="Semua agen saat ini masuk Pantauan karena jumlah periode yang tersedia masih terlalu sedikit."

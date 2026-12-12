@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { pageTitleClass } from "@/components/ui/page-header";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { AlertCircle, ChevronLeft } from "lucide-react";
 import {
@@ -312,7 +313,7 @@ export default function UserDetailPage() {
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div className="min-w-0">
           <BackLink />
-          <h1 className="mt-1 font-display text-3xl font-bold tracking-tight break-words text-foreground">
+          <h1 className={`${pageTitleClass} mt-1 break-words`}>
             {name}
             {isSelf ? (
               <span className="ml-2 text-base font-normal text-muted-foreground">

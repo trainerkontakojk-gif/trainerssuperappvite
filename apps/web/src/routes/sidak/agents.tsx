@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import AgentCard from "../../components/sidak/AgentCard";
-import QaStatePanel from "../../components/sidak/QaStatePanel";
+import StatePanel from "@/components/ui/state-panel";
 import { titleize } from "../../lib/humanize";
 import { FilterSelect } from "../../components/sidak/FilterSelect";
 import { SidakPageHeader } from "../../components/sidak/SidakPageHeader";
@@ -178,7 +178,7 @@ export default function SidakAgentsPage() {
         />
 
         {!loading && !period && (failed || data) ? (
-          <QaStatePanel
+          <StatePanel
             type="error"
             title="Gagal memuat daftar agen"
             description="Periksa koneksi kamu, lalu coba muat ulang data agen."
@@ -383,7 +383,7 @@ export default function SidakAgentsPage() {
               </div>
             ) : filtered.length === 0 ? (
               <div className="mx-auto w-full max-w-lg pt-2">
-                <QaStatePanel
+                <StatePanel
                   type="empty"
                   title={
                     hasActiveFilters

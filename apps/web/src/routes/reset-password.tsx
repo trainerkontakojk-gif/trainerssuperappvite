@@ -85,7 +85,7 @@ export default function ResetPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen bg-bg flex items-center justify-center p-4">
+    <div className="min-h-dvh bg-background flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <h1 className="text-2xl font-bold text-fg">
@@ -93,10 +93,10 @@ export default function ResetPasswordPage() {
           </h1>
           <p className="text-sm text-fg2 mt-1">Workspace internal</p>
         </div>
-        <div className="bg-surface rounded-2xl border shadow-sm p-6">
+        <div className="rounded-xl border border-border bg-card p-6">
           {sessionError ? (
             <div className="py-8 text-center">
-              <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-red-100 text-red-600">
+              <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-surface text-destructive-text">
                 <X className="h-8 w-8" />
               </div>
               <h2 className="text-xl font-semibold text-fg">
@@ -107,14 +107,14 @@ export default function ResetPasswordPage() {
               </p>
               <button
                 onClick={() => navigate({ to: "/" })}
-                className="mt-6 inline-flex items-center justify-center rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:opacity-90 transition"
+                className="mt-6 inline-flex items-center justify-center rounded-[10px] bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground hover:opacity-90 transition"
               >
                 Kembali ke Login
               </button>
             </div>
           ) : !sessionReady ? (
             <div className="py-12 text-center">
-              <Loader2 className="mx-auto mb-5 h-10 w-10 animate-spin text-indigo-600" />
+              <Loader2 className="mx-auto mb-5 h-10 w-10 animate-spin text-muted-foreground motion-reduce:animate-none" />
               <h2 className="text-xl font-semibold text-fg">
                 Memvalidasi tautan reset
               </h2>
@@ -125,7 +125,7 @@ export default function ResetPasswordPage() {
             </div>
           ) : success ? (
             <div className="py-8 text-center">
-              <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-green-600">
+              <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-surface text-success">
                 <CheckCircle className="h-8 w-8" />
               </div>
               <h2 className="text-xl font-semibold text-fg">
@@ -137,7 +137,7 @@ export default function ResetPasswordPage() {
             </div>
           ) : (
             <>
-              <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-600">
+              <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-xl bg-surface text-foreground">
                 <KeyRound className="h-6 w-6" />
               </div>
               <h2 className="text-xl font-semibold text-fg">
@@ -174,14 +174,14 @@ export default function ResetPasswordPage() {
                   />
                 </label>
                 {error && (
-                  <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-xs font-semibold text-red-600">
+                  <p className="border-y border-border py-3 text-body font-medium text-destructive-text">
                     {error}
                   </p>
                 )}
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:opacity-90 transition disabled:opacity-60"
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-[10px] bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground hover:opacity-90 transition disabled:opacity-60"
                 >
                   {loading ? (
                     <Loader2 className="h-4 w-4 animate-spin" />

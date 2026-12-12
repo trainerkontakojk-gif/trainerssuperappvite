@@ -1,4 +1,5 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
+import { pageTitleClass } from "@/components/ui/page-header";
 import {
   labelJabatan,
   type AgentKtpSelf,
@@ -6,7 +7,7 @@ import {
 } from "@trainers/types";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PersonPhoto } from "@/components/ui/person-photo";
-import QaStatePanel from "../../components/ui/QaStatePanel";
+import StatePanel from "@/components/ui/state-panel";
 import { Button } from "../../components/ui/button";
 import { Skeleton } from "../../components/ui/skeleton";
 import { useApi } from "../../hooks/useApi";
@@ -34,7 +35,7 @@ export default function KtpSayaPage() {
       {error ? (
         <>
           <PageTitle />
-          <QaStatePanel
+          <StatePanel
             type="error"
             title="Data KTP Anda belum dapat dimuat"
             description={error}
@@ -62,7 +63,7 @@ export default function KtpSayaPage() {
       ) : !data.linked ? (
         <>
           <PageTitle />
-          <QaStatePanel
+          <StatePanel
             type="empty"
             title="Akun Anda belum ditautkan ke data peserta"
             description="Hubungi admin atau trainer untuk menautkan akun Anda ke data KTP."
@@ -92,7 +93,7 @@ export default function KtpSayaPage() {
               </p>
               <h1
                 tabIndex={-1}
-                className="font-outfit text-2xl font-bold tracking-tight break-words text-foreground focus:outline-none sm:text-[2.25rem] sm:leading-tight"
+                className={`${pageTitleClass} break-words focus:outline-none`}
               >
                 {data.peserta.nama || "Tanpa nama"}
               </h1>
@@ -146,7 +147,7 @@ function PageTitle() {
   return (
     <h1
       tabIndex={-1}
-      className="font-display text-2xl font-bold tracking-tight text-foreground focus:outline-none"
+      className={`${pageTitleClass} focus:outline-none`}
     >
       KTP saya
     </h1>

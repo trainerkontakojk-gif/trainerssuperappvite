@@ -5,6 +5,7 @@ import type {
 } from "@trainers/types";
 
 import { cn } from "@/lib/utils";
+import { pageTitleClass } from "@/components/ui/page-header";
 
 import { locateFolder } from "../locate";
 import ProfilerBreadcrumb from "../ProfilerBreadcrumb";
@@ -83,7 +84,7 @@ export default function ProfilerAddPage({
       <div className="flex flex-col gap-1">
         <h1
           id="profiler-add-title"
-          className="break-words font-outfit text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
+          className={`${pageTitleClass} break-words`}
         >
           {batchName ? `Tambah peserta ke ${batchName}` : "Tambah peserta"}
         </h1>

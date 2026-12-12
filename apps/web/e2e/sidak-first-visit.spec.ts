@@ -194,7 +194,7 @@ test("selama tim bawaan dicari: skeleton tampil, bukan pesan gagal", async ({
   await expect(page.getByTestId("sidak-dashboard-skeleton")).toBeVisible({
     timeout: 20000,
   });
-  await expect(page.getByText("Gagal memuat data")).toHaveCount(0);
+  await expect(page.getByText("Data dashboard belum bisa dimuat")).toHaveCount(0);
   expect(requests(audit, "/sidak/dashboard?")).toHaveLength(0);
 
   releaseFolders();
@@ -202,5 +202,5 @@ test("selama tim bawaan dicari: skeleton tampil, bukan pesan gagal", async ({
   const dataRequests = requests(audit, "/sidak/dashboard?");
   expect(dataRequests).toHaveLength(1);
   expect(dataRequests[0]).toContain("folder_ids=team-call");
-  await expect(page.getByText("Gagal memuat data")).toHaveCount(0);
+  await expect(page.getByText("Data dashboard belum bisa dimuat")).toHaveCount(0);
 });

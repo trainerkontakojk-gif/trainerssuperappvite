@@ -1,7 +1,7 @@
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import type { EfekReport } from "@trainers/types";
 import { useApi } from "../../hooks/useApi";
-import QaStatePanel from "../../components/ui/QaStatePanel";
+import StatePanel from "@/components/ui/state-panel";
 import { SERVICE_LABELS } from "../../lib/scoring";
 import { Surface, Field, State } from "./shared";
 import { TnaTabs } from "./TnaTabs";
@@ -164,7 +164,7 @@ export default function EfekIndex() {
               </div>
             </div>
             {visible.length === 0 ? (
-              <QaStatePanel
+              <StatePanel
                 type="empty"
                 title="Belum ada sesi pelatihan"
                 description="Tambah sesi pelatihan atau impor daftar peserta dari Excel untuk mulai mengukur."

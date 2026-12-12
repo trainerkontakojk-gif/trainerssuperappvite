@@ -1,4 +1,5 @@
 import React, { useEffect, useReducer, useRef, useState } from "react";
+import { pageTitleClass } from "@/components/ui/page-header";
 import {
   CheckCircle,
   CircleAlert,
@@ -510,7 +511,7 @@ export default function ProfilerImportFlow({
         <div className="min-w-0">
           <h1
             id="profiler-import-title"
-            className="break-words font-outfit text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
+            className={`${pageTitleClass} break-words`}
           >
             Impor peserta ke {batchName}
           </h1>

@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { adminClient, unwrapResponse } from "../../../lib/api";
-import QaStatePanel from "../../../components/ui/QaStatePanel";
+import StatePanel from "@/components/ui/state-panel";
 import { Button } from "../../../components/ui/button";
 import { Skeleton } from "../../../components/ui/skeleton";
 
@@ -84,7 +84,7 @@ export function ActivityFeed() {
         </div>
       )}
       {state.status === "error" && (
-        <QaStatePanel
+        <StatePanel
           type="error"
           compact
           title="Aktivitas belum dapat dimuat"
@@ -103,7 +103,7 @@ export function ActivityFeed() {
       )}
       {state.status === "ready" &&
         (state.logs.length === 0 ? (
-          <QaStatePanel
+          <StatePanel
             type="empty"
             compact
             title="Belum ada aktivitas"

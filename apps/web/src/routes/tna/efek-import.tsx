@@ -18,7 +18,7 @@ import {
   toDateOnlyUTC,
   writeFlatExcel,
 } from "../../lib/excel-utils";
-import QaStatePanel from "../../components/ui/QaStatePanel";
+import StatePanel from "@/components/ui/state-panel";
 import { Button } from "../../components/ui/button";
 import { SERVICE_LABELS } from "../../lib/scoring";
 import { Surface, State, MutationState } from "./shared";
@@ -339,10 +339,10 @@ export default function EfekImportPage() {
           </div>
         </section>
       )}
-      {reading && <QaStatePanel type="loading" title="Membaca file…" />}
-      {readError && <QaStatePanel type="error" title={readError} />}
+      {reading && <StatePanel type="loading" title="Membaca file…" />}
+      {readError && <StatePanel type="error" title={readError} />}
       {problems.length > 0 && (
-        <QaStatePanel
+        <StatePanel
           type="warning"
           className="text-foreground!"
           title={`${problems.length} baris tidak bisa dibaca dan dilewati`}
@@ -478,7 +478,7 @@ export default function EfekImportPage() {
         </section>
       )}
       {rows.length === 0 && fileName && !reading && !readError && (
-        <QaStatePanel
+        <StatePanel
           type="empty"
           title="Tidak ada baris peserta yang terbaca"
           description="Periksa nama kolom atau unduh template."
