@@ -953,7 +953,7 @@ export const PhoneInterface: React.FC<PhoneInterfaceProps> = ({
               >
                 <CircleAlert
                   aria-hidden="true"
-                  className="mt-0.5 size-5 shrink-0 text-destructive"
+                  className="mt-0.5 size-5 shrink-0 text-destructive-text"
                 />
                 <div className="min-w-0 space-y-1">
                   <h3 className="text-sm font-semibold">

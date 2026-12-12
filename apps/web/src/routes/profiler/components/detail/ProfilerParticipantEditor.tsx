@@ -580,7 +580,7 @@ export const ProfilerParticipantEditor: React.FC<
                         }}
                       />
                       {nameError ? (
-                        <p id={nameErrorId} className="text-xs text-destructive">
+                        <p id={nameErrorId} className="text-xs text-destructive-text">
                           Nama wajib diisi.
                         </p>
                       ) : null}
@@ -929,7 +929,7 @@ export const ProfilerParticipantEditor: React.FC<
             <Button
               type="button"
               variant="outline"
-              className="min-h-[44px] border-destructive/50 text-destructive hover:bg-destructive/10 hover:text-destructive"
+              className="min-h-[44px] border-destructive/50 text-destructive-text hover:bg-destructive/10 hover:text-destructive-text"
               onClick={() => dispatchDelete({ type: "open" })}
             >
               <Trash2 data-icon="inline-start" aria-hidden="true" />
@@ -952,7 +952,7 @@ export const ProfilerParticipantEditor: React.FC<
             dikembalikan. Akun aplikasi tidak ikut terhapus.
           </DialogDescription>
           {deletion.status === "failed" ? (
-            <p role="alert" className="text-sm text-destructive">
+            <p role="alert" className="text-sm text-destructive-text">
               {deletion.message}
             </p>
           ) : null}

@@ -475,7 +475,7 @@ function HistoryRow({
           <span
             className={
               status === "failed"
-                ? "text-xs font-medium text-destructive"
+                ? "text-xs font-medium text-destructive-text"
                 : "text-xs text-muted-foreground"
             }
           >
@@ -488,7 +488,7 @@ function HistoryRow({
           type="button"
           variant="ghost"
           size="icon"
-          className="size-[44px] text-muted-foreground hover:text-destructive"
+          className="size-[44px] text-muted-foreground hover:text-destructive-text"
           aria-label={`Hapus sesi ${subject}`}
           onClick={onDelete}
         >

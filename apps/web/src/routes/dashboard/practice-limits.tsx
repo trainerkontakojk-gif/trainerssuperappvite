@@ -209,7 +209,7 @@ export default function PracticeLimitsPage() {
       }
     >
       {error && !data ? (
-        <div className="flex flex-wrap items-center gap-3 text-sm text-destructive">
+        <div className="flex flex-wrap items-center gap-3 text-sm text-destructive-text">
           {error}
           <Button
             variant="outline"

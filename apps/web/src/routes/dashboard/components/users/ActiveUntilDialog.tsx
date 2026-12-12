@@ -121,7 +121,7 @@ export function ActiveUntilDialog({
         </div>
         <ActiveUntilField value={value} onChange={setValue} />
         {value !== null && value !== "" && !valid ? (
-          <p className="text-xs text-destructive">
+          <p className="text-xs text-destructive-text">
             Tanggal sudah lewat. Pilih hari ini atau sesudahnya.
           </p>
         ) : null}

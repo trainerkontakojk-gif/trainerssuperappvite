@@ -985,7 +985,7 @@ export function PdktReviewStage({
               onClick={onDelete}
               className="min-h-[44px] gap-2 px-3 text-xs"
             >
-              <Trash2 aria-hidden="true" className="text-destructive" />
+              <Trash2 aria-hidden="true" className="text-destructive-text" />
               Hapus email
             </Button>
           ) : (

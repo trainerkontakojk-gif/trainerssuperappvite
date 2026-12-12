@@ -220,7 +220,7 @@ function ExistingHistory() {
           </p>
         )}
         {csv.error && (
-          <p role="alert" className="text-label text-destructive">
+          <p role="alert" className="text-label text-destructive-text">
             CSV belum bisa diunduh. Coba lagi; maksimum 10.000 sesi per ekspor.
             Tidak ada file parsial yang diunduh.
           </p>
@@ -512,7 +512,7 @@ function HistoryRow({
           <span
             className={
               status === "failed"
-                ? "text-xs font-medium text-destructive"
+                ? "text-xs font-medium text-destructive-text"
                 : "text-xs text-muted-foreground"
             }
           >
@@ -535,7 +535,7 @@ function HistoryRow({
           type="button"
           variant="ghost"
           size="icon"
-          className="size-[44px] text-muted-foreground hover:text-destructive"
+          className="size-[44px] text-muted-foreground hover:text-destructive-text"
           aria-label={`Hapus sesi ${session.scenarioTitle}`}
           onClick={onDelete}
         >

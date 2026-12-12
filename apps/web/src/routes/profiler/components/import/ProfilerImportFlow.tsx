@@ -675,7 +675,7 @@ export default function ProfilerImportFlow({
               )}
             </div>
             {fileError ? (
-              <p role="alert" className="text-sm text-destructive">
+              <p role="alert" className="text-sm text-destructive-text">
                 {fileError}
               </p>
             ) : null}
@@ -694,7 +694,7 @@ export default function ProfilerImportFlow({
               {
                 label: "Perlu diperbaiki di Excel",
                 count: invalidCount,
-                tone: invalidCount > 0 ? "text-destructive" : "",
+                tone: invalidCount > 0 ? "text-destructive-text" : "",
               },
               {
                 label: "Sudah ada di folder (dilewati)",
@@ -854,7 +854,7 @@ export default function ProfilerImportFlow({
                   className="grid grid-cols-[minmax(0,12rem)_minmax(0,1fr)] gap-4 border-b border-border py-2"
                 >
                   <span className="text-foreground">{failure.nama}</span>
-                  <span className="text-destructive">{failure.message}</span>
+                  <span className="text-destructive-text">{failure.message}</span>
                 </li>
               ))}
             </ul>
@@ -902,7 +902,7 @@ function StatusText({ row }: { row: ReviewRow }) {
     );
   }
   return (
-    <span className="flex items-center gap-1.5 text-destructive">
+    <span className="flex items-center gap-1.5 text-destructive-text">
       <CircleAlert aria-hidden="true" className="size-4 shrink-0" />
       {row.reason}
     </span>

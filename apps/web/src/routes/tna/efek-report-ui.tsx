@@ -20,7 +20,7 @@ import {
 const STATUS_CLASS: Record<EfekParticipantStatus, string> = {
   naik: "bg-success/10 text-success",
   stabil: "bg-muted text-muted-foreground",
-  turun: "bg-destructive/10 text-destructive",
+  turun: "bg-destructive/10 text-destructive-text",
   menunggu: "bg-muted text-muted-foreground",
   tanpa_data: "bg-muted text-muted-foreground",
 };
@@ -244,7 +244,7 @@ export function RelativeChart({
               x={line.labelX}
               y={line.y + 3}
               textAnchor="end"
-              className="fill-muted-foreground text-[10px]"
+              className="fill-muted-foreground text-caption"
             >
               {line.label}
             </text>
@@ -256,7 +256,7 @@ export function RelativeChart({
             x={t.x}
             y={t.y}
             textAnchor="middle"
-            className="fill-muted-foreground text-[10px]"
+            className="fill-muted-foreground text-caption"
           >
             {t.label}
           </text>

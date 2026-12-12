@@ -74,7 +74,6 @@ describe("AccountPage logout all sessions", () => {
   });
 
   it("does nothing when confirmation is cancelled", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(false);
     render(<AccountPage />);
 
     await userEvent.click(
@@ -82,19 +81,22 @@ describe("AccountPage logout all sessions", () => {
         name: /logout dari semua perangkat/i,
       }),
     );
+    await userEvent.click(await screen.findByRole("button", { name: "Batal" }));
 
     expect(mockRevokeAllSessions).not.toHaveBeenCalled();
     expect(mockSignOutLocalSession).not.toHaveBeenCalled();
   });
 
   it("revokes sessions and logs out locally after confirmation", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     render(<AccountPage />);
 
     await userEvent.click(
       await screen.findByRole("button", {
         name: /logout dari semua perangkat/i,
       }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Ya, logout" }),
     );
 
     await waitFor(() => {
@@ -107,7 +109,6 @@ describe("AccountPage logout all sessions", () => {
   });
 
   it("shows an inline error when the API fails", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     mockRevokeAllSessions.mockRejectedValueOnce(
       new Error("Layanan auth sedang tidak tersedia."),
     );
@@ -118,6 +119,9 @@ describe("AccountPage logout all sessions", () => {
       await screen.findByRole("button", {
         name: /logout dari semua perangkat/i,
       }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Ya, logout" }),
     );
 
     expect(

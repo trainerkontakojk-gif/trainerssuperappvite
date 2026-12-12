@@ -1,4 +1,5 @@
 import type { ProfilerPeserta } from "@trainers/types";
+import { notify } from "../../../lib/toast";
 import { buildSlideHTML } from "./profilerSlideHtml";
 import { refreshProfilerExportPhotos } from "./profilerExportPhotos";
 
@@ -49,8 +50,12 @@ export const downloadPDF = async (
       pdf.addImage(imgData, "JPEG", 0, 0, pdfW, pdfH);
     }
     pdf.save(`${fileBase}.pdf`);
-  } catch (err: any) {
-    alert("Gagal membuat PDF: " + err.message);
+  } catch (err) {
+    console.error("[profiler] ekspor PDF gagal", err);
+    notify.error(
+      "File PDF belum bisa dibuat.",
+      "Coba lagi. Bila tetap gagal, kurangi jumlah peserta yang diekspor.",
+    );
   } finally {
     setGenerating(null);
   }

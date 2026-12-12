@@ -141,7 +141,7 @@ export function KetikSystemTab({
             {durationValidationError && (
               <span
                 id="ketik-custom-duration-error"
-                className="text-xs font-medium text-destructive"
+                className="text-xs font-medium text-destructive-text"
               >
                 {durationValidationError}
               </span>

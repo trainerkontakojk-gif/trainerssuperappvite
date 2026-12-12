@@ -252,7 +252,7 @@ export default function ProfilerYearOverview({
               </h2>
               {people.status === "error" ? (
                 <div className="flex flex-wrap items-center gap-3">
-                  <p role="alert" className="text-sm text-destructive">
+                  <p role="alert" className="text-sm text-destructive-text">
                     Pencarian nama gagal.
                   </p>
                   <Button

@@ -227,7 +227,7 @@ export function ProgramForm({
         />
       </fieldset>
       {issues.length > 0 && (
-        <div role="alert" className="space-y-1 text-sm text-destructive">
+        <div role="alert" className="space-y-1 text-sm text-destructive-text">
           {issues.map((issue) => (
             <p key={issue}>{issue}</p>
           ))}

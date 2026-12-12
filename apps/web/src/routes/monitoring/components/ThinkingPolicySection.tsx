@@ -214,7 +214,7 @@ export function ThinkingPolicySection({ canWrite }: { canWrite: boolean }) {
       </div>
 
       {state.error && (
-        <p role="alert" className="px-4 pt-4 text-sm text-destructive sm:px-5">
+        <p role="alert" className="px-4 pt-4 text-sm text-destructive-text sm:px-5">
           {state.error}
         </p>
       )}
@@ -240,7 +240,7 @@ export function ThinkingPolicySection({ canWrite }: { canWrite: boolean }) {
                 </td>
                 <td className="px-4 py-4 font-mono text-xs font-semibold text-foreground sm:px-6">
                   {displayLevel(item.thinkingLevel)}
-                  <div className="text-[11px] font-normal text-muted-foreground">
+                  <div className="text-caption font-normal text-muted-foreground">
                     Bawaan kode: {displayLevel(item.codeDefault)}
                   </div>
                 </td>
@@ -255,7 +255,7 @@ export function ThinkingPolicySection({ canWrite }: { canWrite: boolean }) {
                     </Badge>
                   )}
                   {item.updatedAt && (
-                    <div className="mt-1 text-[11px] text-muted-foreground">
+                    <div className="mt-1 text-caption text-muted-foreground">
                       Diubah {formatDate(item.updatedAt)}
                     </div>
                   )}

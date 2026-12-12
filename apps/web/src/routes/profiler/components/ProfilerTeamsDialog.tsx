@@ -4,6 +4,7 @@ import type { ProfilerTim } from "@trainers/types";
 import { profilerApi } from "../../../lib/profilerService";
 import { isImeComposing } from "../../../lib/keyboard";
 import { Button } from "../../../components/ui/button";
+import { ConfirmDialog } from "../../../components/ConfirmDialog";
 import {
   Dialog,
   DialogContent,
@@ -36,6 +37,7 @@ export default function ProfilerTeamsDialog({
   const [adding, setAdding] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<ProfilerTim | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -74,12 +76,7 @@ export default function ProfilerTeamsDialog({
   };
 
   const handleDeleteTeam = async (team: ProfilerTim) => {
-    if (
-      !confirm(
-        `Hapus tim "${team.nama}"? Peserta yang memakai tim ini tidak ikut terhapus, tetapi tim ini tidak muncul lagi di pilihan.`,
-      )
-    )
-      return;
+    setPendingDelete(null);
     setDeleting(team.id);
     setError(null);
     try {
@@ -151,7 +148,7 @@ export default function ProfilerTeamsDialog({
           ) : null}
 
           {error ? (
-            <p role="alert" className="text-sm text-destructive">
+            <p role="alert" className="text-sm text-destructive-text">
               {error}
             </p>
           ) : null}
@@ -186,8 +183,8 @@ export default function ProfilerTeamsDialog({
                           type="button"
                           variant="ghost"
                           size="icon-lg"
-                          className="size-11 text-muted-foreground hover:text-destructive"
-                          onClick={() => void handleDeleteTeam(team)}
+                          className="size-11 text-muted-foreground hover:text-destructive-text"
+                          onClick={() => setPendingDelete(team)}
                           disabled={deleting === team.id}
                           aria-label={`Hapus tim ${team.nama}`}
                         >
@@ -226,6 +223,16 @@ export default function ProfilerTeamsDialog({
           </Button>
         </DialogFooter>
       </DialogContent>
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title={`Hapus tim "${pendingDelete?.nama ?? ""}"?`}
+        description="Peserta yang memakai tim ini tidak ikut terhapus, tetapi tim ini tidak muncul lagi di pilihan."
+        confirmLabel="Hapus tim"
+        onConfirm={() => {
+          if (pendingDelete) void handleDeleteTeam(pendingDelete);
+        }}
+        onCancel={() => setPendingDelete(null)}
+      />
     </Dialog>
   );
 }

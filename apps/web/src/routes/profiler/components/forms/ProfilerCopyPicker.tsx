@@ -428,7 +428,7 @@ export default function ProfilerCopyPicker({
           </Button>
         </div>
         {copy.status === "failed" ? (
-          <p role="alert" className="basis-full text-sm text-destructive">
+          <p role="alert" className="basis-full text-sm text-destructive-text">
             Peserta belum tersalin: {copy.message}
           </p>
         ) : null}

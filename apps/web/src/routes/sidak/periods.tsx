@@ -335,7 +335,7 @@ export default function SidakPeriodsPage() {
                                 <Button
                                   type="button"
                                   variant="ghost"
-                                  className="h-[44px] w-[44px] shrink-0 text-fg2 hover:bg-destructive/10 hover:text-destructive"
+                                  className="h-[44px] w-[44px] shrink-0 text-fg2 hover:bg-destructive/10 hover:text-destructive-text"
                                   id={tileId(year, month)}
                                   aria-label={`Hapus ${label}`}
                                   onClick={() => setDeleteTarget(period)}

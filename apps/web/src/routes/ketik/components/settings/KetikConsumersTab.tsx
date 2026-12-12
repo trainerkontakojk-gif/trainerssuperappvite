@@ -245,7 +245,7 @@ export function KetikConsumersTab({
                   }
                   aria-label={`Hapus ${consumer.name}`}
                   title="Hapus"
-                  className="min-h-[44px] min-w-[44px] text-muted-foreground hover:text-destructive"
+                  className="min-h-[44px] min-w-[44px] text-muted-foreground hover:text-destructive-text"
                 >
                   <Trash2 data-icon="inline" />
                 </Button>

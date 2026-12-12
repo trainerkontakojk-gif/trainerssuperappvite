@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
+import { fetchOrNetworkError } from "../lib/api/network-error";
 
 const API_BASE = (import.meta as any).env?.VITE_API_URL || "/api/v1";
 
@@ -7,7 +8,7 @@ export async function fetchApi<T>(
   options?: RequestInit,
 ): Promise<T> {
   const token = localStorage.getItem("auth_token");
-  const res = await fetch(`${API_BASE}${path}`, {
+  const res = await fetchOrNetworkError(`${API_BASE}${path}`, {
     ...options,
     headers: {
       "Content-Type": "application/json",

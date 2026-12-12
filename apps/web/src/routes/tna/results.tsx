@@ -251,7 +251,7 @@ export default function TnaResults() {
         </Field>
       </div>
       {badRange && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-sm text-destructive-text">
           Tanggal awal harus sama dengan atau sebelum tanggal akhir.
         </p>
       )}

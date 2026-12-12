@@ -98,7 +98,7 @@ export function PdktAssessment({ review }: { review: PdktMonitoringReview }) {
           {REVIEW_STATE_LABELS[review.review_status] ?? "Belum dinilai"}
         </TextBlock>
         {review.evaluation_error ? (
-          <p className="text-sm text-destructive">
+          <p className="text-sm text-destructive-text">
             {pdktEvaluationErrorCopy(review.evaluation_error)}
           </p>
         ) : null}

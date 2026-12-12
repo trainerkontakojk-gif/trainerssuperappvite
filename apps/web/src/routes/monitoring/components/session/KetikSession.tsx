@@ -29,7 +29,7 @@ function markTypos(text: string, words: string[]): ReactNode {
     lower.has(part.toLowerCase()) ? (
       <mark
         key={i}
-        className="rounded-sm bg-transparent text-destructive underline decoration-destructive decoration-wavy underline-offset-4"
+        className="rounded-sm bg-transparent text-destructive-text underline decoration-destructive decoration-wavy underline-offset-4"
       >
         {part}
       </mark>

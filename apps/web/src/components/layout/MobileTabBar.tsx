@@ -42,7 +42,7 @@ export function MobileTabBar({
                 <tab.icon className="h-[18px] w-[18px]" />
                 <NavBadgeMark
                   badge={badges[tab.id]}
-                  className="nav-badge absolute -right-3 -top-1.5 h-4 min-w-4 px-1 text-[10px]"
+                  className="nav-badge absolute -right-3 -top-2 h-[18px] min-w-[18px] px-1 text-caption"
                 />
               </span>
               <span className="text-xs font-semibold tracking-wider">

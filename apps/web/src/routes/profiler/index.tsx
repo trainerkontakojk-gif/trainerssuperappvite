@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { profilerApi } from "../../lib/profilerService";
 import { notify } from "../../lib/toast";
+import { getErrorMessage } from "../../lib/api/unwrap-response";
 import type {
   ProfilerYear,
   ProfilerFolder,
@@ -81,6 +82,10 @@ function ProfilerWorkspacePage() {
 
   // Modals
   const [showAddYear, setShowAddYear] = useState(false);
+  // Galat aksi tahun/folder ditampilkan di dialog yang sedang terbuka.
+  const [libraryActionError, setLibraryActionError] = useState<string | null>(
+    null,
+  );
   const [newYearValue, setNewYearValue] = useState(new Date().getFullYear());
   const [showAddFolder, setShowAddFolder] = useState<{
     yearId: string;
@@ -202,8 +207,10 @@ function ProfilerWorkspacePage() {
       setSelectedYearId(newYear.id);
       setShowAddYear(false);
       selectBatch("");
-    } catch (err: any) {
-      alert("Gagal tambah tahun: " + err.message);
+    } catch (err) {
+      setLibraryActionError(
+        `Tahun belum bisa ditambahkan. ${getErrorMessage(err, "Coba lagi.")}`,
+      );
     }
   };
 
@@ -221,8 +228,10 @@ function ProfilerWorkspacePage() {
       setNewFolderName("");
       setShowAddFolder(null);
       selectBatch(folder.name);
-    } catch (err: any) {
-      alert("Gagal tambah folder: " + err.message);
+    } catch (err) {
+      setLibraryActionError(
+        `Folder belum bisa ditambahkan. ${getErrorMessage(err, "Coba lagi.")}`,
+      );
     }
   };
 
@@ -259,8 +268,10 @@ function ProfilerWorkspacePage() {
       if (selectedBatch === oldName)
         selectBatch(newName, { replace: true, view: activeView });
       setRenamingFolder(null);
-    } catch (err: any) {
-      alert("Gagal rename: " + err.message);
+    } catch (err) {
+      setLibraryActionError(
+        `Nama belum bisa diubah. ${getErrorMessage(err, "Coba lagi.")}`,
+      );
     }
   };
 
@@ -360,13 +371,18 @@ function ProfilerWorkspacePage() {
     },
     // Tab aktif ikut terbawa saat berpindah batch (mis. membandingkan statistik).
     onSelectBatch: (name: string) => selectBatch(name, { view: activeView }),
-    onAddYear: () => setShowAddYear(true),
+    onAddYear: () => {
+      setLibraryActionError(null);
+      setShowAddYear(true);
+    },
     onAddFolder: (yearId: string, parentId?: string) => {
       setIsManageOpen(false);
+      setLibraryActionError(null);
       setShowAddFolder({ yearId, parentId });
     },
     onRenameFolder: (folder: ProfilerFolder) => {
       setIsManageOpen(false);
+      setLibraryActionError(null);
       setRenamingFolder(folder);
       setRenameValue(folder.name);
     },
@@ -605,6 +621,11 @@ function ProfilerWorkspacePage() {
                 autoFocus
               />
             </div>
+            {libraryActionError && (
+              <p role="alert" className="text-caption text-destructive-text">
+                {libraryActionError}
+              </p>
+            )}
             <DialogFooter>
               <Button
                 type="button"
@@ -655,6 +676,11 @@ function ProfilerWorkspacePage() {
                 autoFocus
               />
             </div>
+            {libraryActionError && (
+              <p role="alert" className="text-caption text-destructive-text">
+                {libraryActionError}
+              </p>
+            )}
             <DialogFooter>
               <Button
                 type="button"
@@ -701,6 +727,11 @@ function ProfilerWorkspacePage() {
                 autoFocus
               />
             </div>
+            {libraryActionError && (
+              <p role="alert" className="text-caption text-destructive-text">
+                {libraryActionError}
+              </p>
+            )}
             <DialogFooter>
               <Button
                 type="button"

@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { AlertCircle, LogOut } from "lucide-react";
 import { Alert, AlertDescription } from "../components/ui/alert";
 import { Button } from "../components/ui/button";
+import { ConfirmDialog } from "../components/ConfirmDialog";
 import {
   Card,
   CardContent,
@@ -32,6 +33,7 @@ export default function AccountPage() {
   const [passwordMessage, setPasswordMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [revokingSessions, setRevokingSessions] = useState(false);
+  const [confirmRevokeOpen, setConfirmRevokeOpen] = useState(false);
   const [sessionActionError, setSessionActionError] = useState<string | null>(
     null,
   );
@@ -116,14 +118,7 @@ export default function AccountPage() {
   }
 
   async function handleRevokeAllSessions() {
-    if (
-      !window.confirm(
-        "Logout dari semua perangkat? Anda akan diminta masuk kembali di browser ini.",
-      )
-    ) {
-      return;
-    }
-
+    setConfirmRevokeOpen(false);
     setRevokingSessions(true);
     setSessionActionError(null);
 
@@ -257,7 +252,7 @@ export default function AccountPage() {
           <Button
             type="button"
             variant="destructive"
-            onClick={handleRevokeAllSessions}
+            onClick={() => setConfirmRevokeOpen(true)}
             disabled={revokingSessions}
             className="min-h-11"
           >
@@ -265,12 +260,20 @@ export default function AccountPage() {
             {revokingSessions ? "Memproses..." : "Logout dari Semua Perangkat"}
           </Button>
           {sessionActionError ? (
-            <p className="mt-3 text-sm text-destructive" role="alert">
+            <p className="mt-3 text-sm text-destructive-text" role="alert">
               {sessionActionError}
             </p>
           ) : null}
         </CardContent>
       </Card>
+      <ConfirmDialog
+        open={confirmRevokeOpen}
+        title="Logout dari semua perangkat?"
+        description="Anda akan diminta masuk kembali di browser ini. Perangkat lain diminta login ulang saat sesinya dipakai."
+        confirmLabel="Ya, logout"
+        onConfirm={() => void handleRevokeAllSessions()}
+        onCancel={() => setConfirmRevokeOpen(false)}
+      />
     </div>
   );
 }

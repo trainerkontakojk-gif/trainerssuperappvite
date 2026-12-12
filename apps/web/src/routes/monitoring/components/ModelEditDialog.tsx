@@ -122,7 +122,7 @@ export function ModelEditDialog({
                     </div>
                   </div>
                   {model.id === policy.codeDefault && (
-                    <Badge variant="outline" className="text-[10px]">
+                    <Badge variant="outline" className="text-caption">
                       Bawaan Kode
                     </Badge>
                   )}

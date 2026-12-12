@@ -42,7 +42,7 @@ export function PracticeProgress({
       </p>
       {practice.state === "unavailable" ? (
         <div className="flex flex-wrap items-center gap-3">
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="text-sm text-destructive-text">
             Progres latihan simulasi belum bisa dimuat.
           </p>
           <Button

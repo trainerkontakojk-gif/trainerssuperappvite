@@ -140,7 +140,7 @@ export const DurationSelector: React.FC<DurationSelectorProps> = ({
           {validationError && (
             <span
               id="telefun-custom-duration-error"
-              className="text-xs font-medium text-destructive"
+              className="text-xs font-medium text-destructive-text"
             >
               {validationError}
             </span>

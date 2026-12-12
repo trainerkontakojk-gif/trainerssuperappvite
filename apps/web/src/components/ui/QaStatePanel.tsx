@@ -41,7 +41,7 @@ export default function QaStatePanel({
     type === "loading"
       ? "border-primary/20 bg-primary/5 text-primary"
       : type === "error"
-        ? "border-destructive/25 bg-destructive/10 text-destructive"
+        ? "border-destructive/25 bg-destructive/10 text-destructive-text"
         : type === "warning"
           ? "border-amber-500/25 bg-amber-500/10 text-amber-600 dark:text-amber-300"
           : type === "success"

@@ -127,7 +127,7 @@ export function ModelTab({ onNavigateToPricing }: ModelTabProps) {
                       <div className="font-mono text-xs font-semibold text-foreground">
                         {p.modelId}
                       </div>
-                      <div className="text-[11px] text-muted-foreground">
+                      <div className="text-caption text-muted-foreground">
                         Bawaan: {p.codeDefault}
                       </div>
                     </td>
@@ -138,7 +138,7 @@ export function ModelTab({ onNavigateToPricing }: ModelTabProps) {
                             Kustom (Database)
                           </Badge>
                           {p.updatedAt && (
-                            <div className="text-[11px] text-muted-foreground">
+                            <div className="text-caption text-muted-foreground">
                               Diubah {formatPricingDate(p.updatedAt)}
                             </div>
                           )}
@@ -224,7 +224,7 @@ export function ModelTab({ onNavigateToPricing }: ModelTabProps) {
                   <td className="px-4 py-2.5 font-medium text-foreground sm:px-6">
                     {a.task}
                   </td>
-                  <td className="px-4 py-2.5 font-mono text-[11px] sm:px-6">
+                  <td className="px-4 py-2.5 font-mono text-caption sm:px-6">
                     <span className="text-muted-foreground">{a.oldModelId || "-"}</span>
                     {" → "}
                     <span className="font-semibold text-foreground">{a.newModelId}</span>

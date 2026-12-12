@@ -200,7 +200,7 @@ export function MailboxSidebar({
                   onClick={onBulkDelete}
                   className="min-h-[44px] gap-1.5 px-3 text-xs"
                 >
-                  <Trash2 aria-hidden="true" className="text-destructive" />
+                  <Trash2 aria-hidden="true" className="text-destructive-text" />
                   Hapus {selectedBulkIds.size} email
                 </Button>
               )}
