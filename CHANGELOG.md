@@ -4,6 +4,10 @@ Every commit that changes the repository adds one entry here, in the same commit
 
 Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scope): summary` bullet per commit. Entries before 2026-10-17 were backfilled from `git log` and carry the short commit hash.
 
+## 2026-12-13
+
+- test(api): fixture model RLS di `apps/api/src/__tests__/fixtures/rls-*-config.ts` memakai nama policy baru dari migration `20261212073000_merge_permissive_policies.sql` (temuan cek PR #186, permintaan Fajar 13 Des): `profiles_select`/`profiles_update`, `leader_access_requests_select`/`_insert`, `leader_access_request_groups_select`/`_insert`, dan `write_trainer_insert`/`_update`/`_delete` di sepuluh tabel SIDAK/Profiler yang digabung. Hanya nama; peran yang diizinkan dan ditolak tidak berubah. Fixture diubah karena nama policy itulah yang diganti tugas ini
+
 ## 2026-12-12
 
 - perf(db): gabungkan policy RLS permissive yang dobel (Supabase advisor 0006, 98 peringatan di 15 tabel) menjadi satu policy per tabel, peran, dan aksi lewat migration `20261212073000_merge_permissive_policies.sql`. Syarat akses tidak berubah: kondisi lama di-OR-kan persis seperti cara Postgres menggabungkan policy permissive; policy prod-only ikut digabung dan definisi lamanya disimpan di COMMENT agar rollback bisa memulihkannya. Fungsi SECURITY DEFINER (advisor 0028/0029) sengaja tidak dicabut izinnya sesuai kontrak crash-mitigation. E2E baru `merged-permissive-policies-api.spec.ts` (cek katalog gagal di main, matriks akses lulus sebelum dan sesudah); cek nama policy di `sidak-profiler-read-lockdown-api.spec.ts` dan `profiles-photo-function-lockdown-api.spec.ts` disesuaikan karena nama policy itulah yang diganti tugas ini. Rencana `plans/markdown/merge-permissive-policies.md`
