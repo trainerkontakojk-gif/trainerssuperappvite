@@ -272,7 +272,7 @@ export function BulkUserActions({
               ) : null}
               {failed.length ? (
                 <div className="grid gap-1">
-                  <dt className="text-destructive">Tidak berhasil</dt>
+                  <dt className="text-destructive-text">Tidak berhasil</dt>
                   <dd>
                     <ul className="grid gap-1">
                       {failed.map((row) => (

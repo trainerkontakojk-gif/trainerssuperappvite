@@ -150,7 +150,7 @@ export default function SessionPage() {
             <Button
               type="button"
               variant="outline"
-              className="min-h-11 text-destructive hover:text-destructive"
+              className="min-h-11 text-destructive-text hover:text-destructive-text"
               onClick={() => setDeleting(true)}
             >
               Hapus sesi

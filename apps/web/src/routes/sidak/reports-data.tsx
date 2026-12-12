@@ -677,7 +677,7 @@ export default function SidakReportsData() {
                     </p>
                   ) : parameterFailed ? (
                     <div role="alert" className="space-y-1.5">
-                      <p className="text-caption leading-relaxed text-destructive">
+                      <p className="text-caption leading-relaxed text-destructive-text">
                         {settledCatalog?.error}
                       </p>
                       <Button
@@ -775,7 +775,7 @@ export default function SidakReportsData() {
             <p role="status" className="text-sm leading-relaxed text-fg2">Menyusun laporan manajemen sesuai periode dan cakupan yang dipilih.</p>
           ) : managementReport.status === "ready" ? (
             <div role="status" className="text-sm leading-relaxed text-fg2">
-              {managementReport.exportError ? <p role="alert" className="text-destructive">{managementReport.exportError}</p> : null}
+              {managementReport.exportError ? <p role="alert" className="text-destructive-text">{managementReport.exportError}</p> : null}
               Laporan manajemen siap diunduh · {managementReport.data.agents.length} agen · {managementReport.data.pareto.length} parameter.
             </div>
           ) : managementReport.status === "exportingExcel" ? (

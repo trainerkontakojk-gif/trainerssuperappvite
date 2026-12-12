@@ -183,7 +183,7 @@ export function ScenarioRecipientsField({
                     {isInvalid && (
                       <p
                         id={`scenario-recipient-email-${index}-error`}
-                        className="text-xs text-destructive"
+                        className="text-xs text-destructive-text"
                         role="alert"
                       >
                         Alamat email tidak valid. Contoh: nama@perusahaan.co.id
@@ -195,7 +195,7 @@ export function ScenarioRecipientsField({
                     variant="ghost"
                     size="icon-lg"
                     onClick={() => handleRemoveEmail(index)}
-                    className="min-h-[44px] min-w-[44px] text-muted-foreground hover:text-destructive"
+                    className="min-h-[44px] min-w-[44px] text-muted-foreground hover:text-destructive-text"
                     aria-label={`Hapus email ${index + 1}`}
                   >
                     <Trash2 data-icon="inline" />

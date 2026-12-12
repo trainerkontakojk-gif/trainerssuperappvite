@@ -339,7 +339,7 @@ export function KetikScenariosTab({
                   type="button"
                   variant="outline"
                   onClick={() => setIsNewCategoryInput(false)}
-                  className="text-destructive hover:text-destructive"
+                  className="text-destructive-text hover:text-destructive-text"
                 >
                   Batal
                 </Button>
@@ -667,7 +667,7 @@ export function KetikScenariosTab({
                 }
                 aria-label={`Hapus ${scenario.title}`}
                 title="Hapus"
-                className="min-h-[44px] min-w-[44px] shrink-0 text-muted-foreground hover:text-destructive"
+                className="min-h-[44px] min-w-[44px] shrink-0 text-muted-foreground hover:text-destructive-text"
               >
                 <Trash2 data-icon="inline" />
               </Button>

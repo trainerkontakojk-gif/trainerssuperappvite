@@ -45,7 +45,7 @@ export function SettingsField({
       </Label>
       {children}
       {error && (
-        <p id={`${id}-error`} role="alert" className="text-xs text-destructive">
+        <p id={`${id}-error`} role="alert" className="text-xs text-destructive-text">
           {error}
         </p>
       )}

@@ -287,14 +287,14 @@ export default function SidakSimulationHistory({ agentId }: { agentId: string })
               </p>
               {error ? (
                 <Alert variant="destructive" className="bg-destructive/5">
-                  <AlertDescription className="flex flex-wrap items-center justify-between gap-3 text-destructive">
+                  <AlertDescription className="flex flex-wrap items-center justify-between gap-3 text-destructive-text">
                     <span>{error}</span>
                     <Button
                       type="button"
                       variant="link"
                       size="lg"
                       onClick={retry}
-                      className="min-h-11 px-1 font-bold text-destructive"
+                      className="min-h-11 px-1 font-bold text-destructive-text"
                     >
                       Coba lagi
                     </Button>

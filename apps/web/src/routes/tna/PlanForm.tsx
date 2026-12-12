@@ -358,7 +358,7 @@ export function PlanForm({
           ))}
       </fieldset>
       {invalid && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-sm text-destructive-text">
           Periksa judul (minimal 5 karakter), program, target 0–100, sesi
           latihan 1–20, dan 1–200 peserta unik. Tanggal selesai tidak boleh
           sebelum mulai; evaluasi harus setelah selesai.

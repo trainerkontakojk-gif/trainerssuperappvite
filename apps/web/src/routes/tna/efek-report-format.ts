@@ -45,7 +45,7 @@ export const deltaClass = (n: number | null) =>
     ? "text-muted-foreground"
     : n > 0
       ? "text-success"
-      : "text-destructive";
+      : "text-destructive-text";
 export const reportQuery = (s: EfekReportSearch) => {
   const q = new URLSearchParams();
   if (s.window) q.set("window", String(s.window));

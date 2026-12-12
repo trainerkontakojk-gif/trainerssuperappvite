@@ -457,7 +457,7 @@ export const TelefunScenariosTab: React.FC<TelefunScenariosTabProps> = ({
                 }
                 aria-label={`Hapus ${scenario.title}`}
                 title="Hapus"
-                className="min-h-[44px] min-w-[44px] shrink-0 text-muted-foreground hover:text-destructive"
+                className="min-h-[44px] min-w-[44px] shrink-0 text-muted-foreground hover:text-destructive-text"
               >
                 <Trash2 data-icon="inline" />
               </Button>

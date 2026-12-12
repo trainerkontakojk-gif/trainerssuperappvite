@@ -140,7 +140,7 @@ export default function DeleteFolderDialog({
         ) : (
           <>
             <DialogHeader>
-              <DialogTitle className="flex items-center gap-2 text-destructive">
+              <DialogTitle className="flex items-center gap-2 text-destructive-text">
                 <Trash2 aria-hidden="true" />
                 Hapus folder?
               </DialogTitle>
@@ -153,7 +153,7 @@ export default function DeleteFolderDialog({
               </DialogDescription>
             </DialogHeader>
             {state.status === "failed" ? (
-              <p role="alert" className="text-sm text-destructive">
+              <p role="alert" className="text-sm text-destructive-text">
                 {state.message}
               </p>
             ) : null}

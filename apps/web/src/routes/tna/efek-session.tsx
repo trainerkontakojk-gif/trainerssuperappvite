@@ -278,7 +278,7 @@ function SessionForm({
               tanggal sesi yang cocok.
             </p>
             {planError && (
-              <p role="alert" className="text-sm text-destructive">
+              <p role="alert" className="text-sm text-destructive-text">
                 {planError}
               </p>
             )}
@@ -394,7 +394,7 @@ function SessionForm({
       </fieldset>
 
       {invalid && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-sm text-destructive-text">
           Lengkapi nama sesi (minimal 3 karakter), tanggal mulai, dan minimal 1
           peserta. Tanggal selesai tidak boleh sebelum mulai, paling lama 92
           hari.

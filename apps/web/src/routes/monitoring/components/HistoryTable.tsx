@@ -17,7 +17,7 @@ import {
 } from "../utils/formatting";
 
 function statusClass(status: MonitoringSessionRow["review_status"]) {
-  if (status === "failed") return "text-destructive";
+  if (status === "failed") return "text-destructive-text";
   return status === "completed" ? "text-foreground" : "text-muted-foreground";
 }
 
@@ -73,7 +73,7 @@ function RowMenu({
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem
-              className="min-h-11 text-destructive"
+              className="min-h-11 text-destructive-text"
               onClick={onDelete}
             >
               Hapus sesi…

@@ -1,4 +1,5 @@
 import type { ProfilerPeserta } from "@trainers/types";
+import { notify } from "../../../lib/toast";
 import { labelJabatan } from "@trainers/types";
 import { getPhotoFrame } from "../../../lib/photo-frame";
 import { buildFramedPhotoData } from "./profilerExportUtils";
@@ -716,8 +717,12 @@ export const downloadPPTX = async (
       }
     }
     await prs.writeFile({ fileName: `${fileBase}.pptx` });
-  } catch (err: any) {
-    alert("Gagal membuat PPTX: " + err.message);
+  } catch (err) {
+    console.error("[profiler] ekspor PPTX gagal", err);
+    notify.error(
+      "File PPTX belum bisa dibuat.",
+      "Coba lagi. Bila tetap gagal, kurangi jumlah peserta yang diekspor.",
+    );
   } finally {
     setGenerating(null);
   }

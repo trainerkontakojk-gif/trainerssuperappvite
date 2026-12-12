@@ -178,7 +178,7 @@ export default function LeaderAccessGate({
           )}
 
           {error && (
-            <div className="mt-4 rounded-xl bg-destructive/5 border border-destructive/10 p-3 text-xs text-destructive">
+            <div className="mt-4 rounded-xl bg-destructive/5 border border-destructive/10 p-3 text-xs text-destructive-text">
               {error}
             </div>
           )}

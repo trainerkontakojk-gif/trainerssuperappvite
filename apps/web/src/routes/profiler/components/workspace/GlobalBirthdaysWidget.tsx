@@ -86,7 +86,7 @@ export default function GlobalBirthdaysWidget({
         </div>
       ) : status === "error" ? (
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface-elevated p-4">
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="text-sm text-destructive-text">
             Gagal memuat ulang tahun.
           </p>
           <Button

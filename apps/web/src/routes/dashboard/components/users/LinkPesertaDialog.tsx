@@ -115,7 +115,7 @@ export function LinkPesertaDialog({
           </div>
           <div className="max-h-72 overflow-y-auto" aria-busy={loading}>
             {error ? (
-              <p className="px-3 py-4 text-sm text-destructive">{error}</p>
+              <p className="px-3 py-4 text-sm text-destructive-text">{error}</p>
             ) : loading && options.length === 0 ? (
               <div role="status" className="grid gap-2 p-3">
                 <span className="sr-only">Memuat peserta…</span>

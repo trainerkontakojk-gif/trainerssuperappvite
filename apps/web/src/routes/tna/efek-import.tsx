@@ -454,7 +454,7 @@ export default function EfekImportPage() {
             </p>
           )}
           {tooBig && (
-            <p role="alert" className="text-sm text-destructive">
+            <p role="alert" className="text-sm text-destructive-text">
               Satu impor maksimal {EFEK_MAX_IMPORT_SESSIONS} sesi dan{" "}
               {EFEK_MAX_PARTICIPANTS} peserta per sesi.
             </p>

@@ -270,7 +270,7 @@ export function SettingsModal({
             </Tabs>
           </fieldset>
           {saveError && (
-            <p role="alert" className="px-5 py-3 text-sm text-destructive">
+            <p role="alert" className="px-5 py-3 text-sm text-destructive-text">
               {saveError}
             </p>
           )}

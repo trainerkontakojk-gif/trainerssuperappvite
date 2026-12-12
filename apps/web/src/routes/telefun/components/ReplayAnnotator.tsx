@@ -165,7 +165,7 @@ function AnnotationItem({
           size="icon"
           onClick={() => void onDelete(annotation.id)}
           aria-label={`Hapus catatan ${number}`}
-          className="-my-1.5 size-[44px] shrink-0 text-muted-foreground hover:text-destructive print:hidden"
+          className="-my-1.5 size-[44px] shrink-0 text-muted-foreground hover:text-destructive-text print:hidden"
         >
           <Trash2 data-icon="inline" />
         </Button>

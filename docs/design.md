@@ -136,7 +136,7 @@ Satu komponen untuk foto orang di seluruh aplikasi: `PersonPhoto` (`apps/web/src
 
 - **Memuat:** kerangka (skeleton) yang meniru bentuk isi aslinya, bukan pemutar saja.
 - **Kosong:** satu kalimat kondisi sebenarnya ("Belum ada peserta di folder ini") dan paling banyak satu aksi.
-- **Gagal:** pesan untuk manusia tanpa kode galat mentah, dan tombol `Coba lagi` yang memuat ulang bagian itu saja.
+- **Gagal:** pesan untuk manusia tanpa kode galat mentah, dan tombol `Coba lagi` yang memuat ulang bagian itu saja. Galat jaringan dari `rpcFetch`/`fetchApi` sudah ditulis ulang lewat `fetchOrNetworkError` ("Server tidak bisa dihubungi…"); teks merah di permukaan netral memakai `text-destructive-text`, bukan `text-destructive`.
 
 ### Radius dan bayangan
 

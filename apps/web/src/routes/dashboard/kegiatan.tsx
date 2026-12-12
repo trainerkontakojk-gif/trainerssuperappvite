@@ -103,7 +103,7 @@ function toDataUrl(file: File): Promise<string> {
 
 function FormFieldError({ children }: { children?: string }) {
   return children ? (
-    <p className="text-sm text-destructive" role="alert">
+    <p className="text-sm text-destructive-text" role="alert">
       {children}
     </p>
   ) : null;
@@ -417,7 +417,7 @@ export default function DashboardKegiatan() {
         {pageError ? (
           <div
             role="alert"
-            className="flex flex-wrap items-center justify-between gap-3 border-y border-destructive/30 py-3 text-sm text-destructive"
+            className="flex flex-wrap items-center justify-between gap-3 border-y border-destructive/30 py-3 text-sm text-destructive-text"
           >
             <span>{pageError}</span>
             <Button variant="outline" onClick={() => void loadItems()}>
@@ -533,7 +533,7 @@ export default function DashboardKegiatan() {
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="min-h-11 px-2 text-destructive hover:text-destructive"
+                            className="min-h-11 px-2 text-destructive-text hover:text-destructive-text"
                             disabled={pendingAction}
                             onClick={() => setDeleteTarget(item)}
                           >
@@ -567,7 +567,7 @@ export default function DashboardKegiatan() {
             className="grid gap-4 px-5 pb-5 sm:px-6 sm:pb-6"
           >
             {formPhase === "failed" && pageError ? (
-              <p role="alert" className="text-sm text-destructive">
+              <p role="alert" className="text-sm text-destructive-text">
                 {pageError}
               </p>
             ) : null}

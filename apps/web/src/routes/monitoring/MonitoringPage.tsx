@@ -100,14 +100,12 @@ export default function MonitoringPage({
         >
           <TabsTrigger
             value="history"
-            id="monitoring-tab-history"
             className="min-h-12 flex-none px-5 text-sm font-semibold text-muted-foreground data-active:text-foreground data-active:after:bg-primary"
           >
             Riwayat
           </TabsTrigger>
           <TabsTrigger
             value="usage"
-            id="monitoring-tab-usage"
             className="min-h-12 flex-none px-5 text-sm font-semibold text-muted-foreground data-active:text-foreground data-active:after:bg-primary"
           >
             Biaya AI
@@ -115,7 +113,6 @@ export default function MonitoringPage({
           {canEditPricing && (
             <TabsTrigger
               value="pricing"
-              id="monitoring-tab-pricing"
               className="min-h-12 flex-none px-5 text-sm font-semibold text-muted-foreground data-active:text-foreground data-active:after:bg-primary"
             >
               Harga &amp; kurs
@@ -124,7 +121,6 @@ export default function MonitoringPage({
           {canReadModels && (
             <TabsTrigger
               value="models"
-              id="monitoring-tab-models"
               className="min-h-12 flex-none px-5 text-sm font-semibold text-muted-foreground data-active:text-foreground data-active:after:bg-primary"
             >
               Model
@@ -133,7 +129,6 @@ export default function MonitoringPage({
           {canReadAccountUsage && (
             <TabsTrigger
               value="accounts"
-              id="monitoring-tab-accounts"
               className="min-h-12 flex-none px-5 text-sm font-semibold text-muted-foreground data-active:text-foreground data-active:after:bg-primary"
             >
               Pemakaian akun
@@ -159,16 +154,12 @@ export default function MonitoringPage({
 
         <TabsContent
           value="history"
-          id="monitoring-panel-history"
-          aria-labelledby="monitoring-tab-history"
           tabIndex={0}
         >
           <HistoryTab />
         </TabsContent>
         <TabsContent
           value="usage"
-          id="monitoring-panel-usage"
-          aria-labelledby="monitoring-tab-usage"
           tabIndex={0}
         >
           <BiayaTab />
@@ -176,8 +167,6 @@ export default function MonitoringPage({
         {canEditPricing && (
           <TabsContent
             value="pricing"
-            id="monitoring-panel-pricing"
-            aria-labelledby="monitoring-tab-pricing"
             tabIndex={0}
           >
             <PricingTab
@@ -191,8 +180,6 @@ export default function MonitoringPage({
         {canReadModels && (
           <TabsContent
             value="models"
-            id="monitoring-panel-models"
-            aria-labelledby="monitoring-tab-models"
             tabIndex={0}
           >
             <ModelTab
@@ -205,8 +192,6 @@ export default function MonitoringPage({
         {canReadAccountUsage && (
           <TabsContent
             value="accounts"
-            id="monitoring-panel-accounts"
-            aria-labelledby="monitoring-tab-accounts"
             tabIndex={0}
           >
             <PemakaianAkunTab />

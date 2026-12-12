@@ -441,7 +441,7 @@ export function ScenarioEditor({
               className="-ml-2.5 min-h-[44px] px-2.5 text-foreground max-sm:min-w-[44px]"
             >
               {/* Merah hanya di ikon: --destructive belum 4.5:1 sebagai teks kecil. */}
-              <Trash2 data-icon="inline-start" className="text-destructive" />
+              <Trash2 data-icon="inline-start" className="text-destructive-text" />
               {/* Di HP hanya ikon supaya tombol bawah tetap satu baris. */}
               <span className="max-sm:sr-only">Hapus skenario</span>
             </Button>

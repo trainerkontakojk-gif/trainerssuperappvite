@@ -395,7 +395,7 @@ function StaffHistory({
                             <span
                               className={
                                 item.review_status === "failed"
-                                  ? "text-xs font-medium text-destructive"
+                                  ? "text-xs font-medium text-destructive-text"
                                   : "text-xs text-muted-foreground"
                               }
                             >

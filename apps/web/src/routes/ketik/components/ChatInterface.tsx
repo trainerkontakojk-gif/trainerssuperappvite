@@ -429,7 +429,7 @@ export function ChatInterface({
                 <div
                   id="ketik-char-counter"
                   className={`flex items-center justify-end gap-1 px-1 pt-1 text-body font-medium tabular-nums ${
-                    isOverLimit ? "text-destructive" : "text-muted-foreground"
+                    isOverLimit ? "text-destructive-text" : "text-muted-foreground"
                   }`}
                   role="status"
                   aria-live="polite"

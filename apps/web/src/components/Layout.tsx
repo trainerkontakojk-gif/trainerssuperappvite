@@ -42,7 +42,7 @@ function DashboardLayoutContent() {
     return (
       <Suspense
         fallback={
-          <div className="min-h-screen flex items-center justify-center bg-background">
+          <div className="min-h-dvh flex items-center justify-center bg-background">
             <div className="flex flex-col items-center gap-4">
               <div className="w-8 h-8 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
               <p className="text-sm font-medium text-muted-foreground">
@@ -63,7 +63,7 @@ function DashboardLayoutContent() {
 
   return (
     <NavBadgeProvider value={navBadges}>
-      <div className="flex h-screen bg-background text-foreground transition-colors duration-300">
+      <div className="flex h-dvh bg-background text-foreground transition-colors duration-300">
         <a
           href="#konten-halaman"
           className="skip-link"

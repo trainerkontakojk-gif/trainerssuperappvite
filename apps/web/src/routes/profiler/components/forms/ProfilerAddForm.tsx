@@ -284,7 +284,7 @@ export default function ProfilerAddForm({
                 hideLabel
               />
               {batchError ? (
-                <p role="alert" className="text-sm text-destructive">
+                <p role="alert" className="text-sm text-destructive-text">
                   Pilih folder tujuan dulu.
                 </p>
               ) : null}
@@ -346,7 +346,7 @@ export default function ProfilerAddForm({
                 aria-invalid={namaError || undefined}
               />
               {namaError ? (
-                <p role="alert" className="text-sm text-destructive">
+                <p role="alert" className="text-sm text-destructive-text">
                   Nama lengkap wajib diisi.
                 </p>
               ) : null}

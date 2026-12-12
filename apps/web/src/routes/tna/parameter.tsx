@@ -276,7 +276,7 @@ function ParameterContent({ detail: d }: { detail: TnaParameterDetail }) {
           </Field>
         </fieldset>
         {invalid && (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="text-sm text-destructive-text">
             Periksa penyebab, jenis gap, dan catatan minimal 10 karakter.
           </p>
         )}

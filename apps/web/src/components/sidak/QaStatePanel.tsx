@@ -23,7 +23,7 @@ const ICONS = {
 
 const TONES: Record<string, { border: string; bg: string; text: string }> = {
   loading: { border: "border-primary/20", bg: "bg-primary/5", text: "text-primary" },
-  error: { border: "border-destructive/25", bg: "bg-destructive/10", text: "text-destructive" },
+  error: { border: "border-destructive/25", bg: "bg-destructive/10", text: "text-destructive-text" },
   warning: { border: "border-warning/25", bg: "bg-warning/10", text: "text-warning" },
   success: { border: "border-success/25", bg: "bg-success/10", text: "text-success" },
   empty: { border: "border-border/50", bg: "bg-muted/35", text: "text-muted-foreground" },

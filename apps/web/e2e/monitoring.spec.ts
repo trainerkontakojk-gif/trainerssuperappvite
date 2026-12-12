@@ -367,7 +367,7 @@ test.describe("Monitoring (hermetic)", () => {
       const detail = page.getByRole("region", { name: "Penilaian AI" });
       await expect(detail.getByText("Penilaian AI belum tersedia")).toBeVisible({ timeout: 20000 });
       if (copy) await expect(detail.getByText(copy, { exact: true })).toBeVisible();
-      else await expect(detail.locator("p.text-destructive")).toHaveCount(0);
+      else await expect(detail.locator("p.text-destructive-text")).toHaveCount(0);
       if (error) await expect(page.getByText(error, { exact: true })).toHaveCount(0);
       expectHermetic(audit);
     });

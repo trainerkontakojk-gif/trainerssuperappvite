@@ -101,7 +101,7 @@ export function UserMenu({
             handleLogout();
           }}
         >
-          <LogOut className="text-destructive" aria-hidden="true" />
+          <LogOut className="text-destructive-text" aria-hidden="true" />
           Keluar
         </DropdownMenuItem>
       </DropdownMenuContent>

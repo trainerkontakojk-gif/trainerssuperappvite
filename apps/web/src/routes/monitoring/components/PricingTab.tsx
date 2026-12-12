@@ -182,7 +182,7 @@ export function PricingTab({
             USD per 1 juta token
           </span>
         </div>
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table
             aria-labelledby="pricing-table-title"
             className="w-full min-w-[56rem] text-sm"

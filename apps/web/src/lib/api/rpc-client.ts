@@ -1,4 +1,5 @@
 import { hc } from "hono/client";
+import { fetchOrNetworkError } from "./network-error";
 import type { ClientResponse } from "hono/client";
 import type { AppType, HealthRouteType, PracticeHistoryRoute, SidakAgentSlideReportRoute, SidakHeatmapRoute, SidakManagementReportRoute } from "@trainers/api/types";
 import type {
@@ -503,7 +504,7 @@ export async function rpcFetch(
     headers.set("Authorization", `Bearer ${token}`);
   }
 
-  const res = await fetch(input, { ...init, headers });
+  const res = await fetchOrNetworkError(input, { ...init, headers });
 
   // 401 → session expired
   if (res.status === 401) {
