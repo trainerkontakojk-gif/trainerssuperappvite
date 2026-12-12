@@ -63,7 +63,18 @@ test.describe("filter SIDAK di HP", () => {
       sheet.getByRole("button", { name: /^Rentang bulan/ }),
     ).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath("sheet-390.png") });
-    await sheet.getByRole("button", { name: "Tampilkan hasil" }).click();
+    // Filter langsung berlaku saat diubah, jadi tombol bawah hanya menutup
+    // lembar dan berlabel "Selesai" (review desain 12 Des, temuan 9).
+    await expect(
+      sheet.getByRole("button", { name: "Tampilkan hasil" }),
+    ).toHaveCount(0);
+    // Lembar masuk dengan easing ease-out eksponensial (token --ease-sheet).
+    expect(
+      await page
+        .locator(".filter-sheet")
+        .evaluate((el) => getComputedStyle(el).transitionTimingFunction),
+    ).toContain("cubic-bezier(0.32, 0.72, 0, 1)");
+    await sheet.getByRole("button", { name: "Selesai" }).click();
     await expect(sheet).toBeHidden();
     await expect(trigger).toBeFocused();
     expectHermetic(audit);
@@ -99,7 +110,7 @@ test.describe("filter SIDAK di HP", () => {
     await sheet.getByRole("radio", { name: "Tiket" }).or(
       sheet.getByRole("button", { name: "Tiket" }),
     ).click();
-    await sheet.getByRole("button", { name: "Tampilkan hasil" }).click();
+    await sheet.getByRole("button", { name: "Selesai" }).click();
     await expect(trigger).toContainText("per tiket");
     expect(
       await page.evaluate(

@@ -168,4 +168,102 @@ test.describe("shell ponsel (redesign mobile)", () => {
     await expect(strip).toBeHidden();
     expectHermetic(audit);
   });
+
+  // Temuan review desain PR #178–#185 (12 Des).
+  test("review desain: target 44px, aria-expanded, safe area, umpan balik tekan", async ({
+    page,
+  }) => {
+    const audit = await openHermeticShell(page, {
+      path: "/dashboard",
+      apiMocks: MOCKS,
+    });
+    // viewport-fit=cover membuat env(safe-area-inset-*) terisi di HP berponi.
+    await expect(page.locator('meta[name="viewport"]')).toHaveAttribute(
+      "content",
+      /viewport-fit=cover/,
+    );
+
+    const tabBar = page.getByRole("navigation", { name: "Navigasi utama" });
+    const menuButton = tabBar.getByRole("button", { name: "Menu" });
+    await expect(menuButton).toBeVisible({ timeout: 20000 });
+    await expect(menuButton).toHaveAttribute("aria-expanded", "false");
+    // Sorotan biru bawaan diganti umpan balik tekan sendiri.
+    expect(
+      await menuButton.evaluate(
+        (el) =>
+          getComputedStyle(el).getPropertyValue("-webkit-tap-highlight-color"),
+      ),
+    ).toBe("rgba(0, 0, 0, 0)");
+
+    await menuButton.click();
+    const menu = page.getByRole("dialog", { name: "Menu navigasi" });
+    await expect(menu).toBeVisible();
+    await expect(menuButton).toHaveAttribute("aria-expanded", "true");
+
+    // Chip halaman SIDAK di Menu setinggi minimal 44px.
+    const chips = menu.locator(".menu-chip");
+    expect(await chips.count()).toBeGreaterThan(0);
+    for (const height of await chips.evaluateAll((els) =>
+      els.map((el) => el.getBoundingClientRect().height),
+    )) {
+      expect(height).toBeGreaterThanOrEqual(44);
+    }
+    expectHermetic(audit);
+  });
+
+  test("review desain: tab aktif tidak mengubah tebal huruf", async ({
+    page,
+  }) => {
+    const audit = await openHermeticShell(page, {
+      path: "/sidak/dashboard",
+      apiMocks: MOCKS,
+    });
+    const strip = page.getByRole("navigation", { name: "Halaman SIDAK" });
+    await expect(strip).toBeVisible({ timeout: 20000 });
+
+    const weights = (scope: ReturnType<typeof page.getByRole>) =>
+      scope.getByRole("link").evaluateAll((els) =>
+        els.map((el) => {
+          const label = el.querySelector(":scope > span:last-child") ?? el;
+          return getComputedStyle(label).fontWeight;
+        }),
+      );
+    // Strip tab SIDAK: tab aktif dan tidak aktif sama tebal, jadi lebar tab
+    // tidak berubah saat berpindah halaman.
+    expect(new Set(await weights(strip)).size).toBe(1);
+    // Tab bawah juga sama tebal.
+    const tabBar = page.getByRole("navigation", { name: "Navigasi utama" });
+    expect(new Set(await weights(tabBar)).size).toBe(1);
+    expectHermetic(audit);
+  });
+
+  test("review desain: strip tab SIDAK memudar di tepi yang masih berisi tab", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    const audit = await openHermeticShell(page, {
+      path: "/sidak/dashboard",
+      apiMocks: MOCKS,
+    });
+    const strip = page.getByRole("navigation", { name: "Halaman SIDAK" });
+    await expect(strip).toBeVisible({ timeout: 20000 });
+    const list = strip.locator('[data-scroll-x="sidak-pages"]');
+    expect(
+      await list.evaluate((el) => el.scrollWidth > el.clientWidth),
+    ).toBe(true);
+
+    await expect(strip.getByTestId("sidak-tabs-fade-start")).toHaveCount(0);
+    await expect(strip.getByTestId("sidak-tabs-fade-end")).toBeVisible();
+    expect(
+      await list.evaluate((el) => getComputedStyle(el).scrollSnapType),
+    ).toContain("x");
+
+    await list.evaluate((el) => {
+      el.style.scrollSnapType = "none";
+      el.scrollLeft = el.scrollWidth;
+    });
+    await expect(strip.getByTestId("sidak-tabs-fade-start")).toBeVisible();
+    await expect(strip.getByTestId("sidak-tabs-fade-end")).toHaveCount(0);
+    expectHermetic(audit);
+  });
 });

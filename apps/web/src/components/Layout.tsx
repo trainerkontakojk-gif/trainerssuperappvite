@@ -137,6 +137,7 @@ function DashboardLayoutContent() {
         <MobileTabBar
           profile={profile}
           onOpenDrawer={() => setMobileDrawerOpen(true)}
+          drawerOpen={mobileDrawerOpen}
         />
 
         {/* Mobile drawer bottom sheet */}
