@@ -8,6 +8,7 @@ import {
   installLoopbackFetchGuard,
   readLoopbackEnv,
   runSql,
+  sqlOne,
   type LoopbackEnv,
 } from "./helpers/sidakRealBackend";
 
@@ -29,7 +30,11 @@ let missingRpc = false;
 let guardedFetch: typeof fetch | undefined;
 
 test.beforeAll(async () => {
-  // The fixture requires its own empty local project, with API max_rows set to 10.
+  // Other QA periods in the project (seeds, other specs) are allowed: every
+  // assertion is scoped to this fixture's periods or compared with the
+  // database. The fixture's 12 periods exceed max_rows only in a project whose
+  // API max_rows is below 12 (e.g. 10); only there does the first test also
+  // prove that the RPC is not cut at max_rows.
   if (!process.env.E2E_SUPABASE_WORKDIR)
     throw new Error(
       "Set E2E_SUPABASE_WORKDIR to a disposable Supabase project",
@@ -135,14 +140,22 @@ test("reads every period with exact counts in one Supabase RPC", async () => {
   });
   expect(response.status).toBe(200);
   expect(calls).toEqual([`POST ${rpcPath}`]);
-  expect(await response.json()).toEqual({
-    success: true,
-    data: periods.map((period_id, i): QAPeriodUsage => ({
+  const body = (await response.json()) as {
+    success: boolean;
+    data: QAPeriodUsage[];
+  };
+  expect(body.success).toBe(true);
+  expect(body.data).toHaveLength(
+    Number(sqlOne(env, "SELECT count(*) FROM qa_periods;")),
+  );
+  const fixturePeriods = new Set<string>(periods);
+  expect(body.data.filter((row) => fixturePeriods.has(row.period_id))).toEqual(
+    periods.map((period_id, i): QAPeriodUsage => ({
       period_id,
       temuan_count: i === 0 ? 2 : i === 2 ? 1 : 0,
       rule_version_count: i === 0 ? 3 : i === 2 ? 1 : 0,
     })),
-  });
+  );
 });
 
 test("requires a configuration manager and keeps the RPC backend-only", async () => {
@@ -184,7 +197,17 @@ test("fails closed on an unavailable RPC and still checks deletion against curre
   const list = await request("/api/v1/sidak/periods", trainerToken);
   expect(list.status).toBe(200);
   const listBody = await list.json();
-  expect(listBody.data).toHaveLength(10);
+  // The period list is a plain PostgREST read, so it holds what PostgREST
+  // returns for the same table: every period, or max_rows of them.
+  const rest = await fetch(`${env.apiUrl}/rest/v1/qa_periods?select=id`, {
+    headers: {
+      apikey: env.serviceRoleKey,
+      Authorization: `Bearer ${env.serviceRoleKey}`,
+    },
+    redirect: "error",
+  });
+  expect(rest.status).toBe(200);
+  expect(listBody.data).toHaveLength(((await rest.json()) as unknown[]).length);
   expect(listBody).toMatchObject({
     success: true,
     data: expect.arrayContaining([expect.objectContaining({ id: periods[1] })]),
