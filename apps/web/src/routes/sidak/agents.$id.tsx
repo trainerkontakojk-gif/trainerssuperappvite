@@ -17,6 +17,7 @@ import {
 import { useSidakScope } from "../../hooks/useSidakScope";
 import { useAgentQuickview } from "../../hooks/useAgentQuickview";
 import AgentAuditDossier from "../../components/sidak/AgentAuditDossier";
+import AgentStatStrip from "../../components/sidak/AgentStatStrip";
 import AgentPositionSummary from "../../components/sidak/AgentPositionSummary";
 import AgentProfileSidebar from "../../components/sidak/AgentProfileSidebar";
 import AgentSwitcher from "../../components/sidak/AgentSwitcher";
@@ -379,6 +380,21 @@ export default function SidakAgentDetailPage() {
             />
           }
           details={isDesktop ? positionSummary : null}
+          stats={
+            isDesktop ? null : (
+              <AgentStatStrip
+                latest={
+                  latestSummary
+                    ? {
+                        monthName: monthsFull[latestSummary.month - 1] ?? "",
+                        score: latestSummary.finalScore,
+                      }
+                    : null
+                }
+                quickview={quickviewData}
+              />
+            )
+          }
         />
 
         <SidakAgentDetailTabs

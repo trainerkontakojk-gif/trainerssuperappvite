@@ -36,6 +36,7 @@ import { FilterSelect } from "../../components/sidak/FilterSelect";
 import { FilterSheet } from "../../components/ui/filter-sheet";
 import { MonthRangePicker } from "../../components/ui/MonthRangePicker";
 import { Button } from "@/components/ui/button";
+import { PersonPhoto } from "@/components/ui/person-photo";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import AgentQuadrantMatrix from "../../components/sidak/AgentQuadrantMatrix";
@@ -227,9 +228,9 @@ export default function SidakRankingPage() {
     return (
       <tr
         key={agent.agentId}
-        className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-3 border-b border-border px-4 py-4 last:border-0 hover:bg-muted/20 md:table-row md:px-0 md:py-0"
+        className="grid min-h-[60px] grid-cols-[2rem_minmax(0,1fr)_2.5rem_3.25rem] items-center gap-x-2.5 border-b border-border px-3 py-2.5 last:border-0 hover:bg-muted/20 md:table-row md:px-0 md:py-0"
       >
-        <td className="row-span-2 px-0 py-0 align-middle md:table-cell md:px-4 md:py-4">
+        <td className="px-0 py-0 text-center align-middle md:table-cell md:px-4 md:py-4 md:text-left">
           <span
             className={`font-mono text-label font-semibold ${
               rank === 1 ? "text-primary" : "text-muted-foreground"
@@ -239,37 +240,66 @@ export default function SidakRankingPage() {
           </span>
         </td>
         <td className="min-w-0 px-0 py-0 align-middle md:table-cell md:px-4 md:py-4">
-          <Link
-            to="/sidak/agents/$id"
-            params={{ id: agent.agentId }}
-            className="block break-words font-semibold text-foreground hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
-          >
-            {agent.nama}
-          </Link>
-          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-muted-foreground md:hidden">
-            {agent.batch && <span>{agent.batch}</span>}
-            <span>{agent.defects} temuan</span>
-            {(agent.criticalFindings ?? 0) > 0 ? (
-              <span className={SIDAK_SCORE_TEXT.bad}>
-                {agent.criticalFindings} kritikal
-              </span>
-            ) : null}
-            <span>Skor QA {agent.score.toFixed(1)}%</span>
+          <div className="flex min-w-0 items-center gap-2.5">
+            <PersonPhoto
+              name={agent.nama}
+              src={null}
+              personId={agent.agentId}
+              size="sm"
+              className="shrink-0 md:hidden"
+            />
+            <div className="min-w-0 flex-1">
+              <Link
+                to="/sidak/agents/$id"
+                params={{ id: agent.agentId }}
+                className="block truncate font-semibold text-foreground hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 md:whitespace-normal md:break-words"
+              >
+                {agent.nama}
+              </Link>
+              <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-caption text-muted-foreground md:hidden">
+                {/* Penanda singkat perubahan posisi; kalimat lengkapnya ada di
+                    sel "Perubahan posisi" yang di HP hanya untuk pembaca layar. */}
+                {rankChangeLabel && (
+                  <span
+                    aria-hidden="true"
+                    data-testid="rank-change-short"
+                    title={rankChangeLabel}
+                    className={`shrink-0 font-semibold tabular-nums ${rankChangeClass}`}
+                  >
+                    {typeof rankChange !== "number" || rankChange === 0
+                      ? "Tetap"
+                      : rankChange > 0
+                        ? `▲${rankChange}`
+                        : `▼${-rankChange}`}
+                  </span>
+                )}
+                {(agent.criticalFindings ?? 0) > 0 ? (
+                  <span
+                    className={`flex shrink-0 items-center gap-1 font-semibold ${SIDAK_SCORE_TEXT.bad}`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="size-1.5 rounded-full bg-current"
+                    />
+                    {agent.criticalFindings} kritikal
+                  </span>
+                ) : null}
+                <span className="truncate">
+                  {[agent.tim?.trim(), agent.batch?.trim()]
+                    .filter(Boolean)
+                    .join(" · ") || "—"}
+                </span>
+              </div>
+            </div>
           </div>
-          {rankChangeLabel && (
-            <span
-              className={`mt-2 block text-caption font-semibold md:hidden ${rankChangeClass}`}
-            >
-              {rankChangeLabel}
-            </span>
-          )}
         </td>
         <td className="hidden px-4 py-4 align-middle text-label text-fg2 md:table-cell">
           {[agent.tim?.trim(), agent.batch?.trim()]
             .filter(Boolean)
             .join(" · ") || "—"}
         </td>
-        <td className="hidden px-4 py-4 text-right align-middle font-mono font-semibold text-foreground md:table-cell">
+        <td className="px-0 py-0 text-right align-middle font-mono font-semibold text-foreground md:table-cell md:px-4 md:py-4">
+          <span className="sr-only md:hidden">Temuan </span>
           {agent.defects}
         </td>
         <td
@@ -282,11 +312,12 @@ export default function SidakRankingPage() {
           {agent.criticalFindings ?? 0}
         </td>
         <td
-          className={`hidden px-4 py-4 text-right align-middle font-semibold md:table-cell ${scoreColor(agent.score)}`}
+          className={`px-0 py-0 text-right align-middle text-label font-semibold tabular-nums md:table-cell md:px-4 md:py-4 md:text-body ${scoreColor(agent.score)}`}
         >
+          <span className="sr-only md:hidden">Skor QA </span>
           {agent.score.toFixed(1)}%
         </td>
-        <td className="hidden px-4 py-4 text-left align-middle md:table-cell">
+        <td className="sr-only md:not-sr-only md:table-cell md:px-4 md:py-4 md:text-left md:align-middle">
           <div className="space-y-1 text-caption">
             {rankChangeLabel && (
               <span className={`block font-semibold ${rankChangeClass}`}>
@@ -517,7 +548,7 @@ export default function SidakRankingPage() {
                     Urutan: temuan terbanyak, lalu temuan kritikal terbanyak,
                     lalu skor QA terendah.
                   </p>
-                  <p className="mb-2 text-caption text-fg2">
+                  <p className="mb-2 hidden text-caption text-fg2 md:block">
                     Bila semua angka kinerja sama, nama A–Z lalu ID agen
                     menentukan urutan; nama bukan ukuran kinerja.
                   </p>
@@ -534,6 +565,15 @@ export default function SidakRankingPage() {
               ) : null}
 
               {/* RANKING TABLE */}
+              {!loading && sortedRankings.length > 0 ? (
+                <div
+                  aria-hidden="true"
+                  className="-mb-4 flex justify-end gap-2.5 px-3 text-caption text-muted-foreground md:hidden"
+                >
+                  <span className="w-10 text-right">Temuan</span>
+                  <span className="w-[3.25rem] text-right">Skor</span>
+                </div>
+              ) : null}
               <section
                 aria-label="Daftar ranking agen"
                 className="overflow-hidden rounded-xl border border-border bg-surface-elevated"

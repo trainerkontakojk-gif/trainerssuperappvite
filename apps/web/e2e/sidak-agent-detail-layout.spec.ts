@@ -672,16 +672,38 @@ test.describe("Tata letak detail agent", () => {
     await expect(page).not.toHaveURL(/[?&]tab=/);
   });
 
-  test("mobile: sidebar jadi blok atas, tahun dan layanan di atas tab, tanpa scroll horizontal", async ({
+  test("mobile: kepala ringkas (foto 80, aksi ikon sebaris, tiga angka), tahun dan layanan di atas tab, tanpa scroll horizontal", async ({
     page,
-  }) => {
+  }, testInfo) => {
     await openRichDetail(page, { width: 390, height: 900 });
     const aside = sidebar(page);
 
     const avatar = await box(aside.locator("[data-slot=avatar]"));
     const name = await box(aside.getByRole("heading", { level: 1 }));
-    expect(avatar.width).toBeGreaterThanOrEqual(90);
+    expect(avatar.width).toBeGreaterThanOrEqual(72);
+    expect(avatar.width).toBeLessThanOrEqual(84);
     expect(name.x).toBeGreaterThan(avatar.x + avatar.width);
+
+    // Aksi jadi tombol ikon sebaris dengan tombol kembali, di atas foto.
+    const back = await box(aside.getByLabel("Kembali ke daftar agen"));
+    for (const action of ["Input audit", "Unduh laporan", "Muat ulang profil agen"]) {
+      const b = await box(aside.getByRole("button", { name: action, exact: true }));
+      expect(Math.abs(b.y - back.y), action).toBeLessThanOrEqual(2);
+      expect(b.width, action).toBeLessThanOrEqual(48);
+      expect(b.y + b.height, action).toBeLessThanOrEqual(avatar.y);
+    }
+
+    // Tiga angka ringkas: skor terbaru, peringkat tim gabungan, forecast.
+    const stats = aside.getByTestId("agent-stat-strip");
+    await expect(stats).toBeVisible();
+    await expect(stats.getByRole("term")).toHaveText(["Skor Jun", "Peringkat", "Forecast"]);
+    await expect(stats.getByText("84,1%", { exact: true })).toBeVisible();
+    await expect(stats.getByText("7/42", { exact: true })).toBeVisible();
+    await expect(stats.getByText("Memburuk", { exact: true })).toBeVisible();
+    const statsBox = await box(stats);
+    expect(statsBox.y).toBeGreaterThan(avatar.y + avatar.height - 1);
+    expect(statsBox.height).toBeLessThanOrEqual(96);
+    await aside.screenshot({ path: testInfo.outputPath("agent-header-390.png") });
 
     const asideBox = await box(aside);
     const tablist = await box(
