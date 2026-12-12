@@ -99,7 +99,7 @@ export function PricingEditDialog({
     >
       <DialogContent className="sm:max-w-md">
         <div className="grid gap-1">
-          <DialogTitle className="font-display text-lg font-semibold">
+          <DialogTitle className="font-display text-h3 font-semibold">
             Ubah harga {entry.model_name}
           </DialogTitle>
           <DialogDescription>USD per 1 juta token</DialogDescription>
@@ -129,7 +129,7 @@ export function PricingEditDialog({
         </div>
 
         <div className="grid gap-1.5">
-          <span id="pricing-effective-label" className="text-sm font-medium">
+          <span id="pricing-effective-label" className="text-label font-medium">
             Berlaku
           </span>
           <div
@@ -147,7 +147,7 @@ export function PricingEditDialog({
                 role="radio"
                 aria-checked={scheduled === value}
                 onClick={() => setScheduled(value as boolean)}
-                className="min-h-9 rounded-md px-3 text-sm aria-checked:bg-foreground aria-checked:text-background"
+                className="min-h-9 rounded-md px-3 text-label aria-checked:bg-foreground aria-checked:text-background"
               >
                 {label as string}
               </button>

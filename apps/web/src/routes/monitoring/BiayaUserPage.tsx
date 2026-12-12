@@ -100,7 +100,7 @@ export default function BiayaUserPage() {
           <Link
             to="/monitoring/biaya"
             search={{ ...lastBiayaSearch(), bulan: search.bulan }}
-            className="inline-flex min-h-11 items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+            className="inline-flex min-h-11 items-center gap-1 text-label text-muted-foreground hover:text-foreground"
           >
             <ChevronLeft className="size-4" aria-hidden="true" />
             Kembali ke Biaya AI
@@ -108,7 +108,7 @@ export default function BiayaUserPage() {
           <h1 className={`${pageTitleClass} mt-1 break-words`}>
             {name}
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">{meta}</p>
+          <p className="mt-1 text-label text-muted-foreground">{meta}</p>
         </div>
         {row?.user_email ? (
           <Link
@@ -157,13 +157,13 @@ export default function BiayaUserPage() {
       ) : null}
 
       {!validId ? (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-label text-muted-foreground">
           Alamat pengguna ini tidak dikenali.
         </p>
       ) : loading ? (
         <div
           role="status"
-          className="flex items-center gap-2 py-6 text-sm text-muted-foreground"
+          className="flex items-center gap-2 py-6 text-label text-muted-foreground"
         >
           <Skeleton className="size-4 rounded-full" />
           Memuat biaya…
@@ -181,7 +181,7 @@ export default function BiayaUserPage() {
           <p className="font-semibold text-foreground">
             Belum ada pemakaian AI di {formatUsageMonth(month)}
           </p>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-label text-muted-foreground">
             Orang ini tidak memakai AI pada bulan itu, atau berada di luar tim
             yang bisa kamu lihat.
           </p>

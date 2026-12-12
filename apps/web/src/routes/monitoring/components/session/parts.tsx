@@ -18,11 +18,11 @@ export function Panel({
       className="min-w-0 overflow-hidden rounded-xl border border-border bg-card"
     >
       <header className="flex items-baseline justify-between gap-3 border-b border-border px-4 py-3">
-        <h2 id={titleId} className="text-sm font-semibold text-foreground">
+        <h2 id={titleId} className="text-label font-semibold text-foreground">
           {title}
         </h2>
         {aside ? (
-          <span className="text-sm text-muted-foreground tabular-nums">
+          <span className="text-label text-muted-foreground tabular-nums">
             {aside}
           </span>
         ) : null}
@@ -55,7 +55,7 @@ export function KeyValueList({
   rows: Array<[string, ReactNode | null | undefined]>;
 }) {
   return (
-    <dl className="divide-y divide-border/60 text-sm">
+    <dl className="divide-y divide-border/60 text-label">
       {rows.map(([label, value]) => (
         <div
           key={label}
@@ -92,7 +92,7 @@ export function ScoreRows({
   return (
     <ul
       aria-label="Skor per aspek"
-      className="divide-y divide-border/60 text-sm"
+      className="divide-y divide-border/60 text-label"
     >
       {rows.map((row) => {
         const width =
@@ -126,7 +126,7 @@ export function ScoreRows({
               </span>
             </div>
             {row.detail ? (
-              <p className="mt-1 text-sm text-muted-foreground">{row.detail}</p>
+              <p className="mt-1 text-label text-muted-foreground">{row.detail}</p>
             ) : null}
           </li>
         );
@@ -143,7 +143,7 @@ export function TextBlock({
   children: ReactNode;
 }) {
   return (
-    <div className="text-sm">
+    <div className="text-label">
       <h3 className="font-medium text-muted-foreground">{title}</h3>
       <div className="mt-0.5 text-foreground">{children}</div>
     </div>
@@ -206,7 +206,7 @@ export function TranscriptLine({
 }) {
   const agent = speaker === "agent";
   return (
-    <li className="grid grid-cols-[5.5rem_minmax(0,1fr)_auto] gap-3 py-2.5 text-sm first:pt-1 last:pb-1">
+    <li className="grid grid-cols-[5.5rem_minmax(0,1fr)_auto] gap-3 py-2.5 text-label first:pt-1 last:pb-1">
       <span
         className={
           agent ? "font-semibold text-foreground" : "text-muted-foreground"
@@ -227,5 +227,5 @@ export function TranscriptList({ children }: { children: ReactNode }) {
 }
 
 export function EmptyNote({ children }: { children: ReactNode }) {
-  return <p className="text-sm text-muted-foreground">{children}</p>;
+  return <p className="text-label text-muted-foreground">{children}</p>;
 }

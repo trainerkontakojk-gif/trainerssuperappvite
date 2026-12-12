@@ -80,10 +80,10 @@ function UsageTable({ items }: { items: AccountUsageItem[] }) {
       <div className="hidden overflow-x-auto md:block">
         <table
           aria-label="Pemakaian per akun"
-          className="w-full min-w-[48rem] text-sm"
+          className="w-full min-w-[48rem] text-label"
         >
           <thead>
-            <tr className="border-b border-border bg-muted/40 text-left text-xs text-muted-foreground">
+            <tr className="border-b border-border bg-muted/40 text-left text-caption text-muted-foreground">
               <th className={th}>Akun</th>
               <th className={`${th} w-24`}>Peran</th>
               <th className={`${th} w-28 text-right`}>Permintaan</th>
@@ -149,7 +149,7 @@ function UsageTable({ items }: { items: AccountUsageItem[] }) {
                 {formatBytes(item.bytes_read)}
               </span>
             </span>
-            <span className="text-sm text-muted-foreground">
+            <span className="text-label text-muted-foreground">
               {formatCount(item.requests)} permintaan ·{" "}
               {moduleLabel(item.top_module)} · {lastSeen(item)}
             </span>
@@ -244,7 +244,7 @@ export function PemakaianAkunTab() {
       {loading && !items ? (
         <div
           role="status"
-          className="flex items-center gap-2 py-6 text-sm text-muted-foreground"
+          className="flex items-center gap-2 py-6 text-label text-muted-foreground"
         >
           <Skeleton className="size-4 rounded-full" />
           Memuat pemakaian…
@@ -253,19 +253,19 @@ export function PemakaianAkunTab() {
         <>
           <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="rounded-lg border border-border bg-card px-4 py-3">
-              <dt className="text-sm text-muted-foreground">Data dibaca</dt>
+              <dt className="text-label text-muted-foreground">Data dibaca</dt>
               <dd className="text-xl font-semibold tabular-nums text-foreground">
                 {formatBytes(totals.bytes)}
               </dd>
             </div>
             <div className="rounded-lg border border-border bg-card px-4 py-3">
-              <dt className="text-sm text-muted-foreground">Permintaan</dt>
+              <dt className="text-label text-muted-foreground">Permintaan</dt>
               <dd className="text-xl font-semibold tabular-nums text-foreground">
                 {formatCount(totals.requests)}
               </dd>
             </div>
             <div className="rounded-lg border border-border bg-card px-4 py-3">
-              <dt className="text-sm text-muted-foreground">Akun aktif</dt>
+              <dt className="text-label text-muted-foreground">Akun aktif</dt>
               <dd className="text-xl font-semibold tabular-nums text-foreground">
                 {formatCount(totals.accounts)}
               </dd>
@@ -282,14 +282,14 @@ export function PemakaianAkunTab() {
                 <p className="font-semibold text-foreground">
                   Belum ada pemakaian tercatat
                 </p>
-                <p className="text-sm text-muted-foreground">
+                <p className="text-label text-muted-foreground">
                   Angka muncul di sini paling lambat 5 menit setelah akun
                   membuka aplikasi.
                 </p>
               </div>
             )}
           </UsagePanel>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-label text-muted-foreground">
             Data dibaca adalah data yang diambil server API dari Supabase untuk
             akun itu. Angkanya mendekati, tidak sama persis, dengan egress di
             dashboard Supabase. Foto dan file yang dibuka langsung dari browser,

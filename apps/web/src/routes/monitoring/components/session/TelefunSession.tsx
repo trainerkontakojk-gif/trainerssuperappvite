@@ -58,7 +58,7 @@ function RecordingPanel({ review }: { review: TelefunMonitoringReview }) {
               href={url}
               target="_blank"
               rel="noopener noreferrer"
-              className="self-start py-2 text-sm font-medium text-foreground underline-offset-4 hover:underline"
+              className="self-start py-2 text-label font-medium text-foreground underline-offset-4 hover:underline"
             >
               Buka di tab baru
             </a>
@@ -103,7 +103,7 @@ export function TelefunRecordingAndTranscript({
             ))}
           </TranscriptList>
         ) : legacyText ? (
-          <p className="whitespace-pre-wrap text-sm text-foreground">
+          <p className="whitespace-pre-wrap text-label text-foreground">
             {legacyText}
           </p>
         ) : (

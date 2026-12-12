@@ -42,7 +42,7 @@ export function SessionReviewDialog({
     >
       <DialogContent className="!w-[calc(100vw-2rem)] !max-w-4xl flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col gap-0 overflow-hidden p-0">
         <DialogHeader className="shrink-0 border-b border-border px-4 py-4 pr-14 sm:px-6">
-          <DialogTitle className="break-words font-display text-lg">
+          <DialogTitle className="break-words font-display text-h3">
             {heading?.title ?? title}
           </DialogTitle>
           <DialogDescription>
@@ -66,7 +66,7 @@ export function SessionReviewDialog({
           ) : loading || !review ? (
             <div
               role="status"
-              className="flex items-center gap-2 py-6 text-sm text-muted-foreground"
+              className="flex items-center gap-2 py-6 text-label text-muted-foreground"
             >
               <Skeleton className="size-4 rounded-full" />
               Memuat sesi…

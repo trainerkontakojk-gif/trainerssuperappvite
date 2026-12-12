@@ -47,7 +47,7 @@ export function PdktEmails({ review }: { review: PdktMonitoringReview }) {
             return (
               <li
                 key={email.id ?? i}
-                className="py-3 text-sm first:pt-1 last:pb-1"
+                className="py-3 text-label first:pt-1 last:pb-1"
               >
                 <div className="flex items-baseline justify-between gap-3 text-muted-foreground">
                   <span className="min-w-0 break-words">
@@ -98,7 +98,7 @@ export function PdktAssessment({ review }: { review: PdktMonitoringReview }) {
           {REVIEW_STATE_LABELS[review.review_status] ?? "Belum dinilai"}
         </TextBlock>
         {review.evaluation_error ? (
-          <p className="text-sm text-destructive-text">
+          <p className="text-label text-destructive-text">
             {pdktEvaluationErrorCopy(review.evaluation_error)}
           </p>
         ) : null}

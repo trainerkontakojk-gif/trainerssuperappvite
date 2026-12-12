@@ -152,7 +152,7 @@ export function PricingTab({
       <section className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-4 py-3">
         <label
           htmlFor="monitoring-billing-rate"
-          className="w-36 text-sm font-semibold text-foreground"
+          className="w-36 text-label font-semibold text-foreground"
         >
           Kurs USD ke IDR
         </label>
@@ -167,7 +167,7 @@ export function PricingTab({
         <Button type="button" onClick={handleSaveBilling} className="min-h-11">
           Simpan kurs
         </Button>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-label text-muted-foreground">
           Dipakai untuk panggilan AI berikutnya. Biaya yang sudah tercatat tidak
           dihitung ulang.
         </p>
@@ -175,20 +175,20 @@ export function PricingTab({
 
       <section className="overflow-hidden rounded-xl border border-border bg-card">
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
-          <h2 id="pricing-table-title" className="text-sm font-semibold">
+          <h2 id="pricing-table-title" className="text-label font-semibold">
             Harga per model
           </h2>
-          <span className="text-sm text-muted-foreground">
+          <span className="text-label text-muted-foreground">
             USD per 1 juta token
           </span>
         </div>
         <div className="relative overflow-x-auto">
           <table
             aria-labelledby="pricing-table-title"
-            className="w-full min-w-[56rem] text-sm"
+            className="w-full min-w-[56rem] text-label"
           >
             <thead>
-              <tr className="border-b border-border bg-muted/40 text-left text-xs text-muted-foreground">
+              <tr className="border-b border-border bg-muted/40 text-left text-caption text-muted-foreground">
                 <th className="px-4 py-2.5 font-medium">Model</th>
                 <th className="px-4 py-2.5 text-right font-medium">Input</th>
                 <th className="px-4 py-2.5 text-right font-medium">Output</th>
@@ -209,7 +209,7 @@ export function PricingTab({
                     <th
                       colSpan={COLUMN_COUNT}
                       scope="colgroup"
-                      className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+                      className="px-4 py-2 text-left text-caption font-semibold uppercase tracking-wide text-muted-foreground"
                     >
                       {group.label}
                     </th>
@@ -225,7 +225,7 @@ export function PricingTab({
                       variant="ghost"
                       aria-expanded={showLegacy}
                       onClick={() => setShowLegacy((open) => !open)}
-                      className="min-h-11 gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+                      className="min-h-11 gap-1.5 text-caption font-semibold uppercase tracking-wide text-muted-foreground"
                     >
                       <ChevronRight
                         aria-hidden="true"
@@ -241,7 +241,7 @@ export function PricingTab({
           </table>
         </div>
       </section>
-      <p className="text-sm text-muted-foreground">
+      <p className="text-label text-muted-foreground">
         Harga output gambar diatur di kode dan hanya ditampilkan di sini. Model
         yang tidak ada di daftar tidak bisa disimpan.
       </p>

@@ -202,10 +202,10 @@ export function ThinkingPolicySection({ canWrite }: { canWrite: boolean }) {
   return (
     <section className="rounded-lg border border-border bg-card shadow-xs">
       <div className="border-b border-border/80 p-4 sm:p-5">
-        <h2 className="text-base font-semibold text-foreground">
+        <h2 className="text-body font-semibold text-foreground">
           Thinking level per use case
         </h2>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className="mt-1 text-label text-muted-foreground">
           Atur tingkat reasoning Gemini untuk tiap pekerjaan AI. Level hanya
           dikirim ketika model efektif sudah diverifikasi mendukungnya; provider
           lain, model yang belum diverifikasi, dan level yang tidak didukung
@@ -214,14 +214,14 @@ export function ThinkingPolicySection({ canWrite }: { canWrite: boolean }) {
       </div>
 
       {state.error && (
-        <p role="alert" className="px-4 pt-4 text-sm text-destructive-text sm:px-5">
+        <p role="alert" className="px-4 pt-4 text-label text-destructive-text sm:px-5">
           {state.error}
         </p>
       )}
 
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-border/80 bg-muted/40 text-xs font-semibold uppercase text-muted-foreground">
+        <table className="w-full text-left text-label">
+          <thead className="border-b border-border/80 bg-muted/40 text-caption font-semibold uppercase text-muted-foreground">
             <tr>
               <th className="px-4 py-3 sm:px-6">Use case</th>
               <th className="px-4 py-3 sm:px-6">Thinking level</th>
@@ -234,11 +234,11 @@ export function ThinkingPolicySection({ canWrite }: { canWrite: boolean }) {
               <tr key={item.scope} className="hover:bg-muted/20">
                 <td className="px-4 py-4 sm:px-6">
                   <div className="font-medium text-foreground">{item.label}</div>
-                  <div className="mt-0.5 text-xs text-muted-foreground">
+                  <div className="mt-0.5 text-caption text-muted-foreground">
                     {item.description}
                   </div>
                 </td>
-                <td className="px-4 py-4 font-mono text-xs font-semibold text-foreground sm:px-6">
+                <td className="px-4 py-4 font-mono text-caption font-semibold text-foreground sm:px-6">
                   {displayLevel(item.thinkingLevel)}
                   <div className="text-caption font-normal text-muted-foreground">
                     Bawaan kode: {displayLevel(item.codeDefault)}
@@ -246,11 +246,11 @@ export function ThinkingPolicySection({ canWrite }: { canWrite: boolean }) {
                 </td>
                 <td className="px-4 py-4 sm:px-6">
                   {item.source === "policy" ? (
-                    <Badge variant="secondary" className="text-xs">
+                    <Badge variant="secondary" className="text-caption">
                       Kustom (Database)
                     </Badge>
                   ) : (
-                    <Badge variant="outline" className="text-xs text-muted-foreground">
+                    <Badge variant="outline" className="text-caption text-muted-foreground">
                       Bawaan Kode
                     </Badge>
                   )}
@@ -266,7 +266,7 @@ export function ThinkingPolicySection({ canWrite }: { canWrite: boolean }) {
                       type="button"
                       variant="outline"
                       size="sm"
-                      className="text-xs"
+                      className="text-caption"
                       disabled={isSaving}
                       onClick={() => dispatch({ type: "open", item })}
                     >
@@ -288,10 +288,10 @@ export function ThinkingPolicySection({ canWrite }: { canWrite: boolean }) {
       </div>
 
       <div className="border-t border-border/80 p-4 sm:p-5">
-        <h3 className="text-sm font-semibold text-foreground">
+        <h3 className="text-label font-semibold text-foreground">
           Dukungan model Gemini terverifikasi
         </h3>
-        <ul className="mt-2 grid gap-1 text-xs text-muted-foreground sm:grid-cols-2">
+        <ul className="mt-2 grid gap-1 text-caption text-muted-foreground sm:grid-cols-2">
           {state.models.map((model) => (
             <li key={model.id}>
               <span className="font-mono text-foreground">{model.id}</span>: {" "}
@@ -302,11 +302,11 @@ export function ThinkingPolicySection({ canWrite }: { canWrite: boolean }) {
       </div>
 
       <div className="border-t border-border/80 p-4 sm:p-5">
-        <h3 className="text-sm font-semibold text-foreground">
+        <h3 className="text-label font-semibold text-foreground">
           Riwayat Perubahan Thinking Level
         </h3>
         <div className="mt-3 overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="w-full text-left text-caption">
             <thead className="border-b border-border/80 bg-muted/40 font-semibold text-muted-foreground">
               <tr>
                 <th className="px-3 py-2">Waktu</th>
@@ -364,7 +364,7 @@ export function ThinkingPolicySection({ canWrite }: { canWrite: boolean }) {
                   <label
                     key={id}
                     htmlFor={id}
-                    className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 text-sm transition-colors ${
+                    className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 text-label transition-colors ${
                       state.draft === value
                         ? "border-primary bg-primary/5 ring-1 ring-primary"
                         : "border-border hover:bg-muted/40"
@@ -385,16 +385,16 @@ export function ThinkingPolicySection({ canWrite }: { canWrite: boolean }) {
             </div>
 
             {state.draft === null ? (
-              <p className="rounded-md bg-muted/60 p-3 text-xs text-muted-foreground">
+              <p className="rounded-md bg-muted/60 p-3 text-caption text-muted-foreground">
                 Bawaan model: API tidak mengirim <code>thinkingConfig</code>.
               </p>
             ) : (
-              <div className="space-y-2 rounded-md bg-muted/60 p-3 text-xs">
+              <div className="space-y-2 rounded-md bg-muted/60 p-3 text-caption">
                 <p>
                   <strong>Dikirim pada model:</strong>{" "}
                   {selectedModels.map((model) => model.id).join(", ") || "tidak ada model terverifikasi"}
                 </p>
-                <p className="text-amber-700 dark:text-amber-400">
+                <p className="text-warning">
                   Model yang mengabaikan {displayLevel(state.draft)}: {" "}
                   {ignoredModels.map((model) => model.id).join(", ") || "tidak ada"}.
                   {" "}Permintaan tetap memakai bawaan model untuk model tersebut.

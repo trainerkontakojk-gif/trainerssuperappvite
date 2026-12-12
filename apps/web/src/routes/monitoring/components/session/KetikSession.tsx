@@ -146,7 +146,7 @@ export function KetikAssessment({ review }: { review: KetikMonitoringReview }) {
         </TextBlock>
       ) : null}
       {guidance.length ? (
-        <details className="text-sm">
+        <details className="text-label">
           <summary className="min-h-11 cursor-pointer py-2.5 font-medium text-muted-foreground hover:text-foreground">
             Cara memperbaiki per aspek
           </summary>

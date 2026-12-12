@@ -95,20 +95,20 @@ export default function MonitoringPage({
         >
           <TabsTrigger
             value="history"
-            className="min-h-12 flex-none px-5 text-sm font-semibold text-muted-foreground data-active:text-foreground data-active:after:bg-primary"
+            className="min-h-12 flex-none px-5 text-label font-semibold text-muted-foreground data-active:text-foreground data-active:after:bg-primary"
           >
             Riwayat
           </TabsTrigger>
           <TabsTrigger
             value="usage"
-            className="min-h-12 flex-none px-5 text-sm font-semibold text-muted-foreground data-active:text-foreground data-active:after:bg-primary"
+            className="min-h-12 flex-none px-5 text-label font-semibold text-muted-foreground data-active:text-foreground data-active:after:bg-primary"
           >
             Biaya AI
           </TabsTrigger>
           {canEditPricing && (
             <TabsTrigger
               value="pricing"
-              className="min-h-12 flex-none px-5 text-sm font-semibold text-muted-foreground data-active:text-foreground data-active:after:bg-primary"
+              className="min-h-12 flex-none px-5 text-label font-semibold text-muted-foreground data-active:text-foreground data-active:after:bg-primary"
             >
               Harga &amp; kurs
             </TabsTrigger>
@@ -116,7 +116,7 @@ export default function MonitoringPage({
           {canReadModels && (
             <TabsTrigger
               value="models"
-              className="min-h-12 flex-none px-5 text-sm font-semibold text-muted-foreground data-active:text-foreground data-active:after:bg-primary"
+              className="min-h-12 flex-none px-5 text-label font-semibold text-muted-foreground data-active:text-foreground data-active:after:bg-primary"
             >
               Model
             </TabsTrigger>
@@ -124,7 +124,7 @@ export default function MonitoringPage({
           {canReadAccountUsage && (
             <TabsTrigger
               value="accounts"
-              className="min-h-12 flex-none px-5 text-sm font-semibold text-muted-foreground data-active:text-foreground data-active:after:bg-primary"
+              className="min-h-12 flex-none px-5 text-label font-semibold text-muted-foreground data-active:text-foreground data-active:after:bg-primary"
             >
               Pemakaian akun
             </TabsTrigger>
