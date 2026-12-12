@@ -1234,18 +1234,6 @@
 
   /* ── 3.2 Typography Scale ──────────────────────────────── */
 
-  .text-page-title {
-    @apply text-4xl font-bold tracking-tight;
-  }
-
-  .text-section-title {
-    @apply text-3xl font-bold tracking-tight;
-  }
-
-  .text-card-title {
-    @apply text-base font-bold tracking-tight;
-  }
-
   .text-label-mono {
     @apply text-xs font-bold uppercase tracking-widest text-muted-foreground;
   }

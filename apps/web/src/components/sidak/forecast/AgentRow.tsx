@@ -33,7 +33,7 @@ export function AgentRowHeader() {
       aria-hidden="true"
       data-testid="agent-row-header"
       className={cn(
-        "hidden border-b border-border px-3 pb-2 text-xs font-medium text-muted-foreground",
+        "hidden border-b border-border px-3 pb-2 text-caption font-medium text-muted-foreground",
         AGENT_ROW_GRID,
       )}
     >
@@ -71,9 +71,9 @@ function Cell({
   return (
     <p
       data-testid={testId}
-      className="order-2 flex flex-col gap-0.5 text-sm lg:order-none lg:block"
+      className="order-2 flex flex-col gap-0.5 text-label lg:order-none lg:block"
     >
-      <span className="text-xs text-muted-foreground lg:sr-only">{label}</span>
+      <span className="text-caption text-muted-foreground lg:sr-only">{label}</span>
       <span className="font-semibold tabular-nums text-foreground">{children}</span>
     </p>
   );
@@ -113,7 +113,7 @@ export default function AgentRow({
           lazy
         />
         <div className="min-w-0">
-          <h3 className="truncate font-heading text-sm font-semibold tracking-tight text-foreground">
+          <h3 className="truncate font-heading text-label font-semibold tracking-tight text-foreground">
             {entry.nama}
           </h3>
           {showContext && contextLabel ? (
@@ -140,12 +140,12 @@ export default function AgentRow({
         <Arrow />
         {formatCount(entry.projectedScore)}
       </Cell>
-      <p className="order-3 col-span-3 flex flex-wrap items-baseline gap-x-1.5 text-xs lg:order-none lg:col-span-1 lg:block lg:text-sm">
+      <p className="order-3 col-span-3 flex flex-wrap items-baseline gap-x-1.5 text-caption lg:order-none lg:col-span-1 lg:block lg:text-label">
         <span className="text-muted-foreground lg:sr-only">Data</span>
         <span className={cn("font-semibold", confidence.textClass)}>
           {confidence.label}
         </span>
-        <span className="text-xs text-muted-foreground lg:block">
+        <span className="text-caption text-muted-foreground lg:block">
           {entry.sourcePointCount} bulan · s.d. {entry.latestPeriodLabel}
         </span>
       </p>

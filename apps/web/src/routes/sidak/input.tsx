@@ -539,7 +539,7 @@ export default function SidakInputPage() {
         : !selectedPeriod
           ? "Pilih periode untuk melihat temuan."
           : "Pilih layanan audit untuk memuat temuan.";
-    return <p className="py-6 text-sm text-muted-foreground">{next}</p>;
+    return <p className="py-6 text-label text-muted-foreground">{next}</p>;
   };
 
   return (
@@ -605,7 +605,7 @@ export default function SidakInputPage() {
                   <Link
                     to="/sidak/agents/$id"
                     params={{ id: selectedAgent.id }}
-                    className="inline-flex min-h-[44px] items-center text-sm font-medium text-foreground underline underline-offset-4"
+                    className="inline-flex min-h-[44px] items-center text-label font-medium text-foreground underline underline-offset-4"
                   >
                     Buka detail agen
                   </Link>

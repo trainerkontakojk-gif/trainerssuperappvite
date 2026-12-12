@@ -107,7 +107,7 @@ export default function SidakAgentDetailTabs({
                 value={tab.id}
                 // Base UI owns roving focus inside the list. Re-enter on selection.
                 {...(!focusWithinList && { tabIndex: tab.id === activeTab ? 0 : -1 })}
-                className="h-11 flex-none shrink-0 rounded-none px-0 text-sm font-medium text-muted-foreground after:!bottom-0 after:bg-transparent after:border-b-2 after:border-solid after:border-foreground hover:text-foreground focus-visible:ring-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-active:text-foreground motion-reduce:transition-none any-pointer-coarse:min-h-[44px] any-pointer-coarse:min-w-[44px] any-pointer-coarse:px-2"
+                className="h-11 flex-none shrink-0 rounded-none px-0 text-label font-medium text-muted-foreground after:!bottom-0 after:bg-transparent after:border-b-2 after:border-solid after:border-foreground hover:text-foreground focus-visible:ring-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-active:text-foreground motion-reduce:transition-none any-pointer-coarse:min-h-[44px] any-pointer-coarse:min-w-[44px] any-pointer-coarse:px-2"
               >
                 {tab.label}
                 {counts?.[tab.id] !== undefined ? (

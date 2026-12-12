@@ -10,7 +10,7 @@ const NILAI_OPTIONS = [
     v: 0,
     sub: "Sangat Tidak Sesuai",
     label: "Sangat",
-    active: "bg-rose-500/15 text-rose-700 dark:text-rose-400 border-rose-500/30",
+    active: "bg-destructive/15 text-destructive-text border-destructive/30",
     inactive:
       "bg-background border-border text-muted-foreground hover:bg-muted",
   },
@@ -18,7 +18,7 @@ const NILAI_OPTIONS = [
     v: 1,
     sub: "Tidak Sesuai",
     label: "Tidak",
-    active: "bg-orange-500/15 text-orange-700 dark:text-orange-400 border-orange-500/30",
+    active: "bg-warning/15 text-warning border-warning/30",
     inactive:
       "bg-background border-border text-muted-foreground hover:bg-muted",
   },
@@ -26,7 +26,7 @@ const NILAI_OPTIONS = [
     v: 2,
     sub: "Perlu Perbaikan",
     label: "Perlu",
-    active: "bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30",
+    active: "bg-warning/15 text-warning border-warning/30",
     inactive:
       "bg-background border-border text-muted-foreground hover:bg-muted",
   },
@@ -34,7 +34,7 @@ const NILAI_OPTIONS = [
     v: 3,
     sub: "Sesuai",
     label: "Sesuai",
-    active: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30",
+    active: "bg-success/15 text-success border-success/30",
     inactive:
       "bg-background border-border text-muted-foreground hover:bg-muted",
   },
@@ -108,7 +108,7 @@ export default function SidakInputManualForm({
     <div className="bg-surface rounded-xl border border-border overflow-hidden">
       <div className="px-6 py-4 border-b border-border bg-muted/20">
         <p className="font-semibold text-foreground">Temuan Baru</p>
-        <p className="text-xs text-muted-foreground mt-0.5">
+        <p className="text-caption text-muted-foreground mt-0.5">
           Satu tiket bisa memiliki beberapa temuan
           {serviceType === "slik"
             ? " · Nilai 3 setara nilai rekomendasi 1 pada matriks SLIK"
@@ -117,14 +117,14 @@ export default function SidakInputManualForm({
       </div>
       <div className="p-6 space-y-6">
         <div>
-          <label className="text-xs font-semibold text-muted-foreground mb-1.5 block">
+          <label className="text-caption font-semibold text-muted-foreground mb-1.5 block">
             No. Tiket
           </label>
           <input
             value={noTiket}
             onChange={(e) => onSetNoTiket(e.target.value)}
             placeholder="Contoh: L202503001"
-            className="w-full h-11 bg-transparent border border-border rounded-lg px-3 text-sm outline-none focus:border-foreground text-foreground"
+            className="w-full h-11 bg-transparent border border-border rounded-lg px-3 text-label outline-none focus:border-foreground text-foreground"
           />
         </div>
 
@@ -138,7 +138,7 @@ export default function SidakInputManualForm({
           <div>
             <label
               htmlFor="temuan-tanggal-layanan"
-              className="text-xs font-semibold text-muted-foreground mb-1.5 block"
+              className="text-caption font-semibold text-muted-foreground mb-1.5 block"
             >
               Tanggal layanan — opsional
             </label>
@@ -147,16 +147,16 @@ export default function SidakInputManualForm({
               type="date"
               value={tanggalLayanan}
               onChange={(e) => onSetTanggalLayanan(e.target.value)}
-              className="w-full h-11 bg-transparent border border-border rounded-lg px-3 text-sm outline-none focus:border-foreground text-foreground"
+              className="w-full h-11 bg-transparent border border-border rounded-lg px-3 text-label outline-none focus:border-foreground text-foreground"
             />
-            <p className="text-xs text-muted-foreground mt-1.5">
+            <p className="text-caption text-muted-foreground mt-1.5">
               Kapan layanan yang ditinjau benar-benar terjadi.
             </p>
           </div>
           <div>
             <label
               htmlFor="temuan-tanggal-sampel"
-              className="text-xs font-semibold text-muted-foreground mb-1.5 block"
+              className="text-caption font-semibold text-muted-foreground mb-1.5 block"
             >
               Tanggal sampel — opsional
             </label>
@@ -165,14 +165,14 @@ export default function SidakInputManualForm({
               type="date"
               value={tanggalSampel}
               onChange={(e) => onSetTanggalSampel(e.target.value)}
-              className="w-full h-11 bg-transparent border border-border rounded-lg px-3 text-sm outline-none focus:border-foreground text-foreground"
+              className="w-full h-11 bg-transparent border border-border rounded-lg px-3 text-label outline-none focus:border-foreground text-foreground"
             />
-            <p className="text-xs text-muted-foreground mt-1.5">
+            <p className="text-caption text-muted-foreground mt-1.5">
               Kapan QA memeriksa sampel dan menetapkan temuan ini.
             </p>
           </div>
         </div>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-caption text-muted-foreground">
           Keduanya boleh dikosongkan. Tanggal kosong berarti belum diisi — bukan
           berarti layanan tidak pernah terjadi.
         </p>
@@ -186,13 +186,13 @@ export default function SidakInputManualForm({
               className="rounded-xl border border-border overflow-visible bg-background/20"
             >
               <div className="flex items-center justify-between px-4 py-2.5 border-b border-border">
-                <p className="text-xs font-semibold text-muted-foreground">
+                <p className="text-caption font-semibold text-muted-foreground">
                   Parameter {idx + 1}
                 </p>
                 {entries.length > 1 && (
                   <button
                     onClick={() => onRemoveEntry(entry.uid)}
-                    className="text-muted-foreground hover:text-rose-700 dark:hover:text-rose-400 p-1.5 rounded-lg hover:bg-rose-500/10"
+                    className="text-muted-foreground hover:text-destructive-text p-1.5 rounded-lg hover:bg-destructive/10"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -200,7 +200,7 @@ export default function SidakInputManualForm({
               </div>
               <div className="p-4 space-y-4">
                 <div>
-                  <label className="text-xs font-semibold text-muted-foreground mb-1.5 block">
+                  <label className="text-caption font-semibold text-muted-foreground mb-1.5 block">
                     Parameter
                   </label>
                   <IndicatorDropdown
@@ -214,18 +214,18 @@ export default function SidakInputManualForm({
                     }
                   />
                   {unlinkedIndicatorIds && unlinkedIndicatorIds.size > 0 && (
-                    <p className="mt-2 text-xs text-muted-foreground">
+                    <p className="mt-2 text-caption text-muted-foreground">
                       {UNLINKED_INDICATOR_NOTE}
                     </p>
                   )}
                   {activeIndicators.length === 0 && (
-                    <p className="mt-2 text-xs font-medium text-amber-700 dark:text-amber-400">
+                    <p className="mt-2 text-caption font-medium text-warning">
                       Belum ada parameter untuk layanan dan periode ini.
                     </p>
                   )}
                 </div>
                 <div>
-                  <label className="text-xs font-semibold text-muted-foreground mb-1.5 block">
+                  <label className="text-caption font-semibold text-muted-foreground mb-1.5 block">
                     Nilai
                   </label>
                   <div className="grid grid-cols-4 gap-2">
@@ -240,8 +240,8 @@ export default function SidakInputManualForm({
                           entry.nilai === opt.v ? opt.active : opt.inactive
                         }`}
                       >
-                        <p className="text-lg font-bold">{opt.v}</p>
-                        <p className="text-xs font-semibold opacity-65">
+                        <p className="text-h3 font-bold">{opt.v}</p>
+                        <p className="text-caption font-semibold opacity-65">
                           {opt.label}
                         </p>
                       </button>
@@ -250,7 +250,7 @@ export default function SidakInputManualForm({
                 </div>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="text-xs font-semibold text-muted-foreground mb-1.5 block">
+                    <label className="text-caption font-semibold text-muted-foreground mb-1.5 block">
                       Ketidaksesuaian
                     </label>
                     <textarea
@@ -261,11 +261,11 @@ export default function SidakInputManualForm({
                         })
                       }
                       rows={2}
-                      className="w-full bg-transparent border border-border rounded-lg px-3 py-2 text-sm outline-none focus:border-foreground text-foreground resize-none"
+                      className="w-full bg-transparent border border-border rounded-lg px-3 py-2 text-label outline-none focus:border-foreground text-foreground resize-none"
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-semibold text-muted-foreground mb-1.5 block">
+                    <label className="text-caption font-semibold text-muted-foreground mb-1.5 block">
                       Sebaiknya
                     </label>
                     <textarea
@@ -274,7 +274,7 @@ export default function SidakInputManualForm({
                         onUpdateEntry(entry.uid, { sebaiknya: e.target.value })
                       }
                       rows={2}
-                      className="w-full bg-transparent border border-border rounded-lg px-3 py-2 text-sm outline-none focus:border-foreground text-foreground resize-none"
+                      className="w-full bg-transparent border border-border rounded-lg px-3 py-2 text-label outline-none focus:border-foreground text-foreground resize-none"
                     />
                   </div>
                 </div>
@@ -286,7 +286,7 @@ export default function SidakInputManualForm({
         <button
           type="button"
           onClick={onAddEntry}
-          className="w-full py-2.5 border border-dashed border-border rounded-lg text-sm font-semibold text-muted-foreground hover:bg-muted hover:text-foreground transition-all flex items-center justify-center gap-2"
+          className="w-full py-2.5 border border-dashed border-border rounded-lg text-label font-semibold text-muted-foreground hover:bg-muted hover:text-foreground transition-all flex items-center justify-center gap-2"
         >
           <Plus className="w-4 h-4" /> Tambah Parameter
         </button>
@@ -298,7 +298,7 @@ export default function SidakInputManualForm({
             disabled={
               saving || previewing || entries.some((e) => !e.indicator_id)
             }
-            className="flex-1 py-3 bg-foreground hover:opacity-90 disabled:opacity-50 text-background rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-2"
+            className="flex-1 py-3 bg-foreground hover:opacity-90 disabled:opacity-50 text-background rounded-lg text-caption font-semibold transition-all flex items-center justify-center gap-2"
           >
             {saving ? (
               <>
@@ -317,7 +317,7 @@ export default function SidakInputManualForm({
           <button
             type="button"
             onClick={onCancel}
-            className="px-6 py-3 bg-transparent border border-border hover:bg-muted text-muted-foreground rounded-lg text-xs font-semibold transition sm:w-auto"
+            className="px-6 py-3 bg-transparent border border-border hover:bg-muted text-muted-foreground rounded-lg text-caption font-semibold transition sm:w-auto"
           >
             Batal
           </button>

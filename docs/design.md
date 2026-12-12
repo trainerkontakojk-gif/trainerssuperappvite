@@ -62,7 +62,8 @@ Semua warna lewat token CSS di `apps/web/src/index.css`; jangan menulis hex di k
 
 - Token hanya mengatur ukuran huruf. Tinggi baris, berat, dan jarak huruf tetap ditulis terpisah (`leading-tight`, `font-semibold`).
 - Token didefinisikan di `apps/web/src/index.css` (`@theme`) dan didaftarkan di `apps/web/src/lib/utils.ts`. Selalu impor `cn` dari `@/lib/utils`, bukan dari paket `cn`, supaya `cn` tahu `text-label` adalah ukuran huruf dan tidak membuang warna teks.
-- Kelas lama `.text-page-title`, `.text-section-title`, `.text-card-title` di `index.css` adalah gaya lama (ukuran rem); jangan dipakai di halaman baru.
+- Kelas lama `.text-page-title`, `.text-section-title`, `.text-card-title` sudah dihapus (tahap 3 audit, Des 2026). Judul halaman memakai `PageHeader` / `pageTitleClass`.
+- Lint `design/no-legacy-text-size` menolak `text-xs/sm/base/lg/2xl/3xl` di `apps/web/src`, dan `design/no-raw-palette-color` menolak warna palet mentah (`text-red-600`, `bg-slate-100`, dst.). Pengecualian lama tercatat di `ignores` pada `eslint.config.mjs` (slide KTP, warna identitas modul/tim/kategori, isian pekat di bawah teks putih); jangan menambah berkas ke daftar itu tanpa alasan yang sama.
 - Ukuran di luar tangga (`text-[15px]`, `text-[11px]`, `text-[10px]`) masih ada di beberapa halaman dan dirapikan saat halaman itu disentuh.
 - **Angka** di kolom memakai `tabular-nums` dan format Indonesia (`id-ID`: koma desimal, titik ribuan).
 - **Label** ditulis huruf biasa (sentence case), tidak HURUF KAPITAL renggang.

@@ -47,7 +47,7 @@ interface Props {
 }
 
 const triggerClassName =
-  "!h-[44px] w-full min-w-0 rounded-lg border-border bg-background px-3 text-sm text-foreground hover:bg-muted/60 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/40";
+  "!h-[44px] w-full min-w-0 rounded-lg border-border bg-background px-3 text-label text-foreground hover:bg-muted/60 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/40";
 
 function normalize(value: string): string {
   return value
@@ -73,7 +73,7 @@ function Field({
 }) {
   return (
     <div className={`min-w-0 ${className}`}>
-      <Label htmlFor={id} className="mb-1.5 text-xs font-medium text-muted-foreground">
+      <Label htmlFor={id} className="mb-1.5 text-caption font-medium text-muted-foreground">
         {label}
       </Label>
       {children}
@@ -223,7 +223,7 @@ export default function SidakInputContextBar({
                       <span className="block truncate font-medium">
                         {item.nama}
                       </span>
-                      <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+                      <span className="mt-0.5 block truncate text-caption text-muted-foreground">
                         {agentMeta(item) || "-"}
                       </span>
                     </span>
@@ -293,7 +293,7 @@ export default function SidakInputContextBar({
         </Field>
       </div>
       {serviceRequired ? (
-        <p id={serviceHintId} className="text-sm text-muted-foreground">
+        <p id={serviceHintId} className="text-label text-muted-foreground">
           Tim Mix menangani lebih dari satu layanan. Pilih layanan audit agar
           temuan tersimpan pada layanan yang benar.
         </p>

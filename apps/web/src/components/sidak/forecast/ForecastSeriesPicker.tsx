@@ -32,7 +32,7 @@ export default function ForecastSeriesPicker({
       <div className="flex min-w-0 flex-col sm:w-72">
         <Label
           htmlFor="sidak-forecast-series"
-          className="mb-1.5 text-xs font-semibold text-muted-foreground"
+          className="mb-1.5 text-caption font-semibold text-muted-foreground"
         >
           Tampilkan
         </Label>
@@ -46,7 +46,7 @@ export default function ForecastSeriesPicker({
           <SelectTrigger
             id="sidak-forecast-series"
             aria-label="Tampilkan"
-            className="min-h-[44px] w-full rounded-lg border-border bg-background text-sm font-medium hover:bg-muted focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/30"
+            className="min-h-[44px] w-full rounded-lg border-border bg-background text-label font-medium hover:bg-muted focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/30"
           >
             <SelectValue placeholder="Pilih seri" />
           </SelectTrigger>

@@ -91,7 +91,7 @@ function DiffSection({
 }) {
   return (
     <div className="space-y-1">
-      <h4 className="text-sm font-semibold text-foreground">{title}</h4>
+      <h4 className="text-label font-semibold text-foreground">{title}</h4>
       {children}
     </div>
   );
@@ -124,7 +124,7 @@ function ChangeSummary({
 
   if (!baseline) {
     return (
-      <p className="text-sm text-muted-foreground">
+      <p className="text-label text-muted-foreground">
         Versi pertama untuk layanan ini.
       </p>
     );
@@ -153,13 +153,13 @@ function ChangeSummary({
   return (
     <div className="space-y-3">
       {empty && (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-label text-muted-foreground">
           Tidak ada perubahan parameter atau bobot dibanding v{baseline.version_number}.
         </p>
       )}
       {diff.categoryWeights && (
         <DiffSection title="Bobot kategori">
-          <p className="text-sm text-foreground">
+          <p className="text-label text-foreground">
             Non-critical {diff.categoryWeights.before.nonCritical}% →{" "}
             {diff.categoryWeights.after.nonCritical}%
             <span className="text-muted-foreground"> · </span>
@@ -172,7 +172,7 @@ function ChangeSummary({
         <DiffSection title={`Ditambah (${diff.added.length})`}>
           <ul className="space-y-1">
             {diff.added.map((item) => (
-              <li key={item.id} className="text-sm text-foreground">
+              <li key={item.id} className="text-label text-foreground">
                 {item.name}
                 <span className="text-muted-foreground">
                   {" "}
@@ -187,7 +187,7 @@ function ChangeSummary({
         <DiffSection title={`Dihapus (${diff.removed.length})`}>
           <ul className="space-y-1">
             {diff.removed.map((item) => (
-              <li key={item.id} className="text-sm text-foreground">
+              <li key={item.id} className="text-label text-foreground">
                 {item.name}
                 <span className="text-muted-foreground">
                   {" "}
@@ -202,7 +202,7 @@ function ChangeSummary({
         <DiffSection title={`Diubah (${diff.changed.length})`}>
           <ul className="space-y-1.5">
             {diff.changed.map(({ before, after, fields }) => (
-              <li key={after.id} className="text-sm text-foreground">
+              <li key={after.id} className="text-label text-foreground">
                 {after.name}
                 <span className="block text-caption text-muted-foreground">
                   {fields
@@ -270,7 +270,7 @@ export function PublishRuleDialog(props: PublishRuleDialogProps) {
         </DialogHeader>
 
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-5">
-          <p className="text-sm text-foreground">
+          <p className="text-label text-foreground">
             {SERVICE_LABELS[version.service_type]} · terbit sebagai{" "}
             <span className="font-semibold">v{previewVersionNumber}</span> · Mode{" "}
             {SCORING_MODE_LABEL[version.scoring_mode]}
@@ -281,7 +281,7 @@ export function PublishRuleDialog(props: PublishRuleDialogProps) {
           </p>
 
           <div className="space-y-1.5">
-            <Label htmlFor="publish-period" className="text-sm">
+            <Label htmlFor="publish-period" className="text-label">
               Periode efektif
             </Label>
             <Select
@@ -294,7 +294,7 @@ export function PublishRuleDialog(props: PublishRuleDialogProps) {
               <SelectTrigger
                 id="publish-period"
                 aria-label="Periode efektif"
-                className="!h-[44px] w-full min-w-0 bg-background px-3 text-sm"
+                className="!h-[44px] w-full min-w-0 bg-background px-3 text-label"
               >
                 <SelectValue placeholder="Pilih periode" />
               </SelectTrigger>
@@ -311,7 +311,7 @@ export function PublishRuleDialog(props: PublishRuleDialogProps) {
           <section aria-labelledby="publish-changes" className="space-y-2">
             <h3
               id="publish-changes"
-              className="text-sm font-semibold text-foreground"
+              className="text-label font-semibold text-foreground"
             >
               {baseline
                 ? `Perubahan dari versi berlaku (v${baseline.version_number})`
@@ -335,7 +335,7 @@ export function PublishRuleDialog(props: PublishRuleDialogProps) {
           )}
 
           <div className="space-y-1.5">
-            <Label htmlFor="publish-reason" className="text-sm">
+            <Label htmlFor="publish-reason" className="text-label">
               Alasan perubahan (opsional)
             </Label>
             <Textarea
@@ -349,7 +349,7 @@ export function PublishRuleDialog(props: PublishRuleDialogProps) {
 
           <Label
             htmlFor="publish-confirm"
-            className="min-h-[44px] cursor-pointer items-start gap-3 text-sm leading-snug"
+            className="min-h-[44px] cursor-pointer items-start gap-3 text-label leading-snug"
           >
             <input
               id="publish-confirm"

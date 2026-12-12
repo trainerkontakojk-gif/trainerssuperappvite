@@ -42,7 +42,7 @@ function IndicatorOption({
       aria-selected={selected}
       disabled={unavailable}
       onClick={() => onSelect(indicator.id)}
-      className={`flex w-full items-center justify-between gap-3 border-b border-border px-4 py-2.5 text-left text-sm transition-colors ${
+      className={`flex w-full items-center justify-between gap-3 border-b border-border px-4 py-2.5 text-left text-label transition-colors ${
         nested ? "pl-7" : ""
       } ${
         unavailable
@@ -55,13 +55,13 @@ function IndicatorOption({
       <span className="min-w-0">
         {indicator.name}
         {unavailable && (
-          <span className="ml-2 text-xs font-semibold text-amber-700 dark:text-amber-400">
+          <span className="ml-2 text-caption font-semibold text-warning">
             Belum terhubung
           </span>
         )}
       </span>
       <span
-        className={`ml-2 flex-shrink-0 text-xs font-bold tabular-nums ${
+        className={`ml-2 flex-shrink-0 text-caption font-bold tabular-nums ${
           selected ? "text-primary-foreground/70" : "text-muted-foreground"
         }`}
       >
@@ -96,10 +96,10 @@ function GroupedOptions({
       <div key={group}>
         {!isStandalone && (
           <div className="border-b border-border bg-muted/35 px-4 py-2">
-            <p className="text-xs font-semibold leading-snug text-foreground">
+            <p className="text-caption font-semibold leading-snug text-foreground">
               {group}
             </p>
-            <p className="mt-0.5 text-xs text-muted-foreground">
+            <p className="mt-0.5 text-caption text-muted-foreground">
               Pilih sub-parameter
             </p>
           </div>
@@ -179,7 +179,7 @@ export default function IndicatorDropdown({
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
-        className={`flex w-full items-center justify-between gap-3 rounded-xl border bg-card px-3 py-2.5 text-left text-sm text-foreground transition-all ${
+        className={`flex w-full items-center justify-between gap-3 rounded-xl border bg-card px-3 py-2.5 text-left text-label text-foreground transition-all ${
           open ? "border-primary ring-2 ring-primary/20" : "border-border"
         } ${disabled ? "cursor-not-allowed opacity-50" : ""}`}
       >
@@ -227,8 +227,8 @@ export default function IndicatorDropdown({
               />
             ) : (
               <>
-                <div className="sticky top-0 z-10 border-b border-border bg-blue-500/10 px-3 py-2">
-                  <p className="text-xs font-bold text-blue-700 dark:text-blue-300">
+                <div className="sticky top-0 z-10 border-b border-border bg-info/10 px-3 py-2">
+                  <p className="text-caption font-bold text-info">
                     Non-Critical Error
                   </p>
                 </div>
@@ -238,8 +238,8 @@ export default function IndicatorDropdown({
                   unavailableIds={unavailableIds}
                   onSelect={handleSelect}
                 />
-                <div className="sticky top-0 z-10 border-y border-border bg-rose-500/10 px-3 py-2">
-                  <p className="text-xs font-bold text-rose-700 dark:text-rose-400">
+                <div className="sticky top-0 z-10 border-y border-border bg-destructive/10 px-3 py-2">
+                  <p className="text-caption font-bold text-destructive-text">
                     Critical Error
                   </p>
                 </div>

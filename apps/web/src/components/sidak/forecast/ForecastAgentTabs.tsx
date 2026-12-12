@@ -66,7 +66,7 @@ export default function ForecastAgentTabs({
 
       {groups.map(({ status, entries, emptyMessage }) => (
         <TabsContent key={status} value={status} className="pt-3">
-          <p className="text-xs text-muted-foreground">
+          <p className="text-caption text-muted-foreground">
             {FORECAST_STATUS[status].groupHint}
           </p>
           {entries.length === 0 ? (

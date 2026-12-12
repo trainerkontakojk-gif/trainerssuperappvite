@@ -43,7 +43,7 @@ export function SectionFilter({
     options.find((option) => (option.value || "all") === current)?.label ?? "";
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
-      <label htmlFor={id} className="text-xs font-medium text-muted-foreground">
+      <label htmlFor={id} className="text-caption font-medium text-muted-foreground">
         {label}
       </label>
       <Select

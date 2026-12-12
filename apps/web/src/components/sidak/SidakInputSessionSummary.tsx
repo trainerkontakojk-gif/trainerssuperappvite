@@ -41,20 +41,20 @@ export default function SidakInputSessionSummary({
       className="flex flex-col gap-3 border-y border-border py-3 sm:flex-row sm:items-center sm:justify-between"
     >
       <div className="min-w-0 space-y-1">
-        <dl className="flex flex-wrap items-baseline gap-x-5 gap-y-1 text-sm">
+        <dl className="flex flex-wrap items-baseline gap-x-5 gap-y-1 text-label">
           {liveScore && tone ? (
             <div className="flex items-baseline gap-2">
               <dt className="text-muted-foreground">Skor</dt>
               <dd className="flex items-baseline gap-2">
                 <span
-                  className={`font-outfit text-2xl font-semibold tabular-nums ${SIDAK_SCORE_TEXT[tone]}`}
+                  className={`font-outfit text-h2 font-semibold tabular-nums ${SIDAK_SCORE_TEXT[tone]}`}
                 >
                   {liveScore.finalScore}
                 </span>
                 <span className={`font-medium ${SIDAK_SCORE_TEXT[tone]}`}>
                   {sidakScoreLabel(liveScore.finalScore)}
                 </span>
-                <span className="text-xs text-muted-foreground">
+                <span className="text-caption text-muted-foreground">
                   target {SIDAK_QA_TARGET}
                 </span>
               </dd>
@@ -70,7 +70,7 @@ export default function SidakInputSessionSummary({
           </div>
         </dl>
         {liveScore && activeWeight ? (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-caption text-muted-foreground">
             {liveScore.mode === "weighted" ? (
               <>
                 Non-kritikal {liveScore.nonCriticalScore} (

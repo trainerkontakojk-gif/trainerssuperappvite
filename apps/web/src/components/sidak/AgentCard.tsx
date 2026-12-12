@@ -74,7 +74,7 @@ export default function AgentCard({ agent, month, yearLabel }: AgentCardProps) {
             >
               {agentName}
             </p>
-            <div className="mt-1 flex min-w-0 flex-col gap-0.5 text-xs font-medium text-muted-foreground">
+            <div className="mt-1 flex min-w-0 flex-col gap-0.5 text-caption font-medium text-muted-foreground">
               <span className="truncate">Tim: {titleize(agent.tim)}</span>
               {agent.batch ? (
                 <span className="truncate">Batch: {titleize(agent.batch)}</span>
@@ -92,13 +92,13 @@ export default function AgentCard({ agent, month, yearLabel }: AgentCardProps) {
       <div className="mt-4 border-t border-border pt-3">
         {score === null ? (
           <>
-            <p className="text-sm font-semibold text-muted-foreground">
+            <p className="text-label font-semibold text-muted-foreground">
               {agent.hasAuditRecord
                 ? "Skor belum tersedia"
                 : `Belum ada catatan audit ${auditLabel}`}
             </p>
             {historical ? (
-              <p className="mt-1 text-xs text-muted-foreground">
+              <p className="mt-1 text-caption text-muted-foreground">
                 Terakhir {MONTHS_SHORT[historical.month - 1]} ·{" "}
                 {SCORE.format(historical.score)}%
               </p>
@@ -107,7 +107,7 @@ export default function AgentCard({ agent, month, yearLabel }: AgentCardProps) {
         ) : (
           <div className="grid grid-cols-2 gap-4">
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-muted-foreground">
+              <p className="text-caption font-semibold text-muted-foreground">
                 Skor audit
               </p>
               <p
@@ -120,12 +120,12 @@ export default function AgentCard({ agent, month, yearLabel }: AgentCardProps) {
               </p>
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-muted-foreground">
+              <p className="text-caption font-semibold text-muted-foreground">
                 Status audit
               </p>
               <p
                 className={cn(
-                  "mt-1 break-words text-sm font-semibold",
+                  "mt-1 break-words text-label font-semibold",
                   SIDAK_SCORE_TEXT[sidakScoreTone(score)],
                 )}
               >
@@ -134,7 +134,7 @@ export default function AgentCard({ agent, month, yearLabel }: AgentCardProps) {
                   : sidakScoreLabel(score)}
               </p>
               {delta !== null && trendMonth !== null ? (
-                <p className="mt-2 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+                <p className="mt-2 flex min-w-0 items-center gap-1.5 text-caption text-muted-foreground">
                   <TrendIcon aria-hidden="true" className="size-4 shrink-0" />
                   <span>
                     {delta > 0 ? "+" : ""}

@@ -147,7 +147,7 @@ export default function SidakHeatmap() {
       />
 
       {ignoresScope && (
-        <p data-testid="heatmap-scope-note" className="mt-2 text-sm text-fg2">
+        <p data-testid="heatmap-scope-note" className="mt-2 text-label text-fg2">
           Heatmap memakai tahun dan layanan saja; rentang bulan dan tim tidak
           dipakai.
         </p>
@@ -221,7 +221,7 @@ export default function SidakHeatmap() {
           aria-live="polite"
           data-testid="heatmap-loading"
         >
-          <p className="text-sm text-muted-foreground">Memuat heatmap…</p>
+          <p className="text-label text-muted-foreground">Memuat heatmap…</p>
           <div className="h-40 animate-pulse rounded-xl bg-muted/40 motion-reduce:animate-none" />
         </div>
       )}
@@ -245,13 +245,13 @@ export default function SidakHeatmap() {
               {selected && (
                 <p
                   data-testid="heatmap-selected-day"
-                  className="flex min-h-11 flex-wrap items-baseline justify-between gap-x-4 rounded-lg bg-surface px-4 py-2.5 text-sm"
+                  className="flex min-h-11 flex-wrap items-baseline justify-between gap-x-4 rounded-lg bg-surface px-4 py-2.5 text-label"
                 >
                   <span className="font-semibold text-foreground">
                     {formatInsightDateWithWeekday(selected.date)}
                   </span>
                   <span className="text-fg2">
-                    <span className="font-mono text-base font-semibold text-foreground tabular-nums">
+                    <span className="font-mono text-body font-semibold text-foreground tabular-nums">
                       {selected.count}
                     </span>{" "}
                     temuan
@@ -270,7 +270,7 @@ export default function SidakHeatmap() {
                 onSelectService={setServiceType}
               />
             ) : (
-              <p className="rounded-xl border border-border p-4 text-sm text-muted-foreground sm:p-5">
+              <p className="rounded-xl border border-border p-4 text-label text-muted-foreground sm:p-5">
                 Jam hanya tersedia untuk tanggal layanan.
               </p>
             )}

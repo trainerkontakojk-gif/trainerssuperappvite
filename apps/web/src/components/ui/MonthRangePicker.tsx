@@ -96,7 +96,7 @@ export function MonthRangePicker({
             variant="outline"
             size="lg"
             className={cn(
-              "min-h-[44px] w-full min-w-0 justify-between rounded-lg border-border px-3 text-sm font-medium text-foreground hover:bg-muted",
+              "min-h-[44px] w-full min-w-0 justify-between rounded-lg border-border px-3 text-label font-medium text-foreground hover:bg-muted",
               className,
             )}
           />
@@ -110,7 +110,7 @@ export function MonthRangePicker({
         aria-label="Pilih rentang bulan"
         className="w-[min(20rem,calc(100vw-2rem))] p-3"
       >
-        <p className="px-1 pb-2 text-xs font-medium text-muted-foreground">
+        <p className="px-1 pb-2 text-caption font-medium text-muted-foreground">
           {anchor === null
             ? `Pilih bulan awal (${selectedYear})`
             : `${MONTHS[anchor - 1]} sampai… pilih bulan akhir`}

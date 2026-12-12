@@ -159,7 +159,7 @@ export function NavbarAuthActions() {
       {!isCheckingAuth && !isLoggedIn && (
         <button
           onClick={() => openAuth("login")}
-          className="px-4 py-2 rounded-full text-sm font-semibold text-muted-foreground transition hover:text-foreground hover:bg-muted/50"
+          className="px-4 py-2 rounded-full text-label font-semibold text-muted-foreground transition hover:text-foreground hover:bg-muted/50"
         >
           Masuk
         </button>
@@ -167,7 +167,7 @@ export function NavbarAuthActions() {
       {isLoggedIn && (
         <Link
           to="/dashboard"
-          className="text-sm font-medium text-muted-foreground transition hover:text-foreground"
+          className="text-label font-medium text-muted-foreground transition hover:text-foreground"
         >
           Dashboard
         </Link>
@@ -181,7 +181,7 @@ export function HeroAuthActions() {
   const { isCheckingAuth, isLoggedIn, openAuth } = useContext(AuthContext);
   if (isCheckingAuth) {
     return (
-      <div className="inline-flex h-12 min-w-44 items-center justify-center gap-2 rounded-full bg-primary px-8 text-sm font-semibold text-primary-foreground opacity-70">
+      <div className="inline-flex h-12 min-w-44 items-center justify-center gap-2 rounded-full bg-primary px-8 text-label font-semibold text-primary-foreground opacity-70">
         <Loader2 className="h-4 w-4 animate-spin" />
         Menyiapkan akses
       </div>
@@ -191,7 +191,7 @@ export function HeroAuthActions() {
     return (
       <Link
         to="/dashboard"
-        className="inline-flex h-12 items-center gap-2 rounded-full bg-primary px-8 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition hover:-translate-y-0.5"
+        className="inline-flex h-12 items-center gap-2 rounded-full bg-primary px-8 text-label font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition hover:-translate-y-0.5"
       >
         Buka Dashboard
         <ArrowRight className="h-4 w-4" />
@@ -202,14 +202,14 @@ export function HeroAuthActions() {
     <>
       <button
         onClick={() => openAuth("login")}
-        className="inline-flex h-12 items-center gap-2 rounded-full bg-primary px-10 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
+        className="inline-flex h-12 items-center gap-2 rounded-full bg-primary px-10 text-label font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
       >
         Masuk ke Platform
         <ArrowRight className="h-4 w-4" />
       </button>
       <button
         onClick={() => openAuth("register")}
-        className="inline-flex h-12 items-center gap-2 rounded-full border border-border bg-card/50 px-8 text-sm font-semibold transition hover:bg-muted/50"
+        className="inline-flex h-12 items-center gap-2 rounded-full border border-border bg-card/50 px-8 text-label font-semibold transition hover:bg-muted/50"
       >
         Ajukan Akses
       </button>
@@ -226,14 +226,14 @@ export function FooterAuthActions() {
     <>
       <button
         onClick={() => openAuth("login")}
-        className="inline-flex h-12 items-center gap-2 rounded-full bg-primary px-10 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition-all hover:scale-[1.05]"
+        className="inline-flex h-12 items-center gap-2 rounded-full bg-primary px-10 text-label font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition-all hover:scale-[1.05]"
       >
         Mulai Sekarang
         <ArrowRight className="h-4 w-4" />
       </button>
       <button
         onClick={() => openAuth("register")}
-        className="text-sm font-semibold hover:underline"
+        className="text-label font-semibold hover:underline"
       >
         Belum punya akses? Minta akses
       </button>

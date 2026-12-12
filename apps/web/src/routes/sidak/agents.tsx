@@ -161,7 +161,7 @@ export default function SidakAgentsPage() {
           title="Agen"
           description="Cari agen, lalu buka skor, temuan, dan bahan coaching-nya."
           scope={
-            <p className="text-sm text-fg2" aria-live="polite">
+            <p className="text-label text-fg2" aria-live="polite">
               {period ? (
                 <>
                   <span className="text-foreground">{periodLabel(period)}</span>
@@ -321,7 +321,7 @@ export default function SidakAgentsPage() {
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <p
                       data-testid="sidak-agents-count"
-                      className="text-sm text-fg2 tabular-nums"
+                      className="text-label text-fg2 tabular-nums"
                       aria-live="polite"
                     >
                       {hasActiveFilters
@@ -357,7 +357,7 @@ export default function SidakAgentsPage() {
                         aria-pressed={sort === option.value}
                         onClick={() => setSort(option.value)}
                         className={cn(
-                          "min-h-[44px] rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring",
+                          "min-h-[44px] rounded-md px-3 text-label font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring",
                           sort === option.value
                             ? "bg-foreground text-background"
                             : "text-fg2 hover:bg-muted hover:text-foreground",

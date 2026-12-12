@@ -25,11 +25,11 @@ function personInitials(name: string | null | undefined): string {
 }
 
 const INITIALS_TEXT: Record<AvatarSize, string> = {
-  xs: "text-xs",
-  sm: "text-xs",
-  md: "text-sm",
-  lg: "text-lg",
-  xl: "text-2xl",
+  xs: "text-caption",
+  sm: "text-caption",
+  md: "text-label",
+  lg: "text-h3",
+  xl: "text-h2",
   "2xl": "text-4xl",
   "3xl": "text-5xl",
 };

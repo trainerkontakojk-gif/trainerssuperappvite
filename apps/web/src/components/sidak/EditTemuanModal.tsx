@@ -79,9 +79,9 @@ export default function EditTemuanModal({
         className="max-h-[calc(100vh-2rem)] gap-0 overflow-y-auto bg-surface p-0 sm:max-w-2xl"
       >
         <DialogHeader className="relative border-b border-border p-5 pr-16">
-          <p className="text-xs font-semibold text-muted-foreground">Edit temuan</p>
+          <p className="text-caption font-semibold text-muted-foreground">Edit temuan</p>
           <DialogTitle
-            className="mt-0.5 break-words font-display text-lg font-bold leading-snug"
+            className="mt-0.5 break-words font-display text-h3 font-bold leading-snug"
           >
             {indicatorName}
           </DialogTitle>
@@ -103,7 +103,7 @@ export default function EditTemuanModal({
 
         <div className="flex flex-col gap-5 p-5">
           <fieldset>
-            <legend className="mb-2 text-sm font-semibold text-foreground">Nilai</legend>
+            <legend className="mb-2 text-label font-semibold text-foreground">Nilai</legend>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {NILAI_OPTIONS.map((option) => {
                 const isActive = form.nilai === option.value;
@@ -121,8 +121,8 @@ export default function EditTemuanModal({
                         : "text-muted-foreground"
                     }`}
                   >
-                    <span className="text-lg font-bold tabular-nums">{option.value}</span>
-                    <span className="text-xs font-semibold">{option.label}</span>
+                    <span className="text-h3 font-bold tabular-nums">{option.value}</span>
+                    <span className="text-caption font-semibold">{option.label}</span>
                     <span className="sr-only">{option.desc}</span>
                   </Button>
                 );
@@ -138,7 +138,7 @@ export default function EditTemuanModal({
               onChange={(event) => onFormChange("ketidaksesuaian", event.target.value)}
               rows={4}
               placeholder="Contoh: Agen tidak memverifikasi tanggal lahir nasabah"
-              className="min-h-24 resize-y bg-background text-sm leading-relaxed text-foreground"
+              className="min-h-24 resize-y bg-background text-label leading-relaxed text-foreground"
             />
           </div>
 
@@ -150,12 +150,12 @@ export default function EditTemuanModal({
               onChange={(event) => onFormChange("sebaiknya", event.target.value)}
               rows={4}
               placeholder="Contoh: Verifikasi tiga data identitas sebelum memberi informasi"
-              className="min-h-24 resize-y bg-background text-sm leading-relaxed text-foreground"
+              className="min-h-24 resize-y bg-background text-label leading-relaxed text-foreground"
             />
           </div>
 
           <fieldset className="min-w-0">
-            <legend className="mb-2 text-sm font-semibold text-foreground">
+            <legend className="mb-2 text-label font-semibold text-foreground">
               Tanggal temuan
             </legend>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -176,7 +176,7 @@ export default function EditTemuanModal({
                       onChange={(event) => onFormChange(field, event.target.value)}
                     />
                     {empty ? (
-                      <p id={`${id}-empty`} className="text-xs text-muted-foreground">
+                      <p id={`${id}-empty`} className="text-caption text-muted-foreground">
                         Belum diisi
                       </p>
                     ) : null}

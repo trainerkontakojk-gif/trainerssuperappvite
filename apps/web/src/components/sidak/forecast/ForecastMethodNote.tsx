@@ -18,7 +18,7 @@ export default function ForecastMethodNote({
   return (
     <p
       data-testid="forecast-method-note"
-      className="max-w-3xl text-xs leading-5 text-muted-foreground text-pretty"
+      className="max-w-3xl text-caption leading-5 text-muted-foreground text-pretty"
     >
       <span className="font-semibold text-foreground">Metode: {METHOD_NAME[method]}.</span>{" "}
       Sebelum 8 Desember 2026: regresi linear sederhana.

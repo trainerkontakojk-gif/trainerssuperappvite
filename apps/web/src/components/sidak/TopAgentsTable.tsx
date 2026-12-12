@@ -35,7 +35,7 @@ export default function TopAgentsTable({
       description="Prioritas coaching pada filter aktif"
     >
       {visible.length === 0 ? (
-        <p className="py-8 text-center text-sm text-muted-foreground">
+        <p className="py-8 text-center text-label text-muted-foreground">
           Belum ada agen dengan temuan pada filter ini.
         </p>
       ) : (
@@ -47,24 +47,24 @@ export default function TopAgentsTable({
                 params={{ id: agent.agentId }}
                 className="group grid min-h-[44px] grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-3 rounded-md px-2 py-3 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <span className="text-xs font-medium text-muted-foreground tabular-nums">
+                <span className="text-caption font-medium text-muted-foreground tabular-nums">
                   {index + 1}
                 </span>
                 <span className="min-w-0">
-                  <span className="block truncate text-sm font-semibold text-foreground group-hover:underline group-hover:underline-offset-4">
+                  <span className="block truncate text-label font-semibold text-foreground group-hover:underline group-hover:underline-offset-4">
                     {agent.nama}
                   </span>
-                  <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+                  <span className="mt-0.5 block truncate text-caption text-muted-foreground">
                     {agent.tim || agent.batch}
                   </span>
-                  <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
+                  <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-caption text-muted-foreground">
                     <span className="tabular-nums">
                       Skor {agent.score.toFixed(1)}%
                     </span>
                     {agent.hasCritical && (
                       <>
                         <span aria-hidden="true">·</span>
-                        <span className="font-medium text-rose-700 dark:text-rose-400">
+                        <span className="font-medium text-destructive-text">
                           Ada temuan kritikal
                         </span>
                       </>
@@ -83,10 +83,10 @@ export default function TopAgentsTable({
                   </span>
                 </span>
                 <span className="text-right">
-                  <span className="block font-outfit text-lg leading-none font-bold text-foreground tabular-nums">
+                  <span className="block font-outfit text-h3 leading-none font-bold text-foreground tabular-nums">
                     {agent.defects}
                   </span>
-                  <span className="text-xs text-muted-foreground">temuan</span>
+                  <span className="text-caption text-muted-foreground">temuan</span>
                 </span>
               </Link>
             </li>
@@ -96,7 +96,7 @@ export default function TopAgentsTable({
       <div className="mt-auto border-t border-border pt-3">
         <Link
           to={rankingUrl as any}
-          className="-ml-2 inline-flex min-h-[44px] items-center gap-1.5 rounded-md px-2 text-sm font-medium text-foreground underline-offset-4 transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="-ml-2 inline-flex min-h-[44px] items-center gap-1.5 rounded-md px-2 text-label font-medium text-foreground underline-offset-4 transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           Lihat semua ranking
           <ArrowRight aria-hidden="true" className="size-4 text-fg2" />

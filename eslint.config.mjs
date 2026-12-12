@@ -17,6 +17,42 @@ const MODEL_ID_SELECTORS = [
   },
 ];
 
+
+// Design system v2: ukuran huruf dan warna lewat token (lihat docs/design.md).
+// Root font 14px membuat kelas rem Tailwind lebih kecil dari namanya, dan warna
+// palet mentah tidak ikut mode gelap/kontras token.
+const LEGACY_TEXT_SIZE = /(?:^|[\s"'`:])text-(?:xs|sm|base|lg|2xl|3xl)(?=$|[\s"'`/])/;
+const RAW_PALETTE =
+  /(?:^|[\s"'`:])(?:text|bg|border(?:-[trblxy])?|ring|fill|stroke|from|to|via|divide|outline|decoration)-(?:red|rose|amber|yellow|orange|emerald|green|blue|sky|indigo|slate|gray|zinc|neutral|stone|violet|purple|pink|teal|cyan|lime|fuchsia)-\d{2,3}(?=$|[\s"'`/])/;
+
+function classPatternRule(pattern, message) {
+  return {
+    meta: { type: 'suggestion', schema: [] },
+    create(context) {
+      const check = (node, text) => {
+        if (typeof text === 'string' && pattern.test(text)) context.report({ node, message });
+      };
+      return {
+        Literal: (node) => check(node, node.value),
+        TemplateElement: (node) => check(node, node.value.raw),
+      };
+    },
+  };
+}
+
+const designPlugin = {
+  rules: {
+    'no-legacy-text-size': classPatternRule(
+      LEGACY_TEXT_SIZE,
+      'Pakai token ukuran huruf: text-caption (12px), text-label (13px), text-body (14px), text-h3 (16px), text-h2 (22px), text-h1 (28px). Kelas rem Tailwind (text-xs/sm/base/lg/2xl/3xl) mengecil karena root 14px. Lihat docs/design.md bagian Tipografi.',
+    ),
+    'no-raw-palette-color': classPatternRule(
+      RAW_PALETTE,
+      'Pakai token warna (text-foreground/fg2/muted-foreground, text-destructive-text, success, warning, info, bg-card/surface/muted, border-border) supaya mode gelap dan kontras ikut. Lihat docs/design.md bagian Warna.',
+    ),
+  },
+};
+
 const TEST_FILES = ['**/*.{test,spec,e2e}.{ts,tsx}', '**/__tests__/**', '**/e2e/**'];
 
 const SUPABASE_DIRECT_MESSAGE =
@@ -196,6 +232,37 @@ export default tseslint.config(
         },
       ],
     },
+  },
+
+  // Design system v2: kelas ukuran huruf rem dan warna palet mentah ditolak.
+  // Daftar ignores = berkas lama yang sengaja masih memakainya (ekspor slide KTP,
+  // warna identitas modul/tim/kategori, isian pekat di bawah teks putih).
+  {
+    files: ['apps/web/src/**/*.{ts,tsx}'],
+    ignores: [...TEST_FILES, 'apps/web/src/routes/profiler/components/slides/**'],
+    plugins: { design: designPlugin },
+    rules: { 'design/no-legacy-text-size': 'error' },
+  },
+  {
+    files: ['apps/web/src/**/*.{ts,tsx}'],
+    ignores: [
+      ...TEST_FILES,
+      'apps/web/src/routes/profiler/components/slides/**',
+      'apps/web/src/components/ErrorBoundary.tsx',
+      'apps/web/src/components/KetikEducationSections.tsx',
+      'apps/web/src/components/PdktEducationSections.tsx',
+      'apps/web/src/components/sidak/AiInsightCard.tsx',
+      'apps/web/src/components/sidak/forecast-status.ts',
+      'apps/web/src/components/ui/Pagination.tsx',
+      'apps/web/src/lib/app-config.ts',
+      'apps/web/src/lib/scoring.ts',
+      'apps/web/src/routes/ketik/components/SessionReplayModal.tsx',
+      'apps/web/src/routes/profiler/utils/profilerFormatters.ts',
+      'apps/web/src/routes/telefun/components/TelefunTranscript.tsx',
+      'apps/web/src/routes/telefun/components/VoiceMetricCards.tsx',
+    ],
+    plugins: { design: designPlugin },
+    rules: { 'design/no-raw-palette-color': 'error' },
   },
 
   // Vitest test files

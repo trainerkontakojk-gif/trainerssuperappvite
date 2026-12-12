@@ -83,7 +83,7 @@ export default function SidakInputImportPanel({
           <button
             key={tab}
             onClick={() => onSetImportTab(tab)}
-            className={`flex-1 py-3 text-xs font-semibold transition-colors ${
+            className={`flex-1 py-3 text-caption font-semibold transition-colors ${
               importTab === tab
                 ? "text-foreground border-b-2 border-foreground"
                 : "text-muted-foreground hover:text-foreground"
@@ -97,11 +97,11 @@ export default function SidakInputImportPanel({
       <div className="p-6 space-y-6">
         {importTab === "download" ? (
           <div className="space-y-4">
-            <div className="bg-blue-500/5 rounded-xl p-4 border border-blue-500/20">
-              <p className="text-xs font-semibold text-blue-700 dark:text-blue-300 mb-2">
+            <div className="bg-info/5 rounded-xl p-4 border border-info/20">
+              <p className="text-caption font-semibold text-info mb-2">
                 Cara menggunakan template
               </p>
-              <ul className="space-y-1.5 text-xs text-muted-foreground">
+              <ul className="space-y-1.5 text-caption text-muted-foreground">
                 <li className="flex items-start gap-2">
                   <span className="font-semibold mt-0.5">·</span>
                   <span>
@@ -129,7 +129,7 @@ export default function SidakInputImportPanel({
             <button
               onClick={onDownloadTemplate}
               disabled={generatingTemplate || disabled}
-              className="w-full flex items-center justify-center gap-2 py-3 bg-foreground hover:opacity-90 disabled:opacity-50 text-background rounded-lg text-xs font-semibold transition-all"
+              className="w-full flex items-center justify-center gap-2 py-3 bg-foreground hover:opacity-90 disabled:opacity-50 text-background rounded-lg text-caption font-semibold transition-all"
             >
               {generatingTemplate ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -139,7 +139,7 @@ export default function SidakInputImportPanel({
               {generatingTemplate ? "Menyiapkan..." : "Download Template"}
             </button>
             {disabled && (
-              <p className="text-center text-xs font-medium text-amber-700 dark:text-amber-400 mt-2">
+              <p className="text-center text-caption font-medium text-warning mt-2">
                 Belum ada parameter untuk layanan dan periode ini. Tidak dapat
                 mengunduh template.
               </p>
@@ -169,10 +169,10 @@ export default function SidakInputImportPanel({
                 <>
                   <FileSpreadsheet className="w-8 h-8 text-muted-foreground" />
                   <div className="text-center">
-                    <p className="font-semibold text-foreground text-sm">
+                    <p className="font-semibold text-foreground text-label">
                       {importFile.name}
                     </p>
-                    <p className="text-xs text-muted-foreground mt-1">
+                    <p className="text-caption text-muted-foreground mt-1">
                       Klik untuk ganti file
                     </p>
                   </div>
@@ -181,10 +181,10 @@ export default function SidakInputImportPanel({
                 <>
                   <Upload className="w-8 h-8 text-muted-foreground" />
                   <div className="text-center">
-                    <p className="font-semibold text-muted-foreground text-sm">
+                    <p className="font-semibold text-muted-foreground text-label">
                       Pilih file Excel
                     </p>
-                    <p className="text-xs text-muted-foreground mt-1">
+                    <p className="text-caption text-muted-foreground mt-1">
                       .xlsx atau .xls
                     </p>
                   </div>
@@ -192,7 +192,7 @@ export default function SidakInputImportPanel({
               )}
             </label>
             {disabled && (
-              <p className="text-center text-xs font-medium text-amber-700 dark:text-amber-400 mt-2">
+              <p className="text-center text-caption font-medium text-warning mt-2">
                 Belum ada parameter untuk layanan dan periode ini. Tidak dapat
                 melakukan import.
               </p>
@@ -201,20 +201,20 @@ export default function SidakInputImportPanel({
             {importRows.length > 0 && (
               <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-2">
-                  <div className="bg-emerald-500/5 rounded-lg p-3 text-center border border-emerald-500/20">
-                    <p className="text-xl font-bold text-emerald-700 dark:text-emerald-400">
+                  <div className="bg-success/5 rounded-lg p-3 text-center border border-success/20">
+                    <p className="text-xl font-bold text-success">
                       {validRows.length}
                     </p>
-                    <p className="text-xs text-emerald-700 dark:text-emerald-400 font-semibold">
+                    <p className="text-caption text-success font-semibold">
                       Siap import
                     </p>
                   </div>
                   {invalidRows.length > 0 && (
-                    <div className="bg-rose-500/5 rounded-lg p-3 text-center border border-rose-500/20">
-                      <p className="text-xl font-bold text-rose-700 dark:text-rose-400">
+                    <div className="bg-destructive/5 rounded-lg p-3 text-center border border-destructive/20">
+                      <p className="text-xl font-bold text-destructive-text">
                         {invalidRows.length}
                       </p>
-                      <p className="text-xs text-rose-700 dark:text-rose-400 font-semibold">
+                      <p className="text-caption text-destructive-text font-semibold">
                         Error
                       </p>
                     </div>
@@ -226,26 +226,26 @@ export default function SidakInputImportPanel({
                     <div
                       key={row.rowNum}
                       className={`px-4 py-3 border-b border-border last:border-0 ${
-                        row.error ? "bg-rose-500/5" : ""
+                        row.error ? "bg-destructive/5" : ""
                       }`}
                     >
                       <div className="flex items-start gap-3">
-                        <span className="text-xs font-mono text-muted-foreground mt-0.5 min-w-6 shrink-0">
+                        <span className="text-caption font-mono text-muted-foreground mt-0.5 min-w-6 shrink-0">
                           R{row.rowNum}
                         </span>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
                             {row.no_tiket && (
-                              <span className="text-xs font-mono font-semibold text-foreground bg-muted px-1.5 py-0.5 rounded">
+                              <span className="text-caption font-mono font-semibold text-foreground bg-muted px-1.5 py-0.5 rounded">
                                 {row.no_tiket}
                               </span>
                             )}
-                            <span className="text-xs font-semibold text-foreground truncate">
+                            <span className="text-caption font-semibold text-foreground truncate">
                               {row.paramName || "—"}
                             </span>
                             {row.nilai !== null && (
                               <span
-                                className={`text-xs font-bold px-1.5 py-0.5 rounded text-white ${NILAI_BADGE_COLORS[row.nilai]}`}
+                                className={`text-caption font-bold px-1.5 py-0.5 rounded text-white ${NILAI_BADGE_COLORS[row.nilai]}`}
                               >
                                 {row.nilai}
                               </span>
@@ -254,24 +254,24 @@ export default function SidakInputImportPanel({
                           {/* Tanggal ikut ditampilkan di preview supaya user
                               bisa 확인 sebelum mengimpor, bukan baru tahu
                               setelah disimpan. Kosong tampil sebagai "Belum diisi". */}
-                          <p className="text-xs text-muted-foreground mt-1">
+                          <p className="text-caption text-muted-foreground mt-1">
                             Tanggal layanan:{" "}
                             {row.tanggal_layanan || "Belum diisi"} · Tanggal
                             sampel: {row.tanggal_sampel || "Belum diisi"}
                           </p>
                           {serviceType && (
-                            <p className="text-xs text-muted-foreground empty:hidden">
+                            <p className="text-caption text-muted-foreground empty:hidden">
                               <SidakTemuanTimeValue service={serviceType} time={row} />
                             </p>
                           )}
                           {row.error && (
-                            <p className="text-xs text-rose-700 dark:text-rose-400 mt-1">
+                            <p className="text-caption text-destructive-text mt-1">
                               {row.error}
                             </p>
                           )}
                         </div>
                         <span
-                          className={`text-xs font-bold ${row.error ? "text-rose-700 dark:text-rose-400" : "text-emerald-700 dark:text-emerald-400"}`}
+                          className={`text-caption font-bold ${row.error ? "text-destructive-text" : "text-success"}`}
                         >
                           {row.error ? "✗" : "✓"}
                         </span>
@@ -281,8 +281,8 @@ export default function SidakInputImportPanel({
                 </div>
 
                 {hasDuplicateError && (
-                  <div className="bg-rose-500/5 rounded-lg p-3 text-center border border-rose-500/25">
-                    <p className="text-xs font-semibold text-rose-700 dark:text-rose-400">
+                  <div className="bg-destructive/5 rounded-lg p-3 text-center border border-destructive/25">
+                    <p className="text-caption font-semibold text-destructive-text">
                       Hapus baris duplicate sebelum import
                     </p>
                   </div>
@@ -294,7 +294,7 @@ export default function SidakInputImportPanel({
                     <button
                       onClick={onImportSave}
                       disabled={importing}
-                      className="w-full flex items-center justify-center gap-2 py-3 bg-foreground hover:opacity-90 disabled:opacity-50 text-background rounded-lg text-xs font-semibold transition-all"
+                      className="w-full flex items-center justify-center gap-2 py-3 bg-foreground hover:opacity-90 disabled:opacity-50 text-background rounded-lg text-caption font-semibold transition-all"
                     >
                       {importing ? (
                         <div className="w-4 h-4 border-2 border-background/30 border-t-background rounded-full animate-spin" />

@@ -43,12 +43,12 @@ function confidenceLabel(confidence: SidakForecastSummary["confidence"]) {
 
 function confidenceTextClass(confidence: SidakForecastSummary["confidence"]) {
   if (confidence === "high") {
-    return "text-emerald-700 dark:text-emerald-400";
+    return "text-success";
   }
   if (confidence === "medium") {
-    return "text-amber-700 dark:text-amber-400";
+    return "text-warning";
   }
-  return "text-rose-700 dark:text-rose-400";
+  return "text-destructive-text";
 }
 
 function directionMeta(direction: SidakForecastSummary["direction"]) {
@@ -56,14 +56,14 @@ function directionMeta(direction: SidakForecastSummary["direction"]) {
     return {
       label: "Menurun",
       icon: TrendingDown,
-      valueTone: "text-emerald-700 dark:text-emerald-400",
+      valueTone: "text-success",
     };
   }
   if (direction === "up") {
     return {
       label: "Meningkat",
       icon: TrendingUp,
-      valueTone: "text-rose-700 dark:text-rose-400",
+      valueTone: "text-destructive-text",
     };
   }
   return {
@@ -74,14 +74,14 @@ function directionMeta(direction: SidakForecastSummary["direction"]) {
 }
 
 function changeToneClass(tone: ForecastInsightListItem["tone"]) {
-  if (tone === "risk") return "text-rose-700 dark:text-rose-400";
-  if (tone === "positive") return "text-emerald-700 dark:text-emerald-400";
+  if (tone === "risk") return "text-destructive-text";
+  if (tone === "positive") return "text-success";
   return "text-foreground";
 }
 
 function changeDotClass(tone: ForecastInsightListItem["tone"]) {
-  if (tone === "risk") return "bg-rose-600 dark:bg-rose-400";
-  if (tone === "positive") return "bg-emerald-600 dark:bg-emerald-400";
+  if (tone === "risk") return "bg-destructive";
+  if (tone === "positive") return "bg-success";
   return "bg-muted-foreground";
 }
 
@@ -100,7 +100,7 @@ function ListItemRow({ item }: { item: ForecastInsightListItem }) {
     return (
       <li
         data-testid="insight-parameter-row"
-        className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-2 border-t border-border/70 py-2 text-sm leading-6"
+        className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-2 border-t border-border/70 py-2 text-label leading-6"
       >
         <span
           aria-hidden="true"
@@ -132,7 +132,7 @@ function ListItemRow({ item }: { item: ForecastInsightListItem }) {
     );
   }
   return (
-    <li className="flex items-start gap-2 border-t border-border/70 pt-2 text-sm leading-6 text-foreground">
+    <li className="flex items-start gap-2 border-t border-border/70 pt-2 text-label leading-6 text-foreground">
       <span
         aria-hidden="true"
         className={cn(
@@ -182,7 +182,7 @@ function ParameterSection({ section }: { section: ForecastInsightSection }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <h4 className="font-heading text-sm font-semibold tracking-tight text-foreground">
+      <h4 className="font-heading text-label font-semibold tracking-tight text-foreground">
         {section.title}
       </h4>
       {main.length > 0 ? (
@@ -198,7 +198,7 @@ function ParameterSection({ section }: { section: ForecastInsightSection }) {
               data-testid="insight-parameter-group"
               className="min-w-0"
             >
-              <p className="text-xs font-semibold text-muted-foreground">
+              <p className="text-caption font-semibold text-muted-foreground">
                 {sentenceCase(subsection.title)}
               </p>
               <ul className="mt-2">
@@ -207,7 +207,7 @@ function ParameterSection({ section }: { section: ForecastInsightSection }) {
                     <li
                       key={item.text}
                       data-testid="insight-parameter-empty"
-                      className="border-t border-border/70 py-2 text-sm leading-6 text-muted-foreground"
+                      className="border-t border-border/70 py-2 text-label leading-6 text-muted-foreground"
                     >
                       {item.text}
                     </li>
@@ -223,9 +223,9 @@ function ParameterSection({ section }: { section: ForecastInsightSection }) {
       {stableItems.length > 0 ? (
         <p
           data-testid="insight-parameter-stable"
-          className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t border-border/70 pt-3 text-sm leading-6"
+          className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t border-border/70 pt-3 text-label leading-6"
         >
-          <span className="text-xs font-semibold text-muted-foreground">
+          <span className="text-caption font-semibold text-muted-foreground">
             Stabil
           </span>
           <span className="min-w-0 text-muted-foreground">
@@ -257,20 +257,20 @@ function SectionBlock({ section }: { section: ForecastInsightSection }) {
   if (section.kind === "actions" && section.actions.length > 0) {
     return (
       <div className="flex flex-col gap-3">
-        <h4 className="font-heading text-sm font-semibold tracking-tight text-foreground">
+        <h4 className="font-heading text-label font-semibold tracking-tight text-foreground">
           {section.title}
         </h4>
         <ol className="divide-y divide-border border-y border-border">
           {section.actions.map((action) => (
             <li key={action.index} className="flex items-start gap-3 py-3">
-              <span className="w-5 shrink-0 pt-0.5 text-xs font-semibold tabular-nums text-muted-foreground">
+              <span className="w-5 shrink-0 pt-0.5 text-caption font-semibold tabular-nums text-muted-foreground">
                 {action.index}.
               </span>
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-foreground">
+                <p className="text-label font-semibold text-foreground">
                   {action.title}
                 </p>
-                <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                <p className="mt-1 text-label leading-6 text-muted-foreground">
                   {action.body}
                 </p>
               </div>
@@ -287,11 +287,11 @@ function SectionBlock({ section }: { section: ForecastInsightSection }) {
 
   return (
     <div className="flex flex-col gap-2">
-      <h4 className="font-heading text-sm font-semibold tracking-tight text-foreground">
+      <h4 className="font-heading text-label font-semibold tracking-tight text-foreground">
         {section.title}
       </h4>
       {section.paragraphs.map((paragraph) => (
-        <p key={paragraph} className="text-sm leading-6 text-muted-foreground">
+        <p key={paragraph} className="text-label leading-6 text-muted-foreground">
           {renderInlineMarkdown(paragraph)}
         </p>
       ))}
@@ -308,7 +308,7 @@ function MetricCell({
 }) {
   return (
     <div className="min-w-0">
-      <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
+      <dt className="text-caption font-medium text-muted-foreground">{label}</dt>
       <dd className="mt-1.5">{children}</dd>
     </div>
   );
@@ -328,9 +328,9 @@ export default function ForecastInsightPanel({
 
   const projectedTone =
     summary.projectedChange > 0
-      ? "text-rose-700 dark:text-rose-400"
+      ? "text-destructive-text"
       : summary.projectedChange < 0
-        ? "text-emerald-700 dark:text-emerald-400"
+        ? "text-success"
         : "text-foreground";
 
   return (
@@ -343,17 +343,17 @@ export default function ForecastInsightPanel({
         <div className="min-w-0">
           <h3
             id="forecast-insight-title"
-            className="font-heading text-base font-semibold tracking-tight text-foreground"
+            className="font-heading text-body font-semibold tracking-tight text-foreground"
           >
             Penjelasan proyeksi
           </h3>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-1 text-label text-muted-foreground">
             Proyeksi {horizonMonths} bulan
           </p>
         </div>
         <span
           className={cn(
-            "text-sm font-semibold",
+            "text-label font-semibold",
             confidenceTextClass(summary.confidence),
           )}
         >
@@ -366,7 +366,7 @@ export default function ForecastInsightPanel({
           <MetricCell label="Arah temuan">
             <p
               className={cn(
-                "flex items-center gap-2 text-sm font-semibold",
+                "flex items-center gap-2 text-label font-semibold",
                 direction.valueTone,
               )}
             >
@@ -377,7 +377,7 @@ export default function ForecastInsightPanel({
           <MetricCell label="Pergeseran dari rata-rata sebelumnya">
             <p
               className={cn(
-                "text-sm font-semibold tabular-nums",
+                "text-label font-semibold tabular-nums",
                 projectedTone,
               )}
             >
@@ -389,17 +389,17 @@ export default function ForecastInsightPanel({
             </p>
           </MetricCell>
           <MetricCell label="Metode">
-            <p className="text-sm font-semibold text-foreground">
+            <p className="text-label font-semibold text-foreground">
               {forecastMethodLabel(summary.method)}
             </p>
-            <p className="mt-0.5 text-sm text-muted-foreground">
+            <p className="mt-0.5 text-label text-muted-foreground">
               {summary.sourcePointCount} bulan data
             </p>
           </MetricCell>
         </dl>
 
         {parsed?.intro ? (
-          <p className="text-sm leading-6 text-muted-foreground">
+          <p className="text-label leading-6 text-muted-foreground">
             {parsed.intro}
           </p>
         ) : null}

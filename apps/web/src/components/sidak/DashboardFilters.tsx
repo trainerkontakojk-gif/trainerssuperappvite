@@ -112,7 +112,7 @@ function FilterSelect({
 }: FilterSelectProps) {
   return (
     <div className="min-w-0 flex-1">
-      <Label htmlFor={id} className="mb-1.5 text-xs font-medium text-fg2">
+      <Label htmlFor={id} className="mb-1.5 text-caption font-medium text-fg2">
         {label}
       </Label>
       <Select
@@ -127,7 +127,7 @@ function FilterSelect({
           id={id}
           aria-label={label}
           className={cn(
-            "min-h-[44px] w-full min-w-0 rounded-lg border-border bg-background px-3 text-sm font-medium text-foreground",
+            "min-h-[44px] w-full min-w-0 rounded-lg border-border bg-background px-3 text-label font-medium text-foreground",
             "hover:bg-muted focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/30",
           )}
         >
@@ -153,7 +153,7 @@ function TeamCombobox({
 
   return (
     <div className="min-w-0 flex-1">
-      <Label htmlFor={id} className="mb-1.5 text-xs font-medium text-fg2">
+      <Label htmlFor={id} className="mb-1.5 text-caption font-medium text-fg2">
         {label}
       </Label>
       <Combobox
@@ -182,7 +182,7 @@ function TeamCombobox({
             <Button
               variant="outline"
               size="lg"
-              className="min-h-[44px] w-full min-w-0 justify-between rounded-lg border-border px-3 text-sm font-medium text-foreground hover:bg-muted focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/30"
+              className="min-h-[44px] w-full min-w-0 justify-between rounded-lg border-border px-3 text-label font-medium text-foreground hover:bg-muted focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/30"
             />
           }
         >
@@ -221,7 +221,7 @@ function TeamCombobox({
                   {option.context ? (
                     <span
                       aria-hidden="true"
-                      className="mt-0.5 block truncate text-xs text-muted-foreground"
+                      className="mt-0.5 block truncate text-caption text-muted-foreground"
                     >
                       {option.context}
                     </span>
@@ -305,10 +305,10 @@ export default function DashboardFilters({
             <Filter aria-hidden="true" />
           </div>
           <div>
-            <p className="text-xs font-semibold text-muted-foreground">
+            <p className="text-caption font-semibold text-muted-foreground">
               Konteks
             </p>
-            <p className="font-heading text-sm font-semibold tracking-tight text-foreground">
+            <p className="font-heading text-label font-semibold tracking-tight text-foreground">
               Filter data
             </p>
           </div>
@@ -366,7 +366,7 @@ export default function DashboardFilters({
       <div className="min-w-0 lg:w-[13rem]">
         <Label
           htmlFor="sidak-filter-months"
-          className="mb-1.5 text-xs font-medium text-fg2"
+          className="mb-1.5 text-caption font-medium text-fg2"
         >
           Bulan
         </Label>

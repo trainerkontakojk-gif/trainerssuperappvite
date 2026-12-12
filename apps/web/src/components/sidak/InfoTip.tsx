@@ -34,7 +34,7 @@ export function InfoTip({
       <PopoverContent
         aria-label={label}
         align="start"
-        className="max-w-[min(20rem,calc(100vw-2rem))] p-3 text-sm leading-relaxed text-fg2"
+        className="max-w-[min(20rem,calc(100vw-2rem))] p-3 text-label leading-relaxed text-fg2"
       >
         {children}
       </PopoverContent>

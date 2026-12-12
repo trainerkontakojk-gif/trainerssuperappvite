@@ -88,10 +88,10 @@ export default function ResetPasswordPage() {
     <div className="min-h-dvh bg-background flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <h1 className="text-2xl font-bold text-fg">
+          <h1 className="text-h2 font-bold text-fg">
             Trainers SuperApp
           </h1>
-          <p className="text-sm text-fg2 mt-1">Workspace internal</p>
+          <p className="text-label text-fg2 mt-1">Workspace internal</p>
         </div>
         <div className="rounded-xl border border-border bg-card p-6">
           {sessionError ? (
@@ -102,12 +102,12 @@ export default function ResetPasswordPage() {
               <h2 className="text-xl font-semibold text-fg">
                 Tautan tidak valid
               </h2>
-              <p className="mt-3 text-sm text-fg2">
+              <p className="mt-3 text-label text-fg2">
                 Tautan pemulihan mungkin sudah kedaluwarsa atau tidak valid.
               </p>
               <button
                 onClick={() => navigate({ to: "/" })}
-                className="mt-6 inline-flex items-center justify-center rounded-[10px] bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground hover:opacity-90 transition"
+                className="mt-6 inline-flex items-center justify-center rounded-[10px] bg-primary px-5 py-3 text-label font-semibold text-primary-foreground hover:opacity-90 transition"
               >
                 Kembali ke Login
               </button>
@@ -118,7 +118,7 @@ export default function ResetPasswordPage() {
               <h2 className="text-xl font-semibold text-fg">
                 Memvalidasi tautan reset
               </h2>
-              <p className="mt-3 text-sm text-fg2">
+              <p className="mt-3 text-label text-fg2">
                 Mohon tunggu sebentar, kami sedang memastikan sesi pemulihan
                 Anda aktif.
               </p>
@@ -131,7 +131,7 @@ export default function ResetPasswordPage() {
               <h2 className="text-xl font-semibold text-fg">
                 Password berhasil diubah
               </h2>
-              <p className="mt-3 text-sm text-fg2">
+              <p className="mt-3 text-label text-fg2">
                 Anda akan diarahkan kembali ke dashboard dalam beberapa detik.
               </p>
             </div>
@@ -143,12 +143,12 @@ export default function ResetPasswordPage() {
               <h2 className="text-xl font-semibold text-fg">
                 Buat password baru
               </h2>
-              <p className="mt-2 text-sm text-fg2">
+              <p className="mt-2 text-label text-fg2">
                 Gunakan password yang kuat agar akses ke platform tetap aman.
               </p>
               <form onSubmit={handleSubmit} className="mt-6 space-y-4">
                 <label className="block">
-                  <span className="mb-2 block text-xs font-bold uppercase tracking-wider text-fg2">
+                  <span className="mb-2 block text-caption font-bold uppercase tracking-wider text-fg2">
                     Password baru
                   </span>
                   <input
@@ -156,12 +156,12 @@ export default function ResetPasswordPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
-                    className="w-full rounded-xl border border-border px-4 py-2.5 text-sm outline-none focus:border-fg transition"
+                    className="w-full rounded-xl border border-border px-4 py-2.5 text-label outline-none focus:border-fg transition"
                     placeholder="••••••••"
                   />
                 </label>
                 <label className="block">
-                  <span className="mb-2 block text-xs font-bold uppercase tracking-wider text-fg2">
+                  <span className="mb-2 block text-caption font-bold uppercase tracking-wider text-fg2">
                     Konfirmasi password
                   </span>
                   <input
@@ -169,7 +169,7 @@ export default function ResetPasswordPage() {
                     value={confirm}
                     onChange={(e) => setConfirm(e.target.value)}
                     required
-                    className="w-full rounded-xl border border-border px-4 py-2.5 text-sm outline-none focus:border-fg transition"
+                    className="w-full rounded-xl border border-border px-4 py-2.5 text-label outline-none focus:border-fg transition"
                     placeholder="••••••••"
                   />
                 </label>
@@ -181,7 +181,7 @@ export default function ResetPasswordPage() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-[10px] bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground hover:opacity-90 transition disabled:opacity-60"
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-[10px] bg-primary px-5 py-3 text-label font-semibold text-primary-foreground hover:opacity-90 transition disabled:opacity-60"
                 >
                   {loading ? (
                     <Loader2 className="h-4 w-4 animate-spin" />

@@ -63,10 +63,10 @@ export default function AuthCallbackPage() {
   if (errorMessage) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center">
-        <p className="text-sm text-muted-foreground">{errorMessage}</p>
+        <p className="text-label text-muted-foreground">{errorMessage}</p>
         <Link
           to="/"
-          className="text-sm font-semibold text-primary transition hover:underline"
+          className="text-label font-semibold text-primary transition hover:underline"
         >
           Kembali ke halaman login
         </Link>
@@ -76,7 +76,7 @@ export default function AuthCallbackPage() {
 
   return (
     <main className="flex min-h-screen items-center justify-center">
-      <p className="text-sm text-muted-foreground">Memproses sesi login...</p>
+      <p className="text-label text-muted-foreground">Memproses sesi login...</p>
     </main>
   );
 }

@@ -177,7 +177,7 @@ export default function AccountPage() {
               {savingName ? "Menyimpan..." : "Simpan nama"}
             </Button>
             {nameMessage && (
-              <p className="text-sm text-emerald-600" role="status">
+              <p className="text-label text-success" role="status">
                 {nameMessage}
               </p>
             )}
@@ -226,7 +226,7 @@ export default function AccountPage() {
               {savingPassword ? "Menyimpan..." : "Perbarui password"}
             </Button>
             {passwordMessage && (
-              <p className="text-sm text-emerald-600" role="status">
+              <p className="text-label text-success" role="status">
                 {passwordMessage}
               </p>
             )}
@@ -254,7 +254,7 @@ export default function AccountPage() {
             {revokingSessions ? "Memproses..." : "Logout dari Semua Perangkat"}
           </Button>
           {sessionActionError ? (
-            <p className="mt-3 text-sm text-destructive-text" role="alert">
+            <p className="mt-3 text-label text-destructive-text" role="alert">
               {sessionActionError}
             </p>
           ) : null}

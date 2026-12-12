@@ -48,10 +48,10 @@ const statusConfig: Record<
     label: "Menunggu Persetujuan",
     message: (label: string) =>
       `Permohonan akses Anda ke modul ${label} sedang ditinjau oleh admin. Proses ini biasanya memakan waktu 1x24 jam.`,
-    iconBg: "bg-amber-500/10",
-    iconColor: "text-amber-600 dark:text-amber-400",
-    badgeBg: "bg-amber-500/10",
-    badgeText: "text-amber-600 dark:text-amber-400",
+    iconBg: "bg-warning/10",
+    iconColor: "text-warning",
+    badgeBg: "bg-warning/10",
+    badgeText: "text-warning",
     showSubmit: false,
     submitLabel: "",
   },
@@ -60,10 +60,10 @@ const statusConfig: Record<
     label: "Akses Ditolak",
     message: (label: string) =>
       `Permohonan akses Anda ke modul ${label} telah ditolak. Anda dapat mengajukan permohonan baru atau menghubungi admin untuk informasi lebih lanjut.`,
-    iconBg: "bg-red-500/10",
-    iconColor: "text-red-600 dark:text-red-400",
-    badgeBg: "bg-red-500/10",
-    badgeText: "text-red-600 dark:text-red-400",
+    iconBg: "bg-destructive/10",
+    iconColor: "text-destructive-text",
+    badgeBg: "bg-destructive/10",
+    badgeText: "text-destructive-text",
     showSubmit: true,
     submitLabel: "Ajukan Akses Lagi",
   },
@@ -72,10 +72,10 @@ const statusConfig: Record<
     label: "Akses Dicabut",
     message: (label: string) =>
       `Akses Anda ke modul ${label} telah dicabut oleh admin. Anda dapat mengajukan permohonan akses kembali.`,
-    iconBg: "bg-orange-500/10",
-    iconColor: "text-orange-600 dark:text-orange-400",
-    badgeBg: "bg-orange-500/10",
-    badgeText: "text-orange-600 dark:text-orange-400",
+    iconBg: "bg-warning/10",
+    iconColor: "text-warning",
+    badgeBg: "bg-warning/10",
+    badgeText: "text-warning",
     showSubmit: true,
     submitLabel: "Ajukan Akses Lagi",
   },
@@ -83,10 +83,10 @@ const statusConfig: Record<
     icon: CheckCircle,
     label: "Akses Disetujui",
     message: () => "",
-    iconBg: "bg-emerald-500/10",
-    iconColor: "text-emerald-600 dark:text-emerald-400",
-    badgeBg: "bg-emerald-500/10",
-    badgeText: "text-emerald-600 dark:text-emerald-400",
+    iconBg: "bg-success/10",
+    iconColor: "text-success",
+    badgeBg: "bg-success/10",
+    badgeText: "text-success",
     showSubmit: false,
     submitLabel: "",
   },
@@ -110,7 +110,7 @@ export default function LeaderAccessGate({
   if (role !== "leader") {
     return (
       <div className="flex flex-1 items-center justify-center min-h-[40vh]">
-        <p className="text-muted-foreground text-sm">
+        <p className="text-muted-foreground text-label">
           Anda tidak memiliki akses ke modul ini
         </p>
       </div>
@@ -122,7 +122,7 @@ export default function LeaderAccessGate({
       <div className="flex flex-1 items-center justify-center min-h-[40vh]">
         <div className="flex flex-col items-center gap-4 text-muted-foreground">
           <Loader2 className="w-8 h-8 animate-spin" />
-          <span className="text-sm font-medium">Memuat status akses...</span>
+          <span className="text-label font-medium">Memuat status akses...</span>
         </div>
       </div>
     );
@@ -137,7 +137,7 @@ export default function LeaderAccessGate({
       <div className="w-full max-w-lg">
         <div className="text-center mb-8">
           <h1 className={`${pageTitleClass}`}>{moduleLabel}</h1>
-          <p className="text-sm text-muted-foreground mt-1">
+          <p className="text-label text-muted-foreground mt-1">
             Akses berbasis izin
           </p>
         </div>
@@ -150,7 +150,7 @@ export default function LeaderAccessGate({
           </div>
 
           <div
-            className={`mx-auto mb-4 inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold ${cfg.badgeBg} ${cfg.badgeText}`}
+            className={`mx-auto mb-4 inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-caption font-semibold ${cfg.badgeBg} ${cfg.badgeText}`}
           >
             <span
               className={`h-1.5 w-1.5 rounded-full ${cfg.badgeText} opacity-60`}
@@ -158,28 +158,28 @@ export default function LeaderAccessGate({
             {cfg.label}
           </div>
 
-          <p className="text-sm text-muted-foreground leading-relaxed max-w-sm mx-auto">
+          <p className="text-label text-muted-foreground leading-relaxed max-w-sm mx-auto">
             {cfg.message(moduleLabel)}
           </p>
 
           {cfg.showSubmit && (
             <button
               onClick={submitRequest}
-              className="mt-8 inline-flex items-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all"
+              className="mt-8 inline-flex items-center gap-2 rounded-xl bg-primary px-6 py-3 text-label font-semibold text-primary-foreground shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all"
             >
               {cfg.submitLabel}
             </button>
           )}
 
           {status === "pending" && (
-            <div className="mt-6 rounded-xl bg-amber-500/5 border border-amber-500/10 p-4 text-sm text-amber-700 dark:text-amber-200/70">
+            <div className="mt-6 rounded-xl bg-warning/5 border border-warning/10 p-4 text-label text-warning">
               Estimasi normal sekitar 1x24 jam. Jika akses dibutuhkan segera,
               hubungi trainer atau admin Anda.
             </div>
           )}
 
           {error && (
-            <div className="mt-4 rounded-xl bg-destructive/5 border border-destructive/10 p-3 text-xs text-destructive-text">
+            <div className="mt-4 rounded-xl bg-destructive/5 border border-destructive/10 p-3 text-caption text-destructive-text">
               {error}
             </div>
           )}

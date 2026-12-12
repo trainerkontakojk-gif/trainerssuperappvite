@@ -108,7 +108,7 @@ export default function AgentSwitcher({
             <ComboboxItem key={agent.id} value={agent}>
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">{agent.nama}</span>
-                <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+                <span className="mt-0.5 block truncate text-caption text-muted-foreground">
                   {agent.tim} · {agent.batch_name ?? agent.batch}
                 </span>
               </span>

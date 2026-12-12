@@ -13,8 +13,8 @@ const VERDICT: Record<DashboardInsightTone, string> = {
 };
 
 const STATUS_DOT: Record<DashboardInsightTone, string> = {
-  good: "bg-emerald-600 dark:bg-emerald-400",
-  bad: "bg-rose-600 dark:bg-rose-400",
+  good: "bg-success",
+  bad: "bg-destructive",
   neutral: "bg-muted-foreground",
 };
 
@@ -49,7 +49,7 @@ export default function SidakDashboardBrief({
         Kesimpulan
       </h2>
       <div className="flex flex-col items-start gap-3 p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-4 sm:py-2">
-        <p className="min-w-0 flex-1 text-sm leading-relaxed text-foreground">
+        <p className="min-w-0 flex-1 text-label leading-relaxed text-foreground">
           <span className="mr-2 inline-flex items-center gap-2 font-semibold">
             <span
               aria-hidden="true"

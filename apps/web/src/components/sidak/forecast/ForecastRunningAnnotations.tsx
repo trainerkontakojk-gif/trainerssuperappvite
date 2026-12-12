@@ -75,7 +75,7 @@ export function RunningProjectionLabel({ x, y }: { x: number; y: number }) {
 
 export function RunningDetailsSummary({ month, details }: { month: string; details: RunningDetails }) {
   return (
-    <p data-testid="forecast-running-summary" className="flex flex-wrap items-baseline gap-x-2 gap-y-1 border-t border-border pt-2 text-xs @min-[720px]/forecast-chart:sr-only">
+    <p data-testid="forecast-running-summary" className="flex flex-wrap items-baseline gap-x-2 gap-y-1 border-t border-border pt-2 text-caption @min-[720px]/forecast-chart:sr-only">
       <span className="font-medium">{month} · {PERIOD_LABEL}</span>
       <span className="font-semibold text-warning">{details.count}</span>
       {details.projected !== null && (

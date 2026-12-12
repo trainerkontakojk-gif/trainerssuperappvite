@@ -21,7 +21,7 @@ export function ServiceTabs({ value, onChange }: ServiceTabsProps) {
             <TabsTrigger
               key={team}
               value={team}
-              className="h-[44px] min-w-[44px] flex-none shrink-0 px-4 text-sm"
+              className="h-[44px] min-w-[44px] flex-none shrink-0 px-4 text-label"
             >
               {SERVICE_LABELS[team]}
             </TabsTrigger>

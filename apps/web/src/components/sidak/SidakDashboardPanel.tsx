@@ -31,12 +31,12 @@ export default function SidakDashboardPanel({
         <div className="min-w-0">
           <h2
             id={id}
-            className="font-outfit text-base font-semibold tracking-[-0.02em] text-balance text-foreground"
+            className="font-outfit text-body font-semibold tracking-[-0.02em] text-balance text-foreground"
           >
             {title}
           </h2>
           {description && (
-            <p className="mt-0.5 text-sm text-muted-foreground">
+            <p className="mt-0.5 text-label text-muted-foreground">
               {description}
             </p>
           )}
@@ -49,4 +49,4 @@ export default function SidakDashboardPanel({
 }
 
 export const panelLinkClass =
-  "-my-2 -mr-2 inline-flex min-h-[44px] shrink-0 items-center rounded-md px-2 text-sm font-medium text-foreground underline-offset-4 transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "-my-2 -mr-2 inline-flex min-h-[44px] shrink-0 items-center rounded-md px-2 text-label font-medium text-foreground underline-offset-4 transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
