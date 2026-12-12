@@ -157,7 +157,7 @@ export function ApproveDialog({
     );
 
   const radio = (value: Choice, label: string, hint?: string) => (
-    <label className="flex min-h-11 cursor-pointer items-start gap-3 py-2 text-sm">
+    <label className="flex min-h-11 cursor-pointer items-start gap-3 py-2 text-label">
       <input
         type="radio"
         name="approve-peserta"
@@ -171,7 +171,7 @@ export function ApproveDialog({
       <span className="grid gap-0.5">
         <span className="text-foreground">{label}</span>
         {hint ? (
-          <span className="text-xs text-muted-foreground">{hint}</span>
+          <span className="text-caption text-muted-foreground">{hint}</span>
         ) : null}
       </span>
     </label>
@@ -186,7 +186,7 @@ export function ApproveDialog({
     >
       <DialogContent className="gap-4 sm:max-w-md">
         <div className="grid gap-1">
-          <DialogTitle className="font-display text-lg font-semibold">
+          <DialogTitle className="font-display text-h3 font-semibold">
             {rejecting ? `Tolak pendaftaran ${name}?` : `Setujui ${name}?`}
           </DialogTitle>
           <DialogDescription>
@@ -198,7 +198,7 @@ export function ApproveDialog({
 
         {rejecting ? null : (
           <>
-            <label className="grid gap-1.5 text-sm">
+            <label className="grid gap-1.5 text-label">
               <span className="text-muted-foreground">Role</span>
               <Select
                 value={role}
@@ -220,7 +220,7 @@ export function ApproveDialog({
             </label>
 
             <fieldset className="grid">
-              <legend className="mb-1 text-sm text-muted-foreground">
+              <legend className="mb-1 text-label text-muted-foreground">
                 Peserta KTP
               </legend>
               {suggestion
@@ -237,7 +237,7 @@ export function ApproveDialog({
               {other ? (
                 <Button
                   variant="link"
-                  className="h-auto w-fit px-7 text-xs text-muted-foreground"
+                  className="h-auto w-fit px-7 text-caption text-muted-foreground"
                   onClick={() => setPicking(true)}
                 >
                   Ganti peserta
@@ -255,7 +255,7 @@ export function ApproveDialog({
             </div>
 
             {ruleLine ? (
-              <p className="text-xs text-muted-foreground">{ruleLine}</p>
+              <p className="text-caption text-muted-foreground">{ruleLine}</p>
             ) : null}
           </>
         )}

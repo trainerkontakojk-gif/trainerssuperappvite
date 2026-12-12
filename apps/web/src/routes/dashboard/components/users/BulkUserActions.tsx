@@ -132,7 +132,7 @@ export function BulkUserActions({
           aria-label="Aksi untuk pengguna yang dipilih"
           className="sticky bottom-4 z-10 flex flex-wrap items-center gap-2 rounded-xl bg-foreground px-3 py-2 text-background shadow-lg"
         >
-          <span className="mr-1 text-sm font-semibold tabular-nums">
+          <span className="mr-1 text-label font-semibold tabular-nums">
             {selected.length} dipilih
           </span>
           {action(
@@ -253,7 +253,7 @@ export function BulkUserActions({
         >
           <DialogContent className="max-h-[90dvh] gap-4 overflow-y-auto sm:max-w-md">
             <div className="grid gap-1">
-              <DialogTitle className="font-display text-lg font-semibold">
+              <DialogTitle className="font-display text-h3 font-semibold">
                 Selesai: {succeeded.length} dari {result.rows.length}{" "}
                 {result.verb}
               </DialogTitle>
@@ -263,7 +263,7 @@ export function BulkUserActions({
                   : "Semua yang dipilih berhasil diproses."}
               </DialogDescription>
             </div>
-            <dl className="grid gap-3 text-sm">
+            <dl className="grid gap-3 text-label">
               {succeeded.length ? (
                 <div className="grid gap-1">
                   <dt className="text-muted-foreground">Berhasil</dt>

@@ -241,25 +241,25 @@ export default function UsersPage() {
                       className="size-4 accent-foreground"
                     />
                   </TableHead>
-                  <TableHead className="px-4 text-xs text-muted-foreground">
+                  <TableHead className="px-4 text-caption text-muted-foreground">
                     Pengguna
                   </TableHead>
-                  <TableHead className="hidden px-4 text-xs text-muted-foreground sm:table-cell">
+                  <TableHead className="hidden px-4 text-caption text-muted-foreground sm:table-cell">
                     Role
                   </TableHead>
-                  <TableHead className="hidden px-4 text-xs text-muted-foreground lg:table-cell">
+                  <TableHead className="hidden px-4 text-caption text-muted-foreground lg:table-cell">
                     Peserta KTP
                   </TableHead>
-                  <TableHead className="hidden px-4 text-xs text-muted-foreground xl:table-cell">
+                  <TableHead className="hidden px-4 text-caption text-muted-foreground xl:table-cell">
                     Batas latihan
                   </TableHead>
-                  <TableHead className="hidden px-4 text-xs text-muted-foreground md:table-cell">
+                  <TableHead className="hidden px-4 text-caption text-muted-foreground md:table-cell">
                     Status
                   </TableHead>
-                  <TableHead className="hidden px-4 text-xs text-muted-foreground xl:table-cell">
+                  <TableHead className="hidden px-4 text-caption text-muted-foreground xl:table-cell">
                     Terdaftar
                   </TableHead>
-                  <TableHead className="px-4 text-right text-xs text-muted-foreground">
+                  <TableHead className="px-4 text-right text-caption text-muted-foreground">
                     <span className="sr-only">Aksi</span>
                   </TableHead>
                 </TableRow>
@@ -302,12 +302,12 @@ export default function UsersPage() {
                           >
                             {name}
                             {isSelf ? (
-                              <span className="ml-2 text-xs font-normal text-muted-foreground">
+                              <span className="ml-2 text-caption font-normal text-muted-foreground">
                                 (Anda)
                               </span>
                             ) : null}
                           </Link>
-                          <span className="truncate text-xs text-muted-foreground">
+                          <span className="truncate text-caption text-muted-foreground">
                             {entry.email}
                           </span>
                           <span className="mt-1 flex items-center gap-3 md:hidden">
@@ -315,22 +315,22 @@ export default function UsersPage() {
                               tone={status.tone}
                               label={status.label}
                             />
-                            <span className="text-xs text-muted-foreground sm:hidden">
+                            <span className="text-caption text-muted-foreground sm:hidden">
                               {roleLabel(entry.role)}
                             </span>
                           </span>
                         </div>
                       </TableCell>
-                      <TableCell className="hidden px-4 py-3 text-sm sm:table-cell">
+                      <TableCell className="hidden px-4 py-3 text-label sm:table-cell">
                         {roleLabel(entry.role)}
                       </TableCell>
-                      <TableCell className="hidden max-w-0 px-4 py-3 text-sm lg:table-cell">
+                      <TableCell className="hidden max-w-0 px-4 py-3 text-label lg:table-cell">
                         {entry.linked_peserta ? (
                           <div className="flex min-w-0 flex-col">
                             <span className="truncate text-foreground">
                               {entry.linked_peserta.nama}
                             </span>
-                            <span className="truncate text-xs text-muted-foreground">
+                            <span className="truncate text-caption text-muted-foreground">
                               {[
                                 entry.linked_peserta.batch_name,
                                 entry.linked_peserta.tim,
@@ -345,7 +345,7 @@ export default function UsersPage() {
                           </span>
                         )}
                       </TableCell>
-                      <TableCell className="hidden max-w-0 px-4 py-3 text-sm xl:table-cell">
+                      <TableCell className="hidden max-w-0 px-4 py-3 text-label xl:table-cell">
                         <span
                           className={
                             entry.practice_overrides?.length
@@ -359,7 +359,7 @@ export default function UsersPage() {
                       <TableCell className="hidden px-4 py-3 md:table-cell">
                         <StatusDot tone={status.tone} label={status.label} />
                       </TableCell>
-                      <TableCell className="hidden px-4 py-3 text-sm text-muted-foreground tabular-nums xl:table-cell">
+                      <TableCell className="hidden px-4 py-3 text-label text-muted-foreground tabular-nums xl:table-cell">
                         {formatDate(entry.created_at)}
                       </TableCell>
                       <TableCell className="px-4 py-3">
@@ -390,7 +390,7 @@ export default function UsersPage() {
             {pageSelectable.length > 0 &&
             pageChecked.length === pageSelectable.length &&
             filteredSelectable.length > selected.size ? (
-              <div className="border-t border-border px-4 py-2 text-sm">
+              <div className="border-t border-border px-4 py-2 text-label">
                 <Button
                   variant="link"
                   className="h-auto min-h-11 px-0 sm:min-h-8"

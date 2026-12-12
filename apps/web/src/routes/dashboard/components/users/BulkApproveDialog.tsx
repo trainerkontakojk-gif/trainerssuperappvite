@@ -114,7 +114,7 @@ export function BulkApproveDialog({
     >
       <DialogContent className="max-h-[90dvh] gap-4 overflow-y-auto sm:max-w-lg">
         <div className="grid gap-1">
-          <DialogTitle className="font-display text-lg font-semibold">
+          <DialogTitle className="font-display text-h3 font-semibold">
             Setujui {users.length} pendaftaran?
           </DialogTitle>
           <DialogDescription className="sr-only">
@@ -123,7 +123,7 @@ export function BulkApproveDialog({
           </DialogDescription>
         </div>
 
-        <label className="grid gap-1.5 text-sm">
+        <label className="grid gap-1.5 text-label">
           <span className="text-muted-foreground">Role untuk semua</span>
           <Select
             value={role}
@@ -154,11 +154,11 @@ export function BulkApproveDialog({
         />
 
         <fieldset className="grid gap-2">
-          <legend className="mb-1 text-sm text-muted-foreground">
+          <legend className="mb-1 text-label text-muted-foreground">
             Peserta KTP · disarankan dari Email OJK yang sama
           </legend>
           {suggestions === null ? (
-            <p role="status" className="text-sm text-muted-foreground">
+            <p role="status" className="text-label text-muted-foreground">
               Mencari peserta yang cocok…
             </p>
           ) : (
@@ -167,7 +167,7 @@ export function BulkApproveDialog({
                 const name = entry.full_name || entry.email;
                 const peserta = suggestionOf.get(entry.id);
                 return (
-                  <li key={entry.id} className="text-sm">
+                  <li key={entry.id} className="text-label">
                     {peserta ? (
                       <label className="flex min-h-11 cursor-pointer items-center gap-3">
                         <input
@@ -213,14 +213,14 @@ export function BulkApproveDialog({
               })}
             </ul>
           )}
-          <span className="text-xs text-muted-foreground">
+          <span className="text-caption text-muted-foreground">
             Hapus centang untuk tidak menautkan orang itu. Peserta lain tetap
             ditautkan satu per satu dari halaman orangnya.
           </span>
         </fieldset>
 
         {ruleLine ? (
-          <p className="text-xs text-muted-foreground">{ruleLine}</p>
+          <p className="text-caption text-muted-foreground">{ruleLine}</p>
         ) : null}
 
         <DialogFooter>

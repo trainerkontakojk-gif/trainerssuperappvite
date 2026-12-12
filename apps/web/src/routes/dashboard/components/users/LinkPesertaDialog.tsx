@@ -80,7 +80,7 @@ export function LinkPesertaDialog({
     >
       <DialogContent className="gap-4 sm:max-w-2xl">
         <div className="grid gap-1">
-          <DialogTitle className="font-display text-lg font-semibold">
+          <DialogTitle className="font-display text-h3 font-semibold">
             Tautkan ke peserta KTP
           </DialogTitle>
           <DialogDescription>
@@ -95,7 +95,7 @@ export function LinkPesertaDialog({
         />
 
         {suggestion ? (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-caption text-muted-foreground">
             Cocok dengan email: Email OJK peserta {suggestion.nama} sama dengan
             email akun ini.
           </p>
@@ -105,7 +105,7 @@ export function LinkPesertaDialog({
           <legend className="sr-only">Pilih peserta</legend>
           <div
             aria-hidden="true"
-            className="hidden grid-cols-[2rem_minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.2fr)] gap-3 border-b border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground sm:grid"
+            className="hidden grid-cols-[2rem_minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.2fr)] gap-3 border-b border-border bg-muted/40 px-3 py-2 text-caption text-muted-foreground sm:grid"
           >
             <span />
             <span>Nama</span>
@@ -115,7 +115,7 @@ export function LinkPesertaDialog({
           </div>
           <div className="max-h-72 overflow-y-auto" aria-busy={loading}>
             {error ? (
-              <p className="px-3 py-4 text-sm text-destructive-text">{error}</p>
+              <p className="px-3 py-4 text-label text-destructive-text">{error}</p>
             ) : loading && options.length === 0 ? (
               <div role="status" className="grid gap-2 p-3">
                 <span className="sr-only">Memuat peserta…</span>
@@ -124,7 +124,7 @@ export function LinkPesertaDialog({
                 ))}
               </div>
             ) : options.length === 0 ? (
-              <p className="px-3 py-4 text-sm text-muted-foreground">
+              <p className="px-3 py-4 text-label text-muted-foreground">
                 {query.trim()
                   ? "Tidak ada peserta dengan nama atau email itu."
                   : "Ketik nama peserta untuk mencari."}
@@ -138,7 +138,7 @@ export function LinkPesertaDialog({
                 return (
                   <label
                     key={option.id}
-                    className={`grid min-h-11 cursor-pointer grid-cols-[2rem_minmax(0,1fr)] items-center gap-x-3 gap-y-0.5 border-b border-border px-3 py-2 text-sm last:border-b-0 hover:bg-muted/40 has-[:checked]:bg-muted/60 sm:grid-cols-[2rem_minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.2fr)] ${takenByOther || current ? "cursor-not-allowed opacity-50 hover:bg-transparent" : ""}`}
+                    className={`grid min-h-11 cursor-pointer grid-cols-[2rem_minmax(0,1fr)] items-center gap-x-3 gap-y-0.5 border-b border-border px-3 py-2 text-label last:border-b-0 hover:bg-muted/40 has-[:checked]:bg-muted/60 sm:grid-cols-[2rem_minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.2fr)] ${takenByOther || current ? "cursor-not-allowed opacity-50 hover:bg-transparent" : ""}`}
                   >
                     <input
                       type="radio"
@@ -172,7 +172,7 @@ export function LinkPesertaDialog({
           </div>
         </fieldset>
 
-        <p className="text-xs text-muted-foreground">
+        <p className="text-caption text-muted-foreground">
           Satu peserta hanya bisa ditautkan ke satu akun. Peserta yang sudah
           tertaut ke akun lain tidak bisa dipilih.
         </p>

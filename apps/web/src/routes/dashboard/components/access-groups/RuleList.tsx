@@ -26,10 +26,10 @@ export function RuleList({
   return (
     <section className="grid gap-3">
       <div>
-        <h3 className="text-sm font-semibold text-foreground">
+        <h3 className="text-label font-semibold text-foreground">
           Data yang terlihat
         </h3>
-        <p className="mt-0.5 text-xs text-muted-foreground">
+        <p className="mt-0.5 text-caption text-muted-foreground">
           Leader di grup ini bisa melihat data peserta bila cocok dengan salah
           satu aturan berikut.
         </p>
@@ -42,7 +42,7 @@ export function RuleList({
           <Skeleton className="h-11 w-full" />
         </div>
       ) : items.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
+        <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-label text-muted-foreground">
           Belum ada aturan. Leader di grup ini belum bisa melihat data peserta
           apa pun.
         </p>
@@ -63,9 +63,9 @@ export function RuleList({
                 key={item.id}
                 className="flex min-h-11 items-center justify-between gap-3 px-3 py-1.5"
               >
-                <span className="min-w-0 text-sm text-muted-foreground">
+                <span className="min-w-0 text-label text-muted-foreground">
                   {index > 0 ? (
-                    <span className="mr-2 text-xs font-medium text-muted-foreground uppercase">
+                    <span className="mr-2 text-caption font-medium text-muted-foreground uppercase">
                       atau
                     </span>
                   ) : null}

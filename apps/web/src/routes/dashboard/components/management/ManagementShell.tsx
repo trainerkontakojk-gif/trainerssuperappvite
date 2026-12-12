@@ -46,7 +46,7 @@ export function ManagementShell({
                   to={section.to}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "relative inline-flex min-h-11 shrink-0 items-center px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "relative inline-flex min-h-11 shrink-0 items-center px-3 text-label font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     active
                       ? "text-foreground after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:bg-foreground"
                       : "text-muted-foreground hover:text-foreground",

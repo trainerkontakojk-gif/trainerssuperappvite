@@ -209,7 +209,7 @@ export default function PracticeLimitsPage() {
       }
     >
       {error && !data ? (
-        <div className="flex flex-wrap items-center gap-3 text-sm text-destructive-text">
+        <div className="flex flex-wrap items-center gap-3 text-label text-destructive-text">
           {error}
           <Button
             variant="outline"
@@ -227,7 +227,7 @@ export default function PracticeLimitsPage() {
         </div>
       ) : (
         <>
-          <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+          <p className="flex flex-wrap gap-x-4 gap-y-1 text-label text-muted-foreground">
             <span>
               Hari ini {todayLabel}:{" "}
               <strong className="font-semibold text-foreground tabular-nums">
@@ -254,7 +254,7 @@ export default function PracticeLimitsPage() {
           <section aria-labelledby="aturan-peran" className="grid gap-3">
             <h2
               id="aturan-peran"
-              className="text-base font-semibold text-foreground"
+              className="text-body font-semibold text-foreground"
             >
               Aturan per peran
             </h2>
@@ -262,22 +262,22 @@ export default function PracticeLimitsPage() {
               <Table>
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
-                    <TableHead className="px-4 text-xs text-muted-foreground">
+                    <TableHead className="px-4 text-caption text-muted-foreground">
                       Modul
                     </TableHead>
-                    <TableHead className="px-4 text-xs text-muted-foreground">
+                    <TableHead className="px-4 text-caption text-muted-foreground">
                       Yang dihitung
                     </TableHead>
-                    <TableHead className="px-4 text-xs text-muted-foreground">
+                    <TableHead className="px-4 text-caption text-muted-foreground">
                       Agent
                     </TableHead>
-                    <TableHead className="px-4 text-xs text-muted-foreground">
+                    <TableHead className="px-4 text-caption text-muted-foreground">
                       Leader
                     </TableHead>
-                    <TableHead className="px-4 text-xs text-muted-foreground">
+                    <TableHead className="px-4 text-caption text-muted-foreground">
                       Trainer
                     </TableHead>
-                    <TableHead className="px-4 text-xs text-muted-foreground">
+                    <TableHead className="px-4 text-caption text-muted-foreground">
                       Admin
                     </TableHead>
                   </TableRow>
@@ -288,7 +288,7 @@ export default function PracticeLimitsPage() {
                       <TableCell className="px-4 py-2 font-medium">
                         {PRACTICE_MODULE_LABELS[module]}
                       </TableCell>
-                      <TableCell className="px-4 py-2 text-sm text-muted-foreground">
+                      <TableCell className="px-4 py-2 text-label text-muted-foreground">
                         {COUNTED_ACTION[module]}
                       </TableCell>
                       <TableCell className="px-4 py-2">
@@ -297,10 +297,10 @@ export default function PracticeLimitsPage() {
                       <TableCell className="px-4 py-2">
                         {ruleCell(module, "leader")}
                       </TableCell>
-                      <TableCell className="px-4 py-2 text-sm text-muted-foreground">
+                      <TableCell className="px-4 py-2 text-label text-muted-foreground">
                         Tanpa batas
                       </TableCell>
-                      <TableCell className="px-4 py-2 text-sm text-muted-foreground">
+                      <TableCell className="px-4 py-2 text-label text-muted-foreground">
                         Tanpa batas
                       </TableCell>
                     </TableRow>
@@ -308,7 +308,7 @@ export default function PracticeLimitsPage() {
                 </TableBody>
               </Table>
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-caption text-muted-foreground">
               Trainer dan admin selalu tanpa batas. Aturan baru langsung berlaku
               untuk semua agent atau leader setelah disimpan.
             </p>
@@ -318,7 +318,7 @@ export default function PracticeLimitsPage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2
                 id="pengecualian"
-                className="text-base font-semibold text-foreground"
+                className="text-body font-semibold text-foreground"
               >
                 Pengecualian per pengguna
               </h2>
@@ -341,22 +341,22 @@ export default function PracticeLimitsPage() {
                 <Table>
                   <TableHeader>
                     <TableRow className="hover:bg-transparent">
-                      <TableHead className="px-4 text-xs text-muted-foreground">
+                      <TableHead className="px-4 text-caption text-muted-foreground">
                         Pengguna
                       </TableHead>
-                      <TableHead className="px-4 text-xs text-muted-foreground">
+                      <TableHead className="px-4 text-caption text-muted-foreground">
                         Modul
                       </TableHead>
-                      <TableHead className="px-4 text-xs text-muted-foreground">
+                      <TableHead className="px-4 text-caption text-muted-foreground">
                         Batas
                       </TableHead>
-                      <TableHead className="px-4 text-xs text-muted-foreground">
+                      <TableHead className="px-4 text-caption text-muted-foreground">
                         Sampai
                       </TableHead>
-                      <TableHead className="hidden px-4 text-xs text-muted-foreground md:table-cell">
+                      <TableHead className="hidden px-4 text-caption text-muted-foreground md:table-cell">
                         Catatan
                       </TableHead>
-                      <TableHead className="hidden px-4 text-xs text-muted-foreground lg:table-cell">
+                      <TableHead className="hidden px-4 text-caption text-muted-foreground lg:table-cell">
                         Diubah oleh
                       </TableHead>
                       <TableHead className="px-4">
@@ -381,21 +381,21 @@ export default function PracticeLimitsPage() {
                             · {roleLabel(override.user_role)}
                           </span>
                         </TableCell>
-                        <TableCell className="px-4 py-3 text-sm text-muted-foreground">
+                        <TableCell className="px-4 py-3 text-label text-muted-foreground">
                           {PRACTICE_MODULE_LABELS[override.module]}
                         </TableCell>
-                        <TableCell className="px-4 py-3 text-sm">
+                        <TableCell className="px-4 py-3 text-label">
                           {formatPracticeLimit(override.daily_limit)}
                         </TableCell>
-                        <TableCell className="px-4 py-3 text-sm text-muted-foreground tabular-nums">
+                        <TableCell className="px-4 py-3 text-label text-muted-foreground tabular-nums">
                           {override.ends_on
                             ? formatLimitDay(override.ends_on)
                             : "-"}
                         </TableCell>
-                        <TableCell className="hidden max-w-60 truncate px-4 py-3 text-sm text-muted-foreground md:table-cell">
+                        <TableCell className="hidden max-w-60 truncate px-4 py-3 text-label text-muted-foreground md:table-cell">
                           {override.note ?? "-"}
                         </TableCell>
-                        <TableCell className="hidden px-4 py-3 text-sm text-muted-foreground lg:table-cell">
+                        <TableCell className="hidden px-4 py-3 text-label text-muted-foreground lg:table-cell">
                           {[
                             override.updated_by_name,
                             formatLimitDay(

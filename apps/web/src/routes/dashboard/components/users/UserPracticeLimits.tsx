@@ -35,7 +35,7 @@ export function UserPracticeLimits({
 
   if (!editable) {
     return (
-      <p className="py-3 text-sm text-muted-foreground">
+      <p className="py-3 text-label text-muted-foreground">
         Tanpa batas. Trainer dan admin selalu bisa mulai KETIK, PDKT, dan
         Telefun.
       </p>
@@ -44,9 +44,9 @@ export function UserPracticeLimits({
 
   return (
     <>
-      <table className="w-full text-sm">
+      <table className="w-full text-label">
         <thead>
-          <tr className="border-b border-border text-left text-xs text-muted-foreground">
+          <tr className="border-b border-border text-left text-caption text-muted-foreground">
             <th className="py-2 font-medium">Modul</th>
             <th className="py-2 font-medium">Per hari</th>
             <th className="py-2 font-medium">Hari ini</th>
@@ -91,7 +91,7 @@ export function UserPracticeLimits({
           ))}
         </tbody>
       </table>
-      <p className="py-2.5 text-xs text-muted-foreground">
+      <p className="py-2.5 text-caption text-muted-foreground">
         Hitungan kembali ke nol setiap 00.00 WIB.
       </p>
 

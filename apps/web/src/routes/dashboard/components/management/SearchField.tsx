@@ -28,7 +28,7 @@ export function SearchField({
         placeholder={`${label}…`}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="h-11 w-full bg-card pl-9 text-sm"
+        className="h-11 w-full bg-card pl-9 text-label"
       />
     </div>
   );

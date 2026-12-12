@@ -32,7 +32,7 @@ interface RuleBuilderFormProps {
 
 // `<select>` native dipertahankan karena butuh `<optgroup>` untuk tim → batch.
 const SELECT_CLASS =
-  "h-11 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 text-sm text-foreground outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 sm:h-9 dark:bg-input/30";
+  "h-11 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 text-label text-foreground outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 sm:h-9 dark:bg-input/30";
 
 const HINTS: Record<RuleType, string> = {
   tim: "Pilih tim untuk semua subfolder-nya, atau satu subfolder (batch) di bawahnya.",
@@ -68,11 +68,11 @@ export function RuleBuilderForm({
       className="grid gap-3 border-t border-border pt-5"
       aria-label="Tambah aturan"
     >
-      <h3 className="text-sm font-semibold text-foreground">Tambah aturan</h3>
+      <h3 className="text-label font-semibold text-foreground">Tambah aturan</h3>
 
       <div className="grid gap-3 sm:grid-cols-[160px_1fr_auto] sm:items-end">
         <div className="grid gap-1.5">
-          <Label htmlFor={typeId} className="text-xs text-muted-foreground">
+          <Label htmlFor={typeId} className="text-caption text-muted-foreground">
             Jenis
           </Label>
           <select
@@ -90,7 +90,7 @@ export function RuleBuilderForm({
         {ruleType === "peserta_id" ? (
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="grid gap-1.5">
-              <Label htmlFor={teamId} className="text-xs text-muted-foreground">
+              <Label htmlFor={teamId} className="text-caption text-muted-foreground">
                 Tim
               </Label>
               <select
@@ -110,7 +110,7 @@ export function RuleBuilderForm({
             <div className="grid gap-1.5">
               <Label
                 htmlFor={valueId}
-                className="text-xs text-muted-foreground"
+                className="text-caption text-muted-foreground"
               >
                 Agen
               </Label>
@@ -135,7 +135,7 @@ export function RuleBuilderForm({
           </div>
         ) : (
           <div className="grid gap-1.5">
-            <Label htmlFor={valueId} className="text-xs text-muted-foreground">
+            <Label htmlFor={valueId} className="text-caption text-muted-foreground">
               {ruleType === "tim" ? "Tim atau batch" : "Layanan"}
             </Label>
             <select
@@ -175,7 +175,7 @@ export function RuleBuilderForm({
         </Button>
       </div>
 
-      <p id={hintId} className="text-xs text-muted-foreground">
+      <p id={hintId} className="text-caption text-muted-foreground">
         {HINTS[ruleType]}
       </p>
     </form>

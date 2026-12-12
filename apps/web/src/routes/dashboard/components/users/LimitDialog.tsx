@@ -161,7 +161,7 @@ export function LimitDialog({
   };
 
   const option = (value: Mode, content: ReactNode, hint?: string) => (
-    <label className="flex min-h-11 cursor-pointer items-start gap-3 py-2 text-sm">
+    <label className="flex min-h-11 cursor-pointer items-start gap-3 py-2 text-label">
       <input
         type="radio"
         name="limit-mode"
@@ -173,7 +173,7 @@ export function LimitDialog({
       <span className="grid gap-0.5">
         <span className="text-foreground">{content}</span>
         {hint ? (
-          <span className="text-xs text-muted-foreground">{hint}</span>
+          <span className="text-caption text-muted-foreground">{hint}</span>
         ) : null}
       </span>
     </label>
@@ -188,7 +188,7 @@ export function LimitDialog({
     >
       <DialogContent className="gap-4 sm:max-w-md">
         <div className="grid gap-1">
-          <DialogTitle className="font-display text-lg font-semibold">
+          <DialogTitle className="font-display text-h3 font-semibold">
             {bulk
               ? `Batas latihan untuk ${bulk.targets.length + bulk.skipped.length} orang`
               : target
@@ -213,7 +213,7 @@ export function LimitDialog({
             }
           >
             {bulk ? null : (
-              <label className="grid gap-1.5 text-sm">
+              <label className="grid gap-1.5 text-label">
                 <span className="text-muted-foreground">Pengguna</span>
                 <Select
                   value={targetId}
@@ -237,7 +237,7 @@ export function LimitDialog({
                 </Select>
               </label>
             )}
-            <label className="grid gap-1.5 text-sm">
+            <label className="grid gap-1.5 text-label">
               <span className="text-muted-foreground">Modul</span>
               <Select
                 value={module}
@@ -300,7 +300,7 @@ export function LimitDialog({
           )}
         </fieldset>
 
-        <label className="grid gap-1.5 text-sm">
+        <label className="grid gap-1.5 text-label">
           <span className="text-muted-foreground">Berlaku sampai</span>
           <Input
             type="date"
@@ -310,12 +310,12 @@ export function LimitDialog({
             onChange={(event) => setEndsOn(event.target.value)}
             className="h-11 sm:h-9"
           />
-          <span className="text-xs text-muted-foreground">
+          <span className="text-caption text-muted-foreground">
             Kosongkan untuk berlaku seterusnya. Setelah tanggal ini kembali ke
             aturan peran.
           </span>
         </label>
-        <label className="grid gap-1.5 text-sm">
+        <label className="grid gap-1.5 text-label">
           <span className="text-muted-foreground">Catatan</span>
           <Input
             value={note}
@@ -328,7 +328,7 @@ export function LimitDialog({
         </label>
 
         {bulk?.skipped.length ? (
-          <p className="rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">
+          <p className="rounded-lg bg-muted px-3 py-2 text-caption text-muted-foreground">
             {bulk.skipped.length} orang dilewati:{" "}
             {bulk.skipped
               .map(
