@@ -163,8 +163,8 @@ test.describe("Ranking SIDAK: matriks agen (hermetic)", () => {
 
     await expectQuadrants(page, {
       "Prioritas coaching": ["Agent Fatal"],
-      "Banyak salah kecil": ["Agent Ringan"],
-      "Sedikit tapi berat": ["Agent Berat"],
+      "Kurangi Temuan": ["Agent Ringan"],
+      "Tingkatkan Skor": ["Agent Berat"],
       Pertahankan: ["Agent Rapi"],
     });
     await expect(matrix).toContainText("1 dari 4 agen");
@@ -202,7 +202,7 @@ test.describe("Ranking SIDAK: matriks agen (hermetic)", () => {
     // Per sesi audit: Rapi (4 temuan / 2 sesi) di atas rata-rata 1,875.
     await matrix.getByRole("button", { name: "Per sesi audit" }).click();
     await expectQuadrants(page, {
-      "Banyak salah kecil": ["Agent Ringan", "Agent Rapi"],
+      "Kurangi Temuan": ["Agent Ringan", "Agent Rapi"],
       Pertahankan: [],
     });
 
@@ -211,10 +211,10 @@ test.describe("Ranking SIDAK: matriks agen (hermetic)", () => {
     await pickSelect(page, "Parameter", "Verifikasi data (kritikal)");
     await expectQuadrants(page, {
       "Prioritas coaching": ["Agent Fatal"],
-      "Sedikit tapi berat": ["Agent Berat"],
+      "Tingkatkan Skor": ["Agent Berat"],
       Pertahankan: ["Agent Ringan", "Agent Rapi"],
     });
-    await expect(quadrant(page, "Sedikit tapi berat")).toContainText(
+    await expect(quadrant(page, "Tingkatkan Skor")).toContainText(
       "bukan karena parameter ini",
     );
 
@@ -327,6 +327,8 @@ test.describe("Ranking SIDAK: nama dan unduhan matriks (hermetic)", () => {
       expect(slide1).toContain(`<a:t>${nama}</a:t>`);
     expect(slide1).not.toContain("lainnya");
     expect(slide1).toContain("Prioritas coaching");
+    expect(slide1).toContain("Kurangi Temuan");
+    expect(slide1).toContain("Tingkatkan Skor");
     // Pilihan di tab Matriks ikut ke file.
     expect(slide1).toContain("Salam");
     expect(slide1).not.toContain("<p:pic>");

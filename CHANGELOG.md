@@ -4,6 +4,10 @@ Every commit that changes the repository adds one entry here, in the same commit
 
 Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scope): summary` bullet per commit. Entries before 2026-10-17 were backfilled from `git log` and carry the short commit hash.
 
+## 2026-12-12
+
+- feat(sidak): nama kuadran matriks agen diganti sesuai pilihan Fajar supaya langsung dipahami agen dan manajemen: "Banyak salah kecil" (skor memenuhi garis, temuan banyak) menjadi "Kurangi Temuan" dan "Sedikit tapi berat" (skor di bawah garis, temuan sedikit) menjadi "Tingkatkan Skor". Berlaku di tab Matriks Ranking SIDAK dan unduhan PowerPoint/PDF (satu sumber `QUADRANT_TITLES`). E2E `sidak-ranking-matrix.spec.ts` memakai nama baru dan memeriksa keduanya di slide; `docs/design.md` dan rencana `plans/markdown/sidak-matriks-agen.md` diperbarui
+
 ## 2026-12-11
 
 - feat(sidak): tab Tren detail agen: tombol filter seri diganti dropdown `Tampilkan` (bawaan Total temuan, lalu Total + semua parameter dan tiap parameter) dan dropdown baru `Garis pembanding` (rata-rata tim bawaan / layanan / tanpa) yang digambar sebagai garis putus-putus datar lewat prop baru `averageLine` di `ParamTrendChart` (nilai dari `comparisonTable` dibagi jumlah bulan, tanpa perubahan API). Sisa tab mengikuti design system v2: grafik tanpa kotak bersarang, bagian dipisah garis, judul `text-h3`, angka `tabular-nums`, baris belang, Arah memakai titik + kata; tabel Perbandingan temuan tanpa kartu bersarang, header satu baris dalam wilayah gulir yang bisa difokus (tidak lagi "Kesesuaia n" di HP), kalimat arti persen, header "Rata-rata layanan"/"% vs layanan". E2E `sidak-agent-detail-tabs.spec.ts` diubah dan ditambah; tes `agent-comparison-table.test.tsx` diubah karena tata letak tabel itulah yang diganti; rencana `plans/markdown/sidak-agent-trend-dropdown.md`
