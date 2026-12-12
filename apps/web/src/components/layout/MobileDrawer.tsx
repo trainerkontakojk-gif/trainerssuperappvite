@@ -131,7 +131,7 @@ export function MobileDrawer({
           </div>
 
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6">
-            <label className="flex h-[44px] items-center gap-2 rounded-[10px] border border-border bg-surface-elevated px-3 text-muted-foreground focus-within:border-ring">
+            <label className="flex h-[44px] items-center gap-2 rounded-lg border border-border bg-surface-elevated px-3 text-muted-foreground focus-within:border-ring">
               <Search className="size-[18px] shrink-0" aria-hidden="true" />
               <input
                 type="search"
@@ -201,7 +201,7 @@ export function MobileDrawer({
                           aria-describedby={
                             item.description ? `menu-desc-${item.id}` : undefined
                           }
-                          className="menu-module flex min-h-[56px] items-center gap-2.5 rounded-[10px] border border-border bg-surface-elevated p-2.5 text-foreground transition-colors hover:border-foreground/30"
+                          className="menu-module flex min-h-[56px] items-center gap-2.5 rounded-lg border border-border bg-surface-elevated p-2.5 text-foreground hover:border-foreground/30"
                           style={{ "--mc": item.moduleColor } as CSSProperties}
                         >
                           <span
@@ -241,7 +241,7 @@ export function MobileDrawer({
                             to={child.to as any}
                             activeOptions={{ exact: Boolean(child.exactMatch) }}
                             onClick={handleNavigate}
-                            className="menu-chip flex h-[40px] items-center rounded-full border border-border bg-surface-elevated px-3.5 text-label font-medium text-fg2 transition-colors hover:text-foreground"
+                            className="menu-chip flex min-h-[44px] items-center rounded-full border border-border bg-surface-elevated px-3.5 text-label font-medium text-fg2 hover:text-foreground"
                           >
                             {child.label}
                           </Link>
@@ -274,7 +274,7 @@ export function MobileDrawer({
                   <div
                     role="group"
                     aria-label="Tema"
-                    className="flex h-[44px] flex-1 rounded-[10px] bg-foreground/10 p-[3px]"
+                    className="flex h-[44px] flex-1 rounded-lg bg-foreground/10 p-[3px]"
                   >
                     {(
                       [
@@ -304,7 +304,7 @@ export function MobileDrawer({
                       handleNavigate();
                       handleLogout();
                     }}
-                    className="flex h-[44px] cursor-pointer items-center gap-2 rounded-[10px] border border-border bg-surface-elevated px-3.5 text-label font-semibold text-foreground"
+                    className="flex h-[44px] cursor-pointer items-center gap-2 rounded-lg border border-border bg-surface-elevated px-3.5 text-label font-semibold text-foreground"
                   >
                     <LogOut
                       className="size-[16px] text-destructive-text"

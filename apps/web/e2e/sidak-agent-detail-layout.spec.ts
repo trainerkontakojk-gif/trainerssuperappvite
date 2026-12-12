@@ -700,6 +700,10 @@ test.describe("Tata letak detail agent", () => {
     await expect(stats.getByText("84,1%", { exact: true })).toBeVisible();
     await expect(stats.getByText("7/42", { exact: true })).toBeVisible();
     await expect(stats.getByText("Memburuk", { exact: true })).toBeVisible();
+    // Angka besar Forecast berisi statusnya, bukan teks tetap "3 bln"
+    // (review desain 12 Des, temuan 8); horizon pindah ke teks kecil.
+    await expect(stats.getByRole("definition").nth(4)).toHaveText("Memburuk");
+    await expect(stats.getByText("3 bln ke depan", { exact: true })).toBeVisible();
     const statsBox = await box(stats);
     expect(statsBox.y).toBeGreaterThan(avatar.y + avatar.height - 1);
     expect(statsBox.height).toBeLessThanOrEqual(96);
