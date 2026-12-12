@@ -8,7 +8,7 @@ Templat per service ada di `deploy/coolify/`: `api.env.example`, `telefun.env.ex
 
 ## Coolify rolling update (deploy tanpa jeda)
 
-Dengan rolling update, Coolify menyalakan container baru, menunggu health check-nya lulus, mengalihkan lalu lintas, lalu baru menghentikan container lama dengan SIGTERM. Supaya tidak ada permintaan atau panggilan yang putus:
+Dengan rolling update, Coolify menyalakan container baru, menunggu health check-nya lulus, menunggu "Rolling update drain time" (Advanced; isi 10 detik), lalu baru menghentikan container lama dengan SIGTERM. Proxy di VPS ini Caddy, jadi label Caddy di bawah wajib dipasang. Supaya tidak ada permintaan atau panggilan yang putus:
 
 | Service | Health check (path, port 3000) | `SHUTDOWN_DRAIN_DELAY_MS` | `TELEFUN_DRAIN_TIMEOUT_MS` | Stop Grace Period |
 | --- | --- | --- | --- | --- |
@@ -16,10 +16,24 @@ Dengan rolling update, Coolify menyalakan container baru, menunggu health check-
 | web-image | `GET /health` | `15000` | – | 30 detik |
 | telefun-image | `GET /health` | `15000` | `600000` (10 menit) | 660 detik |
 
-- Setelah SIGTERM, health check menjawab 503 (`{"status":"draining"}`), sehingga proxy berhenti mengirim lalu lintas ke container lama, sementara container itu tetap melayani permintaan yang masih datang selama `SHUTDOWN_DRAIN_DELAY_MS`. Nilainya harus lebih besar dari interval × retries health check (5 detik × 2 = 10 detik).
+- Setelah SIGTERM, health check menjawab 503 (`{"status":"draining"}`), sementara container lama tetap melayani permintaan biasa selama `SHUTDOWN_DRAIN_DELAY_MS`. Health check Coolify (Docker) sendiri tidak menghentikan lalu lintas dari Caddy: Caddy berhenti memakai container lama karena label `health_uri` di bawah, atau saat container itu benar-benar berhenti. Jadi permintaan yang masih masuk selama jeda tetap terjawab.
 - Telefun: panggilan yang sedang berjalan dibiarkan selesai sampai `TELEFUN_DRAIN_TIMEOUT_MS`; yang masih tersambung setelah itu ditutup dengan kode 1001 seperti sebelumnya. Stop Grace Period harus lebih panjang dari jeda + batas tunggu + 30 detik shutdown. Selama itu deploy Telefun di Coolify tetap berjalan, jadi deploy di luar jam latihan selesai paling cepat (tanpa panggilan aktif container lama berhenti setelah jeda saja).
 - Nilai 0 (bawaan bila variabel tidak diisi) mematikan jeda: perilaku sama seperti sebelum rolling update.
 - Syarat Coolify: tidak ada port yang dipublikasikan ke host (Ports Mappings kosong; Ports Exposes 3000 tetap), nama container bawaan (bukan "Consistent name" atau Custom Container Name), tanpa `--ip`. Image juga punya `HEALTHCHECK` sendiri sebagai cadangan, tetapi health check yang diisi di Coolify yang dipakai.
+- Label Caddy (wajib): Caddy langsung memakai container baru begitu container itu menyala, sebelum aplikasinya siap. Tanpa label berikut, deploy api pada 12 Des 2026 memunculkan 502 sekitar 4 detik. Di setiap layanan, ubah Container Labels ke "Managed manually", biarkan label yang ada, lalu tambahkan enam baris ini ke setiap blok yang berisi `{{upstreams 3000}}`, dengan awalan blok itu sendiri. Di web-image cukup blok `caddy_0`, karena `caddy_1` (www) hanya redirect. Ganti `health_uri` menjadi `/health` untuk web-image dan telefun-image.
+
+```text
+caddy_0.handle_path.0_reverse_proxy.lb_try_duration=10s
+caddy_0.handle_path.0_reverse_proxy.lb_try_interval=250ms
+caddy_0.handle_path.0_reverse_proxy.fail_duration=10s
+caddy_0.handle_path.0_reverse_proxy.health_uri=/api/health
+caddy_0.handle_path.0_reverse_proxy.health_interval=2s
+caddy_0.handle_path.0_reverse_proxy.health_timeout=2s
+```
+
+- Karena labelnya manual, Coolify tidak lagi menulis ulang label. Kalau domain layanan diganti atau ditambah, label `caddy_N=https://...` dan blok barunya harus diubah sendiri, termasuk enam baris di atas.
+- Mengubah label (atau Ports Mappings) membuat Coolify menghentikan container lama tanpa menunggu ("The proxy labels changed, so the old containers stop without waiting"). Deploy pertama setelah perubahan seperti itu bisa memunculkan 502 sesaat; deploy berikutnya tidak. Lakukan perubahan semacam ini di luar jam latihan.
+- Cek setelah deploy: `docker exec <container caddy> cat /config/caddy/Caddyfile.autosave` menunjukkan kedua container di `reverse_proxy` selama pergantian, dan `/traffic/access.log` di container Caddy tidak berisi status 502 selama deploy.
 - Selama pergantian, versi lama dan baru berjalan bersamaan dengan satu database Supabase. Migration harus tetap cocok untuk kode lama: tambah kolom/tabel dulu (nullable atau ber-default), pindahkan kode, baru hapus atau ganti nama kolom lama di deploy berikutnya. Worker penilaian Telefun dan review KETIK juga sempat berjalan dua kali beberapa detik; klaimnya memakai lease, jadi tidak diproses ganda.
 
 ## Railway Environment Variables
