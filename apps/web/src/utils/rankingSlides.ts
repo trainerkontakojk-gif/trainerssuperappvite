@@ -385,7 +385,7 @@ function nameSlide(
   header(
     canvas,
     "Nama agen per kuadran",
-    "Urutan di Prioritas coaching dan Banyak salah kecil: temuan terbanyak dulu · lainnya: skor terendah dulu",
+    "Urutan di Prioritas coaching dan Kurangi Temuan: temuan terbanyak dulu · lainnya: skor terendah dulu",
   );
   const colW = (CONTENT - NAME_COL_GAP * (NAME_COLUMNS - 1)) / NAME_COLUMNS;
   columns.forEach((rows, c) => {

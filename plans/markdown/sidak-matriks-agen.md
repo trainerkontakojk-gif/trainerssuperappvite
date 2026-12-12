@@ -12,8 +12,8 @@ Mockup approved by Fajar 2026-12-11: https://claude.ai/artifact/SHbAuEiZbF72tjyH
   - Split lines: target QA 95 and the agents' average Y (default), or both medians.
   - **Sama besar** (default): each side of a split line has its own linear scale, so the four quadrants are equal.
     **Skala asli**: one linear scale per axis.
-  - Quadrants: Prioritas coaching (score < split, Y > split), Banyak salah kecil (score ≥ split, Y > split),
-    Sedikit tapi berat (score < split, Y ≤ split), Pertahankan (score ≥ split, Y ≤ split).
+  - Quadrants: Prioritas coaching (score < split, Y > split), Kurangi Temuan (score ≥ split, Y > split),
+    Tingkatkan Skor (score < split, Y ≤ split), Pertahankan (score ≥ split, Y ≤ split).
   - Agent names placed next to dots when they fit; click/Enter on a dot opens a card with numbers and a link to
     `/sidak/agents/:id`. Search dims non-matching agents. A list per quadrant under the chart names every agent.
 - Access unchanged: same endpoint and capability as the Ranking table.
