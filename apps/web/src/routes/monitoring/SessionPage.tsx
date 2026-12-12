@@ -27,7 +27,7 @@ function BackLink() {
     <Link
       to="/monitoring"
       search={lastHistorySearch()}
-      className="inline-flex min-h-11 items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+      className="inline-flex min-h-11 items-center gap-1 text-label text-muted-foreground hover:text-foreground"
     >
       <ChevronLeft className="size-4" aria-hidden="true" />
       Kembali ke Riwayat
@@ -89,7 +89,7 @@ export default function SessionPage() {
         <h1 className={`${pageTitleClass}`}>
           Sesi tidak ditemukan
         </h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-label text-muted-foreground">
           Sesi ini sudah dihapus, alamatnya salah, atau di luar tim yang bisa
           kamu lihat.
         </p>
@@ -127,7 +127,7 @@ export default function SessionPage() {
               <h1 className={`${pageTitleClass} mt-1 break-words`}>
                 {heading.title}
               </h1>
-              <p className="mt-1 text-sm text-muted-foreground">
+              <p className="mt-1 text-label text-muted-foreground">
                 {heading.meta}
               </p>
             </>
@@ -178,7 +178,7 @@ export default function SessionPage() {
       {loading && !review ? (
         <div
           role="status"
-          className="flex items-center gap-2 py-6 text-sm text-muted-foreground"
+          className="flex items-center gap-2 py-6 text-label text-muted-foreground"
         >
           <Skeleton className="size-4 rounded-full" />
           Memuat sesi…

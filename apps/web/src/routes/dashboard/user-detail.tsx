@@ -75,7 +75,7 @@ function Panel({
       className="overflow-hidden rounded-xl border border-border bg-card"
     >
       <div className="flex min-h-12 items-center justify-between gap-3 border-b border-border px-4 py-2">
-        <h2 className="text-sm font-semibold text-foreground">{title}</h2>
+        <h2 className="text-label font-semibold text-foreground">{title}</h2>
         {action ? (
           <div className="flex items-center gap-2">{action}</div>
         ) : null}
@@ -91,7 +91,7 @@ function Rows({ rows }: { rows: [string, ReactNode][] }) {
       {rows.map(([label, value]) => (
         <div
           key={label}
-          className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] items-center gap-4 border-b border-border py-2.5 text-sm last:border-b-0"
+          className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] items-center gap-4 border-b border-border py-2.5 text-label last:border-b-0"
         >
           <dt className="text-muted-foreground">{label}</dt>
           <dd className="min-w-0 break-words text-foreground">{value}</dd>
@@ -316,12 +316,12 @@ export default function UserDetailPage() {
           <h1 className={`${pageTitleClass} mt-1 break-words`}>
             {name}
             {isSelf ? (
-              <span className="ml-2 text-base font-normal text-muted-foreground">
+              <span className="ml-2 text-body font-normal text-muted-foreground">
                 (Anda)
               </span>
             ) : null}
           </h1>
-          <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+          <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-label text-muted-foreground">
             <span className="break-all">{account.email}</span>
             <span aria-hidden="true">·</span>
             <span>{roleLabel(account.role)}</span>
@@ -347,7 +347,7 @@ export default function UserDetailPage() {
       </div>
 
       {!manageable ? (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-label text-muted-foreground">
           {isSelf
             ? "Ini akun Anda. Ubah akun sendiri lewat halaman Akun."
             : "Hanya admin yang bisa mengubah akun admin."}
@@ -500,13 +500,13 @@ export default function UserDetailPage() {
                     ["NIK OJK", peserta.nik_ojk ?? "-"],
                   ]}
                 />
-                <p className="py-2.5 text-xs text-muted-foreground">
+                <p className="py-2.5 text-caption text-muted-foreground">
                   Dipakai untuk dashboard SIDAK milik {name} dan cakupan leader
                   timnya.
                 </p>
               </>
             ) : (
-              <p className="py-3 text-sm text-muted-foreground">
+              <p className="py-3 text-label text-muted-foreground">
                 Belum tertaut. Tautkan kalau akun ini milik seorang peserta,
                 supaya ia bisa melihat data SIDAK miliknya sendiri.
               </p>
@@ -551,7 +551,7 @@ export default function UserDetailPage() {
               action={
                 <Link
                   to="/dashboard/access-approval"
-                  className="inline-flex min-h-11 items-center text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline sm:min-h-8"
+                  className="inline-flex min-h-11 items-center text-caption text-muted-foreground underline-offset-4 hover:text-foreground hover:underline sm:min-h-8"
                 >
                   Atur di Persetujuan Akses
                 </Link>
@@ -576,10 +576,10 @@ export default function UserDetailPage() {
               className="flex flex-col gap-3 rounded-xl border border-border bg-muted/30 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
             >
               <div>
-                <h2 className="text-sm font-semibold text-foreground">
+                <h2 className="text-label font-semibold text-foreground">
                   Hapus akun
                 </h2>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-caption text-muted-foreground">
                   Pengguna yang dihapus tidak bisa masuk lagi.
                 </p>
               </div>
@@ -600,7 +600,7 @@ export default function UserDetailPage() {
           action={
             <Link
               to="/dashboard/activities"
-              className="inline-flex min-h-11 items-center text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline sm:min-h-8"
+              className="inline-flex min-h-11 items-center text-caption text-muted-foreground underline-offset-4 hover:text-foreground hover:underline sm:min-h-8"
             >
               Lihat di Log Aktivitas
             </Link>
@@ -611,7 +611,7 @@ export default function UserDetailPage() {
               {history.map((entry) => (
                 <li
                   key={entry.id}
-                  className="grid gap-1 border-b border-border py-2.5 text-sm last:border-b-0 sm:grid-cols-[9.5rem_minmax(0,1fr)] sm:gap-4"
+                  className="grid gap-1 border-b border-border py-2.5 text-label last:border-b-0 sm:grid-cols-[9.5rem_minmax(0,1fr)] sm:gap-4"
                 >
                   <span className="text-muted-foreground tabular-nums">
                     {formatDateTime(entry.created_at)}
@@ -629,7 +629,7 @@ export default function UserDetailPage() {
               ))}
             </ol>
           ) : (
-            <p className="py-3 text-sm text-muted-foreground">
+            <p className="py-3 text-label text-muted-foreground">
               Belum ada perubahan yang tercatat untuk akun ini.
             </p>
           )}
@@ -738,7 +738,7 @@ function BackLink() {
   return (
     <Link
       to="/dashboard/users"
-      className="inline-flex min-h-11 items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+      className="inline-flex min-h-11 items-center gap-1 text-label text-muted-foreground hover:text-foreground"
     >
       <ChevronLeft className="size-4" aria-hidden="true" />
       Kembali ke Pengguna

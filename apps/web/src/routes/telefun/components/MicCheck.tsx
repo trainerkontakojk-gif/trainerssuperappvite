@@ -209,7 +209,7 @@ export function MicCheck({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <span id={labelId} className="text-xs font-semibold text-fg2">
+      <span id={labelId} className="text-caption font-semibold text-fg2">
         Mikrofon
       </span>
       {status === "denied" ||
@@ -293,7 +293,7 @@ export function MicCheck({
           {status === "ready" && (
             <span
               role="status"
-              className="inline-flex items-center gap-1.5 text-xs text-fg2"
+              className="inline-flex items-center gap-1.5 text-caption text-fg2"
             >
               {heard ? (
                 <>

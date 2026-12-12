@@ -317,7 +317,7 @@ export function TelefunStagePreview() {
               <span className="truncate text-label font-semibold text-foreground">
                 {active.title}
               </span>
-              <span className="text-xs whitespace-nowrap text-fg3">
+              <span className="text-caption whitespace-nowrap text-fg3">
                 {active.meta} · {active.duration}
               </span>
             </span>
@@ -369,7 +369,7 @@ export function TelefunStagePreview() {
                     />
                   ))}
                 </div>
-                <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-fg3">
+                <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-caption text-fg3">
                   <span className="font-mono tabular-nums">00.00</span>
                   {/* Di panel sempit legenda turun ke baris sendiri, di bawah label waktu. */}
                   <span className="order-last flex w-full flex-wrap gap-x-3.5 gap-y-1 @md:order-none @md:w-auto">
@@ -398,13 +398,13 @@ export function TelefunStagePreview() {
                     key={turn.time}
                     className="grid grid-cols-[40px_minmax(0,1fr)] gap-2 text-label leading-normal"
                   >
-                    <span className="pt-px font-mono text-xs text-fg3 tabular-nums">
+                    <span className="pt-px font-mono text-caption text-fg3 tabular-nums">
                       {turn.time}
                     </span>
                     <div>
                       <p
                         className={cn(
-                          "text-xs font-semibold",
+                          "text-caption font-semibold",
                           turn.who === "Agen"
                             ? "text-module-telefun"
                             : "text-fg3",
@@ -426,7 +426,7 @@ export function TelefunStagePreview() {
                           ),
                         )}
                         {turn.note && (
-                          <sup className="ml-0.5 text-xs leading-none font-semibold text-module-telefun">
+                          <sup className="ml-0.5 text-caption leading-none font-semibold text-module-telefun">
                             {turn.note}
                           </sup>
                         )}
@@ -447,7 +447,7 @@ export function TelefunStagePreview() {
                 const low = aspect.score < TELEFUN_FIX_THRESHOLD;
                 return (
                   <li key={aspect.label}>
-                    <div className="flex justify-between gap-1.5 text-xs">
+                    <div className="flex justify-between gap-1.5 text-caption">
                       <span
                         className={cn(
                           "truncate",
@@ -470,12 +470,12 @@ export function TelefunStagePreview() {
                         style={{ transform: `scaleX(${aspect.score / 10})` }}
                       />
                     </div>
-                    <p className="mt-1 text-xs text-fg3">{aspect.raw}</p>
+                    <p className="mt-1 text-caption text-fg3">{aspect.raw}</p>
                   </li>
                 );
               })}
             </ul>
-            <p className="text-xs text-fg2">
+            <p className="text-caption text-fg2">
               <strong className="font-semibold text-foreground">
                 {active.noteTitle}
               </strong>{" "}

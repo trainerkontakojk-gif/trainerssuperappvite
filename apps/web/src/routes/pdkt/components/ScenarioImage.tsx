@@ -66,7 +66,7 @@ export default function ScenarioImage({
         {...interactiveProps}
       >
         <FileText className="w-5 h-5 text-fg2" />
-        <span className="text-xs font-semibold leading-none text-fg2">PDF</span>
+        <span className="text-caption font-semibold leading-none text-fg2">PDF</span>
       </div>
     );
   }

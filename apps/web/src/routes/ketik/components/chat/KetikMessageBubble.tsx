@@ -111,7 +111,7 @@ export function KetikMessageBubble({
       className={`flex w-full ${isAgent ? "justify-end" : "justify-start"}`}
     >
       <div
-        className={`relative max-w-[88%] px-4 py-3 text-lg leading-7 sm:max-w-[76%] sm:px-5
+        className={`relative max-w-[88%] px-4 py-3 text-h3 leading-7 sm:max-w-[76%] sm:px-5
           ${
             isAgent
               ? "rounded-2xl rounded-tr-md bg-module-ketik text-module-ketik-foreground"

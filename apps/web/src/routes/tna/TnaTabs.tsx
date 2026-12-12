@@ -31,7 +31,7 @@ export function TnaTabs({
           to={tab.to}
           search={(tab.id === "efek" ? efekSearch : undefined) as never}
           aria-current={tab.id === current ? "page" : undefined}
-          className={`-mb-px inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap border-b-2 px-3 text-sm focus-visible:outline-2 focus-visible:outline-foreground ${
+          className={`-mb-px inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap border-b-2 px-3 text-label focus-visible:outline-2 focus-visible:outline-foreground ${
             tab.id === current
               ? "border-foreground font-semibold text-foreground"
               : "border-transparent text-muted-foreground hover:text-foreground"

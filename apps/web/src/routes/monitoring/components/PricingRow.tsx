@@ -32,31 +32,31 @@ export function PricingRow({
   return (
     <tr className="border-b border-border/60 last:border-b-0">
       <td className="px-4 py-3">
-        <span className="text-sm font-medium text-foreground">
+        <span className="text-label font-medium text-foreground">
           {entry.model_name}
         </span>{" "}
-        <span className="font-mono text-xs text-muted-foreground">
+        <span className="font-mono text-caption text-muted-foreground">
           {entry.model_id}
         </span>
       </td>
       {realtime ? (
-        <td colSpan={3} className="px-4 py-3 text-sm text-muted-foreground">
+        <td colSpan={3} className="px-4 py-3 text-label text-muted-foreground">
           6 harga terpisah (teks, audio, cache)
         </td>
       ) : (
         <>
-          <td className="px-4 py-3 text-right text-sm tabular-nums">
+          <td className="px-4 py-3 text-right text-label tabular-nums">
             {rate(entry.input_price_usd_per_million)}
           </td>
-          <td className="px-4 py-3 text-right text-sm tabular-nums">
+          <td className="px-4 py-3 text-right text-label tabular-nums">
             {rate(entry.output_price_usd_per_million)}
           </td>
-          <td className="px-4 py-3 text-right text-sm tabular-nums">
+          <td className="px-4 py-3 text-right text-label tabular-nums">
             {rate(entry.image_output_price_usd_per_million)}
           </td>
         </>
       )}
-      <td className="px-4 py-3 text-sm">
+      <td className="px-4 py-3 text-label">
         {next ? (
           <>
             Mulai {formatPricingDate(next.effective_from)}:{" "}
@@ -70,7 +70,7 @@ export function PricingRow({
           <span className="text-muted-foreground">-</span>
         )}
       </td>
-      <td className="px-4 py-3 text-right text-sm tabular-nums text-muted-foreground">
+      <td className="px-4 py-3 text-right text-label tabular-nums text-muted-foreground">
         {entry.effective_since ? formatPricingDate(entry.effective_since) : "-"}
       </td>
       <td className="px-4 py-3">
@@ -81,7 +81,7 @@ export function PricingRow({
                 type="button"
                 variant="ghost"
                 onClick={() => onCancelSchedule(entry)}
-                className="min-h-11 px-3 text-sm"
+                className="min-h-11 px-3 text-label"
               >
                 Batalkan jadwal
               </Button>
@@ -90,7 +90,7 @@ export function PricingRow({
               type="button"
               variant="outline"
               onClick={() => onEdit(entry)}
-              className="min-h-11 px-3 text-sm"
+              className="min-h-11 px-3 text-label"
             >
               Ubah
             </Button>

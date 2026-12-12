@@ -190,7 +190,7 @@ export function MailboxSidebar({
     >
       <div className="flex flex-col gap-3 border-b border-border p-4">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold text-foreground">Kotak masuk</h2>
+          <h2 className="text-label font-semibold text-foreground">Kotak masuk</h2>
           {isBulkMode ? (
             <div className="flex items-center gap-1">
               {selectedBulkIds.size > 0 && (
@@ -198,7 +198,7 @@ export function MailboxSidebar({
                   type="button"
                   variant="ghost"
                   onClick={onBulkDelete}
-                  className="min-h-[44px] gap-1.5 px-3 text-xs"
+                  className="min-h-[44px] gap-1.5 px-3 text-caption"
                 >
                   <Trash2 aria-hidden="true" className="text-destructive-text" />
                   Hapus {selectedBulkIds.size} email
@@ -208,7 +208,7 @@ export function MailboxSidebar({
                 type="button"
                 variant="outline"
                 onClick={onToggleBulkMode}
-                className="min-h-[44px] px-3 text-xs font-semibold"
+                className="min-h-[44px] px-3 text-caption font-semibold"
               >
                 Batal
               </Button>
@@ -220,7 +220,7 @@ export function MailboxSidebar({
                 onClick={onNew}
                 disabled={creationDisabled || newEmailBlocked}
                 aria-describedby={quotaLine ? "pdkt-quota-status" : undefined}
-                className="min-h-[44px] gap-1.5 px-3.5 text-xs font-semibold"
+                className="min-h-[44px] gap-1.5 px-3.5 text-caption font-semibold"
               >
                 <Plus aria-hidden="true" />
                 Email baru
@@ -281,7 +281,7 @@ export function MailboxSidebar({
             placeholder="Cari pengirim atau subjek"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            className="min-h-[44px] rounded-lg bg-background pl-9 text-xs"
+            className="min-h-[44px] rounded-lg bg-background pl-9 text-caption"
           />
         </div>
 
@@ -297,7 +297,7 @@ export function MailboxSidebar({
               aria-pressed={filter === tab.id}
               onClick={() => onFilterChange(tab.id)}
               className={cn(
-                "min-h-[44px] flex-auto rounded-md px-2 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+                "min-h-[44px] flex-auto rounded-md px-2 text-caption font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
                 filter === tab.id
                   ? "bg-background font-semibold text-foreground shadow-sm"
                   : "text-fg2 hover:text-foreground",
@@ -316,7 +316,7 @@ export function MailboxSidebar({
               aria-hidden="true"
               className="mb-3 size-10 text-muted-foreground"
             />
-            <p className="text-xs font-medium text-muted-foreground">
+            <p className="text-caption font-medium text-muted-foreground">
               {query
                 ? "Tidak ada email yang cocok."
                 : filter !== "all"
@@ -329,7 +329,7 @@ export function MailboxSidebar({
                 variant="outline"
                 onClick={onNew}
                 disabled={creationDisabled}
-                className="mt-4 min-h-[44px] text-xs"
+                className="mt-4 min-h-[44px] text-caption"
               >
                 Buat email pertama
               </Button>
@@ -345,17 +345,17 @@ export function MailboxSidebar({
               const content = (
                 <>
                   <span className="flex items-baseline justify-between gap-2">
-                    <span className="truncate text-sm font-semibold text-foreground">
+                    <span className="truncate text-label font-semibold text-foreground">
                       {item.sender_name}
                     </span>
-                    <span className={cn("shrink-0 text-xs", metaText)}>
+                    <span className={cn("shrink-0 text-caption", metaText)}>
                       {formatTime(item.last_activity_at)}
                     </span>
                   </span>
-                  <span className="truncate text-xs font-medium text-foreground">
+                  <span className="truncate text-caption font-medium text-foreground">
                     {item.subject || PDKT_NO_SUBJECT}
                   </span>
-                  <span className={cn("flex text-xs", metaText)}>
+                  <span className={cn("flex text-caption", metaText)}>
                     <RowStatus item={item} review={reviews[item.id]} />
                   </span>
                 </>

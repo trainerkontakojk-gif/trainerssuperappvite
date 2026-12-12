@@ -168,7 +168,7 @@ export default function ProfilerBatchWorkspace({
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           {teamName && (
-            <p className="truncate text-sm text-muted-foreground">{teamName}</p>
+            <p className="truncate text-label text-muted-foreground">{teamName}</p>
           )}
           <h1
             id="profiler-batch-title"
@@ -176,7 +176,7 @@ export default function ProfilerBatchWorkspace({
           >
             {batchName}
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground tabular-nums">
+          <p className="mt-1 text-label text-muted-foreground tabular-nums">
             {loading || error ? "\u00a0" : `${peserta.length} peserta`}
           </p>
         </div>
@@ -254,7 +254,7 @@ export default function ProfilerBatchWorkspace({
                   // tab lain cocok parsial (Slide membawa `participant`).
                   activeOptions={{ exact: tab.view === null }}
                   className={cn(
-                    "inline-flex min-h-11 items-center border-b-2 px-3 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "inline-flex min-h-11 items-center border-b-2 px-3 text-label transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     isActive
                       ? "border-foreground font-semibold text-foreground"
                       : "border-transparent text-muted-foreground hover:text-foreground",
@@ -329,7 +329,7 @@ export default function ProfilerBatchWorkspace({
             <button
               type="button"
               onClick={onShowBirthdays}
-              className="flex min-h-11 w-full items-center gap-3 rounded-lg border border-border bg-card px-4 py-2.5 text-left text-sm transition-colors outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex min-h-11 w-full items-center gap-3 rounded-lg border border-border bg-card px-4 py-2.5 text-left text-label transition-colors outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring"
             >
               <Cake
                 aria-hidden="true"
@@ -365,7 +365,7 @@ export default function ProfilerBatchWorkspace({
                   </span>
                 )}
               </span>
-              <span className="shrink-0 text-xs text-muted-foreground">
+              <span className="shrink-0 text-caption text-muted-foreground">
                 Lihat
               </span>
             </button>

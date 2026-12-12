@@ -148,7 +148,7 @@ export default function ProfilerTeamsDialog({
           ) : null}
 
           {error ? (
-            <p role="alert" className="text-sm text-destructive-text">
+            <p role="alert" className="text-label text-destructive-text">
               {error}
             </p>
           ) : null}
@@ -164,7 +164,7 @@ export default function ProfilerTeamsDialog({
               <TeamGroup title="Tim bawaan, tidak bisa dihapus">
                 {DEFAULT_TEAMS.map((team) => (
                   <TeamRow key={team} name={team}>
-                    <span className="text-sm text-muted-foreground">
+                    <span className="text-label text-muted-foreground">
                       Sistem
                     </span>
                   </TeamRow>
@@ -172,7 +172,7 @@ export default function ProfilerTeamsDialog({
               </TeamGroup>
               <TeamGroup title="Tim buatan">
                 {customTeams.length === 0 ? (
-                  <p className="py-2 text-sm text-muted-foreground">
+                  <p className="py-2 text-label text-muted-foreground">
                     Belum ada tim buatan.
                   </p>
                 ) : (
@@ -207,7 +207,7 @@ export default function ProfilerTeamsDialog({
         </div>
 
         <DialogFooter className="m-0 flex-row items-center justify-between border-t border-border p-4 sm:justify-between">
-          <p className="text-sm text-muted-foreground tabular-nums">
+          <p className="text-label text-muted-foreground tabular-nums">
             {loading
               ? " "
               : `${DEFAULT_TEAMS.length + customTeams.length} tim tersedia untuk dipilih.`}
@@ -246,7 +246,7 @@ function TeamGroup({
 }) {
   return (
     <section>
-      <h3 className="border-b border-border pb-2 text-sm font-semibold text-foreground">
+      <h3 className="border-b border-border pb-2 text-label font-semibold text-foreground">
         {title}
       </h3>
       <ul className="flex flex-col">{children}</ul>
@@ -262,7 +262,7 @@ function TeamRow({
   children: ReactNode;
 }) {
   return (
-    <li className="flex min-h-11 items-center justify-between gap-3 border-b border-border text-sm">
+    <li className="flex min-h-11 items-center justify-between gap-3 border-b border-border text-label">
       <span className="min-w-0 break-words text-foreground">{name}</span>
       {children}
     </li>

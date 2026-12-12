@@ -173,7 +173,7 @@ function DateRangeFilter({
             className="min-h-11"
           />
         </div>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-label text-muted-foreground">
           Tanggal dihitung dalam WIB.
         </p>
         <div className="flex justify-end gap-2">

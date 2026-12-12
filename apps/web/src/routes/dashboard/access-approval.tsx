@@ -268,17 +268,17 @@ export default function AccessApprovalPage() {
                       onSelect={() => selectLeader(group)}
                     >
                       <span className="flex items-baseline justify-between gap-3">
-                        <span className="truncate text-sm font-medium text-foreground">
+                        <span className="truncate text-label font-medium text-foreground">
                           {group.leaderName || "Tanpa nama"}
                         </span>
-                        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                        <span className="shrink-0 text-caption text-muted-foreground tabular-nums">
                           {formatDate(group.latestTimestamp)}
                         </span>
                       </span>
-                      <span className="truncate text-xs text-muted-foreground">
+                      <span className="truncate text-caption text-muted-foreground">
                         {group.leaderEmail}
                       </span>
-                      <span className="text-xs text-muted-foreground">
+                      <span className="text-caption text-muted-foreground">
                         Modul {group.moduleLabel}
                         {group.requests.length > 1
                           ? ` · ${group.requests.length} permintaan`
@@ -301,7 +301,7 @@ export default function AccessApprovalPage() {
                       <h2 className="font-display text-xl font-semibold tracking-tight text-foreground">
                         {selectedReq.leader_name || "Tanpa nama"}
                       </h2>
-                      <p className="truncate text-sm text-muted-foreground">
+                      <p className="truncate text-label text-muted-foreground">
                         {selectedReq.leader_email}
                       </p>
                     </div>
@@ -310,7 +310,7 @@ export default function AccessApprovalPage() {
                       label={pendingSelected ? "Menunggu review" : "Disetujui"}
                     />
                   </div>
-                  <p className="mt-2 text-xs text-muted-foreground tabular-nums">
+                  <p className="mt-2 text-caption text-muted-foreground tabular-nums">
                     {pendingSelected ? "Diminta" : "Disetujui"}{" "}
                     {formatDate(requestTimestamp(selectedReq), true)}
                   </p>
@@ -332,15 +332,15 @@ export default function AccessApprovalPage() {
                   className="grid gap-3"
                   disabled={!groupsEditable || processing}
                 >
-                  <legend className="mb-1 text-sm font-semibold text-foreground">
+                  <legend className="mb-1 text-label font-semibold text-foreground">
                     Grup akses {moduleLabel}
                   </legend>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-caption text-muted-foreground">
                     Leader hanya bisa melihat data peserta yang tercakup grup
                     yang dipilih.
                   </p>
                   {activeGroups.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-label text-muted-foreground">
                       Belum ada grup akses aktif. Buat grup di halaman Grup
                       Akses.
                     </p>
@@ -365,11 +365,11 @@ export default function AccessApprovalPage() {
                               className="mt-0.5 size-4 accent-foreground"
                             />
                             <span className="min-w-0">
-                              <span className="block truncate text-sm font-medium text-foreground">
+                              <span className="block truncate text-label font-medium text-foreground">
                                 {group.name}
                               </span>
                               {group.description ? (
-                                <span className="block truncate text-xs text-muted-foreground">
+                                <span className="block truncate text-caption text-muted-foreground">
                                   {group.description}
                                 </span>
                               ) : null}

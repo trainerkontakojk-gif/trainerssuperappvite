@@ -153,7 +153,7 @@ export default function DeleteFolderDialog({
               </DialogDescription>
             </DialogHeader>
             {state.status === "failed" ? (
-              <p role="alert" className="text-sm text-destructive-text">
+              <p role="alert" className="text-label text-destructive-text">
                 {state.message}
               </p>
             ) : null}

@@ -59,7 +59,7 @@ export function GroupSidebar({
                 onSelect={() => onSelectGroup(group.id)}
               >
                 <span className="flex items-center justify-between gap-3">
-                  <span className="truncate text-sm font-medium text-foreground">
+                  <span className="truncate text-label font-medium text-foreground">
                     {group.name}
                   </span>
                   <StatusDot
@@ -67,7 +67,7 @@ export function GroupSidebar({
                     label={active ? "Aktif" : "Nonaktif"}
                   />
                 </span>
-                <span className="text-xs text-muted-foreground tabular-nums">
+                <span className="text-caption text-muted-foreground tabular-nums">
                   {group.item_count} aturan
                 </span>
               </SplitViewItem>

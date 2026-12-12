@@ -43,7 +43,7 @@ function Typo({ children }: { children: string }) {
 
 function Ref({ n }: { n: number }) {
   return (
-    <sup className="ml-0.5 text-xs leading-none font-semibold text-module-ketik">
+    <sup className="ml-0.5 text-caption leading-none font-semibold text-module-ketik">
       {n}
     </sup>
   );
@@ -184,7 +184,7 @@ export function KetikStagePreview() {
               <span className="truncate text-label font-semibold text-foreground">
                 {active.title}
               </span>
-              <span className="hidden text-xs whitespace-nowrap text-fg3 @sm:inline">
+              <span className="hidden text-caption whitespace-nowrap text-fg3 @sm:inline">
                 {active.meta}
               </span>
             </span>
@@ -217,13 +217,13 @@ export function KetikStagePreview() {
                     key={index}
                     className="grid grid-cols-[20px_minmax(0,1fr)] gap-2 text-label leading-normal"
                   >
-                    <span className="pt-px text-xs text-fg3 tabular-nums">
+                    <span className="pt-px text-caption text-fg3 tabular-nums">
                       {index + 1}
                     </span>
                     <div>
                       <p
                         className={cn(
-                          "text-xs font-semibold",
+                          "text-caption font-semibold",
                           turn.who === "Agen"
                             ? "text-module-ketik"
                             : "text-fg3",
@@ -246,7 +246,7 @@ export function KetikStagePreview() {
                 const low = score < KETIK_FIX_THRESHOLD;
                 return (
                   <div key={aspect.key}>
-                    <div className="flex justify-between gap-1.5 text-xs">
+                    <div className="flex justify-between gap-1.5 text-caption">
                       <span
                         className={cn(
                           "truncate",
@@ -273,7 +273,7 @@ export function KetikStagePreview() {
                 );
               })}
             </div>
-            <p className="text-xs text-fg2">{active.note}</p>
+            <p className="text-caption text-fg2">{active.note}</p>
           </div>
         </div>
       </div>

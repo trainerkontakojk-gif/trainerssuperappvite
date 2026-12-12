@@ -217,7 +217,7 @@ export default function ProfilerCopyPicker({
       <div className="flex flex-col gap-3 p-5 pb-4">
         <h2
           id="profiler-copy-title"
-          className="font-outfit text-lg font-semibold tracking-tight"
+          className="font-outfit text-h3 font-semibold tracking-tight"
         >
           Pilih dari folder lain
         </h2>
@@ -256,7 +256,7 @@ export default function ProfilerCopyPicker({
                   aria-pressed={active}
                   onClick={() => setYearFilter(option.id)}
                   className={cn(
-                    "min-h-[40px] rounded-md px-3 text-[0.875rem] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "min-h-[40px] rounded-md px-3 text-label font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     active
                       ? "bg-muted text-foreground"
                       : "text-muted-foreground hover:text-foreground",
@@ -270,7 +270,7 @@ export default function ProfilerCopyPicker({
         </div>
         <p
           role="status"
-          className="text-[0.875rem] text-muted-foreground tabular-nums"
+          className="text-label text-muted-foreground tabular-nums"
         >
           {pool.status === "failed"
             ? ""
@@ -308,7 +308,7 @@ export default function ProfilerCopyPicker({
           ))}
         </div>
       ) : rows.length === 0 ? (
-        <p className="border-t border-border p-5 text-sm text-muted-foreground">
+        <p className="border-t border-border p-5 text-label text-muted-foreground">
           {query
             ? "Tidak ada peserta yang cocok. Coba kata lain atau tahun lain."
             : "Belum ada peserta di folder lain untuk tahun ini."}
@@ -351,7 +351,7 @@ export default function ProfilerCopyPicker({
                   />
                   <span
                     aria-hidden="true"
-                    className="inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-xs font-semibold text-fg2"
+                    className="inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-caption font-semibold text-fg2"
                   >
                     {initials(p.nama)}
                   </span>
@@ -359,7 +359,7 @@ export default function ProfilerCopyPicker({
                     <span className="truncate font-medium text-foreground">
                       <Highlight text={p.nama} query={query} />
                     </span>
-                    <span className="truncate text-xs text-muted-foreground">
+                    <span className="truncate text-caption text-muted-foreground">
                       {duplicate ? (
                         `Sudah ada di ${batchName}`
                       ) : (
@@ -375,7 +375,7 @@ export default function ProfilerCopyPicker({
                       )}
                     </span>
                   </span>
-                  <span className="hidden max-w-[40%] truncate text-[0.875rem] text-muted-foreground sm:block">
+                  <span className="hidden max-w-[40%] truncate text-label text-muted-foreground sm:block">
                     {location.folderPath}
                   </span>
                 </label>
@@ -383,7 +383,7 @@ export default function ProfilerCopyPicker({
             );
           })}
           {rows.length > ROW_LIMIT ? (
-            <li className="border-t border-border/60 px-5 py-3 text-[0.875rem] text-muted-foreground">
+            <li className="border-t border-border/60 px-5 py-3 text-label text-muted-foreground">
               Menampilkan {ROW_LIMIT} dari {rows.length}. Persempit pencarian
               untuk melihat sisanya.
             </li>
@@ -392,7 +392,7 @@ export default function ProfilerCopyPicker({
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-muted/30 px-5 py-4">
-        <span className="text-[0.875rem] text-muted-foreground">
+        <span className="text-label text-muted-foreground">
           {count > 0
             ? `${count} dipilih. Peserta disalin ke folder ini; data di folder asal tetap ada.`
             : "Pilih peserta yang akan disalin ke folder ini."}
@@ -428,7 +428,7 @@ export default function ProfilerCopyPicker({
           </Button>
         </div>
         {copy.status === "failed" ? (
-          <p role="alert" className="basis-full text-sm text-destructive-text">
+          <p role="alert" className="basis-full text-label text-destructive-text">
             Peserta belum tersalin: {copy.message}
           </p>
         ) : null}

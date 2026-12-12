@@ -11,10 +11,10 @@ interface VoiceMetricCardsProps {
 }
 
 const STATUS_CLASSES: Record<string, string> = {
-  good: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 text-xs font-bold px-2 py-0.5 rounded-full border",
+  good: "bg-success/10 text-success border-success/20 text-caption font-bold px-2 py-0.5 rounded-full border",
   needs_improvement:
-    "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20 text-xs font-bold px-2 py-0.5 rounded-full border",
-  poor: "bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20 text-xs font-bold px-2 py-0.5 rounded-full border",
+    "bg-warning/10 text-warning border-warning/20 text-caption font-bold px-2 py-0.5 rounded-full border",
+  poor: "bg-destructive/10 text-destructive-text border-destructive/20 text-caption font-bold px-2 py-0.5 rounded-full border",
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -56,27 +56,27 @@ export const VoiceMetricCards: React.FC<VoiceMetricCardsProps> = ({
         return (
           <div
             key={metric.key}
-            className="rounded-xl border border-slate-950/10 bg-white p-4 transition-colors hover:bg-slate-50/50 dark:border-white/10 dark:bg-slate-900 dark:hover:bg-slate-800/50"
+            className="rounded-xl border border-slate-950/10 bg-card p-4 transition-colors hover:bg-slate-50/50 dark:border-white/10"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-xs font-bold uppercase tracking-wide text-slate-500">
+                <p className="text-caption font-bold uppercase tracking-wide text-muted-foreground">
                   {metric.label}
                 </p>
                 {metric.key === "fillers" ? (
-                  <p className="mt-1 text-2xl font-black text-slate-950 dark:text-white">
+                  <p className="mt-1 text-h2 font-black text-foreground dark:text-white">
                     {typeof metric.rawValue === "number"
                       ? metric.rawValue
                       : "—"}
-                    <span className="text-sm font-semibold text-slate-400">
+                    <span className="text-label font-semibold text-muted-foreground">
                       {" "}
                       kata
                     </span>
                   </p>
                 ) : (
-                  <p className="mt-1 text-2xl font-black text-slate-950 dark:text-white">
+                  <p className="mt-1 text-h2 font-black text-foreground dark:text-white">
                     {metric.displayScore}
-                    <span className="text-sm font-semibold text-slate-400">
+                    <span className="text-label font-semibold text-muted-foreground">
                       /100
                     </span>
                   </p>
@@ -87,12 +87,12 @@ export const VoiceMetricCards: React.FC<VoiceMetricCardsProps> = ({
               </span>
             </div>
             {metric.key === "fillers" ? (
-              <p className="mt-2 text-xs text-slate-500 font-medium">
+              <p className="mt-2 text-caption text-muted-foreground font-medium">
                 Target: maksimal {FILLER_TARGET_COUNT} · semakin sedikit semakin baik
               </p>
             ) : (
               detail && (
-                <p className="mt-2 text-xs text-slate-500 font-medium">
+                <p className="mt-2 text-caption text-muted-foreground font-medium">
                   Detail: {detail}
                 </p>
               )
@@ -101,14 +101,14 @@ export const VoiceMetricCards: React.FC<VoiceMetricCardsProps> = ({
               metric.examples &&
               metric.examples.length > 0 && (
                 <div className="mt-2">
-                  <p className="text-xs uppercase tracking-wide text-slate-400 mb-1">
+                  <p className="text-caption uppercase tracking-wide text-muted-foreground mb-1">
                     Contoh terdeteksi
                   </p>
                   <div className="flex flex-wrap gap-1.5">
                     {metric.examples.slice(0, 8).map((word, i) => (
                       <span
                         key={`${word}-${i}`}
-                        className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                        className="rounded-md bg-surface px-2 py-0.5 text-caption font-medium text-fg2"
                       >
                         {word}
                       </span>
@@ -116,16 +116,16 @@ export const VoiceMetricCards: React.FC<VoiceMetricCardsProps> = ({
                   </div>
                 </div>
               )}
-            <p className="mt-3 text-xs leading-relaxed text-slate-600 dark:text-white/75">
+            <p className="mt-3 text-caption leading-relaxed text-fg2 dark:text-white/75">
               {metric.feedback || metric.explanation}
             </p>
             {metric.improvementTip && (
-              <p className="mt-2 text-xs font-medium text-amber-600 dark:text-amber-400">
+              <p className="mt-2 text-caption font-medium text-warning">
                 Tip: {metric.improvementTip}
               </p>
             )}
             {metric.drill && (
-              <p className="mt-2 flex items-start gap-1.5 text-xs font-medium leading-relaxed text-sky-600 dark:text-sky-400">
+              <p className="mt-2 flex items-start gap-1.5 text-caption font-medium leading-relaxed text-info">
                 <Play className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />
                 <span>
                   <span className="font-bold uppercase tracking-wide">Drill:</span>{" "}
@@ -134,7 +134,7 @@ export const VoiceMetricCards: React.FC<VoiceMetricCardsProps> = ({
               </p>
             )}
             {metric.examplePhrase && (
-              <p className="mt-2 flex items-start gap-1.5 rounded-lg bg-slate-50 px-2.5 py-2 text-xs italic leading-relaxed text-slate-600 dark:bg-slate-800/60 dark:text-white/70">
+              <p className="mt-2 flex items-start gap-1.5 rounded-lg bg-muted px-2.5 py-2 text-caption italic leading-relaxed text-fg2 dark:text-white/70">
                 <Volume2 className="mt-0.5 h-3 w-3 shrink-0 not-italic" aria-hidden />
                 <span>&ldquo;{metric.examplePhrase}&rdquo;</span>
               </p>

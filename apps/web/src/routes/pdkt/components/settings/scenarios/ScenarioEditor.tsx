@@ -65,7 +65,7 @@ function SectionHeading({
       <div className="flex items-center gap-2.5">
         <span
           aria-hidden="true"
-          className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground"
+          className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-caption font-bold text-primary-foreground"
         >
           {number}
         </span>
@@ -126,7 +126,7 @@ export function ScenarioEditor({
           type="button"
           variant="ghost"
           onClick={onCancel}
-          className="-ml-2.5 min-h-[44px] gap-1.5 px-2.5 text-xs text-fg2"
+          className="-ml-2.5 min-h-[44px] gap-1.5 px-2.5 text-caption text-fg2"
         >
           <ChevronLeft data-icon="inline-start" />
           Semua skenario
@@ -207,7 +207,7 @@ export function ScenarioEditor({
                         onNewCategoryChange("");
                         onDraftChange({ category: "" });
                       }}
-                      className="min-h-[44px] px-3 text-xs"
+                      className="min-h-[44px] px-3 text-caption"
                     >
                       Batal
                     </Button>
@@ -271,7 +271,7 @@ export function ScenarioEditor({
                 />
                 <p
                   id="scenario-description-counter"
-                  className="text-xs text-muted-foreground"
+                  className="text-caption text-muted-foreground"
                 >
                   {descriptionLength.toLocaleString("id-ID")} /{" "}
                   {PDKT_PROMPT_INPUT_LIMITS.longText.toLocaleString("id-ID")}
@@ -331,7 +331,7 @@ export function ScenarioEditor({
             />
             <p
               id="scenario-expected-answer-hint"
-              className="text-xs leading-[18px] text-muted-foreground"
+              className="text-caption leading-[18px] text-muted-foreground"
             >
               {hiddenOjkRequest
                 ? 'Untuk arah "minta bantuan OJK", tulis jawaban substansi sesuai standar, bukan sekadar ucapan terima kasih.'
@@ -353,7 +353,7 @@ export function ScenarioEditor({
                   <h4 className="text-label font-medium text-foreground">
                     Identitas pengirim khusus skenario ini
                   </h4>
-                  <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                  <p className="mt-0.5 text-caption leading-relaxed text-muted-foreground">
                     Kosongkan untuk memakai pengaturan di tab Identitas
                     konsumen.
                   </p>
@@ -416,7 +416,7 @@ export function ScenarioEditor({
                 </div>
               </div>
               {attachments.pendingReads > 0 && (
-                <p role="status" className="text-xs text-muted-foreground">
+                <p role="status" className="text-caption text-muted-foreground">
                   Membaca lampiran…
                 </p>
               )}

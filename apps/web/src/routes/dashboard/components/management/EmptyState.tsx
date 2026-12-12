@@ -18,7 +18,7 @@ export function EmptyState({
   return (
     <Empty className="py-16">
       <EmptyHeader>
-        <EmptyTitle className="text-base font-semibold text-foreground">
+        <EmptyTitle className="text-body font-semibold text-foreground">
           {title}
         </EmptyTitle>
         <EmptyDescription>{description}</EmptyDescription>

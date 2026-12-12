@@ -627,7 +627,7 @@ export default function TelefunLanding() {
                   triggerBadge={
                     hasSessionDelta &&
                     sessionDelta && (
-                      <span className="text-xs font-semibold text-module-telefun">
+                      <span className="text-caption font-semibold text-module-telefun">
                         <span className="sr-only">Panggilan terakhir </span>
                         {formatUsageDeltaLabel(sessionDelta)}
                       </span>
@@ -660,7 +660,7 @@ export default function TelefunLanding() {
                   Jawab dengan suara yang tenang.
                 </span>
               </h1>
-              <p className="mt-4 max-w-[58ch] text-base leading-7 text-pretty text-fg2">
+              <p className="mt-4 max-w-[58ch] text-body leading-7 text-pretty text-fg2">
                 Telefun adalah latihan menerima telepon konsumen. Konsumen
                 virtual berbicara seperti penelepon sungguhan, panggilan
                 direkam, lalu AI menilai cara Anda berbicara dan menandai detik
@@ -794,7 +794,7 @@ export default function TelefunLanding() {
             <div
               key="telaah-loading"
               role="status"
-              className="mx-auto max-w-6xl px-6 py-10 text-sm text-muted-foreground"
+              className="mx-auto max-w-6xl px-6 py-10 text-label text-muted-foreground"
             >
               Memuat panggilan…
             </div>

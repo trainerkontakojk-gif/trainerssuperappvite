@@ -51,13 +51,13 @@ export function ModelEditDialog({
       <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden sm:max-w-lg">
         <DialogHeader className="shrink-0">
           <DialogTitle>Ubah Model: {policy.label}</DialogTitle>
-          <DialogDescription className="text-sm text-muted-foreground">
+          <DialogDescription className="text-label text-muted-foreground">
             {policy.description}
           </DialogDescription>
         </DialogHeader>
 
         <div className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto py-2">
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <p className="text-caption font-semibold uppercase tracking-wider text-muted-foreground">
             Pilih Model yang Tersedia
           </p>
 
@@ -94,17 +94,17 @@ export function ModelEditDialog({
                     <div>
                       <label
                         htmlFor={`model-option-${model.id}`}
-                        className={`text-sm font-medium ${
+                        className={`text-label font-medium ${
                           hasPricing ? "cursor-pointer" : "cursor-not-allowed"
                         }`}
                       >
                         {model.name}
                       </label>
-                      <p className="font-mono text-xs text-muted-foreground">
+                      <p className="font-mono text-caption text-muted-foreground">
                         {model.id} • {model.provider}
                       </p>
                       {!hasPricing && (
-                        <p className="mt-1 text-xs text-amber-600 dark:text-amber-500">
+                        <p className="mt-1 text-caption text-warning">
                           Belum ada harga aktif.{" "}
                           <button
                             type="button"
@@ -113,7 +113,7 @@ export function ModelEditDialog({
                               onOpenChange(false);
                               onNavigateToPricing();
                             }}
-                            className="underline hover:text-amber-700"
+                            className="underline hover:text-warning"
                           >
                             Atur harga dulu
                           </button>
@@ -131,7 +131,7 @@ export function ModelEditDialog({
             })}
           </div>
 
-          <div className="rounded-md bg-muted/60 p-3 text-xs text-muted-foreground">
+          <div className="rounded-md bg-muted/60 p-3 text-caption text-muted-foreground">
             <strong>Catatan:</strong> Perubahan berlaku untuk pemanggilan AI
             baru. Unit kerja atau proses yang sedang berjalan tidak akan
             terpengaruh.

@@ -137,10 +137,10 @@ export default function ProfilerSlidesPanel({
           placeholder="Cari nama di folder ini"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          className="min-h-[44px] rounded-lg border border-border bg-background px-3 text-[0.9375rem] outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="min-h-[44px] rounded-lg border border-border bg-background px-3 text-label outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />
         {visible.length === 0 ? (
-          <p className="px-2.5 py-2 text-[0.875rem] text-muted-foreground">
+          <p className="px-2.5 py-2 text-label text-muted-foreground">
             Tidak ada nama yang cocok.
           </p>
         ) : (
@@ -158,7 +158,7 @@ export default function ProfilerSlidesPanel({
                     aria-current={active ? "true" : undefined}
                     onClick={() => goTo(itemIndex)}
                     className={cn(
-                      "flex min-h-[48px] w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[0.9375rem] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                      "flex min-h-[48px] w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-label outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
                       active
                         ? "bg-muted font-semibold text-foreground"
                         : "text-foreground hover:bg-muted/50",
@@ -208,7 +208,7 @@ export default function ProfilerSlidesPanel({
             >
               <ChevronLeft aria-hidden="true" />
             </Button>
-            <span className="px-2 text-[0.875rem] text-fg2 tabular-nums">
+            <span className="px-2 text-label text-fg2 tabular-nums">
               Slide {index + 1} dari {peserta.length}
             </span>
             <Button

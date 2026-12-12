@@ -195,7 +195,7 @@ function StaffHistory({
                 : "Riwayat Admin & Trainer"}
             </h1>
             {id && (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-2.5 py-1 text-xs font-medium text-fg2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-2.5 py-1 text-caption font-medium text-fg2">
                 <Eye aria-hidden="true" className="size-3.5" />
                 Hanya baca
               </span>
@@ -325,7 +325,7 @@ function StaffHistory({
                 className="w-full table-fixed border-collapse text-label"
               >
                 <thead>
-                  <tr className="text-left text-xs text-muted-foreground">
+                  <tr className="text-left text-caption text-muted-foreground">
                     <th className="border-b border-border px-4 py-3 font-medium sm:px-5">
                       Skenario
                     </th>
@@ -360,13 +360,13 @@ function StaffHistory({
                             </span>
                           </Link>
                           {/* Di ponsel kolom lain disembunyikan; isinya pindah ke sini. */}
-                          <span className="-mt-1 block pb-1.5 text-xs text-muted-foreground sm:hidden">
+                          <span className="-mt-1 block pb-1.5 text-caption text-muted-foreground sm:hidden">
                             {actor} · {roleLabel(item.actor_role)}
                             {item.subject_name &&
                               ` · ${item.subject_name}`} · {date}
                           </span>
                           {item.subject_name && (
-                            <span className="-mt-1 hidden pb-1.5 text-xs text-muted-foreground sm:block lg:hidden">
+                            <span className="-mt-1 hidden pb-1.5 text-caption text-muted-foreground sm:block lg:hidden">
                               Peserta {item.subject_name}
                             </span>
                           )}
@@ -375,7 +375,7 @@ function StaffHistory({
                           <span className="block truncate text-foreground">
                             {actor}
                           </span>
-                          <span className="block text-xs text-muted-foreground">
+                          <span className="block text-caption text-muted-foreground">
                             {roleLabel(item.actor_role)}
                           </span>
                         </td>
@@ -396,8 +396,8 @@ function StaffHistory({
                             <span
                               className={
                                 item.review_status === "failed"
-                                  ? "text-xs font-medium text-destructive-text"
-                                  : "text-xs text-muted-foreground"
+                                  ? "text-caption font-medium text-destructive-text"
+                                  : "text-caption text-muted-foreground"
                               }
                             >
                               {statuses[

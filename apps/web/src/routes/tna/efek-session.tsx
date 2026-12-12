@@ -52,7 +52,7 @@ export default function EfekSessionPage() {
       <TnaTabs current="efek" />
       <Link
         to="/tna/efek"
-        className="inline-flex min-h-[44px] items-center text-sm underline underline-offset-4"
+        className="inline-flex min-h-[44px] items-center text-label underline underline-offset-4"
       >
         Kembali ke EFEK
       </Link>
@@ -273,12 +273,12 @@ function SessionForm({
                 </option>
               ))}
             </select>
-            <p className="text-sm font-normal text-muted-foreground">
+            <p className="text-label font-normal text-muted-foreground">
               Hanya rencana aktif, evaluasi, atau selesai dengan layanan dan
               tanggal sesi yang cocok.
             </p>
             {planError && (
-              <p role="alert" className="text-sm text-destructive-text">
+              <p role="alert" className="text-label text-destructive-text">
                 {planError}
               </p>
             )}
@@ -313,11 +313,11 @@ function SessionForm({
         </div>
 
         <fieldset className="space-y-2">
-          <legend className="mb-2 text-sm font-semibold">
+          <legend className="mb-2 text-label font-semibold">
             Peserta ({people.length}/{EFEK_MAX_PARTICIPANTS})
           </legend>
           {people.length === 0 && (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-label text-muted-foreground">
               Belum ada peserta. Cari nama di Profiler lalu tambahkan.
             </p>
           )}
@@ -327,7 +327,7 @@ function SessionForm({
                 key={p.id}
                 className="flex flex-wrap items-center justify-between gap-2 px-3 py-1"
               >
-                <span className="text-sm">
+                <span className="text-label">
                   {p.nama}
                   {p.tim && (
                     <span className="text-muted-foreground"> · {p.tim}</span>
@@ -364,7 +364,7 @@ function SessionForm({
         {query.trim().length >= 2 &&
           !results.loading &&
           results.data?.length === 0 && (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-label text-muted-foreground">
               Peserta tidak ditemukan.
             </p>
           )}
@@ -375,7 +375,7 @@ function SessionForm({
               key={r.id}
               className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-2"
             >
-              <p className="text-sm">
+              <p className="text-label">
                 {r.nama} · {r.tim}
               </p>
               <Button
@@ -394,7 +394,7 @@ function SessionForm({
       </fieldset>
 
       {invalid && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <p role="alert" className="text-label text-destructive-text">
           Lengkapi nama sesi (minimal 3 karakter), tanggal mulai, dan minimal 1
           peserta. Tanggal selesai tidak boleh sebelum mulai, paling lama 92
           hari.

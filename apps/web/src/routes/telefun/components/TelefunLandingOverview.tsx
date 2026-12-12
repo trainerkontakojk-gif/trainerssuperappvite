@@ -91,7 +91,7 @@ function AspectProfile({ summary }: { summary: TelefunLandingSummary }) {
   }
   return (
     <div>
-      <div className="flex justify-between border-b border-border pb-2 text-xs text-fg3">
+      <div className="flex justify-between border-b border-border pb-2 text-caption text-fg3">
         <span id="telefun-aspects-title">
           Rata-rata per aspek
           {` · ${aspectCalls} panggilan`}
@@ -112,7 +112,7 @@ function AspectProfile({ summary }: { summary: TelefunLandingSummary }) {
               <span className="truncate text-fg2">
                 {aspect.label}
                 {lowest && (
-                  <span className="ml-1.5 text-xs font-semibold text-warning">
+                  <span className="ml-1.5 text-caption font-semibold text-warning">
                     terendah
                   </span>
                 )}
@@ -255,13 +255,13 @@ export function TelefunLandingOverview({
                       <span className="line-clamp-2 font-semibold text-foreground">
                         {record.scenarioTitle}
                       </span>
-                      <span className="truncate text-xs text-fg3">
+                      <span className="truncate text-caption text-fg3">
                         {meta} · {formatTelefunDate(record.date)}
                       </span>
                     </span>
                     <span
                       className={cn(
-                        "col-start-1 text-xs whitespace-nowrap sm:col-start-2 sm:row-start-1",
+                        "col-start-1 text-caption whitespace-nowrap sm:col-start-2 sm:row-start-1",
                         tone === "failed"
                           ? "font-semibold text-warning"
                           : "text-fg2",
@@ -320,7 +320,7 @@ export function TelefunLandingOverview({
             <ResultsTableScroller>
               <table className="w-full border-collapse text-label sm:min-w-[640px]">
                 <thead>
-                  <tr className="border-y border-border text-left text-xs text-fg3">
+                  <tr className="border-y border-border text-left text-caption text-fg3">
                     <th className="px-2.5 py-2.5 font-medium">Skenario</th>
                     <th className="hidden px-2.5 py-2.5 font-medium sm:table-cell">
                       Peserta
@@ -366,7 +366,7 @@ export function TelefunLandingOverview({
                           {/* Di HP kolom yang tersembunyi pindah ke sini. */}
                           <span
                             className={cn(
-                              "block pb-2 text-xs text-fg3 md:hidden",
+                              "block pb-2 text-caption text-fg3 md:hidden",
                               !row.lowestAspect && "sm:hidden",
                             )}
                           >
@@ -401,7 +401,7 @@ export function TelefunLandingOverview({
                           >
                             {formatTelefunScore(row.score)}
                           </span>
-                          <span className="ml-1.5 hidden text-xs text-fg3 sm:inline">
+                          <span className="ml-1.5 hidden text-caption text-fg3 sm:inline">
                             {telefunScoreVerdict(row.score)}
                           </span>
                         </td>

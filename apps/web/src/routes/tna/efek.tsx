@@ -16,7 +16,7 @@ import {
 } from "./efek-report-format";
 
 const actionClass =
-  "inline-flex min-h-[44px] items-center justify-center rounded-md border px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-foreground";
+  "inline-flex min-h-[44px] items-center justify-center rounded-md border px-4 text-label font-medium focus-visible:outline-2 focus-visible:outline-foreground";
 
 export default function EfekIndex() {
   const search = useSearch({ from: "/tna/efek" });
@@ -66,7 +66,7 @@ export default function EfekIndex() {
             years={data.years}
             teams={data.teams}
           />
-          <p className="text-sm text-muted-foreground">
+          <p className="text-label text-muted-foreground">
             Data SIDAK sampai {monthLabel(data.data_until)}. Bulan pelatihan dan
             bulan berjalan tidak dihitung.
           </p>
@@ -84,16 +84,16 @@ export default function EfekIndex() {
                   className={`flex flex-col gap-3 rounded-lg border p-4 ${own.length ? "border-border bg-card" : "border-dashed border-border"}`}
                 >
                   <div className="flex items-baseline justify-between gap-2">
-                    <h2 className="font-heading text-base font-bold">
+                    <h2 className="font-heading text-body font-bold">
                       {program.name}
                     </h2>
-                    <span className="text-xs text-muted-foreground">
+                    <span className="text-caption text-muted-foreground">
                       {SERVICE_LABELS[program.service_type]}
                     </span>
                   </div>
                   {own.length ? (
                     <>
-                      <p className="text-sm tabular-nums text-muted-foreground">
+                      <p className="text-label tabular-nums text-muted-foreground">
                         {own.length} sesi · {program.participants} peserta
                       </p>
                       <ProgramStats program={program} />
@@ -101,20 +101,20 @@ export default function EfekIndex() {
                         to="/tna/efek/program/$code"
                         params={{ code: program.code }}
                         search={filters}
-                        className="mt-auto inline-flex min-h-[44px] items-center text-sm underline underline-offset-4"
+                        className="mt-auto inline-flex min-h-[44px] items-center text-label underline underline-offset-4"
                       >
                         Rincian {program.name}
                       </Link>
                     </>
                   ) : (
                     <>
-                      <p className="text-sm text-muted-foreground">
+                      <p className="text-label text-muted-foreground">
                         Belum ada sesi pelatihan.
                       </p>
                       <Link
                         to="/tna/efek/sesi/baru"
                         search={{ program: program.code }}
-                        className="inline-flex min-h-[44px] items-center text-sm underline underline-offset-4"
+                        className="inline-flex min-h-[44px] items-center text-label underline underline-offset-4"
                       >
                         + Sesi {program.name}
                       </Link>
@@ -125,7 +125,7 @@ export default function EfekIndex() {
             })}
           </section>
           {pending > 0 && (
-            <p className="rounded-md border border-border bg-muted/50 px-3 py-2 text-sm text-muted-foreground">
+            <p className="rounded-md border border-border bg-muted/50 px-3 py-2 text-label text-muted-foreground">
               {pending} peserta belum bisa dinilai karena belum ada satu bulan
               pun yang selesai sesudah pelatihan. Mereka otomatis dinilai
               setelah bulan berikutnya ditutup.
@@ -171,8 +171,8 @@ export default function EfekIndex() {
               />
             ) : (
               <div className="overflow-x-auto rounded-lg border border-border">
-                <table className="w-full min-w-[820px] text-sm">
-                  <thead className="bg-muted text-left text-xs text-muted-foreground">
+                <table className="w-full min-w-[820px] text-label">
+                  <thead className="bg-muted text-left text-caption text-muted-foreground">
                     <tr>
                       <th className="px-3 py-2 font-semibold">Sesi</th>
                       <th className="px-3 py-2 font-semibold">Program</th>
@@ -202,7 +202,7 @@ export default function EfekIndex() {
                             {s.title}
                           </Link>
                           {s.tna_plan && (
-                            <span className="block text-xs text-muted-foreground">
+                            <span className="block text-caption text-muted-foreground">
                               Rencana: {s.tna_plan.title}
                               {s.tna_plan.status === "dibatalkan" &&
                                 ` · ${planStatusLabels.dibatalkan}`}

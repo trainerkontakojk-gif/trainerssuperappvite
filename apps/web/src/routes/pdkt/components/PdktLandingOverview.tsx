@@ -116,7 +116,7 @@ function AspectProfile({ summary }: { summary: PdktLandingSummary }) {
   }
   return (
     <div>
-      <div className="flex justify-between border-b border-border pb-2 text-xs text-fg3">
+      <div className="flex justify-between border-b border-border pb-2 text-caption text-fg3">
         <span id="pdkt-aspects-title">
           Rata-rata per aspek · {aspectSessions} balasan
         </span>
@@ -136,7 +136,7 @@ function AspectProfile({ summary }: { summary: PdktLandingSummary }) {
               <span className="truncate text-fg2">
                 {aspect.label}
                 {lowest && (
-                  <span className="ml-1.5 text-xs font-semibold text-warning">
+                  <span className="ml-1.5 text-caption font-semibold text-warning">
                     terendah
                   </span>
                 )}
@@ -191,11 +191,11 @@ function FollowUpRow({
           <span className="line-clamp-2 font-semibold text-foreground">
             {title}
           </span>
-          <span className="truncate text-xs text-fg3">{meta}</span>
+          <span className="truncate text-caption text-fg3">{meta}</span>
         </span>
         <span
           className={cn(
-            "col-start-1 text-xs whitespace-nowrap sm:col-start-2 sm:row-start-1",
+            "col-start-1 text-caption whitespace-nowrap sm:col-start-2 sm:row-start-1",
             warn ? "font-semibold text-warning" : "text-fg2",
           )}
         >
@@ -423,7 +423,7 @@ export function PdktLandingOverview({
             <ResultsTableScroller>
               <table className="w-full border-collapse text-label">
                 <thead>
-                  <tr className="border-y border-border text-left text-xs text-fg3">
+                  <tr className="border-y border-border text-left text-caption text-fg3">
                     <th scope="col" className="px-2.5 py-2.5 font-medium">
                       Subjek email
                     </th>
@@ -483,7 +483,7 @@ export function PdktLandingOverview({
                           {/* Di HP kolom yang tersembunyi pindah ke sini. */}
                           <span
                             className={cn(
-                              "block pb-2 text-xs text-fg3 @3xl:hidden",
+                              "block pb-2 text-caption text-fg3 @3xl:hidden",
                               !row.lowestAspect && "@xl:hidden",
                             )}
                           >
@@ -515,7 +515,7 @@ export function PdktLandingOverview({
                           >
                             {row.score}
                           </span>
-                          <span className="block text-xs text-fg3 @xl:ml-1.5 @xl:inline">
+                          <span className="block text-caption text-fg3 @xl:ml-1.5 @xl:inline">
                             {pdktScoreGrade(row.score)}
                           </span>
                         </td>

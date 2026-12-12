@@ -35,7 +35,7 @@ export function ActiveUntilField({
   hint,
 }: ActiveUntilFieldProps) {
   const radio = (dated: boolean, label: ReactNode) => (
-    <label className="flex min-h-11 cursor-pointer items-start gap-3 py-2 text-sm">
+    <label className="flex min-h-11 cursor-pointer items-start gap-3 py-2 text-label">
       <input
         type="radio"
         name="active-until"
@@ -48,7 +48,7 @@ export function ActiveUntilField({
   );
   return (
     <fieldset className="grid gap-1">
-      <legend className="mb-1 text-sm text-muted-foreground">Masa aktif</legend>
+      <legend className="mb-1 text-label text-muted-foreground">Masa aktif</legend>
       {radio(false, <span className="text-foreground">Tanpa batas waktu</span>)}
       {radio(
         true,
@@ -65,19 +65,19 @@ export function ActiveUntilField({
               className="h-9 w-40"
             />
           </span>
-          <span className="text-xs text-muted-foreground">
+          <span className="text-caption text-muted-foreground">
             Hari terakhir akun bisa dipakai, sampai 23.59 WIB.
           </span>
         </span>,
       )}
       {value ? (
-        <p className="rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">
+        <p className="rounded-lg bg-muted px-3 py-2 text-caption text-muted-foreground">
           Mulai {formatWibDay(nextDay(value))} pukul 00.00 WIB akun ini tidak
           bisa masuk dan semua login-nya diakhiri. Data dan riwayatnya tetap
           ada. Perpanjang kapan saja.
         </p>
       ) : value === null && hint ? (
-        <p className="text-xs text-muted-foreground">{hint}</p>
+        <p className="text-caption text-muted-foreground">{hint}</p>
       ) : null}
     </fieldset>
   );
@@ -112,7 +112,7 @@ export function ActiveUntilDialog({
     >
       <DialogContent className="gap-4 sm:max-w-md">
         <div className="grid gap-1">
-          <DialogTitle className="font-display text-lg font-semibold">
+          <DialogTitle className="font-display text-h3 font-semibold">
             {title}
           </DialogTitle>
           <DialogDescription className="sr-only">
@@ -121,7 +121,7 @@ export function ActiveUntilDialog({
         </div>
         <ActiveUntilField value={value} onChange={setValue} />
         {value !== null && value !== "" && !valid ? (
-          <p className="text-xs text-destructive-text">
+          <p className="text-caption text-destructive-text">
             Tanggal sudah lewat. Pilih hari ini atau sesudahnya.
           </p>
         ) : null}

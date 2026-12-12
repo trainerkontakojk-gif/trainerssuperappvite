@@ -84,7 +84,7 @@ export function EmailAttachments({ attachments, size = "default" }: Props) {
 
   return (
     <div className="flex flex-col gap-2">
-      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+      <span className="inline-flex items-center gap-1.5 text-caption font-semibold text-muted-foreground">
         <Paperclip aria-hidden="true" className="size-3.5" />
         Lampiran ({attachments.length})
       </span>

@@ -124,7 +124,7 @@ export function TelefunProfileRadar({
               key={ring}
               x={CX + r * Math.cos(angle) + 3}
               y={CY + r * Math.sin(angle) - 2}
-              className="fill-fg2 stroke-background font-mono text-xs tabular-nums"
+              className="fill-fg2 stroke-background font-mono text-caption tabular-nums"
               strokeWidth={3}
               paintOrder="stroke"
             >
@@ -149,7 +149,7 @@ export function TelefunProfileRadar({
               <tspan
                 x={x}
                 dy={17}
-                className="fill-fg2 font-mono text-xs tabular-nums"
+                className="fill-fg2 font-mono text-caption tabular-nums"
               >
                 {formatTelefunScore(axis.score)}
               </tspan>
@@ -157,7 +157,7 @@ export function TelefunProfileRadar({
           );
         })}
       </svg>
-      <figcaption className="text-xs text-fg2">
+      <figcaption className="text-caption text-fg2">
         Skala 0–10 · makin ke luar makin baik
       </figcaption>
     </figure>

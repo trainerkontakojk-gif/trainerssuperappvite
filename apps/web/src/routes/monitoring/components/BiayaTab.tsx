@@ -77,10 +77,10 @@ function UserTable({
       <div className="hidden overflow-x-auto md:block">
         <table
           aria-label="Biaya per pengguna"
-          className="w-full min-w-[52rem] text-sm"
+          className="w-full min-w-[52rem] text-label"
         >
           <thead>
-            <tr className="border-b border-border bg-muted/40 text-left text-xs text-muted-foreground">
+            <tr className="border-b border-border bg-muted/40 text-left text-caption text-muted-foreground">
               <th className={th}>Pengguna</th>
               <th className={`${th} w-24`}>Peran</th>
               <th className={`${th} w-24 text-right`}>Panggilan</th>
@@ -174,7 +174,7 @@ function UserTable({
                   {formatIdr(row.total_cost_idr)}
                 </span>
               </span>
-              <span className="text-sm text-muted-foreground">
+              <span className="text-label text-muted-foreground">
                 {usageRoleLabel(row.user_role)} · {formatCount(row.total_calls)}{" "}
                 panggilan
               </span>
@@ -308,7 +308,7 @@ export function BiayaTab() {
       ) : null}
 
       {isLeader ? (
-        <p className="rounded-lg border border-border bg-muted/30 px-4 py-2.5 text-sm text-muted-foreground">
+        <p className="rounded-lg border border-border bg-muted/30 px-4 py-2.5 text-label text-muted-foreground">
           Menampilkan biaya akun di tim yang aksesnya sudah disetujui.
         </p>
       ) : null}
@@ -316,7 +316,7 @@ export function BiayaTab() {
       {loading && !rows ? (
         <div
           role="status"
-          className="flex items-center gap-2 py-6 text-sm text-muted-foreground"
+          className="flex items-center gap-2 py-6 text-label text-muted-foreground"
         >
           <Skeleton className="size-4 rounded-full" />
           Memuat biaya…
@@ -337,7 +337,7 @@ export function BiayaTab() {
                     ? "Tidak ada pengguna yang cocok"
                     : `Belum ada pemakaian AI di ${formatUsageMonth(month)}`}
                 </p>
-                <p className="text-sm text-muted-foreground">
+                <p className="text-label text-muted-foreground">
                   {all.length
                     ? "Ubah kata pencarian untuk melihat pengguna lain."
                     : "Biaya muncul di sini setelah ada panggilan AI pada bulan itu."}

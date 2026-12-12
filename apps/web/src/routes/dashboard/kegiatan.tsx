@@ -103,7 +103,7 @@ function toDataUrl(file: File): Promise<string> {
 
 function FormFieldError({ children }: { children?: string }) {
   return children ? (
-    <p className="text-sm text-destructive-text" role="alert">
+    <p className="text-label text-destructive-text" role="alert">
       {children}
     </p>
   ) : null;
@@ -394,7 +394,7 @@ export default function DashboardKegiatan() {
               id="kegiatan-filter-year"
               value={year}
               onChange={(event) => setYear(Number(event.target.value))}
-              className="h-10 min-w-36 rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="h-10 min-w-36 rounded-md border border-input bg-background px-3 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {yearOptions.map((value) => (
                 <option key={value} value={value}>
@@ -403,21 +403,21 @@ export default function DashboardKegiatan() {
               ))}
             </select>
           </div>
-          <div className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+          <div className="inline-flex items-center gap-2 text-label text-muted-foreground">
             <CalendarDays size={16} aria-hidden="true" />
             {items.length} kegiatan
           </div>
         </div>
 
         {notice ? (
-          <p role="status" className="text-sm text-foreground">
+          <p role="status" className="text-label text-foreground">
             {notice}
           </p>
         ) : null}
         {pageError ? (
           <div
             role="alert"
-            className="flex flex-wrap items-center justify-between gap-3 border-y border-destructive/30 py-3 text-sm text-destructive-text"
+            className="flex flex-wrap items-center justify-between gap-3 border-y border-destructive/30 py-3 text-label text-destructive-text"
           >
             <span>{pageError}</span>
             <Button variant="outline" onClick={() => void loadItems()}>
@@ -427,7 +427,7 @@ export default function DashboardKegiatan() {
         ) : null}
 
         {loading ? (
-          <p role="status" className="py-10 text-sm text-muted-foreground">
+          <p role="status" className="py-10 text-label text-muted-foreground">
             Memuat daftar kegiatan…
           </p>
         ) : items.length === 0 ? (
@@ -437,7 +437,7 @@ export default function DashboardKegiatan() {
           />
         ) : (
           <div className="overflow-x-auto rounded-lg border border-border">
-            <table className="w-full min-w-[760px] border-collapse text-left text-sm">
+            <table className="w-full min-w-[760px] border-collapse text-left text-label">
               <thead className="bg-muted/60 text-muted-foreground">
                 <tr>
                   <th scope="col" className="px-4 py-3 font-medium">
@@ -567,7 +567,7 @@ export default function DashboardKegiatan() {
             className="grid gap-4 px-5 pb-5 sm:px-6 sm:pb-6"
           >
             {formPhase === "failed" && pageError ? (
-              <p role="alert" className="text-sm text-destructive-text">
+              <p role="alert" className="text-label text-destructive-text">
                 {pageError}
               </p>
             ) : null}
@@ -614,7 +614,7 @@ export default function DashboardKegiatan() {
                         event.target.value as TrainerActivityProgram,
                       )
                     }
-                    className="h-8 min-h-11 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm dark:bg-input/30 [&_option]:bg-popover [&_option]:text-popover-foreground"
+                    className="h-8 min-h-11 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-body transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-label dark:bg-input/30 [&_option]:bg-popover [&_option]:text-popover-foreground"
                   >
                     {TRAINER_ACTIVITY_PROGRAMS.map((program) => (
                       <option key={program.value} value={program.value}>
@@ -634,7 +634,7 @@ export default function DashboardKegiatan() {
                         event.target.value as ActivityForm["kind"],
                       )
                     }
-                    className="h-8 min-h-11 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm dark:bg-input/30 [&_option]:bg-popover [&_option]:text-popover-foreground"
+                    className="h-8 min-h-11 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-body transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-label dark:bg-input/30 [&_option]:bg-popover [&_option]:text-popover-foreground"
                   >
                     <option value="poster">Poster</option>
                     <option value="foto">Foto</option>
@@ -707,7 +707,7 @@ export default function DashboardKegiatan() {
                   }}
                   aria-invalid={Boolean(errors.image)}
                 />
-                <p className="text-xs text-muted-foreground">
+                <p className="text-caption text-muted-foreground">
                   PNG, JPEG, atau WebP. Ukuran maksimal 5 MB.
                 </p>
                 <FormFieldError>{errors.image}</FormFieldError>
@@ -724,7 +724,7 @@ export default function DashboardKegiatan() {
                 ) : null}
               </div>
 
-              <label className="flex min-h-11 items-center gap-3 text-sm text-foreground">
+              <label className="flex min-h-11 items-center gap-3 text-label text-foreground">
                 <input
                   type="checkbox"
                   checked={form.isPublished}

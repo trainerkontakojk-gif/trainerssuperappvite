@@ -15,14 +15,14 @@ export function PdktScoreBreakdown({
       aria-label="Rincian skor"
       className="flex flex-col gap-4 rounded-xl border border-border bg-surface-elevated p-5"
     >
-      <h3 className="text-sm font-semibold text-foreground">Rincian skor</h3>
+      <h3 className="text-label font-semibold text-foreground">Rincian skor</h3>
       <ul className="flex flex-col gap-4">
         {rows.map((row) => (
           <li key={row.dimension} className="flex flex-col gap-1.5">
             <div className="flex items-start justify-between gap-3">
-              <span className="text-sm font-medium text-foreground">
+              <span className="text-label font-medium text-foreground">
                 {row.label}{" "}
-                <span className="text-xs font-normal text-muted-foreground">
+                <span className="text-caption font-normal text-muted-foreground">
                   · {row.description}
                 </span>
               </span>
@@ -32,7 +32,7 @@ export function PdktScoreBreakdown({
                     Perlu perbaikan
                   </span>
                 )}
-                <span className="font-mono text-sm font-bold">{row.value}</span>
+                <span className="font-mono text-label font-bold">{row.value}</span>
               </span>
             </div>
             <div
@@ -64,7 +64,7 @@ export function PdktScoreBreakdown({
               </p>
             )}
             {row.tip && (
-              <p className="text-xs leading-5 text-muted-foreground">
+              <p className="text-caption leading-5 text-muted-foreground">
                 <span className="font-semibold">Saran latihan: </span>
                 {row.tip}
               </p>

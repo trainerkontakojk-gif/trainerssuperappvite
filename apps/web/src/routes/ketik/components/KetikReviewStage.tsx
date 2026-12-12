@@ -60,7 +60,7 @@ interface KetikReviewStageProps {
 }
 
 const sectionTitle =
-  "font-display text-lg leading-7 font-bold tracking-tight text-foreground";
+  "font-display text-h3 leading-7 font-bold tracking-tight text-foreground";
 
 /** Tahap Telaah KETIK: transkrip di kiri, hasil telaah di kanan. */
 export function KetikReviewStage({
@@ -309,13 +309,13 @@ export function KetikReviewStage({
                       isAgent && "flex-row-reverse",
                     )}
                   >
-                    <span className="w-6 shrink-0 pt-2 text-center font-mono text-xs text-muted-foreground">
+                    <span className="w-6 shrink-0 pt-2 text-center font-mono text-caption text-muted-foreground">
                       <span className="sr-only">Pesan </span>
                       {number}
                     </span>
                     <div
                       className={cn(
-                        "max-w-[85%] rounded-2xl px-3.5 py-2 text-sm leading-6 whitespace-pre-wrap break-words",
+                        "max-w-[85%] rounded-2xl px-3.5 py-2 text-label leading-6 whitespace-pre-wrap break-words",
                         isAgent
                           ? "rounded-tr-sm bg-module-ketik text-module-ketik-foreground"
                           : "rounded-tl-sm border border-border bg-surface-elevated text-foreground",
@@ -342,7 +342,7 @@ export function KetikReviewStage({
                         }}
                       />
                       {answers && (
-                        <span className="mt-1 block text-xs font-medium">
+                        <span className="mt-1 block text-caption font-medium">
                           Menjawab poin {answers.join(", ")}
                         </span>
                       )}
@@ -391,7 +391,7 @@ export function KetikReviewStage({
           {review.pollFailed && (
             <div
               role="alert"
-              className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"
+              className="flex flex-wrap items-center gap-2 text-label text-muted-foreground"
             >
               <p>Status telaah belum dapat diperbarui.</p>
               <Button
@@ -446,7 +446,7 @@ export function KetikReviewStage({
             {review.phase === "ready" && (
               <p className="flex items-baseline gap-2 text-label text-fg2 lg:flex-col lg:items-center">
                 <span>Skor</span>
-                <strong className="font-mono text-lg text-foreground tabular-nums">
+                <strong className="font-mono text-h3 text-foreground tabular-nums">
                   {session.finalScore ?? 0}
                 </strong>
               </p>

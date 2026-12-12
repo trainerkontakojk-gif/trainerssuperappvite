@@ -48,7 +48,7 @@ export function ProfilerParticipantTable({
     <div className="overflow-hidden rounded-xl border border-border bg-card">
       <Table aria-label="Daftar peserta">
         <TableHeader>
-          <TableRow className="text-xs">
+          <TableRow className="text-caption">
             {selectMode || sortMode ? (
               <TableHead className="w-12">
                 <span className="sr-only">{sortMode ? "Urutan" : "Pilih"}</span>
@@ -113,7 +113,7 @@ export function ProfilerParticipantTable({
                     </Button>
                   </TableCell>
                 ) : null}
-                <TableCell className="font-mono text-xs text-muted-foreground tabular-nums">
+                <TableCell className="font-mono text-caption text-muted-foreground tabular-nums">
                   {String(index + 1).padStart(2, "0")}
                 </TableCell>
                 <TableCell>
@@ -136,7 +136,7 @@ export function ProfilerParticipantTable({
                   {p.jabatan ? labelJabatan[p.jabatan] || p.jabatan : "-"}
                 </TableCell>
                 <TableCell>{p.tim || "-"}</TableCell>
-                <TableCell className="font-mono text-xs">
+                <TableCell className="font-mono text-caption">
                   {p.nik_ojk || (
                     <span className="text-muted-foreground">belum diisi</span>
                   )}

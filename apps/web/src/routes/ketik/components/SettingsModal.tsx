@@ -156,11 +156,11 @@ export function SettingsModal({
               <div className="min-w-0">
                 <DialogTitle
                   id="ketik-settings-modal-title"
-                  className="font-display text-lg font-bold tracking-tight sm:text-xl"
+                  className="font-display text-h3 font-bold tracking-tight sm:text-xl"
                 >
                   Pengaturan KETIK
                 </DialogTitle>
-                <DialogDescription className="text-xs text-muted-foreground">
+                <DialogDescription className="text-caption text-muted-foreground">
                   Berlaku untuk sesi yang Anda mulai berikutnya.
                 </DialogDescription>
               </div>
@@ -203,7 +203,7 @@ export function SettingsModal({
                     >
                       <span className="flex-1">{tab.label}</span>
                       {tab.count !== undefined && (
-                        <span className="font-mono text-xs font-medium text-muted-foreground tabular-nums">
+                        <span className="font-mono text-caption font-medium text-muted-foreground tabular-nums">
                           {tab.count}
                         </span>
                       )}
@@ -270,7 +270,7 @@ export function SettingsModal({
             </Tabs>
           </fieldset>
           {saveError && (
-            <p role="alert" className="px-5 py-3 text-sm text-destructive-text">
+            <p role="alert" className="px-5 py-3 text-label text-destructive-text">
               {saveError}
             </p>
           )}
@@ -289,7 +289,7 @@ export function SettingsModal({
               {isDirty && !isSaving && (
                 <span
                   role="status"
-                  className="inline-flex items-center gap-1.5 text-xs text-fg2"
+                  className="inline-flex items-center gap-1.5 text-caption text-fg2"
                 >
                   <span
                     aria-hidden="true"

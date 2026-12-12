@@ -284,7 +284,7 @@ export function ReviewResult({
         )}
         {review.weaknesses.length > 0 && (
           <div className="flex flex-col gap-2">
-            <h4 className="text-sm font-semibold">Temuan lain</h4>
+            <h4 className="text-label font-semibold">Temuan lain</h4>
             <PlainList items={review.weaknesses} />
           </div>
         )}
@@ -397,13 +397,13 @@ export function ReviewResult({
                 disabled={number === undefined}
                 className="flex min-h-[44px] w-full flex-col gap-1 rounded-xl border border-border bg-background px-4 py-3 text-left transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-default"
               >
-                <span className="font-mono text-xs text-module-ketik">
+                <span className="font-mono text-caption text-module-ketik">
                   {number !== undefined
                     ? `Pesan ${number}`
                     : "Pesan tidak ditemukan"}{" "}
                   · {typoSeverityLabel(typo.severity)}
                 </span>
-                <span className="text-sm text-foreground">
+                <span className="text-label text-foreground">
                   <span className="line-through decoration-muted-foreground">
                     {typo.originalWord}
                   </span>{" "}
@@ -447,9 +447,9 @@ function GuidanceItem({
       open={item.score < KETIK_FIX_THRESHOLD}
       className="border-b border-border"
     >
-      <summary className="min-h-[44px] cursor-pointer py-3 text-sm font-semibold text-foreground focus-visible:outline-2 focus-visible:outline-ring">
+      <summary className="min-h-[44px] cursor-pointer py-3 text-label font-semibold text-foreground focus-visible:outline-2 focus-visible:outline-ring">
         {item.label}{" "}
-        <span className="font-mono text-xs font-medium text-muted-foreground">
+        <span className="font-mono text-caption font-medium text-muted-foreground">
           {item.score} · {item.verdict}
         </span>
       </summary>
@@ -518,7 +518,7 @@ function ReviewSection({
     >
       <h3
         id={`ketik-review-${id}-title`}
-        className="flex flex-wrap items-baseline justify-between gap-2 text-base font-semibold text-foreground"
+        className="flex flex-wrap items-baseline justify-between gap-2 text-body font-semibold text-foreground"
       >
         {title}
         {count && (

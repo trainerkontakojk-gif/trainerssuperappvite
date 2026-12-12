@@ -777,18 +777,18 @@ export const PhoneInterface: React.FC<PhoneInterfaceProps> = ({
           <Phone className="size-4" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-foreground">
+          <p className="truncate text-label font-semibold text-foreground">
             Panggilan masuk
           </p>
           {participantLabel && (
-            <p className="truncate text-xs text-muted-foreground">
+            <p className="truncate text-caption text-muted-foreground">
               Peserta: {participantLabel}
             </p>
           )}
         </div>
         <span
           className={cn(
-            "shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold",
+            "shrink-0 rounded-full px-2.5 py-1 text-caption font-semibold",
             failed
               ? "bg-destructive/10 text-foreground"
               : isConnected && !isOnHold && !isDisconnecting
@@ -804,7 +804,7 @@ export const PhoneInterface: React.FC<PhoneInterfaceProps> = ({
           )}
           {headerStatus}
         </span>
-        <span className="shrink-0 font-mono text-sm font-bold text-foreground tabular-nums">
+        <span className="shrink-0 font-mono text-label font-bold text-foreground tabular-nums">
           <span className="sr-only">Lama panggilan </span>
           {formatTime(callDuration)}
         </span>
@@ -821,14 +821,14 @@ export const PhoneInterface: React.FC<PhoneInterfaceProps> = ({
           >
             <Mic className="size-7" />
           </span>
-          <p className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
+          <p className="font-display text-h1 font-bold tracking-tight sm:text-4xl">
             Silakan bicara
           </p>
-          <p className="max-w-[36ch] text-base text-white/85">
+          <p className="max-w-[36ch] text-body text-white/85">
             Ucapkan greeting sekarang.
           </p>
           {micSilent && (
-            <p className="mt-2 max-w-[40ch] text-xs text-white/85">
+            <p className="mt-2 max-w-[40ch] text-caption text-white/85">
               Suara Anda tidak terdeteksi. Periksa mikrofon atau bicara lebih
               dekat.
             </p>
@@ -893,7 +893,7 @@ export const PhoneInterface: React.FC<PhoneInterfaceProps> = ({
               <h2 className="max-w-full font-display text-[28px] leading-tight font-bold tracking-tight break-words text-balance text-foreground sm:text-4xl">
                 {displayName}
               </h2>
-              <p className="max-w-full text-base text-fg2">
+              <p className="max-w-full text-body text-fg2">
                 <span className="sr-only">Nomor telepon </span>
                 <span className="font-mono tabular-nums">{displayPhone}</span>
                 <span aria-hidden="true" className="px-2">
@@ -910,7 +910,7 @@ export const PhoneInterface: React.FC<PhoneInterfaceProps> = ({
               aria-live="polite"
               aria-atomic="true"
               className={cn(
-                "inline-flex min-h-9 max-w-full items-center gap-2 rounded-full border px-4 text-sm font-medium",
+                "inline-flex min-h-9 max-w-full items-center gap-2 rounded-full border px-4 text-label font-medium",
                 speaking
                   ? "border-chart-green/20 bg-chart-green/10 text-foreground"
                   : "border-border bg-surface-elevated text-foreground",
@@ -934,13 +934,13 @@ export const PhoneInterface: React.FC<PhoneInterfaceProps> = ({
             </p>
           )}
           {isRinging && !failed && !isDisconnecting && (
-            <p className="max-w-[46ch] text-xs leading-relaxed text-fg2">
+            <p className="max-w-[46ch] text-caption leading-relaxed text-fg2">
               Siapkan salam pembuka. Rekaman dan penilaian mulai saat telepon
               diangkat.
             </p>
           )}
           {isOnHold && !failed && (
-            <p className="max-w-[46ch] text-xs leading-relaxed text-fg2">
+            <p className="max-w-[46ch] text-caption leading-relaxed text-fg2">
               Konsumen mendengar musik tunggu. Kembali sebelum batas, lalu
               ucapkan terima kasih sudah menunggu.
             </p>
@@ -956,10 +956,10 @@ export const PhoneInterface: React.FC<PhoneInterfaceProps> = ({
                   className="mt-0.5 size-5 shrink-0 text-destructive-text"
                 />
                 <div className="min-w-0 space-y-1">
-                  <h3 className="text-sm font-semibold">
+                  <h3 className="text-label font-semibold">
                     Panggilan belum dapat dimulai
                   </h3>
-                  <p className="text-sm leading-relaxed text-fg2">
+                  <p className="text-label leading-relaxed text-fg2">
                     {(() => {
                       const mappedError =
                         error || mapTelefunTransportError(null);
@@ -1004,7 +1004,7 @@ export const PhoneInterface: React.FC<PhoneInterfaceProps> = ({
             <div className="flex flex-col items-center gap-1.5">
               <MicrophoneWaveform level={displayVolume} muted={isMuted} />
               {micSilent && (
-                <p className="text-xs text-fg2">
+                <p className="text-caption text-fg2">
                   Suara Anda tidak terdeteksi. Periksa mikrofon atau bicara
                   lebih dekat.
                 </p>
@@ -1160,7 +1160,7 @@ function MicrophoneWaveform({
           />
         ))}
       </div>
-      <p className="text-xs text-fg2">
+      <p className="text-caption text-fg2">
         Suara Anda{muted && <span> · Mikrofon di-mute</span>}
       </p>
     </div>
@@ -1177,7 +1177,7 @@ function CallControl({
   return (
     <div className="flex flex-col items-center gap-1.5">
       {children}
-      <span aria-hidden="true" className="text-xs font-medium text-foreground">
+      <span aria-hidden="true" className="text-caption font-medium text-foreground">
         {label}
       </span>
     </div>

@@ -345,7 +345,7 @@ export default function AccessGroupsPage() {
                     <h2 className="font-display text-xl font-semibold tracking-tight text-foreground">
                       {selectedGroup.name}
                     </h2>
-                    <p className="mt-1 max-w-prose text-sm text-pretty text-muted-foreground">
+                    <p className="mt-1 max-w-prose text-label text-pretty text-muted-foreground">
                       {selectedGroup.description || "Belum ada deskripsi."}
                     </p>
                   </div>
@@ -408,7 +408,7 @@ export default function AccessGroupsPage() {
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
         <DialogContent className="gap-5 p-5 sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-display text-lg font-semibold tracking-tight">
+            <DialogTitle className="font-display text-h3 font-semibold tracking-tight">
               {editingGroup ? "Edit grup akses" : "Grup akses baru"}
             </DialogTitle>
             <DialogDescription>

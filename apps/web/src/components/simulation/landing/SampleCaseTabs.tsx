@@ -27,7 +27,7 @@ export function SampleCaseTabs({ label, cases, tabs }: SampleCaseTabsProps) {
   const { selected, select, onKeyDown, tabRefs, tabId, vertical } = tabs;
   return (
     <div className="min-w-0 border-b border-border bg-surface sm:border-r sm:border-b-0">
-      <div className="hidden h-11 items-center justify-between border-b border-border px-3.5 text-xs font-semibold text-fg2 sm:flex">
+      <div className="hidden h-11 items-center justify-between border-b border-border px-3.5 text-caption font-semibold text-fg2 sm:flex">
         <span>Contoh telaah</span>
         <span className="font-medium text-fg3">{cases.length}</span>
       </div>
@@ -79,7 +79,7 @@ export function SampleCaseTabs({ label, cases, tabs }: SampleCaseTabsProps) {
                   {item.score}
                 </span>
               </span>
-              <span className="truncate text-xs text-fg3">{item.meta}</span>
+              <span className="truncate text-caption text-fg3">{item.meta}</span>
             </button>
           );
         })}

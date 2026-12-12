@@ -199,16 +199,16 @@ export default function ActivitiesPage() {
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
-                  <TableHead className="w-24 px-4 text-xs text-muted-foreground">
+                  <TableHead className="w-24 px-4 text-caption text-muted-foreground">
                     Waktu
                   </TableHead>
-                  <TableHead className="px-4 text-xs text-muted-foreground">
+                  <TableHead className="px-4 text-caption text-muted-foreground">
                     Aktor
                   </TableHead>
-                  <TableHead className="px-4 text-xs text-muted-foreground">
+                  <TableHead className="px-4 text-caption text-muted-foreground">
                     Aksi
                   </TableHead>
-                  <TableHead className="hidden px-4 text-xs text-muted-foreground md:table-cell">
+                  <TableHead className="hidden px-4 text-caption text-muted-foreground md:table-cell">
                     Modul
                   </TableHead>
                 </TableRow>
@@ -226,14 +226,14 @@ export default function ActivitiesPage() {
                           <TableHead
                             colSpan={4}
                             scope="colgroup"
-                            className="h-8 px-4 text-xs font-medium text-muted-foreground"
+                            className="h-8 px-4 text-caption font-medium text-muted-foreground"
                           >
                             {day}
                           </TableHead>
                         </TableRow>
                       ) : null}
                       <TableRow>
-                        <TableCell className="px-4 py-2.5 text-sm text-muted-foreground tabular-nums">
+                        <TableCell className="px-4 py-2.5 text-label text-muted-foreground tabular-nums">
                           {new Date(log.created_at).toLocaleTimeString(
                             "id-ID",
                             {
@@ -242,7 +242,7 @@ export default function ActivitiesPage() {
                             },
                           )}
                         </TableCell>
-                        <TableCell className="px-4 py-2.5 text-sm font-medium text-foreground">
+                        <TableCell className="px-4 py-2.5 text-label font-medium text-foreground">
                           {log.user_name || "-"}
                         </TableCell>
                         <TableCell className="px-4 py-2.5">
@@ -252,12 +252,12 @@ export default function ActivitiesPage() {
                             className="font-mono"
                           />
                           {log.type ? (
-                            <span className="ml-2 hidden text-xs text-muted-foreground sm:inline">
+                            <span className="ml-2 hidden text-caption text-muted-foreground sm:inline">
                               {log.type}
                             </span>
                           ) : null}
                         </TableCell>
-                        <TableCell className="hidden px-4 py-2.5 text-sm text-muted-foreground uppercase md:table-cell">
+                        <TableCell className="hidden px-4 py-2.5 text-label text-muted-foreground uppercase md:table-cell">
                           {log.module || "-"}
                         </TableCell>
                       </TableRow>

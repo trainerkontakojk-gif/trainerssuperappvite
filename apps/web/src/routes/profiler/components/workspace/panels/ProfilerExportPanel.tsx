@@ -231,7 +231,7 @@ export default function ProfilerExportPanel({
     <div className="flex flex-wrap items-start gap-5">
       <div className="flex w-full flex-col gap-4 lg:w-auto lg:max-w-[26rem] lg:flex-[1_1_21rem]">
         <fieldset className="m-0 flex flex-col gap-1 rounded-2xl border border-border bg-card p-5">
-          <legend className="float-left mb-2 p-0 text-[0.9375rem] font-semibold">
+          <legend className="float-left mb-2 p-0 text-label font-semibold">
             Siapa yang diekspor
           </legend>
           <Choice
@@ -277,10 +277,10 @@ export default function ProfilerExportPanel({
         </fieldset>
 
         <fieldset className="m-0 flex flex-col gap-1 rounded-2xl border border-border bg-card p-5">
-          <legend className="float-left mb-2 p-0 text-[0.9375rem] font-semibold">
+          <legend className="float-left mb-2 p-0 text-label font-semibold">
             Kolom yang ikut
           </legend>
-          <p className="text-[0.875rem] text-fg2">
+          <p className="text-label text-fg2">
             Berlaku untuk Excel dan CSV.
           </p>
           <Choice
@@ -312,14 +312,14 @@ export default function ProfilerExportPanel({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2
             id="profiler-export-format"
-            className="m-0 text-[0.9375rem] font-semibold"
+            className="m-0 text-label font-semibold"
           >
             Format file
           </h2>
           <div
             role="group"
             aria-label="Orientasi PPTX dan PDF"
-            className="flex items-center gap-2 text-[0.875rem] text-fg2"
+            className="flex items-center gap-2 text-label text-fg2"
           >
             Orientasi slide
             <span className="flex gap-0.5 rounded-lg border border-border p-[3px]">
@@ -330,7 +330,7 @@ export default function ProfilerExportPanel({
                   aria-pressed={orientation === value}
                   onClick={() => setOrientation(value)}
                   className={cn(
-                    "min-h-[36px] rounded-md px-3 text-[0.875rem] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "min-h-[36px] rounded-md px-3 text-label font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     orientation === value
                       ? "bg-muted text-foreground"
                       : "text-fg2 hover:text-foreground",
@@ -344,7 +344,7 @@ export default function ProfilerExportPanel({
         </div>
 
         {scope === "tim" && team.status === "loading" ? (
-          <p role="status" className="text-[0.875rem] text-fg2">
+          <p role="status" className="text-label text-fg2">
             Memuat peserta {teamFolder?.name}…
           </p>
         ) : null}
@@ -364,7 +364,7 @@ export default function ProfilerExportPanel({
           </Alert>
         ) : null}
         {rows && rows.length === 0 ? (
-          <p className="text-[0.875rem] text-fg2">
+          <p className="text-label text-fg2">
             Belum ada peserta untuk diekspor.
           </p>
         ) : null}
@@ -377,13 +377,13 @@ export default function ProfilerExportPanel({
             >
               <span
                 aria-hidden="true"
-                className="inline-flex h-9 w-12 shrink-0 items-center justify-center rounded-md bg-muted font-mono text-xs text-fg2"
+                className="inline-flex h-9 w-12 shrink-0 items-center justify-center rounded-md bg-muted font-mono text-caption text-fg2"
               >
                 {format.tag}
               </span>
               <span className="flex min-w-0 flex-[1_1_12rem] flex-col">
                 <span className="font-medium">{format.title}</span>
-                <span className="text-[0.875rem] text-fg2">{format.desc}</span>
+                <span className="text-label text-fg2">{format.desc}</span>
               </span>
               <Button
                 type="button"
@@ -403,9 +403,9 @@ export default function ProfilerExportPanel({
             </li>
           ))}
         </ul>
-        <p className="m-0 text-[0.875rem] text-fg2">
+        <p className="m-0 text-label text-fg2">
           Nama file:{" "}
-          <span className="break-all font-mono text-xs text-foreground">
+          <span className="break-all font-mono text-caption text-foreground">
             {fileBase}.xlsx
           </span>
         </p>
@@ -434,7 +434,7 @@ function Choice({
   return (
     <label
       className={cn(
-        "flex min-h-[44px] items-start gap-2.5 py-2 text-[0.9375rem]",
+        "flex min-h-[44px] items-start gap-2.5 py-2 text-label",
         disabled && !checked
           ? "cursor-not-allowed text-muted-foreground"
           : "cursor-pointer",

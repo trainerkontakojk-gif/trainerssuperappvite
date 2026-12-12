@@ -111,7 +111,7 @@ export default function ProfilerTeamSwitcher({
                 aria-current={isActive ? "true" : undefined}
                 onClick={() => onSelectBatch(opens)}
                 className={cn(
-                  "relative inline-flex min-h-[44px] shrink-0 items-center gap-2 px-3.5 text-sm whitespace-nowrap motion-safe:transition-colors",
+                  "relative inline-flex min-h-[44px] shrink-0 items-center gap-2 px-3.5 text-label whitespace-nowrap motion-safe:transition-colors",
                   FOCUS_INSET,
                   isActive
                     ? "font-semibold text-foreground after:absolute after:inset-x-0 after:bottom-0 after:border-b-2 after:border-module-profiler after:content-['']"
@@ -121,7 +121,7 @@ export default function ProfilerTeamSwitcher({
                 {team.name}
                 <span
                   className={cn(
-                    "min-w-6 rounded-full px-1.5 text-center font-mono text-xs leading-5 tabular-nums",
+                    "min-w-6 rounded-full px-1.5 text-center font-mono text-caption leading-5 tabular-nums",
                     isActive
                       ? "bg-module-profiler-bg text-module-profiler"
                       : "bg-surface-sunken text-fg2",
@@ -162,7 +162,7 @@ export default function ProfilerTeamSwitcher({
                 aria-current={isActive ? "true" : undefined}
                 onClick={() => onSelectBatch(batch.name)}
                 className={cn(
-                  "inline-flex items-center gap-2 rounded-full border px-3.5 text-sm font-medium motion-safe:transition-colors min-h-9 any-pointer-coarse:min-h-[44px]",
+                  "inline-flex items-center gap-2 rounded-full border px-3.5 text-label font-medium motion-safe:transition-colors min-h-9 any-pointer-coarse:min-h-[44px]",
                   FOCUS,
                   isActive
                     ? "border-foreground bg-foreground text-background"
@@ -170,7 +170,7 @@ export default function ProfilerTeamSwitcher({
                 )}
               >
                 {batch.name}
-                <span className="font-mono text-xs tabular-nums opacity-80">
+                <span className="font-mono text-caption tabular-nums opacity-80">
                   {counts[batch.name] ?? 0}
                   <span className="sr-only"> peserta</span>
                 </span>

@@ -89,7 +89,7 @@ export default function ProfilerAddPage({
           {batchName ? `Tambah peserta ke ${batchName}` : "Tambah peserta"}
         </h1>
         {!batchName ? (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-label text-muted-foreground">
             Pilih folder tujuan di form. Impor dan salin dari folder lain bisa
             dipakai setelah membuka folder.
           </p>
@@ -99,7 +99,7 @@ export default function ProfilerAddPage({
       <div className="flex flex-col gap-2.5">
         <span
           id="profiler-add-mode"
-          className="text-[0.875rem] font-medium text-fg2"
+          className="text-label font-medium text-fg2"
         >
           Cara menambah
         </span>
@@ -137,7 +137,7 @@ export default function ProfilerAddPage({
                   <span className="font-semibold text-foreground">
                     {option.label}
                   </span>
-                  <span className="text-[0.875rem] text-muted-foreground">
+                  <span className="text-label text-muted-foreground">
                     {option.hint}
                   </span>
                 </span>

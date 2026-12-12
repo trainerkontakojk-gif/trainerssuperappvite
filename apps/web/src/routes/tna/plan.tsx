@@ -98,7 +98,7 @@ function PlanContent({
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1 text-sm">
+        <div className="space-y-1 text-label">
           <p className="font-medium">Status: {planStatusLabels[p.status]}</p>
           <p>
             Program: {d.program.name}
@@ -141,7 +141,7 @@ function PlanContent({
         {baseline ? (
           <>
             <Metrics metrics={baseline} />
-            <p className="text-sm text-muted-foreground">
+            <p className="text-label text-muted-foreground">
               Dihitung pada{" "}
               {new Date(baseline.computed_at).toLocaleString("id-ID")}.{" "}
               {draft
@@ -149,19 +149,19 @@ function PlanContent({
                 : "Angka tidak berubah setelah aktivasi."}
             </p>
             {baseline.insufficientData && (
-              <p className="text-sm text-muted-foreground">
+              <p className="text-label text-muted-foreground">
                 Data belum cukup untuk kesimpulan kuat.
               </p>
             )}
             {(baseline.validation_drift.findings !== 0 ||
               baseline.validation_drift.auditedAgents !== 0) && (
-              <p role="status" className="text-sm">
+              <p role="status" className="text-label">
                 Data QA berubah sejak validasi.
               </p>
             )}
           </>
         ) : (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-label text-muted-foreground">
             Rencana dibatalkan sebelum aktivasi; baseline belum dibekukan.
           </p>
         )}
@@ -207,7 +207,7 @@ function PlanContent({
             }
           />
         ) : (
-          <dl className="grid gap-4 text-sm sm:grid-cols-2">
+          <dl className="grid gap-4 text-label sm:grid-cols-2">
             <div>
               <dt className="text-muted-foreground">Intervensi</dt>
               <dd>{interventionLabels[p.intervention_type]}</dd>
@@ -241,7 +241,7 @@ function PlanContent({
                 ?.baseline_findings ?? null)
             : a.baseline_findings;
           return (
-            <p key={a.id} className="text-sm">
+            <p key={a.id} className="text-label">
               {a.peserta_name_snapshot} · {a.team_snapshot ?? "Tanpa tim"} ·{" "}
               {findings === null
                 ? "Temuan belum tersedia"
@@ -253,7 +253,7 @@ function PlanContent({
       </section>
       <section className="space-y-3">
         <h2 className="font-heading text-xl font-bold">Ringkasan TNA</h2>
-        <p className="max-w-[70ch] whitespace-pre-wrap break-words text-sm leading-relaxed text-muted-foreground">
+        <p className="max-w-[70ch] whitespace-pre-wrap break-words text-label leading-relaxed text-muted-foreground">
           {d.narrative}
         </p>
       </section>
@@ -277,7 +277,7 @@ function PlanContent({
       )}
       <Evaluation detail={d} mutation={mutation} reload={reload} />
       {p.cancel_reason && (
-        <p className="max-w-[70ch] whitespace-pre-wrap text-sm">
+        <p className="max-w-[70ch] whitespace-pre-wrap text-label">
           Alasan pembatalan: {p.cancel_reason}
         </p>
       )}
@@ -328,7 +328,7 @@ function PlanContent({
                 disabled={mutation.busy}
                 aria-describedby="cancel-help"
               />
-              <p id="cancel-help" className="text-sm text-muted-foreground">
+              <p id="cancel-help" className="text-label text-muted-foreground">
                 Wajib 10–1.000 karakter.
               </p>
             </Field>
@@ -418,7 +418,7 @@ function LinkedEfekSessions({
     <Link
       to="/tna/efek/sesi/baru"
       search={{ plan: d.plan.id }}
-      className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-foreground bg-foreground px-4 text-sm font-medium text-background"
+      className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-foreground bg-foreground px-4 text-label font-medium text-background"
     >
       Catat sesi pelatihan
     </Link>
@@ -441,7 +441,7 @@ function LinkedEfekSessions({
           }
         />
       ) : d.efek.sessions.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-label text-muted-foreground">
           Belum ada sesi kelas tertaut.
         </p>
       ) : (
@@ -460,13 +460,13 @@ function LinkedEfekSessions({
                 >
                   {s.title}
                 </Link>
-                <p className="text-sm text-muted-foreground">
+                <p className="text-label text-muted-foreground">
                   {s.program_code.toUpperCase()} · {sessionDates(s)} ·{" "}
                   {s.roster_overlap} dari {d.participants.length} peserta rencana
                   ikut sesi ini
                 </p>
               </div>
-              <div className="flex shrink-0 items-center gap-4 text-sm">
+              <div className="flex shrink-0 items-center gap-4 text-label">
                 <span>{efekStatusLabels[s.status]}</span>
                 <span
                   className={`font-semibold tabular-nums ${deltaClass(s.mean_delta)}`}
@@ -478,7 +478,7 @@ function LinkedEfekSessions({
           ))}
         </ul>
       )}
-      <p className="text-sm text-muted-foreground">
+      <p className="text-label text-muted-foreground">
         Δ EFEK informatif, tidak memengaruhi verdict.
       </p>
     </section>

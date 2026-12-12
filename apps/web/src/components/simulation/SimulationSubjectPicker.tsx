@@ -136,12 +136,12 @@ export function SimulationSubjectPicker({
         style={{ borderColor: "var(--border)" }}
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 id="sim-subject-title" className="text-base font-semibold">
+        <h2 id="sim-subject-title" className="text-body font-semibold">
           {title}
         </h2>
         <p
           id="sim-subject-description"
-          className="mt-1 text-sm text-[var(--fg2)]"
+          className="mt-1 text-label text-[var(--fg2)]"
         >
           {description}
         </p>
@@ -163,8 +163,8 @@ export function SimulationSubjectPicker({
               data-autofocus
             />
             <span>
-              <span className="block text-sm font-medium">Diri sendiri</span>
-              <span className="block text-xs text-[var(--fg2)]">
+              <span className="block text-label font-medium">Diri sendiri</span>
+              <span className="block text-caption text-[var(--fg2)]">
                 Untuk diri sendiri saat menjalankan simulasi.
               </span>
             </span>
@@ -181,8 +181,8 @@ export function SimulationSubjectPicker({
                 onChange={() => subject.setMode("participant")}
               />
               <span>
-                <span className="block text-sm font-medium">Peserta resmi</span>
-                <span className="block text-xs text-[var(--fg2)]">
+                <span className="block text-label font-medium">Peserta resmi</span>
+                <span className="block text-caption text-[var(--fg2)]">
                   Pilih dari hasil resmi. Mengetik nama saja tidak cukup.
                 </span>
               </span>
@@ -194,7 +194,7 @@ export function SimulationSubjectPicker({
           <div className="mt-3">
             <label
               htmlFor="sim-subject-search"
-              className="text-xs text-[var(--fg2)]"
+              className="text-caption text-[var(--fg2)]"
             >
               Cari peserta (min. 2 huruf)
             </label>
@@ -204,11 +204,11 @@ export function SimulationSubjectPicker({
               onChange={(e) => subject.onSearchChange(e.target.value)}
               placeholder="Ketik nama peserta…"
               autoComplete="off"
-              className="mt-1 min-h-11 w-full rounded-md border bg-transparent px-3 py-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fg)]"
+              className="mt-1 min-h-11 w-full rounded-md border bg-transparent px-3 py-2 text-label focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fg)]"
               style={{ borderColor: "var(--border)" }}
               aria-describedby="sim-subject-hint"
             />
-            <p id="sim-subject-hint" className="mt-1 text-xs text-[var(--fg2)]">
+            <p id="sim-subject-hint" className="mt-1 text-caption text-[var(--fg2)]">
               {subject.search.trim().length < 2
                 ? "Ketik minimal 2 huruf untuk mencari."
                 : subject.loading
@@ -223,7 +223,7 @@ export function SimulationSubjectPicker({
             >
               {subject.error && (
                 <div
-                  className="rounded-md border p-2 text-sm"
+                  className="rounded-md border p-2 text-label"
                   role="alert"
                   style={{ borderColor: "var(--border)" }}
                 >
@@ -242,7 +242,7 @@ export function SimulationSubjectPicker({
                 subject.search.trim().length >= 2 &&
                 !subject.loading &&
                 subject.options.length === 0 && (
-                  <p className="text-sm text-[var(--fg2)]">Tidak ada hasil.</p>
+                  <p className="text-label text-[var(--fg2)]">Tidak ada hasil.</p>
                 )}
               {subject.options.map((o) => (
                 <button
@@ -250,7 +250,7 @@ export function SimulationSubjectPicker({
                   type="button"
                   onClick={() => subject.setSelected(o)}
                   aria-pressed={subject.selected?.id === o.id}
-                  className="flex min-h-11 w-full items-center justify-between rounded-md border px-3 py-2 text-left text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fg)]"
+                  className="flex min-h-11 w-full items-center justify-between rounded-md border px-3 py-2 text-left text-label focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fg)]"
                   style={{
                     borderColor:
                       subject.selected?.id === o.id
@@ -260,7 +260,7 @@ export function SimulationSubjectPicker({
                 >
                   <span>
                     <span className="block font-medium">{o.nama}</span>
-                    <span className="block text-xs text-[var(--fg2)]">
+                    <span className="block text-caption text-[var(--fg2)]">
                       {[o.batch_name, o.tim].filter(Boolean).join(" · ") ||
                         "Peserta resmi"}
                     </span>
@@ -272,7 +272,7 @@ export function SimulationSubjectPicker({
               ))}
             </div>
             {subject.selected && (
-              <p className="mt-2 text-sm">
+              <p className="mt-2 text-label">
                 Terpilih: <strong>{subject.selected.nama}</strong>
                 {[subject.selected.batch_name, subject.selected.tim].filter(
                   Boolean,
@@ -290,7 +290,7 @@ export function SimulationSubjectPicker({
           <button
             type="button"
             onClick={() => onCancelRef.current()}
-            className="min-h-11 rounded-md border px-4 py-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fg)]"
+            className="min-h-11 rounded-md border px-4 py-2 text-label focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fg)]"
             style={{ borderColor: "var(--border)" }}
           >
             Batal
@@ -299,7 +299,7 @@ export function SimulationSubjectPicker({
             type="button"
             onClick={confirm}
             disabled={!subject.canConfirm || confirmDisabled || submitting}
-            className="min-h-11 rounded-md px-4 py-2 text-sm font-medium disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fg)]"
+            className="min-h-11 rounded-md px-4 py-2 text-label font-medium disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fg)]"
             style={{ background: "var(--inv-bg)", color: "var(--inv-fg)" }}
           >
             {submitting ? "Memulai…" : confirmLabel}

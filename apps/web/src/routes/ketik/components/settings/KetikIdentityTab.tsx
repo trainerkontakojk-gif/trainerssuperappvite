@@ -41,7 +41,7 @@ function AnomalyNote({
 }) {
   if (!anomaly) return null;
   return (
-    <p id={id} className="flex gap-1.5 text-xs leading-[18px] text-fg2">
+    <p id={id} className="flex gap-1.5 text-caption leading-[18px] text-fg2">
       <Info aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
       <span>
         {anomaly.reason}. {NOTE_SUFFIX[anomaly.field]}
@@ -180,7 +180,7 @@ export function KetikIdentityTab({
           <div className="flex max-w-[60ch] flex-col gap-1">
             <h4
               id="ketik-identity-example-title"
-              className="text-sm font-semibold text-foreground"
+              className="text-label font-semibold text-foreground"
             >
               Contoh identitas acak
             </h4>
@@ -223,12 +223,12 @@ export function KetikIdentityTab({
             ],
           ].map(([label, value, mono]) => (
             <div key={String(label)} className="flex min-w-0 flex-col gap-0.5">
-              <dt className="text-xs text-muted-foreground">{label}</dt>
+              <dt className="text-caption text-muted-foreground">{label}</dt>
               <dd
                 className={
                   mono
                     ? "font-mono text-label font-medium break-all text-foreground"
-                    : "text-sm font-medium break-words text-foreground"
+                    : "text-label font-medium break-words text-foreground"
                 }
               >
                 {value}

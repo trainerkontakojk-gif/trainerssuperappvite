@@ -94,17 +94,17 @@ export function ModelTab({ onNavigateToPricing }: ModelTabProps) {
       {/* Policy Table */}
       <div className="rounded-lg border border-border bg-card shadow-xs">
         <div className="border-b border-border/80 p-4 sm:p-5">
-          <h2 className="text-base font-semibold text-foreground">
+          <h2 className="text-body font-semibold text-foreground">
             Model AI per Tugas
           </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-1 text-label text-muted-foreground">
             Tentukan model AI yang digunakan oleh setiap tugas sistem atau fallback tanpa perlu deploy kode.
           </p>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-border/80 bg-muted/40 text-xs font-semibold uppercase text-muted-foreground">
+          <table className="w-full text-left text-label">
+            <thead className="border-b border-border/80 bg-muted/40 text-caption font-semibold uppercase text-muted-foreground">
               <tr>
                 <th className="px-4 py-3 sm:px-6">Tugas</th>
                 <th className="px-4 py-3 sm:px-6">Model Aktif</th>
@@ -119,12 +119,12 @@ export function ModelTab({ onNavigateToPricing }: ModelTabProps) {
                   <tr key={p.task} className="hover:bg-muted/20">
                     <td className="px-4 py-4 sm:px-6">
                       <div className="font-medium text-foreground">{p.label}</div>
-                      <div className="mt-0.5 text-xs text-muted-foreground">
+                      <div className="mt-0.5 text-caption text-muted-foreground">
                         {p.description}
                       </div>
                     </td>
                     <td className="px-4 py-4 sm:px-6">
-                      <div className="font-mono text-xs font-semibold text-foreground">
+                      <div className="font-mono text-caption font-semibold text-foreground">
                         {p.modelId}
                       </div>
                       <div className="text-caption text-muted-foreground">
@@ -134,7 +134,7 @@ export function ModelTab({ onNavigateToPricing }: ModelTabProps) {
                     <td className="px-4 py-4 sm:px-6">
                       {isCustom ? (
                         <div className="space-y-1">
-                          <Badge variant="secondary" className="text-xs">
+                          <Badge variant="secondary" className="text-caption">
                             Kustom (Database)
                           </Badge>
                           {p.updatedAt && (
@@ -144,7 +144,7 @@ export function ModelTab({ onNavigateToPricing }: ModelTabProps) {
                           )}
                         </div>
                       ) : (
-                        <Badge variant="outline" className="text-xs text-muted-foreground">
+                        <Badge variant="outline" className="text-caption text-muted-foreground">
                           Bawaan Sistem
                         </Badge>
                       )}
@@ -156,7 +156,7 @@ export function ModelTab({ onNavigateToPricing }: ModelTabProps) {
                             type="button"
                             variant="ghost"
                             size="sm"
-                            className="text-xs"
+                            className="text-caption"
                             onClick={() => setRevertingPolicy(p)}
                             disabled={busy}
                           >
@@ -168,7 +168,7 @@ export function ModelTab({ onNavigateToPricing }: ModelTabProps) {
                             type="button"
                             variant="outline"
                             size="sm"
-                            className="text-xs"
+                            className="text-caption"
                             onClick={() => setEditingPolicy(p)}
                             disabled={busy}
                           >
@@ -197,16 +197,16 @@ export function ModelTab({ onNavigateToPricing }: ModelTabProps) {
       {/* Audit Log Table */}
       <div className="rounded-lg border border-border bg-card shadow-xs">
         <div className="border-b border-border/80 p-4 sm:p-5">
-          <h3 className="text-sm font-semibold text-foreground">
+          <h3 className="text-label font-semibold text-foreground">
             Riwayat Perubahan Model
           </h3>
-          <p className="mt-0.5 text-xs text-muted-foreground">
+          <p className="mt-0.5 text-caption text-muted-foreground">
             Catatan 20 aktivitas penggantian model AI terakhir.
           </p>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="w-full text-left text-caption">
             <thead className="border-b border-border/80 bg-muted/40 font-semibold text-muted-foreground">
               <tr>
                 <th className="px-4 py-2.5 sm:px-6">Waktu</th>

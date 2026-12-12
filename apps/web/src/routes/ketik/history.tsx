@@ -346,7 +346,7 @@ function ExistingHistory() {
               className="w-full table-fixed border-collapse text-label"
             >
               <thead>
-                <tr className="text-left text-xs text-muted-foreground">
+                <tr className="text-left text-caption text-muted-foreground">
                   <th className="border-b border-border px-4 py-3 font-medium sm:px-5">
                     Skenario
                   </th>
@@ -485,7 +485,7 @@ function HistoryRow({
           </span>
         </Link>
         {/* Di ponsel kolom Peserta & Tanggal disembunyikan; isinya pindah ke sini. */}
-        <span className="mt-0.5 block pb-1.5 text-xs text-muted-foreground sm:hidden">
+        <span className="mt-0.5 block pb-1.5 text-caption text-muted-foreground sm:hidden">
           {participant.name}
           {participant.removed && " (data peserta sudah dihapus)"} · {date}
         </span>
@@ -493,7 +493,7 @@ function HistoryRow({
       <td className="hidden px-4 py-3 text-fg2 sm:table-cell">
         <span className="block truncate">{participant.name}</span>
         {participant.removed && (
-          <span className="block text-xs text-muted-foreground">
+          <span className="block text-caption text-muted-foreground">
             data peserta sudah dihapus
           </span>
         )}
@@ -513,8 +513,8 @@ function HistoryRow({
           <span
             className={
               status === "failed"
-                ? "text-xs font-medium text-destructive-text"
-                : "text-xs text-muted-foreground"
+                ? "text-caption font-medium text-destructive-text"
+                : "text-caption text-muted-foreground"
             }
           >
             {reviewStatusLabel(session.reviewStatus)}

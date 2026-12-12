@@ -31,7 +31,7 @@ export function QuoteButton({
       disabled={number === undefined}
       className="flex min-h-[44px] w-full flex-col gap-0.5 rounded-lg bg-muted/60 px-3 py-2 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-default"
     >
-      <span className="font-mono text-xs text-module-ketik">
+      <span className="font-mono text-caption text-module-ketik">
         {number !== undefined ? `${prefix} ${number}` : "Pesan tidak ditemukan"}
       </span>
       <span className="text-label leading-5 text-foreground">“{quote}”</span>
@@ -63,15 +63,15 @@ export function ConsumerPointItem({
       className="flex flex-col gap-2 rounded-xl border border-border bg-background px-4 py-3 outline-none focus:ring-2 focus:ring-ring"
     >
       <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        <span className="font-mono text-xs font-bold text-foreground">
+        <span className="font-mono text-caption font-bold text-foreground">
           {letter}
         </span>
-        <span className="text-sm font-semibold text-foreground">
+        <span className="text-label font-semibold text-foreground">
           {point.summary}
         </span>
         <span
           className={cn(
-            "ml-auto text-xs font-medium text-foreground",
+            "ml-auto text-caption font-medium text-foreground",
             statusLine,
             status.line,
           )}
@@ -130,13 +130,13 @@ export function AgentNoteItem({
       className="flex flex-col gap-2 rounded-xl border border-border bg-background px-4 py-3 outline-none focus:ring-2 focus:ring-ring"
     >
       <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        <span className="font-mono text-xs font-bold text-foreground">
+        <span className="font-mono text-caption font-bold text-foreground">
           {number}
         </span>
-        <span className="text-sm font-semibold text-foreground">
+        <span className="text-label font-semibold text-foreground">
           {aspectLabel(note.dimension)}
         </span>
-        <span className="ml-auto inline-flex items-center gap-1.5 text-xs font-medium text-foreground">
+        <span className="ml-auto inline-flex items-center gap-1.5 text-caption font-medium text-foreground">
           {isFix ? (
             <span
               aria-hidden="true"

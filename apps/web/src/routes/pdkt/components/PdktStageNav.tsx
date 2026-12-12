@@ -18,7 +18,7 @@ interface Props {
 }
 
 const pill =
-  "inline-flex min-h-9 items-center gap-2 rounded-full px-3 text-xs font-medium";
+  "inline-flex min-h-9 items-center gap-2 rounded-full px-3 text-caption font-medium";
 
 /** Navigasi tiga tahap latihan dengan akses sesuai status email. */
 export function PdktStageNav({
@@ -104,7 +104,7 @@ export function PdktStageNav({
         })}
       </ol>
       {current !== "telaah" && !onSelect.telaah && (
-        <span className="text-xs text-muted-foreground max-sm:sr-only">
+        <span className="text-caption text-muted-foreground max-sm:sr-only">
           Telaah terbuka setelah balasan dikirim
         </span>
       )}

@@ -154,11 +154,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <div className="min-w-0">
                     <DialogTitle
                       id="settings-modal-title"
-                      className="font-display text-lg font-bold tracking-tight sm:text-xl"
+                      className="font-display text-h3 font-bold tracking-tight sm:text-xl"
                     >
                       Pengaturan PDKT
                     </DialogTitle>
-                    <DialogDescription className="text-xs text-muted-foreground">
+                    <DialogDescription className="text-caption text-muted-foreground">
                       Berlaku untuk sesi yang Anda mulai berikutnya.
                     </DialogDescription>
                   </div>
@@ -207,14 +207,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   >
                     <span className="flex-1">{tab.label}</span>
                     {tab.count !== undefined && (
-                      <span className="text-xs font-medium text-muted-foreground">
+                      <span className="text-caption font-medium text-muted-foreground">
                         {tab.count}
                       </span>
                     )}
                   </TabsTrigger>
                 ))}
               </TabsList>
-              <p className="mx-3 mb-3 flex gap-2.5 rounded-lg border border-border bg-surface-elevated p-3 text-xs leading-[17px] text-fg2 md:m-3 md:mt-auto">
+              <p className="mx-3 mb-3 flex gap-2.5 rounded-lg border border-border bg-surface-elevated p-3 text-caption leading-[17px] text-fg2 md:m-3 md:mt-auto">
                 <Lock
                   aria-hidden="true"
                   className="mt-px size-4 shrink-0 text-module-pdkt"
@@ -303,7 +303,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   {isDirty && !isSaving && (
                     <span
                       role="status"
-                      className="inline-flex items-center gap-1.5 text-xs text-fg2"
+                      className="inline-flex items-center gap-1.5 text-caption text-fg2"
                     >
                       <span
                         aria-hidden="true"

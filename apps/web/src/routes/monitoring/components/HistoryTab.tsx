@@ -46,7 +46,7 @@ function SummaryLine({ data }: { data: MonitoringSessionPage }) {
     ["Belum dinilai", counts.not_started],
   ];
   return (
-    <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+    <p className="flex flex-wrap gap-x-4 gap-y-1 text-label text-muted-foreground">
       <span>
         <b className="font-semibold text-foreground tabular-nums">
           {data.total}
@@ -74,7 +74,7 @@ function ScopeNote({ scope }: { scope: MonitoringSessionPage["scope"] }) {
   if (scope.kind !== "team") return null;
   const names = [...scope.teams, ...scope.batches];
   return (
-    <p className="rounded-lg border border-border bg-muted/30 px-4 py-2.5 text-sm text-muted-foreground">
+    <p className="rounded-lg border border-border bg-muted/30 px-4 py-2.5 text-label text-muted-foreground">
       Menampilkan peserta dari tim yang aksesnya sudah disetujui
       {names.length ? `: ${names.join(", ")}` : ""}.
     </p>
@@ -108,7 +108,7 @@ function EmptyState({
   return (
     <div className="grid justify-items-center gap-2 px-5 py-10 text-center">
       <p className="font-semibold text-foreground">{title}</p>
-      <p className="text-sm text-muted-foreground">{body}</p>
+      <p className="text-label text-muted-foreground">{body}</p>
       {filtered && data.scope.kind !== "none" ? (
         <Button
           type="button"
@@ -385,7 +385,7 @@ export function HistoryTab() {
         {loading && !data ? (
           <div
             role="status"
-            className="flex items-center gap-2 px-4 py-6 text-sm text-muted-foreground"
+            className="flex items-center gap-2 px-4 py-6 text-label text-muted-foreground"
           >
             <Skeleton className="size-4 rounded-full" />
             Memuat riwayat…

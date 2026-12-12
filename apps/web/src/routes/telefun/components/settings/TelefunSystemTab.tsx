@@ -123,10 +123,10 @@ export const TelefunSystemTab: React.FC<TelefunSystemTabProps> = ({
               className="py-4"
             >
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold tracking-tight text-foreground">
+                <span className="block text-label font-semibold tracking-tight text-foreground">
                   {mode.label}
                 </span>
-                <span className="mt-1 block text-xs leading-relaxed font-normal text-fg2">
+                <span className="mt-1 block text-caption leading-relaxed font-normal text-fg2">
                   {mode.description}
                 </span>
               </span>
@@ -157,11 +157,11 @@ export const TelefunSystemTab: React.FC<TelefunSystemTabProps> = ({
               className="py-4"
             >
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold tracking-tight text-foreground">
+                <span className="block truncate text-label font-semibold tracking-tight text-foreground">
                   {model.name}
                 </span>
                 {model.description && (
-                  <span className="mt-1 block text-xs leading-relaxed font-normal text-fg2">
+                  <span className="mt-1 block text-caption leading-relaxed font-normal text-fg2">
                     {model.description}
                   </span>
                 )}

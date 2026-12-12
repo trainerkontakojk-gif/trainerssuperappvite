@@ -34,7 +34,7 @@ function describePdktParticipant(item: ParticipantSource) {
 function ParticipantInfo({ item }: { item: ParticipantSource }) {
   const { participant, executor } = describePdktParticipant(item);
   return (
-    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg2">
+    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-fg2">
       <span>
         Email dibuat untuk:{" "}
         <strong className="font-semibold text-foreground">{participant}</strong>
@@ -94,7 +94,7 @@ export function PdktWorkspaceHeader(props: InboxProps | FocusProps) {
             <ArrowLeft aria-hidden="true" className="size-5" />
           </Link>
         )}
-        <h1 className="font-display text-lg font-semibold tracking-tight text-foreground">
+        <h1 className="font-display text-h3 font-semibold tracking-tight text-foreground">
           Simulasi PDKT
         </h1>
         {props.item && (
@@ -110,7 +110,7 @@ export function PdktWorkspaceHeader(props: InboxProps | FocusProps) {
         <button
           type="button"
           onClick={props.onBack ?? props.onInbox}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-lg px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-lg px-3 text-label font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <ArrowLeft aria-hidden="true" className="size-4" />
           {props.backLabel ?? "Kotak masuk"}

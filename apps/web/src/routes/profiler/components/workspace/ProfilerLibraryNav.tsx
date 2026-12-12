@@ -145,7 +145,7 @@ export default function ProfilerLibraryNav({
               </SelectContent>
             </Select>
           ) : (
-            <p className="flex-1 text-sm text-muted-foreground">
+            <p className="flex-1 text-label text-muted-foreground">
               Belum ada arsip tahun
             </p>
           )}
@@ -187,7 +187,7 @@ export default function ProfilerLibraryNav({
           <button
             type="button"
             onClick={onShowOverview}
-            className="mb-3 flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm text-foreground/90 outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring"
+            className="mb-3 flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-label text-foreground/90 outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring"
           >
             <LayoutGrid
               aria-hidden="true"
@@ -197,7 +197,7 @@ export default function ProfilerLibraryNav({
           </button>
         )}
         {!selectedYearId ? null : teams.length === 0 ? (
-          <p className="px-3 py-6 text-center text-sm text-muted-foreground">
+          <p className="px-3 py-6 text-center text-label text-muted-foreground">
             {query.trim()
               ? "Tidak ada tim atau folder yang cocok."
               : "Belum ada tim di tahun ini."}
@@ -224,10 +224,10 @@ export default function ProfilerLibraryNav({
                   ) : (
                     <>
                       <div className="flex min-h-11 items-center gap-1 pl-3">
-                        <span className="min-w-0 flex-1 truncate text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                        <span className="min-w-0 flex-1 truncate text-caption font-semibold tracking-wide text-muted-foreground uppercase">
                           {team.name}
                         </span>
-                        <span className="shrink-0 px-3 font-mono text-xs tabular-nums text-muted-foreground">
+                        <span className="shrink-0 px-3 font-mono text-caption tabular-nums text-muted-foreground">
                           {allBatches.reduce(
                             (sum, batch) => sum + (counts[batch.name] ?? 0),
                             0,
@@ -323,7 +323,7 @@ function NavRow({
         type="button"
         onClick={onSelect}
         aria-current={isActive ? "page" : undefined}
-        className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg px-3 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg px-3 text-left text-label outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <span
           className={cn(
@@ -333,7 +333,7 @@ function NavRow({
         >
           {label}
         </span>
-        <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
+        <span className="shrink-0 font-mono text-caption tabular-nums text-muted-foreground">
           {count}
         </span>
       </button>

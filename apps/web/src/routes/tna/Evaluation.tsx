@@ -108,13 +108,13 @@ export function Evaluation({
       </h2>
       {p.status === "aktif" &&
         (!p.evaluation_due ? (
-          <p className="text-sm">
+          <p className="text-label">
             Evaluasi dijadwalkan {calendarDate(p.evaluation_due_date)} (WIB).
           </p>
         ) : (
           <div className="space-y-3">
             {!options.length && (
-              <p className="text-sm">
+              <p className="text-label">
                 Belum ada periode evaluasi yang tersedia
               </p>
             )}
@@ -158,13 +158,13 @@ export function Evaluation({
         </div>
       )}
       {(evaluating || completed) && !e && (
-        <p role="alert" className="text-sm">
+        <p role="alert" className="text-label">
           Hasil evaluasi belum tersedia. Muat ulang sebelum melanjutkan.
         </p>
       )}
       {e && (evaluating || completed) && (
         <>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-label text-muted-foreground">
             {completed
               ? "Angka dan narasi dibekukan saat penyelesaian."
               : "Pratinjau live — angka dapat berubah sampai rencana diselesaikan."}{" "}
@@ -177,7 +177,7 @@ export function Evaluation({
           <div className="space-y-4">
             <h3 className="font-semibold">Populasi evaluasi</h3>
             <Metrics metrics={e.population} />
-            <dl className="grid gap-4 text-sm sm:grid-cols-2">
+            <dl className="grid gap-4 text-label sm:grid-cols-2">
               <div>
                 <dt className="text-muted-foreground">Target tingkat</dt>
                 <dd>
@@ -202,18 +202,18 @@ export function Evaluation({
               </div>
             </dl>
             {e.verdict && (
-              <p className="text-sm font-semibold">
+              <p className="text-label font-semibold">
                 Verdict: {verdictLabels[e.verdict]}
               </p>
             )}
             {e.population.insufficientData && (
-              <p className="text-sm text-muted-foreground">
+              <p className="text-label text-muted-foreground">
                 Data periode evaluasi belum cukup untuk kesimpulan kuat.
               </p>
             )}
             {(e.baseline_recompute_drift.findings !== 0 ||
               e.baseline_recompute_drift.auditedAgents !== 0) && (
-              <p role="status" className="text-sm">
+              <p role="status" className="text-label">
                 Data QA periode baseline berubah sejak aktivasi
               </p>
             )}
@@ -223,7 +223,7 @@ export function Evaluation({
             aria-label="Kohort peserta dan pembanding"
           >
             <h3 className="font-semibold">Peserta vs kelompok pembanding</h3>
-            <p className="max-w-[70ch] text-sm text-muted-foreground">
+            <p className="max-w-[70ch] text-label text-muted-foreground">
               Perbandingan ini indikatif, bukan bukti sebab-akibat. Kohort
               baseline dihitung ulang; verdict target memakai baseline beku.
             </p>
@@ -235,22 +235,22 @@ export function Evaluation({
                 ] as const
               ).map(([label, c]) => (
                 <div key={label} className="space-y-2">
-                  <h4 className="text-sm font-semibold">{label}</h4>
+                  <h4 className="text-label font-semibold">{label}</h4>
                   <Cohort label="Baseline" metrics={c.baseline} />
                   <Cohort label="Evaluasi" metrics={c.evaluation} />
-                  <p className="text-sm">
+                  <p className="text-label">
                     Delta tingkat: {number(c.delta)} per 100 sesi sampel
                   </p>
                 </div>
               ))}
             </div>
             {e.cohorts.comparison_small ? (
-              <p className="text-sm">
+              <p className="text-label">
                 Kelompok pembanding terlalu kecil untuk dibandingkan.
               </p>
             ) : (
               e.cohorts.net_effect !== null && (
-                <p className="text-sm">
+                <p className="text-label">
                   Efek bersih: {number(e.cohorts.net_effect)} per 100 sesi
                   sampel
                 </p>
@@ -270,7 +270,7 @@ export function Evaluation({
               </select>
             </Field>
             <table
-              className="block w-full text-left text-sm md:table"
+              className="block w-full text-left text-label md:table"
               aria-label="Hasil evaluasi per peserta"
             >
               <thead className="hidden md:table-header-group">
@@ -332,14 +332,14 @@ export function Evaluation({
               </tbody>
             </table>
             {!d.participant_evaluation?.length && (
-              <p className="text-sm">Belum ada hasil per peserta.</p>
+              <p className="text-label">Belum ada hasil per peserta.</p>
             )}
           </section>
           <section className="space-y-3">
-            <h3 className="font-heading text-lg font-bold">
+            <h3 className="font-heading text-h3 font-bold">
               Ringkasan Evaluasi
             </h3>
-            <p className="max-w-[70ch] whitespace-pre-wrap break-words text-sm leading-relaxed text-muted-foreground">
+            <p className="max-w-[70ch] whitespace-pre-wrap break-words text-label leading-relaxed text-muted-foreground">
               {d.evaluation_narrative ?? "Narasi evaluasi belum tersedia."}
             </p>
           </section>
@@ -364,7 +364,7 @@ export function Evaluation({
               aria-describedby="conclusion-help"
             />
           </Field>
-          <p id="conclusion-help" className="text-sm text-muted-foreground">
+          <p id="conclusion-help" className="text-label text-muted-foreground">
             Wajib 10–2.000 karakter. Hasil dihitung ulang oleh server saat
             penyelesaian.
           </p>
@@ -385,12 +385,12 @@ export function Evaluation({
             </select>
           </Field>
           {period !== p.evaluation_period_id && (
-            <p className="text-sm">
+            <p className="text-label">
               Simpan pilihan dengan Ganti periode sebelum menyelesaikan.
             </p>
           )}
           {e?.population.auditStatus === "no_audit" && (
-            <p className="text-sm">
+            <p className="text-label">
               Belum ada audit pada periode evaluasi. Pilih periode lain sebelum
               menyelesaikan.
             </p>
@@ -405,7 +405,7 @@ export function Evaluation({
         </form>
       )}
       {completed && (
-        <div className="space-y-3 text-sm">
+        <div className="space-y-3 text-label">
           <p className="max-w-[70ch] whitespace-pre-wrap">
             Kesimpulan: {p.conclusion_note}
           </p>
@@ -507,7 +507,7 @@ function Cohort({
   metrics: TnaCohortMetrics;
 }) {
   return (
-    <p className="text-sm">
+    <p className="text-label">
       {label}: {m.agents} agent · {m.findings} temuan / {m.sampledSessions} sesi
       · tingkat {number(m.ratePer100)} per 100 sesi sampel · sebaran{" "}
       {number(m.spreadPct)}%

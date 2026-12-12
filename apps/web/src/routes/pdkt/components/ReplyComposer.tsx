@@ -156,7 +156,7 @@ export function ReplyComposer({
       <div className="flex min-h-0 flex-1 flex-col gap-2 px-4 pt-4 md:px-6">
         <label
           htmlFor={textareaId}
-          className="text-xs font-semibold text-foreground"
+          className="text-caption font-semibold text-foreground"
         >
           Balasan Anda
         </label>
@@ -171,7 +171,7 @@ export function ReplyComposer({
       </div>
 
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 px-4 py-3 md:px-6">
-        <span className="text-xs text-muted-foreground">
+        <span className="text-caption text-muted-foreground">
           Draf disimpan di perangkat ini · {words} kata · {replyText.length}{" "}
           karakter
         </span>
@@ -209,7 +209,7 @@ export function ReplyComposer({
           className="sm:max-w-md"
         >
           <DialogHeader>
-            <DialogTitle className="text-lg font-semibold">
+            <DialogTitle className="text-h3 font-semibold">
               Kirim balasan sekarang?
             </DialogTitle>
             <DialogDescription>

@@ -214,7 +214,7 @@ export function KetikTemplateTab({
             id="ketik-template-keyword"
           >
             <div className="relative">
-              <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm font-semibold text-muted-foreground">
+              <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-label font-semibold text-muted-foreground">
                 /
               </span>
               <SettingsInput
@@ -349,7 +349,7 @@ export function KetikTemplateTab({
             <h4 className="text-[15px] font-semibold text-foreground">
               Template pribadi
             </h4>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-caption text-muted-foreground">
               Hanya muncul di kotak chat Anda.
             </p>
           </div>
@@ -375,7 +375,7 @@ export function KetikTemplateTab({
             <h4 className="text-[15px] font-semibold text-foreground">
               Template standar
             </h4>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-caption text-muted-foreground">
               {canManageTemplates
                 ? "Dipakai oleh seluruh pengguna KETIK."
                 : "Bisa dipakai, tetapi tidak bisa diubah dari akun Anda."}

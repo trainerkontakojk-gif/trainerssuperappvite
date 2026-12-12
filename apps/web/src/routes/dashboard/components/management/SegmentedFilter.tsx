@@ -28,7 +28,7 @@ export function SegmentedFilter<T extends string>({
             aria-pressed={active}
             onClick={() => onChange(option.id)}
             className={cn(
-              "inline-flex min-h-9 shrink-0 items-center gap-2 rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "inline-flex min-h-9 shrink-0 items-center gap-2 rounded-md px-3 text-label font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               active
                 ? "bg-muted text-foreground"
                 : "text-muted-foreground hover:text-foreground",
@@ -36,7 +36,7 @@ export function SegmentedFilter<T extends string>({
           >
             {option.label}
             {option.count !== undefined ? (
-              <span className="text-xs text-muted-foreground tabular-nums">
+              <span className="text-caption text-muted-foreground tabular-nums">
                 {option.count}
               </span>
             ) : null}

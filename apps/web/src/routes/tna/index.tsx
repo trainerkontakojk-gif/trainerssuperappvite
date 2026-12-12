@@ -106,7 +106,7 @@ export default function TnaIndex() {
             </select>
           </Field>
         </div>
-        <label className="flex min-h-[44px] items-center gap-3 text-sm">
+        <label className="flex min-h-[44px] items-center gap-3 text-label">
           <input
             type="checkbox"
             checked={search.all}
@@ -151,7 +151,7 @@ export default function TnaIndex() {
           {parameters.data.items.length > 0 &&
             parameters.data.insufficientData &&
             parameters.data.selected_audit_status !== "no_audit" && (
-              <p className="text-sm text-muted-foreground">
+              <p className="text-label text-muted-foreground">
                 Data belum cukup untuk kesimpulan kuat.
               </p>
             )}
@@ -176,25 +176,25 @@ export default function TnaIndex() {
                     indicator: m.indicatorId,
                     compare: search.compare,
                   }}
-                  className="inline-flex min-h-[44px] items-center font-heading text-lg font-semibold text-foreground underline-offset-4 hover:underline focus-visible:outline-2"
+                  className="inline-flex min-h-[44px] items-center font-heading text-h3 font-semibold text-foreground underline-offset-4 hover:underline focus-visible:outline-2"
                 >
                   {m.parameterName}
                 </Link>
-                <span className="text-sm text-muted-foreground">
+                <span className="text-label text-muted-foreground">
                   {m.isCandidate ? "Kandidat" : "Bukan kandidat"}
                 </span>
                 {m.signals.map((s) => (
                   <span
                     key={s}
-                    className="rounded-md border border-border px-2 py-1 text-xs text-foreground"
+                    className="rounded-md border border-border px-2 py-1 text-caption text-foreground"
                   >
                     {s}
                   </span>
                 ))}
               </div>
               <Metrics metrics={m} />
-              <p className="text-sm text-muted-foreground">{trend(m)}</p>
-              <p className="text-sm">
+              <p className="text-label text-muted-foreground">{trend(m)}</p>
+              <p className="text-label">
                 Saran intervensi: {interventionLabels[m.suggestedIntervention]}
               </p>
             </article>
@@ -227,11 +227,11 @@ export default function TnaIndex() {
               <Link
                 to="/tna/rencana/$id"
                 params={{ id: p.id }}
-                className="inline-flex min-h-[44px] items-center text-sm underline underline-offset-4"
+                className="inline-flex min-h-[44px] items-center text-label underline underline-offset-4"
               >
                 {p.title}
               </Link>
-              <span className="text-sm text-muted-foreground">
+              <span className="text-label text-muted-foreground">
                 {p.status === "evaluasi"
                   ? "Sedang dievaluasi"
                   : `Jatuh tempo ${calendarDate(p.evaluation_due_date)} (WIB)`}
@@ -257,7 +257,7 @@ export default function TnaIndex() {
             {needs.data?.items.slice(0, 10).map((n) => (
               <p key={n.id}>
                 <Link
-                  className="inline-flex min-h-[44px] items-center text-sm underline underline-offset-4"
+                  className="inline-flex min-h-[44px] items-center text-label underline underline-offset-4"
                   to="/tna/kebutuhan/$id"
                   params={{ id: n.id }}
                 >
@@ -269,7 +269,7 @@ export default function TnaIndex() {
               </p>
             ))}
             {needs.data?.items.length === 0 && (
-              <p className="text-sm text-muted-foreground">
+              <p className="text-label text-muted-foreground">
                 Belum ada kebutuhan tervalidasi.
               </p>
             )}
@@ -279,7 +279,7 @@ export default function TnaIndex() {
             {plans.data?.items.slice(0, 10).map((p) => (
               <p key={p.id}>
                 <Link
-                  className="inline-flex min-h-[44px] items-center text-sm underline underline-offset-4"
+                  className="inline-flex min-h-[44px] items-center text-label underline underline-offset-4"
                   to="/tna/rencana/$id"
                   params={{ id: p.id }}
                 >
@@ -288,7 +288,7 @@ export default function TnaIndex() {
               </p>
             ))}
             {plans.data?.items.length === 0 && (
-              <p className="text-sm text-muted-foreground">
+              <p className="text-label text-muted-foreground">
                 Belum ada rencana.
               </p>
             )}

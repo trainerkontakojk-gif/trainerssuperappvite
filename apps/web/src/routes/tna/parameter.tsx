@@ -57,7 +57,7 @@ function ParameterContent({ detail: d }: { detail: TnaParameterDetail }) {
   return (
     <div className="space-y-8">
       {search.previous_plan && (
-        <p role="status" className="text-sm">
+        <p role="status" className="text-label">
           Validasi lanjutan dari rencana sebelumnya. Kebutuhan baru akan
           ditautkan setelah validasi server.
         </p>
@@ -80,13 +80,13 @@ function ParameterContent({ detail: d }: { detail: TnaParameterDetail }) {
       )}
       <section className="space-y-4">
         <Metrics metrics={d.metrics} />
-        <p className="text-sm">
+        <p className="text-label">
           Saran intervensi:{" "}
           {interventionLabels[d.metrics.suggestedIntervention]}
         </p>
-        <p className="text-sm text-muted-foreground">{trend(d.metrics)}</p>
+        <p className="text-label text-muted-foreground">{trend(d.metrics)}</p>
         {d.metrics.insufficientData && (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-label text-muted-foreground">
             Data belum cukup untuk kesimpulan kuat.
           </p>
         )}
@@ -94,7 +94,7 @@ function ParameterContent({ detail: d }: { detail: TnaParameterDetail }) {
         {(d.metrics.comparePeriods.length > 0 ||
           d.metrics.trendStatus !== "no_comparison_data") && (
           <>
-            <h2 className="font-heading text-lg font-bold">
+            <h2 className="font-heading text-h3 font-bold">
               Periode pembanding
             </h2>
             {d.metrics.comparePeriods.map((p, index) => (
@@ -102,7 +102,7 @@ function ParameterContent({ detail: d }: { detail: TnaParameterDetail }) {
                 key={p.periodId}
                 className="space-y-2 border-b border-border py-3"
               >
-                <p className="text-sm">
+                <p className="text-label">
                   {(() => {
                     const period = periods.data?.find(
                       (item) => item.id === p.periodId,
@@ -122,7 +122,7 @@ function ParameterContent({ detail: d }: { detail: TnaParameterDetail }) {
               </div>
             ))}
             {!d.metrics.comparePeriods.length && (
-              <p className="text-sm text-muted-foreground">
+              <p className="text-label text-muted-foreground">
                 Belum ada periode pembanding.
               </p>
             )}
@@ -132,20 +132,20 @@ function ParameterContent({ detail: d }: { detail: TnaParameterDetail }) {
       <section className="space-y-3">
         <h2 className="font-heading text-xl font-bold">Agent terdampak</h2>
         {d.affected_agents.map((a) => (
-          <p key={a.peserta_id} className="text-sm">
+          <p key={a.peserta_id} className="text-label">
             {a.nama ?? "Nama tidak tersedia"} · {a.tim ?? "Tanpa tim"} ·{" "}
             {a.findings} temuan
           </p>
         ))}
         {!d.affected_agents.length && (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-label text-muted-foreground">
             Tidak ada agent terdampak.
           </p>
         )}
       </section>
       <section className="space-y-3">
         <h2 className="font-heading text-xl font-bold">Klaster penyebab</h2>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-label text-muted-foreground">
           Dugaan otomatis — validasi dengan membaca sampel tiket.
         </p>
         {d.clusters.map((c) => (
@@ -154,16 +154,16 @@ function ParameterContent({ detail: d }: { detail: TnaParameterDetail }) {
             className="space-y-1 border-b border-border py-3"
           >
             <h3 className="font-semibold">{c.label}</h3>
-            <p className="text-sm">
+            <p className="text-label">
               {c.findingsCount} temuan · {c.affectedTickets} tiket
             </p>
-            <p className="max-w-[70ch] text-sm text-muted-foreground">
+            <p className="max-w-[70ch] text-label text-muted-foreground">
               {c.recommendation}
             </p>
           </div>
         ))}
         {!d.clusters.length && (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-label text-muted-foreground">
             Belum ada klaster penyebab.
           </p>
         )}
@@ -173,7 +173,7 @@ function ParameterContent({ detail: d }: { detail: TnaParameterDetail }) {
         {d.sample_tickets.map((t) => (
           <article
             key={t.id}
-            className="space-y-2 border-b border-border py-3 text-sm"
+            className="space-y-2 border-b border-border py-3 text-label"
           >
             <h3 className="font-semibold break-words">{t.no_tiket}</h3>
             <p className="max-w-[70ch] break-words">
@@ -185,7 +185,7 @@ function ParameterContent({ detail: d }: { detail: TnaParameterDetail }) {
           </article>
         ))}
         {!d.sample_tickets.length && (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-label text-muted-foreground">
             Tidak ada sampel tiket.
           </p>
         )}
@@ -276,7 +276,7 @@ function ParameterContent({ detail: d }: { detail: TnaParameterDetail }) {
           </Field>
         </fieldset>
         {invalid && (
-          <p role="alert" className="text-sm text-destructive-text">
+          <p role="alert" className="text-label text-destructive-text">
             Periksa penyebab, jenis gap, dan catatan minimal 10 karakter.
           </p>
         )}

@@ -22,10 +22,10 @@ export function ScenarioAttachments({
       className="flex min-w-0 flex-col gap-4 border-t border-border pt-4 lg:border-t-0 lg:pt-0"
     >
       <div>
-        <h4 className="text-sm font-medium text-foreground">
+        <h4 className="text-label font-medium text-foreground">
           Lampiran (opsional)
         </h4>
-        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+        <p className="mt-1 text-caption leading-relaxed text-muted-foreground">
           Gambar maksimal 500 KB atau PDF maksimal 2 MB, maksimal 5 lampiran per
           skenario.
         </p>
@@ -37,7 +37,7 @@ export function ScenarioAttachments({
           className="relative flex min-h-28 w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-border bg-card transition-colors hover:border-foreground/30 hover:bg-muted/40 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring sm:max-w-64"
         >
           <FileUp aria-hidden="true" className="size-5 text-muted-foreground" />
-          <span className="text-xs font-medium text-foreground">
+          <span className="text-caption font-medium text-foreground">
             Pilih gambar atau PDF
           </span>
           <input

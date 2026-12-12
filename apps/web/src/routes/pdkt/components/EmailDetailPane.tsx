@@ -90,8 +90,8 @@ export function EmailDetailPane({
             <h2
               className={
                 item.subject
-                  ? "font-display text-2xl leading-8 font-bold tracking-tight text-balance"
-                  : "text-2xl leading-8 text-muted-foreground italic"
+                  ? "font-display text-h2 leading-8 font-bold tracking-tight text-balance"
+                  : "text-h2 leading-8 text-muted-foreground italic"
               }
             >
               {item.subject || PDKT_NO_SUBJECT}
@@ -99,19 +99,19 @@ export function EmailDetailPane({
             <div className="flex items-start gap-3">
               <span
                 aria-hidden="true"
-                className="flex size-10 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-xs font-semibold text-muted-foreground"
+                className="flex size-10 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-caption font-semibold text-muted-foreground"
               >
                 {getPdktInitials(item.sender_name)}
               </span>
               <div className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-sm font-semibold">
+                <span className="truncate text-label font-semibold">
                   {item.sender_name}
                 </span>
-                <span className="truncate text-xs text-muted-foreground">
+                <span className="truncate text-caption text-muted-foreground">
                   {item.sender_email}
                 </span>
               </div>
-              <span className="shrink-0 text-xs text-muted-foreground">
+              <span className="shrink-0 text-caption text-muted-foreground">
                 {formatPdktEmailDate(item.created_at)}
               </span>
             </div>
@@ -135,13 +135,13 @@ export function EmailDetailPane({
               onClick={onDelete}
               disabled={!canDelete}
               aria-describedby={canDelete ? undefined : "pdkt-delete-hint"}
-              className="min-h-[44px] gap-2 px-3 text-xs"
+              className="min-h-[44px] gap-2 px-3 text-caption"
             >
               <Trash2 aria-hidden="true" className="text-destructive-text" />
               Hapus email
             </Button>
             {!canDelete && (
-              <span id="pdkt-delete-hint" className="text-xs text-fg2">
+              <span id="pdkt-delete-hint" className="text-caption text-fg2">
                 Hanya pembuat email, admin, atau trainer yang bisa menghapus.
               </span>
             )}
@@ -163,14 +163,14 @@ export function EmailDetailPane({
               type="button"
               variant="ghost"
               onClick={onDelete}
-              className="min-h-[44px] gap-2 px-3 text-xs"
+              className="min-h-[44px] gap-2 px-3 text-caption"
             >
               <Trash2 aria-hidden="true" className="text-destructive-text" />
               Hapus email
             </Button>
           )}
           <div className="ml-auto flex flex-wrap items-center gap-3">
-            <span role="status" className="text-xs text-fg2">
+            <span role="status" className="text-caption text-fg2">
               {reviewStatus === "completed"
                 ? "Telaah siap"
                 : reviewStatus === "failed"

@@ -103,10 +103,10 @@ export function HistoryTable({
       <div className="hidden overflow-x-auto md:block">
         <table
           aria-label="Riwayat sesi"
-          className="w-full min-w-[56rem] text-sm"
+          className="w-full min-w-[56rem] text-label"
         >
           <thead>
-            <tr className="border-b border-border bg-muted/40 text-left text-xs text-muted-foreground">
+            <tr className="border-b border-border bg-muted/40 text-left text-caption text-muted-foreground">
               <th className="w-32 px-4 py-2.5 font-medium">Waktu</th>
               <th className="px-4 py-2.5 font-medium">Peserta</th>
               <th className="w-24 px-4 py-2.5 font-medium">Modul</th>
@@ -203,13 +203,13 @@ export function HistoryTable({
                   <Score row={row} />
                 ) : (
                   <span
-                    className={`shrink-0 text-sm ${statusClass(row.review_status)}`}
+                    className={`shrink-0 text-label ${statusClass(row.review_status)}`}
                   >
                     {STATUS_LABELS[row.review_status]}
                   </span>
                 )}
               </span>
-              <span className="text-sm text-muted-foreground">
+              <span className="text-label text-muted-foreground">
                 {row.participant.name ?? "Tidak tercatat"} ·{" "}
                 {MODULE_LABELS[row.module]} ·{" "}
                 {formatSessionTime(row.occurred_at)}
@@ -238,7 +238,7 @@ export function HistoryPager({
   return (
     <nav
       aria-label="Halaman riwayat"
-      className="flex items-center justify-between gap-3 border-t border-border px-4 py-2.5 text-sm text-muted-foreground"
+      className="flex items-center justify-between gap-3 border-t border-border px-4 py-2.5 text-label text-muted-foreground"
     >
       <span className="tabular-nums">
         {first}–{last} dari {total} sesi

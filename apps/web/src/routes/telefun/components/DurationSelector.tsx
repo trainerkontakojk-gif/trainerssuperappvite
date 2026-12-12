@@ -93,7 +93,7 @@ export const DurationSelector: React.FC<DurationSelectorProps> = ({
             selected={mode === "preset" && value === duration}
             onSelect={() => handlePresetClick(duration)}
           >
-            <span className="text-sm font-medium text-foreground">
+            <span className="text-label font-medium text-foreground">
               {duration} menit
             </span>
           </SettingsRadioOption>
@@ -102,7 +102,7 @@ export const DurationSelector: React.FC<DurationSelectorProps> = ({
           selected={mode === "custom"}
           onSelect={handleCustomClick}
         >
-          <span className="text-sm font-medium text-foreground">Kustom</span>
+          <span className="text-label font-medium text-foreground">Kustom</span>
         </SettingsRadioOption>
       </div>
       {mode === "custom" && (
@@ -133,14 +133,14 @@ export const DurationSelector: React.FC<DurationSelectorProps> = ({
               }
               className="min-h-[44px] bg-background pr-14 text-right"
             />
-            <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs font-medium text-muted-foreground">
+            <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-caption font-medium text-muted-foreground">
               menit
             </span>
           </div>
           {validationError && (
             <span
               id="telefun-custom-duration-error"
-              className="text-xs font-medium text-destructive-text"
+              className="text-caption font-medium text-destructive-text"
             >
               {validationError}
             </span>

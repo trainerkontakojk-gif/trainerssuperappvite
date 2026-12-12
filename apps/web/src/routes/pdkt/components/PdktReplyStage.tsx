@@ -25,17 +25,17 @@ export function PdktReplyStage({ item, onSend, isSending }: Props) {
         className="flex shrink-0 flex-col gap-4 overflow-y-auto border-b border-border bg-background px-4 py-6 max-lg:max-h-[40vh] md:px-6 lg:w-[44%] lg:border-r lg:border-b-0"
       >
         <div className="flex items-baseline justify-between gap-3">
-          <h2 className="text-xs font-semibold text-muted-foreground">
+          <h2 className="text-caption font-semibold text-muted-foreground">
             Email konsumen
           </h2>
-          <span className="text-xs text-muted-foreground">
+          <span className="text-caption text-muted-foreground">
             {formatPdktEmailDate(item.created_at)}
           </span>
         </div>
-        <p className="font-display text-lg leading-6 font-bold tracking-tight text-balance">
+        <p className="font-display text-h3 leading-6 font-bold tracking-tight text-balance">
           {item.subject || PDKT_NO_SUBJECT}
         </p>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-caption text-muted-foreground">
           Dari{" "}
           <strong className="font-semibold text-foreground">
             {item.sender_name}
@@ -44,7 +44,7 @@ export function PdktReplyStage({ item, onSend, isSending }: Props) {
         </p>
         <EmailBody
           body={inbound.body}
-          className="flex flex-col gap-3 text-sm leading-6 text-foreground"
+          className="flex flex-col gap-3 text-label leading-6 text-foreground"
         />
         <EmailAttachments attachments={inbound.attachments} size="compact" />
       </section>

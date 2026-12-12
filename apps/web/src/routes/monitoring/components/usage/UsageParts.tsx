@@ -46,7 +46,7 @@ export function UsageSummary({ totals }: { totals: UsageTotals }) {
           key={label}
           className="flex flex-col gap-0.5 border-b border-r border-border/60 px-4 py-3"
         >
-          <dt className="text-sm text-muted-foreground">{label}</dt>
+          <dt className="text-label text-muted-foreground">{label}</dt>
           <dd className="font-semibold tabular-nums text-foreground">
             {value}
           </dd>
@@ -76,7 +76,7 @@ export function UsagePanel({
           {title}
         </h2>
         {aside ? (
-          <span className="text-sm text-muted-foreground">{aside}</span>
+          <span className="text-label text-muted-foreground">{aside}</span>
         ) : null}
       </div>
       {children}
@@ -89,7 +89,7 @@ function ModelName({ id }: { id: string }) {
   return (
     <>
       {name ? <span className="text-foreground">{name} </span> : null}
-      <span className="font-mono text-xs text-muted-foreground">{id}</span>
+      <span className="font-mono text-caption text-muted-foreground">{id}</span>
     </>
   );
 }
@@ -122,10 +122,10 @@ export function ModelTable({
     <div className="overflow-x-auto">
       <table
         aria-label="Biaya per model"
-        className="w-full min-w-[44rem] text-sm"
+        className="w-full min-w-[44rem] text-label"
       >
         <thead>
-          <tr className="border-b border-border bg-muted/40 text-left text-xs text-muted-foreground">
+          <tr className="border-b border-border bg-muted/40 text-left text-caption text-muted-foreground">
             <th className={th}>Model</th>
             <th className={`${th} w-28`}>Modul</th>
             <th className={`${th} w-28`}>Jenis</th>
@@ -272,7 +272,7 @@ export function MonthPicker({
 
 export function UsageCostNote() {
   return (
-    <p className="text-sm text-muted-foreground">
+    <p className="text-label text-muted-foreground">
       Biaya dicatat saat panggilan terjadi, memakai harga model dan kurs pada
       saat itu. Mengubah harga atau kurs tidak mengubah biaya yang sudah
       tercatat.

@@ -92,7 +92,7 @@ function AspectProfile({ summary }: { summary: KetikLandingSummary }) {
   }
   return (
     <div>
-      <div className="flex justify-between border-b border-border pb-2 text-xs text-fg3">
+      <div className="flex justify-between border-b border-border pb-2 text-caption text-fg3">
         <span id="ketik-aspects-title">
           Rata-rata per aspek
           {average && ` · ${average.sessions} sesi`}
@@ -113,7 +113,7 @@ function AspectProfile({ summary }: { summary: KetikLandingSummary }) {
               <span className="truncate text-fg2">
                 {aspect.label}
                 {lowest && (
-                  <span className="ml-1.5 text-xs font-semibold text-warning">
+                  <span className="ml-1.5 text-caption font-semibold text-warning">
                     terendah
                   </span>
                 )}
@@ -254,13 +254,13 @@ export function KetikLandingOverview({
                       <span className="line-clamp-2 font-semibold text-foreground">
                         {session.scenarioTitle}
                       </span>
-                      <span className="truncate text-xs text-fg3">
+                      <span className="truncate text-caption text-fg3">
                         {meta} · {formatKetikDate(session.date)}
                       </span>
                     </span>
                     <span
                       className={cn(
-                        "col-start-1 text-xs whitespace-nowrap sm:col-start-2 sm:row-start-1",
+                        "col-start-1 text-caption whitespace-nowrap sm:col-start-2 sm:row-start-1",
                         status === "Telaah gagal"
                           ? "font-semibold text-warning"
                           : "text-fg2",
@@ -319,7 +319,7 @@ export function KetikLandingOverview({
             <ResultsTableScroller>
               <table className="w-full border-collapse text-label sm:min-w-[640px]">
                 <thead>
-                  <tr className="border-y border-border text-left text-xs text-fg3">
+                  <tr className="border-y border-border text-left text-caption text-fg3">
                     <th className="px-2.5 py-2.5 font-medium">Skenario</th>
                     <th className="hidden px-2.5 py-2.5 font-medium sm:table-cell">
                       Peserta
@@ -360,7 +360,7 @@ export function KetikLandingOverview({
                             </span>
                           </button>
                           {/* Di HP kolom Peserta & Tanggal disembunyikan; isinya pindah ke sini. */}
-                          <span className="block pb-2 text-xs text-fg3 sm:hidden">
+                          <span className="block pb-2 text-caption text-fg3 sm:hidden">
                             {row.subjectLabel} ·{" "}
                             {formatKetikDate(row.session.date)}
                           </span>
@@ -385,7 +385,7 @@ export function KetikLandingOverview({
                           >
                             {row.score}
                           </span>
-                          <span className="ml-1.5 hidden text-xs text-fg3 sm:inline">
+                          <span className="ml-1.5 hidden text-caption text-fg3 sm:inline">
                             {scoreVerdict(row.score)}
                           </span>
                         </td>

@@ -33,7 +33,7 @@ export function Field({
   children: ReactNode;
 }) {
   return (
-    <label className="flex min-w-0 flex-col gap-2 text-sm font-medium text-foreground">
+    <label className="flex min-w-0 flex-col gap-2 text-label font-medium text-foreground">
       {label}
       {children}
     </label>
@@ -67,12 +67,12 @@ export function State({
 export function Metrics({ metrics: m }: { metrics: TnaPeriodMetrics }) {
   if (m.auditStatus === "no_audit")
     return (
-      <p className="text-sm text-muted-foreground">
+      <p className="text-label text-muted-foreground">
         Belum ada audit pada periode ini. Tingkat dan sebaran belum tersedia.
       </p>
     );
   return (
-    <dl className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-3">
+    <dl className="grid grid-cols-1 gap-4 text-label sm:grid-cols-3">
       <div>
         <dt className="text-muted-foreground">Tingkat ketidaksesuaian</dt>
         <dd className="mt-1 font-semibold tabular-nums">
@@ -118,7 +118,7 @@ export function MutationState({
         />
       )}
       {mutation.success && (
-        <p role="status" className="text-sm text-muted-foreground">
+        <p role="status" className="text-label text-muted-foreground">
           {mutation.success}
         </p>
       )}

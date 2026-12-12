@@ -222,10 +222,10 @@ export function PlanForm({
           </Field>
         </div>
         <fieldset className="space-y-3">
-          <legend className="mb-1 text-sm font-semibold">
+          <legend className="mb-1 text-label font-semibold">
             Latihan simulasi
           </legend>
-          <p className="max-w-[70ch] text-sm text-muted-foreground">
+          <p className="max-w-[70ch] text-label text-muted-foreground">
             Opsional. Sesi yang sudah dinilai dihitung dari tanggal mulai sampai
             tanggal evaluasi (WIB). Target dikunci saat aktivasi.
           </p>
@@ -238,7 +238,7 @@ export function PlanForm({
                   key={module}
                   className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-1"
                 >
-                  <label className="flex min-h-[44px] items-center gap-3 text-sm font-medium">
+                  <label className="flex min-h-[44px] items-center gap-3 text-label font-medium">
                     <input
                       type="checkbox"
                       className="size-5 accent-foreground"
@@ -249,7 +249,7 @@ export function PlanForm({
                     />
                     {label}
                   </label>
-                  <label className="flex items-center gap-3 text-sm text-muted-foreground">
+                  <label className="flex items-center gap-3 text-label text-muted-foreground">
                     Sesi minimal
                     <Input
                       className="h-[44px] w-20 text-foreground tabular-nums"
@@ -272,22 +272,22 @@ export function PlanForm({
             })}
           </div>
           {practice.telefun.on && (
-            <p className="max-w-[70ch] text-sm text-muted-foreground">
+            <p className="max-w-[70ch] text-label text-muted-foreground">
               {telefunPracticeNote}
             </p>
           )}
         </fieldset>
         <fieldset className="space-y-2">
-          <legend className="mb-2 text-sm font-semibold">
+          <legend className="mb-2 text-label font-semibold">
             Peserta ({selected.length}/200)
           </legend>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-label text-muted-foreground">
             Peserta pra-terisi dari agent terdampak. Pilih 1–200 peserta; daftar
             dikunci saat aktivasi.
           </p>
           {options.map((p) => (
             <label
-              className="flex min-h-[44px] items-center gap-3 text-sm"
+              className="flex min-h-[44px] items-center gap-3 text-label"
               key={p.id}
             >
               <input
@@ -306,7 +306,7 @@ export function PlanForm({
             </label>
           ))}
           {!options.length && (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-label text-muted-foreground">
               Belum ada peserta. Cari dan tambahkan peserta.
             </p>
           )}
@@ -328,7 +328,7 @@ export function PlanForm({
         {search.trim().length >= 2 &&
           !results.loading &&
           results.data?.length === 0 && (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-label text-muted-foreground">
               Peserta tidak ditemukan.
             </p>
           )}
@@ -339,7 +339,7 @@ export function PlanForm({
               className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-2"
               key={p.id}
             >
-              <p className="text-sm">
+              <p className="text-label">
                 {p.nama} · {p.tim}
               </p>
               <Button
@@ -358,7 +358,7 @@ export function PlanForm({
           ))}
       </fieldset>
       {invalid && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <p role="alert" className="text-label text-destructive-text">
           Periksa judul (minimal 5 karakter), program, target 0–100, sesi
           latihan 1–20, dan 1–200 peserta unik. Tanggal selesai tidak boleh
           sebelum mulai; evaluasi harus setelah selesai.

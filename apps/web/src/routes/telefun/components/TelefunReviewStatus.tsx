@@ -5,7 +5,7 @@ import type { TelefunAnalysisState } from "../utils/reviewDisplay";
 import { TelefunAnalysisWait } from "./TelefunAnalysisWait";
 
 const sectionTitle =
-  "font-display text-lg leading-7 font-bold tracking-tight text-foreground";
+  "font-display text-h3 leading-7 font-bold tracking-tight text-foreground";
 const bodyText = "max-w-[60ch] text-[15px] leading-6 text-fg2";
 
 interface TelefunReviewStatusProps {

@@ -61,11 +61,11 @@ export const CreateEmailModal: React.FC<CreateEmailModalProps> = ({
               <div className="min-w-0">
                 <DialogTitle
                   id="pdkt-create-email-title"
-                  className="text-lg tracking-tight"
+                  className="text-h3 tracking-tight"
                 >
                   Buat email baru
                 </DialogTitle>
-                <DialogDescription className="mt-1 text-sm">
+                <DialogDescription className="mt-1 text-label">
                   Pilih skenario. Email konsumen baru masuk ke kotak masuk Anda.
                 </DialogDescription>
               </div>
@@ -116,14 +116,14 @@ export const CreateEmailModal: React.FC<CreateEmailModalProps> = ({
                         disabled={isLoading}
                         className="h-auto min-h-20 w-full flex-col items-stretch justify-start gap-1.5 whitespace-normal px-4 py-3 text-left"
                       >
-                        <span className="truncate text-sm font-medium text-foreground">
+                        <span className="truncate text-label font-medium text-foreground">
                           {scenario.title}
                         </span>
-                        <span className="text-xs font-normal text-fg2">
+                        <span className="text-caption font-normal text-fg2">
                           {meta}
                         </span>
                         {!isFixedEmail && scenario.description && (
-                          <span className="line-clamp-2 text-xs leading-relaxed font-normal text-muted-foreground">
+                          <span className="line-clamp-2 text-caption leading-relaxed font-normal text-muted-foreground">
                             {scenario.description}
                           </span>
                         )}
@@ -157,7 +157,7 @@ export const CreateEmailModal: React.FC<CreateEmailModalProps> = ({
                 aria-hidden="true"
                 className="size-6 animate-spin text-module-pdkt motion-reduce:animate-none"
               />
-              <span className="text-sm font-medium text-foreground">
+              <span className="text-label font-medium text-foreground">
                 Membuat email konsumen…
               </span>
             </div>

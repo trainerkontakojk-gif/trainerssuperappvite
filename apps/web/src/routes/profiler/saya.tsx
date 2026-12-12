@@ -81,7 +81,7 @@ export default function KtpSayaPage() {
               alt=""
             />
             <div className="flex min-w-0 flex-[1_1_18rem] flex-col gap-1">
-              <p className="flex items-center gap-2 text-[0.875rem] font-medium text-fg2">
+              <p className="flex items-center gap-2 text-label font-medium text-fg2">
                 <span
                   aria-hidden="true"
                   className="size-2 shrink-0 rounded-full"
@@ -101,7 +101,7 @@ export default function KtpSayaPage() {
             </div>
           </header>
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
-            <p className="text-[0.9375rem] text-fg2">
+            <p className="text-label text-fg2">
               Data ini hanya bisa dilihat. Jika ada yang salah, hubungi admin
               atau trainer Anda.
             </p>

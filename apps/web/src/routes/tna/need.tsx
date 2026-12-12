@@ -83,7 +83,7 @@ function NeedContent({
           {need.validation_snapshot.parameterName}
         </h2>
         <Metrics metrics={need.validation_snapshot} />
-        <dl className="space-y-3 text-sm">
+        <dl className="space-y-3 text-label">
           <div>
             <dt className="text-muted-foreground">Penyebab tervalidasi</dt>
             <dd>{clusterLabels[need.validated_cluster_id]}</dd>
@@ -123,7 +123,7 @@ function NeedContent({
           {plans.map((p) => (
             <p key={p.id}>
               <Link
-                className="text-sm underline underline-offset-4"
+                className="text-label underline underline-offset-4"
                 to="/tna/rencana/$id"
                 params={{ id: p.id }}
               >
@@ -162,12 +162,12 @@ function NeedContent({
                   <h3 className="font-semibold">Saran program</h3>
                   {suggestions.length ? (
                     suggestions.map((p) => (
-                      <p key={p.id} className="text-sm">
+                      <p key={p.id} className="text-label">
                         {p.name} — {p.description}
                       </p>
                     ))
                   ) : (
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-label text-muted-foreground">
                       Belum ada saran khusus. Pilih program aktif dari katalog.
                     </p>
                   )}

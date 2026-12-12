@@ -131,7 +131,7 @@ function BarList({
       aria-labelledby={id}
       className="flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:p-5"
     >
-      <h2 id={id} className="text-sm font-semibold text-foreground">
+      <h2 id={id} className="text-label font-semibold text-foreground">
         {title}
       </h2>
       <ul className="flex flex-col">
@@ -143,7 +143,7 @@ function BarList({
                 type="button"
                 onClick={() => onSelect(row.name)}
                 aria-label={`${row.name}: ${row.value} peserta (${percent}%). Lihat pesertanya`}
-                className="grid min-h-11 w-full grid-cols-[minmax(0,8rem)_minmax(0,1fr)_5.5rem] items-center gap-3 rounded-md px-1 text-left text-sm outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring"
+                className="grid min-h-11 w-full grid-cols-[minmax(0,8rem)_minmax(0,1fr)_5.5rem] items-center gap-3 rounded-md px-1 text-left text-label outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <span className="truncate text-foreground">{row.name}</span>
                 <span className="h-2.5 overflow-hidden rounded-full bg-muted">
@@ -221,7 +221,7 @@ export default function ProfilerStatsPanel({
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-muted-foreground tabular-nums">
+      <p className="text-label text-muted-foreground tabular-nums">
         Dihitung dari {peserta.length} peserta di folder ini. Klik satu baris
         untuk melihat siapa saja pesertanya.
       </p>
@@ -248,15 +248,15 @@ export default function ProfilerStatsPanel({
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2
               id="profiler-stats-gaps"
-              className="text-sm font-semibold text-foreground"
+              className="text-label font-semibold text-foreground"
             >
               Kelengkapan data
             </h2>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-label text-muted-foreground">
               Membantu sebelum membuat Slide atau Ekspor
             </p>
           </div>
-          <ul className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm">
+          <ul className="flex flex-wrap items-center gap-x-6 gap-y-1 text-label">
             {GAPS.map((gap) => {
               const count = peserta.filter(gap.missing).length;
               return (
@@ -314,10 +314,10 @@ export default function ProfilerStatsPanel({
                       lazy
                     />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">
+                      <p className="truncate text-label font-medium">
                         {participant.nama || "Tanpa nama"}
                       </p>
-                      <p className="truncate text-sm text-muted-foreground">
+                      <p className="truncate text-label text-muted-foreground">
                         {[participant.tim, jabatanOf(participant)]
                           .filter(Boolean)
                           .join(" · ")}

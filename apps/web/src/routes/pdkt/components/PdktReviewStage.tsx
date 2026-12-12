@@ -86,7 +86,7 @@ function Section({
       aria-labelledby={id}
       className={cn(pane ? "p-5" : card, "flex flex-col gap-4", className)}
     >
-      <Heading id={id} className="text-sm font-semibold text-foreground">
+      <Heading id={id} className="text-label font-semibold text-foreground">
         {title}
       </Heading>
       {children}
@@ -108,7 +108,7 @@ function ActionQuote({
   const target =
     noteNumber === null ? null : replyMarkId(replyIdBase, noteNumber);
   return (
-    <span className="flex flex-wrap items-center gap-x-2 text-sm leading-6 text-foreground">
+    <span className="flex flex-wrap items-center gap-x-2 text-label leading-6 text-foreground">
       <span>Di balasan Anda: “{quote}”</span>
       {target && (
         <a
@@ -119,7 +119,7 @@ function ActionQuote({
           }}
           className={cn(
             // Teks tautan kecil agar baris tidak merenggang; area sentuh 44px.
-            "relative text-xs font-semibold text-foreground underline underline-offset-4 after:absolute after:inset-x-0 after:top-1/2 after:h-[44px] after:-translate-y-1/2",
+            "relative text-caption font-semibold text-foreground underline underline-offset-4 after:absolute after:inset-x-0 after:top-1/2 after:h-[44px] after:-translate-y-1/2",
             focusRing,
           )}
         >
@@ -160,7 +160,7 @@ function ScoreSummary({
       className={cn(card, "flex flex-col gap-4")}
     >
       <div className="flex flex-col gap-1">
-        <span className="text-xs font-medium text-muted-foreground">
+        <span className="text-caption font-medium text-muted-foreground">
           Skor total
         </span>
         <p className="flex items-baseline gap-2">
@@ -170,7 +170,7 @@ function ScoreSummary({
           >
             {score}
           </span>
-          <span className="text-sm text-muted-foreground">
+          <span className="text-label text-muted-foreground">
             dari 100 · {pdktScoreGrade(score)}
           </span>
         </p>
@@ -196,10 +196,10 @@ function ScoreSummary({
           <span className="text-caption font-semibold text-foreground">
             Perbaiki ini dulu
           </span>
-          <p className="text-sm leading-6 text-foreground">{first.text}</p>
+          <p className="text-label leading-6 text-foreground">{first.text}</p>
           {quoteOf(first)}
           {first.example && (
-            <p className="text-sm leading-6 text-foreground">
+            <p className="text-label leading-6 text-foreground">
               Contoh: <q>{first.example}</q>
             </p>
           )}
@@ -211,10 +211,10 @@ function ScoreSummary({
 
       {rest.length > 0 && (
         <div className="flex flex-col gap-2">
-          <span className="text-xs font-semibold text-muted-foreground">
+          <span className="text-caption font-semibold text-muted-foreground">
             Langkah berikutnya
           </span>
-          <ol className="flex list-decimal flex-col gap-1.5 pl-5 text-sm leading-6">
+          <ol className="flex list-decimal flex-col gap-1.5 pl-5 text-label leading-6">
             {rest.map((action) => (
               <li key={`${action.priorityRank}-${action.dimension}`}>
                 {action.text}
@@ -232,13 +232,13 @@ function ScoreSummary({
       )}
 
       {(alignment || timeTaken) && (
-        <dl className="flex flex-col gap-2 border-t border-border pt-4 text-xs">
+        <dl className="flex flex-col gap-2 border-t border-border pt-4 text-caption">
           {alignment && (
             <div className="flex flex-col gap-0.5">
               <dt className="text-muted-foreground">
                 Kesesuaian dengan kunci jawaban
               </dt>
-              <dd className="text-sm font-semibold text-foreground">
+              <dd className="text-label font-semibold text-foreground">
                 {alignment.category}
               </dd>
               <dd className="leading-5 text-muted-foreground">
@@ -339,7 +339,7 @@ const consumerNoteId = (base: string, letter: string) =>
 const consumerMarkId = (base: string, letter: string) =>
   `${base}-consumer-mark-${letter}`;
 const pointLinkClass = cn(
-  "inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-xs font-bold text-foreground no-underline",
+  "inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-caption font-bold text-foreground no-underline",
   focusRing,
   jumpTarget,
 );
@@ -347,7 +347,7 @@ const pointLinkClass = cn(
 // sentuhnya diperluas ke 44px lewat pseudo-elemen (z-10). Huruf yang terlihat
 // (z-20) selalu di atas area sentuh label tetangga.
 const pointInlineLinkClass = cn(
-  "relative rounded-sm px-0.5 text-xs leading-none font-bold text-foreground no-underline after:absolute after:z-10 after:top-1/2 after:left-1/2 after:size-[44px] after:-translate-x-1/2 after:-translate-y-1/2",
+  "relative rounded-sm px-0.5 text-caption leading-none font-bold text-foreground no-underline after:absolute after:z-10 after:top-1/2 after:left-1/2 after:size-[44px] after:-translate-x-1/2 after:-translate-y-1/2",
   jumpTarget,
 );
 
@@ -402,7 +402,7 @@ function ReplyWithNotes({
         className="bg-chart-orange/15 px-0.5 text-foreground underline decoration-chart-orange decoration-2 underline-offset-4 [box-decoration-break:clone]"
       >
         {text}
-        <sup className="ml-0.5 text-xs font-bold">
+        <sup className="ml-0.5 text-caption font-bold">
           <a
             id={markId(number)}
             href={`#${noteId(number)}`}
@@ -428,7 +428,7 @@ function ReplyWithNotes({
   return (
     <div className="flex flex-col divide-y divide-border">
       <Section pane title="Balasan Anda">
-        <p className="text-sm leading-7 whitespace-pre-wrap text-foreground">
+        <p className="text-label leading-7 whitespace-pre-wrap text-foreground">
           {segments}
         </p>
       </Section>
@@ -442,7 +442,7 @@ function ReplyWithNotes({
                 id={noteId(note.number)}
                 tabIndex={-1}
                 className={cn(
-                  "-mx-2 flex gap-3 rounded-lg px-2 py-1 text-sm focus:bg-chart-orange/10",
+                  "-mx-2 flex gap-3 rounded-lg px-2 py-1 text-label focus:bg-chart-orange/10",
                   jumpTarget,
                 )}
               >
@@ -456,7 +456,7 @@ function ReplyWithNotes({
                     }}
                     // Lingkaran 24px; area sentuh diperluas ke 44px.
                     className={cn(
-                      "relative flex size-6 shrink-0 items-center justify-center rounded-full bg-chart-orange/15 text-xs font-bold text-foreground after:absolute after:-inset-[10px] hover:bg-chart-orange/25",
+                      "relative flex size-6 shrink-0 items-center justify-center rounded-full bg-chart-orange/15 text-caption font-bold text-foreground after:absolute after:-inset-[10px] hover:bg-chart-orange/25",
                       focusRing,
                     )}
                   >
@@ -465,7 +465,7 @@ function ReplyWithNotes({
                 ) : (
                   <span
                     aria-hidden="true"
-                    className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold"
+                    className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-caption font-bold"
                   >
                     {note.number}
                   </span>
@@ -476,11 +476,11 @@ function ReplyWithNotes({
                     {note.note}
                   </strong>
                   {note.example && (
-                    <span className="text-sm text-foreground">
+                    <span className="text-label text-foreground">
                       Contoh: “{note.example}”
                     </span>
                   )}
-                  <span className="text-xs text-muted-foreground">
+                  <span className="text-caption text-muted-foreground">
                     {note.kind === "transition"
                       ? "Kalimat penghubung"
                       : (PDKT_DIMENSION_LABELS[note.dimension] ??
@@ -508,10 +508,10 @@ function OtherFindings({ result }: { result: PdktEvaluationResult }) {
     <div className="grid items-start gap-6 lg:grid-cols-2">
       {otherFindings.length > 0 && (
         <Section title="Temuan lain">
-          <ul className="flex flex-col gap-2 text-sm leading-6">
+          <ul className="flex flex-col gap-2 text-label leading-6">
             {otherFindings.map((finding, index) => (
               <li key={index}>
-                <span className="text-xs font-semibold text-muted-foreground">
+                <span className="text-caption font-semibold text-muted-foreground">
                   {finding.kind}:
                 </span>{" "}
                 {finding.text}
@@ -523,7 +523,7 @@ function OtherFindings({ result }: { result: PdktEvaluationResult }) {
 
       {feedback && (
         <Section title="Catatan AI">
-          <p className="text-sm leading-6 text-foreground">{result.feedback}</p>
+          <p className="text-label leading-6 text-foreground">{result.feedback}</p>
         </Section>
       )}
     </div>
@@ -547,7 +547,7 @@ function ConsumerEmail({
       className="lg:sticky lg:top-0 lg:max-h-[calc(100dvh-8rem)] lg:overflow-y-auto"
     >
       {marks.points.length > 0 ? (
-        <div className="flex flex-col gap-3 text-sm leading-6 break-words text-foreground">
+        <div className="flex flex-col gap-3 text-label leading-6 break-words text-foreground">
           {marks.paragraphs.map((parts, index) => (
             <p key={index} className="whitespace-pre-wrap">
               {parts}
@@ -557,7 +557,7 @@ function ConsumerEmail({
       ) : (
         <EmailBody
           body={inbound.body}
-          className="flex flex-col gap-3 text-sm leading-6"
+          className="flex flex-col gap-3 text-label leading-6"
         />
       )}
       <EmailAttachments attachments={inbound.attachments} size="compact" />
@@ -580,7 +580,7 @@ function ConsumerEmail({
                   key={point.letter}
                   id={consumerNoteId(idBase, point.letter)}
                   tabIndex={-1}
-                  className={cn("flex gap-2 rounded-sm text-sm", jumpTarget)}
+                  className={cn("flex gap-2 rounded-sm text-label", jumpTarget)}
                 >
                   {point.marked ? (
                     <a
@@ -595,7 +595,7 @@ function ConsumerEmail({
                       <span className={chip}>{point.letter}</span>
                     </a>
                   ) : (
-                    <span className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center self-start text-xs font-bold">
+                    <span className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center self-start text-caption font-bold">
                       <span className={chip}>{point.letter}</span>
                     </span>
                   )}
@@ -603,7 +603,7 @@ function ConsumerEmail({
                     <strong className="font-semibold text-foreground">
                       {point.summary}
                     </strong>
-                    <span className="text-xs text-foreground">
+                    <span className="text-caption text-foreground">
                       <span
                         className={cn(
                           statusLine,
@@ -614,12 +614,12 @@ function ConsumerEmail({
                       </span>
                     </span>
                     {point.reason && (
-                      <span className="text-sm text-foreground">
+                      <span className="text-label text-foreground">
                         {point.reason}
                       </span>
                     )}
                     {!point.marked && (
-                      <span className="text-xs text-muted-foreground">
+                      <span className="text-caption text-muted-foreground">
                         Tidak ditandai di email: “{point.quote}”
                       </span>
                     )}
@@ -677,7 +677,7 @@ function IncompleteReviewNotice({
       className="items-start gap-y-3 px-4 py-3"
     >
       <Info aria-hidden="true" className="text-module-pdkt" />
-      <p className="max-w-prose text-sm leading-6 text-foreground">
+      <p className="max-w-prose text-label leading-6 text-foreground">
         {PDKT_INCOMPLETE_REVIEW[missing].text}
       </p>
       <div className="col-start-2">
@@ -685,7 +685,7 @@ function IncompleteReviewNotice({
           type="button"
           variant="outline"
           onClick={onRetry}
-          className="min-h-[44px] gap-1.5 text-xs"
+          className="min-h-[44px] gap-1.5 text-caption"
         >
           <RotateCcw aria-hidden="true" />
           Telaah ulang
@@ -708,7 +708,7 @@ function ReviewPending({ status, onRetry }: Pick<Props, "status" | "onRetry">) {
           <AlertDescription className="font-semibold text-foreground">
             Telaah sudah dihapus
           </AlertDescription>
-          <p className="mt-1 text-sm leading-6 text-foreground">
+          <p className="mt-1 text-label leading-6 text-foreground">
             Riwayat latihan ini sudah dihapus. Email dan balasan Anda tetap
             tersedia di kotak masuk.
           </p>
@@ -724,7 +724,7 @@ function ReviewPending({ status, onRetry }: Pick<Props, "status" | "onRetry">) {
           <AlertDescription className="font-semibold text-foreground">
             Telaah gagal
           </AlertDescription>
-          <p className="text-xs leading-5 text-foreground">
+          <p className="text-caption leading-5 text-foreground">
             AI belum bisa menelaah balasan ini. Balasan Anda tetap tersimpan.
             Coba lagi dalam beberapa saat.
           </p>
@@ -733,7 +733,7 @@ function ReviewPending({ status, onRetry }: Pick<Props, "status" | "onRetry">) {
           type="button"
           variant="outline"
           onClick={onRetry}
-          className="min-h-[44px] gap-1.5 text-xs"
+          className="min-h-[44px] gap-1.5 text-caption"
         >
           <RotateCcw aria-hidden="true" />
           Coba lagi
@@ -749,12 +749,12 @@ function ReviewPending({ status, onRetry }: Pick<Props, "status" | "onRetry">) {
           "flex flex-wrap items-center justify-between gap-3",
         )}
       >
-        <p className="text-sm text-fg2">Telaah belum dimulai.</p>
+        <p className="text-label text-fg2">Telaah belum dimulai.</p>
         <Button
           type="button"
           variant="outline"
           onClick={onRetry}
-          className="min-h-[44px] text-xs"
+          className="min-h-[44px] text-caption"
         >
           Mulai telaah
         </Button>
@@ -769,14 +769,14 @@ function ReviewPending({ status, onRetry }: Pick<Props, "status" | "onRetry">) {
           "flex flex-wrap items-center justify-between gap-3",
         )}
       >
-        <p role="status" className="text-sm text-foreground">
+        <p role="status" className="text-label text-foreground">
           Telaah belum selesai. Anda dapat mencoba lagi.
         </p>
         <Button
           type="button"
           variant="outline"
           onClick={onRetry}
-          className="min-h-[44px] text-xs"
+          className="min-h-[44px] text-caption"
         >
           <RotateCcw aria-hidden="true" /> Coba lagi
         </Button>
@@ -790,8 +790,8 @@ function ReviewPending({ status, onRetry }: Pick<Props, "status" | "onRetry">) {
         className="size-5 shrink-0 animate-spin text-module-pdkt motion-reduce:animate-none"
       />
       <span className="flex flex-col">
-        <span className="text-sm font-semibold">Sedang ditelaah AI…</span>
-        <span className="text-xs text-muted-foreground">
+        <span className="text-label font-semibold">Sedang ditelaah AI…</span>
+        <span className="text-caption text-muted-foreground">
           Hasil telaah muncul di sini begitu selesai. Anda boleh kembali ke
           kotak masuk.
         </span>
@@ -867,10 +867,10 @@ export function PdktReviewStage({
         />
         <div className="flex flex-wrap items-end justify-between gap-3">
           <h2 className="flex min-w-0 flex-col gap-1">
-            <span className="text-xs font-medium text-muted-foreground">
+            <span className="text-caption font-medium text-muted-foreground">
               Balasan untuk {item.sender_name}
             </span>
-            <span className="font-display text-2xl leading-8 font-bold tracking-tight text-balance">
+            <span className="font-display text-h2 leading-8 font-bold tracking-tight text-balance">
               {item.subject || PDKT_NO_SUBJECT}
             </span>
           </h2>
@@ -930,7 +930,7 @@ export function PdktReviewStage({
           ) : (
             replyBody && (
               <Section pane title="Balasan Anda">
-                <p className="text-sm leading-7 whitespace-pre-wrap">
+                <p className="text-label leading-7 whitespace-pre-wrap">
                   {replyBody}
                 </p>
               </Section>
@@ -942,21 +942,21 @@ export function PdktReviewStage({
 
         {rewrite?.body && (
           <details className={cn(card, "group")}>
-            <summary className="min-h-[44px] cursor-pointer content-center text-sm font-semibold">
+            <summary className="min-h-[44px] cursor-pointer content-center text-label font-semibold">
               Lihat contoh balasan yang lebih baik
             </summary>
             <div className="mt-3 flex flex-col gap-3">
               {rewrite.subject && (
-                <p className="text-sm font-semibold">
+                <p className="text-label font-semibold">
                   Subjek: {rewrite.subject}
                 </p>
               )}
               {rewrite.highlights?.some(Boolean) && (
-                <p className="text-xs text-muted-foreground">
+                <p className="text-caption text-muted-foreground">
                   Bagian yang disorot hijau adalah perbaikan dari balasan Anda.
                 </p>
               )}
-              <p className="text-sm leading-7 whitespace-pre-line">
+              <p className="text-label leading-7 whitespace-pre-line">
                 {renderHighlights(
                   rewrite.body,
                   rewrite.highlights,
@@ -983,7 +983,7 @@ export function PdktReviewStage({
               type="button"
               variant="ghost"
               onClick={onDelete}
-              className="min-h-[44px] gap-2 px-3 text-xs"
+              className="min-h-[44px] gap-2 px-3 text-caption"
             >
               <Trash2 aria-hidden="true" className="text-destructive-text" />
               Hapus email
@@ -1020,7 +1020,7 @@ export function PdktReviewStage({
         {practiceUnavailableReason && (
           <p
             id={practiceReasonId}
-            className="text-sm text-muted-foreground print:hidden"
+            className="text-label text-muted-foreground print:hidden"
           >
             {practiceUnavailableReason}
           </p>

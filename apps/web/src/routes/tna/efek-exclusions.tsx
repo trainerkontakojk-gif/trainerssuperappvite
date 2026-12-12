@@ -44,7 +44,7 @@ export function EfekExclusions({
           <h2 className="font-heading text-xl font-bold">
             Perbandingan analisis
           </h2>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-label text-muted-foreground">
             {report.analysis.exclusions.length} agent dikecualikan. Ringkasan
             dan grafik di bawah menggunakan peserta yang disertakan; skor
             individu tetap ditampilkan.
@@ -66,7 +66,7 @@ export function EfekExclusions({
           className="group"
           open={exclusions.length > 0 ? true : undefined}
         >
-          <summary className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm font-semibold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-[44px] cursor-pointer items-center gap-2 text-label font-semibold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground [&::-webkit-details-marker]:hidden">
             <ChevronRight
               aria-hidden="true"
               className="size-4 shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none"
@@ -74,12 +74,12 @@ export function EfekExclusions({
             Sesuaikan analisis
           </summary>
           <div className="mt-3 space-y-3 rounded-lg border border-border bg-card p-4">
-            <p className="max-w-[70ch] text-sm text-muted-foreground">
+            <p className="max-w-[70ch] text-label text-muted-foreground">
               Kecualikan agent dari ringkasan dan grafik, bukan dari daftar
               peserta. Berlaku untuk semua sesi agent pada filter ini, maksimal{" "}
               {EFEK_MAX_EXCLUSIONS} agent.
             </p>
-            <p className="max-w-[70ch] text-sm text-muted-foreground">
+            <p className="max-w-[70ch] text-label text-muted-foreground">
               Filter tersimpan di tautan ini, bukan pengaturan permanen. Alasan
               ikut dalam tautan dan unduhan laporan; jangan tulis informasi
               rahasia.
@@ -133,7 +133,7 @@ export function EfekExclusions({
         </details>
         {exclusions.length > 0 && (
           <section aria-label="Pengecualian aktif" className="space-y-2">
-            <h3 className="text-sm font-semibold">Pengecualian aktif</h3>
+            <h3 className="text-label font-semibold">Pengecualian aktif</h3>
             <ul className="divide-y divide-border border-y border-border">
               {exclusions.map((r) => {
                 const name =
@@ -147,7 +147,7 @@ export function EfekExclusions({
                     key={r.peserta_id}
                     className="flex min-w-0 flex-wrap items-start justify-between gap-3 py-3"
                   >
-                    <div className="min-w-0 flex-1 break-words text-sm">
+                    <div className="min-w-0 flex-1 break-words text-label">
                       <p className="font-semibold">{name}</p>
                       <p>{r.reason}</p>
                       {!applied && (
