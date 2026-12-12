@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-13
 
+- test(api): bersih-bersih tes integrasi `pdkt-mailbox-rpc` menghapus user auth lewat `deleteAuthUser` (URL dan kunci dari `.env.integration`), bukan `fetch` ke `127.0.0.1:54321` dengan kunci service role yang ditulis langsung. Sebelumnya `afterAll` gagal (dan tidak menghapus user) bila stack uji tidak di port 54321, dan bisa mengenai stack lokal lain yang kebetulan ada di port itu. Temuan cek PR #186
 - test(api): tes integrasi `leader-access-scope-rpc` bisa jalan lagi (temuan cek PR #186, permintaan Fajar 13 Des). Seed `profiler_peserta` tidak mengisi `jabatan` (NOT NULL) dan memakai `batch_name` yang tidak ada di `profiler_folders` (FK), dan galat insert-nya diabaikan, jadi kedua tesnya selalu dilewati dengan "Cannot read properties of null". Seed kini membuat folder batch dengan nama unik per run, mengisi `jabatan`, dan melempar galat insert dengan nama tabelnya; folder ikut dihapus di `afterAll`. Yang diubah tesnya sendiri, karena tes itulah yang rusak
 
 ## 2026-12-12
