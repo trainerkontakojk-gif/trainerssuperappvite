@@ -4,7 +4,7 @@ import {
   type HomeAttentionItem,
   type HomeAttentionKind,
 } from "@trainers/types";
-import { Cake } from "lucide-react";
+import { Cake, ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { homeClient, unwrapResponse } from "../../../lib/api";
 import StatePanel from "@/components/ui/state-panel";
@@ -33,6 +33,14 @@ type Copy = {
   /** Query tambahan pada tautan CTA (mis. filter status daftar agen). */
   search?: Record<string, string | number>;
 };
+
+/**
+ * Di HP (≤ 560px) tombol tindakan menjadi panah 44px di kanan baris, dan
+ * `::after`-nya menutupi seluruh baris supaya baris bisa diketuk. Nama
+ * aksesibelnya tetap teks tombol + judul.
+ */
+const ATTENTION_CTA_MOBILE =
+  "min-h-[44px] shrink-0 max-[560px]:static max-[560px]:size-[44px] max-[560px]:border-0 max-[560px]:bg-transparent max-[560px]:p-0 max-[560px]:shadow-none max-[560px]:after:absolute max-[560px]:after:inset-0 max-[560px]:after:rounded-[inherit] max-[560px]:after:content-['']";
 
 /** Pengingat, bukan tindakan: tanpa angka dan tidak ikut "hal menunggu". */
 const REMINDER_KINDS = new Set<HomeAttentionKind>(["upcoming_birthday"]);
@@ -243,7 +251,9 @@ export function AttentionList() {
                       <span>{copy.meta}</span>
                     </p>
                     {worst && (
-                      <p className="mt-1 text-caption text-fg2">{worst}</p>
+                      <p className="mt-1 text-caption text-fg2 max-[560px]:line-clamp-1">
+                        {worst}
+                      </p>
                     )}
                   </div>
                   <Link
@@ -251,11 +261,15 @@ export function AttentionList() {
                     search={copy.search as any}
                     className={buttonVariants({
                       variant: "outline",
-                      className: "min-h-[44px] shrink-0",
+                      className: ATTENTION_CTA_MOBILE,
                     })}
                   >
-                    {copy.cta}
+                    <span className="max-[560px]:sr-only">{copy.cta}</span>
                     <span className="sr-only">: {copy.title}</span>
+                    <ChevronRight
+                      className="hidden size-[18px] text-fg2 max-[560px]:block"
+                      aria-hidden="true"
+                    />
                   </Link>
                 </li>
               );
