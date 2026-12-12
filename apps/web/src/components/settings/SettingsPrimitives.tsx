@@ -28,7 +28,7 @@ export function SettingsField({
 }: SettingsFieldProps) {
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
-      <Label htmlFor={id} className="text-xs font-medium text-muted-foreground">
+      <Label htmlFor={id} className="text-caption font-medium text-muted-foreground">
         {label}{" "}
         {required ? (
           <span aria-hidden="true" className="font-normal text-foreground/70">
@@ -45,12 +45,12 @@ export function SettingsField({
       </Label>
       {children}
       {error && (
-        <p id={`${id}-error`} role="alert" className="text-xs text-destructive-text">
+        <p id={`${id}-error`} role="alert" className="text-caption text-destructive-text">
           {error}
         </p>
       )}
       {helperText && (
-        <p className="text-xs leading-relaxed text-muted-foreground">
+        <p className="text-caption leading-relaxed text-muted-foreground">
           {helperText}
         </p>
       )}
@@ -69,7 +69,7 @@ export function SettingsInput({
   return (
     <Input
       className={cn(
-        "min-h-11 w-full rounded-lg bg-background text-sm",
+        "min-h-11 w-full rounded-lg bg-background text-label",
         className,
       )}
       {...props}
@@ -92,7 +92,7 @@ export function SettingsTextarea({
   return (
     <Textarea
       className={cn(
-        "min-h-24 resize-y rounded-lg bg-background text-sm",
+        "min-h-24 resize-y rounded-lg bg-background text-label",
         className,
       )}
       {...props}
@@ -109,7 +109,7 @@ export function SettingsSelect({
     <div className="relative">
       <select
         className={cn(
-          "min-h-11 w-full appearance-none rounded-lg border border-input bg-background px-3 pr-9 text-sm text-foreground outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50",
+          "min-h-11 w-full appearance-none rounded-lg border border-input bg-background px-3 pr-9 text-label text-foreground outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50",
           className,
         )}
         {...props}

@@ -82,9 +82,9 @@ export function SettingsChoiceRow({
       <span className="flex min-w-0 flex-1 flex-col gap-0.5 max-sm:basis-full">
         <span className="flex flex-wrap items-baseline gap-x-2">
           <span className="font-semibold text-foreground">{title}</span>
-          {meta && <span className="text-xs text-fg2">{meta}</span>}
+          {meta && <span className="text-caption text-fg2">{meta}</span>}
         </span>
-        <span className="text-xs leading-relaxed text-muted-foreground">
+        <span className="text-caption leading-relaxed text-muted-foreground">
           {description}
         </span>
       </span>

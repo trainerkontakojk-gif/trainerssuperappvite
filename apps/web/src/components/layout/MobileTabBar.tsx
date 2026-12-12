@@ -45,7 +45,7 @@ export function MobileTabBar({
                   className="nav-badge absolute -right-3 -top-2 h-[18px] min-w-[18px] px-1 text-caption"
                 />
               </span>
-              <span className="text-xs font-semibold tracking-wider">
+              <span className="text-caption font-semibold tracking-wider">
                 {tab.label}
               </span>
             </Link>
@@ -59,7 +59,7 @@ export function MobileTabBar({
           style={{ color: "var(--fg3)" }}
         >
           <Menu className="h-[18px] w-[18px]" />
-          <span className="text-xs font-semibold tracking-wider">
+          <span className="text-caption font-semibold tracking-wider">
             Lainnya
           </span>
         </button>
