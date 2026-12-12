@@ -37,12 +37,12 @@ export function PracticeProgress({
       <h2 id="tna-practice-heading" className="font-heading text-xl font-bold">
         Progres latihan simulasi
       </h2>
-      <p className="text-sm font-medium">
+      <p className="text-label font-medium">
         Target: {practiceTargetsText(targets)}
       </p>
       {practice.state === "unavailable" ? (
         <div className="flex flex-wrap items-center gap-3">
-          <p role="alert" className="text-sm text-destructive-text">
+          <p role="alert" className="text-label text-destructive-text">
             Progres latihan simulasi belum bisa dimuat.
           </p>
           <Button
@@ -56,7 +56,7 @@ export function PracticeProgress({
         </div>
       ) : (
         <>
-          <ul className="space-y-1 text-sm">
+          <ul className="space-y-1 text-label">
             {practice.summary.map((s) => (
               <li key={s.module}>
                 {`${practiceModuleLabels[s.module]}: ${s.met} dari ${s.total} peserta memenuhi target`}
@@ -69,10 +69,10 @@ export function PracticeProgress({
           >
             {practice.participants.map((row) => (
               <li key={row.participant_id} className="space-y-2 py-3">
-                <p className="text-sm font-semibold">
+                <p className="text-label font-semibold">
                   {names.get(row.participant_id) ?? "Peserta tidak tersedia"}
                 </p>
-                <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
+                <dl className="grid gap-x-6 gap-y-1 text-label sm:grid-cols-[max-content_1fr]">
                   {targets.map(({ module }) => {
                     const entry = row.modules[module];
                     return (
@@ -94,7 +94,7 @@ export function PracticeProgress({
               </li>
             ))}
           </ul>
-          <p className="max-w-[70ch] text-sm text-muted-foreground">
+          <p className="max-w-[70ch] text-label text-muted-foreground">
             {practice.state === "frozen"
               ? "Dibekukan saat rencana diselesaikan."
               : "Dihitung dari riwayat saat ini; sesi yang dihapus tidak terhitung."}
@@ -102,11 +102,11 @@ export function PracticeProgress({
         </>
       )}
       {targets.some((t) => t.module === "telefun") && (
-        <p className="max-w-[70ch] text-sm text-muted-foreground">
+        <p className="max-w-[70ch] text-label text-muted-foreground">
           {telefunPracticeNote}
         </p>
       )}
-      <p className="max-w-[70ch] text-sm text-muted-foreground">
+      <p className="max-w-[70ch] text-label text-muted-foreground">
         Data latihan mendukung, bukan pengganti hasil QA.
       </p>
     </section>

@@ -279,7 +279,7 @@ export default function EfekImportPage() {
       <TnaTabs current="efek" />
       <Link
         to="/tna/efek"
-        className="inline-flex min-h-[44px] items-center text-sm underline underline-offset-4"
+        className="inline-flex min-h-[44px] items-center text-label underline underline-offset-4"
       >
         Kembali ke EFEK
       </Link>
@@ -290,14 +290,14 @@ export default function EfekImportPage() {
       />
       {programs.data && (
         <section className="space-y-3" aria-label="Pilih file">
-          <p className="max-w-[70ch] text-sm text-muted-foreground">
+          <p className="max-w-[70ch] text-label text-muted-foreground">
             Kolom yang dibaca: {EFEK_TEMPLATE_HEADERS.join(", ")}. Kolom Program
             boleh kosong bila setiap tab diberi nama program (KETIK, PDKT,
             TELEFUN, CERIWIS). Tanggal boleh berupa bulan saja, misalnya "Mei
             2026". Tanpa Nama Sesi, sesi dinamai menurut bulannya.
           </p>
           <div className="flex flex-wrap items-center gap-3">
-            <label className="inline-flex min-h-[44px] cursor-pointer items-center rounded-md border border-foreground bg-foreground px-4 text-sm font-medium text-background focus-within:outline-2 focus-within:outline-foreground">
+            <label className="inline-flex min-h-[44px] cursor-pointer items-center rounded-md border border-foreground bg-foreground px-4 text-label font-medium text-background focus-within:outline-2 focus-within:outline-foreground">
               Pilih file
               <input
                 type="file"
@@ -334,7 +334,7 @@ export default function EfekImportPage() {
               Unduh template
             </Button>
             {fileName && (
-              <span className="text-sm text-muted-foreground">{fileName}</span>
+              <span className="text-label text-muted-foreground">{fileName}</span>
             )}
           </div>
         </section>
@@ -354,7 +354,7 @@ export default function EfekImportPage() {
       )}
       {rows.length > 0 && Object.keys(matches).length > 0 && (
         <section className="space-y-4" aria-label="Hasil pencocokan">
-          <div className="flex flex-wrap gap-2 text-xs font-semibold">
+          <div className="flex flex-wrap gap-2 text-caption font-semibold">
             <span className="rounded-full bg-muted px-3 py-1">
               {statusCount("cocok")} cocok
             </span>
@@ -366,8 +366,8 @@ export default function EfekImportPage() {
             </span>
           </div>
           <div className="overflow-x-auto rounded-lg border border-border">
-            <table className="w-full min-w-[720px] text-sm">
-              <thead className="bg-muted text-left text-xs text-muted-foreground">
+            <table className="w-full min-w-[720px] text-label">
+              <thead className="bg-muted text-left text-caption text-muted-foreground">
                 <tr>
                   <th className="px-3 py-2 font-semibold">Nama di file</th>
                   <th className="px-3 py-2 font-semibold">Program</th>
@@ -389,7 +389,7 @@ export default function EfekImportPage() {
                       </td>
                       <td className="px-3 py-2">
                         {row.title}
-                        <span className="block text-xs text-muted-foreground">
+                        <span className="block text-caption text-muted-foreground">
                           {sessionDates(row)}
                         </span>
                       </td>
@@ -438,7 +438,7 @@ export default function EfekImportPage() {
             </table>
           </div>
           {sessions.length > 0 && (
-            <ul className="space-y-1 text-sm text-muted-foreground">
+            <ul className="space-y-1 text-label text-muted-foreground">
               {sessions.map((s) => (
                 <li key={efekSessionKey(s)}>
                   {programName(s.program_code)} · {s.title} ·{" "}
@@ -449,12 +449,12 @@ export default function EfekImportPage() {
             </ul>
           )}
           {unresolved > 0 && (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-label text-muted-foreground">
               {unresolved} nama belum dipilih dan akan dilewati.
             </p>
           )}
           {tooBig && (
-            <p role="alert" className="text-sm text-destructive-text">
+            <p role="alert" className="text-label text-destructive-text">
               Satu impor maksimal {EFEK_MAX_IMPORT_SESSIONS} sesi dan{" "}
               {EFEK_MAX_PARTICIPANTS} peserta per sesi.
             </p>

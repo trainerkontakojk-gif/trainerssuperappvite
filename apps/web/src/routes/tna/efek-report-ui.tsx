@@ -33,7 +33,7 @@ export function Chip({
 }) {
   return (
     <span
-      className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${status ? STATUS_CLASS[status] : "bg-warning/10 text-warning"}`}
+      className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-caption font-semibold ${status ? STATUS_CLASS[status] : "bg-warning/10 text-warning"}`}
     >
       {children}
     </span>
@@ -118,7 +118,7 @@ export function ReportFilters({
           </select>
         </Field>
         {children}
-        <label className="flex min-h-[44px] min-w-0 cursor-pointer items-center gap-3 rounded-md border border-border bg-card px-3 py-2 text-sm font-medium text-foreground max-sm:col-span-2">
+        <label className="flex min-h-[44px] min-w-0 cursor-pointer items-center gap-3 rounded-md border border-border bg-card px-3 py-2 text-label font-medium text-foreground max-sm:col-span-2">
           <input
             type="checkbox"
             className="size-4 shrink-0 accent-module-tna focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
@@ -132,7 +132,7 @@ export function ReportFilters({
           <span>Hitung proper input (APPK)</span>
         </label>
       </div>
-      <p className="text-sm text-muted-foreground" aria-live="polite">
+      <p className="text-label text-muted-foreground" aria-live="polite">
         {search.proper_input === "include"
           ? "Skor SIDAK resmi, termasuk proper input (APPK)."
           : "Proper input (APPK) dianggap sesuai, jadi skor fokus pada interaksi dengan konsumen. Nyalakan untuk melihat skor SIDAK resmi."}
@@ -148,24 +148,24 @@ export function ProgramStats({ program: p }: { program: EfekProgramSummary }) {
       {p.evaluated > 0 ? (
         <div>
           <p
-            className={`font-heading text-3xl font-bold tabular-nums ${deltaClass(p.median_relative_delta)}`}
+            className={`font-heading text-h1 font-bold tabular-nums ${deltaClass(p.median_relative_delta)}`}
           >
             {fmtDelta(p.median_relative_delta)}
           </p>
-          <p className="text-sm font-medium text-foreground">
+          <p className="text-label font-medium text-foreground">
             Dibanding rata-rata layanan
           </p>
-          <p className="text-xs text-muted-foreground">Median Δ</p>
-          <p className="mt-1 text-xs text-muted-foreground">
+          <p className="text-caption text-muted-foreground">Median Δ</p>
+          <p className="mt-1 text-caption text-muted-foreground">
             {p.evaluated} dari {p.participants} dievaluasi
           </p>
         </div>
       ) : (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-label text-muted-foreground">
           Belum ada peserta yang bisa dievaluasi.
         </p>
       )}
-      <dl className="grid grid-cols-1 gap-x-3 gap-y-1 text-xs text-muted-foreground tabular-nums sm:grid-cols-[1fr_auto]">
+      <dl className="grid grid-cols-1 gap-x-3 gap-y-1 text-caption text-muted-foreground tabular-nums sm:grid-cols-[1fr_auto]">
         <dt className="pt-2 sm:pt-0">Temuan per sesi</dt>
         <dd className="-mt-1 text-left font-semibold text-foreground sm:mt-0 sm:text-right">
           {fmt(p.findings_per_session_before)} →{" "}
@@ -210,8 +210,8 @@ export function RelativeChart({
   const g = chartGeometry(points, pick, scale);
   return (
     <figure className="flex min-w-0 flex-col gap-2 rounded-lg border border-border bg-card p-4">
-      <figcaption className="text-sm font-semibold">{title}</figcaption>
-      <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
+      <figcaption className="text-label font-semibold">{title}</figcaption>
+      <div className="flex flex-wrap gap-4 text-caption text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
           <i className="inline-block w-4 border-t-2 border-module-tna" />
           {participantsLabel}

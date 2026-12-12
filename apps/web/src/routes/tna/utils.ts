@@ -108,7 +108,7 @@ export const runningPeriodNotice = {
     "Data audit belum lengkap. Tren dan kandidat belum dihitung sampai periode selesai.",
 };
 export const selectClass =
-  "h-[44px] w-full min-w-0 rounded-md border border-border bg-background px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-foreground";
+  "h-[44px] w-full min-w-0 rounded-md border border-border bg-background px-3 text-label text-foreground focus-visible:outline-2 focus-visible:outline-foreground";
 export function useTnaMutation() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

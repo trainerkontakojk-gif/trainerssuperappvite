@@ -54,13 +54,13 @@ function Choices<T extends string>({
 }) {
   return (
     <fieldset className="space-y-2">
-      <legend className="text-sm font-semibold">{legend}</legend>
-      {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
+      <legend className="text-label font-semibold">{legend}</legend>
+      {hint && <p className="text-label text-muted-foreground">{hint}</p>}
       <div className="grid gap-x-6 sm:grid-cols-2">
         {options.map((option) => (
           <label
             key={option}
-            className="flex min-h-[44px] items-center gap-3 text-sm"
+            className="flex min-h-[44px] items-center gap-3 text-label"
           >
             <input
               type="checkbox"
@@ -166,7 +166,7 @@ export function ProgramForm({
                 onChange={(e) => setCode(e.target.value)}
               />
             </Field>
-            <p id={codeHint} className="text-sm text-muted-foreground">
+            <p id={codeHint} className="text-label text-muted-foreground">
               Huruf kecil, angka, dan tanda hubung. Tidak bisa diubah setelah
               disimpan.
             </p>
@@ -227,7 +227,7 @@ export function ProgramForm({
         />
       </fieldset>
       {issues.length > 0 && (
-        <div role="alert" className="space-y-1 text-sm text-destructive-text">
+        <div role="alert" className="space-y-1 text-label text-destructive-text">
           {issues.map((issue) => (
             <p key={issue}>{issue}</p>
           ))}

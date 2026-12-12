@@ -120,18 +120,18 @@ export default function TnaCatalog() {
         {coverage.data &&
           (coverage.data.uncovered_clusters.length ? (
             <>
-              <p className="max-w-[70ch] text-sm text-muted-foreground">
+              <p className="max-w-[70ch] text-label text-muted-foreground">
                 Kebutuhan dengan penyebab ini belum mendapat saran program.
                 Tambahkan klaster ke program yang sesuai.
               </p>
-              <ul className="list-disc space-y-1 pl-5 text-sm">
+              <ul className="list-disc space-y-1 pl-5 text-label">
                 {coverage.data.uncovered_clusters.map((cluster) => (
                   <li key={cluster}>{clusterLabels[cluster]}</li>
                 ))}
               </ul>
             </>
           ) : (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-label text-muted-foreground">
               Setiap klaster penyebab sudah dipicu minimal satu program aktif.
             </p>
           ))}
@@ -247,7 +247,7 @@ function ProgramRow({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
           <h3 className="font-semibold">{p.name}</h3>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-label text-muted-foreground">
             {p.code} · {gapTypeLabels[p.gap_type]} ·{" "}
             {p.is_active ? "Aktif" : "Nonaktif"}
           </p>
@@ -273,8 +273,8 @@ function ProgramRow({
           </Button>
         </div>
       </div>
-      <p className="max-w-[70ch] text-sm">{p.description}</p>
-      <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm sm:gap-x-6">
+      <p className="max-w-[70ch] text-label">{p.description}</p>
+      <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-1 text-label sm:gap-x-6">
         <dt className="text-muted-foreground">Klaster pemicu</dt>
         <dd>
           {listOr(
@@ -305,7 +305,7 @@ function ProgramRow({
           aria-label={`Konfirmasi nonaktifkan ${p.name}`}
           className="space-y-3 border-t border-border pt-3"
         >
-          <p className="max-w-[70ch] text-sm">
+          <p className="max-w-[70ch] text-label">
             Dipakai {p.plan_count} rencana. Rencana itu tetap berjalan dengan
             program ini; program tidak lagi muncul di saran dan rencana baru.
           </p>

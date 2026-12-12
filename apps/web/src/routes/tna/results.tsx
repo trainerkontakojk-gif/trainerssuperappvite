@@ -105,8 +105,8 @@ function VerdictBar({
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0 border-l-2 border-border pl-3">
-      <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="mt-1 font-heading text-xl font-bold tabular-nums sm:text-2xl">
+      <dt className="text-label text-muted-foreground">{label}</dt>
+      <dd className="mt-1 font-heading text-xl font-bold tabular-nums sm:text-h2">
         {value}
       </dd>
     </div>
@@ -124,14 +124,14 @@ function GroupRow({
     <li className="space-y-3 py-5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h3 className="font-semibold">{groupLabel(by, g)}</h3>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-label text-muted-foreground">
           <span className="tabular-nums">{g.completed}</span> selesai
           {g.thin && " · Data sedikit (kurang dari 3 rencana)"}
         </p>
       </div>
       <div className="space-y-1.5">
         <VerdictBar verdicts={g.verdicts} completed={g.completed} />
-        <p className="text-sm">
+        <p className="text-label">
           {countsText(
             VERDICTS.map((v) => v.id),
             g.verdicts,
@@ -139,7 +139,7 @@ function GroupRow({
           )}
         </p>
       </div>
-      <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm sm:gap-x-6">
+      <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-1 text-label sm:gap-x-6">
         <dt className="text-muted-foreground">Tercapai penuh</dt>
         <dd className="tabular-nums">{pct(g.fully_achieved_pct)}</dd>
         <dt className="text-muted-foreground">Median perubahan tingkat</dt>
@@ -149,7 +149,7 @@ function GroupRow({
         <dt className="text-muted-foreground">Tindak lanjut</dt>
         <dd>{countsText(FOLLOW_UPS, g.follow_ups, followUpLabels)}</dd>
       </dl>
-      <details className="text-sm">
+      <details className="text-label">
         <summary className="inline-flex min-h-[44px] cursor-pointer items-center font-medium underline-offset-4 hover:underline">
           Lihat {g.plans.length} rencana
         </summary>
@@ -202,7 +202,7 @@ export default function TnaResults() {
       description="Hasil rencana TNA yang sudah selesai dievaluasi, dari angka yang dibekukan saat aktivasi dan saat selesai."
     >
       <TnaTabs current="hasil" />
-      <p className="max-w-[70ch] text-sm text-muted-foreground">
+      <p className="max-w-[70ch] text-label text-muted-foreground">
         Halaman ini hanya merangkum rencana TNA. Efek kelas simulasi terhadap
         skor QA ada di{" "}
         <Link
@@ -251,7 +251,7 @@ export default function TnaResults() {
         </Field>
       </div>
       {badRange && (
-        <p role="alert" className="text-sm text-destructive-text">
+        <p role="alert" className="text-label text-destructive-text">
           Tanggal awal harus sama dengan atau sebelum tanggal akhir.
         </p>
       )}
@@ -265,7 +265,7 @@ export default function TnaResults() {
         !result.error &&
         !badRange &&
         (data.summary.completed === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-label text-muted-foreground">
             {filtered
               ? "Tidak ada rencana selesai pada rentang tanggal ini."
               : "Belum ada rencana selesai. Dashboard terisi setelah evaluasi pertama diselesaikan."}
@@ -303,7 +303,7 @@ export default function TnaResults() {
                 </h2>
                 <ul
                   aria-label="Keterangan verdict"
-                  className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground"
+                  className="flex flex-wrap gap-x-4 gap-y-1 text-label text-muted-foreground"
                 >
                   {VERDICTS.map((v) => (
                     <li key={v.id} className="inline-flex items-center gap-2">

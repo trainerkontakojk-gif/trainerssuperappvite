@@ -191,7 +191,7 @@ export default function EfekProgramPage() {
                 }
               />
               {data.program.participants === 0 && (
-                <p role="status" className="text-sm">
+                <p role="status" className="text-label">
                   Semua peserta dikecualikan. Sertakan kembali agent untuk
                   melihat hasil analisis.
                 </p>
@@ -221,12 +221,12 @@ export default function EfekProgramPage() {
                     comparisonLabel={`Rata-rata layanan ${service}`}
                   />
                 </div>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-caption text-muted-foreground">
                   Sumbu bawah dihitung dari bulan pelatihan tiap orang (−3 =
                   tiga bulan sebelum, +3 = tiga bulan sesudah), jadi peserta
                   dari sesi berbeda bisa dibaca bersama.
                 </p>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-caption text-muted-foreground">
                   Garis putus-putus = rata-rata semua agent {service} yang
                   diaudit pada bulan yang sama, termasuk peserta. Bukan kelompok
                   kontrol; perbedaannya bersifat indikatif.
@@ -302,16 +302,16 @@ function ParticipantTable({
   return (
     <section aria-label="Peserta" className="space-y-3">
       <h2 className="font-heading text-xl font-bold">Peserta</h2>
-      <p className="text-sm text-muted-foreground">
+      <p className="text-label text-muted-foreground">
         Pilih nama untuk melihat rincian bulanan: skor, sesi audit, dan temuan
         per bulan.
       </p>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-caption text-muted-foreground">
         {relativeDeltaDescription}
       </p>
       <div className="sm:overflow-x-auto sm:rounded-lg sm:border sm:border-border">
-        <table className="w-full text-sm tabular-nums sm:min-w-[860px] max-sm:block">
-          <thead className="bg-muted text-left text-xs text-muted-foreground max-sm:sr-only">
+        <table className="w-full text-label tabular-nums sm:min-w-[860px] max-sm:block">
+          <thead className="bg-muted text-left text-caption text-muted-foreground max-sm:sr-only">
             <tr>
               {header("nama", "Peserta")}
               <th className="px-3 py-2 font-semibold">Sesi</th>
@@ -346,7 +346,7 @@ function ParticipantTable({
                         className="min-h-[44px] text-left font-semibold underline-offset-4 hover:underline"
                       >
                         {p.nama}
-                        <span className="block text-xs font-normal text-muted-foreground">
+                        <span className="block text-caption font-normal text-muted-foreground">
                           {p.tim ?? "Tanpa tim"} · {p.months_before} bln
                           sebelum, {p.months_after} bln sesudah
                         </span>
@@ -355,7 +355,7 @@ function ParticipantTable({
                     <td className={cell} data-label="Sesi">
                       <span>
                         {p.session_title}
-                        <span className="block text-xs text-muted-foreground">
+                        <span className="block text-caption text-muted-foreground">
                           {monthShort({
                             year: Number(p.start_date.slice(0, 4)),
                             month: Number(p.start_date.slice(5, 7)),
@@ -389,7 +389,7 @@ function ParticipantTable({
                         {p.exclusion_reason && <Chip>Dikecualikan</Chip>}
                       </span>
                       {p.exclusion_reason && (
-                        <p className="mt-1 max-w-[32ch] break-words text-xs">
+                        <p className="mt-1 max-w-[32ch] break-words text-caption">
                           Alasan: {p.exclusion_reason}
                         </p>
                       )}
@@ -422,8 +422,8 @@ function MonthlyBreakdown({
 }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[560px] text-xs tabular-nums">
-        <caption className="mb-2 text-left text-sm font-semibold">
+      <table className="w-full min-w-[560px] text-caption tabular-nums">
+        <caption className="mb-2 text-left text-label font-semibold">
           Rincian bulanan {p.nama}
         </caption>
         <thead className="text-left text-muted-foreground">
