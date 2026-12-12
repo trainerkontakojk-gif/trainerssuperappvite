@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-13
 
+- test(e2e): fixture SIDAK (`sidak-year-picker`, `sidak-staff-agent-months`, `sidak-parallel-paging`, `monitoring-models-api-provider-usage`) memakai tahun lampau tanpa periode QA (juga di tahun sebelumnya), sesuai batas tahun di pilihan tahun dan forecast yang hanya membaca periode selesai lintas tahun; `sidak-parallel-paging` memeriksa `series` yang dikirim tanpa snapshot.
 - test(e2e): `ketik-assignment-api` dan `ketik-integrity-api` memakai `gemini-3.5-flash-lite`, bukan `gpt-5.4-mini` yang sudah keluar dari allowlist KETIK/PDKT; stub integrity menjawab di endpoint Gemini.
 - test(e2e): `telefun-scoring-api.spec.ts` mereset kebijakan thinking lewat `deleteAiThinkingPolicy()`, bukan 8 DELETE HTTP per tes yang menghabiskan batas 200 permintaan/menit (429).
 - test(e2e): `exposed-function-guard-api.spec.ts` mencari container PostgREST dari stack yang benar-benar dituju (label `com.supabase.cli.project` pada container yang mempublikasikan port API target), bukan nama tetap `supabase_rest_trainerssuperappvite`. Sebelumnya cek D5.2 dan D5.3–8 gagal di stack uji sekali-pakai (`E2E_SUPABASE_WORKDIR`), dan bisa membaca konfigurasi stack yang salah bila stack repo ikut hidup. Temuan cek PR #186

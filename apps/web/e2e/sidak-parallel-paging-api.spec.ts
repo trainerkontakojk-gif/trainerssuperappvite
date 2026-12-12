@@ -26,8 +26,11 @@ import {
  * - forecast `cacheOnly`: `missing` → refresh → `hit` → `stale` setelah data
  *   berubah, dan pencarian snapshot berjalan bersamaan dengan bacaan temuan.
  *
- * Fixture memakai tahun 2097 (2.705 baris, lebih dari dua halaman 1.000) supaya
- * oracle hanya berisi data run ini, lalu dibersihkan di `afterAll`. Jumlah
+ * Fixture memakai tahun lampau yang, bersama tahun sebelumnya, belum punya
+ * periode QA (2.705 baris, lebih dari dua halaman 1.000) supaya oracle hanya
+ * berisi data run ini, lalu dibersihkan di `afterAll`. Tahunnya harus lampau:
+ * forecast hanya menghitung periode yang sudah selesai dan ikut membaca tahun
+ * sebelumnya. Jumlah
  * request yang sedang berjalan dihitung di batas jaringan Supabase.
  */
 
@@ -35,7 +38,7 @@ test.describe.configure({ mode: "serial" });
 
 const env = readLoopbackEnv();
 const ns = randomUUID().slice(0, 8);
-const YEAR = 2097;
+let YEAR = 0;
 const AGENTS = 30;
 const TICKETS = 9;
 const quoted = (value: string) => `'${value.replace(/'/g, "''")}'`;
@@ -106,7 +109,20 @@ function startsBeforeLastEnds(a: string, b: string): boolean {
 type ForecastLookup = {
   status: "fresh" | "stale" | "missing";
   snapshot: { cache: { status: string } } | null;
+  /** Proyeksi dari data saat ini; dikirim juga tanpa snapshot yang cocok. */
+  series: { total: { historical: { periodId: string }[] } } | null;
 };
+
+/** Status narasi tersimpan, dan proyeksi yang tetap dikirim tanpa snapshot. */
+function expectNoSnapshot(lookup: ForecastLookup, status: "missing" | "stale") {
+  expect({ status: lookup.status, snapshot: lookup.snapshot }).toEqual({
+    status,
+    snapshot: null,
+  });
+  expect(
+    lookup.series?.total.historical.map((point) => point.periodId),
+  ).toEqual(created.periodIds);
+}
 
 const forecast = (options: { cacheOnly?: boolean; forceRefresh?: boolean }) =>
   call("/sidak/dashboard/forecast", {
@@ -154,6 +170,17 @@ test.beforeAll(async () => {
   }) as typeof fetch;
 
   trainer = await createUserWithJwt(env, "trainer", `paging-${ns}`);
+
+  YEAR = Number(
+    sqlOne(
+      env,
+      `SELECT candidate
+       FROM generate_series(2021, extract(year FROM clock_timestamp() AT TIME ZONE 'Asia/Jakarta')::int - 1) candidate
+       WHERE NOT EXISTS (SELECT 1 FROM qa_periods WHERE year IN (candidate, candidate - 1))
+       ORDER BY candidate DESC
+       LIMIT 1;`,
+    ),
+  );
 
   if (
     runSql(env, `SELECT count(*) FROM qa_temuan WHERE tahun=${YEAR};`) !== "0"
@@ -404,8 +431,7 @@ test("dashboard SIDAK: tanpa embed peserta, filter tim tetap sama dengan oracle"
 test("forecast cacheOnly: missing → hit → stale, snapshot dicari bersamaan dengan temuan", async () => {
   // Each lookup must read the year rows, which the cache would skip.
   await resetSidakReferenceCache();
-  const missing = await forecast({ cacheOnly: true });
-  expect(missing).toEqual({ status: "missing", snapshot: null });
+  expectNoSnapshot(await forecast({ cacheOnly: true }), "missing");
   expect(
     startsBeforeLastEnds(
       "sidak_dashboard_forecast_snapshots",
@@ -445,8 +471,5 @@ test("forecast cacheOnly: missing → hit → stale, snapshot dicari bersamaan d
      FROM qa_indicators WHERE service_type='chat' AND is_active LIMIT 1;`,
   );
   await resetSidakReferenceCache();
-  expect(await forecast({ cacheOnly: true })).toEqual({
-    status: "stale",
-    snapshot: null,
-  });
+  expectNoSnapshot(await forecast({ cacheOnly: true }), "stale");
 });
