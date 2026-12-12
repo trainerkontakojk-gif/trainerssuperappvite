@@ -7,7 +7,7 @@ import {
 import { Cake } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { homeClient, unwrapResponse } from "../../../lib/api";
-import QaStatePanel from "../../../components/ui/QaStatePanel";
+import StatePanel from "@/components/ui/state-panel";
 import { Button, buttonVariants } from "../../../components/ui/button";
 import { Skeleton } from "../../../components/ui/skeleton";
 
@@ -181,7 +181,7 @@ export function AttentionList() {
       )}
 
       {state.status === "error" && (
-        <QaStatePanel
+        <StatePanel
           type="error"
           compact
           title="Daftar tindakan belum dapat dimuat"
@@ -191,7 +191,7 @@ export function AttentionList() {
       )}
 
       {state.status === "ready" && state.items.length === 0 && (
-        <QaStatePanel
+        <StatePanel
           type={state.partial ? "warning" : "empty"}
           compact
           title={

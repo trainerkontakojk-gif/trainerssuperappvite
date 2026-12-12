@@ -35,7 +35,7 @@ import {
   downloadRankingXlsx,
   rankChangeLabel as describeRankChange,
 } from "../../utils/sidakRanking";
-import QaStatePanel from "../../components/sidak/QaStatePanel";
+import StatePanel from "@/components/ui/state-panel";
 import { FilterSelect } from "../../components/sidak/FilterSelect";
 import { MonthRangePicker } from "../../components/ui/MonthRangePicker";
 import { Button } from "@/components/ui/button";
@@ -482,7 +482,7 @@ export default function SidakRankingPage() {
                   onSettingsChange={setMatrixSettings}
                 />
               ) : (
-                <QaStatePanel
+                <StatePanel
                   type="empty"
                   title="Data ranking belum tersedia untuk filter ini"
                   description="Ubah layanan, periode, tahun, atau folder untuk menampilkan matriks agen."
@@ -587,7 +587,7 @@ export default function SidakRankingPage() {
                     ) : (
                       <tr>
                         <td colSpan={7} className="px-6 py-24 text-center">
-                          <QaStatePanel
+                          <StatePanel
                             type="empty"
                             title="Data ranking belum tersedia untuk filter ini"
                             description="Ubah layanan, periode, tahun, atau folder untuk menampilkan data ranking agen."

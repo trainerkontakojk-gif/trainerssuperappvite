@@ -6,7 +6,7 @@ import { sidakClient, sidakManagementReportClient, unwrapResponse } from "../../
 import { writeFlatExcel } from "../../lib/excel-utils";
 import { Pagination } from "../../components/ui/Pagination";
 import { Button } from "@/components/ui/button";
-import QaStatePanel from "../../components/sidak/QaStatePanel";
+import StatePanel from "@/components/ui/state-panel";
 import { FilterSelect } from "../../components/sidak/FilterSelect";
 import type {
   AgentDirectoryResponse,
@@ -770,7 +770,7 @@ export default function SidakReportsData() {
           </section>
 
           {managementReport.status === "error" ? (
-            <QaStatePanel type="error" title={managementReport.message} />
+            <StatePanel type="error" title={managementReport.message} />
           ) : managementReport.status === "loading" ? (
             <p role="status" className="text-sm leading-relaxed text-fg2">Menyusun laporan manajemen sesuai periode dan cakupan yang dipilih.</p>
           ) : managementReport.status === "ready" ? (
@@ -786,9 +786,9 @@ export default function SidakReportsData() {
 
           {/* Status: error → loading → belum pernah mencari. */}
           {error ? (
-            <QaStatePanel type="error" title={error} />
+            <StatePanel type="error" title={error} />
           ) : loading && results === null ? (
-            <QaStatePanel
+            <StatePanel
               type="loading"
               title="Memuat data temuan"
               description="Mengambil temuan QA sesuai filter yang dipilih."
@@ -812,7 +812,7 @@ export default function SidakReportsData() {
               </div>
 
               {results.length === 0 ? (
-                <QaStatePanel
+                <StatePanel
                   type="empty"
                   title="Tidak ada temuan"
                   description="Tidak ada temuan dengan Temuan dan Rekomendasi lengkap untuk filter yang dipilih."

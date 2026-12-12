@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Plus, Trophy } from "lucide-react";
 import { isCapabilityAllowed } from "../../../lib/app-config";
-import QaStatePanel from "../../../components/ui/QaStatePanel";
+import StatePanel from "@/components/ui/state-panel";
 import { Button, buttonVariants } from "../../../components/ui/button";
 import { Skeleton } from "../../../components/ui/skeleton";
 import { ActivityFeed } from "./ActivityFeed";
@@ -76,7 +76,7 @@ export function StaffHome({
         </div>
       )}
       {trend.status === "error" && (
-        <QaStatePanel
+        <StatePanel
           type="error"
           compact
           title="Tren temuan belum dapat dimuat"

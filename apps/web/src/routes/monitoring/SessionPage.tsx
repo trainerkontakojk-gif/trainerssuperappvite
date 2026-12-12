@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { pageTitleClass } from "@/components/ui/page-header";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { AlertCircle, ChevronLeft, Link2 } from "lucide-react";
 import { can, normalizeRole } from "@trainers/types";
@@ -85,7 +86,7 @@ export default function SessionPage() {
     return (
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-6 sm:px-6">
         <BackLink />
-        <h1 className="text-page-title font-display text-foreground">
+        <h1 className={`${pageTitleClass}`}>
           Sesi tidak ditemukan
         </h1>
         <p className="text-sm text-muted-foreground">
@@ -123,7 +124,7 @@ export default function SessionPage() {
           <BackLink />
           {heading ? (
             <>
-              <h1 className="mt-1 break-words text-page-title font-display text-foreground">
+              <h1 className={`${pageTitleClass} mt-1 break-words`}>
                 {heading.title}
               </h1>
               <p className="mt-1 text-sm text-muted-foreground">
@@ -131,7 +132,7 @@ export default function SessionPage() {
               </p>
             </>
           ) : (
-            <h1 className="mt-1 text-page-title font-display text-foreground">
+            <h1 className={`${pageTitleClass} mt-1`}>
               Detail sesi {MODULE_LABELS[module]}
             </h1>
           )}

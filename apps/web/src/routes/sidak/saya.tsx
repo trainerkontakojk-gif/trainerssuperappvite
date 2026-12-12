@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import type { AgentKtpSelf } from "@trainers/types";
 import { SidakPageHeader } from "../../components/sidak/SidakPageHeader";
-import QaStatePanel from "../../components/ui/QaStatePanel";
+import StatePanel from "@/components/ui/state-panel";
 import { Button } from "../../components/ui/button";
 import { Skeleton } from "../../components/ui/skeleton";
 import { useApi } from "../../hooks/useApi";
@@ -30,7 +30,7 @@ export default function SidakSayaPage() {
     <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-8 px-4 pt-6 pb-28 sm:px-6">
       <SidakPageHeader title="SIDAK saya" eyebrow={null} />
       {error ? (
-        <QaStatePanel
+        <StatePanel
           type="error"
           title="Data SIDAK Anda belum dapat dimuat"
           description={error}
@@ -46,7 +46,7 @@ export default function SidakSayaPage() {
           }
         />
       ) : data && !data.linked ? (
-        <QaStatePanel
+        <StatePanel
           type="empty"
           title="Akun Anda belum ditautkan ke data peserta"
           description="Hubungi admin atau trainer untuk menautkan akun Anda. Latihan tetap tersedia."

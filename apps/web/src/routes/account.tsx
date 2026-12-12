@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { AlertCircle, LogOut } from "lucide-react";
 import { Alert, AlertDescription } from "../components/ui/alert";
 import { Button } from "../components/ui/button";
+import { PageHeader } from "../components/ui/page-header";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import {
   Card,
@@ -136,17 +137,10 @@ export default function AccountPage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6">
-      <header className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-          Akun
-        </p>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-          Pengaturan profil
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Kelola nama tampilan dan password akun Anda dari satu halaman.
-        </p>
-      </header>
+      <PageHeader
+        title="Pengaturan profil"
+        description="Kelola nama tampilan dan password akun Anda dari satu halaman."
+      />
 
       {error && (
         <Alert variant="destructive" className="items-start">

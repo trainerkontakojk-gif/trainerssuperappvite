@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { pageTitleClass } from "@/components/ui/page-header";
 import { Link, useNavigate } from "@tanstack/react-router";
 import type {
   ProfilerFolder,
@@ -203,7 +204,7 @@ export default function ProfilerParticipantDetail({
                 alt=""
               />
               <div className="flex min-w-0 flex-col gap-1">
-                <h1 className="break-words font-outfit text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+                <h1 className={`${pageTitleClass} break-words`}>
                   {name}
                 </h1>
                 <p className="text-fg2">

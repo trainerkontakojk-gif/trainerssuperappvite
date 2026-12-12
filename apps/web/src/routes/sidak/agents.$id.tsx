@@ -30,7 +30,7 @@ import ContextControlBar, {
 } from "../../components/sidak/ContextControlBar";
 import EditTemuanModal from "../../components/sidak/EditTemuanModal";
 import MonthRail from "../../components/sidak/MonthRail";
-import QaStatePanel from "../../components/sidak/QaStatePanel";
+import StatePanel from "@/components/ui/state-panel";
 import SidakAgentDetailTabs from "../../components/sidak/SidakAgentDetailTabs";
 import SidakAgentHeatmapPanel from "../../components/sidak/SidakAgentHeatmapPanel";
 import type { SidakAgentDetailTab } from "../../components/sidak/sidak-agent-detail-tabs.constants";
@@ -403,7 +403,7 @@ export default function SidakAgentDetailPage() {
               <div className="flex min-w-0 flex-col gap-8">
                 {isDesktop ? null : positionSummary}
                 {monthlySummaries.length === 0 ? (
-                  <QaStatePanel
+                  <StatePanel
                     type="empty"
                     title={
                       selectedService

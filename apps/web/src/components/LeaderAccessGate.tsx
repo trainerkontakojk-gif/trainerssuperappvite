@@ -1,4 +1,5 @@
 import { can, normalizeRole } from "@trainers/types";
+import { pageTitleClass } from "@/components/ui/page-header";
 import {
   Shield,
   Clock,
@@ -135,7 +136,7 @@ export default function LeaderAccessGate({
     <div className="flex flex-1 items-center justify-center min-h-[60vh] p-4">
       <div className="w-full max-w-lg">
         <div className="text-center mb-8">
-          <h1 className="text-2xl font-bold text-foreground">{moduleLabel}</h1>
+          <h1 className={`${pageTitleClass}`}>{moduleLabel}</h1>
           <p className="text-sm text-muted-foreground mt-1">
             Akses berbasis izin
           </p>

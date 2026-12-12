@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
+import { PageHeader } from "@/components/ui/page-header";
 import type { TnaPeriodMetrics } from "@trainers/types";
 import { number, type useTnaMutation } from "./utils";
-import QaStatePanel from "../../components/ui/QaStatePanel";
+import StatePanel from "@/components/ui/state-panel";
 import { Button } from "../../components/ui/button";
 
 export function Surface({
@@ -15,16 +16,11 @@ export function Surface({
 }) {
   return (
     <div className="mx-auto w-full min-w-0 max-w-6xl space-y-8 break-words p-4 pb-28 sm:p-6 lg:p-8">
-      <header>
-        <h1 className="font-heading text-2xl font-bold text-foreground sm:text-3xl">
-          {title}
-        </h1>
-        {description && (
-          <p className="mt-2 max-w-[70ch] text-sm text-muted-foreground">
-            {description}
-          </p>
-        )}
-      </header>
+      <PageHeader
+        title={title}
+        module={{ key: "tna", label: "TNA" }}
+        description={description}
+      />
       {children}
     </div>
   );
@@ -52,14 +48,15 @@ export function State({
   error: string | null;
   retry: () => unknown;
 }) {
-  if (loading) return <QaStatePanel type="loading" title="Memuat data TNA…" />;
+  if (loading) return <StatePanel type="loading" title="Memuat data TNA…" />;
   if (error)
     return (
-      <QaStatePanel
+      <StatePanel
         type="error"
-        title={error}
+        title="Data TNA belum bisa dimuat"
+        description={error}
         action={
-          <Button variant="outline" onClick={retry}>
+          <Button variant="outline" className="min-h-[44px]" onClick={retry}>
             Coba lagi
           </Button>
         }
@@ -108,7 +105,7 @@ export function MutationState({
   return (
     <>
       {mutation.error && (
-        <QaStatePanel
+        <StatePanel
           type="error"
           title={mutation.error}
           action={

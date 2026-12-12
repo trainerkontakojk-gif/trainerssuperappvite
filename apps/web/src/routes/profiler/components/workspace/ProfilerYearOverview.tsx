@@ -1,4 +1,5 @@
 import { useMemo, useState, type ComponentProps } from "react";
+import { pageTitleClass } from "@/components/ui/page-header";
 import { CalendarDays, Plus, Search } from "lucide-react";
 import { labelJabatan } from "@trainers/types";
 
@@ -169,7 +170,7 @@ export default function ProfilerYearOverview({
           <div className="flex min-w-0 flex-col gap-1">
             <h1
               id="profiler-overview-title"
-              className="font-outfit text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
+              className={`${pageTitleClass}`}
             >
               {title}
             </h1>

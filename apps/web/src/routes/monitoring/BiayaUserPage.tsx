@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { pageTitleClass } from "@/components/ui/page-header";
 import {
   Link,
   useNavigate,
@@ -104,7 +105,7 @@ export default function BiayaUserPage() {
             <ChevronLeft className="size-4" aria-hidden="true" />
             Kembali ke Biaya AI
           </Link>
-          <h1 className="mt-1 break-words text-page-title font-display text-foreground">
+          <h1 className={`${pageTitleClass} mt-1 break-words`}>
             {name}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">{meta}</p>

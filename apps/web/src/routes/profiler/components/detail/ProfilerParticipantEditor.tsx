@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useReducer, useRef, useState } from "react";
+import { pageTitleClass } from "@/components/ui/page-header";
 import { FolderInput, Loader2, Trash2, Upload } from "lucide-react";
 import type { ProfilerNikDuplicate, ProfilerPeserta } from "@trainers/types";
 import { labelJabatan } from "@trainers/types";
@@ -445,7 +446,7 @@ export const ProfilerParticipantEditor: React.FC<
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
-      <h1 className="min-w-0 break-words font-outfit text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+      <h1 className={`${pageTitleClass} min-w-0 break-words`}>
         Edit {displayName}
       </h1>
 

@@ -1,7 +1,7 @@
 import type { SidakAgentForecastEntry } from "@trainers/types";
 import { useEffect, useRef, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import QaStatePanel from "../QaStatePanel";
+import StatePanel from "@/components/ui/state-panel";
 import { FORECAST_STATUS, type ForecastStatusKey } from "../forecast-status";
 import AgentRow, { AgentRowHeader } from "./AgentRow";
 
@@ -71,7 +71,7 @@ export default function ForecastAgentTabs({
           </p>
           {entries.length === 0 ? (
             <div className="flex min-h-48 items-center p-3">
-              <QaStatePanel
+              <StatePanel
                 type="empty"
                 compact
                 title={emptyMessage}

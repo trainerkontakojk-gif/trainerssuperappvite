@@ -8,7 +8,7 @@ import {
   type TnaPlan,
 } from "@trainers/types";
 import { useApi } from "../../hooks/useApi";
-import QaStatePanel from "../../components/ui/QaStatePanel";
+import StatePanel from "@/components/ui/state-panel";
 import { Surface, Field, State, Metrics } from "./shared";
 import {
   calendarDate,
@@ -125,7 +125,7 @@ export default function TnaIndex() {
         }}
       />
       {!periods.loading && !periods.error && periods.data?.length === 0 && (
-        <QaStatePanel
+        <StatePanel
           type="empty"
           title="Belum ada periode QA"
           description="Tambahkan periode dan audit di SIDAK untuk memulai analisis."
@@ -134,14 +134,14 @@ export default function TnaIndex() {
       {!parameters.loading && !parameters.error && parameters.data && (
         <section className="space-y-4" aria-label="Daftar parameter">
           {parameters.data.selected_period_status === "berjalan" && (
-            <QaStatePanel
+            <StatePanel
               className="text-foreground!"
               type="warning"
               {...runningPeriodNotice}
             />
           )}
           {parameters.data.selected_audit_status === "no_audit" && (
-            <QaStatePanel
+            <StatePanel
               className="text-foreground!"
               type="warning"
               title="Belum ada audit untuk layanan dan periode ini"
@@ -156,7 +156,7 @@ export default function TnaIndex() {
               </p>
             )}
           {!parameters.data.items.length && (
-            <QaStatePanel
+            <StatePanel
               type="empty"
               title="Tidak ada parameter untuk filter ini"
               description="Coba tampilkan semua parameter atau ganti layanan dan periode."
@@ -211,7 +211,7 @@ export default function TnaIndex() {
         {!duePlans.loading &&
           !duePlans.error &&
           duePlans.data?.items.length === 0 && (
-            <QaStatePanel
+            <StatePanel
               type="empty"
               title="Tidak ada rencana yang perlu dievaluasi"
               description="Rencana aktif muncul di sini saat jatuh tempo menurut waktu WIB."

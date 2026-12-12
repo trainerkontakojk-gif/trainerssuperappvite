@@ -1,8 +1,8 @@
 import { can, normalizeRole } from "@trainers/types";
+import { PageHeader } from "@/components/ui/page-header";
 import { useState, useEffect } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { AlertCircle } from "lucide-react";
-import { Alert, AlertDescription } from "../../components/ui/alert";
+import { InlineAlert } from "../../components/ui/state-panel";
 import { Button } from "../../components/ui/button";
 import {
   Tabs,
@@ -76,15 +76,10 @@ export default function MonitoringPage({
 
   return (
     <div className="mx-auto w-full max-w-[var(--content-max-width)] space-y-6 p-4 lg:p-8">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-page-title font-display text-foreground">
-          Monitoring
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Riwayat simulasi agen, biaya pemakaian AI, harga model, dan
-          pemakaian aplikasi per akun.
-        </p>
-      </div>
+      <PageHeader
+        title="Monitoring"
+        description="Riwayat simulasi agen, biaya pemakaian AI, harga model, dan pemakaian aplikasi per akun."
+      />
 
       <Tabs
         value={tab}
@@ -137,19 +132,22 @@ export default function MonitoringPage({
         </TabsList>
 
         {error && (
-          <Alert variant="destructive" className="mt-6 items-center">
-            <AlertCircle aria-hidden="true" />
-            <AlertDescription>{error}</AlertDescription>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => setError(null)}
-              className="ml-auto min-h-11"
-            >
-              Tutup
-            </Button>
-          </Alert>
+          <InlineAlert
+            className="mt-6"
+            actions={
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setError(null)}
+                className="min-h-[44px]"
+              >
+                Tutup
+              </Button>
+            }
+          >
+            {error}
+          </InlineAlert>
         )}
 
         <TabsContent

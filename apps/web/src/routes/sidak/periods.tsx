@@ -4,7 +4,7 @@ import type { QAPeriod, QAPeriodUsage } from "@trainers/types";
 import { useApi } from "../../hooks/useApi";
 import { sidakClient, unwrapResponse } from "../../lib/api";
 import { notify } from "../../lib/toast";
-import QaStatePanel from "../../components/sidak/QaStatePanel";
+import StatePanel from "@/components/ui/state-panel";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { MONTHS, periodLabel } from "../../components/sidak/sidak-input.constants";
 import { Button } from "@/components/ui/button";
@@ -215,7 +215,7 @@ export default function SidakPeriodsPage() {
           )}
 
           {showError && (
-            <QaStatePanel
+            <StatePanel
               type="error"
               title="Periode gagal dimuat"
               description="Daftar periode tidak dapat dimuat. Periksa koneksi lalu coba lagi."
@@ -233,7 +233,7 @@ export default function SidakPeriodsPage() {
           )}
 
           {periods && periods.length === 0 && (
-            <QaStatePanel
+            <StatePanel
               type="empty"
               compact
               title="Belum ada periode"

@@ -86,33 +86,33 @@ export default function WaitingApprovalPage() {
   }, [navigate]);
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+    <div className="min-h-dvh bg-background flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <h1 className="text-2xl font-bold text-gray-900">
+          <h1 className="text-2xl font-bold text-foreground">
             Trainers SuperApp
           </h1>
-          <p className="text-sm text-gray-500 mt-1">Workspace internal</p>
+          <p className="text-sm text-fg2 mt-1">Workspace internal</p>
         </div>
-        <div className="bg-white rounded-2xl border shadow-sm p-6 text-center">
-          <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-indigo-100 text-indigo-600">
+        <div className="rounded-xl border border-border bg-card p-6 text-center">
+          <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-surface text-foreground">
             <Clock className="h-8 w-8" />
           </div>
-          <h2 className="text-xl font-semibold text-gray-900">
+          <h2 className="text-xl font-semibold text-foreground">
             Menunggu persetujuan
           </h2>
-          <p className="mt-4 text-sm text-gray-500">
+          <p className="mt-4 text-sm text-fg2">
             Akun {email && <>({email}) </>}berhasil dibuat dan sedang menunggu
             verifikasi trainer. Halaman ini akan memeriksa status secara
             berkala.
           </p>
-          <div className="mt-6 rounded-xl bg-indigo-50 p-4 text-sm text-indigo-700">
+          <div className="mt-6 rounded-[10px] border border-border bg-surface p-4 text-sm text-fg2">
             Estimasi normal sekitar 1x24 jam. Jika akses dibutuhkan segera,
             hubungi trainer atau admin Anda.
           </div>
           <button
             onClick={handleLogout}
-            className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-5 py-3 text-sm font-semibold hover:bg-gray-50 transition"
+            className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-[10px] border border-border bg-card px-5 py-3 text-sm font-semibold text-foreground hover:bg-muted transition"
           >
             <LogOut className="h-4 w-4" />
             Keluar dari Akun

@@ -22,7 +22,7 @@ import {
   type SimulationSubjectOption,
 } from "../../lib/api/rpc-client";
 import { ApiError, unwrapResponse } from "../../lib/api/unwrap-response";
-import QaStatePanel from "../../components/ui/QaStatePanel";
+import StatePanel from "@/components/ui/state-panel";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { SERVICE_LABELS } from "../../lib/scoring";
@@ -421,7 +421,7 @@ function SessionForm({
         )}
       </div>
       {existing && confirmDelete && (
-        <QaStatePanel
+        <StatePanel
           type="warning"
           className="text-foreground!"
           title={`Hapus sesi "${existing.title}"?`}

@@ -14,7 +14,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Check, Plus, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import QaStatePanel from "../../components/sidak/QaStatePanel";
+import StatePanel from "@/components/ui/state-panel";
 import TemuanGroupGrid from "../../components/sidak/TemuanGroupGrid";
 import SidakInputContextBar from "../../components/sidak/SidakInputContextBar";
 import SidakInputSessionSummary from "../../components/sidak/SidakInputSessionSummary";
@@ -507,7 +507,7 @@ export default function SidakInputPage() {
   const renderEmptyContext = () => {
     if (folders && folders.length === 0) {
       return (
-        <QaStatePanel
+        <StatePanel
           type="empty"
           title="Belum ada folder"
           description="Tidak ada folder yang tersedia untuk input temuan."
@@ -516,7 +516,7 @@ export default function SidakInputPage() {
     }
     if (periods && periods.length === 0 && selectedAgent) {
       return (
-        <QaStatePanel
+        <StatePanel
           type="empty"
           title="Belum ada periode"
           description="Tidak ada periode audit yang tersedia."
@@ -525,7 +525,7 @@ export default function SidakInputPage() {
     }
     if (selectedFolder && !loadingAgents && agents.length === 0 && !errorMsg) {
       return (
-        <QaStatePanel
+        <StatePanel
           type="empty"
           title="Tidak ada agen"
           description={`Tidak ditemukan agen untuk folder "${selectedFolder}".`}
@@ -570,7 +570,7 @@ export default function SidakInputPage() {
 
           {/* PESAN STATUS */}
           {errorMsg ? (
-            <QaStatePanel
+            <StatePanel
               type="error"
               compact
               title={errorMsg}
@@ -589,14 +589,14 @@ export default function SidakInputPage() {
             />
           ) : null}
           {foldersError && !folders ? (
-            <QaStatePanel
+            <StatePanel
               type="error"
               compact
               title="Daftar folder belum dapat dimuat. Muat ulang halaman."
             />
           ) : null}
           {successMsg ? (
-            <QaStatePanel
+            <StatePanel
               type="success"
               compact
               title={successMsg}
@@ -614,7 +614,7 @@ export default function SidakInputPage() {
             />
           ) : null}
           {showConfigWarning ? (
-            <QaStatePanel
+            <StatePanel
               type="warning"
               compact
               title="Konfigurasi parameter perlu dicek"
@@ -753,7 +753,7 @@ export default function SidakInputPage() {
                   ))}
                 </div>
               ) : groupedTemuan.length === 0 && !errorMsg ? (
-                <QaStatePanel
+                <StatePanel
                   type="empty"
                   title="Belum ada temuan"
                   description={`Belum ada data temuan untuk ${selectedAgent?.nama ?? "agen ini"} pada ${selectedPeriod ? periodLabel(selectedPeriod) : "periode"} dan layanan ${selectedService ? SERVICE_LABELS[selectedService] : ""}.`}

@@ -99,6 +99,18 @@ Pakai Tailwind spacing scale konsisten: `4` (16px), `6` (24px), `8` (32px) sebag
 
 ## 5. UI Components
 
+### Kepala halaman
+
+- Semua halaman kerja memakai `PageHeader` (`components/ui/page-header.tsx`): titik warna modul + nama (bukan label kapital), `h1` 22px di HP dan 28px mulai 640px (Outfit 800, −0,02em), satu kalimat deskripsi `text-body` `--fg2`, baris info `text-caption`, aksi di kanan (di HP turun dan selebar layar, 44px). Paling banyak satu tombol utama.
+- Halaman yang kepalanya punya susunan sendiri memakai `pageTitleClass` untuk `h1`. Halaman depan KETIK/PDKT/Telefun dan Kegiatan tetap memakai hero.
+- Halaman 404/403 memakai `SystemPage`: kode besar abu, `h1`, satu kalimat, tombol utama hitam.
+
+### Gagal, kosong, memuat (komponen)
+
+- `StatePanel` (`components/ui/state-panel.tsx`): kartu bergaris tanpa latar warna, titik status + kalimat, deskripsi, paling banyak satu aksi. Kosong bergaris putus-putus. Judul galat menyebut apa yang gagal ("Data ranking belum bisa dimuat"), deskripsi berisi pesan dari server.
+- `InlineAlert`: galat aksi di tingkat halaman, satu baris bergaris atas-bawah dengan titik merah, lalu Coba lagi / Tutup.
+- Tombol di kedua komponen minimal 44px; tulis `min-h-[44px]`, bukan `min-h-11` (root 14px membuatnya 38,5px).
+
 ### Foto orang
 
 Satu komponen untuk foto orang di seluruh aplikasi: `PersonPhoto` (`apps/web/src/components/ui/person-photo.tsx`), di atas `Avatar`. Jangan menulis ukuran manual (`!size-[88px]`) di halaman.

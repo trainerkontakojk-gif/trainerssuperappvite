@@ -151,7 +151,7 @@ const chatOnlyDashboardData = {
   ],
 };
 
-// Leader-scoped empty data (triggers "Data Tidak Ditemukan" for reset test)
+// Leader-scoped empty data (triggers "Belum ada rekaman QA untuk filter ini" for reset test)
 const chatOnlyDashboardDataEmpty = {
   ...chatOnlyDashboardData,
   summary: {
@@ -238,7 +238,7 @@ describe("SIDAK leader scope — single allowed service", () => {
     vi.clearAllMocks();
   });
 
-  it("renders only Chat service (disabled) and does not show Data Tidak Ditemukan", () => {
+  it("renders only Chat service (disabled) and does not show Belum ada rekaman QA untuk filter ini", () => {
     mockSidakApi(() => chatOnlyDashboardData, chatOnlyDashboardData.folders);
 
     render(<SidakDashboardPage />);
@@ -248,7 +248,7 @@ describe("SIDAK leader scope — single allowed service", () => {
     expect(serviceSelect).toBeDefined();
     expect(serviceSelect).toHaveTextContent("Chat");
     expect(serviceSelect).toBeDisabled();
-    expect(screen.queryByText("Data Tidak Ditemukan")).toBeNull();
+    expect(screen.queryByText("Belum ada rekaman QA untuk filter ini")).toBeNull();
   });
 
   it("uses service_type=chat in API request after normalization effect", () => {
@@ -283,9 +283,9 @@ describe("SIDAK leader scope — single allowed service", () => {
 
     render(<SidakDashboardPage />);
 
-    // The empty data should show "Data Tidak Ditemukan" with Reset Filter button
-    expect(screen.getByText("Data Tidak Ditemukan")).toBeDefined();
-    const resetBtn = screen.getByText("Reset Filter");
+    // The empty data should show "Belum ada rekaman QA untuk filter ini" with Atur ulang filter button
+    expect(screen.getByText("Belum ada rekaman QA untuk filter ini")).toBeDefined();
+    const resetBtn = screen.getByText("Atur ulang filter");
 
     // Service select should still show Chat and be disabled, even before reset
     const serviceSelect = screen.getByRole("combobox", { name: "Layanan" });

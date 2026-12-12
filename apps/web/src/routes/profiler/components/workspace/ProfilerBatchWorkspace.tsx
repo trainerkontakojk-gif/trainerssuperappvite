@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
+import { pageTitleClass } from "@/components/ui/page-header";
 import { Link, useNavigate } from "@tanstack/react-router";
 import type {
   ProfilerFolder,
@@ -171,7 +172,7 @@ export default function ProfilerBatchWorkspace({
           )}
           <h1
             id="profiler-batch-title"
-            className="break-words font-outfit text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
+            className={`${pageTitleClass} break-words`}
           >
             {batchName}
           </h1>
