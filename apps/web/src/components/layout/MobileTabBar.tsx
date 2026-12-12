@@ -8,16 +8,23 @@ import { cn } from "@/lib/utils";
 interface MobileTabBarProps {
   profile: { role?: string } | null;
   onOpenDrawer: () => void;
+  /** Menu layar penuh sedang terbuka; diumumkan lewat `aria-expanded`. */
+  drawerOpen?: boolean;
 }
 
 /** Tinggi tab bawah tanpa safe area; `Layout` memakai nilai yang sama. */
 export const MOBILE_TAB_BAR_HEIGHT = 64;
 
 /**
- * Tab bawah ponsel (<1024px). Tab aktif ditandai pil di belakang ikon dan
- * `aria-current`; tombol terakhir membuka Menu layar penuh.
+ * Tab bawah ponsel (<1024px). Tab aktif ditandai pil di belakang ikon, warna
+ * teks, dan `aria-current`; tebal huruf sama di semua tab supaya label tidak
+ * bergeser saat pindah tab. Tombol terakhir membuka Menu layar penuh.
  */
-export function MobileTabBar({ profile, onOpenDrawer }: MobileTabBarProps) {
+export function MobileTabBar({
+  profile,
+  onOpenDrawer,
+  drawerOpen = false,
+}: MobileTabBarProps) {
   const { pathname } = useLocation();
 
   const tabs = buildNavModel(profile?.role).mobileTabs;
@@ -44,7 +51,7 @@ export function MobileTabBar({ profile, onOpenDrawer }: MobileTabBarProps) {
               to={tab.href as any}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 transition-colors",
+                "mobile-tab flex min-w-0 flex-1 flex-col items-center justify-center gap-1",
                 active ? "text-foreground" : "text-muted-foreground",
               )}
             >
@@ -55,7 +62,7 @@ export function MobileTabBar({ profile, onOpenDrawer }: MobileTabBarProps) {
                   className="nav-badge absolute -top-1 right-2 h-[18px] min-w-[18px] px-1 text-caption"
                 />
               </TabIcon>
-              <TabLabel active={active}>{tab.label}</TabLabel>
+              <TabLabel>{tab.label}</TabLabel>
             </Link>
           );
         })}
@@ -64,12 +71,13 @@ export function MobileTabBar({ profile, onOpenDrawer }: MobileTabBarProps) {
           type="button"
           onClick={onOpenDrawer}
           aria-haspopup="dialog"
-          className="flex min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-1 text-muted-foreground transition-colors hover:text-foreground"
+          aria-expanded={drawerOpen}
+          className="mobile-tab flex min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-1 text-muted-foreground hover:text-foreground"
         >
           <TabIcon active={false}>
             <Menu className="size-[20px]" aria-hidden="true" />
           </TabIcon>
-          <TabLabel active={false}>Menu</TabLabel>
+          <TabLabel>Menu</TabLabel>
         </button>
       </div>
     </nav>
@@ -95,20 +103,9 @@ function TabIcon({
   );
 }
 
-function TabLabel({
-  active,
-  children,
-}: {
-  active: boolean;
-  children: React.ReactNode;
-}) {
+function TabLabel({ children }: { children: React.ReactNode }) {
   return (
-    <span
-      className={cn(
-        "max-w-full truncate px-0.5 text-caption leading-[14px]",
-        active ? "font-bold" : "font-medium",
-      )}
-    >
+    <span className="max-w-full truncate px-0.5 text-caption font-semibold leading-[14px]">
       {children}
     </span>
   );

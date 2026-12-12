@@ -110,4 +110,10 @@ RUN node scripts/serve-static.mjs & pid=$!; \
   kill "$pid"; \
   [ -n "$ok" ] || { echo "Static web server did not serve / during the image build" >&2; exit 1; }
 
+# Health check for Coolify's rolling update (a health check set in Coolify
+# takes its place). GET /health answers 503 once SIGTERM arrives, so the proxy
+# stops routing here while the page server drains (SHUTDOWN_DRAIN_DELAY_MS).
+HEALTHCHECK --interval=5s --timeout=3s --start-period=10s --retries=2 \
+  CMD curl -fsS -o /dev/null "http://127.0.0.1:${PORT:-3005}/health"
+
 CMD ["node", "scripts/serve-static.mjs"]

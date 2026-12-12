@@ -3,6 +3,7 @@ import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { createRequire } from "node:module";
 import process from "node:process";
+import { setTimeout } from "node:timers";
 import { URL, fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
@@ -176,12 +177,27 @@ function sendTextResponse(response, method, status, message) {
   response.end(method === "HEAD" ? undefined : `${message}\n`);
 }
 
+// Rolling deploys: "serving" until SIGTERM, then "draining" (GET /health
+// answers 503 so the proxy stops routing here, pages are still served for
+// SHUTDOWN_DRAIN_DELAY_MS), then the listener closes and the process exits.
+/** @type {"serving" | "draining"} */
+let lifecycle = "serving";
+
 async function handleRequest(request, response) {
   let pathname;
   try {
     pathname = normalizePath(request.url);
   } catch {
     sendTextResponse(response, request.method, 400, "Bad Request");
+    return;
+  }
+
+  if (pathname === "/health") {
+    if (lifecycle === "draining") {
+      sendTextResponse(response, request.method, 503, "draining");
+    } else {
+      sendTextResponse(response, request.method, 200, "ok");
+    }
     return;
   }
 
@@ -218,3 +234,25 @@ const host = process.env.HOST || "0.0.0.0";
 server.listen(port, host, () => {
   process.stdout.write(`Static web server listening on ${host}:${port}\n`);
 });
+
+const drainDelayMs = Math.max(
+  0,
+  Math.min(120_000, Number(process.env.SHUTDOWN_DRAIN_DELAY_MS) || 0),
+);
+
+function stop() {
+  server.close(() => process.exit(0));
+  server.closeIdleConnections();
+  // A request that never finishes must not hold the container open.
+  setTimeout(() => process.exit(0), 10_000).unref();
+}
+
+// Node is PID 1 in the container, where an unhandled SIGTERM is ignored and
+// `docker stop` waits out the whole grace period before killing it.
+process.once("SIGTERM", () => {
+  lifecycle = "draining";
+  process.stdout.write(`Draining for ${drainDelayMs} ms before stopping\n`);
+  if (drainDelayMs > 0) setTimeout(stop, drainDelayMs);
+  else stop();
+});
+process.once("SIGINT", stop);

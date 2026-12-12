@@ -75,6 +75,7 @@ import { createOpenAiCallCleanupClient } from "./realtime-webrtc/openai-calls-cl
 import { decryptProviderCallReference } from "./realtime-webrtc/provider-reference.js";
 import { redactProviderDiagnostic } from "./realtime-webrtc/observability.js";
 import { createShutdownCoordinator } from "./shutdown-coordinator.js";
+import { createRollingDrain } from "./rolling-drain.js";
 
 process.on("uncaughtException", () =>
   console.error("[Telefun] Uncaught:", redactProviderDiagnostic(undefined)),
@@ -151,6 +152,15 @@ const server = createServer((req, res) => {
       res.end();
       return;
     }
+    if (rollingDrain.state() !== "serving") {
+      // Rolling deploy: the proxy stops routing new calls here.
+      res.writeHead(503, {
+        ...cors.headers,
+        "Content-Type": "application/json",
+      });
+      res.end(JSON.stringify({ status: "draining" }));
+      return;
+    }
     res.writeHead(200, {
       ...cors.headers,
       "Content-Type": "application/json",
@@ -201,6 +211,14 @@ function runHttpHandler(
 const wss = new WebSocketServer({
   server,
   ...TELEFUN_WEBSOCKET_SERVER_OPTIONS,
+});
+
+// Rolling deploys (SHUTDOWN_DRAIN_DELAY_MS, TELEFUN_DRAIN_TIMEOUT_MS): every
+// open client WebSocket counts as a call that the drain waits for.
+const rollingDrain = createRollingDrain({
+  delayMs: env.SHUTDOWN_DRAIN_DELAY_MS,
+  sessionTimeoutMs: env.TELEFUN_DRAIN_TIMEOUT_MS,
+  activeCalls: () => wss.clients.size,
 });
 
 const allowedOrigins =
@@ -736,10 +754,18 @@ const gracefulShutdown = createShutdownCoordinator({
 });
 
 process.on("SIGTERM", () => {
+  if (rollingDrain.state() === "draining") {
+    rollingDrain.skip();
+    return;
+  }
   console.log("\n[Telefun] Received SIGTERM. Starting graceful shutdown...");
-  void gracefulShutdown("SIGTERM");
+  void rollingDrain.drain().then(() => gracefulShutdown("SIGTERM"));
 });
 process.on("SIGINT", () => {
+  if (rollingDrain.state() === "draining") {
+    rollingDrain.skip();
+    return;
+  }
   console.log("\n[Telefun] Received SIGINT. Starting graceful shutdown...");
   void gracefulShutdown("SIGINT");
 });

@@ -34,6 +34,10 @@
   --text-body: 14px;
   --text-label: 13px;
   --text-caption: 12px;
+
+  /* Gerak lembar dan panel yang masuk dari tepi layar: cepat di awal, melambat
+     di akhir (ease-out eksponensial, docs/design.md bagian gerak). */
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 /* Warna memakai `inline`: utility langsung menulis var(--token), jadi token
@@ -61,6 +65,7 @@
   --color-warning: var(--warning);
   --color-info: var(--info);
   --color-border: var(--border);
+  --color-scrim: var(--scrim);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-bg: var(--bg);
@@ -118,6 +123,8 @@
     --fg2: #404040;
     --fg3: #707070;
     --inv-bg: #0a0a0a;
+    /* Latar gelap di belakang lembar bawah (filter HP). */
+    --scrim: rgb(0 0 0 / 0.45);
     --inv-fg: #fafafa;
 
     /* ── Tailwind compatibility aliases ────────── */
@@ -210,6 +217,7 @@
     --bg: #0a0a0a;
     --surface: #171717;
     --border: #262626;
+    --scrim: rgb(0 0 0 / 0.6);
     --fg: #fafafa;
     --fg2: #a3a3a3;
     --fg3: #8a8a8a;
@@ -637,7 +645,7 @@
 
   /* ── Drawer ponsel (Base UI Dialog) ───────────────────── */
   .mobile-drawer {
-    transition: transform 0.2s ease;
+    transition: transform 0.32s var(--ease-sheet);
   }
   .mobile-drawer[data-starting-style],
   .mobile-drawer[data-ending-style] {
@@ -645,7 +653,7 @@
   }
   /* Lembar filter HP (FilterSheet). */
   .filter-sheet {
-    transition: transform 0.2s ease;
+    transition: transform 0.32s var(--ease-sheet);
   }
   .filter-sheet[data-starting-style],
   .filter-sheet[data-ending-style] {
@@ -663,11 +671,12 @@
     border-color: var(--mc, var(--fg));
     box-shadow: inset 0 0 0 1px var(--mc, var(--fg));
   }
+  /* Tebal huruf tidak berubah saat aktif supaya lebar chip dan tab tetap;
+     aktif ditandai isi, warna, dan garis bawah. */
   .menu-chip[aria-current="page"] {
     border-color: var(--fg);
     background: var(--fg);
     color: var(--bg);
-    font-weight: 600;
   }
   .menu-admin[aria-current="page"] {
     font-weight: 600;
@@ -675,7 +684,30 @@
   .sidak-tab[aria-current="page"] {
     border-bottom-color: var(--fg);
     color: var(--fg);
-    font-weight: 700;
+  }
+  /* Umpan balik tekan di kontrol sentuh HP: tombol sedikit mengecil saat
+     ditekan, menggantikan sorotan biru bawaan browser. */
+  .mobile-tab,
+  .menu-module,
+  .menu-chip,
+  .filter-sheet-trigger {
+    -webkit-tap-highlight-color: transparent;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .mobile-tab,
+    .menu-module,
+    .menu-chip,
+    .filter-sheet-trigger {
+      transition-property: color, background-color, border-color, transform;
+      transition-duration: 0.15s;
+      transition-timing-function: var(--ease-sheet);
+    }
+    .mobile-tab:active,
+    .menu-module:active,
+    .menu-chip:active,
+    .filter-sheet-trigger:active {
+      transform: scale(0.97);
+    }
   }
   .mobile-drawer-backdrop {
     transition: opacity 0.15s ease;
@@ -813,7 +845,7 @@
     font-variant-numeric: tabular-nums;
     color: var(--fg);
   }
-  @media (max-width: 560px) {
+  @media (max-width: 1023px) {
     /* HP: aksi berbagi satu baris; satu aksi tetap selebar kolom. */
     .home-actions {
       width: 100%;
@@ -874,7 +906,7 @@
     color: var(--fg2);
     white-space: nowrap;
   }
-  @media (max-width: 560px) {
+  @media (max-width: 1023px) {
     .home-activity-row {
       grid-template-columns: 28px minmax(0, 1fr);
       row-gap: 2px;
@@ -1234,7 +1266,7 @@
       padding: 16px;
     }
   }
-  @media (max-width: 560px) {
+  @media (max-width: 1023px) {
     .home-stats {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));

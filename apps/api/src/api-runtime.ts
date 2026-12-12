@@ -12,6 +12,11 @@
  * Shutdown order: both workers shut down (in parallel), then HTTP close, then
  * exit code 0 — or 1 when the KETIK worker could not fence its active claim
  * (lease expiry then recovers it). A second signal never double-shuts-down.
+ *
+ * Rolling deploys: on SIGTERM with drainDelayMs > 0, the process first moves
+ * to "draining" (/api/health answers 503) and keeps serving for drainDelayMs,
+ * so the proxy stops routing here before the listener closes. SIGINT, or a
+ * second signal during the drain, skips the rest of the wait.
  */
 
 import { serve } from "@hono/node-server";
@@ -27,6 +32,7 @@ import {
   type PdktMailboxSubjectIntentCleanupHandle,
 } from "./services/pdkt/mailbox-subject-intent-cleanup";
 import type { ApiUsageFlusherHandle } from "./lib/usage-meter";
+import { markApiDraining } from "./lib/drain-state";
 
 type ServeFetch = Parameters<typeof serve>[0]["fetch"];
 
@@ -48,6 +54,10 @@ export interface ApiRuntimeOptions {
   subjectIntentCleanup?: PdktMailboxSubjectIntentCleanupHandle;
   /** Periodic Monitoring > Pemakaian akun flush; its last flush runs on shutdown. */
   usageFlusher?: ApiUsageFlusherHandle;
+  /** SHUTDOWN_DRAIN_DELAY_MS: keep serving this long after SIGTERM. */
+  drainDelayMs?: number;
+  /** Moves the process to "draining"; defaults to the shared health state. */
+  markDraining?: () => void;
 }
 
 export interface ApiRuntime {
@@ -119,13 +129,40 @@ export function startApiRuntime(options: ApiRuntimeOptions): ApiRuntime {
     return (shutdownPromise ??= shutdown());
   }
 
+  const drainDelayMs = options.drainDelayMs ?? 0;
+  const markDraining = options.markDraining ?? markApiDraining;
+  let endDrain: (() => void) | null = null;
+  function drainThenTrigger(): void {
+    if (shutdownPromise) return;
+    if (endDrain) {
+      // Second signal during the drain: stop waiting.
+      endDrain();
+      return;
+    }
+    markDraining();
+    log(JSON.stringify({ event: "api.drain_started", drain_delay_ms: drainDelayMs }));
+    void new Promise<void>((resolve) => {
+      const timer = setTimeout(resolve, drainDelayMs);
+      endDrain = () => {
+        clearTimeout(timer);
+        resolve();
+      };
+    }).then(() => void trigger());
+  }
+
   const onSignal =
     options.onSignal ??
     ((signal: "SIGTERM" | "SIGINT", handler: () => void) => {
-      process.once(signal, handler);
+      process.on(signal, handler);
     });
-  onSignal("SIGTERM", () => void trigger());
-  onSignal("SIGINT", () => void trigger());
+  onSignal("SIGTERM", () => {
+    if (drainDelayMs > 0) drainThenTrigger();
+    else void trigger();
+  });
+  onSignal("SIGINT", () => {
+    if (endDrain) endDrain();
+    else void trigger();
+  });
 
   return {
     worker,

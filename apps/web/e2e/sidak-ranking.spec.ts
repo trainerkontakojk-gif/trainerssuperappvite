@@ -222,7 +222,9 @@ test.describe("Ranking agen SIDAK (hermetic)", () => {
     const fatal = rowFor(page, "Agent Fatal");
     const move = fatal.getByTestId("rank-change-short");
     await expect(move).toBeVisible();
-    await expect(move).toHaveText("▲1");
+    // Ditulis dengan kata: ▲ mudah dibaca "membaik", padahal artinya
+    // prioritas naik (review desain 12 Des, temuan minor).
+    await expect(move).toHaveText("Prioritas +1");
     // Kalimat lengkap tetap ada untuk pembaca layar.
     await expect(
       fatal.getByRole("cell", { name: /Prioritas naik \+1/ }),
@@ -237,6 +239,38 @@ test.describe("Ranking agen SIDAK (hermetic)", () => {
     const box = await fatal.boundingBox();
     expect(box!.height).toBeLessThanOrEqual(72);
     await page.screenshot({ path: testInfo.outputPath("ranking-375.png") });
+    // Cek hermetic sebelum pindah halaman; detail agen sengaja tidak di-mock.
+    expectHermetic(audit);
+
+    // Seluruh baris bisa diketuk, bukan hanya nama (review desain 12 Des,
+    // temuan 1): ketukan di sisi kanan baris, di atas angka skor, membuka
+    // profil agen.
+    await page.mouse.click(box!.x + box!.width - 12, box!.y + box!.height / 2);
+    await expect(page).toHaveURL(/\/sidak\/agents\/agent-fatal$/);
+  });
+
+  test("di layar 768px (tablet) Ranking memakai tata letak HP yang sama", async ({
+    page,
+  }) => {
+    // Satu batas HP untuk semua halaman: < 1024px (review desain 12 Des,
+    // temuan 10). Sebelumnya Ranking sudah jadi tabel mulai 768px.
+    await page.setViewportSize({ width: 768, height: 1024 });
+    const audit = await openRanking(page, MOVEMENT_ROWS);
+    await expect(
+      rankingTable(page).getByRole("columnheader", {
+        name: "Perubahan posisi",
+      }),
+    ).toBeHidden();
+    await expect(
+      rowFor(page, "Agent Fatal").getByTestId("rank-change-short"),
+    ).toBeVisible();
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(
+      rankingTable(page).getByRole("columnheader", {
+        name: "Perubahan posisi",
+      }),
+    ).toBeVisible();
     expectHermetic(audit);
   });
 

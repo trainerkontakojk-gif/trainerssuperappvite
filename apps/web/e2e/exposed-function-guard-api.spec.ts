@@ -272,17 +272,34 @@ function hasFirstGuard(
   );
 }
 
+// The PostgREST container of the stack this spec targets: the Supabase CLI
+// project whose container publishes the target API port.
+function postgrestContainer(): string {
+  const port = new URL(env.apiUrl).port;
+  const projects = execFileSync(
+    "docker",
+    [
+      "ps",
+      "--filter",
+      `publish=${port}`,
+      "--format",
+      '{{.Label "com.supabase.cli.project"}}',
+    ],
+    { encoding: "utf8" },
+  )
+    .split("\n")
+    .map((value) => value.trim())
+    .filter(Boolean);
+  expect(projects, `one Supabase CLI stack publishes port ${port}`).toHaveLength(1);
+  return `supabase_rest_${projects[0]}`;
+}
+
 function assertGroupAPrecondition(): GroupARow[] {
   const schemas = (
     JSON.parse(
       execFileSync(
         "docker",
-        [
-          "inspect",
-          "supabase_rest_trainerssuperappvite",
-          "--format",
-          "{{json .Config.Env}}",
-        ],
+        ["inspect", postgrestContainer(), "--format", "{{json .Config.Env}}"],
         { encoding: "utf8" },
       ),
     ) as string[]

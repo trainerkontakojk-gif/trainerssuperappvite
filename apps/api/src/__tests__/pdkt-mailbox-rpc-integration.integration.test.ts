@@ -75,18 +75,7 @@ describe("PDKT Mailbox RPC Integration", () => {
     for (const user of [agentUser, trainerUser, leaderUser]) {
       // Delete profile first, then auth user
       await sbAdmin.from("profiles").delete().eq("id", user.id);
-      await fetch(
-        `http://127.0.0.1:54321/auth/v1/admin/users/${user.id}`,
-        {
-          method: "DELETE",
-          headers: {
-            apikey:
-              "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU",
-            Authorization:
-              "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU",
-          },
-        },
-      );
+      await deleteAuthUser(user.id);
     }
   });
 

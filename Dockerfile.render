@@ -75,6 +75,13 @@ COPY . .
 
 ENV NODE_ENV=production
 ENV SERVICE=api
+# Health check for Coolify's rolling update (a health check set in Coolify
+# takes its place). The new container gets traffic only once this passes;
+# after SIGTERM the old one answers 503 here, so the proxy stops routing to it
+# while it drains (SHUTDOWN_DRAIN_DELAY_MS, TELEFUN_DRAIN_TIMEOUT_MS).
+HEALTHCHECK --interval=5s --timeout=3s --start-period=30s --retries=2 \
+  CMD sh -c 'case "$SERVICE" in api) path=/api/health ;; *) path=/health ;; esac; curl -fsS -o /dev/null "http://127.0.0.1:${PORT:-3000}$path"'
+
 # `exec` makes Node itself the container's main process, so the SIGTERM that
 # Coolify/Docker send on every deploy reaches the service and its graceful
 # shutdown runs. Started through pnpm (sh -> pnpm -> tsx -> node), the signal

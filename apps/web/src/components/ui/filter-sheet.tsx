@@ -14,7 +14,7 @@ interface FilterSheetProps {
  * Filter yang ringkas di HP (<1024px): satu tombol berisi cakupan aktif
  * membuka lembar dari bawah layar berisi kontrol filter yang sama. Di layar
  * lebar kontrol tampil sebaris seperti biasa. Filter tetap langsung berlaku
- * saat diubah; "Tampilkan hasil" hanya menutup lembar.
+ * saat diubah, jadi tombol bawah berlabel "Selesai" dan hanya menutup lembar.
  */
 export function FilterSheet({ summary, children }: FilterSheetProps) {
   const isDesktop = useMediaQuery(LG_MEDIA_QUERY);
@@ -24,7 +24,7 @@ export function FilterSheet({ summary, children }: FilterSheetProps) {
     <Dialog.Root>
       <Dialog.Trigger
         aria-label={`Ubah filter: ${summary}`}
-        className="flex min-h-[44px] w-full cursor-pointer items-center gap-2.5 rounded-[10px] border border-border bg-surface-elevated px-3 text-left text-foreground transition-colors hover:border-foreground/30"
+        className="filter-sheet-trigger flex min-h-[44px] w-full cursor-pointer items-center gap-2.5 rounded-lg border border-border bg-surface-elevated px-3 text-left text-foreground hover:border-foreground/30"
       >
         <SlidersHorizontal
           className="size-[18px] shrink-0 text-fg2"
@@ -38,7 +38,7 @@ export function FilterSheet({ summary, children }: FilterSheetProps) {
         </span>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Backdrop className="filter-sheet-backdrop fixed inset-0 z-50 bg-black/45" />
+        <Dialog.Backdrop className="filter-sheet-backdrop fixed inset-0 z-50 bg-scrim" />
         <Dialog.Popup
           className="filter-sheet fixed inset-x-0 bottom-0 z-50 flex max-h-[88dvh] flex-col rounded-t-2xl bg-surface-elevated shadow-lg outline-none"
           style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
@@ -61,8 +61,8 @@ export function FilterSheet({ summary, children }: FilterSheetProps) {
             {children}
           </div>
           <div className="border-t border-border px-4 py-3">
-            <Dialog.Close className="flex h-[48px] w-full cursor-pointer items-center justify-center rounded-[10px] bg-primary text-body font-semibold text-primary-foreground">
-              Tampilkan hasil
+            <Dialog.Close className="flex h-[48px] w-full cursor-pointer items-center justify-center rounded-lg bg-primary text-body font-semibold text-primary-foreground">
+              Selesai
             </Dialog.Close>
           </div>
         </Dialog.Popup>

@@ -39,6 +39,10 @@ const envSchema = z.object({
   NODE_ENV: z
     .enum(["development", "staging", "production", "test"])
     .default("development"),
+  // Rolling deploys: after SIGTERM, /api/health answers 503 and the API keeps
+  // serving this long so the proxy moves traffic to the new container before
+  // this one stops listening. 0 (default) shuts down at once, as before.
+  SHUTDOWN_DRAIN_DELAY_MS: z.coerce.number().int().min(0).max(120_000).default(0),
 });
 
 const parsed = envSchema.safeParse(process.env);

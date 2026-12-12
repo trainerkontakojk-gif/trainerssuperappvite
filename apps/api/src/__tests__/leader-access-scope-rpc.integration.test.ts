@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
@@ -7,12 +8,16 @@ import {
   type TestUser,
 } from "./helpers/db-integration-client";
 
+// profiler_folders.name is unique and profiler_peserta.batch_name references it.
+const BATCH_NAME = `Batch RPC Scope ${randomUUID().slice(0, 8)}`;
+
 describe("Leader Scope Snapshot RPC Integration", () => {
   let sbAdmin: SupabaseClient;
   let leaderUser: TestUser | undefined;
   let trainerUser: TestUser | undefined;
   let leaderClient: SupabaseClient;
   let trainerClient: SupabaseClient;
+  let folderId: string | undefined;
   let pesertaId: string;
   let groupId: string;
   let requestId: string;
@@ -24,18 +29,28 @@ describe("Leader Scope Snapshot RPC Integration", () => {
     leaderClient = await authenticatedClient(leaderUser.email, leaderUser.password);
     trainerClient = await authenticatedClient(trainerUser.email, trainerUser.password);
 
-    const { data: peserta } = await sbAdmin
+    const { data: folder, error: folderError } = await sbAdmin
+      .from("profiler_folders")
+      .insert({ name: BATCH_NAME })
+      .select("id")
+      .single();
+    if (folderError) throw new Error(`Seed profiler_folders: ${folderError.message}`);
+    folderId = folder.id;
+
+    const { data: peserta, error: pesertaError } = await sbAdmin
       .from("profiler_peserta")
       .insert({
         nama: "Leader Scope Agent",
-        batch_name: "Batch RPC Scope",
+        batch_name: BATCH_NAME,
         tim: "Tim RPC Scope",
+        jabatan: "agent",
       })
       .select("id")
       .single();
-    pesertaId = peserta!.id;
+    if (pesertaError) throw new Error(`Seed profiler_peserta: ${pesertaError.message}`);
+    pesertaId = peserta.id;
 
-    const { data: group } = await sbAdmin
+    const { data: group, error: groupError } = await sbAdmin
       .from("access_groups")
       .insert({
         name: "Scope Group RPC",
@@ -43,16 +58,18 @@ describe("Leader Scope Snapshot RPC Integration", () => {
       })
       .select("id")
       .single();
-    groupId = group!.id;
+    if (groupError) throw new Error(`Seed access_groups: ${groupError.message}`);
+    groupId = group.id;
 
-    await sbAdmin.from("access_group_items").insert([
+    const { error: itemsError } = await sbAdmin.from("access_group_items").insert([
       { access_group_id: groupId, field_name: "peserta_id", field_value: pesertaId },
-      { access_group_id: groupId, field_name: "batch_name", field_value: "Batch RPC Scope" },
+      { access_group_id: groupId, field_name: "batch_name", field_value: BATCH_NAME },
       { access_group_id: groupId, field_name: "tim", field_value: "Tim RPC Scope" },
       { access_group_id: groupId, field_name: "service_type", field_value: "call" },
     ]);
+    if (itemsError) throw new Error(`Seed access_group_items: ${itemsError.message}`);
 
-    const { data: request } = await sbAdmin
+    const { data: request, error: requestError } = await sbAdmin
       .from("leader_access_requests")
       .insert({
         leader_user_id: leaderUser.id,
@@ -62,12 +79,15 @@ describe("Leader Scope Snapshot RPC Integration", () => {
       })
       .select("id")
       .single();
-    requestId = request!.id;
+    if (requestError) throw new Error(`Seed leader_access_requests: ${requestError.message}`);
+    requestId = request.id;
 
-    await sbAdmin.from("leader_access_request_groups").insert({
-      request_id: requestId,
-      access_group_id: groupId,
-    });
+    const { error: requestGroupError } = await sbAdmin
+      .from("leader_access_request_groups")
+      .insert({ request_id: requestId, access_group_id: groupId });
+    if (requestGroupError) {
+      throw new Error(`Seed leader_access_request_groups: ${requestGroupError.message}`);
+    }
   });
 
   afterAll(async () => {
@@ -82,6 +102,9 @@ describe("Leader Scope Snapshot RPC Integration", () => {
     }
     if (pesertaId) {
       await sbAdmin.from("profiler_peserta").delete().eq("id", pesertaId);
+    }
+    if (folderId) {
+      await sbAdmin.from("profiler_folders").delete().eq("id", folderId);
     }
     const profileIds = [leaderUser?.id, trainerUser?.id].filter(Boolean);
     if (profileIds.length > 0) {
@@ -99,7 +122,7 @@ describe("Leader Scope Snapshot RPC Integration", () => {
     expect(Array.isArray(data)).toBe(true);
     expect(data![0].request_ids).toContain(requestId);
     expect(data![0].peserta_ids).toContain(pesertaId);
-    expect(data![0].batch_names).toContain("Batch RPC Scope");
+    expect(data![0].batch_names).toContain(BATCH_NAME);
     expect(data![0].tims).toContain("Tim RPC Scope");
     expect(data![0].service_types).toContain("call");
   });

@@ -31,6 +31,7 @@ import { revokeOwnSessions } from "./services/account-service";
 import { getPracticeQuotaStatus } from "./services/practice-quota";
 import { kegiatan } from "./routes/kegiatan";
 import { publicKegiatan } from "./routes/public-kegiatan";
+import { getApiLifecycle } from "./lib/drain-state";
 
 
 if (env.NODE_ENV === "production" && allowedOrigins.length === 0) {
@@ -132,7 +133,11 @@ app.notFound((c) => {
 
 // ── Non-v1 routes (no auth middleware) ──
 const healthCheck = new Hono()
-  .get("/health", (c) => c.json({ status: "ok" }))
+  .get("/health", (c) =>
+    getApiLifecycle() === "draining"
+      ? c.json({ status: "draining" as const }, 503)
+      : c.json({ status: "ok" as const }),
+  )
   .get("/auth/me", (c) => {
     return c.json<ApiResponse<never>>(
       {

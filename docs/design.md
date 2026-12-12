@@ -108,9 +108,12 @@ Pakai Tailwind spacing scale konsisten: `4` (16px), `6` (24px), `8` (32px) sebag
 
 ### Kerangka HP (< 1024px)
 
-- **Tab bawah** 64px + safe area: maksimal 4 tab modul per peran (`MOBILE_TAB_IDS` di `nav-config.ts`) lalu tombol **Menu**. Tab aktif = pil `bg-foreground/10` di belakang ikon, label tebal, `aria-current="page"`. Label huruf biasa kecuali nama modul.
+- **Tab bawah** 64px + safe area: maksimal 4 tab modul per peran (`MOBILE_TAB_IDS` di `nav-config.ts`) lalu tombol **Menu**. Tab aktif = pil `bg-foreground/10` di belakang ikon, warna label lebih gelap, `aria-current="page"`. Tebal huruf sama untuk tab aktif dan tidak aktif (juga di strip tab SIDAK dan chip Menu), supaya lebar tab tidak berubah saat berpindah. Label huruf biasa kecuali nama modul.
 - **Menu** layar penuh (dialog "Menu navigasi"): cari halaman, baris akun, kisi modul 2 kolom (nama + deskripsi), chip halaman SIDAK, Administrasi 2 kolom dengan lencana, tema Terang/Gelap, Keluar. Tidak ada drawer kedua atau ikon menu di kiri header; avatar di kanan header membuka Menu yang sama.
-- **Sub-halaman modul** (SIDAK) tampil sebagai strip tab yang bisa digeser di bawah header, bukan hanya di menu.
+- **Sub-halaman modul** (SIDAK) tampil sebagai strip tab yang bisa digeser di bawah header, bukan hanya di menu. Tepi strip memudar bila masih ada tab di luar layar, dan geseran berhenti di awal tab.
+- **Satu batas HP untuk semua halaman:** tata letak HP berlaku di bawah 1024px (`lg`), termasuk tabel yang berubah jadi baris ringkas (Ranking) dan Beranda. Jangan memakai `md` atau 560px sebagai batas HP.
+- **Baris daftar di HP diketuk utuh:** bila satu baris membuka satu halaman, seluruh barisnya jadi area ketuk (tautan dengan lapisan `::after` menutupi baris), bukan hanya teks namanya.
+- Meta viewport memakai `viewport-fit=cover`, supaya `env(safe-area-inset-*)` di tab bawah, Menu, dan lembar filter terisi di HP berponi.
 - Isi ketiganya selalu dari `buildNavModel`; jangan membuat daftar menu lokal.
 
 ### Gagal, kosong, memuat (komponen)
@@ -280,7 +283,9 @@ Kartu per entitas diperbolehkan ketika setiap kartu adalah target navigasi yang 
 
 ## 6. Motion & Animation
 
-- **CSS Transitions:** Gunakan transisi cepat dan halus. `transition: all 0.15s ease;` (terutama untuk efek _hover_ pada tombol dan tautan).
+- **CSS Transitions:** Gunakan transisi cepat dan halus, sekitar `0.15s`, dan sebut properti yang berubah (mis. `transition: color 0.15s, background-color 0.15s;`). Hindari `transition: all`, karena ikut menganimasikan properti tata letak yang tidak dimaksud.
+- **Lembar dan panel dari tepi layar** (Menu HP, lembar filter): `transform` sekitar `0.32s` dengan token `--ease-sheet` (`cubic-bezier(0.32, 0.72, 0, 1)`, utility `ease-sheet`).
+- **Umpan balik tekan (HP):** kontrol sentuh mengecil ke `scale(0.97)` saat `:active` dan memakai `-webkit-tap-highlight-color: transparent`; dimatikan saat `prefers-reduced-motion: reduce`.
 - **Framer Motion (React):**
   - Untuk elemen yang muncul (_Entrance animation_), gunakan efek _staggered fade-up_ (muncul perlahan dari bawah).
   - Parameter standar: `initial={{ opacity: 0, y: 15 }}`, `animate={{ opacity: 1, y: 0 }}`, `transition={{ duration: 0.4, ease: "easeOut" }}`.

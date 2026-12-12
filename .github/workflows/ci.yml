@@ -86,6 +86,7 @@ jobs:
           --project subdomain-robots
           --project gemini-egress-proxy
           --project service-stop-signal
+          --project service-rolling-drain
           --project gemini-failure-usage-stub
           --project gemini-cache-writes-stub
           --project telefun-live-transcript-fidelity-stub

@@ -228,9 +228,9 @@ export default function SidakRankingPage() {
     return (
       <tr
         key={agent.agentId}
-        className="grid min-h-[60px] grid-cols-[2rem_minmax(0,1fr)_2.5rem_3.25rem] items-center gap-x-2.5 border-b border-border px-3 py-2.5 last:border-0 hover:bg-muted/20 md:table-row md:px-0 md:py-0"
+        className="relative grid min-h-[60px] grid-cols-[2rem_minmax(0,1fr)_2.5rem_3.25rem] items-center gap-x-2.5 border-b border-border px-3 py-2.5 last:border-0 hover:bg-muted/20 lg:static lg:table-row lg:px-0 lg:py-0"
       >
-        <td className="px-0 py-0 text-center align-middle md:table-cell md:px-4 md:py-4 md:text-left">
+        <td className="px-0 py-0 text-center align-middle lg:table-cell lg:px-4 lg:py-4 lg:text-left">
           <span
             className={`font-mono text-label font-semibold ${
               rank === 1 ? "text-primary" : "text-muted-foreground"
@@ -239,38 +239,44 @@ export default function SidakRankingPage() {
             {rank ?? "—"}
           </span>
         </td>
-        <td className="min-w-0 px-0 py-0 align-middle md:table-cell md:px-4 md:py-4">
+        <td className="min-w-0 px-0 py-0 align-middle lg:table-cell lg:px-4 lg:py-4">
           <div className="flex min-w-0 items-center gap-2.5">
             <PersonPhoto
               name={agent.nama}
               src={null}
               personId={agent.agentId}
               size="sm"
-              className="shrink-0 md:hidden"
+              className="shrink-0 lg:hidden"
             />
             <div className="min-w-0 flex-1">
               <Link
                 to="/sidak/agents/$id"
                 params={{ id: agent.agentId }}
-                className="block truncate font-semibold text-foreground hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 md:whitespace-normal md:break-words"
+                // HP: seluruh baris jadi area ketuk lewat lapisan ::after
+                // yang menutupi <tr>; desktop tetap hanya nama yang bertaut.
+                className="block truncate font-semibold text-foreground [-webkit-tap-highlight-color:transparent] after:absolute after:inset-0 hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary/50 lg:whitespace-normal lg:break-words lg:after:hidden"
               >
                 {agent.nama}
               </Link>
-              <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-caption text-muted-foreground md:hidden">
+              <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-caption text-muted-foreground lg:hidden">
                 {/* Penanda singkat perubahan posisi; kalimat lengkapnya ada di
                     sel "Perubahan posisi" yang di HP hanya untuk pembaca layar. */}
-                {rankChangeLabel && (
+                {/* Ditulis dengan kata, bukan ▲/▼: panah naik mudah dibaca
+                    "membaik", padahal di sini artinya prioritas naik. */}
+                {rankChange !== undefined && (
                   <span
                     aria-hidden="true"
                     data-testid="rank-change-short"
                     title={rankChangeLabel}
                     className={`shrink-0 font-semibold tabular-nums ${rankChangeClass}`}
                   >
-                    {typeof rankChange !== "number" || rankChange === 0
-                      ? "Tetap"
-                      : rankChange > 0
-                        ? `▲${rankChange}`
-                        : `▼${-rankChange}`}
+                    {rankChange === null
+                      ? "Baru"
+                      : rankChange === 0
+                        ? "Tetap"
+                        : rankChange > 0
+                          ? `Prioritas +${rankChange}`
+                          : `Prioritas −${-rankChange}`}
                   </span>
                 )}
                 {(agent.criticalFindings ?? 0) > 0 ? (
@@ -293,17 +299,17 @@ export default function SidakRankingPage() {
             </div>
           </div>
         </td>
-        <td className="hidden px-4 py-4 align-middle text-label text-fg2 md:table-cell">
+        <td className="hidden px-4 py-4 align-middle text-label text-fg2 lg:table-cell">
           {[agent.tim?.trim(), agent.batch?.trim()]
             .filter(Boolean)
             .join(" · ") || "—"}
         </td>
-        <td className="px-0 py-0 text-right align-middle font-mono font-semibold text-foreground md:table-cell md:px-4 md:py-4">
-          <span className="sr-only md:hidden">Temuan </span>
+        <td className="px-0 py-0 text-right align-middle font-mono font-semibold text-foreground lg:table-cell lg:px-4 lg:py-4">
+          <span className="sr-only lg:hidden">Temuan </span>
           {agent.defects}
         </td>
         <td
-          className={`hidden px-4 py-4 text-right align-middle font-mono md:table-cell ${
+          className={`hidden px-4 py-4 text-right align-middle font-mono lg:table-cell ${
             (agent.criticalFindings ?? 0) > 0
               ? `font-semibold ${SIDAK_SCORE_TEXT.bad}`
               : "text-muted-foreground"
@@ -312,12 +318,12 @@ export default function SidakRankingPage() {
           {agent.criticalFindings ?? 0}
         </td>
         <td
-          className={`px-0 py-0 text-right align-middle text-label font-semibold tabular-nums md:table-cell md:px-4 md:py-4 md:text-body ${scoreColor(agent.score)}`}
+          className={`px-0 py-0 text-right align-middle text-label font-semibold tabular-nums lg:table-cell lg:px-4 lg:py-4 lg:text-body ${scoreColor(agent.score)}`}
         >
-          <span className="sr-only md:hidden">Skor QA </span>
+          <span className="sr-only lg:hidden">Skor QA </span>
           {agent.score.toFixed(1)}%
         </td>
-        <td className="sr-only md:not-sr-only md:table-cell md:px-4 md:py-4 md:text-left md:align-middle">
+        <td className="sr-only lg:not-sr-only lg:table-cell lg:px-4 lg:py-4 lg:text-left lg:align-middle">
           <div className="space-y-1 text-caption">
             {rankChangeLabel && (
               <span className={`block font-semibold ${rankChangeClass}`}>
@@ -548,7 +554,7 @@ export default function SidakRankingPage() {
                     Urutan: temuan terbanyak, lalu temuan kritikal terbanyak,
                     lalu skor QA terendah.
                   </p>
-                  <p className="mb-2 hidden text-caption text-fg2 md:block">
+                  <p className="mb-2 hidden text-caption text-fg2 lg:block">
                     Bila semua angka kinerja sama, nama A–Z lalu ID agen
                     menentukan urutan; nama bukan ukuran kinerja.
                   </p>
@@ -568,7 +574,7 @@ export default function SidakRankingPage() {
               {!loading && sortedRankings.length > 0 ? (
                 <div
                   aria-hidden="true"
-                  className="-mb-4 flex justify-end gap-2.5 px-3 text-caption text-muted-foreground md:hidden"
+                  className="-mb-4 flex justify-end gap-2.5 px-3 text-caption text-muted-foreground lg:hidden"
                 >
                   <span className="w-10 text-right">Temuan</span>
                   <span className="w-[3.25rem] text-right">Skor</span>
@@ -578,9 +584,9 @@ export default function SidakRankingPage() {
                 aria-label="Daftar ranking agen"
                 className="overflow-hidden rounded-xl border border-border bg-surface-elevated"
               >
-                <div className="overflow-x-hidden md:overflow-x-auto">
+                <div className="overflow-x-hidden lg:overflow-x-auto">
                   <table className="w-full text-left border-collapse">
-                    <thead className="hidden md:table-header-group">
+                    <thead className="hidden lg:table-header-group">
                       <tr className="border-b border-border">
                         <th className="px-4 py-3 text-caption font-semibold text-muted-foreground w-16">
                           Rank
@@ -638,7 +644,7 @@ export default function SidakRankingPage() {
                         </th>
                       </tr>
                     </thead>
-                    <tbody className="block md:table-row-group">
+                    <tbody className="block lg:table-row-group">
                       {loading ? (
                         Array.from({ length: 8 }).map((_, i) => (
                           <tr key={`skeleton-${i}`}>
