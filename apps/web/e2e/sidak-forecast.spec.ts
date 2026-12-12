@@ -698,7 +698,11 @@ test.describe("Forecast SIDAK (hermetic)", () => {
       await page.setViewportSize({ width, height: 900 });
       const controls: Locator[] = [
         page.getByRole("button", { name: "Perbarui" }),
-        page.getByRole("combobox", { name: "Periode proyeksi" }),
+        // Di HP filter (termasuk Periode proyeksi) ada di lembar filter;
+        // yang tampil di halaman adalah tombol cakupannya.
+        width < 1024
+          ? page.getByRole("button", { name: /^Ubah filter:/ })
+          : page.getByRole("combobox", { name: "Periode proyeksi" }),
         trendSection(page).getByRole("combobox", { name: "Tampilkan" }),
         panelRows(page).first(),
       ];
@@ -725,6 +729,9 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     expect(new Set(wide.map((box) => Math.round(box!.x))).size).toBe(4);
 
     await page.setViewportSize({ width: 390, height: 900 });
+    // Ubah ukuran memicu render ulang (filter HP pindah ke lembar); tunggu
+    // sampai kotak daftar tab terbaca lagi, bukan mengukur elemen lama.
+    await expect.poll(() => agentTabs(page).boundingBox()).not.toBeNull();
     const list = await agentTabs(page).boundingBox();
     expect(list!.x).toBeGreaterThanOrEqual(0);
     expect(list!.x + list!.width).toBeLessThanOrEqual(390);
@@ -779,6 +786,13 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     for (const width of [320, 390]) {
       await page.setViewportSize({ width, height: 900 });
       for (const name of TABS) {
+        // Ubah ukuran memicu render ulang; boundingBox() pada elemen yang baru
+        // diganti bernilai null, jadi tunggu sampai kotaknya terbaca.
+        await expect
+          .poll(() => agentTab(page, name).boundingBox(), {
+            message: `tab ${name} @${width}`,
+          })
+          .not.toBeNull();
         const box = await agentTab(page, name).boundingBox();
         expect(box, `tab ${name} @${width}`).not.toBeNull();
         expect(box!.height, `tinggi tab ${name} @${width}`).toBeGreaterThanOrEqual(43.5);
@@ -1095,9 +1109,17 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     }
 
     await page.setViewportSize({ width: 390, height: 900 });
+    const trigger = page.getByRole("button", { name: /^Ubah filter:/ });
+    await expect(trigger).toContainText("proyeksi");
+    expect((await trigger.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
+    await trigger.click();
+    const sheet = page.getByRole("dialog", { name: "Filter" });
     await expect(
-      page.getByTestId("sidak-filter-bar").getByText("Bulan", { exact: true }),
+      sheet.getByTestId("sidak-filter-bar").getByText("Bulan", { exact: true }),
     ).toBeVisible();
+    const horizon = sheet.getByRole("combobox", { name: "Periode proyeksi" });
+    await expect(horizon).toBeVisible();
+    expect((await horizon.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
   });
 
   test("v2 baris agen di desktop: kolom sejajar dengan header dan grafik kecil tren temuan; di HP bertumpuk", async ({
