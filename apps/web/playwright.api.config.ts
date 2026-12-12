@@ -144,6 +144,10 @@ export default defineConfig({
       testMatch: "service-stop-signal-api.spec.ts",
     },
     {
+      name: "service-rolling-drain",
+      testMatch: "service-rolling-drain-api.spec.ts",
+    },
+    {
       name: "gemini-failure-usage-stub",
       testMatch: "gemini-failure-usage-api.spec.ts",
     },
