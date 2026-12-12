@@ -64,7 +64,7 @@ export function SidakWeekdayBars({
                     className="absolute inset-x-0 bottom-full mb-1 flex flex-col items-center leading-4 tabular-nums"
                   >
                     <span
-                      className={`text-xs ${
+                      className={`text-caption ${
                         isPeak
                           ? "font-semibold text-foreground"
                           : "font-medium text-fg2"
@@ -73,7 +73,7 @@ export function SidakWeekdayBars({
                       {INTEGER.format(total)}
                     </span>
                     {total > 0 ? (
-                      <span className="text-xs whitespace-nowrap text-muted-foreground">
+                      <span className="text-caption whitespace-nowrap text-muted-foreground">
                         {formatShare(total, sum)}
                       </span>
                     ) : null}
@@ -86,7 +86,7 @@ export function SidakWeekdayBars({
       </div>
       <div
         aria-hidden="true"
-        className="mt-1.5 flex gap-2 text-center text-xs text-muted-foreground"
+        className="mt-1.5 flex gap-2 text-center text-caption text-muted-foreground"
       >
         {WEEKDAY_SHORT.map((label) => (
           <span key={label} className="flex-1">
@@ -122,7 +122,7 @@ export function SidakWeekdayPattern({
     >
       <h3
         id="sidak-weekday-pattern-title"
-        className="font-display text-base font-bold tracking-tight text-foreground"
+        className="font-display text-body font-bold tracking-tight text-foreground"
       >
         Per hari
       </h3>
@@ -137,7 +137,7 @@ export function SidakWeekdayPattern({
             <li
               key={WEEKDAY_FULL[index]}
               data-peak={isPeak || undefined}
-              className="grid grid-cols-[2.25rem_minmax(0,1fr)_5rem] items-center gap-3 text-sm"
+              className="grid grid-cols-[2.25rem_minmax(0,1fr)_5rem] items-center gap-3 text-label"
             >
               <span
                 className={
@@ -167,7 +167,7 @@ export function SidakWeekdayPattern({
                   <span className="sr-only"> temuan</span>
                 </span>
                 {total > 0 ? (
-                  <span className="text-xs text-muted-foreground">
+                  <span className="text-caption text-muted-foreground">
                     {formatShare(total, sum)}
                   </span>
                 ) : null}

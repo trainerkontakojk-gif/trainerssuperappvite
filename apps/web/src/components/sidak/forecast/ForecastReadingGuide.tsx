@@ -17,7 +17,7 @@ export default function ForecastReadingGuide({
 }) {
   return (
     <div className="flex flex-col gap-3 border-t border-border pb-2 pt-3">
-      <p className="text-xs leading-5 text-muted-foreground">
+      <p className="text-caption leading-5 text-muted-foreground">
         {[
           forecastMethodLabel(total.summary.method),
           `${total.summary.sourcePointCount ?? 0} bulan data`,

@@ -282,14 +282,14 @@ export default function SidakHeatmapCalendar({
     <section className="flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-surface p-4">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="flex items-center gap-1.5">
-          <h3 className="font-display text-base font-bold tracking-tight text-foreground">
+          <h3 className="font-display text-body font-bold tracking-tight text-foreground">
             Kalender {year}
           </h3>
           <InfoTip label="Cara membaca kalender">{CALENDAR_HINT}</InfoTip>
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           {/* Legenda: warna DAN label selalu berpasangan. */}
-          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-2 text-caption text-muted-foreground">
             <span>Intensitas temuan</span>
             <ul className="flex flex-wrap items-center gap-2">
               {buckets.map((b) => (
@@ -303,7 +303,7 @@ export default function SidakHeatmapCalendar({
               ))}
             </ul>
           </div>
-          <label className="-my-2 -mr-2 flex cursor-pointer items-center text-xs text-muted-foreground select-none">
+          <label className="-my-2 -mr-2 flex cursor-pointer items-center text-caption text-muted-foreground select-none">
             <span aria-hidden="true">Tampilkan tanggal</span>
             <SettingsSwitch
               checked={showDates}
@@ -315,7 +315,7 @@ export default function SidakHeatmapCalendar({
       </div>
 
       {total === 0 && (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-label text-muted-foreground">
           Belum ada temuan bertanggal di {year} untuk filter ini.
         </p>
       )}
@@ -343,7 +343,7 @@ export default function SidakHeatmapCalendar({
             {grid.months.map((range, month) => (
               <span
                 key={MONTH_SHORT[month]}
-                className="truncate text-xs text-muted-foreground"
+                className="truncate text-caption text-muted-foreground"
                 style={{
                   gridRow: 1,
                   gridColumn: `${range.start} / ${range.end}`,
@@ -359,7 +359,7 @@ export default function SidakHeatmapCalendar({
                 role="rowheader"
                 aria-label={name}
                 // Menempel di kiri saat kisi digeser, supaya baris tetap terbaca.
-                className="sticky left-0 z-10 flex items-center self-stretch bg-surface text-xs leading-none text-muted-foreground"
+                className="sticky left-0 z-10 flex items-center self-stretch bg-surface text-caption leading-none text-muted-foreground"
                 style={{ gridRow: weekday + 2, gridColumn: 1 }}
               >
                 {/* Senin di atas, hanya baris ganjil yang diberi teks. */}
@@ -389,7 +389,7 @@ export default function SidakHeatmapCalendar({
                       data-intensity={bucket.label}
                       data-date={iso}
                       style={{ gridRow: weekday + 2, gridColumn: column }}
-                      className={`sidak-heatmap-day relative flex aspect-square min-w-0 items-center justify-center text-xs font-medium tabular-nums ${KEEP_DATA_COLORS} ${FORCED_FOCUS_OUTLINE} ${showDates ? "rounded-[3px]" : "rounded-[2px]"} ${LEVEL_CLASS[bucket.level]} ${LEVEL_TEXT[bucket.level]} ${isSelected ? FORCED_SELECTED_OUTLINE : ""}`}
+                      className={`sidak-heatmap-day relative flex aspect-square min-w-0 items-center justify-center text-caption font-medium tabular-nums ${KEEP_DATA_COLORS} ${FORCED_FOCUS_OUTLINE} ${showDates ? "rounded-[3px]" : "rounded-[2px]"} ${LEVEL_CLASS[bucket.level]} ${LEVEL_TEXT[bucket.level]} ${isSelected ? FORCED_SELECTED_OUTLINE : ""}`}
                     >
                       {/* Angka tanggal; jumlah temuan ada di label dan kartu terpilih. */}
                       {showDates && (

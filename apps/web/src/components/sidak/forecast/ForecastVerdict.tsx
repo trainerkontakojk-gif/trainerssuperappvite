@@ -17,10 +17,10 @@ function KeyFigure({
 }) {
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
-      <dt className="text-xs text-muted-foreground">{term}</dt>
+      <dt className="text-caption text-muted-foreground">{term}</dt>
       <dd
         data-testid={testId}
-        className={`text-base font-semibold tabular-nums ${valueClassName ?? "text-foreground"}`}
+        className={`text-body font-semibold tabular-nums ${valueClassName ?? "text-foreground"}`}
       >
         {formatCount(value)}
       </dd>
@@ -52,13 +52,13 @@ export default function ForecastVerdict({
       {verdict ? (
         <p
           data-testid="forecast-verdict"
-          className="text-lg font-semibold leading-snug text-foreground text-pretty sm:text-xl"
+          className="text-h3 font-semibold leading-snug text-foreground text-pretty sm:text-xl"
         >
           {verdict}
         </p>
       ) : null}
       {lookup ? null : (
-        <p className="text-sm text-muted-foreground">Menunggu data proyeksi.</p>
+        <p className="text-label text-muted-foreground">Menunggu data proyeksi.</p>
       )}
       {lastCompleted && lastForecast ? (
         <dl

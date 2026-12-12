@@ -511,12 +511,12 @@ export default function SidakForecastPage() {
           <header>
             <h2
               id="forecast-trend-title"
-              className="font-heading text-base font-semibold tracking-tight text-foreground"
+              className="font-heading text-body font-semibold tracking-tight text-foreground"
             >
               Tren layanan
             </h2>
             {hasOpenPeriod && !hasForecastHistory ? (
-              <p className="mt-1 text-sm text-muted-foreground">
+              <p className="mt-1 text-label text-muted-foreground">
                 Proyeksi membutuhkan minimal 2 periode QA yang sudah selesai.
               </p>
             ) : (
@@ -623,11 +623,11 @@ export default function SidakForecastPage() {
           <header>
             <h2
               id="forecast-agent-title"
-              className="font-heading text-base font-semibold tracking-tight text-foreground"
+              className="font-heading text-body font-semibold tracking-tight text-foreground"
             >
               Prioritas agen
             </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="mt-1 text-label text-muted-foreground">
               {agentSummary
                 ? `${agentSummary.totalEligible} agen siap diproyeksikan · periode ${selectedHorizon} bulan`
                 : `Agen dikelompokkan berdasarkan arah tren · periode ${selectedHorizon} bulan`}

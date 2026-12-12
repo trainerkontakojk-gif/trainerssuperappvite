@@ -96,20 +96,20 @@ function Stat({
       data-testid={`heatmap-stat-${id}`}
       className="flex min-w-0 flex-col gap-0.5 border-border py-3 pr-3 max-lg:col-span-2 max-lg:[&:nth-child(n+4)]:col-span-3 max-lg:[&:nth-child(n+4)]:border-t max-lg:[&:not(:first-child):not(:nth-child(4))]:border-l max-lg:[&:not(:first-child):not(:nth-child(4))]:pl-3 lg:gap-1 lg:py-4 lg:pr-4 lg:[&:not(:first-child)]:border-l lg:[&:not(:first-child)]:pl-5"
     >
-      <p className="text-xs font-medium text-muted-foreground">{label}</p>
+      <p className="text-caption font-medium text-muted-foreground">{label}</p>
       <div
-        className={`font-mono text-xl leading-tight font-semibold tracking-tight tabular-nums lg:text-2xl ${muted ? "text-fg2" : "text-foreground"}`}
+        className={`font-mono text-xl leading-tight font-semibold tracking-tight tabular-nums lg:text-h2 ${muted ? "text-fg2" : "text-foreground"}`}
       >
         {children}
       </div>
-      {note ? <p className="text-xs text-muted-foreground">{note}</p> : null}
+      {note ? <p className="text-caption text-muted-foreground">{note}</p> : null}
     </div>
   );
 }
 
 function Unit({ children }: { children: ReactNode }) {
   return (
-    <span className="ml-1 font-sans text-sm font-medium tracking-normal text-fg2">
+    <span className="ml-1 font-sans text-label font-medium tracking-normal text-fg2">
       {children}
     </span>
   );

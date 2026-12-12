@@ -156,13 +156,13 @@ function TimeProfileRequest({
       className="min-w-0 space-y-6 rounded-xl border border-border bg-surface p-4 sm:p-5"
     >
       {state.status === "loading" && (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-label text-muted-foreground">
           Memuat profil waktu temuan…
         </p>
       )}
       {state.status === "failed" && (
         <div role="alert" className="space-y-2">
-          <p className="text-sm text-foreground">
+          <p className="text-label text-foreground">
             Gagal memuat jam dan durasi temuan.
           </p>
           <Button
@@ -197,10 +197,10 @@ function TimeProfileContent({
   if (source?.kind === "none") {
     return (
       <div className="space-y-1">
-        <h3 className="font-display text-base font-bold tracking-tight">
+        <h3 className="font-display text-body font-bold tracking-tight">
           Analisa jam tidak dipakai untuk layanan ini
         </h3>
-        <p className="text-sm text-muted-foreground">{source.reason}.</p>
+        <p className="text-label text-muted-foreground">{source.reason}.</p>
       </div>
     );
   }
@@ -211,7 +211,7 @@ function TimeProfileContent({
         <div className="min-w-0 space-y-4">
           <div className="space-y-1">
             <SectionTitle info={volumeNote}>{hours.label}</SectionTitle>
-            <p className="text-sm text-fg2">
+            <p className="text-label text-fg2">
               Jam WIB {source.meaning}.
               {service === "pencatatan" &&
                 " Jam tiket dibuat mendekati waktu pencatatan, bukan saat layanan diterima."}
@@ -260,7 +260,7 @@ function SectionTitle({
 }) {
   return (
     <div className="flex items-center gap-1.5">
-      <h3 className="font-display text-base font-bold tracking-tight">
+      <h3 className="font-display text-body font-bold tracking-tight">
         {children}
       </h3>
       <InfoTip label={infoLabel}>{info}</InfoTip>
@@ -278,7 +278,7 @@ function MissingLine({
   missing: number;
 }) {
   return (
-    <p className="text-sm text-muted-foreground">
+    <p className="text-label text-muted-foreground">
       {empty && `${emptyText} `}
       Belum diisi:{" "}
       <strong className="font-mono font-semibold text-foreground tabular-nums">
@@ -317,10 +317,10 @@ function HoursByService({
           const content = (
             <>
               <span className="flex min-w-0 flex-col">
-                <span className="text-sm font-semibold text-foreground">
+                <span className="text-label font-semibold text-foreground">
                   {SERVICE_LABELS[row.serviceType]}
                 </span>
-                <span className="truncate text-xs text-muted-foreground">
+                <span className="truncate text-caption text-muted-foreground">
                   {row.label}
                 </span>
               </span>
@@ -329,7 +329,7 @@ function HoursByService({
                   counts={jamKeys.map((key) => row.buckets[key])}
                   total={row.total}
                 />
-                <span className="flex flex-wrap gap-x-3 text-xs text-fg2 tabular-nums">
+                <span className="flex flex-wrap gap-x-3 text-caption text-fg2 tabular-nums">
                   {row.total > 0 ? (
                     jamKeys.map((key, index) => (
                       <span
@@ -353,7 +353,7 @@ function HoursByService({
                   )}
                 </span>
               </span>
-              <span className="text-right text-xs text-muted-foreground tabular-nums">
+              <span className="text-right text-caption text-muted-foreground tabular-nums">
                 {row.missingTime > 0
                   ? `${number.format(row.missingTime)} belum diisi`
                   : ""}
@@ -379,7 +379,7 @@ function HoursByService({
           );
         })}
       </ul>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-caption text-muted-foreground">
         Call memakai durasi; Email, CSO, dan BKO tanpa analisa jam.
       </p>
     </div>
@@ -413,10 +413,10 @@ function CallDurations({
             {title}
           </SectionTitle>
           {alongsideHours && (
-            <span className="text-sm text-muted-foreground">Call</span>
+            <span className="text-label text-muted-foreground">Call</span>
           )}
         </div>
-        <p className="text-sm text-fg2">
+        <p className="text-label text-fg2">
           &lt; {SIDAK_DURASI_REVIEW_BELOW_SECONDS / 60} menit perlu dicek:{" "}
           <strong className="font-mono font-semibold text-foreground tabular-nums">
             {number.format(durations.reviewBelowOneMinute)}
@@ -464,7 +464,7 @@ function BucketBars({
           <li
             key={name}
             data-peak={isPeak || undefined}
-            className="grid grid-cols-[minmax(7rem,10rem)_minmax(0,1fr)_5.5rem] items-center gap-3 text-sm"
+            className="grid grid-cols-[minmax(7rem,10rem)_minmax(0,1fr)_5.5rem] items-center gap-3 text-label"
           >
             <span className="flex min-w-0 flex-col leading-tight">
               <span
@@ -474,7 +474,7 @@ function BucketBars({
               >
                 {name}
               </span>
-              <span className="text-xs text-muted-foreground">{range}</span>
+              <span className="text-caption text-muted-foreground">{range}</span>
             </span>
             <span
               aria-hidden="true"
@@ -493,7 +493,7 @@ function BucketBars({
               >
                 {number.format(count)}
               </span>
-              <span className="text-xs text-muted-foreground">
+              <span className="text-caption text-muted-foreground">
                 {percent.format(total ? count / total : 0)}
               </span>
             </span>
@@ -534,7 +534,7 @@ function ShareLegend({
     <ul
       role="list"
       aria-label="Kategori jam"
-      className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg2"
+      className="flex flex-wrap gap-x-4 gap-y-1 text-caption text-fg2"
     >
       {entries.map(({ label, range }, index) => (
         <li key={label} className="flex items-center gap-1.5">
@@ -559,7 +559,7 @@ function ScrollableTable({
 }) {
   return (
     <>
-      <p className="mb-1 text-xs text-muted-foreground sm:hidden">
+      <p className="mb-1 text-caption text-muted-foreground sm:hidden">
         Geser tabel untuk melihat kolom lainnya.
       </p>
       <div
@@ -568,7 +568,7 @@ function ScrollableTable({
         tabIndex={0}
         className="max-w-full overflow-x-auto rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
-        <table className="w-full min-w-max text-sm">
+        <table className="w-full min-w-max text-label">
           <caption className="sr-only">{label}</caption>
           {children}
         </table>

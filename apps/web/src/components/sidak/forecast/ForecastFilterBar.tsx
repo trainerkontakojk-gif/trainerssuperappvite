@@ -31,7 +31,7 @@ export default function ForecastFilterBar({
           <div className="flex w-full min-w-0 flex-col lg:w-36 lg:shrink-0">
             <Label
               htmlFor="sidak-forecast-horizon"
-              className="mb-1.5 text-xs font-semibold text-muted-foreground"
+              className="mb-1.5 text-caption font-semibold text-muted-foreground"
             >
               Periode proyeksi
             </Label>
@@ -48,7 +48,7 @@ export default function ForecastFilterBar({
               <SelectTrigger
                 id="sidak-forecast-horizon"
                 aria-label="Periode proyeksi"
-                className="min-h-[44px] w-full rounded-lg border-border bg-background text-sm font-medium hover:bg-muted focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/30"
+                className="min-h-[44px] w-full rounded-lg border-border bg-background text-label font-medium hover:bg-muted focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/30"
               >
                 <SelectValue placeholder="Pilih periode" />
               </SelectTrigger>

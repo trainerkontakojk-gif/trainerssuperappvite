@@ -119,7 +119,7 @@ export function MonthMatrix({ month, rows }: Props) {
       tabIndex={0}
       className="min-h-0 min-w-0 flex-1 overflow-auto rounded-lg border border-border"
     >
-      <table className="w-max border-collapse text-sm">
+      <table className="w-max border-collapse text-label">
         <caption className="sr-only">
           Jadwal tiap agen per tanggal pada bulan {month}. Kolom kiri nama agen
           dan team leader, kolom tengah tanggal, kolom kanan rekap cuti, off,
@@ -140,10 +140,10 @@ export function MonthMatrix({ month, rows }: Props) {
                 data-testid={`jadwal-shifting-matrix-col-${date}`}
                 className="sticky top-0 z-20 min-w-[2.75rem] border-b border-border bg-muted px-1 py-1.5 text-center align-bottom"
               >
-                <span className="block text-xs font-medium text-muted-foreground">
+                <span className="block text-caption font-medium text-muted-foreground">
                   {weekdayShort(date)}
                 </span>
-                <span className="block text-xs font-semibold tabular-nums text-foreground">
+                <span className="block text-caption font-semibold tabular-nums text-foreground">
                   {date.slice(8)}
                 </span>
               </th>
@@ -157,7 +157,7 @@ export function MonthMatrix({ month, rows }: Props) {
                 {SUMMARY_FIELDS.map((field) => (
                   <span
                     key={field.key}
-                    className="whitespace-nowrap text-xs font-semibold text-muted-foreground"
+                    className="whitespace-nowrap text-caption font-semibold text-muted-foreground"
                   >
                     {field.label}
                   </span>
@@ -181,7 +181,7 @@ export function MonthMatrix({ month, rows }: Props) {
                   className="sticky left-0 z-10 max-w-[13rem] border-r border-border bg-background px-3 py-1.5 text-left align-middle font-normal"
                 >
                   <span className="flex items-baseline gap-2">
-                    <span className="w-5 shrink-0 text-xs tabular-nums text-muted-foreground">
+                    <span className="w-5 shrink-0 text-caption tabular-nums text-muted-foreground">
                       {index + 1}
                     </span>
                     <span className="min-w-0">
@@ -189,7 +189,7 @@ export function MonthMatrix({ month, rows }: Props) {
                         {agent.nama}
                       </span>
                       {agent.tl ? (
-                        <span className="block truncate text-xs text-muted-foreground">
+                        <span className="block truncate text-caption text-muted-foreground">
                           {agent.tl}
                         </span>
                       ) : null}
@@ -207,12 +207,12 @@ export function MonthMatrix({ month, rows }: Props) {
                       className={cn(
                         "border-border px-1 py-1.5 text-center align-middle",
                         kind === "kerja" &&
-                          "text-xs font-semibold text-foreground",
+                          "text-caption font-semibold text-foreground",
                         kind === "libur" &&
-                          "bg-muted text-xs font-semibold text-muted-foreground line-through decoration-muted-foreground/50",
+                          "bg-muted text-caption font-semibold text-muted-foreground line-through decoration-muted-foreground/50",
                         kind === "lainnya" &&
                           shift &&
-                          "text-xs text-foreground",
+                          "text-caption text-foreground",
                       )}
                     >
                       {shift ?? ""}
@@ -232,7 +232,7 @@ export function MonthMatrix({ month, rows }: Props) {
                         className={
                           field.key === "work"
                             ? "text-label font-semibold text-foreground"
-                            : "text-xs text-muted-foreground"
+                            : "text-caption text-muted-foreground"
                         }
                       >
                         {summary[SUMMARY_FIELD_ALIAS[field.key]]}

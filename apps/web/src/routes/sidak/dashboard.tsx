@@ -531,7 +531,7 @@ export default function SidakDashboardPage() {
       : (folders.find((folder) => folder.id === selectedFolder)?.name ??
         "Tim terpilih");
   const chipClass = (active: boolean, disabled: boolean) =>
-    `inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:min-h-8 ${
+    `inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-md border px-3 py-1.5 text-caption font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:min-h-8 ${
       active
         ? "border-foreground bg-foreground text-background"
         : disabled
@@ -561,7 +561,7 @@ export default function SidakDashboardPage() {
               onClick={() => void refetch()}
               disabled={loading}
               aria-busy={loading}
-              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-md border border-border bg-surface px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted active:bg-muted/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-md border border-border bg-surface px-4 py-2 text-label font-medium text-foreground transition-colors hover:bg-muted active:bg-muted/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
             >
               <RefreshCw
                 aria-hidden="true"
@@ -608,10 +608,10 @@ export default function SidakDashboardPage() {
             className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between"
           >
             <div>
-              <p className="text-sm font-semibold text-foreground">
+              <p className="text-label font-semibold text-foreground">
                 Pembaruan data gagal.
               </p>
-              <p className="mt-1 text-sm text-muted-foreground">
+              <p className="mt-1 text-label text-muted-foreground">
                 Data terakhir yang berhasil dimuat tetap ditampilkan.
               </p>
             </div>
@@ -619,7 +619,7 @@ export default function SidakDashboardPage() {
               type="button"
               onClick={() => void refetch()}
               disabled={loading}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted active:bg-muted/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-border px-4 py-2 text-label font-medium text-foreground transition-colors hover:bg-muted active:bg-muted/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
             >
               Coba lagi
             </button>
@@ -672,7 +672,7 @@ export default function SidakDashboardPage() {
             {loading && (
               <p
                 role="status"
-                className="flex items-center gap-2 text-sm text-muted-foreground"
+                className="flex items-center gap-2 text-label text-muted-foreground"
               >
                 <Loader2
                   aria-hidden="true"
@@ -728,7 +728,7 @@ export default function SidakDashboardPage() {
                 title="Tren temuan"
                 action={
                   data.insights?.focusParameter ? (
-                    <span className="max-w-full rounded-full bg-rose-50 px-2 py-1 text-xs font-medium break-words text-rose-700 dark:bg-rose-950 dark:text-rose-400">
+                    <span className="max-w-full rounded-full bg-destructive/10 px-2 py-1 text-caption font-medium break-words text-destructive-text">
                       {data.insights.focusParameter.name} +
                       {data.insights.focusParameter.change}
                     </span>
@@ -739,7 +739,7 @@ export default function SidakDashboardPage() {
               >
                 {!data.paramTrend || !data.paramTrend.labels?.length ? (
                   <div className="flex h-[300px] items-center justify-center rounded-lg border border-dashed border-border">
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-label text-muted-foreground">
                       Data tren tidak tersedia untuk filter ini
                     </p>
                   </div>
@@ -805,7 +805,7 @@ export default function SidakDashboardPage() {
                           type="button"
                           aria-expanded={showAllTrendParams}
                           onClick={() => setShowAllTrendParams((prev) => !prev)}
-                          className="inline-flex min-h-[44px] items-center rounded-md px-2 text-xs font-medium text-fg2 underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-8"
+                          className="inline-flex min-h-[44px] items-center rounded-md px-2 text-caption font-medium text-fg2 underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-8"
                         >
                           {showAllTrendParams
                             ? "Lebih sedikit"
@@ -844,7 +844,7 @@ export default function SidakDashboardPage() {
                             ),
                           );
                         }}
-                        className="inline-flex min-h-[44px] items-center rounded-md px-2 text-xs font-medium text-fg2 underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-8"
+                        className="inline-flex min-h-[44px] items-center rounded-md px-2 text-caption font-medium text-fg2 underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-8"
                       >
                         {visibleSeriesCount > 0
                           ? "Sembunyikan Semua"
@@ -859,7 +859,7 @@ export default function SidakDashboardPage() {
                           onClick={() =>
                             setShowForecastPrediction((prev) => !prev)
                           }
-                          className="ml-auto inline-flex min-h-[44px] items-center gap-2 rounded-md px-2 text-xs font-medium text-fg2 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-8"
+                          className="ml-auto inline-flex min-h-[44px] items-center gap-2 rounded-md px-2 text-caption font-medium text-fg2 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-8"
                         >
                           <span
                             aria-hidden="true"
@@ -890,7 +890,7 @@ export default function SidakDashboardPage() {
                       />
                     </div>
                     {data.insights?.focusParameter && (
-                      <p className="mt-3 text-sm leading-relaxed text-fg2">
+                      <p className="mt-3 text-label leading-relaxed text-fg2">
                         Kenaikan {data.insights.latestLabel} terutama dari{" "}
                         {data.insights.focusParameter.name} (+
                         {data.insights.focusParameter.change}).
@@ -941,7 +941,7 @@ export default function SidakDashboardPage() {
                 behavior: reducedMotion ? "auto" : "smooth",
               });
           }}
-          className="ml-auto flex min-h-[44px] items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-fg2 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="ml-auto flex min-h-[44px] items-center justify-center gap-2 rounded-md px-3 py-2 text-label font-medium text-fg2 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           <ArrowUp aria-hidden="true" className="size-4" />
           Kembali ke atas

@@ -187,7 +187,7 @@ export default function SidakPeriodsPage() {
                 >
                   <SelectTrigger
                     aria-label="Buka tahun"
-                    className="!h-[44px] min-w-[10rem] bg-background px-3 text-sm"
+                    className="!h-[44px] min-w-[10rem] bg-background px-3 text-label"
                   >
                     <SelectValue placeholder="Buka tahun" />
                   </SelectTrigger>
@@ -298,7 +298,7 @@ export default function SidakPeriodsPage() {
                                 className={`flex h-[88px] w-full flex-col @min-[560px]:h-[104px] justify-between rounded-lg border border-dashed border-fg3/50 px-3 py-3 text-left text-fg2 motion-safe:transition-colors hover:border-fg2 hover:bg-surface-elevated hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60 ${tileFocus}`}
                               >
                                 <span className="flex items-center justify-between gap-2">
-                                  <span className="truncate text-sm font-medium">
+                                  <span className="truncate text-label font-medium">
                                     {MONTHS[i]}
                                   </span>
                                   {marker}
@@ -327,7 +327,7 @@ export default function SidakPeriodsPage() {
                             className={`flex h-[88px] outline-none focus-visible:ring-3 focus-visible:ring-ring/50 min-w-0 flex-col @min-[560px]:h-[104px] justify-between rounded-lg border bg-surface-elevated pb-3 ${isCurrent ? "border-fg3" : "border-border"}`}
                           >
                             <div className="flex min-h-[44px] items-center gap-2 pl-3">
-                              <span className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
+                              <span className="min-w-0 flex-1 truncate text-label font-semibold text-foreground">
                                 {MONTHS[i]}
                               </span>
                               {marker}
@@ -351,7 +351,7 @@ export default function SidakPeriodsPage() {
                                 {usage ? (
                                   usage.temuan > 0 ? (
                                     <>
-                                      <span className="font-mono text-base font-medium text-foreground tabular-nums">
+                                      <span className="font-mono text-body font-medium text-foreground tabular-nums">
                                         {usage.temuan.toLocaleString("id-ID")}
                                       </span>{" "}
                                       temuan

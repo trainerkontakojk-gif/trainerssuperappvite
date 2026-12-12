@@ -17,7 +17,7 @@ export default function TicketEvidenceGroups({
         <Badge
           key={`${ref.no_tiket}-${ref.periodId}`}
           variant="outline"
-          className="h-auto whitespace-normal rounded-md bg-background px-2 py-1 text-xs font-semibold text-foreground"
+          className="h-auto whitespace-normal rounded-md bg-background px-2 py-1 text-caption font-semibold text-foreground"
         >
           {formatTicketLabel(ref)}
         </Badge>

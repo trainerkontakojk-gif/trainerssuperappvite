@@ -67,7 +67,7 @@ export function FilterSelect({
           id={id}
           aria-label={label}
           aria-busy={busy || undefined}
-          className="!h-[44px] w-full min-w-0 bg-background px-3 text-sm"
+          className="!h-[44px] w-full min-w-0 bg-background px-3 text-label"
         >
           <SelectValue />
         </SelectTrigger>

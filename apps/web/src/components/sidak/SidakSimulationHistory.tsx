@@ -173,7 +173,7 @@ export default function SidakSimulationHistory({ agentId }: { agentId: string })
             >
               Riwayat simulasi
             </h2>
-            <p className="text-sm text-fg2">
+            <p className="text-label text-fg2">
               Sesi KETIK, PDKT, dan Telefun milik agen ini. Tahun dan layanan
               audit tidak berlaku di sini.
             </p>
@@ -190,7 +190,7 @@ export default function SidakSimulationHistory({ agentId }: { agentId: string })
                 aria-pressed={module === filter.value}
                 onClick={() => setModule(filter.value)}
                 className={cn(
-                  "min-h-[44px] shrink-0 whitespace-nowrap rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring",
+                  "min-h-[44px] shrink-0 whitespace-nowrap rounded-md px-3 text-label font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring",
                   module === filter.value
                     ? "bg-foreground text-background"
                     : "text-fg2 hover:bg-muted hover:text-foreground",
@@ -248,7 +248,7 @@ export default function SidakSimulationHistory({ agentId }: { agentId: string })
                 tabIndex={0}
                 className="min-w-0 overflow-x-auto rounded-xl border border-border focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
               >
-                <table className="w-full border-collapse text-left text-sm">
+                <table className="w-full border-collapse text-left text-label">
                   <caption className="sr-only">Riwayat simulasi</caption>
                   <thead>
                     <tr className="border-b border-border">
@@ -256,12 +256,12 @@ export default function SidakSimulationHistory({ agentId }: { agentId: string })
                         <th
                           key={label}
                           scope="col"
-                          className="px-3 py-2 text-xs font-semibold text-muted-foreground"
+                          className="px-3 py-2 text-caption font-semibold text-muted-foreground"
                         >
                           {label}
                         </th>
                       ))}
-                      <th scope="col" className="px-3 py-2 text-right text-xs font-semibold text-muted-foreground">
+                      <th scope="col" className="px-3 py-2 text-right text-caption font-semibold text-muted-foreground">
                         Skor
                       </th>
                       <th scope="col" className="px-3 py-2">
@@ -280,7 +280,7 @@ export default function SidakSimulationHistory({ agentId }: { agentId: string })
                   </tbody>
                 </table>
               </div>
-              <p className="text-xs text-fg2">
+              <p className="text-caption text-fg2">
                 &ldquo;Lihat telaah&rdquo; membuka telaah yang sama dengan
                 Monitoring dan tidak menjalankan AI. Skala skor mengikuti
                 modulnya (KETIK/PDKT 0–100, Telefun 0–10).

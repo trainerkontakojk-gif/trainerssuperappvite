@@ -232,7 +232,7 @@ export default function SidakRankingPage() {
                           >
                             <td className="row-span-2 px-0 py-0 align-middle md:table-cell md:px-4 md:py-4">
                               <span
-                                className={`font-mono text-sm font-semibold ${
+                                className={`font-mono text-label font-semibold ${
                                   rank === 1 ? "text-primary" : "text-muted-foreground"
                                 }`}
                               >
@@ -263,7 +263,7 @@ export default function SidakRankingPage() {
                                 </span>
                               )}
                             </td>
-                            <td className="hidden px-4 py-4 align-middle text-sm text-fg2 md:table-cell">
+                            <td className="hidden px-4 py-4 align-middle text-label text-fg2 md:table-cell">
                               {[agent.tim?.trim(), agent.batch?.trim()]
                                 .filter(Boolean)
                                 .join(" · ") || "—"}
@@ -403,7 +403,7 @@ export default function SidakRankingPage() {
               <div className="flex min-w-0 flex-col gap-1.5 lg:w-52">
                 <label
                   htmlFor="sidak-ranking-months"
-                  className="text-xs font-medium text-fg2"
+                  className="text-caption font-medium text-fg2"
                 >
                   Bulan
                 </label>
@@ -493,13 +493,13 @@ export default function SidakRankingPage() {
             <TabsContent value="tabel" className="space-y-6">
           {!loading && sortedRankings.length > 0 ? (
             <div>
-              <p className="mb-2 text-sm text-fg2">
+              <p className="mb-2 text-label text-fg2">
                 Urutan: temuan terbanyak, lalu temuan kritikal terbanyak, lalu skor QA terendah.
               </p>
-              <p className="mb-2 text-xs text-fg2">
+              <p className="mb-2 text-caption text-fg2">
                 Bila semua angka kinerja sama, nama A–Z lalu ID agen menentukan urutan; nama bukan ukuran kinerja.
               </p>
-              <p data-testid="ranking-count" className="text-sm text-fg2 tabular-nums">
+              <p data-testid="ranking-count" className="text-label text-fg2 tabular-nums">
                 {sortedRankings.length} agen ·{" "}
                 {data?.comparison
                   ? `perubahan posisi dibanding ${data.comparison.label}`

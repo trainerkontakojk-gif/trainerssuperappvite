@@ -45,17 +45,17 @@ function ParameterRow({
       )}
     >
       <span className="flex items-baseline justify-between gap-3">
-        <span data-part="name" className="min-w-0 break-words text-sm font-medium text-foreground">
+        <span data-part="name" className="min-w-0 break-words text-label font-medium text-foreground">
           {item.label}
         </span>
         <span
           data-part="change"
-          className={cn("shrink-0 text-sm font-semibold tabular-nums", meta.textClass)}
+          className={cn("shrink-0 text-label font-semibold tabular-nums", meta.textClass)}
         >
           {formatSignedCount(item.change)}
         </span>
       </span>
-      <span className="flex items-baseline justify-between gap-3 text-xs text-muted-foreground">
+      <span className="flex items-baseline justify-between gap-3 text-caption text-muted-foreground">
         <span data-part="note" className="tabular-nums">
           rata-rata {formatCount(item.baseline)} → {formatCount(item.projection)}
         </span>
@@ -88,7 +88,7 @@ function Group({
   const hidden = expanded ? [] : items.slice(limit);
   return (
     <div className="min-w-0">
-      <h3 className="flex items-center gap-2 pb-1 text-sm font-semibold text-foreground">
+      <h3 className="flex items-center gap-2 pb-1 text-label font-semibold text-foreground">
         <span
           aria-hidden="true"
           className={cn("size-2 shrink-0 rounded-full", FORECAST_STATUS[status].dotClass)}
@@ -108,7 +108,7 @@ function Group({
         ))}
       </div>
       {hidden.length > 0 ? (
-        <p className="pt-2 text-xs text-muted-foreground">
+        <p className="pt-2 text-caption text-muted-foreground">
           +{hidden.length} lainnya: {hidden.map((item) => item.label).join(", ")}
         </p>
       ) : null}
@@ -157,17 +157,17 @@ export default function ForecastParameterPanel({
       <header>
         <h2
           id="forecast-parameter-title"
-          className="font-heading text-base font-semibold tracking-tight text-foreground"
+          className="font-heading text-body font-semibold tracking-tight text-foreground"
         >
           Parameter yang bergerak
         </h2>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className="mt-1 text-label text-muted-foreground">
           {groups.total} parameter ·{" "}
           <span className={FORECAST_STATUS.declining.textClass}>{groups.up.length} naik</span> ·{" "}
           <span className={FORECAST_STATUS.improving.textClass}>{groups.down.length} turun</span> ·{" "}
           {groups.stable.length} hampir tetap
         </p>
-        <p className="mt-0.5 text-xs text-muted-foreground">
+        <p className="mt-0.5 text-caption text-muted-foreground">
           Dibanding rata-rata bulan sebelumnya · klik parameter untuk melihat trennya
         </p>
       </header>
@@ -186,7 +186,7 @@ export default function ForecastParameterPanel({
       </div>
 
       {!expanded && groups.stable.length > 0 ? (
-        <p className="pt-4 text-sm text-muted-foreground">
+        <p className="pt-4 text-label text-muted-foreground">
           {groups.stable.length} parameter hampir tidak berubah: {stableNames}.
         </p>
       ) : null}
@@ -196,7 +196,7 @@ export default function ForecastParameterPanel({
           type="button"
           aria-expanded={expanded}
           onClick={() => setExpanded((value) => !value)}
-          className="mt-3 inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-primary transition-colors duration-150 ease-out hover:bg-muted active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          className="mt-3 inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2 text-label font-medium text-primary transition-colors duration-150 ease-out hover:bg-muted active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           {expanded ? "Ringkas daftar" : `Lihat semua ${groups.total} parameter`}
           <ChevronDown

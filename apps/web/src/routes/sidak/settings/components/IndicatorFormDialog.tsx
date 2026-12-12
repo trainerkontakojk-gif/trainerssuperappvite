@@ -144,7 +144,7 @@ function IndicatorForm({
               <SelectTrigger
                 id="indicator-category"
                 aria-label="Kategori"
-                className="!h-[44px] w-full min-w-0 bg-background px-3 text-sm"
+                className="!h-[44px] w-full min-w-0 bg-background px-3 text-label"
               >
                 <SelectValue />
               </SelectTrigger>

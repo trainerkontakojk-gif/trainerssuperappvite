@@ -332,7 +332,7 @@ export default function AgentTemuanTab({
                                   ) : null}
                                 </div>
 
-                                <div className="text-xs text-muted-foreground empty:hidden">
+                                <div className="text-caption text-muted-foreground empty:hidden">
                                   <SidakTemuanTimeValue service={item.service_type} time={item} />
                                 </div>
                                 <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2">

@@ -115,15 +115,15 @@ export default function SidakDashboardHeatmap({
       ) : error ? (
         <div role="alert" className="flex flex-col items-start gap-3">
           <div>
-            <p className="text-sm font-semibold text-foreground">
+            <p className="text-label font-semibold text-foreground">
               Heatmap tidak dapat dimuat.
             </p>
-            <p className="mt-1 text-sm text-muted-foreground">{error}</p>
+            <p className="mt-1 text-label text-muted-foreground">{error}</p>
           </div>
           <button
             type="button"
             onClick={() => void load()}
-            className="inline-flex min-h-[44px] max-w-full items-center justify-center rounded-md border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className="inline-flex min-h-[44px] max-w-full items-center justify-center rounded-md border border-border px-4 py-2 text-label font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             Coba muat ulang heatmap
           </button>
@@ -131,13 +131,13 @@ export default function SidakDashboardHeatmap({
       ) : insights?.busiestDay ? (
         <>
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <p className="text-sm text-fg2">
+            <p className="text-label text-fg2">
               <span className="font-outfit text-[1.75rem] leading-none font-bold tracking-[-0.03em] text-foreground tabular-nums">
                 {INTEGER.format(insights.total)}
               </span>{" "}
               temuan pada rentang ini
             </p>
-            <p className="text-sm text-foreground">
+            <p className="text-label text-foreground">
               <span className="font-semibold">Puncak:</span>{" "}
               {formatInsightDateLong(insights.busiestDay.date)} ·{" "}
               {INTEGER.format(insights.busiestDay.count)} temuan
@@ -168,14 +168,14 @@ export default function SidakDashboardHeatmap({
               ] as { label: string; value: string; detail?: string }[]
             ).map((stat) => (
               <li key={stat.label} className="min-w-0">
-                <p className="text-xs leading-4 text-muted-foreground">
+                <p className="text-caption leading-4 text-muted-foreground">
                   {stat.label}
                 </p>
-                <p className="mt-1 text-sm font-semibold text-foreground tabular-nums">
+                <p className="mt-1 text-label font-semibold text-foreground tabular-nums">
                   {stat.value}
                 </p>
                 {stat.detail && (
-                  <p className="mt-0.5 text-xs leading-4 text-muted-foreground tabular-nums">
+                  <p className="mt-0.5 text-caption leading-4 text-muted-foreground tabular-nums">
                     {stat.detail}
                   </p>
                 )}
@@ -184,11 +184,11 @@ export default function SidakDashboardHeatmap({
           </ul>
         </>
       ) : (
-        <p className="py-6 text-sm text-muted-foreground">
+        <p className="py-6 text-label text-muted-foreground">
           Belum ada temuan pada rentang ini.
         </p>
       )}
-      <p className="mt-auto pt-4 text-xs leading-5 text-muted-foreground">
+      <p className="mt-auto pt-4 text-caption leading-5 text-muted-foreground">
         Volume temuan, bukan rate · persentase bar = porsi hari itu dari total
         Senin–Minggu · filter tim dan bulan serta cakupan akses akun tetap
         berlaku.

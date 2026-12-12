@@ -467,10 +467,10 @@ export default function SidakSettingsPage() {
       const hasBaseline = (meta?.indicator_count ?? 0) > 0;
       return (
         <div className="space-y-3 rounded-lg border border-dashed border-border p-6">
-          <h2 className="text-base font-semibold text-foreground">
+          <h2 className="text-body font-semibold text-foreground">
             Belum ada versi untuk {SERVICE_LABELS[activeTeam]}
           </h2>
-          <p className="max-w-prose text-sm text-muted-foreground">
+          <p className="max-w-prose text-label text-muted-foreground">
             {hasBaseline
               ? `Baseline tersedia: ${meta?.indicator_count} parameter. Buat baseline untuk menampilkan detail versi.`
               : "Belum ada parameter baseline untuk layanan ini. Buat draft baru untuk mulai menyusun parameter."}

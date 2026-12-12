@@ -34,7 +34,7 @@ export default function SidakParameterRanking({
       description={`Sumber temuan terbanyak · ${serviceLabel}`}
     >
       {rows.length === 0 ? (
-        <p className="py-8 text-center text-sm text-muted-foreground">
+        <p className="py-8 text-center text-label text-muted-foreground">
           Data kategori temuan belum tersedia.
         </p>
       ) : (
@@ -50,19 +50,19 @@ export default function SidakParameterRanking({
               return (
                 <li key={row.fullName} className="min-w-0">
                   <div className="flex items-baseline justify-between gap-3">
-                    <p className="min-w-0 text-sm leading-5 text-foreground">
+                    <p className="min-w-0 text-label leading-5 text-foreground">
                       <span className="font-medium">{row.fullName}</span>
                       {critical && (
-                        <span className="ml-2 text-xs font-medium whitespace-nowrap text-rose-700 dark:text-rose-400">
+                        <span className="ml-2 text-caption font-medium whitespace-nowrap text-destructive-text">
                           Kritikal
                         </span>
                       )}
                     </p>
-                    <p className="shrink-0 text-sm tabular-nums">
+                    <p className="shrink-0 text-label tabular-nums">
                       <span className="font-semibold text-foreground">
                         {COUNT.format(row.count)}
                       </span>
-                      <span className="ml-2 inline-block w-10 text-right text-xs text-muted-foreground">
+                      <span className="ml-2 inline-block w-10 text-right text-caption text-muted-foreground">
                         {share}%
                       </span>
                     </p>
@@ -81,7 +81,7 @@ export default function SidakParameterRanking({
                     change !== null &&
                     insights?.previousLabel && (
                       <p
-                        className={`mt-1 text-xs tabular-nums ${change > 0 ? "text-rose-700 dark:text-rose-400" : change < 0 ? "text-emerald-700 dark:text-emerald-400" : "text-muted-foreground"}`}
+                        className={`mt-1 text-caption tabular-nums ${change > 0 ? "text-destructive-text" : change < 0 ? "text-success" : "text-muted-foreground"}`}
                       >
                         {change === 0
                           ? "tetap"
@@ -93,7 +93,7 @@ export default function SidakParameterRanking({
             })}
           </ol>
           {insight && (
-            <p className="mt-auto border-t border-border pt-4 text-sm text-fg2">
+            <p className="mt-auto border-t border-border pt-4 text-label text-fg2">
               <span className="font-semibold text-foreground">
                 {insight.focusItems.length} parameter menyumbang{" "}
                 {insight.focusShare}% dari {COUNT.format(insight.totalCount)}{" "}

@@ -283,10 +283,10 @@ export default function AgentProfileSidebar({
                       {option.icon}
                     </span>
                     <span className="min-w-0">
-                      <span className="block text-sm font-semibold leading-tight">
+                      <span className="block text-label font-semibold leading-tight">
                         {option.label}
                       </span>
-                      <span className="mt-0.5 block whitespace-normal text-xs text-muted-foreground">
+                      <span className="mt-0.5 block whitespace-normal text-caption text-muted-foreground">
                         {option.description}
                       </span>
                     </span>

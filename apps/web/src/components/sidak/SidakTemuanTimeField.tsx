@@ -33,7 +33,7 @@ export function SidakTemuanTimeField({
         placeholder={isJam ? undefined : "mm:ss"}
         aria-describedby={`${id}-hint`}
       />
-      <p id={`${id}-hint`} className="text-xs text-muted-foreground">
+      <p id={`${id}-hint`} className="text-caption text-muted-foreground">
         {isJam ? "Jam WIB (HH:MM)." : "Menit:detik, misalnya 05:30."}
       </p>
     </div>

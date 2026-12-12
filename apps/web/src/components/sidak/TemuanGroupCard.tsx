@@ -49,21 +49,21 @@ export interface TemuanGroupCardProps {
 }
 
 const NILAI_OPTIONS = [
-  { v: 0, label: "0", active: "bg-rose-500/15 text-rose-700 dark:text-rose-400 border-rose-500/30", inactive: "bg-background border-border text-muted-foreground hover:bg-muted" },
-  { v: 1, label: "1", active: "bg-orange-500/15 text-orange-700 dark:text-orange-400 border-orange-500/30", inactive: "bg-background border-border text-muted-foreground hover:bg-muted" },
-  { v: 2, label: "2", active: "bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30", inactive: "bg-background border-border text-muted-foreground hover:bg-muted" },
-  { v: 3, label: "3", active: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30", inactive: "bg-background border-border text-muted-foreground hover:bg-muted" },
+  { v: 0, label: "0", active: "bg-destructive/15 text-destructive-text border-destructive/30", inactive: "bg-background border-border text-muted-foreground hover:bg-muted" },
+  { v: 1, label: "1", active: "bg-warning/15 text-warning border-warning/30", inactive: "bg-background border-border text-muted-foreground hover:bg-muted" },
+  { v: 2, label: "2", active: "bg-warning/15 text-warning border-warning/30", inactive: "bg-background border-border text-muted-foreground hover:bg-muted" },
+  { v: 3, label: "3", active: "bg-success/15 text-success border-success/30", inactive: "bg-background border-border text-muted-foreground hover:bg-muted" },
 ];
 
 const NILAI_BADGE_STYLE: Record<number, string> = {
-  0: "bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/20",
-  1: "bg-orange-500/10 text-orange-700 dark:text-orange-400 border-orange-500/20",
-  2: "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20",
-  3: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20",
+  0: "bg-destructive/10 text-destructive-text border-destructive/20",
+  1: "bg-warning/10 text-warning border-warning/20",
+  2: "bg-warning/10 text-warning border-warning/20",
+  3: "bg-success/10 text-success border-success/20",
 };
 
 const NILAI_LABEL_COLOR: Record<number, string> = {
-  0: "text-rose-700 dark:text-rose-400", 1: "text-orange-700 dark:text-orange-400", 2: "text-amber-700 dark:text-amber-400", 3: "text-emerald-700 dark:text-emerald-400",
+  0: "text-destructive-text", 1: "text-warning", 2: "text-warning", 3: "text-success",
 };
 
 const SERVICE_DATE_FORMAT = new Intl.DateTimeFormat("id-ID", {
@@ -106,7 +106,7 @@ export default function TemuanGroupCard({
   return (
     <li className="min-w-0 overflow-hidden rounded-xl border border-border bg-surface">
       <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-border bg-muted/20 px-4 py-2.5">
-        <h3 className="min-w-0 text-sm">
+        <h3 className="min-w-0 text-label">
           {group.label ? (
             <span className="font-mono font-semibold text-foreground">
               {group.label}
@@ -114,7 +114,7 @@ export default function TemuanGroupCard({
           ) : (
             <span className="italic text-muted-foreground">Tanpa no. tiket</span>
           )}
-          <span className="text-xs text-muted-foreground">
+          <span className="text-caption text-muted-foreground">
             {serviceDate ? ` · ${serviceDate}` : ""} · {group.items.length}{" "}
             temuan
           </span>
@@ -122,7 +122,7 @@ export default function TemuanGroupCard({
         {group.deduction != null ? (
           <span
             aria-label="Potongan skor sesi"
-            className={`text-sm font-semibold tabular-nums ${group.deduction > 0 ? "text-rose-700 dark:text-rose-400" : "text-muted-foreground"}`}
+            className={`text-label font-semibold tabular-nums ${group.deduction > 0 ? "text-destructive-text" : "text-muted-foreground"}`}
           >
             {formatDeduction(group.deduction)}
           </span>
@@ -141,9 +141,9 @@ export default function TemuanGroupCard({
             <div key={item.id} className="px-4 py-3">
               {isEditing ? (
                 <div className="mt-0 p-4 rounded-xl bg-background/50 border border-border space-y-4">
-                  <p className="text-xs font-semibold text-foreground tracking-wide">Edit temuan</p>
+                  <p className="text-caption font-semibold text-foreground tracking-wide">Edit temuan</p>
                   <div>
-                    <label className="text-xs font-semibold text-muted-foreground mb-1.5 block tracking-wide">Nilai</label>
+                    <label className="text-caption font-semibold text-muted-foreground mb-1.5 block tracking-wide">Nilai</label>
                     <div className="grid grid-cols-4 gap-2">
                       {NILAI_OPTIONS.map((opt) => (
                         <button
@@ -152,28 +152,28 @@ export default function TemuanGroupCard({
                           onClick={() => setEditNilai(opt.v)}
                           className={`py-2 rounded-lg border transition-all text-center ${editNilai === opt.v ? opt.active : opt.inactive}`}
                         >
-                          <p className="text-base font-semibold">{opt.label}</p>
+                          <p className="text-body font-semibold">{opt.label}</p>
                         </button>
                       ))}
                     </div>
                   </div>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
-                      <label className="text-xs font-semibold text-muted-foreground mb-1.5 block tracking-wide">Ketidaksesuaian</label>
+                      <label className="text-caption font-semibold text-muted-foreground mb-1.5 block tracking-wide">Ketidaksesuaian</label>
                       <textarea
                         value={editKetidaksesuaian}
                         onChange={(e) => setEditKetidaksesuaian(e.target.value)}
                         rows={2}
-                        className="w-full bg-transparent border border-border rounded-lg px-3 py-1.5 text-xs outline-none focus:border-foreground text-foreground resize-none"
+                        className="w-full bg-transparent border border-border rounded-lg px-3 py-1.5 text-caption outline-none focus:border-foreground text-foreground resize-none"
                       />
                     </div>
                     <div>
-                      <label className="text-xs font-semibold text-muted-foreground mb-1.5 block tracking-wide">Sebaiknya</label>
+                      <label className="text-caption font-semibold text-muted-foreground mb-1.5 block tracking-wide">Sebaiknya</label>
                       <textarea
                         value={editSebaiknya}
                         onChange={(e) => setEditSebaiknya(e.target.value)}
                         rows={2}
-                        className="w-full bg-transparent border border-border rounded-lg px-3 py-1.5 text-xs outline-none focus:border-foreground text-foreground resize-none"
+                        className="w-full bg-transparent border border-border rounded-lg px-3 py-1.5 text-caption outline-none focus:border-foreground text-foreground resize-none"
                       />
                     </div>
                   </div>
@@ -181,7 +181,7 @@ export default function TemuanGroupCard({
                     <div>
                       <label
                         htmlFor={`edit-tanggal-layanan-${item.id}`}
-                        className="text-xs font-semibold text-muted-foreground mb-1.5 block tracking-wide"
+                        className="text-caption font-semibold text-muted-foreground mb-1.5 block tracking-wide"
                       >
                         Tanggal layanan
                       </label>
@@ -190,13 +190,13 @@ export default function TemuanGroupCard({
                         type="date"
                         value={editTanggalLayanan}
                         onChange={(e) => setEditTanggalLayanan(e.target.value)}
-                        className="w-full bg-transparent border border-border rounded-lg px-3 py-1.5 text-xs outline-none focus:border-foreground text-foreground"
+                        className="w-full bg-transparent border border-border rounded-lg px-3 py-1.5 text-caption outline-none focus:border-foreground text-foreground"
                       />
                     </div>
                     <div>
                       <label
                         htmlFor={`edit-tanggal-sampel-${item.id}`}
-                        className="text-xs font-semibold text-muted-foreground mb-1.5 block tracking-wide"
+                        className="text-caption font-semibold text-muted-foreground mb-1.5 block tracking-wide"
                       >
                         Tanggal sampel
                       </label>
@@ -205,7 +205,7 @@ export default function TemuanGroupCard({
                         type="date"
                         value={editTanggalSampel}
                         onChange={(e) => setEditTanggalSampel(e.target.value)}
-                        className="w-full bg-transparent border border-border rounded-lg px-3 py-1.5 text-xs outline-none focus:border-foreground text-foreground"
+                        className="w-full bg-transparent border border-border rounded-lg px-3 py-1.5 text-caption outline-none focus:border-foreground text-foreground"
                       />
                     </div>
                   </div>
@@ -214,14 +214,14 @@ export default function TemuanGroupCard({
                     <button
                       type="button"
                       onClick={() => onSaveEdit(item.id)}
-                      className="flex-1 py-2 bg-foreground hover:opacity-90 disabled:opacity-50 text-background rounded-lg text-xs font-semibold tracking-wide transition-all flex items-center justify-center gap-2"
+                      className="flex-1 py-2 bg-foreground hover:opacity-90 disabled:opacity-50 text-background rounded-lg text-caption font-semibold tracking-wide transition-all flex items-center justify-center gap-2"
                     >
                       <Check className="w-4 h-4" /> Simpan
                     </button>
                     <button
                       type="button"
                       onClick={onCancelEdit}
-                      className="px-4 py-2 bg-transparent border border-border hover:bg-muted text-muted-foreground rounded-lg text-xs font-semibold tracking-wide transition"
+                      className="px-4 py-2 bg-transparent border border-border hover:bg-muted text-muted-foreground rounded-lg text-caption font-semibold tracking-wide transition"
                     >
                       Batal
                     </button>
@@ -230,14 +230,14 @@ export default function TemuanGroupCard({
               ) : (
                 <div className="grid gap-x-4 gap-y-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1.3fr)_auto] md:items-start">
                   <div className="min-w-0 space-y-1">
-                    <p className="text-sm font-medium text-foreground">
+                    <p className="text-label font-medium text-foreground">
                       {label}
                     </p>
                     {cat ? (
-                      <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <p className="flex items-center gap-1.5 text-caption text-muted-foreground">
                         <span
                           aria-hidden="true"
-                          className={`size-1.5 rounded-full ${isCritical ? "bg-rose-500" : "bg-sky-500"}`}
+                          className={`size-1.5 rounded-full ${isCritical ? "bg-destructive" : "bg-info"}`}
                         />
                         {isCritical ? "Kritikal" : "Non-kritikal"}
                       </p>
@@ -247,25 +247,25 @@ export default function TemuanGroupCard({
                       hanya dirender ketika terisi, pengguna tidak bisa
                       membedakan "belum diisi" dari "sudah diisi lalu terhapus".
                     */}
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-caption text-muted-foreground">
                       Tanggal layanan: {item.tanggal_layanan || "Belum diisi"}
                     </p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-caption text-muted-foreground">
                       Tanggal sampel: {item.tanggal_sampel || "Belum diisi"}
                     </p>
                     {item.service_type && (
-                      <div className="text-xs text-muted-foreground empty:hidden">
+                      <div className="text-caption text-muted-foreground empty:hidden">
                         <SidakTemuanTimeValue service={item.service_type} time={item} />
                       </div>
                     )}
                   </div>
-                  <p className="min-w-0 text-sm text-muted-foreground">
+                  <p className="min-w-0 text-label text-muted-foreground">
                     <span className="font-medium text-foreground/70 md:sr-only">
                       Ketidaksesuaian:{" "}
                     </span>
                     {item.ketidaksesuaian || "—"}
                   </p>
-                  <p className="min-w-0 text-sm text-muted-foreground">
+                  <p className="min-w-0 text-label text-muted-foreground">
                     <span className="font-medium text-foreground/70 md:sr-only">
                       Sebaiknya:{" "}
                     </span>
@@ -276,7 +276,7 @@ export default function TemuanGroupCard({
                       <div className={`w-10 h-10 rounded-lg border flex items-center justify-center font-semibold ${NILAI_BADGE_STYLE[item.nilai]}`}>
                         {item.nilai}
                       </div>
-                      <p className={`text-xs font-semibold mt-1 ${NILAI_LABEL_COLOR[item.nilai]}`}>
+                      <p className={`text-caption font-semibold mt-1 ${NILAI_LABEL_COLOR[item.nilai]}`}>
                         {NILAI_LABELS[item.nilai]}
                       </p>
                     </div>
@@ -286,7 +286,7 @@ export default function TemuanGroupCard({
                           type="button"
                           onClick={() => onStartEdit(item)}
                           aria-label={`Ubah temuan ${label}`}
-                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2.5 text-label text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                         >
                           <Pencil aria-hidden="true" className="w-4 h-4" />
                           Ubah
@@ -296,7 +296,7 @@ export default function TemuanGroupCard({
                           onClick={() => onDelete(item, label)}
                           disabled={deletingId === item.id}
                           aria-label={`Hapus temuan ${label}`}
-                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2.5 text-sm text-muted-foreground transition-colors hover:bg-rose-500/10 hover:text-rose-700 disabled:opacity-50 dark:hover:text-rose-400"
+                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2.5 text-label text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive-text disabled:opacity-50"
                         >
                           <Trash2 aria-hidden="true" className="w-4 h-4" />
                           Hapus

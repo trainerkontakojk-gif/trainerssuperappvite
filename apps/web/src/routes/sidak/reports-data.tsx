@@ -772,16 +772,16 @@ export default function SidakReportsData() {
           {managementReport.status === "error" ? (
             <StatePanel type="error" title={managementReport.message} />
           ) : managementReport.status === "loading" ? (
-            <p role="status" className="text-sm leading-relaxed text-fg2">Menyusun laporan manajemen sesuai periode dan cakupan yang dipilih.</p>
+            <p role="status" className="text-label leading-relaxed text-fg2">Menyusun laporan manajemen sesuai periode dan cakupan yang dipilih.</p>
           ) : managementReport.status === "ready" ? (
-            <div role="status" className="text-sm leading-relaxed text-fg2">
+            <div role="status" className="text-label leading-relaxed text-fg2">
               {managementReport.exportError ? <p role="alert" className="text-destructive-text">{managementReport.exportError}</p> : null}
               Laporan manajemen siap diunduh · {managementReport.data.agents.length} agen · {managementReport.data.pareto.length} parameter.
             </div>
           ) : managementReport.status === "exportingExcel" ? (
-            <p role="status" className="text-sm leading-relaxed text-fg2">Menyiapkan workbook Excel delapan sheet.</p>
+            <p role="status" className="text-label leading-relaxed text-fg2">Menyiapkan workbook Excel delapan sheet.</p>
           ) : managementReport.status === "exportingPdf" ? (
-            <p role="status" className="text-sm leading-relaxed text-fg2">Menyiapkan ringkasan eksekutif PDF.</p>
+            <p role="status" className="text-label leading-relaxed text-fg2">Menyiapkan ringkasan eksekutif PDF.</p>
           ) : null}
 
           {/* Status: error → loading → belum pernah mencari. */}
@@ -794,7 +794,7 @@ export default function SidakReportsData() {
               description="Mengambil temuan QA sesuai filter yang dipilih."
             />
           ) : results === null ? (
-            <p className="max-w-2xl text-sm leading-relaxed text-fg2">
+            <p className="max-w-2xl text-label leading-relaxed text-fg2">
               Belum ada pencarian. Pilih cakupan, layanan, dan periode, lalu tekan Cari Data.
             </p>
           ) : (
@@ -802,7 +802,7 @@ export default function SidakReportsData() {
               <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
                 <h2
                   data-testid="results-count"
-                  className="text-sm font-semibold tabular-nums text-foreground"
+                  className="text-label font-semibold tabular-nums text-foreground"
                 >
                   {results.length} temuan
                 </h2>
@@ -825,7 +825,7 @@ export default function SidakReportsData() {
                   {/* Desktop: tabel scan-friendly. `lg` = 64rem; html 14px → 896px. */}
                   <div className="hidden lg:block">
                     <div className="overflow-x-auto">
-                      <table data-testid="results-table" className="w-full min-w-[900px] border-collapse text-sm">
+                      <table data-testid="results-table" className="w-full min-w-[900px] border-collapse text-label">
                         <caption className="sr-only">
                           Temuan QA beserta Rekomendasi per layanan, periode, agen, dan nomor tiket
                         </caption>
@@ -885,7 +885,7 @@ export default function SidakReportsData() {
                       return (
                         <li key={row.id || i} className="px-4 py-4">
                           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                            <p className="min-w-0 text-sm font-medium break-words text-foreground">
+                            <p className="min-w-0 text-label font-medium break-words text-foreground">
                               {facts.agent}
                               {facts.batch ? (
                                 <span className="font-normal text-fg2"> · {facts.batch}</span>
@@ -906,13 +906,13 @@ export default function SidakReportsData() {
                           <dl className="mt-3 space-y-2.5">
                             <div>
                               <dt className="text-caption font-medium text-foreground">Temuan</dt>
-                              <dd className="mt-0.5 whitespace-normal break-words text-sm leading-relaxed text-fg2">
+                              <dd className="mt-0.5 whitespace-normal break-words text-label leading-relaxed text-fg2">
                                 {facts.finding}
                               </dd>
                             </div>
                             <div>
                               <dt className="text-caption font-medium text-foreground">Rekomendasi</dt>
-                              <dd className="mt-0.5 whitespace-normal break-words text-sm leading-relaxed text-fg2">
+                              <dd className="mt-0.5 whitespace-normal break-words text-label leading-relaxed text-fg2">
                                 {facts.recommendation}
                               </dd>
                             </div>

@@ -240,7 +240,7 @@ function WorkTimeSummary({ row }: { row: JadwalShiftingRow }) {
 
   const breaks = longBreakIntervals(row.activities);
   return (
-    <dl className="flex flex-wrap gap-x-3 gap-y-1 text-xs leading-relaxed">
+    <dl className="flex flex-wrap gap-x-3 gap-y-1 text-caption leading-relaxed">
       <div className="flex gap-1">
         <dt className="text-muted-foreground">Mulai</dt>
         <dd className="tabular-nums text-foreground">{shiftTimes.start}</dd>
@@ -277,7 +277,7 @@ function AgentSearchField({
 }) {
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
-      <label htmlFor={id} className="text-xs font-medium text-muted-foreground">
+      <label htmlFor={id} className="text-caption font-medium text-muted-foreground">
         Cari nama
       </label>
       <div className="relative min-w-0">
@@ -298,7 +298,7 @@ function AgentSearchField({
           enterKeyHint="search"
           value={value}
           onChange={(event) => onChange(event.target.value)}
-          className="h-[44px] w-full pl-9 text-[16px] sm:w-[13rem] md:text-sm"
+          className="h-[44px] w-full pl-9 text-[16px] sm:w-[13rem] md:text-label"
         />
       </div>
     </div>
@@ -593,7 +593,7 @@ export default function SidakJadwalShiftingPage() {
               >
                 <label
                   htmlFor="jadwal-shifting-date"
-                  className="text-xs font-medium text-muted-foreground"
+                  className="text-caption font-medium text-muted-foreground"
                 >
                   Tanggal jadwal
                 </label>
@@ -605,7 +605,7 @@ export default function SidakJadwalShiftingPage() {
                     name="date"
                     value={draftDate}
                     onChange={(event) => setDraftDate(event.target.value)}
-                    className="h-[44px] w-full text-[16px] sm:w-[170px] md:text-sm"
+                    className="h-[44px] w-full text-[16px] sm:w-[170px] md:text-label"
                   />
                   <Button
                     type="submit"
@@ -701,7 +701,7 @@ export default function SidakJadwalShiftingPage() {
             ) : (
               data && (
                 <div className="flex min-w-0 flex-col gap-4">
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-muted-foreground">
                     <span>{daySummary}</span>
                     <span
                       data-testid="jadwal-shifting-asof"
@@ -835,7 +835,7 @@ export default function SidakJadwalShiftingPage() {
                 >
                   <span
                     id="jadwal-shifting-month-heading"
-                    className="text-xs font-medium text-muted-foreground"
+                    className="text-caption font-medium text-muted-foreground"
                   >
                     Bulan jadwal
                   </span>
@@ -856,7 +856,7 @@ export default function SidakJadwalShiftingPage() {
                     </Button>
                     <span
                       data-testid="jadwal-shifting-month-label"
-                      className="min-w-[9.5rem] text-center text-base font-bold tracking-tight text-foreground"
+                      className="min-w-[9.5rem] text-center text-body font-bold tracking-tight text-foreground"
                     >
                       {activeMonth ? monthLabel(activeMonth) : "\u00a0"}
                     </span>
@@ -896,9 +896,9 @@ export default function SidakJadwalShiftingPage() {
 
               {monthData ? (
                 <>
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-muted-foreground">
                     <span>{monthSummary}</span>
-                    <span className="text-xs">
+                    <span className="text-caption">
                       {monthData.from} s/d {monthData.to}
                     </span>
                     <span
@@ -924,11 +924,11 @@ export default function SidakJadwalShiftingPage() {
                 data-testid="jadwal-shifting-calendar-notes"
                 className="flex flex-col gap-2"
               >
-                <p className="text-xs text-muted-foreground">
+                <p className="text-caption text-muted-foreground">
                   Satu bulan per permintaan. Rekap dihitung dari kode shift yang
                   terbaca: cuti, off, TBCCI, dan sisanya hari kerja.
                 </p>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-caption text-muted-foreground">
                   Hanya-baca: jadwal tidak disimpan di Trainers SuperApp, jadi
                   perubahan di WFM baru terlihat setelah muat ulang.
                 </p>
@@ -1021,7 +1021,7 @@ export default function SidakJadwalShiftingPage() {
         )}
 
         {view === "today" ? (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-caption text-muted-foreground">
             Hanya-baca: jadwal tidak disimpan di Trainers SuperApp, jadi
             perubahan di WFM baru terlihat setelah muat ulang.
           </p>

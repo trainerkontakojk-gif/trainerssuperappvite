@@ -33,7 +33,7 @@ const CONFIDENCE_LABEL = {
   low: "rendah",
 } as const;
 
-const headingClass = "text-sm font-medium text-fg2";
+const headingClass = "text-label font-medium text-fg2";
 const figureClass =
   "font-outfit text-[1.75rem] leading-none font-bold tracking-[-0.03em] text-foreground tabular-nums";
 
@@ -62,9 +62,9 @@ function LatestPeriod({ data }: { data: DashboardData }) {
       : "Pembanding periode belum tersedia.";
   const toneClass =
     delta?.direction === "down"
-      ? "text-emerald-700 dark:text-emerald-400"
+      ? "text-success"
       : delta?.direction === "up"
-        ? "text-rose-700 dark:text-rose-400"
+        ? "text-destructive-text"
         : "text-foreground";
 
   return (
@@ -74,20 +74,20 @@ function LatestPeriod({ data }: { data: DashboardData }) {
         <>
           <p className="mt-3 flex flex-wrap items-baseline gap-x-2">
             <span className={figureClass}>{COUNT.format(latest.value)}</span>
-            <span className="text-sm text-fg2">temuan</span>
-            <span className="text-sm font-semibold text-foreground">
+            <span className="text-label text-fg2">temuan</span>
+            <span className="text-label font-semibold text-foreground">
               {latest.label}
             </span>
           </p>
-          <p className={`mt-2 text-sm font-medium ${toneClass}`}>
+          <p className={`mt-2 text-label font-medium ${toneClass}`}>
             {comparison}
           </p>
-          <p className="mt-1 text-xs leading-5 text-muted-foreground">
+          <p className="mt-1 text-caption leading-5 text-muted-foreground">
             Perubahan jumlah, bukan tingkat temuan.
           </p>
         </>
       ) : (
-        <p className="mt-3 text-sm text-muted-foreground">
+        <p className="mt-3 text-label text-muted-foreground">
           Belum ada data periode terbaru.
         </p>
       )}
@@ -107,7 +107,7 @@ function CriticalShare({ data }: { data: DashboardData }) {
         <>
           <p className="mt-3 flex flex-wrap items-baseline gap-x-2">
             <span className={figureClass}>{share.toFixed(1)}%</span>
-            <span className="text-sm text-fg2">
+            <span className="text-label text-fg2">
               {COUNT.format(severity.critical)} dari{" "}
               {COUNT.format(severity.total)} temuan berkategori
             </span>
@@ -123,7 +123,7 @@ function CriticalShare({ data }: { data: DashboardData }) {
             />
             <span className="h-full flex-1 rounded-r-full bg-fg2/30" />
           </div>
-          <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg2">
+          <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-caption text-fg2">
             <span className="inline-flex items-center gap-1.5">
               <span
                 aria-hidden="true"
@@ -141,7 +141,7 @@ function CriticalShare({ data }: { data: DashboardData }) {
           </p>
         </>
       ) : (
-        <p className="mt-3 text-sm text-muted-foreground">
+        <p className="mt-3 text-label text-muted-foreground">
           Belum ada temuan berkategori.
         </p>
       )}
@@ -165,9 +165,9 @@ function Forecast({ forecast }: { forecast: ForecastState }) {
         : "Stabil";
   const toneClass =
     summary?.direction === "up"
-      ? "text-rose-700 dark:text-rose-400"
+      ? "text-destructive-text"
       : summary?.direction === "down"
-        ? "text-emerald-700 dark:text-emerald-400"
+        ? "text-success"
         : "text-foreground";
   const change = summary
     ? summary.direction === "stable"
@@ -189,7 +189,7 @@ function Forecast({ forecast }: { forecast: ForecastState }) {
         Perkiraan temuan
       </h3>
       {forecast.loading && !summary ? (
-        <p role="status" className="mt-3 text-sm text-muted-foreground">
+        <p role="status" className="mt-3 text-label text-muted-foreground">
           Memuat forecast untuk filter ini…
         </p>
       ) : summary ? (
@@ -200,13 +200,13 @@ function Forecast({ forecast }: { forecast: ForecastState }) {
             <DirectionIcon aria-hidden="true" className="size-6 shrink-0" />
             <span>{directionLabel}</span>
           </p>
-          <p className="mt-2 text-sm font-medium text-foreground">{change}</p>
-          <p className="mt-1 text-xs text-muted-foreground">
+          <p className="mt-2 text-label font-medium text-foreground">{change}</p>
+          <p className="mt-1 text-caption text-muted-foreground">
             Kepercayaan {CONFIDENCE_LABEL[summary.confidence]}
           </p>
         </>
       ) : (
-        <p className="mt-3 text-sm leading-6 text-muted-foreground">
+        <p className="mt-3 text-label leading-6 text-muted-foreground">
           {forecast.hasEnoughPeriods
             ? "Belum ada forecast untuk filter ini."
             : "Forecast belum tersedia: diperlukan setidaknya dua periode untuk filter ini."}
@@ -221,7 +221,7 @@ function Forecast({ forecast }: { forecast: ForecastState }) {
         />
         <Link
           to="/sidak/forecast"
-          className="inline-flex min-h-[44px] items-center rounded-md px-3 text-sm font-medium text-foreground underline-offset-4 transition-colors hover:bg-muted hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="inline-flex min-h-[44px] items-center rounded-md px-3 text-label font-medium text-foreground underline-offset-4 transition-colors hover:bg-muted hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           Analisis lengkap
         </Link>
@@ -239,7 +239,7 @@ export default function SidakConditionSummary({ data, forecast }: Props) {
     >
       <h2
         id="sidak-condition-summary-title"
-        className="font-display text-lg font-bold tracking-tight text-foreground"
+        className="font-display text-h3 font-bold tracking-tight text-foreground"
       >
         Ringkasan temuan
       </h2>

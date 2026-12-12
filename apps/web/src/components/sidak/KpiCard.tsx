@@ -31,15 +31,15 @@ export default function KpiCard({
     DeltaIcon = delta.direction === "up" ? ArrowUpRight : ArrowDownRight;
     deltaColorClass =
       delta.tone === "good"
-        ? "text-emerald-700 dark:text-emerald-400"
-        : "text-rose-700 dark:text-rose-400";
+        ? "text-success"
+        : "text-destructive-text";
   } else if (delta !== null) {
     DeltaIcon = Minus;
   }
 
   return (
     <article className="flex min-w-0 flex-col gap-1 p-4 @[640px]/dashboard:p-5">
-      <p className="text-sm font-medium text-fg2">{label}</p>
+      <p className="text-label font-medium text-fg2">{label}</p>
       <div className="flex items-end justify-between gap-3">
         <p className="font-outfit text-[1.625rem] leading-none @[640px]/dashboard:text-[2rem] font-bold tracking-[-0.03em] text-foreground tabular-nums">
           {value}
@@ -69,7 +69,7 @@ export default function KpiCard({
           </div>
         )}
       </div>
-      <div className="mt-2 flex flex-wrap items-center gap-x-1.5 text-xs">
+      <div className="mt-2 flex flex-wrap items-center gap-x-1.5 text-caption">
         {delta ? (
           <span
             className="inline-flex flex-wrap items-center gap-x-1.5"
@@ -93,19 +93,19 @@ export default function KpiCard({
       </div>
       {badge && (
         <p
-          className={`mt-1 w-fit max-w-full rounded-full px-2 py-1 text-xs leading-5 font-medium tabular-nums ${
+          className={`mt-1 w-fit max-w-full rounded-full px-2 py-1 text-caption leading-5 font-medium tabular-nums ${
             badge.tone === "good"
-              ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400"
+              ? "bg-success/10 text-success"
               : badge.tone === "bad"
-                ? "bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-400"
-                : "bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-400"
+                ? "bg-destructive/10 text-destructive-text"
+                : "bg-warning/10 text-warning"
           }`}
         >
           {badge.text}
         </p>
       )}
       {desc && (
-        <p className="text-xs leading-5 text-muted-foreground">{desc}</p>
+        <p className="text-caption leading-5 text-muted-foreground">{desc}</p>
       )}
     </article>
   );
