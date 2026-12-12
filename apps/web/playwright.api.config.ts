@@ -319,6 +319,10 @@ export default defineConfig({
       testMatch: "profiles-photo-function-lockdown-api.spec.ts",
     },
     {
+      name: "merged-permissive-policies-real-backend",
+      testMatch: "merged-permissive-policies-api.spec.ts",
+    },
+    {
       name: "auth-signup-requested-role-real-backend",
       testMatch: "auth-signup-requested-role-api.spec.ts",
     },
