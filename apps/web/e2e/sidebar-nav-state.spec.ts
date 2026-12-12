@@ -197,7 +197,7 @@ test.describe("Sidebar berlabel", () => {
       apiMocks: PROFILER_MOCKS,
     });
     const nav = sidebar(page);
-    await expect(nav.getByRole("button", { name: "Lainnya" })).toBeVisible({
+    await expect(nav.getByRole("button", { name: "Menu" })).toBeVisible({
       timeout: 20000,
     });
     await expect(

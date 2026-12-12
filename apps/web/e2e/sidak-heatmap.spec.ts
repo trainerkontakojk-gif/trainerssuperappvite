@@ -263,6 +263,11 @@ test.describe("Halaman Heatmap", () => {
     await expect
       .poll(() => scroller.evaluate((el) => el.scrollLeft))
       .toBeGreaterThan(0);
+    // Kalender bisa berada di bawah lipatan di HP; gulir vertikal saja ke
+    // kisinya (tanpa menyentuh geser horizontal) sebelum memeriksa hari.
+    await scroller.evaluate((el) =>
+      el.scrollIntoView({ block: "center", inline: "nearest" }),
+    );
     await expect(last).toBeInViewport();
 
     // Angka tanggal tampil di kotak setelah sakelar dinyalakan.

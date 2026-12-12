@@ -1,5 +1,5 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { PanelLeftOpen, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { buildBreadcrumb } from "./nav-config";
 import { useAuthStore } from "../../store/authStore";
 
@@ -12,6 +12,9 @@ interface AppHeaderProps {
 export function AppHeader({ onOpenMobileMenu, actionsRef }: AppHeaderProps) {
   const { pathname } = useLocation();
   const role = useAuthStore((s) => s.profile?.role);
+  const name = useAuthStore(
+    (s) => s.profile?.full_name || s.session?.user?.email || "Pengguna",
+  );
   const crumbs = buildBreadcrumb(pathname, role);
 
   return (
@@ -23,16 +26,6 @@ export function AppHeader({ onOpenMobileMenu, actionsRef }: AppHeaderProps) {
       }}
     >
       <div className="flex h-full items-center px-4 lg:px-6">
-        {/* Mobile hamburger */}
-        <button
-          onClick={onOpenMobileMenu}
-          aria-label="Buka menu navigasi"
-          className="-ml-2 mr-1 flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-md transition-colors hover:bg-foreground/5 lg:hidden"
-          style={{ color: "var(--fg3)" }}
-        >
-          <PanelLeftOpen className="h-4 w-4" />
-        </button>
-
         {/* Breadcrumb */}
         <nav
           aria-label="Breadcrumb"
@@ -72,6 +65,22 @@ export function AppHeader({ onOpenMobileMenu, actionsRef }: AppHeaderProps) {
           ref={actionsRef}
           className="ml-auto flex shrink-0 items-center pl-3"
         />
+
+        {/* Ponsel: avatar membuka Menu layar penuh (tab bawah punya tombol yang sama). */}
+        <button
+          type="button"
+          onClick={onOpenMobileMenu}
+          aria-label="Buka menu navigasi"
+          aria-haspopup="dialog"
+          className="-mr-2 ml-1 flex size-[44px] shrink-0 cursor-pointer items-center justify-center rounded-full lg:hidden"
+        >
+          <span
+            aria-hidden="true"
+            className="flex size-[32px] items-center justify-center rounded-full bg-primary text-caption font-bold text-primary-foreground"
+          >
+            {name.charAt(0).toUpperCase()}
+          </span>
+        </button>
       </div>
     </header>
   );

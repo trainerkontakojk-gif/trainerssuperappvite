@@ -1,0 +1,171 @@
+import { expect, test } from "@playwright/test";
+import {
+  expectHermetic,
+  openHermeticShell,
+  type ApiMock,
+} from "./helpers/hermeticShell";
+import { PROFILER_MOCKS } from "./helpers/profilerMocks";
+import { assertLocalDevOnlyTarget } from "./helpers/sidakJadwalShiftingHarness";
+import { SIDAK_HOME_MOCKS } from "./helpers/sidakHomeFixture";
+
+/**
+ * Shell ponsel hasil redesign mobile (`plans/markdown/mobile-redesign.md`,
+ * tahap 1) — hermetic, 390x844.
+ *
+ * - Tab bawah setinggi ≥ 56px, tab aktif `aria-current="page"`, tombol
+ *   terakhir "Menu".
+ * - Menu layar penuh: judul "Menu", cari halaman, tautan akun, tema, Keluar.
+ * - Header ponsel tanpa ikon menu kiri; avatar membuka Menu.
+ * - Halaman SIDAK punya strip tab sub-halaman.
+ */
+
+const EMPTY_TREND = {
+  labels: [],
+  totalData: [],
+  serviceData: {},
+  activeServices: [],
+  serviceSummary: {},
+  totalSummary: { totalDefects: 0, auditedAgents: 0, activeServiceCount: 0 },
+};
+
+const MOCKS: readonly ApiMock[] = [
+  {
+    method: "GET",
+    path: "/api/v1/sidak/dashboard/available-years",
+    body: { success: true, data: [2026] },
+  },
+  {
+    method: "GET",
+    path: "/api/v1/sidak/dashboard/trend",
+    body: { success: true, data: EMPTY_TREND },
+  },
+  {
+    method: "GET",
+    path: "/api/v1/admin/activity-logs",
+    body: { success: true, data: [] },
+  },
+  {
+    method: "GET",
+    path: "/api/v1/home/attention",
+    body: { success: true, data: { items: [], partial: false } },
+  },
+  ...PROFILER_MOCKS,
+  ...SIDAK_HOME_MOCKS,
+];
+
+test.describe("shell ponsel (redesign mobile)", () => {
+  test.beforeAll(async () => {
+    await assertLocalDevOnlyTarget();
+  });
+
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+  });
+
+  test("tab bawah: tinggi, tab aktif, tombol Menu", async ({ page }) => {
+    const audit = await openHermeticShell(page, {
+      path: "/dashboard",
+      apiMocks: MOCKS,
+    });
+    const tabBar = page.getByRole("navigation", { name: "Navigasi utama" });
+    const menuButton = tabBar.getByRole("button", { name: "Menu" });
+    await expect(menuButton).toBeVisible({ timeout: 20000 });
+    await expect(tabBar.getByRole("button", { name: "Lainnya" })).toHaveCount(0);
+    await expect(
+      tabBar.getByRole("link", { name: /Beranda/ }),
+    ).toHaveAttribute("aria-current", "page");
+    const box = await tabBar.boundingBox();
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(56);
+    expectHermetic(audit);
+  });
+
+  test("header ponsel: tanpa ikon menu kiri, avatar membuka Menu", async ({
+    page,
+  }) => {
+    const audit = await openHermeticShell(page, {
+      path: "/dashboard",
+      apiMocks: MOCKS,
+    });
+    const header = page.locator("header").first();
+    const opener = header.getByRole("button", { name: "Buka menu navigasi" });
+    await expect(opener).toBeVisible({ timeout: 20000 });
+    const openerBox = await opener.boundingBox();
+    // Avatar ada di sisi kanan header, bukan ikon di kiri.
+    expect(openerBox?.x ?? 0).toBeGreaterThan(300);
+    await opener.click();
+    const menu = page.getByRole("dialog", { name: "Menu navigasi" });
+    await expect(menu.getByRole("heading", { name: "Menu" })).toBeVisible();
+    expectHermetic(audit);
+  });
+
+  test("Menu layar penuh: cari, akun, tema, keluar", async ({
+    page,
+  }, testInfo) => {
+    const audit = await openHermeticShell(page, {
+      path: "/dashboard",
+      apiMocks: MOCKS,
+    });
+    await page
+      .getByRole("navigation", { name: "Navigasi utama" })
+      .getByRole("button", { name: "Menu" })
+      .click({ timeout: 20000 });
+    const menu = page.getByRole("dialog", { name: "Menu navigasi" });
+    await expect(menu).toBeVisible();
+    const menuBox = await menu.boundingBox();
+    expect(menuBox?.height ?? 0).toBeGreaterThanOrEqual(800);
+
+    await expect(
+      menu.getByRole("link", { name: "KETIK", exact: true }),
+    ).toHaveAccessibleDescription("Simulasi chat");
+    await expect(menu.getByRole("link", { name: /Pengaturan akun/ })).toBeVisible();
+    await expect(menu.getByRole("button", { name: "Keluar" })).toBeVisible();
+    const light = menu.getByRole("button", { name: "Terang" });
+    const dark = menu.getByRole("button", { name: "Gelap" });
+    await expect(light).toBeVisible();
+    await dark.click();
+    await expect(dark).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("html")).toHaveClass(/dark/);
+    await light.click();
+    await page.screenshot({ path: testInfo.outputPath("menu-390.png") });
+
+    const search = menu.getByRole("searchbox", { name: "Cari halaman" });
+    await search.fill("rank");
+    await expect(menu.getByRole("link", { name: "Ranking" })).toBeVisible();
+    await expect(
+      menu.getByRole("link", { name: "KETIK", exact: true }),
+    ).toHaveCount(0);
+    await search.fill("zzzz");
+    await expect(menu.getByText("Tidak ada halaman yang cocok")).toBeVisible();
+
+    await search.fill("rank");
+    await menu.getByRole("link", { name: "Ranking" }).click();
+    await expect(page).toHaveURL(/\/sidak\/ranking/);
+    await expect(menu).toBeHidden();
+    expectHermetic(audit);
+  });
+
+  test("SIDAK: strip tab sub-halaman di ponsel", async ({
+    page,
+  }, testInfo) => {
+    const audit = await openHermeticShell(page, {
+      path: "/sidak/dashboard",
+      apiMocks: MOCKS,
+    });
+    const strip = page.getByRole("navigation", { name: "Halaman SIDAK" });
+    await expect(strip).toBeVisible({ timeout: 20000 });
+    await expect(
+      strip.getByRole("link", { name: "Dashboard" }),
+    ).toHaveAttribute("aria-current", "page");
+    await expect(strip.getByRole("link", { name: "Ranking" })).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath("sidak-tabs-390.png") });
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(strip).toBeHidden();
+    expectHermetic(audit);
+  });
+});

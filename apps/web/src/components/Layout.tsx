@@ -1,5 +1,11 @@
 import { Outlet, useLocation } from "@tanstack/react-router";
-import { Suspense, useState, useEffect, useRef } from "react";
+import {
+  Suspense,
+  useState,
+  useEffect,
+  useRef,
+  type CSSProperties,
+} from "react";
 import { Loader2 } from "lucide-react";
 import { useAuthStore } from "../store/authStore";
 import { signOutLocalSession } from "../lib/session-logout";
@@ -13,6 +19,8 @@ import {
   MobileDrawer,
 } from "./layout/index";
 import { useRouteFocus } from "./layout/useRouteFocus";
+import { SidakMobileTabs } from "./layout/SidakMobileTabs";
+import { MOBILE_TAB_BAR_HEIGHT } from "./layout/MobileTabBar";
 import { NavBadgeProvider, useNavBadges } from "./layout/nav-badges";
 
 function DashboardLayoutContent() {
@@ -86,13 +94,20 @@ function DashboardLayoutContent() {
         />
 
         {/* Main Content Area */}
-        <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden pb-[calc(44px+env(safe-area-inset-bottom,0px))] lg:pb-0">
+        <main
+          className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden pb-[calc(var(--tab-bar-h)+env(safe-area-inset-bottom,0px))] lg:pb-0"
+          style={{ "--tab-bar-h": `${MOBILE_TAB_BAR_HEIGHT}px` } as CSSProperties}
+        >
           {/* Sticky Glass Header */}
           {!pathname.startsWith("/profiler") && (
             <AppHeader
               onOpenMobileMenu={() => setMobileDrawerOpen(true)}
               actionsRef={setHeaderActions}
             />
+          )}
+
+          {pathname.startsWith("/sidak") && pathname !== "/sidak/saya" && (
+            <SidakMobileTabs role={profile?.role} pathname={pathname} />
           )}
 
           {/* Scrollable Workspace Content */}
