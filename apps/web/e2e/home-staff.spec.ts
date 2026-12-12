@@ -769,7 +769,7 @@ test.describe("Beranda staff", () => {
     expectHermetic(audit);
   });
 
-  test("mobile: aksi selebar layar dan CTA tindakan di bawah teks", async ({
+  test("mobile: dua aksi sebaris dan baris Perlu perhatian ringkas yang bisa diketuk", async ({
     page,
   }, testInfo) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -783,22 +783,51 @@ test.describe("Beranda staff", () => {
       exact: true,
     });
     await expect(primary).toBeVisible({ timeout: 20000 });
+    const secondary = main.getByRole("link", { name: "Rencana TNA", exact: true });
     const heading = main.getByRole("heading", { level: 1 });
-    const [primaryBox, headingBox] = await Promise.all([
+    const [primaryBox, secondaryBox, headingBox] = await Promise.all([
       primary.boundingBox(),
+      secondary.boundingBox(),
       heading.boundingBox(),
     ]);
-    // Tombol aksi memenuhi lebar kolom konten (390 − 2 × 16px gutter).
-    expect(primaryBox!.width).toBeGreaterThanOrEqual(350);
+    // Dua tombol berbagi satu baris (390 − 2 × 16px gutter − 8px jarak).
+    expect(Math.abs(primaryBox!.y - secondaryBox!.y)).toBeLessThanOrEqual(1);
+    expect(Math.abs(primaryBox!.width - secondaryBox!.width)).toBeLessThanOrEqual(1);
+    expect(primaryBox!.width + secondaryBox!.width).toBeGreaterThanOrEqual(340);
+    expect(primaryBox!.height).toBeGreaterThanOrEqual(44);
     expect(Math.abs(primaryBox!.x - headingBox!.x)).toBeLessThanOrEqual(1);
 
-    const row = attentionSection(page).getByRole("listitem").first();
-    const [title, cta] = await Promise.all([
-      row.getByText("Permintaan akses leader", { exact: true }).boundingBox(),
-      row.getByRole("link", { name: /Tinjau/ }).boundingBox(),
+    // Hitungan "menunggu" sebaris dengan judul section.
+    const section = attentionSection(page);
+    const [titleBox, subBox] = await Promise.all([
+      section.getByRole("heading", { name: "Perlu perhatian" }).boundingBox(),
+      section.getByText("3 hal menunggu Anda").boundingBox(),
     ]);
-    expect(cta!.y).toBeGreaterThan(title!.y + title!.height);
-    expect(Math.abs(cta!.x - title!.x)).toBeLessThanOrEqual(1);
+    expect(subBox!.y).toBeLessThan(titleBox!.y + titleBox!.height);
+    expect(subBox!.x).toBeGreaterThan(titleBox!.x + titleBox!.width);
+
+    // Baris ringkas: tombol tindakan jadi panah di kanan judul, satu baris
+    // setinggi target sentuh, dan seluruh baris bisa diketuk.
+    const row = section.getByRole("listitem").first();
+    const cta = row.getByRole("link", { name: /Tinjau/ });
+    const [rowBox, title, ctaBox] = await Promise.all([
+      row.boundingBox(),
+      row.getByText("Permintaan akses leader", { exact: true }).boundingBox(),
+      cta.boundingBox(),
+    ]);
+    expect(ctaBox!.x).toBeGreaterThan(title!.x + title!.width);
+    expect(ctaBox!.width).toBeGreaterThanOrEqual(44);
+    expect(ctaBox!.height).toBeGreaterThanOrEqual(44);
+    expect(rowBox!.height).toBeGreaterThanOrEqual(64);
+    expect(rowBox!.height).toBeLessThanOrEqual(80);
+    // Titik di kiri baris (di atas angka) tetap mengenai tautan tindakan.
+    const hitHref = await page.evaluate(
+      ([x, y]) =>
+        document.elementFromPoint(x, y)?.closest("a")?.getAttribute("href") ??
+        null,
+      [rowBox!.x + 20, rowBox!.y + rowBox!.height / 2],
+    );
+    expect(hitHref).toBe("/dashboard/access-approval");
 
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,

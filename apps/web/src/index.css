@@ -814,22 +814,36 @@
     color: var(--fg);
   }
   @media (max-width: 560px) {
-    .home-actions,
-    .home-actions > * {
+    /* HP: aksi berbagi satu baris; satu aksi tetap selebar kolom. */
+    .home-actions {
       width: 100%;
+      flex-wrap: nowrap;
     }
+    .home-actions > * {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+    .home-section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .home-section-sub {
+      margin-top: 0;
+      text-align: right;
+    }
+    /* Baris ringkas: angka, teks, panah; seluruh baris jadi tautan (lihat
+       AttentionList). */
     .home-attention-row {
-      grid-template-columns: 40px minmax(0, 1fr);
-      align-items: start;
-      row-gap: 12px;
-      padding: 14px 16px;
-    }
-    .home-attention-row > :nth-child(3) {
-      grid-column: 2;
-      justify-self: start;
+      position: relative;
+      grid-template-columns: 36px minmax(0, 1fr) auto;
+      gap: 12px;
+      min-height: 64px;
+      padding: 10px 4px 10px 14px;
     }
     .home-attention-count {
-      font-size: 20px;
+      font-size: 22px;
       line-height: 1;
     }
   }
