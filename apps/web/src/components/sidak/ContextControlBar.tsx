@@ -38,7 +38,7 @@ const SERVICE_LABELS: Record<string, string> = {
 
 /** Satu tinggi untuk semua kontrol filter halaman ini: 36 px, 44 px di layar sentuh. */
 const controlClassName =
-  "!h-9 min-w-0 rounded-lg border-border bg-background px-3 text-label font-medium text-foreground focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/40 any-pointer-coarse:!h-11";
+  "!h-9 min-w-0 rounded-lg border-border bg-background px-3 text-label font-medium text-foreground focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/40 any-pointer-coarse:!h-[44px]";
 
 interface FilterSelectProps {
   ariaLabel: string;
@@ -207,7 +207,7 @@ export function TemuanFilters({
         placeholder="No. tiket atau parameter"
         value={query}
         onChange={(event) => onQueryChange(event.target.value)}
-        className="h-9 min-w-0 flex-[1_1_14rem] rounded-lg any-pointer-coarse:h-11 sm:max-w-80"
+        className="h-9 min-w-0 flex-[1_1_14rem] rounded-lg any-pointer-coarse:h-[44px] sm:max-w-80"
       />
     </div>
   );

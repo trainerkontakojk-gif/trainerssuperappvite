@@ -49,7 +49,7 @@ export function PositionRow({
   );
 }
 
-const FORECAST_TONE: Record<SidakAgentForecastQuickview["status"], SidakStatusTone> = {
+export const FORECAST_TONE: Record<SidakAgentForecastQuickview["status"], SidakStatusTone> = {
   improving: "ok",
   declining: "bad",
   stable: "neutral",

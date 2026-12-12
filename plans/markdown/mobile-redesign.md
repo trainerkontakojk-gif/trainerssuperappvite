@@ -23,5 +23,5 @@ Di layar < 1024px isi halaman harus terlihat di layar pertama, navigasi satu pin
 
 - [x] Tahap 1 (PR #182): tab bawah, Menu, header, strip SIDAK + E2E `mobile-shell.spec.ts`; spec lama yang menyebut "Lainnya" / isi drawer lama disesuaikan.
 - [x] Tahap 2: `FilterSheet` — tombol cakupan + lembar bawah filter (Dashboard, Forecast, Ranking, Heatmap) + E2E `mobile-filter-sheet.spec.ts`.
-- [ ] Tahap 3: Ranking daftar ringkas, detail agen ringkas.
+- [x] Tahap 3: Ranking daftar ringkas (baris ±60px, temuan + skor tampil di HP), detail agen ringkas (foto 80px, aksi ikon, `AgentStatStrip`).
 - [ ] Tahap 4: KETIK/PDKT/Telefun layar penuh, Beranda dirapikan.

@@ -1,6 +1,7 @@
 import {
   ChevronDown,
   Code,
+  Download,
   FileDown,
   Plus,
   RefreshCw,
@@ -61,6 +62,8 @@ interface Props {
   switcher?: ReactNode;
   /** Posisi agen dan pelatihan; hanya diisi di desktop (lihat halaman). */
   details?: ReactNode;
+  /** Tiga angka ringkas; hanya diisi di layar HP (lihat halaman). */
+  stats?: ReactNode;
 }
 
 function computeTenure(bergabungDate: string | null): string {
@@ -180,6 +183,7 @@ export default function AgentProfileSidebar({
   backAction,
   switcher,
   details,
+  stats,
 }: Props) {
   const [slideFormat, setSlideFormat] = useState<AgentSlideReportFormat | null>(
     null,
@@ -200,24 +204,134 @@ export default function AgentProfileSidebar({
     .filter(Boolean)
     .join(" · ");
 
+  const compact = !isDesktop;
+  const touchSize = "size-10 shrink-0 any-pointer-coarse:size-[44px]";
+
+  const exportMenu = (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          compact ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="icon-lg"
+              aria-label="Unduh laporan"
+              title="Unduh laporan"
+              className={touchSize}
+            />
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              className="h-10 min-w-0 flex-1 px-3 any-pointer-coarse:min-h-[44px]"
+            />
+          )
+        }
+      >
+        {compact ? (
+          <Download aria-hidden="true" />
+        ) : (
+          <>
+            <span className="truncate">Unduh laporan</span>
+            <ChevronDown data-icon="inline-end" aria-hidden="true" />
+          </>
+        )}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align={compact ? "end" : "start"} className="w-72">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>Pilih format laporan</DropdownMenuLabel>
+          {exportOptions.map((option) => (
+            <DropdownMenuItem
+              key={option.format}
+              onClick={() => {
+                if (
+                  option.format === "slide-pptx" ||
+                  option.format === "slide-pdf"
+                ) {
+                  setSlideFormat(option.format);
+                } else {
+                  onExport(option.format);
+                }
+              }}
+              className="min-h-11 items-start gap-3 py-2"
+            >
+              <span className="mt-0.5 text-muted-foreground">
+                {option.icon}
+              </span>
+              <span className="min-w-0">
+                <span className="block text-label font-semibold leading-tight">
+                  {option.label}
+                </span>
+                <span className="mt-0.5 block whitespace-normal text-caption text-muted-foreground">
+                  {option.description}
+                </span>
+              </span>
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+
+  const refreshButton = onRefresh ? (
+    <Button
+      type="button"
+      variant="outline"
+      size="icon-lg"
+      onClick={onRefresh}
+      disabled={refreshing}
+      aria-label={
+        refreshing ? "Memuat ulang profil agen" : "Muat ulang profil agen"
+      }
+      title="Muat ulang"
+      className={touchSize}
+    >
+      <RefreshCw
+        className={
+          refreshing ? "animate-spin motion-reduce:animate-none" : undefined
+        }
+        aria-hidden="true"
+      />
+    </Button>
+  ) : null;
+
   return (
     <aside
       ref={ref}
       aria-label="Profil agen"
       data-sticky={fits ? "true" : "false"}
-      className={`flex min-w-0 flex-col gap-5 ${fits ? "lg:sticky lg:top-6" : ""}`}
+      className={`flex min-w-0 flex-col gap-4 lg:gap-5 ${fits ? "lg:sticky lg:top-6" : ""}`}
     >
       <div className="flex items-center gap-2">
         {backAction}
         {isStaff && switcher ? (
           <div className="min-w-0 flex-1">{switcher}</div>
         ) : null}
+        {compact ? (
+          <div className="ml-auto flex shrink-0 gap-2">
+            {isStaff ? (
+              <Button
+                type="button"
+                size="icon-lg"
+                onClick={onInputAudit}
+                aria-label="Input audit"
+                title="Input audit"
+                className={touchSize}
+              >
+                <Plus aria-hidden="true" />
+              </Button>
+            ) : null}
+            {exportMenu}
+            {refreshButton}
+          </div>
+        ) : null}
       </div>
 
-      <div className="flex min-w-0 items-center gap-4 lg:flex-col lg:items-start lg:gap-3.5">
+      <div className="flex min-w-0 items-center gap-3.5 lg:flex-col lg:items-start">
         {/* Nama tertulis di sebelah foto, jadi foto tidak perlu teks alternatif. */}
         <PersonPhoto
-          size={isDesktop ? "3xl" : "2xl"}
+          size={isDesktop ? "3xl" : "xl"}
           name={nama}
           src={fotoUrl}
           personId={pesertaId}
@@ -236,140 +350,73 @@ export default function AgentProfileSidebar({
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {isStaff ? (
-          <Button
-            type="button"
-            onClick={onInputAudit}
-            className="h-10 min-w-0 flex-1 px-3 lg:basis-full any-pointer-coarse:min-h-[44px]"
-          >
-            <Plus data-icon="inline-start" aria-hidden="true" />
-            <span>Input audit</span>
-          </Button>
-        ) : null}
-        <div className="flex min-w-0 flex-[1.5] gap-2 lg:flex-1">
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="h-10 min-w-0 flex-1 px-3 any-pointer-coarse:min-h-[44px]"
-                />
-              }
-            >
-              <span className="truncate">Unduh laporan</span>
-              <ChevronDown data-icon="inline-end" aria-hidden="true" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-72">
-              <DropdownMenuGroup>
-                <DropdownMenuLabel>Pilih format laporan</DropdownMenuLabel>
-                {exportOptions.map((option) => (
-                  <DropdownMenuItem
-                    key={option.format}
-                    onClick={() => {
-                      if (
-                        option.format === "slide-pptx" ||
-                        option.format === "slide-pdf"
-                      ) {
-                        setSlideFormat(option.format);
-                      } else {
-                        onExport(option.format);
-                      }
-                    }}
-                    className="min-h-11 items-start gap-3 py-2"
-                  >
-                    <span className="mt-0.5 text-muted-foreground">
-                      {option.icon}
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block text-label font-semibold leading-tight">
-                        {option.label}
-                      </span>
-                      <span className="mt-0.5 block whitespace-normal text-caption text-muted-foreground">
-                        {option.description}
-                      </span>
-                    </span>
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <Dialog
-            open={slideFormat !== null}
-            onOpenChange={(open) => {
-              if (!open) setSlideFormat(null);
-            }}
-          >
-            {slideFormat && (
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>{slideLabels[slideFormat]}</DialogTitle>
-                  <DialogDescription>
-                    Sebutan ini tampil di perbandingan tim.
-                  </DialogDescription>
-                </DialogHeader>
-                <form
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    const teamLabel = new FormData(event.currentTarget).get(
-                      "teamLabel",
-                    );
-                    onExport(
-                      slideFormat,
-                      typeof teamLabel === "string"
-                        ? teamLabel.trim()
-                        : undefined,
-                    );
-                    setSlideFormat(null);
-                  }}
-                  className="flex flex-col gap-4"
-                >
-                  <div className="grid gap-2">
-                    <Label htmlFor={teamLabelId}>Sebutan tim (opsional)</Label>
-                    <Input
-                      id={teamLabelId}
-                      name="teamLabel"
-                      maxLength={48}
-                      placeholder={`tim ${batchName || tim || "agen"}`}
-                    />
-                  </div>
-                  <DialogFooter>
-                    <Button type="submit">Unduh slide</Button>
-                  </DialogFooter>
-                </form>
-              </DialogContent>
-            )}
-          </Dialog>
-          {onRefresh ? (
+      {compact ? null : (
+        <div className="flex flex-wrap gap-2">
+          {isStaff ? (
             <Button
               type="button"
-              variant="outline"
-              size="icon-lg"
-              onClick={onRefresh}
-              disabled={refreshing}
-              aria-label={
-                refreshing
-                  ? "Memuat ulang profil agen"
-                  : "Muat ulang profil agen"
-              }
-              title="Muat ulang"
-              className="size-10 shrink-0 any-pointer-coarse:size-[44px]"
+              onClick={onInputAudit}
+              className="h-10 min-w-0 flex-1 px-3 lg:basis-full any-pointer-coarse:min-h-[44px]"
             >
-              <RefreshCw
-                className={
-                  refreshing
-                    ? "animate-spin motion-reduce:animate-none"
-                    : undefined
-                }
-                aria-hidden="true"
-              />
+              <Plus data-icon="inline-start" aria-hidden="true" />
+              <span>Input audit</span>
             </Button>
           ) : null}
+          <div className="flex min-w-0 flex-[1.5] gap-2 lg:flex-1">
+            {exportMenu}
+            {refreshButton}
+          </div>
         </div>
-      </div>
+      )}
+
+      {stats}
 
       {details}
+
+      <Dialog
+        open={slideFormat !== null}
+        onOpenChange={(open) => {
+          if (!open) setSlideFormat(null);
+        }}
+      >
+        {slideFormat && (
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{slideLabels[slideFormat]}</DialogTitle>
+              <DialogDescription>
+                Sebutan ini tampil di perbandingan tim.
+              </DialogDescription>
+            </DialogHeader>
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                const teamLabel = new FormData(event.currentTarget).get(
+                  "teamLabel",
+                );
+                onExport(
+                  slideFormat,
+                  typeof teamLabel === "string" ? teamLabel.trim() : undefined,
+                );
+                setSlideFormat(null);
+              }}
+              className="flex flex-col gap-4"
+            >
+              <div className="grid gap-2">
+                <Label htmlFor={teamLabelId}>Sebutan tim (opsional)</Label>
+                <Input
+                  id={teamLabelId}
+                  name="teamLabel"
+                  maxLength={48}
+                  placeholder={`tim ${batchName || tim || "agen"}`}
+                />
+              </div>
+              <DialogFooter>
+                <Button type="submit">Unduh slide</Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        )}
+      </Dialog>
     </aside>
   );
 }

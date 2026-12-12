@@ -36,6 +36,7 @@ export function SidakMobileTabs({ role, pathname }: SidakMobileTabsProps) {
     >
       <div
         ref={listRef}
+        data-scroll-x="sidak-pages"
         className="no-scrollbar flex gap-1 overflow-x-auto px-3"
       >
         {children.map((child) => (

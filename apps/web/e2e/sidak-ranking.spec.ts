@@ -206,24 +206,37 @@ test.describe("Ranking agen SIDAK (hermetic)", () => {
     expectHermetic(audit);
   });
 
-  test("di layar mobile label perubahan posisi tetap terlihat di baris agen", async ({
+  test("di layar mobile baris agen ringkas: perubahan posisi, temuan, skor", async ({
     page,
-  }) => {
+  }, testInfo) => {
     await page.setViewportSize({ width: 375, height: 812 });
     const audit = await openRanking(page, MOVEMENT_ROWS);
 
-    // Kolom tabel disembunyikan di mobile, jadi label harus pindah ke baris.
+    // Kolom tabel disembunyikan di mobile; tiap baris memuat angka utamanya
+    // (redesign mobile tahap 3: satu baris 60px per agen).
     await expect(
       rankingTable(page).getByRole("columnheader", {
         name: "Perubahan posisi",
       }),
     ).toBeHidden();
     const fatal = rowFor(page, "Agent Fatal");
+    const move = fatal.getByTestId("rank-change-short");
+    await expect(move).toBeVisible();
+    await expect(move).toHaveText("▲1");
+    // Kalimat lengkap tetap ada untuk pembaca layar.
     await expect(
-      fatal.getByText("Prioritas naik +1", { exact: true }),
+      fatal.getByRole("cell", { name: /Prioritas naik \+1/ }),
+    ).toHaveCount(1);
+    await expect(fatal.getByRole("cell", { name: "Temuan 10" })).toBeVisible();
+    await expect(
+      fatal.getByRole("cell", { name: "Skor QA 75.0%" }),
     ).toBeVisible();
-    await expect(fatal.getByText("10 temuan")).toBeVisible();
-    await expect(fatal.getByText("Skor QA 75.0%")).toBeVisible();
+    await expect(
+      fatal.getByText("Batch A").filter({ visible: true }),
+    ).toHaveCount(1);
+    const box = await fatal.boundingBox();
+    expect(box!.height).toBeLessThanOrEqual(72);
+    await page.screenshot({ path: testInfo.outputPath("ranking-375.png") });
     expectHermetic(audit);
   });
 
