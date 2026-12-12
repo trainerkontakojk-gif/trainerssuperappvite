@@ -156,6 +156,11 @@ async function clearThinkingPoliciesIfAvailable() {
   ) {
     return;
   }
+  // Setup, not the behaviour under test: reset through the same library call
+  // the DELETE route uses. Eight HTTP resets per test spent the admin's
+  // 200-requests-per-minute API budget before the file finished (429).
+  const { deleteAiThinkingPolicy } =
+    await import("../../api/src/lib/ai-thinking-policy");
   for (const scope of [
     "ketik_reply",
     "ketik_review",
@@ -166,15 +171,7 @@ async function clearThinkingPoliciesIfAvailable() {
     "telefun_coaching",
     "sidak_forecast",
   ]) {
-    const response = await tnaApiRequest(
-      app,
-      `http://localhost/api/v1/ai/monitoring/thinking/${scope}`,
-      {
-        method: "DELETE",
-        headers: { Authorization: `Bearer ${adminUser.token}` },
-      },
-    );
-    expect(response.status, `reset ${scope}`).toBe(200);
+    await deleteAiThinkingPolicy(createAdmin(env), scope, adminUser.userId);
   }
   runSql(env, "DELETE FROM ai_thinking_policy_audit;");
 }
