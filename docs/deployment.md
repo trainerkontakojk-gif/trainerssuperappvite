@@ -32,6 +32,8 @@ caddy_0.handle_path.0_reverse_proxy.health_timeout=2s
 ```
 
 - Karena labelnya manual, Coolify tidak lagi menulis ulang label. Kalau domain layanan diganti atau ditambah, label `caddy_N=https://...` dan blok barunya harus diubah sendiri, termasuk enam baris di atas.
+- Jangan tekan "Reset To Defaults" di editor label dan jangan kembalikan mode ke "Managed by Coolify": keduanya mengganti label dengan hasil generate Coolify, yang tidak berisi enam baris di atas, sehingga deploy berikutnya kembali memunculkan 502 sesaat. Kalau terlanjur, pasang lagi enam barisnya.
+- Selama mode manual, pengaturan Authentication (basic auth) di halaman General tidak bisa diubah dari form Coolify ("Authentication is managed through labels"); kalau perlu, tulis label auth-nya sendiri.
 - Mengubah label (atau Ports Mappings) membuat Coolify menghentikan container lama tanpa menunggu ("The proxy labels changed, so the old containers stop without waiting"). Deploy pertama setelah perubahan seperti itu bisa memunculkan 502 sesaat; deploy berikutnya tidak. Lakukan perubahan semacam ini di luar jam latihan.
 - Cek setelah deploy: `docker exec <container caddy> cat /config/caddy/Caddyfile.autosave` menunjukkan kedua container di `reverse_proxy` selama pergantian, dan `/traffic/access.log` di container Caddy tidak berisi status 502 selama deploy.
 - Selama pergantian, versi lama dan baru berjalan bersamaan dengan satu database Supabase. Migration harus tetap cocok untuk kode lama: tambah kolom/tabel dulu (nullable atau ber-default), pindahkan kode, baru hapus atau ganti nama kolom lama di deploy berikutnya. Worker penilaian Telefun dan review KETIK juga sempat berjalan dua kali beberapa detik; klaimnya memakai lease, jadi tidak diproses ganda.
