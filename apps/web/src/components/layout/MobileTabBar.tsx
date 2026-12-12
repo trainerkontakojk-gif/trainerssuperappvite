@@ -3,16 +3,21 @@ import { Menu } from "lucide-react";
 import { buildNavModel } from "./nav-config";
 import { useNavBadgeMap } from "./nav-badges";
 import { NavBadgeMark } from "./NavBadgeMark";
+import { cn } from "@/lib/utils";
 
 interface MobileTabBarProps {
   profile: { role?: string } | null;
   onOpenDrawer: () => void;
 }
 
-export function MobileTabBar({
-  profile,
-  onOpenDrawer,
-}: MobileTabBarProps) {
+/** Tinggi tab bawah tanpa safe area; `Layout` memakai nilai yang sama. */
+export const MOBILE_TAB_BAR_HEIGHT = 64;
+
+/**
+ * Tab bawah ponsel (<1024px). Tab aktif ditandai pil di belakang ikon dan
+ * `aria-current`; tombol terakhir membuka Menu layar penuh.
+ */
+export function MobileTabBar({ profile, onOpenDrawer }: MobileTabBarProps) {
   const { pathname } = useLocation();
 
   const tabs = buildNavModel(profile?.role).mobileTabs;
@@ -21,10 +26,12 @@ export function MobileTabBar({
   return (
     <nav
       aria-label="Navigasi utama"
-      className="fixed inset-x-0 bottom-0 z-40 border-t bg-bg pb-[env(safe-area-inset-bottom,0px)] lg:hidden shadow-lg"
-      style={{ borderColor: "var(--border)" }}
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface-elevated pb-[env(safe-area-inset-bottom,0px)] lg:hidden"
     >
-      <div className="flex h-[44px] items-center justify-around">
+      <div
+        className="flex items-stretch px-1.5"
+        style={{ height: MOBILE_TAB_BAR_HEIGHT }}
+      >
         {tabs.map((tab) => {
           const active =
             tab.id === "dashboard"
@@ -35,35 +42,74 @@ export function MobileTabBar({
             <Link
               key={tab.id}
               to={tab.href as any}
-              className="relative flex min-h-[44px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-2 py-1 transition-colors"
-              style={{ color: active ? "var(--fg)" : "var(--fg3)" }}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 transition-colors",
+                active ? "text-foreground" : "text-muted-foreground",
+              )}
             >
-              <span className="relative">
-                <tab.icon className="h-[18px] w-[18px]" />
+              <TabIcon active={active}>
+                <tab.icon className="size-[20px]" aria-hidden="true" />
                 <NavBadgeMark
                   badge={badges[tab.id]}
-                  className="nav-badge absolute -right-3 -top-2 h-[18px] min-w-[18px] px-1 text-caption"
+                  className="nav-badge absolute -top-1 right-2 h-[18px] min-w-[18px] px-1 text-caption"
                 />
-              </span>
-              <span className="text-caption font-semibold tracking-wider">
-                {tab.label}
-              </span>
+              </TabIcon>
+              <TabLabel active={active}>{tab.label}</TabLabel>
             </Link>
           );
         })}
 
-        {/* "More" tab — opens fullscreen drawer */}
         <button
+          type="button"
           onClick={onOpenDrawer}
-          className="flex min-h-[44px] min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 px-2 py-1 text-muted-foreground transition-colors hover:text-foreground"
-          style={{ color: "var(--fg3)" }}
+          aria-haspopup="dialog"
+          className="flex min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-1 text-muted-foreground transition-colors hover:text-foreground"
         >
-          <Menu className="h-[18px] w-[18px]" />
-          <span className="text-caption font-semibold tracking-wider">
-            Lainnya
-          </span>
+          <TabIcon active={false}>
+            <Menu className="size-[20px]" aria-hidden="true" />
+          </TabIcon>
+          <TabLabel active={false}>Menu</TabLabel>
         </button>
       </div>
     </nav>
+  );
+}
+
+function TabIcon({
+  active,
+  children,
+}: {
+  active: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <span
+      className={cn(
+        "relative flex h-[30px] w-[56px] items-center justify-center rounded-full transition-colors",
+        active && "bg-foreground/10",
+      )}
+    >
+      {children}
+    </span>
+  );
+}
+
+function TabLabel({
+  active,
+  children,
+}: {
+  active: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <span
+      className={cn(
+        "max-w-full truncate px-0.5 text-caption leading-[14px]",
+        active ? "font-bold" : "font-medium",
+      )}
+    >
+      {children}
+    </span>
   );
 }

@@ -247,7 +247,7 @@ for (const width of [1440, 390]) {
       page.getByRole("heading", { name: "Ketelitian verifikasi" }),
     ).toBeVisible({ timeout: 20000 });
     if (width < 1024) {
-      await page.getByRole("button", { name: "Lainnya" }).click();
+      await page.getByRole("button", { name: "Menu", exact: true }).click();
       await expect(
         page.getByRole("link", { name: "TNA", exact: true }).last(),
       ).toHaveAttribute("aria-current", "page");
@@ -363,7 +363,7 @@ for (const width of [1440, 390]) {
     await expect(page).toHaveURL(/\/unauthorized$/);
     await page.goto("/sidak");
     if (width < 1024)
-      await page.getByRole("button", { name: "Lainnya" }).click();
+      await page.getByRole("button", { name: "Menu", exact: true }).click();
     await expect(
       page.getByRole("link", { name: "TNA", exact: true }),
     ).toHaveCount(0);

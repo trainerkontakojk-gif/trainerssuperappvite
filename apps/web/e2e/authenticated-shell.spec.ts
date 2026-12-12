@@ -204,15 +204,15 @@ for (const [role, { modules, tabs }] of Object.entries(NAV_MATRIX)) {
         apiMocks: DASHBOARD_MOCKS,
       });
       const tabBar = page.getByRole("navigation", { name: "Navigasi utama" });
-      await expect(tabBar.getByRole("button", { name: "Lainnya" })).toBeVisible(
+      await expect(tabBar.getByRole("button", { name: "Menu" })).toBeVisible(
         { timeout: 20000 },
       );
       await expectModuleSet(tabBar, tabs, "tab bar");
 
-      await tabBar.getByRole("button", { name: "Lainnya" }).click();
+      await tabBar.getByRole("button", { name: "Menu" }).click();
       const drawer = page.getByRole("dialog", { name: "Menu navigasi" });
       await expect(
-        drawer.getByRole("button", { name: /menu akun/i }),
+        drawer.getByRole("link", { name: /Pengaturan akun/ }),
       ).toBeVisible();
       await expectModuleSet(drawer, modules, "drawer");
       expectHermetic(audit);
@@ -361,16 +361,16 @@ test.describe(`Teks shell minimal ${MIN_TEXT_PX}px (hermetic)`, () => {
       apiMocks: DASHBOARD_MOCKS,
     });
     const tabBar = page.getByRole("navigation", { name: "Navigasi utama" });
-    await expect(tabBar.getByRole("button", { name: "Lainnya" })).toBeVisible({
+    await expect(tabBar.getByRole("button", { name: "Menu" })).toBeVisible({
       timeout: 20000,
     });
     let offenders = await findTextBelowFloor(tabBar);
     expect(offenders, `tab bar: ${offenders.join("\n")}`).toEqual([]);
 
-    await tabBar.getByRole("button", { name: "Lainnya" }).click();
+    await tabBar.getByRole("button", { name: "Menu" }).click();
     const drawer = page.getByRole("dialog", { name: "Menu navigasi" });
     await expect(
-      drawer.getByRole("button", { name: /menu akun/i }),
+      drawer.getByRole("link", { name: /Pengaturan akun/ }),
     ).toBeVisible();
     offenders = await findTextBelowFloor(drawer);
     expect(offenders, `drawer: ${offenders.join("\n")}`).toEqual([]);

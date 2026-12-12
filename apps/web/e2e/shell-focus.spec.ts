@@ -156,9 +156,9 @@ test.describe("Header, drawer, dan fokus shell", () => {
     await expect(
       drawer.getByRole("link", { name: "KETIK", exact: true }),
     ).toHaveAccessibleDescription("Simulasi chat");
-    await expect(drawer.getByText("Latihan", { exact: true })).toBeVisible();
+    await expect(drawer.getByText("Modul", { exact: true })).toBeVisible();
     await expect(
-      drawer.getByRole("button", { name: /menu akun/i }),
+      drawer.getByRole("link", { name: /Pengaturan akun/ }),
     ).toBeVisible();
 
     const duplicateIds = await page.evaluate(() => {
@@ -176,7 +176,9 @@ test.describe("Header, drawer, dan fokus shell", () => {
     expectHermetic(audit);
   });
 
-  test("menu akun di drawer tampil di atas drawer", async ({ page }) => {
+  test("tautan akun di Menu ponsel membuka pengaturan akun", async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const audit = await openHermeticShell(page, {
       path: "/dashboard",
@@ -186,10 +188,9 @@ test.describe("Header, drawer, dan fokus shell", () => {
       .getByRole("button", { name: "Buka menu navigasi" })
       .click({ timeout: 20000 });
     const drawer = page.getByRole("dialog", { name: "Menu navigasi" });
-    await drawer.getByRole("button", { name: /menu akun/i }).click();
-    // Klik sungguhan gagal bila menu tertutup lapisan drawer.
-    await page.getByRole("menuitem", { name: "Pengaturan akun" }).click();
+    await drawer.getByRole("link", { name: /Pengaturan akun/ }).click();
     await expect(page).toHaveURL(/\/account$/);
+    await expect(drawer).toBeHidden();
     expectHermetic(audit);
   });
 });

@@ -106,6 +106,13 @@ Pakai Tailwind spacing scale konsisten: `4` (16px), `6` (24px), `8` (32px) sebag
 - Halaman yang kepalanya punya susunan sendiri memakai `pageTitleClass` untuk `h1`. Halaman depan KETIK/PDKT/Telefun dan Kegiatan tetap memakai hero.
 - Halaman 404/403 memakai `SystemPage`: kode besar abu, `h1`, satu kalimat, tombol utama hitam.
 
+### Kerangka HP (< 1024px)
+
+- **Tab bawah** 64px + safe area: maksimal 4 tab modul per peran (`MOBILE_TAB_IDS` di `nav-config.ts`) lalu tombol **Menu**. Tab aktif = pil `bg-foreground/10` di belakang ikon, label tebal, `aria-current="page"`. Label huruf biasa kecuali nama modul.
+- **Menu** layar penuh (dialog "Menu navigasi"): cari halaman, baris akun, kisi modul 2 kolom (nama + deskripsi), chip halaman SIDAK, Administrasi 2 kolom dengan lencana, tema Terang/Gelap, Keluar. Tidak ada drawer kedua atau ikon menu di kiri header; avatar di kanan header membuka Menu yang sama.
+- **Sub-halaman modul** (SIDAK) tampil sebagai strip tab yang bisa digeser di bawah header, bukan hanya di menu.
+- Isi ketiganya selalu dari `buildNavModel`; jangan membuat daftar menu lokal.
+
 ### Gagal, kosong, memuat (komponen)
 
 - `StatePanel` (`components/ui/state-panel.tsx`): kartu bergaris tanpa latar warna, titik status + kalimat, deskripsi, paling banyak satu aksi. Kosong bergaris putus-putus. Judul galat menyebut apa yang gagal ("Data ranking belum bisa dimuat"), deskripsi berisi pesan dari server.
