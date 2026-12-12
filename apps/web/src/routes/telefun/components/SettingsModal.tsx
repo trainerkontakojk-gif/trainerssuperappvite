@@ -128,11 +128,11 @@ export function SettingsModal({
               <div className="min-w-0">
                 <DialogTitle
                   id="telefun-settings-title"
-                  className="font-display text-lg font-bold tracking-tight sm:text-xl"
+                  className="font-display text-h3 font-bold tracking-tight sm:text-xl"
                 >
                   Pengaturan Telefun
                 </DialogTitle>
-                <DialogDescription className="text-xs text-muted-foreground">
+                <DialogDescription className="text-caption text-muted-foreground">
                   Berlaku untuk panggilan yang Anda mulai berikutnya.
                 </DialogDescription>
               </div>
@@ -173,7 +173,7 @@ export function SettingsModal({
                   >
                     <span className="flex-1">{tab.label}</span>
                     {tab.count !== undefined && (
-                      <span className="font-mono text-xs font-medium text-muted-foreground tabular-nums">
+                      <span className="font-mono text-caption font-medium text-muted-foreground tabular-nums">
                         {tab.count}
                       </span>
                     )}
@@ -241,7 +241,7 @@ export function SettingsModal({
             </Button>
             <div className="flex flex-wrap items-center gap-3">
               {saveError ? (
-                <span role="alert" className="max-w-[40ch] text-xs text-fg2">
+                <span role="alert" className="max-w-[40ch] text-caption text-fg2">
                   {saveError}
                 </span>
               ) : (
@@ -249,7 +249,7 @@ export function SettingsModal({
                 !isSaving && (
                   <span
                     role="status"
-                    className="inline-flex items-center gap-1.5 text-xs text-fg2"
+                    className="inline-flex items-center gap-1.5 text-caption text-fg2"
                   >
                     <span
                       aria-hidden="true"

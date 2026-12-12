@@ -182,7 +182,7 @@ export function UsagePopover({
               <span className="font-display text-[28px] leading-[34px] font-bold tabular-nums text-foreground">
                 {formatIdr(state.usage.totalCostIdr)}
               </span>
-              <span className="text-xs text-muted-foreground">
+              <span className="text-caption text-muted-foreground">
                 {state.usage.totalCalls} permintaan AI
               </span>
             </p>
@@ -200,7 +200,7 @@ export function UsagePopover({
           )}
 
           {state.status === "error" && (
-            <div className="flex flex-col items-start gap-3 text-sm">
+            <div className="flex flex-col items-start gap-3 text-label">
               <p className="text-foreground">
                 Data pemakaian belum bisa dimuat.
               </p>
@@ -223,7 +223,7 @@ export function UsagePopover({
         </div>
 
         {(sessionDeltaPending || hasDelta(sessionDelta)) && (
-          <p className="rounded-lg bg-muted px-3 py-2.5 text-xs text-fg2">
+          <p className="rounded-lg bg-muted px-3 py-2.5 text-caption text-fg2">
             {hasDelta(sessionDelta) ? (
               <>
                 {copy.latest} memakai{" "}
@@ -238,7 +238,7 @@ export function UsagePopover({
           </p>
         )}
 
-        <p className="text-xs text-muted-foreground">
+        <p className="text-caption text-muted-foreground">
           Perkiraan biaya dari pemakaian AI.
         </p>
       </PopoverContent>
@@ -256,7 +256,7 @@ function UsageRows({
   const rows = toRows(usage, copy);
   if (rows.length === 0) {
     return (
-      <p className="text-sm text-muted-foreground">
+      <p className="text-label text-muted-foreground">
         Belum ada pemakaian AI bulan ini.
       </p>
     );
@@ -264,7 +264,7 @@ function UsageRows({
 
   const totalCost = rows.reduce((sum, row) => sum + row.costIdr, 0);
   return (
-    <ul className="flex flex-col gap-2.5 text-xs">
+    <ul className="flex flex-col gap-2.5 text-caption">
       {rows.map((row) => {
         const share = totalCost > 0 ? (row.costIdr / totalCost) * 100 : 0;
         return (

@@ -53,7 +53,7 @@ export function PdktInboxError({
             <AlertDescription className="font-semibold text-foreground">
               Kotak masuk belum bisa dimuat
             </AlertDescription>
-            <p className="mt-1 text-xs leading-relaxed text-foreground">
+            <p className="mt-1 text-caption leading-relaxed text-foreground">
               Periksa koneksi Anda, lalu coba lagi. Email yang sudah ada tidak
               hilang.
             </p>
@@ -61,7 +61,7 @@ export function PdktInboxError({
           <Button
             type="button"
             onClick={onRetry}
-            className="ml-auto min-h-[44px] gap-2 text-xs"
+            className="ml-auto min-h-[44px] gap-2 text-caption"
           >
             <RefreshCw aria-hidden="true" />
             Coba lagi
@@ -100,7 +100,7 @@ export function PdktDetailPending({
           <AlertDescription className="font-semibold text-foreground">
             Email belum bisa dimuat
           </AlertDescription>
-          <p className="mt-1 text-sm leading-6 text-foreground">
+          <p className="mt-1 text-label leading-6 text-foreground">
             Periksa koneksi Anda, lalu coba lagi. Email Anda tetap tersimpan.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -133,14 +133,14 @@ export function PdktEmptyDetail({
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-4 bg-card p-12 text-center">
       <Inbox aria-hidden="true" className="size-10 text-muted-foreground" />
-      <p className="max-w-xs text-sm text-muted-foreground">
+      <p className="max-w-xs text-label text-muted-foreground">
         Pilih email dari kotak masuk, atau buat email baru untuk mulai berlatih.
       </p>
       <Button
         type="button"
         onClick={onNew}
         disabled={!canCreateEmail}
-        className="min-h-[44px] text-xs"
+        className="min-h-[44px] text-caption"
       >
         Buat email baru
       </Button>
@@ -169,7 +169,7 @@ export function PdktMailboxRetryBanner({
         <AlertDescription className="font-semibold text-foreground">
           Email konsumen belum masuk ke kotak masuk
         </AlertDescription>
-        <p className="truncate text-xs text-foreground">
+        <p className="truncate text-caption text-foreground">
           {subjectLabel || PDKT_NO_SUBJECT}: simpan lagi tanpa membuat ulang
           email.
         </p>
@@ -179,7 +179,7 @@ export function PdktMailboxRetryBanner({
           type="button"
           onClick={onRetry}
           disabled={isRetrying}
-          className="min-h-[44px] gap-2 text-xs"
+          className="min-h-[44px] gap-2 text-caption"
         >
           <RefreshCw
             aria-hidden="true"
@@ -194,7 +194,7 @@ export function PdktMailboxRetryBanner({
           variant="outline"
           onClick={onDismiss}
           disabled={isRetrying}
-          className="min-h-[44px] text-xs"
+          className="min-h-[44px] text-caption"
         >
           Tutup
         </Button>

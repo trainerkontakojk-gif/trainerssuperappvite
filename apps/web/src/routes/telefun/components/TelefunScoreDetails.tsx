@@ -33,9 +33,9 @@ export function TelefunScoreDetails({
               }
               className="border-b border-border"
             >
-              <summary className="min-h-[44px] cursor-pointer py-3 text-sm font-semibold text-foreground focus-visible:outline-2 focus-visible:outline-ring">
+              <summary className="min-h-[44px] cursor-pointer py-3 text-label font-semibold text-foreground focus-visible:outline-2 focus-visible:outline-ring">
                 {aspect.label}{" "}
-                <span className="font-mono text-xs font-medium text-muted-foreground">
+                <span className="font-mono text-caption font-medium text-muted-foreground">
                   {aspect.score === null
                     ? "Belum dinilai"
                     : `${formatTelefunScore(aspect.score)} / 10 · ${aspect.verdict}`}
@@ -46,12 +46,12 @@ export function TelefunScoreDetails({
                   <button
                     type="button"
                     onClick={() => onShowLine(line.startMs)}
-                    className="-my-2 min-h-[44px] self-start text-left font-mono text-xs font-medium text-module-telefun hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    className="-my-2 min-h-[44px] self-start text-left font-mono text-caption font-medium text-module-telefun hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
                     {clockOf(line.startMs)} · {aspect.label}
                   </button>
                 )}
-                <p className="text-sm text-foreground">
+                <p className="text-label text-foreground">
                   {aspect.feedback ||
                     "Penjelasan penilaian belum tersedia untuk aspek ini."}
                 </p>

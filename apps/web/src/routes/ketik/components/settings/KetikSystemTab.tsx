@@ -96,7 +96,7 @@ export function KetikSystemTab({
               }
               onSelect={() => handlePresetClick(d)}
             >
-              <span className="text-sm font-medium text-foreground">
+              <span className="text-label font-medium text-foreground">
                 {d} menit
               </span>
             </RadioOption>
@@ -105,7 +105,7 @@ export function KetikSystemTab({
             selected={durationMode === "custom"}
             onSelect={handleCustomClick}
           >
-            <span className="text-sm font-medium text-foreground">Kustom</span>
+            <span className="text-label font-medium text-foreground">Kustom</span>
           </RadioOption>
         </div>
         {durationMode === "custom" && (
@@ -134,14 +134,14 @@ export function KetikSystemTab({
                 }
                 className="min-h-[44px] bg-background pr-14 text-right"
               />
-              <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs font-medium text-muted-foreground">
+              <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-caption font-medium text-muted-foreground">
                 menit
               </span>
             </div>
             {durationValidationError && (
               <span
                 id="ketik-custom-duration-error"
-                className="text-xs font-medium text-destructive-text"
+                className="text-caption font-medium text-destructive-text"
               >
                 {durationValidationError}
               </span>
@@ -175,10 +175,10 @@ export function KetikSystemTab({
               className="py-4"
             >
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold tracking-tight text-foreground">
+                <span className="block text-label font-semibold tracking-tight text-foreground">
                   {mode.label}
                 </span>
-                <span className="mt-1 block text-xs leading-relaxed font-normal text-fg2">
+                <span className="mt-1 block text-caption leading-relaxed font-normal text-fg2">
                   {mode.description}
                 </span>
               </span>
@@ -214,11 +214,11 @@ export function KetikSystemTab({
               className="py-4"
             >
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold tracking-tight text-foreground">
+                <span className="block truncate text-label font-semibold tracking-tight text-foreground">
                   {model.name}
                 </span>
                 {model.description && (
-                  <span className="mt-1 block text-xs leading-relaxed font-normal text-fg2">
+                  <span className="mt-1 block text-caption leading-relaxed font-normal text-fg2">
                     {model.description}
                   </span>
                 )}

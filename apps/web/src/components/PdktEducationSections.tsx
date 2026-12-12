@@ -42,7 +42,7 @@ export function CopyInlineButton({ text }: { text: string }) {
           notify.error("Teks belum bisa disalin. Pilih teksnya lalu salin manual.");
         }
       }}
-      className="min-h-[44px] gap-1 rounded-md px-2.5 text-xs font-medium"
+      className="min-h-[44px] gap-1 rounded-md px-2.5 text-caption font-medium"
     >
       {copied ? (
         <Check className="w-3 h-3 text-chart-green" />
@@ -65,9 +65,9 @@ export function PdktActionItemsCard({
   const ranked = [...items].sort((a, b) => a.priorityRank - b.priorityRank);
 
   return (
-    <div className="p-4 rounded-xl border border-amber-500/25 bg-amber-500/5">
-      <h4 className="flex items-center gap-2 text-xs font-bold text-[var(--fg)] mb-3">
-        <ListChecks className="w-4 h-4 text-amber-500" />
+    <div className="p-4 rounded-xl border border-warning/25 bg-warning/5">
+      <h4 className="flex items-center gap-2 text-caption font-bold text-[var(--fg)] mb-3">
+        <ListChecks className="w-4 h-4 text-warning" />
         Action Items Prioritas
       </h4>
       <ol className="space-y-2">
@@ -76,15 +76,15 @@ export function PdktActionItemsCard({
             key={`${item.priorityRank}-${item.dimension}`}
             className="flex gap-2.5 items-start"
           >
-            <span className="mt-0.5 w-5 h-5 shrink-0 rounded-md bg-amber-500 text-white flex items-center justify-center text-xs font-black">
+            <span className="mt-0.5 w-5 h-5 shrink-0 rounded-md bg-amber-500 text-white flex items-center justify-center text-caption font-black">
               {item.priorityRank}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-xs text-[var(--fg)] leading-relaxed font-medium">
+              <p className="text-caption text-[var(--fg)] leading-relaxed font-medium">
                 {item.text}
               </p>
               {item.example && (
-                <blockquote className="mt-1 rounded-md border border-emerald-500/30 bg-emerald-500/5 py-1 pl-2 text-xs italic text-[var(--fg2)]">
+                <blockquote className="mt-1 rounded-md border border-success/30 bg-success/5 py-1 pl-2 text-caption italic text-[var(--fg2)]">
                   {item.example}
                 </blockquote>
               )}
@@ -106,21 +106,21 @@ export function PdktSuggestedRewriteCard({
   if (!rewrite?.body) return null;
 
   return (
-    <div className="p-4 rounded-xl border border-emerald-500/25 bg-emerald-500/5">
-      <h4 className="flex items-center gap-2 text-xs font-bold text-[var(--fg)] mb-3">
-        <FileEdit className="w-4 h-4 text-emerald-500" />
+    <div className="p-4 rounded-xl border border-success/25 bg-success/5">
+      <h4 className="flex items-center gap-2 text-caption font-bold text-[var(--fg)] mb-3">
+        <FileEdit className="w-4 h-4 text-success" />
         Contoh Balasan yang Lebih Baik
       </h4>
       {rewrite.subject && (
-        <p className="text-xs font-bold text-[var(--fg)] mb-1.5">
+        <p className="text-caption font-bold text-[var(--fg)] mb-1.5">
           Subjek: {rewrite.subject}
         </p>
       )}
-      <p className="text-xs text-[var(--fg)] leading-relaxed whitespace-pre-line">
+      <p className="text-caption text-[var(--fg)] leading-relaxed whitespace-pre-line">
         {renderHighlights(
           rewrite.body,
           rewrite.highlights,
-          "bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 rounded px-0.5",
+          "bg-success/20 text-success rounded px-0.5",
         )}
       </p>
       <div className="mt-3">
@@ -150,7 +150,7 @@ export function PdktDimensionTip({
   const tip = edu?.dimensionTips?.[dimension];
   if (value >= 75 || !tip) return null;
   return (
-    <p className="mt-1.5 text-xs leading-snug text-amber-600 dark:text-amber-500 font-medium border-t border-amber-500/20 pt-1.5 text-left">
+    <p className="mt-1.5 text-caption leading-snug text-warning font-medium border-t border-warning/20 pt-1.5 text-left">
       💡 {tip}
     </p>
   );
@@ -180,10 +180,10 @@ export function PdktReplyAnnotationsCard({
     (text, number) => (
       <mark
         key={number}
-        className="rounded-sm border-b-2 border-amber-500 bg-amber-500/15 px-0.5 text-[var(--fg)]"
+        className="rounded-sm border-b-2 border-warning bg-warning/15 px-0.5 text-[var(--fg)]"
       >
         {text}
-        <sup className="ml-0.5 text-xs font-bold">{number}</sup>
+        <sup className="ml-0.5 text-caption font-bold">{number}</sup>
       </mark>
     ),
   );
@@ -195,20 +195,20 @@ export function PdktReplyAnnotationsCard({
     >
       <h4
         id={titleId}
-        className="flex items-center gap-2 text-xs font-bold text-[var(--fg)] mb-3"
+        className="flex items-center gap-2 text-caption font-bold text-[var(--fg)] mb-3"
       >
-        <MessageSquareText className="w-4 h-4 text-amber-500" aria-hidden="true" />
+        <MessageSquareText className="w-4 h-4 text-warning" aria-hidden="true" />
         {title}
       </h4>
-      <p className="whitespace-pre-wrap text-xs leading-relaxed text-[var(--fg2)] font-medium">
+      <p className="whitespace-pre-wrap text-caption leading-relaxed text-[var(--fg2)] font-medium">
         {segments}
       </p>
       <ol className="mt-4 space-y-2 border-t border-[var(--border)] pt-3">
         {ordered.map((annotation) => {
           const isMarked = annotation.marked;
           return (
-            <li key={annotation.number} className="flex gap-2.5 text-xs">
-              <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-amber-500/15 text-xs font-bold text-[var(--fg)]">
+            <li key={annotation.number} className="flex gap-2.5 text-caption">
+              <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-warning/15 text-caption font-bold text-[var(--fg)]">
                 {annotation.number}
               </span>
               <span className="flex min-w-0 flex-col gap-0.5">
@@ -216,7 +216,7 @@ export function PdktReplyAnnotationsCard({
                   {annotation.note}
                 </span>
                 {annotation.example && (
-                  <span className="text-xs text-foreground">
+                  <span className="text-caption text-foreground">
                     Contoh: “{annotation.example}”
                   </span>
                 )}

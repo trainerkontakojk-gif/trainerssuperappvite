@@ -84,7 +84,7 @@ export function ScenarioModeField({ value, onChange }: Props) {
       </div>
       <p
         id="scenario-mode-hint"
-        className="text-xs leading-[18px] text-muted-foreground"
+        className="text-caption leading-[18px] text-muted-foreground"
       >
         {active.hint}
       </p>

@@ -24,7 +24,7 @@ function StatusLabel({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 text-xs font-medium text-foreground",
+        "inline-flex items-center gap-1.5 text-caption font-medium text-foreground",
         className,
       )}
     >
@@ -76,7 +76,7 @@ export function KetikVisibleConsumerData({
     >
       <h3
         id="ketik-visible-data-title"
-        className="text-xs font-medium text-muted-foreground"
+        className="text-caption font-medium text-muted-foreground"
       >
         Data konsumen yang terlihat di panel agen
       </h3>
@@ -85,7 +85,7 @@ export function KetikVisibleConsumerData({
           const anomaly = anomalies.find((item) => item.field === field);
           return (
             <div key={field} className="flex min-w-0 flex-col gap-0.5">
-              <dt className="text-xs text-muted-foreground">
+              <dt className="text-caption text-muted-foreground">
                 {VISIBLE_LABELS[field]}
               </dt>
               <dd
@@ -93,13 +93,13 @@ export function KetikVisibleConsumerData({
                   "flex flex-wrap items-center gap-2 font-medium break-all text-foreground",
                   field === "nik" || field === "phone"
                     ? "font-mono text-[13.5px]"
-                    : "text-sm",
+                    : "text-label",
                 )}
               >
                 {anomaly ? (
                   <>
                     <MarkedValue anomaly={anomaly} />
-                    <span className="rounded-md border border-border px-1.5 py-px font-sans text-xs font-medium text-fg2">
+                    <span className="rounded-md border border-border px-1.5 py-px font-sans text-caption font-medium text-fg2">
                       {anomaly.label}
                     </span>
                   </>
@@ -124,7 +124,7 @@ export function KetikVerificationMarker({
   return (
     <li
       role="note"
-      className="flex items-center gap-3 py-1 pl-8 text-xs font-medium text-fg2"
+      className="flex items-center gap-3 py-1 pl-8 text-caption font-medium text-fg2"
     >
       <span
         aria-hidden="true"
@@ -161,7 +161,7 @@ export function KetikVerificationSummary({
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h3
           id="ketik-verification-title"
-          className="text-sm font-semibold text-foreground"
+          className="text-label font-semibold text-foreground"
         >
           Verifikasi data
         </h3>

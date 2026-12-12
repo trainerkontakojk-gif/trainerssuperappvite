@@ -90,9 +90,9 @@ export function ScenarioRecipientsField({
               />
               <span className="flex min-w-0 flex-1 flex-col gap-2.5">
                 <span className="flex flex-col gap-0.5">
-                  <span className="flex flex-wrap items-baseline gap-x-2 text-sm font-semibold text-foreground">
+                  <span className="flex flex-wrap items-baseline gap-x-2 text-label font-semibold text-foreground">
                     {direction.title}
-                    <span className="inline-flex items-center gap-1.5 text-xs font-normal text-fg2">
+                    <span className="inline-flex items-center gap-1.5 text-caption font-normal text-fg2">
                       {direction.id === "ojk_request_in_body" && (
                         <span
                           aria-hidden="true"
@@ -102,13 +102,13 @@ export function ScenarioRecipientsField({
                       {direction.tag}
                     </span>
                   </span>
-                  <span className="text-xs leading-[18px] text-fg2">
+                  <span className="text-caption leading-[18px] text-fg2">
                     {direction.description}
                   </span>
                 </span>
                 <span
                   className={cn(
-                    "grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-lg px-3 py-2.5 text-xs leading-[17px]",
+                    "grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-lg px-3 py-2.5 text-caption leading-[17px]",
                     isSelected ? "bg-background" : "bg-muted/40",
                   )}
                 >
@@ -137,7 +137,7 @@ export function ScenarioRecipientsField({
             <div className="text-label font-medium text-foreground">
               Email penerima lain
             </div>
-            <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+            <p className="mt-0.5 text-caption leading-relaxed text-muted-foreground">
               Misalnya email perusahaan terlapor. Alamat OJK di bawah selalu
               ikut.
             </p>
@@ -154,7 +154,7 @@ export function ScenarioRecipientsField({
         </div>
 
         {recipientEmails.length === 0 ? (
-          <p className="text-xs leading-relaxed text-muted-foreground">
+          <p className="text-caption leading-relaxed text-muted-foreground">
             Belum ada email tambahan.
           </p>
         ) : (
@@ -183,7 +183,7 @@ export function ScenarioRecipientsField({
                     {isInvalid && (
                       <p
                         id={`scenario-recipient-email-${index}-error`}
-                        className="text-xs text-destructive-text"
+                        className="text-caption text-destructive-text"
                         role="alert"
                       >
                         Alamat email tidak valid. Contoh: nama@perusahaan.co.id
@@ -208,10 +208,10 @@ export function ScenarioRecipientsField({
       </div>
 
       <div className="flex flex-col gap-1.5 rounded-lg border border-border bg-muted/20 px-3 py-2.5">
-        <span className="break-words text-sm font-medium text-foreground">
+        <span className="break-words text-label font-medium text-foreground">
           {SCENARIO_FALLBACK_RECIPIENT}
         </span>
-        <span className="text-xs text-muted-foreground">
+        <span className="text-caption text-muted-foreground">
           Disertakan otomatis.
         </span>
       </div>

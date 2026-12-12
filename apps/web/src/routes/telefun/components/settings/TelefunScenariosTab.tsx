@@ -271,10 +271,10 @@ export const TelefunScenariosTab: React.FC<TelefunScenariosTabProps> = ({
           <SettingsField label="Alur panggilan" id="telefun-scenario-script">
             <div className="flex items-center gap-3 rounded-xl border border-border p-3">
               <span className="flex flex-1 flex-col gap-0.5">
-                <span className="text-sm font-semibold text-foreground">
+                <span className="text-label font-semibold text-foreground">
                   Ikuti skrip
                 </span>
-                <span className="text-xs leading-relaxed text-muted-foreground">
+                <span className="text-caption leading-relaxed text-muted-foreground">
                   Aktifkan bila konsumen harus mengikuti alur yang Anda tulis.
                   Bila mati, konsumen bebas menanggapi sesuai konteks skenario.
                 </span>
@@ -373,7 +373,7 @@ export const TelefunScenariosTab: React.FC<TelefunScenariosTabProps> = ({
           <div
             role="group"
             aria-label="Filter kategori"
-            className="flex max-w-full gap-0.5 overflow-x-auto rounded-lg bg-muted p-[3px] text-xs font-medium"
+            className="flex max-w-full gap-0.5 overflow-x-auto rounded-lg bg-muted p-[3px] text-caption font-medium"
           >
             {[ALL_CATEGORIES, ...categories].map((item) => {
               const selected = item === activeCategory;
@@ -427,7 +427,7 @@ export const TelefunScenariosTab: React.FC<TelefunScenariosTabProps> = ({
                 >
                   {scenario.title}
                 </span>
-                <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+                <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-caption text-muted-foreground">
                   {scenario.category && (
                     <span className="whitespace-nowrap">
                       {scenario.category}
@@ -466,7 +466,7 @@ export const TelefunScenariosTab: React.FC<TelefunScenariosTabProps> = ({
         </ul>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-caption text-muted-foreground">
         <p>
           {activeCount} dari {totalScenarios} skenario aktif. Skenario nonaktif
           tetap tersimpan.

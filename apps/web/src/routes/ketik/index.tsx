@@ -419,7 +419,7 @@ export default function KetikLanding() {
                   triggerBadge={
                     hasSessionDelta &&
                     sessionDelta && (
-                      <span className="text-xs font-semibold text-module-ketik">
+                      <span className="text-caption font-semibold text-module-ketik">
                         <span className="sr-only">Sesi terakhir </span>
                         {formatUsageDeltaLabel(sessionDelta)}
                       </span>
@@ -452,7 +452,7 @@ export default function KetikLanding() {
                   Balas chat dengan tepat.
                 </span>
               </h1>
-              <p className="mt-4 max-w-[58ch] text-base leading-7 text-pretty text-fg2">
+              <p className="mt-4 max-w-[58ch] text-body leading-7 text-pretty text-fg2">
                 KETIK (
                 <span className="font-semibold text-foreground">
                   {KETIK_EXPANDED_TITLE}
@@ -507,7 +507,7 @@ export default function KetikLanding() {
                   <p
                     id="ketik-settings-status"
                     role="status"
-                    className="text-sm text-fg2"
+                    className="text-label text-fg2"
                   >
                     Memuat pengaturan…
                   </p>
@@ -516,7 +516,7 @@ export default function KetikLanding() {
                   <div
                     id="ketik-settings-status"
                     role="alert"
-                    className="flex flex-wrap items-center gap-3 text-sm text-foreground sm:justify-center"
+                    className="flex flex-wrap items-center gap-3 text-label text-foreground sm:justify-center"
                   >
                     <p>{KETIK_ERROR_MESSAGES.SETTINGS_LOAD_FAILED}</p>
                     <Button
@@ -533,7 +533,7 @@ export default function KetikLanding() {
                   <div
                     id="ketik-assignment-status"
                     role={assignmentState === "error" ? "alert" : "status"}
-                    className="max-w-prose text-sm text-fg2"
+                    className="max-w-prose text-label text-fg2"
                   >
                     {assignmentState === "loading"
                       ? "Memuat penugasan…"
@@ -664,7 +664,7 @@ export default function KetikLanding() {
             <div
               key="telaah-loading"
               role="status"
-              className="mx-auto max-w-6xl px-6 py-10 text-sm text-muted-foreground"
+              className="mx-auto max-w-6xl px-6 py-10 text-label text-muted-foreground"
             >
               Memuat sesi latihan…
             </div>

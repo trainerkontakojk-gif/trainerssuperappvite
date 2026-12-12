@@ -84,7 +84,7 @@ interface TelefunReviewStageProps {
 }
 
 const sectionTitle =
-  "font-display text-lg leading-7 font-bold tracking-tight text-foreground";
+  "font-display text-h3 leading-7 font-bold tracking-tight text-foreground";
 
 /**
  * Cetak menunggu catatan trainer termuat dan tampil, karena catatan dimuat
@@ -655,7 +655,7 @@ export function TelefunReviewStage({
                       data-testid={`telefun-line-${formatClock(entry.startMs)}`}
                       data-highlighted={highlighted === entry.startMs}
                       className={cn(
-                        "grid grid-cols-[3.25rem_4.5rem_minmax(0,1fr)] items-start gap-2 rounded-lg px-2 py-1.5 text-sm outline-none",
+                        "grid grid-cols-[3.25rem_4.5rem_minmax(0,1fr)] items-start gap-2 rounded-lg px-2 py-1.5 text-label outline-none",
                         nowStartMs === entry.startMs && "bg-module-telefun/10",
                         highlighted === entry.startMs &&
                           "outline-2 outline-offset-0 outline-foreground",
@@ -665,11 +665,11 @@ export function TelefunReviewStage({
                         type="button"
                         onClick={() => playFrom(entry.startMs)}
                         aria-label={`Putar dari ${clock}`}
-                        className="-my-1.5 min-h-[44px] rounded-md text-left font-mono text-xs font-medium text-module-telefun tabular-nums hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                        className="-my-1.5 min-h-[44px] rounded-md text-left font-mono text-caption font-medium text-module-telefun tabular-nums hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                       >
                         {clock}
                       </button>
-                      <span className="pt-px text-xs text-muted-foreground">
+                      <span className="pt-px text-caption text-muted-foreground">
                         {isAgent ? "Agen" : "Konsumen"}
                       </span>
                       <span
@@ -690,7 +690,7 @@ export function TelefunReviewStage({
                     {holdsAfter.map(({ hold, window }) => (
                       <li
                         key={`hold-${hold.sequence}`}
-                        className="mx-2 rounded-lg border border-dashed border-chart-orange px-3 py-1.5 text-xs text-fg2"
+                        className="mx-2 rounded-lg border border-dashed border-chart-orange px-3 py-1.5 text-caption text-fg2"
                       >
                         {formatHoldLine(hold, window)}
                       </li>
@@ -782,7 +782,7 @@ export function TelefunReviewStage({
             {state === "scored" && voiceScore !== null && (
               <p className="flex items-baseline gap-2 text-label text-fg2 lg:flex-col lg:items-center">
                 <span>Skor</span>
-                <strong className="font-mono text-lg text-foreground tabular-nums">
+                <strong className="font-mono text-h3 text-foreground tabular-nums">
                   {formatTelefunScore(voiceScore)}
                 </strong>
               </p>

@@ -15,7 +15,7 @@ export function PdktSettingsNotice({
     return (
       <p
         role="status"
-        className="shrink-0 px-4 py-3 text-sm text-muted-foreground"
+        className="shrink-0 px-4 py-3 text-label text-muted-foreground"
       >
         Pengaturan sedang dimuat…
       </p>
@@ -28,7 +28,7 @@ export function PdktSettingsNotice({
           <AlertDescription className="font-semibold text-foreground">
             Pengaturan belum bisa dimuat
           </AlertDescription>
-          <p className="mt-1 text-xs leading-5 text-foreground">
+          <p className="mt-1 text-caption leading-5 text-foreground">
             Coba lagi sebelum membuat email baru. Email yang sudah ada tetap
             bisa dibaca.
           </p>
@@ -37,7 +37,7 @@ export function PdktSettingsNotice({
           type="button"
           variant="outline"
           onClick={onRetry}
-          className="min-h-[44px] shrink-0 gap-2 text-xs text-foreground"
+          className="min-h-[44px] shrink-0 gap-2 text-caption text-foreground"
         >
           <RefreshCw data-icon="inline-start" />
           Coba lagi

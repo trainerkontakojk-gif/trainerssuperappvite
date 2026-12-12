@@ -123,12 +123,12 @@ function AnnotationItem({
     >
       <span
         aria-hidden="true"
-        className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-foreground font-mono text-xs font-bold text-background"
+        className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-foreground font-mono text-caption font-bold text-background"
       >
         {number}
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-caption text-muted-foreground">
           {onPlayFrom ? (
             <button
               type="button"
@@ -156,7 +156,7 @@ function AnnotationItem({
           {annotation.moment && <span>{momentLabel(annotation.moment)}</span>}
           <span>{annotation.isManual ? "Trainer" : "AI"}</span>
         </p>
-        <p className="text-sm leading-6 text-foreground">{annotation.text}</p>
+        <p className="text-label leading-6 text-foreground">{annotation.text}</p>
       </div>
       {annotation.isManual && onDelete && (
         <Button
@@ -367,7 +367,7 @@ export const ReplayAnnotator: React.FC<ReplayAnnotatorProps> = ({
           <label className="flex flex-col gap-1.5">
             <span className="flex justify-between">
               <span className={fieldLabel}>Waktu di rekaman</span>
-              <span className="font-mono text-xs text-fg2 tabular-nums">
+              <span className="font-mono text-caption text-fg2 tabular-nums">
                 {formatTimestamp(timestampMs)}
               </span>
             </span>
@@ -450,11 +450,11 @@ export const ReplayAnnotator: React.FC<ReplayAnnotatorProps> = ({
                 dispatch({ type: "text", value: e.target.value })
               }
               placeholder="Tulis catatan singkat untuk momen ini"
-              className="h-24 w-full resize-none rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="h-24 w-full resize-none rounded-lg border border-border bg-background px-3 py-2.5 text-label text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
             />
             <span
               className={cn(
-                "text-xs tabular-nums",
+                "text-caption tabular-nums",
                 charCount > MAX_CHAR_COUNT * 0.9
                   ? "font-semibold text-foreground"
                   : "text-muted-foreground",

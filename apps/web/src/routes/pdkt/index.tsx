@@ -433,7 +433,7 @@ function PdktLandingForAccount() {
                   triggerBadge={
                     hasSessionDelta &&
                     sessionDelta && (
-                      <span className="text-xs font-semibold text-fg2">
+                      <span className="text-caption font-semibold text-fg2">
                         <span className="sr-only">Balasan terakhir </span>
                         {formatUsageDeltaLabel(sessionDelta)}
                       </span>
@@ -468,7 +468,7 @@ function PdktLandingForAccount() {
               </h1>
               <p
                 data-testid="pdkt-hero-intro"
-                className="mt-4 max-w-[60ch] text-base leading-7 text-pretty text-fg2"
+                className="mt-4 max-w-[60ch] text-body leading-7 text-pretty text-fg2"
               >
                 PDKT (
                 <span className="font-semibold text-foreground">
@@ -510,7 +510,7 @@ function PdktLandingForAccount() {
                 <div
                   id="pdkt-access-problem"
                   role="alert"
-                  className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-fg2"
+                  className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-label text-fg2"
                 >
                   <span>Akses latihan PDKT belum bisa diperiksa.</span>
                   <Button
@@ -583,14 +583,14 @@ function PdktLandingForAccount() {
               {!quota.open ? (
                 <div
                   role="status"
-                  className="p-6 text-sm text-muted-foreground"
+                  className="p-6 text-label text-muted-foreground"
                 >
                   Memeriksa akses latihan…
                 </div>
               ) : requestedSessionId && !replaySession ? (
                 <div
                   role="status"
-                  className="p-6 text-sm text-muted-foreground"
+                  className="p-6 text-label text-muted-foreground"
                 >
                   Memuat sesi latihan…
                 </div>

@@ -239,7 +239,7 @@ export function PdktStagePreview() {
               <span className="truncate text-label font-semibold text-foreground">
                 {active.title}
               </span>
-              <span className="text-xs whitespace-nowrap text-fg3">
+              <span className="text-caption whitespace-nowrap text-fg3">
                 {active.meta}
               </span>
             </span>
@@ -262,24 +262,24 @@ export function PdktStagePreview() {
               className="grid @2xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
             >
               <div className="border-b border-border bg-surface px-3.5 py-3 @2xl:border-r @2xl:border-b-0">
-                <p className="flex items-center gap-1.5 text-xs font-semibold text-fg2">
+                <p className="flex items-center gap-1.5 text-caption font-semibold text-fg2">
                   <Mail aria-hidden="true" className="size-3.5" />
                   Email konsumen
                 </p>
-                <p className="mt-1 text-xs text-fg3">{active.from}</p>
+                <p className="mt-1 text-caption text-fg3">{active.from}</p>
                 <p className="mt-2.5 text-label leading-[21px] text-foreground">
                   {active.inbound}
                 </p>
               </div>
               <div className="px-3.5 py-3 @2xl:min-h-[232px]">
-                <p className="flex items-center gap-1.5 text-xs font-semibold text-fg2">
+                <p className="flex items-center gap-1.5 text-caption font-semibold text-fg2">
                   <Reply
                     aria-hidden="true"
                     className="size-3.5 text-module-pdkt"
                   />
                   Balasan agen
                 </p>
-                <p className="mt-1 text-xs text-fg3">Kepada: {active.to}</p>
+                <p className="mt-1 text-caption text-fg3">Kepada: {active.to}</p>
                 <div className="mt-2.5 flex flex-col gap-2 text-label leading-[21px] text-foreground">
                   {active.reply.map((paragraph, index) => (
                     <p key={index}>
@@ -296,7 +296,7 @@ export function PdktStagePreview() {
                         ),
                       )}
                       {paragraph.note && (
-                        <sup className="ml-0.5 text-xs leading-none font-semibold text-warning">
+                        <sup className="ml-0.5 text-caption leading-none font-semibold text-warning">
                           {paragraph.note}
                         </sup>
                       )}
@@ -307,7 +307,7 @@ export function PdktStagePreview() {
             </motion.div>
           </AnimatePresence>
 
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border px-3.5 py-2.5 text-xs">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border px-3.5 py-2.5 text-caption">
             <span id="pdkt-preview-parts" className="font-semibold text-fg2">
               Unsur jawaban OJK
             </span>
@@ -347,7 +347,7 @@ export function PdktStagePreview() {
                 const low = score < PDKT_LOW_DIMENSION_SCORE;
                 return (
                   <li key={label}>
-                    <div className="flex justify-between gap-1.5 text-xs">
+                    <div className="flex justify-between gap-1.5 text-caption">
                       <span
                         className={cn(
                           "truncate",
@@ -374,7 +374,7 @@ export function PdktStagePreview() {
                 );
               })}
             </ul>
-            <div className="flex flex-col gap-1 text-xs text-fg2">
+            <div className="flex flex-col gap-1 text-caption text-fg2">
               {active.notes.map((note) => (
                 <p key={note.title}>
                   <strong className="font-semibold text-foreground">

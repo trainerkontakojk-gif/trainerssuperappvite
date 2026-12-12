@@ -82,12 +82,12 @@ export function KetikConsumerDataPanel({
             className="flex min-h-[60px] items-center gap-2 border-t border-border py-1.5 pr-1 pl-3 last:border-b"
           >
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <dt className="text-xs text-muted-foreground">{row.label}</dt>
+              <dt className="text-caption text-muted-foreground">{row.label}</dt>
               <dd
                 className={
                   row.mono
                     ? "font-mono text-[13.5px] font-medium break-all text-foreground"
-                    : "text-sm font-medium break-words text-foreground"
+                    : "text-label font-medium break-words text-foreground"
                 }
               >
                 {row.value || "—"}

@@ -81,15 +81,15 @@ export function PdktSystemTab({
                 )}
               >
                 <span className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-semibold tracking-tight text-foreground">
+                  <span className="text-label font-semibold tracking-tight text-foreground">
                     {style.label}
                   </span>
                   <SettingsRadioIndicator isSelected={isSelected} />
                 </span>
-                <span className="text-xs leading-relaxed font-normal text-fg2">
+                <span className="text-caption leading-relaxed font-normal text-fg2">
                   {style.description}
                 </span>
-                <span className="rounded-md bg-muted px-2.5 py-2 text-xs leading-relaxed font-normal italic text-fg2">
+                <span className="rounded-md bg-muted px-2.5 py-2 text-caption leading-relaxed font-normal italic text-fg2">
                   {style.sample}
                 </span>
               </Button>
@@ -132,11 +132,11 @@ export function PdktSystemTab({
                 )}
               >
                 <span className="flex min-w-0 items-baseline gap-2">
-                  <span className="truncate text-sm font-semibold tracking-tight text-foreground">
+                  <span className="truncate text-label font-semibold tracking-tight text-foreground">
                     {model.name}
                   </span>
                   {model.id === DEFAULT_PDKT_MODEL_ID && (
-                    <span className="shrink-0 text-xs font-normal text-fg2">
+                    <span className="shrink-0 text-caption font-normal text-fg2">
                       Bawaan
                     </span>
                   )}
@@ -150,7 +150,7 @@ export function PdktSystemTab({
       <section className="flex items-center gap-3.5 rounded-xl border border-border p-4">
         <span className="flex flex-1 flex-col gap-0.5">
           <span className="font-semibold text-foreground">Gambar lampiran</span>
-          <span className="text-xs leading-[18px] text-muted-foreground">
+          <span className="text-caption leading-[18px] text-muted-foreground">
             AI membuat gambar pendukung, seperti bukti transfer, bila kasusnya
             perlu. Biaya per sesi jadi lebih tinggi.
           </span>

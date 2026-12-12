@@ -159,14 +159,14 @@ export function withQuoteMarks(
                 type="button"
                 onClick={mark.onSelect}
                 aria-label={mark.selectLabel ?? mark.label}
-                className="relative -top-1.5 ml-1 inline-flex min-h-6 min-w-6 items-center justify-center rounded-md border border-border bg-background px-1 align-baseline font-mono text-xs leading-none font-bold text-foreground no-underline transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+                className="relative -top-1.5 ml-1 inline-flex min-h-6 min-w-6 items-center justify-center rounded-md border border-border bg-background px-1 align-baseline font-mono text-caption leading-none font-bold text-foreground no-underline transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
               >
                 {mark.label}
               </button>
             ) : (
               <sup
                 key={`b${end}-${index}`}
-                className="ml-0.5 font-mono text-xs font-bold"
+                className="ml-0.5 font-mono text-caption font-bold"
               >
                 {mark.label}
               </sup>

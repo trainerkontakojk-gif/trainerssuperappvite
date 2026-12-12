@@ -110,7 +110,7 @@ export function PdktConsumersTab({
     return (
       <div className="flex flex-col gap-6">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
-          <h3 className="text-sm font-semibold tracking-tight text-foreground">
+          <h3 className="text-label font-semibold tracking-tight text-foreground">
             {consumerForm.editingId ? "Ubah karakter" : "Karakter baru"}
           </h3>
           <Button

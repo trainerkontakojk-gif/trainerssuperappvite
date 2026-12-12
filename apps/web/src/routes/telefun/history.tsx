@@ -337,7 +337,7 @@ function ExistingHistory() {
               className="w-full table-fixed border-collapse text-label"
             >
               <thead>
-                <tr className="text-left text-xs text-muted-foreground">
+                <tr className="text-left text-caption text-muted-foreground">
                   <th className="border-b border-border px-4 py-3 font-medium sm:px-5">
                     Skenario
                   </th>
@@ -478,23 +478,23 @@ function HistoryRow({
             {record.scenarioTitle}
           </span>
         </Link>
-        <span className="block pb-1.5 text-xs text-muted-foreground">
+        <span className="block pb-1.5 text-caption text-muted-foreground">
           {[record.consumerName, record.consumerCity]
             .filter(Boolean)
             .join(" · ")}
         </span>
         {/* Di ponsel kolom lain disembunyikan; isinya pindah ke sini. */}
-        <span className="block pb-1.5 text-xs text-muted-foreground sm:hidden">
+        <span className="block pb-1.5 text-caption text-muted-foreground sm:hidden">
           {participant.label} · {date} · {formatCallDuration(record.duration)}
         </span>
-        <span className="block pb-1.5 text-xs text-fg2 md:hidden">
+        <span className="block pb-1.5 text-caption text-fg2 md:hidden">
           {status}
         </span>
       </td>
       <td className="hidden px-4 py-3 text-fg2 sm:table-cell">
         <span className="block truncate">{participant.name}</span>
         {participantMissing && (
-          <span className="block text-xs text-muted-foreground">
+          <span className="block text-caption text-muted-foreground">
             {SIMULATION_SUBJECT_UNAVAILABLE_MARKER}
           </span>
         )}
@@ -506,7 +506,7 @@ function HistoryRow({
         {formatCallDuration(record.duration)}
       </td>
       <td className="hidden px-4 py-3 md:table-cell">
-        <span className="inline-flex items-start gap-1.5 text-xs text-fg2">
+        <span className="inline-flex items-start gap-1.5 text-caption text-fg2">
           <span
             aria-hidden="true"
             className={cn(

@@ -163,7 +163,7 @@ export function KetikAssignmentDialog({ onClose }: { onClose: () => void }) {
         ) : (
           <>
             {source && (
-              <p className="text-sm text-fg2">
+              <p className="text-label text-fg2">
                 Sumber:{" "}
                 {source.settings.scenarios.filter((s) => s.isActive).length}{" "}
                 skenario aktif · {source.settings.selectedModel} ·{" "}
@@ -182,7 +182,7 @@ export function KetikAssignmentDialog({ onClose }: { onClose: () => void }) {
                       value={query}
                       onChange={(e) => setQuery(e.target.value)}
                       disabled={saving}
-                      className="min-h-[44px] text-base"
+                      className="min-h-[44px] text-body"
                       placeholder="Nama atau email"
                     />
                   </div>
@@ -216,7 +216,7 @@ export function KetikAssignmentDialog({ onClose }: { onClose: () => void }) {
                     <p role="status">Tidak ada penerima yang cocok.</p>
                   )}
                   {matches.length > 50 && (
-                    <p className="text-sm text-fg2">
+                    <p className="text-label text-fg2">
                       Menampilkan 50 dari {matches.length} penerima. Cari nama
                       atau email untuk mempersempit pilihan.
                     </p>
@@ -225,7 +225,7 @@ export function KetikAssignmentDialog({ onClose }: { onClose: () => void }) {
                     <p role="status">Memeriksa penugasan penerima…</p>
                   )}
                   {snapshot && !success && (
-                    <p className="text-sm text-fg2">
+                    <p className="text-label text-fg2">
                       {snapshot.assignment
                         ? "Penerima sudah memiliki penugasan. Menugaskan ulang akan mengganti skenario dan model pribadinya; sesi yang sedang berjalan tidak berubah."
                         : "Penerima belum memiliki penugasan."}

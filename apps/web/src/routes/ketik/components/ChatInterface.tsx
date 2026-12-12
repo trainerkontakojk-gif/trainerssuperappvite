@@ -223,7 +223,7 @@ export function ChatInterface({
               referrerPolicy="no-referrer"
             />
           )}
-          <AvatarFallback className="!rounded-lg bg-module-ketik/15 text-sm font-bold text-module-ketik">
+          <AvatarFallback className="!rounded-lg bg-module-ketik/15 text-label font-bold text-module-ketik">
             {config.identity.name.charAt(0).toUpperCase()}
           </AvatarFallback>
         </Avatar>
@@ -375,7 +375,7 @@ export function ChatInterface({
           {error && (
             <div
               role="alert"
-              className="flex flex-wrap items-center gap-3 border-t px-4 py-3 text-sm"
+              className="flex flex-wrap items-center gap-3 border-t px-4 py-3 text-label"
             >
               <p>{error}</p>
               <Button
@@ -390,14 +390,14 @@ export function ChatInterface({
             </div>
           )}
           {queuedCount > 0 && (
-            <p role="status" className="px-4 py-2 text-sm text-fg2">
+            <p role="status" className="px-4 py-2 text-label text-fg2">
               {queuedCount} pesan sedang disimpan.
             </p>
           )}
           {sessionPhase !== "active" && (
             <p
               role="status"
-              className="border-t px-4 py-3 text-center text-sm font-medium text-fg2"
+              className="border-t px-4 py-3 text-center text-label font-medium text-fg2"
             >
               {sessionPhase === "closed"
                 ? "Konsumen telah mengakhiri chat."
@@ -419,7 +419,7 @@ export function ChatInterface({
                   onChange={(e) => setInputText(e.target.value)}
                   onKeyDown={handleKeyDown}
                   placeholder="Tulis balasan… ketik / untuk template"
-                  className="max-h-48 min-h-11 w-full resize-none border-none bg-transparent py-1 text-lg font-medium text-foreground shadow-none outline-none placeholder:text-muted-foreground focus-visible:border-transparent focus-visible:ring-0 md:text-lg"
+                  className="max-h-48 min-h-11 w-full resize-none border-none bg-transparent py-1 text-h3 font-medium text-foreground shadow-none outline-none placeholder:text-muted-foreground focus-visible:border-transparent focus-visible:ring-0 md:text-h3"
                   rows={1}
                   aria-describedby="ketik-char-counter"
                   aria-invalid={isOverLimit}

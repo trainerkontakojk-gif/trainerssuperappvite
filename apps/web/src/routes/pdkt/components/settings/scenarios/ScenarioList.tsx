@@ -94,7 +94,7 @@ export function ScenarioList({
           <div
             role="group"
             aria-label="Filter kategori"
-            className="flex max-w-full gap-0.5 overflow-x-auto rounded-lg bg-muted p-[3px] text-xs font-medium"
+            className="flex max-w-full gap-0.5 overflow-x-auto rounded-lg bg-muted p-[3px] text-caption font-medium"
           >
             {[ALL_CATEGORIES, ...categories].map((item) => {
               const selected = item === activeCategory;
@@ -153,7 +153,7 @@ export function ScenarioList({
                     {scenario.title}
                   </span>
                   {/* Tanpa pemisah "·": di layar sempit butir turun ke baris baru tanpa titik menggantung. */}
-                  <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+                  <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-caption text-muted-foreground">
                     {scenario.category && (
                       <span className="whitespace-nowrap">
                         {scenario.category}
@@ -210,7 +210,7 @@ export function ScenarioList({
         </ul>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-caption text-muted-foreground">
         <p>
           {activeCount} dari {totalScenarios} skenario aktif. Skenario nonaktif
           tetap tersimpan.

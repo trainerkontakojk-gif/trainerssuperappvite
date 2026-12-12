@@ -377,7 +377,7 @@ export function KetikScenariosTab({
             />
             <p
               id="ketik-scenario-description-counter"
-              className="mt-2 text-xs text-muted-foreground"
+              className="mt-2 text-caption text-muted-foreground"
             >
               {scenarioDescription.length.toLocaleString("id-ID")} /{" "}
               {formattedScenarioDescriptionLimit}
@@ -386,10 +386,10 @@ export function KetikScenariosTab({
           <SettingsField label="Alur chat" id="ketik-scenario-script">
             <div className="flex items-center gap-3 rounded-xl border border-border p-3">
               <span className="flex flex-1 flex-col gap-0.5">
-                <span className="text-sm font-semibold text-foreground">
+                <span className="text-label font-semibold text-foreground">
                   Ikuti skrip
                 </span>
-                <span className="text-xs leading-relaxed text-muted-foreground">
+                <span className="text-caption leading-relaxed text-muted-foreground">
                   Aktifkan bila konsumen harus mengikuti alur yang Anda tulis.
                   Bila mati, konsumen bebas menanggapi sesuai konteks skenario.
                 </span>
@@ -419,16 +419,16 @@ export function KetikScenariosTab({
             />
           </SettingsField>
           <div className="flex flex-col gap-2">
-            <Label className="text-xs font-medium text-muted-foreground">
+            <Label className="text-caption font-medium text-muted-foreground">
               Lampiran gambar
             </Label>
             <label className="flex h-32 w-full cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-border transition-colors hover:border-foreground/30 hover:bg-muted/30">
               <div className="flex flex-col items-center justify-center py-4">
                 <ImageIcon className="mb-2 size-5 text-muted-foreground" />
-                <p className="text-xs font-medium text-foreground">
+                <p className="text-caption font-medium text-foreground">
                   Pilih gambar untuk dilampirkan
                 </p>
-                <p className="mt-0.5 text-xs text-muted-foreground">
+                <p className="mt-0.5 text-caption text-muted-foreground">
                   PNG atau JPG, maksimal 500 KB
                 </p>
               </div>
@@ -441,7 +441,7 @@ export function KetikScenariosTab({
               />
             </label>
             {hasPendingImageReads && (
-              <p role="status" className="mt-3 text-xs text-muted-foreground">
+              <p role="status" className="mt-3 text-caption text-muted-foreground">
                 Membaca lampiran...
               </p>
             )}
@@ -472,7 +472,7 @@ export function KetikScenariosTab({
                           >
                             <X data-icon="inline" />
                           </Button>
-                          <span className="absolute bottom-1 left-1 rounded-md bg-foreground/75 px-1.5 text-xs font-medium text-background">
+                          <span className="absolute bottom-1 left-1 rounded-md bg-foreground/75 px-1.5 text-caption font-medium text-background">
                             #{idx}
                           </span>
                         </div>
@@ -488,7 +488,7 @@ export function KetikScenariosTab({
                         />
                         <p
                           id={counterId}
-                          className="text-right text-xs text-muted-foreground"
+                          className="text-right text-caption text-muted-foreground"
                         >
                           {alt.length}/{KETIK_PROMPT_LIMITS.imageAlt}
                         </p>
@@ -577,7 +577,7 @@ export function KetikScenariosTab({
           <div
             role="group"
             aria-label="Filter kategori"
-            className="flex max-w-full gap-0.5 overflow-x-auto rounded-lg bg-muted p-[3px] text-xs font-medium"
+            className="flex max-w-full gap-0.5 overflow-x-auto rounded-lg bg-muted p-[3px] text-caption font-medium"
           >
             {[ALL_CATEGORIES, ...categories].map((item) => {
               const selected = item === activeCategory;
@@ -632,7 +632,7 @@ export function KetikScenariosTab({
                   {scenario.title}
                 </span>
                 {/* Tanpa pemisah "·": di layar sempit butir turun ke baris baru tanpa titik menggantung. */}
-                <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+                <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-caption text-muted-foreground">
                   {scenario.category && (
                     <span className="whitespace-nowrap">
                       {scenario.category}
@@ -676,7 +676,7 @@ export function KetikScenariosTab({
         </ul>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-caption text-muted-foreground">
         <p>
           {activeCount} dari {totalScenarios} skenario aktif. Skenario nonaktif
           tetap tersimpan.

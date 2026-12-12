@@ -1,7 +1,7 @@
 import { Check } from "lucide-react";
 
 const pill =
-  "inline-flex min-h-9 items-center gap-2 rounded-full px-3 text-xs font-medium";
+  "inline-flex min-h-9 items-center gap-2 rounded-full px-3 text-caption font-medium";
 const marker =
   "inline-flex size-5 items-center justify-center rounded-full text-caption font-bold";
 

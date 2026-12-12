@@ -72,7 +72,7 @@ function ScoreBlock({
           >
             {formatTelefunScore(score)}
           </span>
-          <span className="font-mono text-lg font-medium text-muted-foreground">
+          <span className="font-mono text-h3 font-medium text-muted-foreground">
             / 10
           </span>
         </span>
@@ -205,7 +205,7 @@ export function ReviewResult({
             >
               {aspect.label}
               {aspect.raw && (
-                <span className="block text-xs text-muted-foreground no-underline">
+                <span className="block text-caption text-muted-foreground no-underline">
                   {aspect.raw}
                 </span>
               )}
@@ -264,7 +264,7 @@ export function ReviewResult({
               <h4 className="text-label font-semibold text-foreground">
                 Inti kasus
               </h4>
-              <p className="max-w-[65ch] text-sm leading-6 text-fg2">
+              <p className="max-w-[65ch] text-label leading-6 text-fg2">
                 {content.caseCore}
               </p>
             </div>
@@ -387,7 +387,7 @@ export function ReviewResult({
           <summary className="min-h-[44px] cursor-pointer py-3 focus-visible:outline-2 focus-visible:outline-ring">
             <h3
               id="telefun-review-notes-title"
-              className="inline text-base font-semibold text-foreground"
+              className="inline text-body font-semibold text-foreground"
             >
               Catatan trainer
             </h3>
@@ -419,7 +419,7 @@ function ReviewSection({
     >
       <h3
         id={`telefun-review-${id}-title`}
-        className="flex flex-wrap items-baseline justify-between gap-2 text-base font-semibold text-foreground"
+        className="flex flex-wrap items-baseline justify-between gap-2 text-body font-semibold text-foreground"
       >
         {title}
         {count && (

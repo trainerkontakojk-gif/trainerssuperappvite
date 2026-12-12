@@ -287,7 +287,7 @@ export function TelefunCallPlayer({
         </Button>
         <span
           data-testid="telefun-player-time"
-          className="w-11 shrink-0 font-mono text-xs font-bold text-foreground tabular-nums"
+          className="w-11 shrink-0 font-mono text-caption font-bold text-foreground tabular-nums"
         >
           {formatClock(currentMs)}
         </span>
@@ -331,14 +331,14 @@ export function TelefunCallPlayer({
                 onSelectNote?.(note.id);
               }}
               aria-label={`Catatan trainer ${note.number} di ${formatClock(note.timestampMs)}`}
-              className="absolute -top-3 z-10 flex size-6 -translate-x-1/2 items-center justify-center rounded-full border-2 border-surface-elevated bg-foreground font-mono text-xs font-bold text-background transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="absolute -top-3 z-10 flex size-6 -translate-x-1/2 items-center justify-center rounded-full border-2 border-surface-elevated bg-foreground font-mono text-caption font-bold text-background transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               style={{ left: percent(note.timestampMs, totalMs) }}
             >
               {note.number}
             </button>
           ))}
         </div>
-        <span className="w-11 shrink-0 text-right font-mono text-xs text-muted-foreground tabular-nums">
+        <span className="w-11 shrink-0 text-right font-mono text-caption text-muted-foreground tabular-nums">
           {formatClock(totalMs)}
         </span>
         <Button
@@ -347,13 +347,13 @@ export function TelefunCallPlayer({
           onClick={cycleSpeed}
           disabled={!ready}
           aria-label={`Kecepatan putar ${speed}×`}
-          className="min-h-[44px] shrink-0 px-2.5 font-mono text-xs"
+          className="min-h-[44px] shrink-0 px-2.5 font-mono text-caption"
         >
           {String(speed).replace(".", ",")}×
         </Button>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-muted-foreground">
         {holdWindows.length > 0 && (
           <span className="inline-flex items-center gap-1.5">
             <span
@@ -367,7 +367,7 @@ export function TelefunCallPlayer({
           <span className="inline-flex items-center gap-1.5">
             <span
               aria-hidden="true"
-              className="inline-flex size-5 items-center justify-center rounded-full bg-foreground font-mono text-xs font-bold text-background"
+              className="inline-flex size-5 items-center justify-center rounded-full bg-foreground font-mono text-caption font-bold text-background"
             >
               1
             </span>
@@ -389,7 +389,7 @@ export function TelefunCallPlayer({
                 setPlaybackFailed(false);
                 onRetry();
               }}
-              className="h-auto min-h-[44px] gap-1 px-0 text-xs"
+              className="h-auto min-h-[44px] gap-1 px-0 text-caption"
             >
               <RotateCcw data-icon="inline-start" />
               Coba lagi
@@ -402,7 +402,7 @@ export function TelefunCallPlayer({
             variant="link"
             onClick={() => void download()}
             disabled={downloading}
-            className="ml-auto h-auto min-h-[44px] gap-1.5 px-0 text-xs text-fg2"
+            className="ml-auto h-auto min-h-[44px] gap-1.5 px-0 text-caption text-fg2"
           >
             <Download data-icon="inline-start" />
             {downloading ? "Mengunduh…" : "Unduh rekaman"}

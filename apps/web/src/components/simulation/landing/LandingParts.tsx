@@ -92,7 +92,7 @@ export function ResultFilter({
           aria-pressed={value === option}
           onClick={() => onChange(option)}
           className={cn(
-            "min-h-[44px] rounded-md px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+            "min-h-[44px] rounded-md px-3 text-caption font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring",
             value === option
               ? "bg-surface text-foreground"
               : "text-fg2 pointer-fine:hover:text-foreground",

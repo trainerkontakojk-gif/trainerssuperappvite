@@ -27,7 +27,7 @@ export function QuotaLine({
         ? `Jatah ${label} hari ini sudah habis (${status.limit} dari ${status.limit}). Bisa mulai lagi besok pukul 00.00 WIB.`
         : `Sisa hari ini ${status.limit - status.used} dari ${status.limit} ${UNITS[status.module]}. Dihitung lagi besok pukul 00.00 WIB.`;
   return (
-    <p id={id} role="status" className="max-w-prose text-sm text-fg2">
+    <p id={id} role="status" className="max-w-prose text-label text-fg2">
       {text}
     </p>
   );
