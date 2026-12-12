@@ -67,7 +67,7 @@ export function Pagination({
   return (
     <div className="flex items-center justify-between gap-3 flex-wrap">
       <div className="flex items-center gap-3">
-        <span className="text-xs text-gray-500">
+        <span className="text-caption text-muted-foreground">
           {total === 0
             ? "Tidak ada data"
             : `Menampilkan ${startIdx}-${endIdx} dari ${total}`}
@@ -76,7 +76,7 @@ export function Pagination({
           <select
             value={pageSize}
             onChange={(e) => onPageSizeChange(Number(e.target.value))}
-            className="text-xs border rounded px-2 py-1 bg-white"
+            className="text-caption border rounded px-2 py-1 bg-card"
           >
             {pageSizeOptions.map((size) => (
               <option key={size} value={size}>
@@ -91,7 +91,7 @@ export function Pagination({
         <button
           onClick={() => onPageChange(1)}
           disabled={page === 1}
-          className="p-1.5 rounded hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed"
+          className="p-1.5 rounded hover:bg-foreground/5 disabled:opacity-30 disabled:cursor-not-allowed"
           aria-label="Halaman pertama"
         >
           <ChevronsLeft className="h-4 w-4" />
@@ -99,7 +99,7 @@ export function Pagination({
         <button
           onClick={() => onPageChange(page - 1)}
           disabled={page === 1}
-          className="p-1.5 rounded hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed"
+          className="p-1.5 rounded hover:bg-foreground/5 disabled:opacity-30 disabled:cursor-not-allowed"
           aria-label="Halaman sebelumnya"
         >
           <ChevronLeft className="h-4 w-4" />
@@ -107,17 +107,17 @@ export function Pagination({
 
         {getPageNumbers().map((p, i) =>
           p === "..." ? (
-            <span key={`dots-${i}`} className="px-1 text-gray-400 text-xs">
+            <span key={`dots-${i}`} className="px-1 text-muted-foreground text-caption">
               ...
             </span>
           ) : (
             <button
               key={p}
               onClick={() => onPageChange(p as number)}
-              className={`min-w-[28px] h-7 rounded text-xs font-medium transition-colors ${
+              className={`min-w-[28px] h-7 rounded text-caption font-medium transition-colors ${
                 p === page
                   ? "bg-indigo-600 text-white"
-                  : "hover:bg-gray-100 text-gray-700"
+                  : "hover:bg-foreground/5 text-fg2"
               }`}
             >
               {p}
@@ -128,7 +128,7 @@ export function Pagination({
         <button
           onClick={() => onPageChange(page + 1)}
           disabled={page === totalPages}
-          className="p-1.5 rounded hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed"
+          className="p-1.5 rounded hover:bg-foreground/5 disabled:opacity-30 disabled:cursor-not-allowed"
           aria-label="Halaman berikutnya"
         >
           <ChevronRight className="h-4 w-4" />
@@ -136,7 +136,7 @@ export function Pagination({
         <button
           onClick={() => onPageChange(totalPages)}
           disabled={page === totalPages}
-          className="p-1.5 rounded hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed"
+          className="p-1.5 rounded hover:bg-foreground/5 disabled:opacity-30 disabled:cursor-not-allowed"
           aria-label="Halaman terakhir"
         >
           <ChevronsRight className="h-4 w-4" />
