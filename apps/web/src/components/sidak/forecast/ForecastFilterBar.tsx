@@ -27,6 +27,7 @@ export default function ForecastFilterBar({
       <DashboardFilters
         {...filters}
         showHeader={false}
+        summarySuffix={`proyeksi ${horizon} bulan`}
         trailing={
           <div className="flex w-full min-w-0 flex-col lg:w-36 lg:shrink-0">
             <Label

@@ -21,6 +21,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { MonthRangePicker } from "../ui/MonthRangePicker";
+import { FilterSheet } from "../ui/filter-sheet";
+import { formatSidakMonthRange } from "./SidakPageHeader";
 import {
   buildSidakFolderSelectGroups,
   type NormalizedSidakFolderOption,
@@ -67,6 +69,8 @@ interface Props {
   trailing?: ReactNode;
   /** Kembalikan cakupan bersama ke bawaan. Tombol tampil bila diisi. */
   onReset?: () => void;
+  /** Tambahan ringkasan tombol filter HP, mis. "3 bulan" proyeksi. */
+  summarySuffix?: string;
 }
 
 interface FilterSelectProps {
@@ -253,6 +257,7 @@ export default function DashboardFilters({
   showHeader = true,
   trailing,
   onReset,
+  summarySuffix,
 }: Props) {
   const serviceOptions = leaderLockedService
     ? [leaderLockedService]
@@ -294,101 +299,121 @@ export default function DashboardFilters({
     ]),
   ];
 
+  const activeService = leaderLockedService ?? selectedService;
+  const teamLabel =
+    selectedFolder === "ALL"
+      ? "Semua tim"
+      : (teamOptions
+          .find((option) => option.value === selectedFolder)
+          ?.label.replace(/^↳ /, "") ?? "Tim terpilih");
+  const summary = [
+    serviceLabels[activeService] ||
+      SERVICE_LABELS[activeService] ||
+      activeService,
+    teamLabel,
+    formatSidakMonthRange(startMonth ?? 1, endMonth ?? 12, selectedYear),
+    summarySuffix,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   return (
-    <div
-      data-testid="sidak-filter-bar"
-      className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-end lg:gap-3"
-    >
-      {showHeader ? (
-        <div className="flex shrink-0 items-center gap-3 px-1 py-1 lg:pb-2">
-          <div className="flex size-8 items-center justify-center rounded-lg bg-background text-muted-foreground ring-1 ring-border">
-            <Filter aria-hidden="true" />
+    <FilterSheet summary={summary}>
+      <div
+        data-testid="sidak-filter-bar"
+        className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-end lg:gap-3"
+      >
+        {showHeader ? (
+          <div className="flex shrink-0 items-center gap-3 px-1 py-1 lg:pb-2">
+            <div className="flex size-8 items-center justify-center rounded-lg bg-background text-muted-foreground ring-1 ring-border">
+              <Filter aria-hidden="true" />
+            </div>
+            <div>
+              <p className="text-caption font-semibold text-muted-foreground">
+                Konteks
+              </p>
+              <p className="font-heading text-label font-semibold tracking-tight text-foreground">
+                Filter data
+              </p>
+            </div>
           </div>
-          <div>
-            <p className="text-caption font-semibold text-muted-foreground">
-              Konteks
-            </p>
-            <p className="font-heading text-label font-semibold tracking-tight text-foreground">
-              Filter data
-            </p>
-          </div>
+        ) : null}
+
+        <div className="grid min-w-0 gap-3 sm:grid-cols-3 lg:grid-cols-[9rem_15rem_7rem]">
+          <FilterSelect
+            id="sidak-filter-service"
+            label="Layanan"
+            value={leaderLockedService ?? selectedService}
+            placeholder="Pilih layanan"
+            items={serviceOptions.map((service) => ({
+              value: service,
+              label: serviceLabels[service] || service,
+            }))}
+            disabled={Boolean(leaderLockedService)}
+            onValueChange={onServiceChange}
+          >
+            {serviceOptions.map((service) => (
+              <SelectItem key={service} value={service}>
+                {serviceLabels[service] || service}
+              </SelectItem>
+            ))}
+          </FilterSelect>
+
+          <TeamCombobox
+            id="sidak-filter-folder"
+            label="Tim"
+            value={selectedFolder}
+            placeholder="Pilih tim"
+            options={teamOptions}
+            onValueChange={onFolderChange}
+          />
+
+          <FilterSelect
+            id="sidak-filter-year"
+            label="Tahun"
+            value={String(selectedYear)}
+            placeholder="Pilih tahun"
+            items={availableYears.map((year) => ({
+              value: String(year),
+              label: String(year),
+            }))}
+            onValueChange={(value) => onYearChange(Number(value))}
+          >
+            {availableYears.map((year) => (
+              <SelectItem key={year} value={String(year)}>
+                {year}
+              </SelectItem>
+            ))}
+          </FilterSelect>
         </div>
-      ) : null}
 
-      <div className="grid min-w-0 gap-3 sm:grid-cols-3 lg:grid-cols-[9rem_15rem_7rem]">
-        <FilterSelect
-          id="sidak-filter-service"
-          label="Layanan"
-          value={leaderLockedService ?? selectedService}
-          placeholder="Pilih layanan"
-          items={serviceOptions.map((service) => ({
-            value: service,
-            label: serviceLabels[service] || service,
-          }))}
-          disabled={Boolean(leaderLockedService)}
-          onValueChange={onServiceChange}
-        >
-          {serviceOptions.map((service) => (
-            <SelectItem key={service} value={service}>
-              {serviceLabels[service] || service}
-            </SelectItem>
-          ))}
-        </FilterSelect>
-
-        <TeamCombobox
-          id="sidak-filter-folder"
-          label="Tim"
-          value={selectedFolder}
-          placeholder="Pilih tim"
-          options={teamOptions}
-          onValueChange={onFolderChange}
-        />
-
-        <FilterSelect
-          id="sidak-filter-year"
-          label="Tahun"
-          value={String(selectedYear)}
-          placeholder="Pilih tahun"
-          items={availableYears.map((year) => ({
-            value: String(year),
-            label: String(year),
-          }))}
-          onValueChange={(value) => onYearChange(Number(value))}
-        >
-          {availableYears.map((year) => (
-            <SelectItem key={year} value={String(year)}>
-              {year}
-            </SelectItem>
-          ))}
-        </FilterSelect>
+        <div className="min-w-0 lg:w-[13rem]">
+          <Label
+            htmlFor="sidak-filter-months"
+            className="mb-1.5 text-caption font-medium text-fg2"
+          >
+            Bulan
+          </Label>
+          <MonthRangePicker
+            id="sidak-filter-months"
+            selectedYear={selectedYear}
+            startMonth={startMonth}
+            endMonth={endMonth}
+            onRangeChange={onMonthRangeChange}
+          />
+        </div>
+        {trailing}
+        {onReset ? (
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={onReset}
+            className="min-h-[44px] self-start px-3 text-fg2 lg:self-end"
+          >
+            Atur ulang
+          </Button>
+        ) : null}
       </div>
-
-      <div className="min-w-0 lg:w-[13rem]">
-        <Label
-          htmlFor="sidak-filter-months"
-          className="mb-1.5 text-caption font-medium text-fg2"
-        >
-          Bulan
-        </Label>
-        <MonthRangePicker
-          id="sidak-filter-months"
-          selectedYear={selectedYear}
-          startMonth={startMonth}
-          endMonth={endMonth}
-          onRangeChange={onMonthRangeChange}
-        />
-      </div>
-      {trailing}
-      {onReset ? (
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={onReset}
-          className="min-h-[44px] self-start px-3 text-fg2 lg:self-end"
-        >
-          Atur ulang
-        </Button>
-      ) : null}
-    </div>
+    </FilterSheet>
   );
 }

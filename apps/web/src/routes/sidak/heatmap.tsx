@@ -13,6 +13,7 @@ import { SidakHeatmapTimeProfile } from "../../components/sidak/SidakHeatmapTime
 import { SidakWeekdayPattern } from "../../components/sidak/SidakWeekdayBars";
 import StatePanel from "@/components/ui/state-panel";
 import { FilterSelect } from "../../components/sidak/FilterSelect";
+import { FilterSheet } from "../../components/ui/filter-sheet";
 import { SidakPageHeader } from "../../components/sidak/SidakPageHeader";
 import { useSidakScope } from "../../hooks/useSidakScope";
 import { Button } from "@/components/ui/button";
@@ -147,53 +148,71 @@ export default function SidakHeatmap() {
       />
 
       {ignoresScope && (
-        <p data-testid="heatmap-scope-note" className="mt-2 text-label text-fg2">
+        <p
+          data-testid="heatmap-scope-note"
+          className="mt-2 text-label text-fg2"
+        >
           Heatmap memakai tahun dan layanan saja; rentang bulan dan tim tidak
           dipakai.
         </p>
       )}
 
-      <section
-        className="mt-5 flex flex-wrap items-end gap-3"
-        aria-label="Filter heatmap"
-      >
-        <SegmentField
-          legend="Dasar tanggal"
-          value={mode}
-          onChange={setMode}
-          options={[
-            ["agent", "Tanggal layanan"],
-            ["qa", "Tanggal sampel"],
-          ]}
-        />
-        <FilterSelect
-          id="heatmap-service"
-          label="Layanan"
-          className="flex min-w-0 flex-col gap-1.5 sm:w-40"
-          value={serviceType === "" ? ALL_SERVICES : serviceType}
-          onValueChange={(v) =>
-            setServiceType(v === ALL_SERVICES ? "" : (v as ServiceType))
-          }
-          items={SERVICE_ITEMS}
-        />
-        <FilterSelect
-          id="heatmap-year"
-          label="Tahun"
-          className="flex min-w-0 flex-col gap-1.5 sm:w-28"
-          value={String(year)}
-          onValueChange={(y) => setYear(Number(y))}
-          items={yearItems(year)}
-        />
-        <SegmentField
-          legend="Hitung per"
-          value={countBy}
-          onChange={setCountBy}
-          options={[
-            ["parameter", "Parameter"],
-            ["tiket", "Tiket"],
-          ]}
-        />
-      </section>
+      <div className="mt-5">
+        <FilterSheet
+          summary={[
+            SERVICE_ITEMS.find(
+              (item) =>
+                item.value ===
+                (serviceType === "" ? ALL_SERVICES : serviceType),
+            )?.label ?? "Semua layanan",
+            String(year),
+            mode === "agent" ? "Tanggal layanan" : "Tanggal sampel",
+            countBy === "parameter" ? "per parameter" : "per tiket",
+          ].join(" · ")}
+        >
+          <section
+            className="flex flex-wrap items-end gap-3"
+            aria-label="Filter heatmap"
+          >
+            <SegmentField
+              legend="Dasar tanggal"
+              value={mode}
+              onChange={setMode}
+              options={[
+                ["agent", "Tanggal layanan"],
+                ["qa", "Tanggal sampel"],
+              ]}
+            />
+            <FilterSelect
+              id="heatmap-service"
+              label="Layanan"
+              className="flex min-w-0 flex-col gap-1.5 sm:w-40"
+              value={serviceType === "" ? ALL_SERVICES : serviceType}
+              onValueChange={(v) =>
+                setServiceType(v === ALL_SERVICES ? "" : (v as ServiceType))
+              }
+              items={SERVICE_ITEMS}
+            />
+            <FilterSelect
+              id="heatmap-year"
+              label="Tahun"
+              className="flex min-w-0 flex-col gap-1.5 sm:w-28"
+              value={String(year)}
+              onValueChange={(y) => setYear(Number(y))}
+              items={yearItems(year)}
+            />
+            <SegmentField
+              legend="Hitung per"
+              value={countBy}
+              onChange={setCountBy}
+              options={[
+                ["parameter", "Parameter"],
+                ["tiket", "Tiket"],
+              ]}
+            />
+          </section>
+        </FilterSheet>
+      </div>
 
       {error && (
         <StatePanel

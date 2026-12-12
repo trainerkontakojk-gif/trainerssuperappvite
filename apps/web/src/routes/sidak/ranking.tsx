@@ -26,26 +26,20 @@ import {
   normalizeSidakFolderOptions,
   type NormalizedSidakFolderOption,
 } from "../../lib/sidak-folder-options";
-import {
-  ArrowUpDown,
-  ArrowUp,
-  ArrowDown,
-} from "lucide-react";
+import { ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 import {
   downloadRankingXlsx,
   rankChangeLabel as describeRankChange,
 } from "../../utils/sidakRanking";
 import StatePanel from "@/components/ui/state-panel";
 import { FilterSelect } from "../../components/sidak/FilterSelect";
+import { FilterSheet } from "../../components/ui/filter-sheet";
 import { MonthRangePicker } from "../../components/ui/MonthRangePicker";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import AgentQuadrantMatrix from "../../components/sidak/AgentQuadrantMatrix";
-import {
-  SIDAK_SCORE_TEXT,
-  sidakScoreTone,
-} from "../../utils/sidakScoreStatus";
+import { SIDAK_SCORE_TEXT, sidakScoreTone } from "../../utils/sidakScoreStatus";
 
 const SERVICE_LABELS: Record<string, string> = {
   call: "Call",
@@ -117,7 +111,9 @@ export default function SidakRankingPage() {
   // Memilih tim bawaan bagian dari pemuatan pertama, bukan keadaan "kosong".
   const loading = dataLoading || !teamReady;
 
-  const [allFolders, setAllFolders] = useState<NormalizedSidakFolderOption[]>([]);
+  const [allFolders, setAllFolders] = useState<NormalizedSidakFolderOption[]>(
+    [],
+  );
 
   useEffect(() => {
     if (data?.folders) {
@@ -147,7 +143,10 @@ export default function SidakRankingPage() {
   // Normalize invalid selections
   useEffect(() => {
     if (loading || !data) return;
-    if (availableServices.length > 0 && !availableServices.includes(selectedService)) {
+    if (
+      availableServices.length > 0 &&
+      !availableServices.includes(selectedService)
+    ) {
       setSelectedService(availableServices[0]);
     }
   }, [availableServices, selectedService, loading, data, setSelectedService]);
@@ -177,9 +176,7 @@ export default function SidakRankingPage() {
           : collator.compare(b.nama, a.nama);
       }
       if (sortKey === "score") {
-        return sortDirection === "asc"
-          ? a.score - b.score
-          : b.score - a.score;
+        return sortDirection === "asc" ? a.score - b.score : b.score - a.score;
       }
       return sortDirection === "asc"
         ? a.defects - b.defects
@@ -208,99 +205,104 @@ export default function SidakRankingPage() {
     if (!isActive) {
       return <ArrowUpDown className="w-3.5 h-3.5 opacity-40" />;
     }
-    return sortDirection === "asc"
-      ? <ArrowUp className="w-3.5 h-3.5" />
-      : <ArrowDown className="w-3.5 h-3.5" />;
+    return sortDirection === "asc" ? (
+      <ArrowUp className="w-3.5 h-3.5" />
+    ) : (
+      <ArrowDown className="w-3.5 h-3.5" />
+    );
   };
 
   const renderRow = (agent: TopAgentData) => {
-                        const rank = agent.rank;
-                        const rankChange = agent.rankChange;
-                        const rankChangeLabel = describeRankChange(rankChange);
-                        // Prioritas naik = temuan makin banyak (perlu perhatian);
-                        // turun = membaik. Teks label tetap menyatakan arahnya.
-                        const rankChangeClass =
-                          typeof rankChange !== "number" || rankChange === 0
-                            ? "text-muted-foreground"
-                            : rankChange > 0
-                              ? SIDAK_SCORE_TEXT.bad
-                              : SIDAK_SCORE_TEXT.ok;
-                        return (
-                          <tr
-                            key={agent.agentId}
-                            className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-3 border-b border-border px-4 py-4 last:border-0 hover:bg-muted/20 md:table-row md:px-0 md:py-0"
-                          >
-                            <td className="row-span-2 px-0 py-0 align-middle md:table-cell md:px-4 md:py-4">
-                              <span
-                                className={`font-mono text-label font-semibold ${
-                                  rank === 1 ? "text-primary" : "text-muted-foreground"
-                                }`}
-                              >
-                                {rank ?? "—"}
-                              </span>
-                            </td>
-                            <td className="min-w-0 px-0 py-0 align-middle md:table-cell md:px-4 md:py-4">
-                              <Link
-                                to="/sidak/agents/$id"
-                                params={{ id: agent.agentId }}
-                                className="block break-words font-semibold text-foreground hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
-                              >
-                                {agent.nama}
-                              </Link>
-                              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-muted-foreground md:hidden">
-                                {agent.batch && <span>{agent.batch}</span>}
-                                <span>{agent.defects} temuan</span>
-                                {(agent.criticalFindings ?? 0) > 0 ? (
-                                  <span className={SIDAK_SCORE_TEXT.bad}>
-                                    {agent.criticalFindings} kritikal
-                                  </span>
-                                ) : null}
-                                <span>Skor QA {agent.score.toFixed(1)}%</span>
-                              </div>
-                              {rankChangeLabel && (
-                                <span className={`mt-2 block text-caption font-semibold md:hidden ${rankChangeClass}`}>
-                                  {rankChangeLabel}
-                                </span>
-                              )}
-                            </td>
-                            <td className="hidden px-4 py-4 align-middle text-label text-fg2 md:table-cell">
-                              {[agent.tim?.trim(), agent.batch?.trim()]
-                                .filter(Boolean)
-                                .join(" · ") || "—"}
-                            </td>
-                            <td className="hidden px-4 py-4 text-right align-middle font-mono font-semibold text-foreground md:table-cell">
-                              {agent.defects}
-                            </td>
-                            <td
-                              className={`hidden px-4 py-4 text-right align-middle font-mono md:table-cell ${
-                                (agent.criticalFindings ?? 0) > 0
-                                  ? `font-semibold ${SIDAK_SCORE_TEXT.bad}`
-                                  : "text-muted-foreground"
-                              }`}
-                            >
-                              {agent.criticalFindings ?? 0}
-                            </td>
-                            <td
-                              className={`hidden px-4 py-4 text-right align-middle font-semibold md:table-cell ${scoreColor(agent.score)}`}
-                            >
-                              {agent.score.toFixed(1)}%
-                            </td>
-                            <td className="hidden px-4 py-4 text-left align-middle md:table-cell">
-                              <div className="space-y-1 text-caption">
-                                {rankChangeLabel && (
-                                  <span className={`block font-semibold ${rankChangeClass}`}>
-                                    {rankChangeLabel}
-                                    {typeof rankChange === "number" && rankChange !== 0 && (
-                                      <span className="ml-1 font-normal text-muted-foreground">
-                                        (sebelumnya posisi {rank !== undefined ? rank + rankChange : "—"})
-                                      </span>
-                                    )}
-                                  </span>
-                                )}
-                              </div>
-                            </td>
-                          </tr>
-                        );
+    const rank = agent.rank;
+    const rankChange = agent.rankChange;
+    const rankChangeLabel = describeRankChange(rankChange);
+    // Prioritas naik = temuan makin banyak (perlu perhatian);
+    // turun = membaik. Teks label tetap menyatakan arahnya.
+    const rankChangeClass =
+      typeof rankChange !== "number" || rankChange === 0
+        ? "text-muted-foreground"
+        : rankChange > 0
+          ? SIDAK_SCORE_TEXT.bad
+          : SIDAK_SCORE_TEXT.ok;
+    return (
+      <tr
+        key={agent.agentId}
+        className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-3 border-b border-border px-4 py-4 last:border-0 hover:bg-muted/20 md:table-row md:px-0 md:py-0"
+      >
+        <td className="row-span-2 px-0 py-0 align-middle md:table-cell md:px-4 md:py-4">
+          <span
+            className={`font-mono text-label font-semibold ${
+              rank === 1 ? "text-primary" : "text-muted-foreground"
+            }`}
+          >
+            {rank ?? "—"}
+          </span>
+        </td>
+        <td className="min-w-0 px-0 py-0 align-middle md:table-cell md:px-4 md:py-4">
+          <Link
+            to="/sidak/agents/$id"
+            params={{ id: agent.agentId }}
+            className="block break-words font-semibold text-foreground hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+          >
+            {agent.nama}
+          </Link>
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-muted-foreground md:hidden">
+            {agent.batch && <span>{agent.batch}</span>}
+            <span>{agent.defects} temuan</span>
+            {(agent.criticalFindings ?? 0) > 0 ? (
+              <span className={SIDAK_SCORE_TEXT.bad}>
+                {agent.criticalFindings} kritikal
+              </span>
+            ) : null}
+            <span>Skor QA {agent.score.toFixed(1)}%</span>
+          </div>
+          {rankChangeLabel && (
+            <span
+              className={`mt-2 block text-caption font-semibold md:hidden ${rankChangeClass}`}
+            >
+              {rankChangeLabel}
+            </span>
+          )}
+        </td>
+        <td className="hidden px-4 py-4 align-middle text-label text-fg2 md:table-cell">
+          {[agent.tim?.trim(), agent.batch?.trim()]
+            .filter(Boolean)
+            .join(" · ") || "—"}
+        </td>
+        <td className="hidden px-4 py-4 text-right align-middle font-mono font-semibold text-foreground md:table-cell">
+          {agent.defects}
+        </td>
+        <td
+          className={`hidden px-4 py-4 text-right align-middle font-mono md:table-cell ${
+            (agent.criticalFindings ?? 0) > 0
+              ? `font-semibold ${SIDAK_SCORE_TEXT.bad}`
+              : "text-muted-foreground"
+          }`}
+        >
+          {agent.criticalFindings ?? 0}
+        </td>
+        <td
+          className={`hidden px-4 py-4 text-right align-middle font-semibold md:table-cell ${scoreColor(agent.score)}`}
+        >
+          {agent.score.toFixed(1)}%
+        </td>
+        <td className="hidden px-4 py-4 text-left align-middle md:table-cell">
+          <div className="space-y-1 text-caption">
+            {rankChangeLabel && (
+              <span className={`block font-semibold ${rankChangeClass}`}>
+                {rankChangeLabel}
+                {typeof rankChange === "number" && rankChange !== 0 && (
+                  <span className="ml-1 font-normal text-muted-foreground">
+                    (sebelumnya posisi{" "}
+                    {rank !== undefined ? rank + rankChange : "—"})
+                  </span>
+                )}
+              </span>
+            )}
+          </div>
+        </td>
+      </tr>
+    );
   };
 
   const scoreColor = (score: number) => SIDAK_SCORE_TEXT[sidakScoreTone(score)];
@@ -349,8 +351,8 @@ export default function SidakRankingPage() {
                     SERVICE_LABELS[effectiveService] ?? effectiveService,
                     selectedFolder === SIDAK_ALL_TEAMS
                       ? "Semua tim"
-                      : (allFolders.find((f) => f.id === selectedFolder)?.name ??
-                        "Tim terpilih"),
+                      : (allFolders.find((f) => f.id === selectedFolder)
+                          ?.name ?? "Tim terpilih"),
                     formatSidakMonthRange(startMonth, endMonth, selectedYear),
                   ].join(" · "),
                 })}
@@ -358,11 +360,22 @@ export default function SidakRankingPage() {
             }
           />
 
-          {/* FILTER BAR: cakupan ringkas seperti halaman SIDAK lain */}
-          <section
-            aria-label="Filter ranking"
-            className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-end"
+          {/* FILTER BAR: cakupan ringkas seperti halaman SIDAK lain; di HP
+              menjadi satu tombol yang membuka lembar filter. */}
+          <FilterSheet
+            summary={[
+              SERVICE_LABELS[effectiveService] ?? effectiveService,
+              selectedFolder === SIDAK_ALL_TEAMS
+                ? "Semua tim"
+                : (allFolders.find((f) => f.id === selectedFolder)?.name ??
+                  "Tim terpilih"),
+              formatSidakMonthRange(startMonth, endMonth, selectedYear),
+            ].join(" · ")}
           >
+            <section
+              aria-label="Filter ranking"
+              className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-end"
+            >
               <FilterSelect
                 className="flex min-w-0 flex-col gap-1.5 lg:w-36"
                 id="sidak-ranking-service"
@@ -426,12 +439,18 @@ export default function SidakRankingPage() {
                 onValueChange={setSelectedFolder}
                 items={[
                   { value: "ALL", label: "Semua Tim" },
-                  ...standaloneFolders.map((f) => ({ value: f.id, label: f.nama })),
+                  ...standaloneFolders.map((f) => ({
+                    value: f.id,
+                    label: f.nama,
+                  })),
                 ]}
                 groups={groupedFolders.map((group) => ({
                   label: `${group.parent.nama} (gabungan + batch)`,
                   items: [
-                    { value: group.parent.id, label: `${group.parent.nama} — Semua batch` },
+                    {
+                      value: group.parent.id,
+                      label: `${group.parent.nama} — Semua batch`,
+                    },
                     ...group.children.map((child) => ({
                       value: child.id,
                       label: `↳ ${child.nama}`,
@@ -447,7 +466,8 @@ export default function SidakRankingPage() {
               >
                 Atur ulang
               </Button>
-          </section>
+            </section>
+          </FilterSheet>
 
           <Tabs
             value={view}
@@ -491,115 +511,120 @@ export default function SidakRankingPage() {
               )}
             </TabsContent>
             <TabsContent value="tabel" className="space-y-6">
-          {!loading && sortedRankings.length > 0 ? (
-            <div>
-              <p className="mb-2 text-label text-fg2">
-                Urutan: temuan terbanyak, lalu temuan kritikal terbanyak, lalu skor QA terendah.
-              </p>
-              <p className="mb-2 text-caption text-fg2">
-                Bila semua angka kinerja sama, nama A–Z lalu ID agen menentukan urutan; nama bukan ukuran kinerja.
-              </p>
-              <p data-testid="ranking-count" className="text-label text-fg2 tabular-nums">
-                {sortedRankings.length} agen ·{" "}
-                {data?.comparison
-                  ? `perubahan posisi dibanding ${data.comparison.label}`
-                  : "belum ada periode pembanding untuk perubahan posisi"}
-              </p>
-            </div>
-          ) : null}
+              {!loading && sortedRankings.length > 0 ? (
+                <div>
+                  <p className="mb-2 text-label text-fg2">
+                    Urutan: temuan terbanyak, lalu temuan kritikal terbanyak,
+                    lalu skor QA terendah.
+                  </p>
+                  <p className="mb-2 text-caption text-fg2">
+                    Bila semua angka kinerja sama, nama A–Z lalu ID agen
+                    menentukan urutan; nama bukan ukuran kinerja.
+                  </p>
+                  <p
+                    data-testid="ranking-count"
+                    className="text-label text-fg2 tabular-nums"
+                  >
+                    {sortedRankings.length} agen ·{" "}
+                    {data?.comparison
+                      ? `perubahan posisi dibanding ${data.comparison.label}`
+                      : "belum ada periode pembanding untuk perubahan posisi"}
+                  </p>
+                </div>
+              ) : null}
 
-          {/* RANKING TABLE */}
-          <section
-            aria-label="Daftar ranking agen"
-            className="overflow-hidden rounded-xl border border-border bg-surface-elevated"
-          >
-            <div className="overflow-x-hidden md:overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead className="hidden md:table-header-group">
-                  <tr className="border-b border-border">
-                    <th className="px-4 py-3 text-caption font-semibold text-muted-foreground w-16">
-                      Rank
-                    </th>
-                    <th
-                      aria-sort={ariaSort("nama")}
-                      className="px-4 py-1 text-caption font-semibold text-muted-foreground"
-                    >
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        onClick={() => toggleSort("nama", "asc")}
-                        className="-ml-2 h-[44px] gap-1.5 px-2 text-caption font-semibold text-muted-foreground"
-                      >
-                        Agen
-                        {renderSortIcon("nama")}
-                      </Button>
-                    </th>
-                    <th className="px-4 py-3 text-caption font-semibold text-muted-foreground">
-                      Tim · Batch
-                    </th>
-                    <th
-                      aria-sort={ariaSort("defects")}
-                      className="px-4 py-1 text-right text-caption font-semibold text-muted-foreground"
-                    >
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        onClick={() => toggleSort("defects", "desc")}
-                        className="-mr-2 h-[44px] gap-1.5 px-2 text-caption font-semibold text-muted-foreground"
-                      >
-                        Temuan
-                        {renderSortIcon("defects")}
-                      </Button>
-                    </th>
-                    <th className="px-4 py-3 text-right text-caption font-semibold text-muted-foreground">
-                      Kritikal
-                    </th>
-                    <th
-                      aria-sort={ariaSort("score")}
-                      className="px-4 py-1 text-right text-caption font-semibold text-muted-foreground"
-                    >
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        onClick={() => toggleSort("score", "desc")}
-                        className="-mr-2 h-[44px] gap-1.5 px-2 text-caption font-semibold text-muted-foreground"
-                      >
-                        {scoreColumnLabel}
-                        {renderSortIcon("score")}
-                      </Button>
-                    </th>
-                    <th className="px-4 py-3 text-caption font-semibold text-muted-foreground text-center">
-                      Perubahan posisi
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="block md:table-row-group">
-                    {loading ? (
-                      Array.from({ length: 8 }).map((_, i) => (
-                        <tr key={`skeleton-${i}`}>
-                          <td colSpan={7} className="px-6 py-8">
-                            <Skeleton className="h-6 w-full rounded-lg" />
+              {/* RANKING TABLE */}
+              <section
+                aria-label="Daftar ranking agen"
+                className="overflow-hidden rounded-xl border border-border bg-surface-elevated"
+              >
+                <div className="overflow-x-hidden md:overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead className="hidden md:table-header-group">
+                      <tr className="border-b border-border">
+                        <th className="px-4 py-3 text-caption font-semibold text-muted-foreground w-16">
+                          Rank
+                        </th>
+                        <th
+                          aria-sort={ariaSort("nama")}
+                          className="px-4 py-1 text-caption font-semibold text-muted-foreground"
+                        >
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            onClick={() => toggleSort("nama", "asc")}
+                            className="-ml-2 h-[44px] gap-1.5 px-2 text-caption font-semibold text-muted-foreground"
+                          >
+                            Agen
+                            {renderSortIcon("nama")}
+                          </Button>
+                        </th>
+                        <th className="px-4 py-3 text-caption font-semibold text-muted-foreground">
+                          Tim · Batch
+                        </th>
+                        <th
+                          aria-sort={ariaSort("defects")}
+                          className="px-4 py-1 text-right text-caption font-semibold text-muted-foreground"
+                        >
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            onClick={() => toggleSort("defects", "desc")}
+                            className="-mr-2 h-[44px] gap-1.5 px-2 text-caption font-semibold text-muted-foreground"
+                          >
+                            Temuan
+                            {renderSortIcon("defects")}
+                          </Button>
+                        </th>
+                        <th className="px-4 py-3 text-right text-caption font-semibold text-muted-foreground">
+                          Kritikal
+                        </th>
+                        <th
+                          aria-sort={ariaSort("score")}
+                          className="px-4 py-1 text-right text-caption font-semibold text-muted-foreground"
+                        >
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            onClick={() => toggleSort("score", "desc")}
+                            className="-mr-2 h-[44px] gap-1.5 px-2 text-caption font-semibold text-muted-foreground"
+                          >
+                            {scoreColumnLabel}
+                            {renderSortIcon("score")}
+                          </Button>
+                        </th>
+                        <th className="px-4 py-3 text-caption font-semibold text-muted-foreground text-center">
+                          Perubahan posisi
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="block md:table-row-group">
+                      {loading ? (
+                        Array.from({ length: 8 }).map((_, i) => (
+                          <tr key={`skeleton-${i}`}>
+                            <td colSpan={7} className="px-6 py-8">
+                              <Skeleton className="h-6 w-full rounded-lg" />
+                            </td>
+                          </tr>
+                        ))
+                      ) : sortedRankings.length > 0 ? (
+                        sortedRankings.map((agent) => renderRow(agent))
+                      ) : (
+                        <tr>
+                          <td colSpan={7} className="px-6 py-24 text-center">
+                            <StatePanel
+                              type="empty"
+                              title="Data ranking belum tersedia untuk filter ini"
+                              description="Ubah layanan, periode, tahun, atau folder untuk menampilkan data ranking agen."
+                              className="mx-auto max-w-md text-left"
+                            />
                           </td>
                         </tr>
-                      ))
-                    ) : sortedRankings.length > 0 ? (
-                      sortedRankings.map((agent) => renderRow(agent))
-                    ) : (
-                      <tr>
-                        <td colSpan={7} className="px-6 py-24 text-center">
-                          <StatePanel
-                            type="empty"
-                            title="Data ranking belum tersedia untuk filter ini"
-                            description="Ubah layanan, periode, tahun, atau folder untuk menampilkan data ranking agen."
-                            className="mx-auto max-w-md text-left"
-                          />
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-              </table>
-            </div>
-          </section>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
             </TabsContent>
           </Tabs>
         </div>

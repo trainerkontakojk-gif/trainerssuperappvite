@@ -643,6 +643,21 @@
   .mobile-drawer[data-ending-style] {
     transform: translateY(100%);
   }
+  /* Lembar filter HP (FilterSheet). */
+  .filter-sheet {
+    transition: transform 0.2s ease;
+  }
+  .filter-sheet[data-starting-style],
+  .filter-sheet[data-ending-style] {
+    transform: translateY(100%);
+  }
+  .filter-sheet-backdrop {
+    transition: opacity 0.15s ease;
+  }
+  .filter-sheet-backdrop[data-starting-style],
+  .filter-sheet-backdrop[data-ending-style] {
+    opacity: 0;
+  }
   /* Menu ponsel dan strip tab SIDAK: penanda halaman aktif. */
   .menu-module[aria-current="page"] {
     border-color: var(--mc, var(--fg));
@@ -1238,7 +1253,9 @@
     .nav-item,
     .nav-chevron,
     .mobile-drawer,
-    .mobile-drawer-backdrop {
+    .mobile-drawer-backdrop,
+    .filter-sheet,
+    .filter-sheet-backdrop {
       transition: none;
     }
   }
