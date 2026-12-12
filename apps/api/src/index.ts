@@ -11,4 +11,5 @@ startApiRuntime({
   port: env.PORT,
   usageFlusher: startApiUsageFlusher(supabaseAdmin),
   setExitCode: (code) => process.exit(code),
+  drainDelayMs: env.SHUTDOWN_DRAIN_DELAY_MS,
 });

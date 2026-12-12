@@ -6,6 +6,22 @@
 
 Templat per service ada di `deploy/coolify/`: `api.env.example`, `telefun.env.example`, `web.env.example`. Tempel isinya di Coolify (Environment Variables → Developer view) lalu ganti setiap nilai `GANTI_...`. Variabel `VITE_*` web tidak dibaca dari Coolify; nilainya ditanam saat image dibangun dari GitHub Actions Variables.
 
+## Coolify rolling update (deploy tanpa jeda)
+
+Dengan rolling update, Coolify menyalakan container baru, menunggu health check-nya lulus, mengalihkan lalu lintas, lalu baru menghentikan container lama dengan SIGTERM. Supaya tidak ada permintaan atau panggilan yang putus:
+
+| Service | Health check (path, port 3000) | `SHUTDOWN_DRAIN_DELAY_MS` | `TELEFUN_DRAIN_TIMEOUT_MS` | Stop Grace Period |
+| --- | --- | --- | --- | --- |
+| api-image | `GET /api/health` | `15000` | – | 60 detik |
+| web-image | `GET /health` | `15000` | – | 30 detik |
+| telefun-image | `GET /health` | `15000` | `600000` (10 menit) | 660 detik |
+
+- Setelah SIGTERM, health check menjawab 503 (`{"status":"draining"}`), sehingga proxy berhenti mengirim lalu lintas ke container lama, sementara container itu tetap melayani permintaan yang masih datang selama `SHUTDOWN_DRAIN_DELAY_MS`. Nilainya harus lebih besar dari interval × retries health check (5 detik × 2 = 10 detik).
+- Telefun: panggilan yang sedang berjalan dibiarkan selesai sampai `TELEFUN_DRAIN_TIMEOUT_MS`; yang masih tersambung setelah itu ditutup dengan kode 1001 seperti sebelumnya. Stop Grace Period harus lebih panjang dari jeda + batas tunggu + 30 detik shutdown. Selama itu deploy Telefun di Coolify tetap berjalan, jadi deploy di luar jam latihan selesai paling cepat (tanpa panggilan aktif container lama berhenti setelah jeda saja).
+- Nilai 0 (bawaan bila variabel tidak diisi) mematikan jeda: perilaku sama seperti sebelum rolling update.
+- Syarat Coolify: tidak ada port yang dipublikasikan ke host (Ports Mappings kosong; Ports Exposes 3000 tetap), nama container bawaan (bukan "Consistent name" atau Custom Container Name), tanpa `--ip`. Image juga punya `HEALTHCHECK` sendiri sebagai cadangan, tetapi health check yang diisi di Coolify yang dipakai.
+- Selama pergantian, versi lama dan baru berjalan bersamaan dengan satu database Supabase. Migration harus tetap cocok untuk kode lama: tambah kolom/tabel dulu (nullable atau ber-default), pindahkan kode, baru hapus atau ganti nama kolom lama di deploy berikutnya. Worker penilaian Telefun dan review KETIK juga sempat berjalan dua kali beberapa detik; klaimnya memakai lease, jadi tidak diproses ganda.
+
 ## Railway Environment Variables
 
 ### Catatan Penting: VITE_API_URL

@@ -114,6 +114,23 @@ export const telefunEnvSchema = z
       .max(10_000)
       .default(10),
     TELEFUN_INTERNAL_TOKEN: optionalSecret,
+    // Rolling deploys. After SIGTERM, /health answers 503 and new calls are
+    // still accepted for SHUTDOWN_DRAIN_DELAY_MS, so the proxy can move
+    // traffic to the new container. Then open calls may run on for up to
+    // TELEFUN_DRAIN_TIMEOUT_MS before they are closed. 0 (default) closes
+    // every call at once, as before.
+    SHUTDOWN_DRAIN_DELAY_MS: z.coerce
+      .number()
+      .int()
+      .min(0)
+      .max(120_000)
+      .default(0),
+    TELEFUN_DRAIN_TIMEOUT_MS: z.coerce
+      .number()
+      .int()
+      .min(0)
+      .max(3_600_000)
+      .default(0),
     ALLOWED_ORIGINS: z.string().default("*"),
     NODE_ENV: z
       .enum(["development", "staging", "production", "test"])
