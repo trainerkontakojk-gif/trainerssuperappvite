@@ -83,7 +83,7 @@ export default function DuplicateFolderModal({
         className="max-w-md gap-0 overflow-hidden bg-card p-0"
       >
         <DialogHeader className="relative border-b border-border p-5 pr-16 sm:p-6 sm:pr-16">
-          <DialogTitle className="flex items-center gap-2 font-outfit text-lg font-bold">
+          <DialogTitle className="flex items-center gap-2 font-outfit text-h3 font-bold">
             <Copy aria-hidden="true" />
             Duplikat folder
           </DialogTitle>
@@ -108,17 +108,17 @@ export default function DuplicateFolderModal({
             <Badge variant="outline" className="w-fit">
               Folder asal
             </Badge>
-            <p className="break-words text-sm font-semibold text-foreground">
+            <p className="break-words text-label font-semibold text-foreground">
               {folder.name}
             </p>
           </div>
 
           <div className="flex flex-col gap-3">
             <div>
-              <p className="text-sm font-semibold text-foreground">
+              <p className="text-label font-semibold text-foreground">
                 Tahun tujuan
               </p>
-              <p className="mt-1 text-xs text-muted-foreground">
+              <p className="mt-1 text-caption text-muted-foreground">
                 Pilih arsip tempat folder baru akan dibuat.
               </p>
             </div>

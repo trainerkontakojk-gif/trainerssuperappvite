@@ -46,7 +46,7 @@ export default function ProfilerTeamTable({
     <div className="@container overflow-hidden rounded-xl border border-border bg-surface-elevated">
       <div
         aria-hidden="true"
-        className={`${ROW_GRID} border-b border-border px-4 py-2.5 text-xs font-medium text-fg3 @max-[760px]:hidden`}
+        className={`${ROW_GRID} border-b border-border px-4 py-2.5 text-caption font-medium text-fg3 @max-[760px]:hidden`}
       >
         <span>Tim</span>
         <span>Folder</span>
@@ -56,7 +56,7 @@ export default function ProfilerTeamTable({
 
       <nav aria-label="Daftar tim dan folder">
         {rows.length === 0 ? (
-          <p className="px-4 py-8 text-center text-sm text-fg3">
+          <p className="px-4 py-8 text-center text-label text-fg3">
             {emptyMessage}
           </p>
         ) : (
@@ -88,7 +88,7 @@ export default function ProfilerTeamTable({
 
                   <div className="min-w-0 @max-[760px]:col-span-3 @max-[760px]:row-start-2">
                     {isSolo ? (
-                      <span className="text-sm text-fg3">Tanpa subfolder</span>
+                      <span className="text-label text-fg3">Tanpa subfolder</span>
                     ) : (
                       <div
                         role="group"
@@ -100,12 +100,12 @@ export default function ProfilerTeamTable({
                               key={batch.id}
                               type="button"
                               onClick={() => onSelectBatch(batch.name)}
-                              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-surface px-3 text-sm text-foreground outline-none transition-[background-color,border-color,scale] duration-150 ease-[cubic-bezier(.23,1,.32,1)] hover:border-fg3/40 hover:bg-muted active:scale-[0.97] motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-ring"
+                              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-surface px-3 text-label text-foreground outline-none transition-[background-color,border-color,scale] duration-150 ease-[cubic-bezier(.23,1,.32,1)] hover:border-fg3/40 hover:bg-muted active:scale-[0.97] motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-ring"
                             >
                               <span className="max-w-[16rem] truncate">
                                 {batch.name}
                               </span>
-                              <span className="font-mono text-xs tabular-nums text-fg3">
+                              <span className="font-mono text-caption tabular-nums text-fg3">
                                 {counts[batch.name] ?? 0}
                               </span>
                             </button>
@@ -115,7 +115,7 @@ export default function ProfilerTeamTable({
                   </div>
 
                   <div className="flex flex-col items-end gap-1.5 @max-[760px]:col-start-2 @max-[760px]:row-start-1">
-                    <span className="font-mono text-sm tabular-nums text-foreground">
+                    <span className="font-mono text-label tabular-nums text-foreground">
                       {total}
                       <span className="sr-only"> peserta</span>
                     </span>

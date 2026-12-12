@@ -142,7 +142,7 @@ export default function ProfilerYearOverview({
                   aria-current={isActive ? "true" : undefined}
                   onClick={() => onSelectYear(year.id)}
                   className={cn(
-                    "min-h-11 min-w-16 rounded-lg px-3 font-mono text-sm tabular-nums outline-none transition-[background-color,color,scale] duration-150 ease-[cubic-bezier(.23,1,.32,1)] active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
+                    "min-h-11 min-w-16 rounded-lg px-3 font-mono text-label tabular-nums outline-none transition-[background-color,color,scale] duration-150 ease-[cubic-bezier(.23,1,.32,1)] active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
                     isActive
                       ? "bg-foreground font-semibold text-background"
                       : "text-fg2 hover:bg-muted hover:text-foreground",
@@ -175,7 +175,7 @@ export default function ProfilerYearOverview({
               {title}
             </h1>
             {summary.folders > 0 && (
-              <p className="text-sm text-fg2 tabular-nums">
+              <p className="text-label text-fg2 tabular-nums">
                 {summary.peserta} peserta · {summary.teams} tim ·{" "}
                 {summary.folders} folder
               </p>
@@ -206,7 +206,7 @@ export default function ProfilerYearOverview({
               onChange={(event) => setQuery(event.target.value)}
               aria-label="Cari nama, tim, atau layanan"
               placeholder="Cari nama, tim, atau layanan"
-              className="h-12 rounded-lg bg-surface-elevated pl-11 text-base"
+              className="h-12 rounded-lg bg-surface-elevated pl-11 text-body"
             />
           </div>
         )}
@@ -245,7 +245,7 @@ export default function ProfilerYearOverview({
             >
               <h2
                 id="profiler-people-title"
-                className="font-outfit text-base font-semibold text-foreground"
+                className="font-outfit text-body font-semibold text-foreground"
               >
                 {people.status === "done"
                   ? `Peserta cocok (${personTotal})`
@@ -253,7 +253,7 @@ export default function ProfilerYearOverview({
               </h2>
               {people.status === "error" ? (
                 <div className="flex flex-wrap items-center gap-3">
-                  <p role="alert" className="text-sm text-destructive-text">
+                  <p role="alert" className="text-label text-destructive-text">
                     Pencarian nama gagal.
                   </p>
                   <Button
@@ -278,10 +278,10 @@ export default function ProfilerYearOverview({
                           }
                           className="flex min-h-14 w-full min-w-0 flex-col items-start gap-0.5 rounded-xl border border-border bg-surface-elevated px-3.5 py-2.5 text-left outline-none transition-[background-color,border-color,scale] duration-150 ease-[cubic-bezier(.23,1,.32,1)] hover:border-fg3/40 hover:bg-muted active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
                         >
-                          <span className="w-full truncate text-sm font-semibold text-foreground">
+                          <span className="w-full truncate text-label font-semibold text-foreground">
                             {peserta.nama}
                           </span>
-                          <span className="w-full truncate text-xs text-fg3">
+                          <span className="w-full truncate text-caption text-fg3">
                             {labelJabatan[peserta.jabatan ?? ""] ?? "Peserta"} ·{" "}
                             {pathOf(peserta.batch_name)}
                           </span>
@@ -290,7 +290,7 @@ export default function ProfilerYearOverview({
                     ))}
                   </ul>
                   {personTotal > personItems.length && (
-                    <p role="status" className="text-xs text-fg3">
+                    <p role="status" className="text-caption text-fg3">
                       Menampilkan {personItems.length} dari {personTotal}.
                       Ketik nama lebih lengkap untuk mempersempit.
                     </p>
@@ -322,7 +322,7 @@ export default function ProfilerYearOverview({
               onDuplicateFolder={onDuplicateFolder}
             />
             {allRows.length > 0 && (
-              <p className="text-xs text-fg3">
+              <p className="text-caption text-fg3">
                 {`Batang menunjukkan jumlah peserta dibanding tim terbesar (${maxTotal}).`}
               </p>
             )}

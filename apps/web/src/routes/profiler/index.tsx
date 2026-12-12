@@ -440,7 +440,7 @@ function ProfilerWorkspacePage() {
             {!loaded ? (
               <div
                 role="status"
-                className="flex min-h-[40vh] items-center justify-center gap-2 text-sm text-muted-foreground"
+                className="flex min-h-[40vh] items-center justify-center gap-2 text-label text-muted-foreground"
               >
                 <Loader2
                   aria-hidden="true"
@@ -800,7 +800,7 @@ function ProfilerWorkspacePage() {
         <Dialog open={showBirthdayModal} onOpenChange={setShowBirthdayModal}>
           <DialogContent className="max-w-md gap-0 overflow-hidden bg-card p-0">
             <DialogHeader className="border-b border-border p-5 sm:p-6">
-              <DialogTitle className="flex items-center gap-2 font-outfit text-lg font-bold">
+              <DialogTitle className="flex items-center gap-2 font-outfit text-h3 font-bold">
                 <Cake aria-hidden="true" />
                 Ulang tahun
               </DialogTitle>
@@ -838,8 +838,8 @@ function ProfilerWorkspacePage() {
                           <span
                             className={
                               isToday
-                                ? "block truncate text-sm font-semibold text-primary-foreground"
-                                : "block truncate text-sm font-semibold text-foreground"
+                                ? "block truncate text-label font-semibold text-primary-foreground"
+                                : "block truncate text-label font-semibold text-foreground"
                             }
                           >
                             {birthday.nama}
@@ -847,8 +847,8 @@ function ProfilerWorkspacePage() {
                           <span
                             className={
                               isToday
-                                ? "mt-0.5 block truncate text-xs text-primary-foreground/80"
-                                : "mt-0.5 block truncate text-xs text-muted-foreground"
+                                ? "mt-0.5 block truncate text-caption text-primary-foreground/80"
+                                : "mt-0.5 block truncate text-caption text-muted-foreground"
                             }
                           >
                             {formatDate(birthday.tglLahir)} · {birthday.age}{" "}
@@ -869,7 +869,7 @@ function ProfilerWorkspacePage() {
             </div>
             {upcomingBirthdays.length > 0 && (
               <div className="border-t border-border px-5 py-3">
-                <p className="text-center text-xs text-muted-foreground">
+                <p className="text-center text-caption text-muted-foreground">
                   Menampilkan 5 data terdekat
                 </p>
               </div>

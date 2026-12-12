@@ -31,7 +31,7 @@ export default function ProfilerBreadcrumb({
 }: ProfilerBreadcrumbProps) {
   return (
     <nav aria-label="Lokasi">
-      <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[0.875rem] text-fg2">
+      <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-label text-fg2">
         <li>
           <Link to="/profiler" className={`hover:text-foreground ${FOCUS}`}>
             KTP / Profiler{yearLabel ? ` ${yearLabel}` : ""}

@@ -47,7 +47,7 @@ function Field({
 }) {
   return (
     <div className={`grid gap-2 ${className}`}>
-      <Label htmlFor={id} className="text-xs font-medium text-muted-foreground">
+      <Label htmlFor={id} className="text-caption font-medium text-muted-foreground">
         {label}
       </Label>
       {children}
@@ -112,7 +112,7 @@ function Section({
   return (
     <Card className="shadow-none">
       <CardHeader>
-        <CardTitle className="text-base">{title}</CardTitle>
+        <CardTitle className="text-body">{title}</CardTitle>
         {description ? <CardDescription>{description}</CardDescription> : null}
       </CardHeader>
       <CardContent className="grid gap-5">{children}</CardContent>
@@ -259,7 +259,7 @@ export default function ProfilerAddForm({
 
   return (
     <div className="flex flex-col gap-6">
-      <p className="text-sm text-muted-foreground">
+      <p className="text-label text-muted-foreground">
         Hanya kolom bertanda * yang wajib. Sisanya bisa dilengkapi nanti.
       </p>
 
@@ -269,7 +269,7 @@ export default function ProfilerAddForm({
             description="Data wajib untuk mengenali peserta."
           >
             <div className="grid gap-2">
-              <Label className="text-xs font-medium text-muted-foreground">
+              <Label className="text-caption font-medium text-muted-foreground">
                 Folder tujuan *
               </Label>
               <ProfilerFolderSelect
@@ -284,7 +284,7 @@ export default function ProfilerAddForm({
                 hideLabel
               />
               {batchError ? (
-                <p role="alert" className="text-sm text-destructive-text">
+                <p role="alert" className="text-label text-destructive-text">
                   Pilih folder tujuan dulu.
                 </p>
               ) : null}
@@ -309,7 +309,7 @@ export default function ProfilerAddForm({
               <div className="flex flex-col justify-center gap-3">
                 <div>
                   <p className="font-medium">Foto peserta</p>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-label text-muted-foreground">
                     JPG/PNG, maksimal 5MB. Foto akan dikompres otomatis.
                   </p>
                 </div>
@@ -346,14 +346,14 @@ export default function ProfilerAddForm({
                 aria-invalid={namaError || undefined}
               />
               {namaError ? (
-                <p role="alert" className="text-sm text-destructive-text">
+                <p role="alert" className="text-label text-destructive-text">
                   Nama lengkap wajib diisi.
                 </p>
               ) : null}
             </Field>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="grid content-start gap-2">
-                <Label className="text-xs font-medium text-muted-foreground">
+                <Label className="text-caption font-medium text-muted-foreground">
                   Tim *
                 </Label>
                 <div className="flex flex-wrap gap-2">

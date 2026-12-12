@@ -91,7 +91,7 @@ function Field({
 }) {
   return (
     <div className={`grid min-w-0 content-start gap-1.5 ${className ?? ""}`}>
-      <Label htmlFor={htmlFor} className="text-xs font-medium text-fg2">
+      <Label htmlFor={htmlFor} className="text-caption font-medium text-fg2">
         {label}
       </Label>
       {children}
@@ -161,7 +161,7 @@ function Section({
     >
       <h2
         id={`${id}-title`}
-        className="font-outfit text-lg font-semibold tracking-tight text-foreground"
+        className="font-outfit text-h3 font-semibold tracking-tight text-foreground"
       >
         {title}
       </h2>
@@ -460,7 +460,7 @@ export const ProfilerParticipantEditor: React.FC<
               <li key={section.id}>
                 <a
                   href={`#${section.id}`}
-                  className="flex min-h-10 items-center rounded-lg px-3 text-[0.93rem] text-fg2 outline-none hover:bg-surface-sunken hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+                  className="flex min-h-10 items-center rounded-lg px-3 text-label text-fg2 outline-none hover:bg-surface-sunken hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
                 >
                   {section.title}
                 </a>
@@ -495,7 +495,7 @@ export const ProfilerParticipantEditor: React.FC<
                       ) : (
                         <span
                           aria-hidden="true"
-                          className="font-outfit text-3xl font-bold text-module-profiler"
+                          className="font-outfit text-h1 font-bold text-module-profiler"
                         >
                           {peserta.nama?.charAt(0)?.toUpperCase() || "?"}
                         </span>
@@ -522,7 +522,7 @@ export const ProfilerParticipantEditor: React.FC<
                       disabled={uploadingFoto}
                     />
                     <fieldset className="grid w-full gap-2">
-                      <legend className="mb-1 text-xs font-medium text-fg2">
+                      <legend className="mb-1 text-caption font-medium text-fg2">
                         Bingkai foto
                       </legend>
                       {(
@@ -535,7 +535,7 @@ export const ProfilerParticipantEditor: React.FC<
                         <label
                           key={id}
                           htmlFor={id}
-                          className="grid gap-1 text-xs text-fg2"
+                          className="grid gap-1 text-caption text-fg2"
                         >
                           <span className="flex justify-between">
                             {label}
@@ -581,7 +581,7 @@ export const ProfilerParticipantEditor: React.FC<
                         }}
                       />
                       {nameError ? (
-                        <p id={nameErrorId} className="text-xs text-destructive-text">
+                        <p id={nameErrorId} className="text-caption text-destructive-text">
                           Nama wajib diisi.
                         </p>
                       ) : null}
@@ -603,7 +603,7 @@ export const ProfilerParticipantEditor: React.FC<
                       allowEmpty={false}
                     />
                     <div className="grid min-w-0 gap-1.5 sm:col-span-2">
-                      <span className="text-xs font-medium text-fg2">
+                      <span className="text-caption font-medium text-fg2">
                         Folder
                       </span>
                       <div className="flex min-h-10 flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface-sunken py-1 pr-1 pl-3">
@@ -628,7 +628,7 @@ export const ProfilerParticipantEditor: React.FC<
                         </Button>
                       </div>
                       {changedCount > 0 ? (
-                        <p id="edit-move-hint" className="text-xs text-fg2">
+                        <p id="edit-move-hint" className="text-caption text-fg2">
                           Simpan atau batalkan perubahan dulu sebelum pindah
                           folder.
                         </p>
@@ -654,8 +654,8 @@ export const ProfilerParticipantEditor: React.FC<
                       aria-live="polite"
                       className={
                         nik.status === "duplicate"
-                          ? "text-xs text-warning"
-                          : "text-xs text-fg2"
+                          ? "text-caption text-warning"
+                          : "text-caption text-fg2"
                       }
                     >
                       {nikMessage}
@@ -883,7 +883,7 @@ export const ProfilerParticipantEditor: React.FC<
             </div>
 
             <div className="sticky bottom-0 flex flex-wrap items-center justify-between gap-3 rounded-b-xl border-t border-border bg-surface-sunken/95 px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-sm sm:px-6">
-              <p role="status" className="text-[0.875rem] text-fg2">
+              <p role="status" className="text-label text-fg2">
                 {changedCount === 0
                   ? "Belum ada perubahan"
                   : `${changedCount} perubahan belum disimpan`}
@@ -918,11 +918,11 @@ export const ProfilerParticipantEditor: React.FC<
             <div className="flex min-w-0 flex-col gap-0.5">
               <h2
                 id="edit-hapus-title"
-                className="text-sm font-semibold text-foreground"
+                className="text-label font-semibold text-foreground"
               >
                 Hapus peserta
               </h2>
-              <p className="text-[0.875rem] text-fg2">
+              <p className="text-label text-fg2">
                 Menghapus {displayName} dari folder ini beserta fotonya. Akun
                 aplikasi tidak ikut terhapus.
               </p>
@@ -953,7 +953,7 @@ export const ProfilerParticipantEditor: React.FC<
             dikembalikan. Akun aplikasi tidak ikut terhapus.
           </DialogDescription>
           {deletion.status === "failed" ? (
-            <p role="alert" className="text-sm text-destructive-text">
+            <p role="alert" className="text-label text-destructive-text">
               {deletion.message}
             </p>
           ) : null}

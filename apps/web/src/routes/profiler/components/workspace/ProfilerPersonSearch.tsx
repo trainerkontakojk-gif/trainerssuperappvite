@@ -129,7 +129,7 @@ export default function ProfilerPersonSearch({
               : "Cari peserta di semua folder"
           }
           placeholder="Cari nama peserta di semua folder"
-          className="h-[48px] rounded-lg bg-surface-elevated pl-11 text-base"
+          className="h-[48px] rounded-lg bg-surface-elevated pl-11 text-body"
         />
       </div>
       <ComboboxContent
@@ -148,7 +148,7 @@ export default function ProfilerPersonSearch({
                 <span className="block truncate font-medium text-foreground">
                   {peserta.nama}
                 </span>
-                <span className="mt-0.5 block truncate text-xs text-fg2">
+                <span className="mt-0.5 block truncate text-caption text-fg2">
                   {labelJabatan[peserta.jabatan ?? ""] ?? "Peserta"} ·{" "}
                   {pathOf(peserta.batch_name)}
                 </span>
@@ -159,7 +159,7 @@ export default function ProfilerPersonSearch({
         {items.length > 0 && message ? (
           <p
             role="status"
-            className="border-t border-border px-3 py-2 text-xs text-fg2"
+            className="border-t border-border px-3 py-2 text-caption text-fg2"
           >
             {message}
           </p>

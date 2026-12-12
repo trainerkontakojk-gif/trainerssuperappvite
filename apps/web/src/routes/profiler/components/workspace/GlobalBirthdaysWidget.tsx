@@ -65,11 +65,11 @@ export default function GlobalBirthdaysWidget({
       <div className="flex items-baseline justify-between gap-3">
         <h2
           id="profiler-birthdays-title"
-          className="font-outfit text-base font-semibold text-foreground"
+          className="font-outfit text-body font-semibold text-foreground"
         >
           Ulang tahun terdekat
         </h2>
-        <span className="text-xs text-fg3">
+        <span className="text-caption text-fg3">
           {LIMIT} terdekat · seluruh data
         </span>
       </div>
@@ -86,7 +86,7 @@ export default function GlobalBirthdaysWidget({
         </div>
       ) : status === "error" ? (
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface-elevated p-4">
-          <p role="alert" className="text-sm text-destructive-text">
+          <p role="alert" className="text-label text-destructive-text">
             Gagal memuat ulang tahun.
           </p>
           <Button
@@ -101,7 +101,7 @@ export default function GlobalBirthdaysWidget({
           </Button>
         </div>
       ) : data.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-border p-4 text-sm text-fg3">
+        <p className="rounded-xl border border-dashed border-border p-4 text-label text-fg3">
           Belum ada data tanggal lahir.
         </p>
       ) : (
@@ -119,7 +119,7 @@ export default function GlobalBirthdaysWidget({
                 >
                   <span
                     className={cn(
-                      "text-xs tabular-nums",
+                      "text-caption tabular-nums",
                       isToday
                         ? "font-semibold text-module-profiler"
                         : "text-fg3",
@@ -128,13 +128,13 @@ export default function GlobalBirthdaysWidget({
                     {whenLabel(birthday.daysUntil)} ·{" "}
                     {formatDate(birthday.tgl_lahir)}
                   </span>
-                  <span className="w-full truncate text-sm font-semibold text-foreground">
+                  <span className="w-full truncate text-label font-semibold text-foreground">
                     {birthday.nama}
                   </span>
-                  <span className="text-xs text-fg2 tabular-nums">
+                  <span className="text-caption text-fg2 tabular-nums">
                     Genap {birthday.age} tahun
                   </span>
-                  <span className="w-full truncate text-xs text-fg3">
+                  <span className="w-full truncate text-caption text-fg3">
                     {pathOf(birthday.batch_name)}
                   </span>
                 </button>

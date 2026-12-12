@@ -58,7 +58,7 @@ export const MoveFolderModal: React.FC<MoveFolderModalProps> = ({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-w-lg !flex h-[min(92dvh,52rem)] max-h-[calc(100dvh-2rem)] min-h-0 flex-col gap-0 overflow-hidden p-0">
         <DialogHeader className="shrink-0 border-b border-border px-5 py-5 sm:px-6">
-          <DialogTitle className="flex items-center gap-2 text-lg">
+          <DialogTitle className="flex items-center gap-2 text-h3">
             <FolderInput className="size-5 text-primary" aria-hidden="true" />
             Pindah folder
           </DialogTitle>
@@ -89,7 +89,7 @@ export const MoveFolderModal: React.FC<MoveFolderModalProps> = ({
                 if (rootFolders.length === 0) return null;
                 return (
                   <section key={year.id} className="grid gap-2">
-                    <h3 className="px-1 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                    <h3 className="px-1 text-caption font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                       {year.label}
                     </h3>
                     <div className="grid gap-2">

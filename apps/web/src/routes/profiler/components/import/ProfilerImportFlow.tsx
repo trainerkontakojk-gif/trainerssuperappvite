@@ -516,7 +516,7 @@ export default function ProfilerImportFlow({
             Impor peserta ke {batchName}
           </h1>
           {step === 3 ? (
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="mt-1 text-label text-muted-foreground">
               File:{" "}
               <span className="font-mono text-foreground">{fileName}</span> ·{" "}
               {rows.length} baris terbaca
@@ -539,7 +539,7 @@ export default function ProfilerImportFlow({
 
       <ol
         aria-label="Langkah impor"
-        className="flex flex-wrap items-center gap-x-2 gap-y-2 text-sm"
+        className="flex flex-wrap items-center gap-x-2 gap-y-2 text-label"
       >
         {STEPS.map(({ step: value, label }, index) => {
           const done = value < step;
@@ -552,7 +552,7 @@ export default function ProfilerImportFlow({
               <span
                 aria-hidden="true"
                 className={cn(
-                  "grid size-6 place-items-center rounded-full border text-xs tabular-nums",
+                  "grid size-6 place-items-center rounded-full border text-caption tabular-nums",
                   current
                     ? "border-foreground bg-foreground text-background"
                     : done
@@ -580,10 +580,10 @@ export default function ProfilerImportFlow({
       {step === 1 || step === 2 ? (
         <div className="flex flex-col gap-6">
           <section className="flex flex-col gap-3">
-            <h2 className="border-b border-border pb-2 text-sm font-semibold text-foreground">
+            <h2 className="border-b border-border pb-2 text-label font-semibold text-foreground">
               1. Unduh template
             </h2>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-label text-muted-foreground">
               Template Excel berisi pilihan isian dan format tanggal yang benar.
               Kolom wajib: Nama lengkap, Tim, Jabatan.
             </p>
@@ -591,7 +591,7 @@ export default function ProfilerImportFlow({
               {TEMPLATE_GROUPS.map((group) => (
                 <div
                   key={group.label}
-                  className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] gap-4 border-b border-border py-2 text-sm"
+                  className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] gap-4 border-b border-border py-2 text-label"
                 >
                   <dt className="text-foreground">{group.label}</dt>
                   <dd className="text-muted-foreground">{group.items}</dd>
@@ -613,7 +613,7 @@ export default function ProfilerImportFlow({
           </section>
 
           <section className="flex flex-col gap-3">
-            <h2 className="border-b border-border pb-2 text-sm font-semibold text-foreground">
+            <h2 className="border-b border-border pb-2 text-label font-semibold text-foreground">
               2. Unggah file
             </h2>
             <div
@@ -631,7 +631,7 @@ export default function ProfilerImportFlow({
               {busy ? (
                 <p
                   role="status"
-                  className="flex items-center gap-2 text-sm text-muted-foreground"
+                  className="flex items-center gap-2 text-label text-muted-foreground"
                 >
                   <Loader2
                     aria-hidden="true"
@@ -645,10 +645,10 @@ export default function ProfilerImportFlow({
                     aria-hidden="true"
                     className="size-8 text-muted-foreground"
                   />
-                  <p className="text-sm text-foreground">
+                  <p className="text-label text-foreground">
                     Seret file ke sini atau pilih dari perangkat.
                   </p>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-label text-muted-foreground">
                     Format .xlsx atau .csv
                   </p>
                   <Button
@@ -676,7 +676,7 @@ export default function ProfilerImportFlow({
               )}
             </div>
             {fileError ? (
-              <p role="alert" className="text-sm text-destructive-text">
+              <p role="alert" className="text-label text-destructive-text">
                 {fileError}
               </p>
             ) : null}
@@ -707,12 +707,12 @@ export default function ProfilerImportFlow({
                 key={item.label}
                 className="flex flex-col rounded-lg border border-border bg-card p-4"
               >
-                <span className="text-[0.875rem] text-muted-foreground">
+                <span className="text-label text-muted-foreground">
                   {item.label}
                 </span>
                 <span
                   className={cn(
-                    "font-outfit text-2xl font-bold tabular-nums",
+                    "font-outfit text-h2 font-bold tabular-nums",
                     item.tone,
                   )}
                 >
@@ -723,7 +723,7 @@ export default function ProfilerImportFlow({
           </ul>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-outfit text-lg font-semibold tracking-tight">
+            <h2 className="font-outfit text-h3 font-semibold tracking-tight">
               Hasil pemeriksaan
             </h2>
             <div
@@ -744,7 +744,7 @@ export default function ProfilerImportFlow({
                   aria-pressed={onlyProblems === option.value}
                   onClick={() => setOnlyProblems(option.value)}
                   className={cn(
-                    "min-h-[44px] rounded-full border px-4 text-[0.875rem] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "min-h-[44px] rounded-full border px-4 text-label font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     onlyProblems === option.value
                       ? "border-foreground bg-foreground text-background"
                       : "border-border bg-card text-foreground hover:bg-muted/50",
@@ -759,7 +759,7 @@ export default function ProfilerImportFlow({
           <div className="overflow-hidden rounded-xl border border-border bg-card">
             <Table aria-label="Hasil pemeriksaan">
               <TableHeader>
-                <TableRow className="text-xs">
+                <TableRow className="text-caption">
                   <TableHead className="w-16">Baris</TableHead>
                   <TableHead>Nama</TableHead>
                   <TableHead>Tim</TableHead>
@@ -771,7 +771,7 @@ export default function ProfilerImportFlow({
               <TableBody>
                 {visibleRows.map((row) => (
                   <TableRow key={row.line}>
-                    <TableCell className="font-mono text-xs text-muted-foreground tabular-nums">
+                    <TableCell className="font-mono text-caption text-muted-foreground tabular-nums">
                       {row.line}
                     </TableCell>
                     <TableCell className="font-medium">
@@ -787,7 +787,7 @@ export default function ProfilerImportFlow({
                         ? labelJabatan[row.data.jabatan] || row.data.jabatan
                         : "-"}
                     </TableCell>
-                    <TableCell className="font-mono text-xs">
+                    <TableCell className="font-mono text-caption">
                       {row.data.nik_ojk || "-"}
                     </TableCell>
                     <TableCell className="whitespace-normal">
@@ -800,7 +800,7 @@ export default function ProfilerImportFlow({
           </div>
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-muted-foreground">
+            <p className="text-label text-muted-foreground">
               Baris bermasalah tidak ikut diimpor. Perbaiki di Excel lalu unggah
               ulang, atau impor yang siap sekarang dan tambah sisanya nanti.
             </p>
@@ -839,7 +839,7 @@ export default function ProfilerImportFlow({
 
       {step === 4 ? (
         <div className="flex flex-col gap-4">
-          <p className="text-sm text-foreground">
+          <p className="text-label text-foreground">
             {savedCount} peserta{" "}
             {hasUnknownResult ? "dikonfirmasi tersimpan" : "disimpan"} ke{" "}
             {batchName}.
@@ -848,7 +848,7 @@ export default function ProfilerImportFlow({
               : ""}
           </p>
           {failures.length > 0 ? (
-            <ul className="flex flex-col border-t border-border text-sm">
+            <ul className="flex flex-col border-t border-border text-label">
               {failures.map((failure, index) => (
                 <li
                   key={`${failure.nama}-${index}`}

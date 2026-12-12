@@ -174,7 +174,7 @@ export default function ProfilerPesertaPanel({
     <div className="flex flex-col gap-4">
       {sortMode ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3">
-          <p className="text-sm text-muted-foreground">
+          <p className="text-label text-muted-foreground">
             Seret kartu atau pakai tombol panah untuk menyusun urutan.
           </p>
           <div className="flex gap-2">
@@ -351,7 +351,7 @@ export default function ProfilerPesertaPanel({
 
       {selectMode && selectedIds.size > 0 ? (
         <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3 shadow-lg">
-          <span className="text-sm font-medium tabular-nums">
+          <span className="text-label font-medium tabular-nums">
             {selectedIds.size} peserta dipilih
           </span>
           <div className="flex items-center gap-2">
@@ -437,7 +437,7 @@ function LayoutOption({
       aria-checked={active}
       onClick={onClick}
       className={cn(
-        "inline-flex min-h-9 items-center gap-1.5 rounded-md px-3 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-4",
+        "inline-flex min-h-9 items-center gap-1.5 rounded-md px-3 text-label transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-4",
         active
           ? "bg-primary text-primary-foreground"
           : "text-muted-foreground hover:text-foreground",

@@ -214,7 +214,7 @@ export default function ProfilerParticipantDetail({
                       {role || participant.tim ? " · " : ""}
                       <span>
                         NIK OJK{" "}
-                        <span className="font-mono text-[0.93rem] text-foreground tabular-nums">
+                        <span className="font-mono text-label text-foreground tabular-nums">
                           {participant.nik_ojk}
                         </span>
                       </span>
@@ -222,7 +222,7 @@ export default function ProfilerParticipantDetail({
                   ) : null}
                 </p>
                 {tenure ? (
-                  <p className="text-[0.875rem] text-fg2">{tenure}</p>
+                  <p className="text-label text-fg2">{tenure}</p>
                 ) : null}
               </div>
             </div>
@@ -244,7 +244,7 @@ export default function ProfilerParticipantDetail({
                   >
                     <ChevronLeft aria-hidden="true" />
                   </Button>
-                  <span className="px-1 text-[0.875rem] text-fg2 tabular-nums">
+                  <span className="px-1 text-label text-fg2 tabular-nums">
                     {index + 1} dari {peserta.length}
                   </span>
                   <Button
@@ -311,12 +311,12 @@ export default function ProfilerParticipantDetail({
             <ProfileFields p={participant} folderPath={folderPath} />
             <aside aria-label="Ringkasan" className="flex flex-col gap-4">
               <SideCard title="Akun aplikasi">
-                <p className="text-[0.93rem]">
+                <p className="text-label">
                   <LinkedAccount participant={participant} />
                 </p>
               </SideCard>
               <SideCard title="Kualitas (SIDAK)">
-                <p className="text-[0.875rem] text-fg2">
+                <p className="text-label text-fg2">
                   Temuan audit dan skor agent ini ada di modul SIDAK.
                 </p>
                 {participant.id ? (
@@ -363,7 +363,7 @@ function SideCard({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
       <div className="flex flex-col gap-2.5 rounded-xl border border-border bg-surface-elevated p-5">
-        <h2 className="text-sm font-semibold text-foreground">{title}</h2>
+        <h2 className="text-label font-semibold text-foreground">{title}</h2>
         {children}
       </div>
     </section>
@@ -372,22 +372,22 @@ function SideCard({ title, children }: { title: string; children: ReactNode }) {
 
 function NoteRows({ p }: { p: ProfilerPeserta }) {
   if (!p.catatan_tambahan && !p.keterangan) {
-    return <p className="text-[0.875rem] text-fg2">Belum ada catatan.</p>;
+    return <p className="text-label text-fg2">Belum ada catatan.</p>;
   }
   return (
     <dl className="flex flex-col gap-3">
       {p.catatan_tambahan ? (
         <div>
-          <dt className="text-xs text-fg2">Catatan tambahan</dt>
-          <dd className="whitespace-pre-line break-words text-[0.93rem]">
+          <dt className="text-caption text-fg2">Catatan tambahan</dt>
+          <dd className="whitespace-pre-line break-words text-label">
             {p.catatan_tambahan}
           </dd>
         </div>
       ) : null}
       {p.keterangan ? (
         <div>
-          <dt className="text-xs text-fg2">Keterangan admin</dt>
-          <dd className="whitespace-pre-line break-words text-[0.93rem]">
+          <dt className="text-caption text-fg2">Keterangan admin</dt>
+          <dd className="whitespace-pre-line break-words text-label">
             {p.keterangan}
           </dd>
         </div>
@@ -553,7 +553,7 @@ export function ProfileFields({
           aria-label={section.title}
           className="flex flex-col gap-4 p-5 sm:p-6"
         >
-          <h2 className="font-outfit text-lg font-semibold tracking-tight text-foreground">
+          <h2 className="font-outfit text-h3 font-semibold tracking-tight text-foreground">
             {section.title}
           </h2>
           <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -562,11 +562,11 @@ export function ProfileFields({
                 key={field.label}
                 className={field.wide ? "sm:col-span-2" : undefined}
               >
-                <dt className="text-xs text-fg2">{field.label}</dt>
+                <dt className="text-caption text-fg2">{field.label}</dt>
                 <dd
                   className={
                     field.mono && field.value
-                      ? "font-mono text-[0.93rem] break-all text-foreground tabular-nums"
+                      ? "font-mono text-label break-all text-foreground tabular-nums"
                       : "whitespace-pre-line break-words text-foreground"
                   }
                 >

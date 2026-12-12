@@ -144,7 +144,7 @@ export const ProfilerParticipantCard: React.FC<
                 {isSelected ? <Check aria-hidden="true" /> : null}
               </Button>
             ) : (
-              <span className="text-xs tabular-nums text-muted-foreground">
+              <span className="text-caption tabular-nums text-muted-foreground">
                 {String(index + 1).padStart(2, "0")}
               </span>
             )}
@@ -187,7 +187,7 @@ export const ProfilerParticipantCard: React.FC<
 
         <div className="flex min-w-0 flex-1 items-center gap-3">
           {!sortMode && !selectMode ? (
-            <span className="w-5 shrink-0 text-xs tabular-nums text-muted-foreground sm:hidden">
+            <span className="w-5 shrink-0 text-caption tabular-nums text-muted-foreground sm:hidden">
               {String(index + 1).padStart(2, "0")}
             </span>
           ) : null}
@@ -202,12 +202,12 @@ export const ProfilerParticipantCard: React.FC<
           />
           <div className="min-w-0 flex-1">
             <h3
-              className={`break-words font-semibold leading-tight tracking-tight ${density === "compact" ? "text-sm" : "text-base"}`}
+              className={`break-words font-semibold leading-tight tracking-tight ${density === "compact" ? "text-label" : "text-body"}`}
             >
               {p.nama || "Tanpa nama"}
             </h3>
             {p.jabatan || p.tim ? (
-              <p className="mt-0.5 truncate text-sm text-muted-foreground">
+              <p className="mt-0.5 truncate text-label text-muted-foreground">
                 {p.jabatan ? labelJabatan[p.jabatan] || p.jabatan : null}
                 {p.tim ? (
                   <span className="sm:hidden">
@@ -220,10 +220,10 @@ export const ProfilerParticipantCard: React.FC<
           </div>
         </div>
       </CardContent>
-      <CardFooter className="hidden justify-between gap-2 px-4 py-3 text-xs text-muted-foreground sm:flex">
+      <CardFooter className="hidden justify-between gap-2 px-4 py-3 text-caption text-muted-foreground sm:flex">
         <span className="min-w-0 truncate">{p.tim || "Tanpa tim"}</span>
         {p.nik_ojk ? (
-          <span className="shrink-0 font-mono text-xs">
+          <span className="shrink-0 font-mono text-caption">
             #{p.nik_ojk}
           </span>
         ) : null}
