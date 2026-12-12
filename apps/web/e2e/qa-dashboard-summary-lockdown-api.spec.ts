@@ -175,7 +175,7 @@ test("cache qa_dashboard dan fungsi refresh tertutup untuk anon dan authenticate
          'table', c.relname,
          'anon', has_table_privilege('anon', c.oid, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER'),
          'authenticated', has_table_privilege('authenticated', c.oid, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER'),
-         'policies', (SELECT count(*) FROM pg_policies p WHERE p.schemaname = 'public' AND p.tablename = c.relname),
+         'permissivePolicies', (SELECT count(*) FROM pg_policies p WHERE p.schemaname = 'public' AND p.tablename = c.relname AND p.permissive = 'PERMISSIVE'),
          'rls', c.relrowsecurity) ORDER BY c.relname)
        FROM pg_class c
        WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p')
@@ -193,7 +193,9 @@ test("cache qa_dashboard dan fungsi refresh tertutup untuk anon dan authenticate
       table: row.table,
       anon: false,
       authenticated: false,
-      policies: 0,
+      // A restrictive policy (require_active_account) only narrows access;
+      // what would open the cache is a grant or a permissive policy.
+      permissivePolicies: 0,
       rls: true,
     });
 

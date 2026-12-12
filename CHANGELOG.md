@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-13
 
+- test(e2e): `qa-dashboard-summary-lockdown-api.spec.ts` menghitung policy permissive saja; policy restrictive `require_active_account` (20261211003400) hanya mempersempit akses.
 - test(e2e): `sidak-period-usage-api.spec.ts` tidak lagi menuntut proyek Supabase kosong dengan max_rows 10: RPC usage dibandingkan dengan `count(*)` `qa_periods` dan periode fixture, daftar periode dengan hasil PostgREST untuk tabel yang sama.
 - test(e2e): fixture SIDAK (`sidak-year-picker`, `sidak-staff-agent-months`, `sidak-parallel-paging`, `monitoring-models-api-provider-usage`) memakai tahun lampau tanpa periode QA (juga di tahun sebelumnya), sesuai batas tahun di pilihan tahun dan forecast yang hanya membaca periode selesai lintas tahun; `sidak-parallel-paging` memeriksa `series` yang dikirim tanpa snapshot.
 - test(e2e): `ketik-assignment-api` dan `ketik-integrity-api` memakai `gemini-3.5-flash-lite`, bukan `gpt-5.4-mini` yang sudah keluar dari allowlist KETIK/PDKT; stub integrity menjawab di endpoint Gemini.
