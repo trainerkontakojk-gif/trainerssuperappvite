@@ -99,6 +99,35 @@ jobs:
   # Started with the Beranda and Ranking motion work
   # (plans/markdown/animasi-beranda-ranking.md): the new spec plus the specs of
   # the two screens it touches.
+  # SEMENTARA (diagnosis tes tidak stabil, dihapus sebelum PR siap)
+  diag-flaky:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install Chrome for browser E2E
+        working-directory: apps/web
+        run: pnpm exec playwright install --with-deps chrome
+      - name: Ulang tes tidak stabil
+        working-directory: apps/web
+        run: >-
+          pnpm exec playwright test
+          home-staff.spec.ts:772
+          transisi-halaman.spec.ts
+          --repeat-each=12
+          --reporter=line
+      - uses: actions/upload-artifact@v4
+        if: ${{ failure() }}
+        with:
+          name: diag-flaky-results
+          path: apps/web/test-results
+          retention-days: 3
+
   web-e2e-hermetic:
     runs-on: ubuntu-latest
     steps:
