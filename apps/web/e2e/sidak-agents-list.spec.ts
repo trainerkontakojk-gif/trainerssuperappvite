@@ -356,7 +356,7 @@ test.describe("Daftar agen SIDAK (hermetic)", () => {
     await pickSelect(page, "Status", "Perlu perhatian");
     expect(await cardNames(page)).toEqual(["Andi Wijaya"]);
 
-    await pickSelect(page, "Status", "Mendekati target");
+    await pickSelect(page, "Status", "Sedikit di bawah target");
     expect(await cardNames(page)).toEqual(["Bayu Saputra"]);
 
     await pickSelect(page, "Status", "Memenuhi target");

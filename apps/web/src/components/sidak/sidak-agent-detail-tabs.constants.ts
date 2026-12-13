@@ -4,18 +4,17 @@ import {
 } from "../../hooks/useSidakScope";
 
 export type SidakAgentDetailTab =
-  | "summary"
-  | "trend"
-  | "temuan"
-  | "heatmap"
-  | "simulations";
+  "summary" | "trend" | "matrix" | "temuan" | "heatmap" | "simulations";
 
 export const SIDAK_AGENT_DETAIL_TABS: ReadonlyArray<{
   id: SidakAgentDetailTab;
   label: string;
+  /** Hanya untuk staf: isinya skor agen lain (`sidak.read`). */
+  staffOnly?: true;
 }> = [
   { id: "summary", label: "Ringkasan" },
   { id: "trend", label: "Tren" },
+  { id: "matrix", label: "Matriks", staffOnly: true },
   { id: "temuan", label: "Temuan" },
   { id: "heatmap", label: "Heatmap" },
   { id: "simulations", label: "Simulasi" },

@@ -283,7 +283,7 @@ test.describe("Input Temuan: layanan dan ringkasan sesi", () => {
     expectIsolation(audit);
   });
 
-  test("status skor memakai target 95: skor 88 tampil Mendekati target", async ({
+  test("status skor memakai target 95: skor 88 tampil Sedikit di bawah target", async ({
     page,
   }) => {
     // Satu temuan kritikal bernilai 0 pada satu sesi => skor akhir 88.
@@ -294,7 +294,7 @@ test.describe("Input Temuan: layanan dan ringkasan sesi", () => {
 
     const summary = page.getByTestId("sidak-session-summary");
     await expect(summary).toContainText("88");
-    await expect(summary).toContainText("Mendekati target");
+    await expect(summary).toContainText("Sedikit di bawah target");
     await expect(summary).toContainText("1 temuan");
     await expect(summary).toContainText("1 tiket");
     expectIsolation(audit);
