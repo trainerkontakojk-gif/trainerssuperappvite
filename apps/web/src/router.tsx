@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-router";
 import { lazy } from "react";
 import { DashboardLayout } from "./components/Layout";
+import { RoutePending } from "./components/layout/PageTransition";
 import {
   can,
   isAccountExpired,
@@ -1126,7 +1127,11 @@ const routeTree = rootRoute.addChildren([
   previewProfilerSlidesRedirectRoute,
 ]);
 
-export const router = createRouter({ routeTree });
+export const router = createRouter({
+  routeTree,
+  // Kerangka selama modul halaman dimuat (transisi antar halaman).
+  defaultPendingComponent: RoutePending,
+});
 
 declare module "@tanstack/react-router" {
   interface Register {

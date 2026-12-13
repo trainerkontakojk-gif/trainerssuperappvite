@@ -4,6 +4,7 @@ import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { getHomePath } from "../../lib/app-config";
 import { buildNavModel } from "./nav-config";
 import { NavList } from "./NavList";
+import { SidebarActiveIndicator } from "./SidebarActiveIndicator";
 import { UserMenu } from "./UserMenu";
 import type { ThemeMode } from "../../hooks/useThemeMode";
 
@@ -71,6 +72,7 @@ export function Sidebar({
       </div>
 
       <nav aria-label="Navigasi utama" className="app-sidebar-nav">
+        <SidebarActiveIndicator />
         <NavList
           model={model}
           pathname={pathname}

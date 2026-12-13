@@ -432,6 +432,7 @@
     color: var(--fg);
   }
   .app-sidebar-nav {
+    position: relative;
     flex: 1;
     min-height: 0;
     overflow-x: hidden;
@@ -484,6 +485,36 @@
     background: var(--surface);
     color: var(--fg);
     box-shadow: inset 0 0 0 1px var(--border);
+  }
+  /* Penanda menu samping desktop (SidebarActiveIndicator): satu kotak yang
+     bergeser ke item aktif; latar item aktif sendiri dimatikan selama
+     penanda tampil. */
+  .sidebar-active-indicator {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--indicator-w, 0);
+    height: var(--indicator-h, 0);
+    border-radius: 8px;
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--border);
+    transform: translate(var(--indicator-x, 0), var(--indicator-y, 0));
+    pointer-events: none;
+  }
+  .sidebar-active-indicator[hidden] {
+    display: none;
+  }
+  .app-sidebar-nav[data-indicator] .nav-item[aria-current="page"],
+  .app-sidebar-nav[data-indicator] .nav-item[data-current] {
+    background: transparent;
+    box-shadow: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .sidebar-active-indicator[data-ready] {
+      transition-property: transform, width, height;
+      transition-duration: 0.28s;
+      transition-timing-function: var(--ease-sheet);
+    }
   }
   .nav-icon {
     width: 18px;
@@ -715,6 +746,99 @@
   .mobile-drawer-backdrop[data-starting-style],
   .mobile-drawer-backdrop[data-ending-style] {
     opacity: 0;
+  }
+
+  /* ── Transisi antar halaman (Layout, MobileTabBar) ───────
+     Isi halaman baru memudar masuk lewat `Element.animate` di `PageEnter`.
+     Garis tipis dan kerangka baru tampil setelah 0.15s supaya pindah
+     halaman yang cepat tidak berkedip; dengan reduced motion keduanya tetap
+     tampil, tetapi diam. */
+  @keyframes page-appear {
+    from {
+      opacity: 0;
+    }
+  }
+  .page-load-bar {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    z-index: 30;
+    height: 2px;
+    overflow: hidden;
+    pointer-events: none;
+    background-color: color-mix(
+      in oklab,
+      var(--color-primary) 15%,
+      transparent
+    );
+    animation: page-appear 0s linear 0.15s backwards;
+  }
+  .page-load-bar-fill {
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    width: 40%;
+    background-color: var(--color-primary);
+  }
+  .page-skeleton {
+    animation: page-appear 0s linear 0.15s backwards;
+  }
+  .page-skeleton-block {
+    display: block;
+    background-color: color-mix(
+      in oklab,
+      var(--color-foreground) 8%,
+      transparent
+    );
+  }
+  /* Satu pil penanda tab bawah, selebar satu slot tab, digeser ke tab aktif. */
+  .mobile-tab-indicator {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 6px;
+    display: flex;
+    justify-content: center;
+    width: calc((100% - 12px) / var(--tab-slots, 5));
+    transform: translateX(calc(var(--tab-index, 0) * 100%));
+    pointer-events: none;
+  }
+  .mobile-tab-indicator-pill {
+    /* Sejajar ikon: (64px - ikon 30 - jarak 4 - label 14) / 2 = 8px. */
+    margin-top: 8px;
+    width: 56px;
+    height: 30px;
+    border-radius: 9999px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .page-load-bar {
+      animation: page-appear 0.2s ease-out 0.15s backwards;
+    }
+    .page-load-bar-fill {
+      animation: page-load-slide 1.1s var(--ease-sheet) infinite;
+    }
+    .page-skeleton {
+      animation: page-appear 0.2s ease-out 0.15s backwards;
+    }
+    .page-skeleton-block {
+      animation: page-skeleton-pulse 1.4s ease-in-out infinite;
+    }
+    .mobile-tab-indicator {
+      transition: transform 0.28s var(--ease-sheet);
+    }
+  }
+  @keyframes page-load-slide {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(250%);
+    }
+  }
+  @keyframes page-skeleton-pulse {
+    50% {
+      opacity: 0.55;
+    }
   }
 
   /* ── Gerak bersama (Beranda, Ranking) ────────────────────
