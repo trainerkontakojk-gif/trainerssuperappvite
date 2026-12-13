@@ -228,7 +228,7 @@ test.describe("Kegiatan Trainers", () => {
       publicResponse(2026, [PUBLIC_ITEM]),
     ]);
     const card = page.getByRole("link", {
-      name: /Pelatihan Kolaborasi Tim SOBAT 2026, buka di Google Drive/,
+      name: "Pelatihan Kolaborasi Tim, 12 Juni 2026, buka di Drive, SOBAT 2026 (perlu akses Google Drive)",
     });
     await expect(card).toHaveAttribute(
       "href",

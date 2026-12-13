@@ -225,6 +225,10 @@ html:has(.landing-wrapper) {
   font-weight: 800;
   font-size: 18px;
 }
+/* Huruf logo sebagai hiasan: teks CSS tidak dihitung sebagai label tautan. */
+.landing-wrapper .brand-mark::before {
+  content: "S";
+}
 .landing-wrapper .header-link {
   display: inline-flex;
   align-items: center;

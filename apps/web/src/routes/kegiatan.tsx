@@ -58,7 +58,10 @@ function ActivityCard({
       href={item.drive_url}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={`${item.title} ${program.label} ${item.year}, buka di Google Drive (perlu akses)`}
+      // Nama diawali teks yang terlihat dengan urutan yang sama (judul,
+      // tanggal, "Buka di Drive"), supaya pengguna perintah suara bisa
+      // menyebut apa yang dilihatnya (WCAG 2.5.3).
+      aria-label={`${item.title}${formattedDate ? `, ${formattedDate}` : ""}, buka di Drive, ${program.label} ${item.year} (perlu akses Google Drive)`}
     >
       <span className="kegiatan-card-image">
         <img
@@ -77,10 +80,14 @@ function ActivityCard({
           fetchPriority={prioritizeImage ? "high" : undefined}
         />
       </span>
+      {/* Spasi di antara teks: wadah grid tidak menampilkannya, tetapi teks
+          kartu tidak lagi tersambung ("Tim12 Juni") saat dibaca mesin. */}
       <span className="kegiatan-card-copy">
-        <span className="kegiatan-card-title">{item.title}</span>
+        <span className="kegiatan-card-title">{item.title}</span>{" "}
         {formattedDate ? (
-          <span className="kegiatan-card-date">{formattedDate}</span>
+          <>
+            <span className="kegiatan-card-date">{formattedDate}</span>{" "}
+          </>
         ) : null}
         <span className="kegiatan-card-open" aria-hidden="true">
           Buka di Drive
