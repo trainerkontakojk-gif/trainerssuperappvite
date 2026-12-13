@@ -17,6 +17,7 @@ import {
 import { useSidakScope } from "../../hooks/useSidakScope";
 import { useAgentQuickview } from "../../hooks/useAgentQuickview";
 import AgentAuditDossier from "../../components/sidak/AgentAuditDossier";
+import AgentMatrixPosition from "../../components/sidak/AgentMatrixPosition";
 import AgentStatStrip from "../../components/sidak/AgentStatStrip";
 import AgentPositionSummary from "../../components/sidak/AgentPositionSummary";
 import AgentProfileSidebar from "../../components/sidak/AgentProfileSidebar";
@@ -477,6 +478,19 @@ export default function SidakAgentDetailPage() {
                         causes={activeRootCauses}
                         rootCauseMonthLabel={rootCauseScopeLabel}
                         onTicketSelect={handleTicketSelect}
+                      />
+                    ) : null}
+                    {/* Agen membuka profilnya sendiri: tanpa matriks, karena
+                        isinya skor agen lain (`sidak.read` khusus staf). */}
+                    {isStaff && selectedService ? (
+                      <AgentMatrixPosition
+                        key={id}
+                        agentId={id}
+                        agentName={data.peserta.nama}
+                        year={selectedYear}
+                        service={selectedService}
+                        startMonth={trendStartMonth}
+                        endMonth={trendEndMonth}
                       />
                     ) : null}
                   </>

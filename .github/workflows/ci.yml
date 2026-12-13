@@ -126,6 +126,17 @@ jobs:
           sidak-ranking.spec.ts
           --reporter=line
 
+      # Step sendiri supaya daftar spec di atas tetap milik PR lain; tetap
+      # jalan bila step di atas gagal, supaya satu kegagalan tidak menutupi
+      # yang lain.
+      - name: Hermetic browser E2E (detail agen, matriks)
+        if: ${{ !cancelled() }}
+        working-directory: apps/web
+        run: >-
+          pnpm exec playwright test
+          sidak-agent-detail-matrix.spec.ts
+          --reporter=line
+
   changelog:
     runs-on: ubuntu-latest
     steps:
