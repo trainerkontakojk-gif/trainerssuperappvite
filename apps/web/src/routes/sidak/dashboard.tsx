@@ -429,6 +429,7 @@ export default function SidakDashboardPage() {
     return { visible, hiddenCount: params.length - visible.length };
   })();
 
+  const percentLabel = (value: number) => `${value.toFixed(1)}%`;
   const numberLabel = (value: number) =>
     value.toLocaleString("id-ID", { maximumFractionDigits: 1 });
   const latestCompliance = sparklines.compliance?.at(-1);
@@ -484,7 +485,8 @@ export default function SidakDashboardPage() {
     {
       id: "avg-score",
       label: "Rata-rata Skor",
-      value: `${(summary?.avgAgentScore ?? 0).toFixed(1)}%`,
+      value: summary?.avgAgentScore ?? 0,
+      format: percentLabel,
       desc: `Target ${SIDAK_QA_TARGET}`,
       badge:
         summary && summary.totalAgents > 0
@@ -505,7 +507,8 @@ export default function SidakDashboardPage() {
     {
       id: "compliance",
       label: complianceLabel,
-      value: `${(summary?.complianceRate ?? 0).toFixed(1)}%`,
+      value: summary?.complianceRate ?? 0,
+      format: percentLabel,
       badge:
         belowTargetCount !== null
           ? {
@@ -700,6 +703,7 @@ export default function SidakDashboardPage() {
                     key={kpi.id}
                     label={kpi.label}
                     value={kpi.value}
+                    format={"format" in kpi ? kpi.format : undefined}
                     delta={buildDelta(kpi.id, kpi.deltaUnit, kpi.lowerIsBetter)}
                     desc={kpi.desc}
                     badge={kpi.badge}

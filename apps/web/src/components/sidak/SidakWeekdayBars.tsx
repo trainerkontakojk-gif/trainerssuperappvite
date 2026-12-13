@@ -1,4 +1,5 @@
-import { useMemo } from "react";
+import { useMemo, type CSSProperties } from "react";
+import { useSeenOnce } from "@/hooks/useSeenOnce";
 import { WEEKDAY_FULL, buildHeatmapInsights } from "./heatmap-insights";
 import type { HeatmapDay } from "./SidakHeatmapCalendar";
 
@@ -48,10 +49,11 @@ export function SidakWeekdayBars({
                 key={WEEKDAY_FULL[index]}
                 className="flex h-full flex-1 items-end"
               >
+                {/* Tinggi di `.sidak-weekday-col` (berpindah pelan saat data
+                    berganti); isinya `.sidak-weekday-fill` yang tumbuh dari
+                    bawah, jadi angka di atas batang tidak ikut ditarik. */}
                 <div
-                  className={`relative w-full rounded-t-[3px] ${
-                    isPeak ? "bg-foreground" : "bg-foreground/45"
-                  }`}
+                  className="sidak-weekday-col relative w-full"
                   style={{
                     height:
                       total > 0
@@ -59,6 +61,13 @@ export function SidakWeekdayBars({
                         : "2px",
                   }}
                 >
+                  <span
+                    aria-hidden="true"
+                    className={`sidak-weekday-fill absolute inset-0 rounded-t-[3px] ${
+                      isPeak ? "bg-foreground" : "bg-foreground/45"
+                    }`}
+                    style={{ "--i": index } as CSSProperties}
+                  />
                   <span
                     aria-hidden="true"
                     className="absolute inset-x-0 bottom-full mb-1 flex flex-col items-center leading-4 tabular-nums"
@@ -114,6 +123,7 @@ export function SidakWeekdayPattern({
   const totals = insights.weekdayTotals;
   const max = Math.max(...totals);
   const sum = totals.reduce((acc, total) => acc + total, 0);
+  const [listRef, barsSeen] = useSeenOnce<HTMLUListElement>(true);
   return (
     <div
       role="group"
@@ -127,9 +137,11 @@ export function SidakWeekdayPattern({
         Per hari
       </h3>
       <ul
+        ref={listRef}
         role="list"
         aria-label={`Temuan per hari dalam minggu ${year}`}
-        className="flex flex-col gap-1.5"
+        data-shown={barsSeen ? "" : undefined}
+        className="sidak-bar-list flex flex-col gap-1.5"
       >
         {totals.map((total, index) => {
           const isPeak = total > 0 && total === max;
@@ -152,11 +164,14 @@ export function SidakWeekdayPattern({
                 className="h-5 overflow-hidden rounded-[5px] bg-muted"
               >
                 <span
-                  className={`block h-full rounded-[5px] forced-color-adjust-none forced-colors:bg-[CanvasText] ${isPeak ? "bg-foreground" : "bg-foreground/40"}`}
-                  style={{
-                    width:
-                      total > 0 ? `${Math.max(2, (total / max) * 100)}%` : 0,
-                  }}
+                  className={`sidak-bar-fill block h-full rounded-[5px] forced-color-adjust-none forced-colors:bg-[CanvasText] ${isPeak ? "bg-foreground" : "bg-foreground/40"}`}
+                  style={
+                    {
+                      width:
+                        total > 0 ? `${Math.max(2, (total / max) * 100)}%` : 0,
+                      "--i": index,
+                    } as CSSProperties
+                  }
                 />
               </span>
               <span className="flex items-baseline justify-end gap-1.5 tabular-nums">

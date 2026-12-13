@@ -2,29 +2,45 @@ import { AreaChart, Area, ResponsiveContainer } from "recharts";
 import { ArrowUpRight, ArrowDownRight, Minus } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
+import { useCountUp } from "@/hooks/useCountUp";
 import type { KpiDeltaViewModel } from "../../lib/sidak-kpi-delta";
 
 interface Props {
   label: string;
-  value: string | number;
+  /** Angka akhir; tampil menghitung naik (lihat `useCountUp`). */
+  value: number;
+  /** Teks angka, mis. persen. Bawaannya bilangan bulat apa adanya. */
+  format?: (value: number) => string;
   delta: KpiDeltaViewModel | null;
   desc?: string;
   sparklineData?: { value: number }[];
   badge?: { text: string; tone: "good" | "bad" | "warn" };
 }
 
+const plain = (value: number) => String(value);
+
 /**
  * One indicator cell inside the dashboard KPI strip. The strip owns the
- * border and dividers, so the cell itself carries no card chrome.
+ * border and dividers, so the cell itself carries no card chrome. The value
+ * counts up to its target, and from the old to the new value when filters
+ * change; with reduced motion it shows the target at once.
  */
 export default function KpiCard({
   label,
   value,
+  format = plain,
   delta,
   desc,
   sparklineData,
   badge,
 }: Props) {
+  const shown = useCountUp(value);
+  // Angka antara dibulatkan (bilangan bulat, atau satu desimal bila `value`
+  // berdesimal); angka akhir tampil persis seperti `value`.
+  const step = Number.isInteger(value) ? 1 : 10;
+  const text = format(
+    shown === value ? value : Math.round(shown * step) / step,
+  );
   let DeltaIcon: LucideIcon | null = null;
   let deltaColorClass = "text-muted-foreground";
   if (delta !== null && delta.direction !== "flat") {
@@ -41,8 +57,8 @@ export default function KpiCard({
     <article className="flex min-w-0 flex-col gap-1 p-4 @[640px]/dashboard:p-5">
       <p className="text-label font-medium text-fg2">{label}</p>
       <div className="flex items-end justify-between gap-3">
-        <p className="font-outfit text-[1.625rem] leading-none @[640px]/dashboard:text-[2rem] font-bold tracking-[-0.03em] text-foreground tabular-nums">
-          {value}
+        <p className="sidak-kpi-value font-outfit text-[1.625rem] leading-none @[640px]/dashboard:text-[2rem] font-bold tracking-[-0.03em] text-foreground tabular-nums">
+          {text}
         </p>
         {sparklineData && sparklineData.length > 1 && (
           <div

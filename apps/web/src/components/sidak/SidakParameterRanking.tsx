@@ -1,4 +1,6 @@
+import type { CSSProperties } from "react";
 import type { DashboardInsights } from "@trainers/types";
+import { useSeenOnce } from "@/hooks/useSeenOnce";
 import type { ParetoViewModel } from "./pareto-view-model";
 import SidakDashboardPanel from "./SidakDashboardPanel";
 
@@ -26,6 +28,7 @@ export default function SidakParameterRanking({
       : chartData.slice(0, VISIBLE_ROWS);
   const maxCount = Math.max(1, ...rows.map((row) => row.count));
   const total = insight?.totalCount ?? 0;
+  const [listRef, barsSeen] = useSeenOnce<HTMLOListElement>(rows.length > 0);
 
   return (
     <SidakDashboardPanel
@@ -39,8 +42,12 @@ export default function SidakParameterRanking({
         </p>
       ) : (
         <>
-          <ol className="mb-5 space-y-3.5">
-            {rows.map((row) => {
+          <ol
+            ref={listRef}
+            data-shown={barsSeen ? "" : undefined}
+            className="sidak-bar-list mb-5 space-y-3.5"
+          >
+            {rows.map((row, index) => {
               const share =
                 total > 0 ? Math.round((row.count / total) * 100) : 0;
               const critical = row.category === "critical";
@@ -73,8 +80,13 @@ export default function SidakParameterRanking({
                     className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-fg2/15"
                   >
                     <div
-                      className={`h-full rounded-full ${critical ? "bg-module-sidak" : "bg-foreground/70"}`}
-                      style={{ width: `${(row.count / maxCount) * 100}%` }}
+                      className={`sidak-bar-fill h-full rounded-full ${critical ? "bg-module-sidak" : "bg-foreground/70"}`}
+                      style={
+                        {
+                          width: `${(row.count / maxCount) * 100}%`,
+                          "--i": index,
+                        } as CSSProperties
+                      }
                     />
                   </div>
                   {change !== undefined &&

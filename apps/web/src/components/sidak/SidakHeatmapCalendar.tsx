@@ -4,6 +4,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type KeyboardEvent,
 } from "react";
 import { SettingsSwitch } from "../settings/SettingsSwitch";
@@ -388,7 +389,14 @@ export default function SidakHeatmapCalendar({
                       title={label}
                       data-intensity={bucket.label}
                       data-date={iso}
-                      style={{ gridRow: weekday + 2, gridColumn: column }}
+                      style={
+                        {
+                          gridRow: weekday + 2,
+                          gridColumn: column,
+                          // Jeda muncul per kolom minggu (lihat `index.css`).
+                          "--col": column - 2,
+                        } as CSSProperties
+                      }
                       className={`sidak-heatmap-day relative flex aspect-square min-w-0 items-center justify-center text-caption font-medium tabular-nums ${KEEP_DATA_COLORS} ${FORCED_FOCUS_OUTLINE} ${showDates ? "rounded-[3px]" : "rounded-[2px]"} ${LEVEL_CLASS[bucket.level]} ${LEVEL_TEXT[bucket.level]} ${isSelected ? FORCED_SELECTED_OUTLINE : ""}`}
                     >
                       {/* Angka tanggal; jumlah temuan ada di label dan kartu terpilih. */}
