@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-13
 
+- test(e2e): `FIXTURE_DATE` jadwal shifting sintetis mengikuti tanggal UTC saat tes, bukan 2026-09-28 yang keluar dari jendela tanggal API (maks. 366 hari) mulai 29 Agustus 2027; spec API dan akses jadwal shifting memakai `FIXTURE_DATE`, bukan tanggal tetap.
 - test(api): data uji RLS disamakan dengan pg_policies dan grant: SELECT `profiler_folders`/`profiler_peserta`/`qa_temuan` hanya admin/trainer, cache `qa_dashboard_*` dan `activity_logs` hanya backend, operasi tanpa policy atau grant di `ketik_history`, `ketik_review_jobs`, `pdkt_history`, `pdkt_mailbox_items`, `telefun_history` ditandai `serviceRoleOnly()`, `profiles` UPDATE hanya pemilik atau admin, dan SELECT coaching/anotasi Telefun juga untuk admin/trainer. Atas izin Fajar.
 - test(e2e): `sidak-period-usage-api.spec.ts` menurunkan max_rows PostgREST ke 10 lewat `pgrst.db_max_rows` pada role `authenticator` selama spec berjalan (direset di `afterAll`), sehingga bukti bahwa RPC usage tidak terpotong max_rows dan daftar periode berhenti di 10 baris berjalan di stack lokal mana pun.
 - test(e2e): `applyWfmStubEnv()` mengisi `WFM_SCHEDULE_MAX_DATE_OFFSET_DAYS` sampai `FIXTURE_DATE` (2026-09-28) + 31 hari, sehingga 16 tes access-schedule tidak lagi ditolak VALIDATION_ERROR; gagal dengan pesan jelas bila melewati batas API 366 hari.

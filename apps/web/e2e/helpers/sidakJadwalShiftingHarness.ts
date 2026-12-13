@@ -98,7 +98,7 @@ export const EXTERNAL_FONT_HOSTS = [
 
 // ── Fixture jadwal SINTETIS ────────────────────────────────────────────────
 
-export const FIXTURE_DATE = "2026-09-28";
+export const FIXTURE_DATE = new Date().toISOString().slice(0, 10);
 
 /**
  * Baris-baris di bawah dibuat-buat untuk E2E. `nama`/`tl` sengaja memakai nama
@@ -1201,7 +1201,7 @@ export const WFM_TEST_ENV_KEYS = [
 
 /**
  * Jendela tanggal API (`WFM_SCHEDULE_MAX_DATE_OFFSET_DAYS`, default 31 hari
- * dari hari ini) harus memuat `FIXTURE_DATE`, tanggal tetap jadwal sintetis.
+ * dari hari ini) harus memuat `FIXTURE_DATE`, tanggal harian jadwal sintetis.
  * Jendela default ditambah jarak hari ini ke `FIXTURE_DATE`; tes jendela
  * sendiri menimpanya dengan nilai kecil. Batas konfigurasi API 366 hari.
  */
@@ -1212,7 +1212,7 @@ function fixtureDateWindowDays(): number {
   const days = distance + 31;
   if (days > 366)
     throw new Error(
-      `FIXTURE_DATE ${FIXTURE_DATE} sudah ${distance} hari dari hari ini, di luar jendela tanggal API (maks. 366 hari). Geser FIXTURE_DATE dan tanggal di sidak-jadwal-shifting-api.spec.ts mendekati hari ini.`,
+      `FIXTURE_DATE ${FIXTURE_DATE} sudah ${distance} hari dari hari ini, di luar jendela tanggal API (maks. 366 hari). Pastikan jam test dan tanggal fixture tetap berdekatan.`,
     );
   return days;
 }

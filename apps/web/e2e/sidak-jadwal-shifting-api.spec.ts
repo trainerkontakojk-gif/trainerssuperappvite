@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import {
   applyWfmStubEnv,
   FORBIDDEN_RESPONSE_KEYS,
+  FIXTURE_DATE,
   startWfmStub,
   UPSTREAM_ERROR_SENTINEL,
   type StubWfm,
@@ -147,7 +148,7 @@ test.describe("Otorisasi role", () => {
   for (const role of ["admin", "trainer"]) {
     test(`role ${role} diizinkan dan boleh membaca jadwal`, async () => {
       const call = mountRouter(role);
-      const res = await call("/jadwal-shifting?date=2026-09-28");
+      const res = await call(`/jadwal-shifting?date=${FIXTURE_DATE}`);
 
       expect(res.status, JSON.stringify(res.body)).toBe(200);
       expect(res.body.success).toBe(true);
@@ -165,7 +166,7 @@ test.describe("Otorisasi role", () => {
   for (const role of ["leader", "agent", "operator"]) {
     test(`role ${role} ditolak 403 sebelum upstream disentuh`, async () => {
       const call = mountRouter(role);
-      const res = await call("/jadwal-shifting?date=2026-09-28");
+      const res = await call(`/jadwal-shifting?date=${FIXTURE_DATE}`);
 
       expect(res.status).toBe(403);
       expect(res.body.success).toBe(false);
@@ -181,7 +182,7 @@ test.describe("Otorisasi role", () => {
   test("role yang tidak dikenal, kosong, dan whitespace ditolak", async () => {
     for (const role of [undefined, "", "   "]) {
       const call = mountRouter(role);
-      const res = await call("/jadwal-shifting?date=2026-09-28");
+      const res = await call(`/jadwal-shifting?date=${FIXTURE_DATE}`);
       expect(res.status, `role ${JSON.stringify(role)}`).toBe(403);
     }
     expect(stub.calls).toEqual({ schedules: [] });
@@ -194,7 +195,7 @@ test.describe("Otorisasi role", () => {
 
 test("respons hanya berisi field yang disetujui", async () => {
   const call = mountRouter("trainer");
-  const res = await call("/jadwal-shifting?date=2026-09-28");
+  const res = await call(`/jadwal-shifting?date=${FIXTURE_DATE}`);
 
   expect(res.status).toBe(200);
   const data = res.body.data as Record<string, unknown>;
@@ -206,7 +207,7 @@ test("respons hanya berisi field yang disetujui", async () => {
     "total",
     "truncated",
   ]);
-  expect(data.date).toBe("2026-09-28");
+  expect(data.date).toBe(FIXTURE_DATE);
 
   const rows = data.rows as Array<Record<string, unknown>>;
   expect(rows.length).toBeGreaterThan(0);
@@ -240,7 +241,7 @@ test("respons hanya berisi field yang disetujui", async () => {
 
 test("query ke upstream dibatasi satu tanggal, satu tabel, dan kolom allowlist", async () => {
   const call = mountRouter("admin");
-  await call("/jadwal-shifting?date=2026-09-28");
+  await call(`/jadwal-shifting?date=${FIXTURE_DATE}`);
 
   expect(stub.calls.schedules.length).toBeGreaterThan(0);
   for (const q of stub.calls.schedules) {
@@ -266,7 +267,7 @@ test("query ke upstream dibatasi satu tanggal, satu tabel, dan kolom allowlist",
 test("redirect upstream tidak diikuti", async () => {
   stub.setMode("schedule-redirect");
   const call = mountRouter("trainer");
-  const res = await call("/jadwal-shifting?date=2026-09-28");
+  const res = await call(`/jadwal-shifting?date=${FIXTURE_DATE}`);
 
   expect(res.status).toBe(502);
   expect(res.body.error?.code).toBe("WFM_UNAVAILABLE");
@@ -282,7 +283,7 @@ test("Supabase URL di luar allowlist ditolak sebelum query dan sebelum key dikir
     WFM_SCHEDULE_SUPABASE_URL: "https://untrusted.invalid",
   });
   const call = mountRouter("trainer");
-  const res = await call("/jadwal-shifting?date=2026-09-28");
+  const res = await call(`/jadwal-shifting?date=${FIXTURE_DATE}`);
 
   expect(res.status).toBe(503);
   expect(res.body.error?.code).toBe("WFM_NOT_CONFIGURED");
@@ -312,7 +313,7 @@ test.describe("Kegagalan upstream", () => {
     test(`upstream ${mode} menghasilkan error ${code}, bukan jadwal kosong`, async () => {
       stub.setMode(mode);
       const call = mountRouter("trainer");
-      const res = await call("/jadwal-shifting?date=2026-09-28");
+      const res = await call(`/jadwal-shifting?date=${FIXTURE_DATE}`);
 
       expect(res.status).toBe(status);
       expect(res.body.success).toBe(false);
@@ -336,7 +337,7 @@ test.describe("Kegagalan upstream", () => {
     stub.setMode("hang");
 
     const call = mountRouter("trainer");
-    const res = await call("/jadwal-shifting?date=2026-09-28");
+    const res = await call(`/jadwal-shifting?date=${FIXTURE_DATE}`);
 
     expect(res.status).toBe(502);
     expect(res.body.error?.code).toBe("WFM_UNAVAILABLE");
@@ -420,7 +421,7 @@ test.describe("Deadline mencakup body upstream", () => {
     const call = mountRouter("trainer");
     const res = await callWithoutHanging(
       call,
-      "/jadwal-shifting?date=2026-09-28",
+      `/jadwal-shifting?date=${FIXTURE_DATE}`,
     );
 
     expect(
@@ -459,7 +460,7 @@ test.describe("Log bebas rahasia", () => {
 
     let res: { status: number; body: Envelope } | undefined;
     try {
-      res = await call("/jadwal-shifting?date=2026-09-28");
+      res = await call(`/jadwal-shifting?date=${FIXTURE_DATE}`);
     } finally {
       logs.restore();
     }
@@ -510,7 +511,7 @@ test.describe("Log bebas rahasia", () => {
       const call = mountRouter("trainer");
       const logs = captureConsole();
       try {
-        await call("/jadwal-shifting?date=2026-09-28");
+        await call(`/jadwal-shifting?date=${FIXTURE_DATE}`);
       } finally {
         logs.restore();
       }
@@ -626,12 +627,12 @@ test.describe("Validasi tanggal", () => {
       });
 
       const call = mountRouter("trainer");
-      const res = await call("/jadwal-shifting?date=2026-09-28");
+      const res = await call(`/jadwal-shifting?date=${FIXTURE_DATE}`);
       const data = res.body.data as Record<string, unknown> | undefined;
 
       expect(res.status, `timezone ${JSON.stringify(timezone)}`).toBe(200);
-      expect(data?.date).toBe("2026-09-28");
-      expect(stub.calls.schedules.at(-1)?.date).toBe("eq.2026-09-28");
+      expect(data?.date).toBe(FIXTURE_DATE);
+      expect(stub.calls.schedules.at(-1)?.date).toBe(`eq.${FIXTURE_DATE}`);
     }
   });
 
@@ -658,7 +659,7 @@ test.describe("Validasi tanggal", () => {
     restoreEnv = applyWfmStubEnv(stub.baseUrl, { WFM_SCHEDULE_MAX_ROWS: "2" });
     const call = mountRouter("trainer");
 
-    const res = await call("/jadwal-shifting?date=2026-09-28");
+    const res = await call(`/jadwal-shifting?date=${FIXTURE_DATE}`);
     const data = res.body.data as { rows: unknown[]; truncated: boolean };
 
     expect(data.rows.length).toBe(2);
@@ -681,7 +682,7 @@ test.describe("Konfigurasi runtime", () => {
       restoreEnv = applyWfmStubEnv(stub.baseUrl, { [key]: "" });
 
       const call = mountRouter("trainer");
-      const res = await call("/jadwal-shifting?date=2026-09-28");
+      const res = await call(`/jadwal-shifting?date=${FIXTURE_DATE}`);
 
       expect(res.status, `env ${key} kosong`).toBe(503);
       expect(res.body.error?.code).toBe("WFM_NOT_CONFIGURED");
@@ -693,7 +694,7 @@ test.describe("Konfigurasi runtime", () => {
   test("API key tidak pernah muncul di respons maupun pesan error", async () => {
     stub.setMode("unauthorized");
     const call = mountRouter("trainer");
-    const res = await call("/jadwal-shifting?date=2026-09-28");
+    const res = await call(`/jadwal-shifting?date=${FIXTURE_DATE}`);
 
     const serialized = JSON.stringify(res.body);
     expect(serialized).not.toContain("stub-only-key-not-a-secret");
@@ -705,7 +706,7 @@ test.describe("Konfigurasi runtime", () => {
     // publik yang boleh sampai ke browser.
     stub.setMode("error-sentinel");
     const call = mountRouter("trainer");
-    const res = await call("/jadwal-shifting?date=2026-09-28");
+    const res = await call(`/jadwal-shifting?date=${FIXTURE_DATE}`);
 
     expect(res.status).toBe(502);
     expect(res.body.error?.code).toBe("WFM_UNAVAILABLE");
@@ -735,7 +736,7 @@ test("endpoint ini read-only: tidak ada operasi tulis", async () => {
   }
 
   // Dan adapter sendiri hanya pernah issued GET ke upstream.
-  await call("/jadwal-shifting?date=2026-09-28");
+  await call(`/jadwal-shifting?date=${FIXTURE_DATE}`);
   for (const q of stub.calls.schedules) {
     expect(q.method, `upstream/query dipanggil dengan ${q.method}`).toBe("GET");
     expect(q.path).toBe("/rest/v1/wfm_schedules");
