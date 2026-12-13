@@ -1199,6 +1199,24 @@ export const WFM_TEST_ENV_KEYS = [
   "WFM_SCHEDULE_MAX_DATE_OFFSET_DAYS",
 ] as const;
 
+/**
+ * Jendela tanggal API (`WFM_SCHEDULE_MAX_DATE_OFFSET_DAYS`, default 31 hari
+ * dari hari ini) harus memuat `FIXTURE_DATE`, tanggal tetap jadwal sintetis.
+ * Jendela default ditambah jarak hari ini ke `FIXTURE_DATE`; tes jendela
+ * sendiri menimpanya dengan nilai kecil. Batas konfigurasi API 366 hari.
+ */
+function fixtureDateWindowDays(): number {
+  const distance = Math.ceil(
+    Math.abs(Date.now() - Date.parse(`${FIXTURE_DATE}T00:00:00Z`)) / 86_400_000,
+  );
+  const days = distance + 31;
+  if (days > 366)
+    throw new Error(
+      `FIXTURE_DATE ${FIXTURE_DATE} sudah ${distance} hari dari hari ini, di luar jendela tanggal API (maks. 366 hari). Geser FIXTURE_DATE dan tanggal di sidak-jadwal-shifting-api.spec.ts mendekati hari ini.`,
+    );
+  return days;
+}
+
 export function applyWfmStubEnv(
   baseUrl: string,
   overrides: Record<string, string> = {},
@@ -1209,6 +1227,7 @@ export function applyWfmStubEnv(
     WFM_SCHEDULE_SUPABASE_KEY: "stub-only-key-not-a-secret",
     WFM_SCHEDULE_API_ALLOWED_ORIGINS: new URL(baseUrl).origin,
     WFM_SCHEDULE_TIMEOUT_MS: "2000",
+    WFM_SCHEDULE_MAX_DATE_OFFSET_DAYS: String(fixtureDateWindowDays()),
     ...overrides,
   };
   for (const key of WFM_TEST_ENV_KEYS) {

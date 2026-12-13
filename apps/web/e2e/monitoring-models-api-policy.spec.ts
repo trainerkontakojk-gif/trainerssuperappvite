@@ -217,15 +217,22 @@ test("selectable pricing matches catalogs and policies without retired or realti
   const policiesRes = await call("GET", "/monitoring/models");
   expect(policiesRes.status).toBe(200);
   const policies = (await policiesRes.json()).data as AiModelPolicyListResponse;
-  const expectedIds = new Set(IMAGE_GENERATION_MODELS.map((model) => model.id));
+  // Every selectable model, with the provider its catalog names.
+  const catalogProvider = new Map<string, string>(
+    IMAGE_GENERATION_MODELS.map((model) => [model.id, model.provider]),
+  );
   for (const module of ["ketik", "pdkt", "telefun"]) {
     const response = await call("GET", `/models?module=${module}`);
     expect(response.status).toBe(200);
-    for (const model of (await response.json()).data) expectedIds.add(model.id);
+    for (const model of (await response.json()).data as {
+      id: string;
+      provider: string;
+    }[])
+      catalogProvider.set(model.id, model.provider);
   }
   for (const item of policies.items) {
     for (const model of item.eligible) {
-      expectedIds.add(model.id);
+      catalogProvider.set(model.id, model.provider);
       expect(pricing.find((row) => row.model_id === model.id)).toMatchObject({
         editable: true,
       });
@@ -236,16 +243,17 @@ test("selectable pricing matches catalogs and policies without retired or realti
   }
   const active = pricing.filter((row) => !row.historical);
   expect(active.map((row) => row.model_id).sort()).toEqual(
-    [...expectedIds].sort(),
+    [...catalogProvider.keys()].sort(),
   );
-  expect(active).toHaveLength(10);
   expect(
-    active.every(
-      (row) =>
-        (row.provider === "gemini" || row.provider === "sumopod") &&
-        row.editable === true,
-    ),
-  ).toBe(true);
+    active.map((row) => [row.model_id, row.provider, row.editable]),
+  ).toEqual(
+    active.map((row) => [
+      row.model_id,
+      catalogProvider.get(row.model_id),
+      true,
+    ]),
+  );
   for (const path of ["/models", "/models?module=default"]) {
     const response = await call("GET", path);
     expect(response.status).toBe(200);
@@ -263,6 +271,7 @@ test("selectable pricing matches catalogs and policies without retired or realti
       .sort(),
   ).toEqual(
     [
+      "gemini-4-neon",
       "gemini-4-hydrogen",
       "gemini-3.8-flash",
       "gemini-3.5-flash-lite",
@@ -387,13 +396,11 @@ test("retired Gemini 3.0 Flash Live pricing stays readable history and is no lon
     expect((await edit.json()).error.code).toBe("UNKNOWN_MODEL");
     const telefun = await call("GET", "/models?module=telefun");
     expect(telefun.status).toBe(200);
-    expect(
-      (await telefun.json()).data.map((model: { id: string }) => model.id),
-    ).toEqual([
-      "gemini-3.8-live",
-      "gemini-4-live",
-      "gemini-3.1-flash-live-preview",
-    ]);
+    const telefunIds = (await telefun.json()).data.map(
+      (model: { id: string }) => model.id,
+    );
+    expect(telefunIds).not.toContain(modelId);
+    expect(telefunIds).toEqual(TELEFUN_LIVE_MODELS.map((model) => model.id));
   } finally {
     if (before.data)
       expect(

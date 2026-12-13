@@ -63,18 +63,19 @@ test.beforeAll(async () => {
   guardedFetch = globalThis.fetch;
   globalThis.fetch = async (input, init) => {
     const url = new URL(input instanceof Request ? input.url : String(input));
-    if (url.hostname === "api.openai.com" && url.pathname === "/v1/responses")
+    if (url.hostname === "generativelanguage.googleapis.com")
       return Response.json({
-        id: ns,
-        status: "completed",
-        output: [
+        candidates: [
           {
-            type: "message",
-            role: "assistant",
-            content: [{ type: "output_text", text: "Mohon bantuan." }],
+            content: { role: "model", parts: [{ text: "Mohon bantuan." }] },
+            finishReason: "STOP",
           },
         ],
-        usage: { input_tokens: 10, output_tokens: 5, total_tokens: 15 },
+        usageMetadata: {
+          promptTokenCount: 10,
+          candidatesTokenCount: 5,
+          totalTokenCount: 15,
+        },
       });
     return guardedFetch(input, init);
   };
@@ -106,7 +107,7 @@ test.beforeAll(async () => {
       await api(
         source,
         "/settings",
-        { ...DEFAULT_KETIK_SETTINGS, selectedModel: "gpt-5.4-mini" },
+        { ...DEFAULT_KETIK_SETTINGS, selectedModel: "gemini-3.5-flash-lite" },
         "PUT",
       )
     ).status,

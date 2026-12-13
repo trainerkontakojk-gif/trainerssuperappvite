@@ -21,16 +21,18 @@ import {
  * sedang dibuka. Saat tahun terbaru dibuka, tahun lama yang punya periode
  * (mis. impor Rekap QA 2025) tetap bisa dipilih, dan sebaliknya.
  *
- * Fixture memakai tahun 2096 dan 2097 dan folder unik per run, lalu
- * dibersihkan di `afterAll`.
+ * Fixture memakai tahun lampau 2021 dan 2022 dan folder unik per run, lalu
+ * dibersihkan di `afterAll`. Tahunnya harus lampau: pilihan tahun hanya
+ * memuat tahun sampai tahun ini atau tahun yang dibuka, mana yang lebih akhir,
+ * sehingga tahun lama tidak bisa menawarkan tahun di masa depan.
  */
 
 test.describe.configure({ mode: "serial" });
 
 const env = readLoopbackEnv();
 const ns = randomUUID().slice(0, 8);
-const OLD_YEAR = 2096;
-const NEW_YEAR = 2097;
+const OLD_YEAR = 2021;
+const NEW_YEAR = 2022;
 const quoted = (value: string) => `'${value.replace(/'/g, "''")}'`;
 
 let app: Hono;

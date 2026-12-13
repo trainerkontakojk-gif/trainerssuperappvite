@@ -222,12 +222,12 @@ test("assignment copies server settings, preserves private data, and personal ed
     scenarios: source.scenarios.map((scenario, index) =>
       index === 0 ? { ...scenario, title: "Salinan pribadi" } : scenario,
     ),
-    selectedModel: "gpt-5.4-mini",
+    selectedModel: "gemini-3.5-flash-lite",
   });
   expect(saved.status).toBe(200);
   const edited = await settings(agent);
   expect(edited.data.scenarios[0].title).toBe("Salinan pribadi");
-  expect(edited.data.selectedModel).toBe("gpt-5.4-mini");
+  expect(edited.data.selectedModel).toBe("gemini-3.5-flash-lite");
   expect((await settings(trainer)).data.scenarios).toEqual(source.scenarios);
   expect(
     (await assignment(agent)).assignment.sourceConfiguration.scenarios,

@@ -127,7 +127,21 @@ for (const selectedModel of [
     };
     const id = randomUUID();
     const batch = `policy-${ns}`;
-    const year = 2097;
+    // The forecast counts only completed periods and also reads the previous
+    // year, so the fixture takes a past year that, with the year before it,
+    // has no QA periods.
+    const year = Number(
+      runSql(
+        env,
+        `SELECT candidate
+         FROM generate_series(2021, extract(year FROM clock_timestamp() AT TIME ZONE 'Asia/Jakarta')::int - 1) candidate
+         WHERE NOT EXISTS (SELECT 1 FROM qa_periods WHERE year IN (candidate, candidate - 1))
+           AND NOT EXISTS (SELECT 1 FROM profiler_years WHERE year = candidate)
+         ORDER BY candidate DESC
+         LIMIT 1;`,
+      ),
+    );
+    expect(year).toBeGreaterThan(2020);
     expect(
       runSql(env, `SELECT count(*) FROM qa_periods WHERE year=${year}`),
     ).toBe("0");

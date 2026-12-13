@@ -22,7 +22,8 @@ import {
  * historis prediksi tren tim.
  *
  * Real JWT/Hono/PostgREST/RLS, loopback saja. Fixture memakai tahun lampau
- * yang belum punya periode QA, lalu dibersihkan di `afterAll`.
+ * yang, bersama tahun sebelumnya, belum punya periode QA (forecast membaca
+ * riwayat tahun sebelumnya juga), lalu dibersihkan di `afterAll`.
  */
 
 test.describe.configure({ mode: "serial" });
@@ -70,7 +71,9 @@ function unusedPastYear(): number {
       env,
       `SELECT candidate
        FROM generate_series(2000, extract(year FROM clock_timestamp() AT TIME ZONE 'Asia/Jakarta')::int - 1) candidate
-       WHERE NOT EXISTS (SELECT 1 FROM qa_periods WHERE year = candidate)
+       WHERE NOT EXISTS (
+         SELECT 1 FROM qa_periods WHERE year IN (candidate, candidate - 1)
+       )
        ORDER BY candidate DESC
        LIMIT 1;`,
     ),
