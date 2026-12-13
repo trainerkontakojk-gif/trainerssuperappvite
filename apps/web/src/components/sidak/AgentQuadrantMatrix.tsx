@@ -79,6 +79,26 @@ function useElementWidth<T extends Element>() {
   return [ref, width] as const;
 }
 
+/** `true` setelah elemen terlihat setengahnya, sekali saja. */
+function useSeenOnce<T extends Element>(enabled: boolean) {
+  const ref = useRef<T>(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!enabled || seen || !el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) setSeen(true);
+      },
+      { threshold: 0.5 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+    // Tanpa daftar dependensi: elemen baru ada setelah lebar wadah terukur.
+  });
+  return [ref, seen] as const;
+}
+
 function Segmented<T extends string>({
   label,
   value,
@@ -128,24 +148,37 @@ type Props = {
   /** Pilihan tampilan; disimpan halaman supaya unduhan memakai pilihan yang sama. */
   settings: MatrixSettings;
   onSettingsChange: (settings: MatrixSettings) => void;
+  /**
+   * Detail agen: agen yang sedang dibuka. Hanya namanya yang selalu tampil
+   * dan titiknya diberi cincin serta denyut; nama lain muncul saat titiknya
+   * disorot, difokus, atau dipilih. Kontrol, kalimat ringkasan, dan daftar
+   * per kuadran disembunyikan.
+   */
+  focusAgentId?: string;
 };
 
 /**
  * Matriks agen: skor QA (mendatar) × temuan (tegak), satu titik per agen,
- * dibagi empat kuadran. Dipakai di Ranking → tab Matriks.
+ * dibagi empat kuadran. Dipakai di Ranking → tab Matriks dan di detail agen
+ * (`focusAgentId`).
  */
 export default function AgentQuadrantMatrix({
   agents,
   parameters,
   settings,
   onSettingsChange,
+  focusAgentId,
 }: Props) {
+  const focusMode = focusAgentId !== undefined;
   const { mode, split, equal, showAllNames } = settings;
   const update = (patch: Partial<MatrixSettings>) =>
     onSettingsChange({ ...settings, ...patch });
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
+  // Titik yang sedang disorot atau difokus (hanya mode detail agen).
+  const [hovered, setHovered] = useState<string | null>(null);
   const [plotRef, width] = useElementWidth<HTMLDivElement>();
+  const [svgRef, inView] = useSeenOnce<SVGSVGElement>(focusMode);
 
   // Parameter terpilih hilang saat filter berubah: kembali ke semua parameter.
   const parameterName = activeMatrixParameter(settings, parameters);
@@ -182,7 +215,7 @@ export default function AgentQuadrantMatrix({
 
   // Titik dengan nilai sama persis digeser sedikit supaya tetap bisa diklik.
   const seen = new Map<string, number>();
-  const dots = model.points.map((p) => {
+  const placed = model.points.map((p) => {
     let cx = X(p.x);
     const cy = Y(p.y);
     const key = `${Math.round(cx)},${Math.round(cy)}`;
@@ -191,6 +224,13 @@ export default function AgentQuadrantMatrix({
     if (n > 1) cx += (n % 2 ? 1 : -1) * 5 * Math.ceil((n - 1) / 2);
     return { ...p, cx, cy };
   });
+  // Titik agen yang dibuka digambar terakhir supaya selalu di atas.
+  const dots = focusMode
+    ? [
+        ...placed.filter((d) => d.agent.agentId !== focusAgentId),
+        ...placed.filter((d) => d.agent.agentId === focusAgentId),
+      ]
+    : placed;
 
   const matchingIds = new Set(
     model.points.filter((p) => matches(p.agent)).map((p) => p.agent.agentId),
@@ -202,27 +242,52 @@ export default function AgentQuadrantMatrix({
       b.y - a.y,
   );
   const corner = { w: 150, h: 22 };
-  const labels = placeLabels(
-    ordered.map((d) => ({
-      id: d.agent.agentId,
-      cx: d.cx,
-      cy: d.cy,
-      text: shortName(d.agent.nama),
-    })),
-    plot,
-    [
-      { x: plot.x, y: plot.y, ...corner },
-      { x: plot.x + plot.w - corner.w, y: plot.y, ...corner },
-      { x: plot.x, y: plot.y + plot.h - corner.h, ...corner },
-      {
-        x: plot.x + plot.w - corner.w,
-        y: plot.y + plot.h - corner.h,
-        ...corner,
-      },
-    ],
-    (id) =>
-      showAllNames || id === selected || (q !== "" && matchingIds.has(id)),
-  );
+  const corners = [
+    { x: plot.x, y: plot.y, ...corner },
+    { x: plot.x + plot.w - corner.w, y: plot.y, ...corner },
+    { x: plot.x, y: plot.y + plot.h - corner.h, ...corner },
+    {
+      x: plot.x + plot.w - corner.w,
+      y: plot.y + plot.h - corner.h,
+      ...corner,
+    },
+  ];
+  const toLabelPoint = (d: (typeof dots)[number]) => ({
+    id: d.agent.agentId,
+    cx: d.cx,
+    cy: d.cy,
+    text: shortName(d.agent.nama),
+  });
+  // Mode detail agen: nama hanya untuk agen yang dibuka, yang disorot, dan
+  // yang dipilih; titik lain jadi kotak yang dihindari nama.
+  const named = (id: string) =>
+    id === focusAgentId || id === hovered || id === selected;
+  const labels = focusMode
+    ? placeLabels(
+        [...dots]
+          .filter((d) => named(d.agent.agentId))
+          .sort(
+            (a, b) =>
+              Number(b.agent.agentId === focusAgentId) -
+              Number(a.agent.agentId === focusAgentId),
+          )
+          .map(toLabelPoint),
+        plot,
+        [
+          ...corners,
+          ...dots
+            .filter((d) => !named(d.agent.agentId))
+            .map((d) => ({ x: d.cx - 6, y: d.cy - 6, w: 12, h: 12 })),
+        ],
+        () => true,
+      )
+    : placeLabels(
+        ordered.map(toLabelPoint),
+        plot,
+        corners,
+        (id) =>
+          showAllNames || id === selected || (q !== "" && matchingIds.has(id)),
+      );
 
   const yName = mode === "count" ? "temuan" : "temuan per sesi";
   const dotLabel = (a: TopAgentData, y: number) =>
@@ -272,93 +337,100 @@ export default function AgentQuadrantMatrix({
 
   return (
     <section aria-label="Matriks agen" className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-end gap-3">
-        <FilterSelect
-          className="flex w-full min-w-0 flex-col gap-1.5 sm:w-72"
-          id="sidak-matrix-parameter"
-          label="Parameter"
-          value={parameterName ?? ALL_PARAMETERS}
-          onValueChange={(next) => {
-            update({ parameter: next === ALL_PARAMETERS ? null : next });
-            setSelected(null);
-          }}
-          items={[
-            { value: ALL_PARAMETERS, label: "Semua parameter" },
-            ...parameters.map((p) => ({
-              value: p.name,
-              label:
-                p.category === "critical" ? `${p.name} (kritikal)` : p.name,
-            })),
-          ]}
-        />
-        <Segmented
-          label="Hitung temuan"
-          value={mode}
-          onChange={(next) => update({ mode: next })}
-          options={[
-            { value: "count", label: "Jumlah" },
-            { value: "perSession", label: "Per sesi audit" },
-          ]}
-        />
-        <Segmented
-          label="Ukuran kotak"
-          value={equal ? "equal" : "linear"}
-          onChange={(next) => update({ equal: next === "equal" })}
-          options={[
-            { value: "equal", label: "Sama besar" },
-            { value: "linear", label: "Skala asli" },
-          ]}
-        />
-        <Segmented
-          label="Garis tengah"
-          value={split}
-          onChange={(next) => update({ split: next })}
-          options={[
-            { value: "target", label: "Target · rata-rata" },
-            { value: "median", label: "Median" },
-          ]}
-        />
-        <div className="flex w-full min-w-0 flex-col gap-1.5 sm:w-56">
-          <Label
-            htmlFor="sidak-matrix-search"
-            className="text-caption font-medium text-fg2"
-          >
-            Cari agen
-          </Label>
-          <Input
-            id="sidak-matrix-search"
-            type="search"
-            autoComplete="off"
-            placeholder="Nama agen"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className="h-[44px] bg-background px-3 text-body any-pointer-coarse:text-[16px]"
-          />
-        </div>
-        <label className="inline-flex h-[44px] cursor-pointer items-center gap-2 text-body text-fg2">
-          <input
-            type="checkbox"
-            checked={showAllNames}
-            onChange={(e) => update({ showAllNames: e.target.checked })}
-            className="size-[18px] accent-foreground"
-          />
-          Tampilkan semua nama
-        </label>
-      </div>
+      {focusMode ? null : (
+        <>
+          <div className="flex flex-wrap items-end gap-3">
+            <FilterSelect
+              className="flex w-full min-w-0 flex-col gap-1.5 sm:w-72"
+              id="sidak-matrix-parameter"
+              label="Parameter"
+              value={parameterName ?? ALL_PARAMETERS}
+              onValueChange={(next) => {
+                update({ parameter: next === ALL_PARAMETERS ? null : next });
+                setSelected(null);
+              }}
+              items={[
+                { value: ALL_PARAMETERS, label: "Semua parameter" },
+                ...parameters.map((p) => ({
+                  value: p.name,
+                  label:
+                    p.category === "critical" ? `${p.name} (kritikal)` : p.name,
+                })),
+              ]}
+            />
+            <Segmented
+              label="Hitung temuan"
+              value={mode}
+              onChange={(next) => update({ mode: next })}
+              options={[
+                { value: "count", label: "Jumlah" },
+                { value: "perSession", label: "Per sesi audit" },
+              ]}
+            />
+            <Segmented
+              label="Ukuran kotak"
+              value={equal ? "equal" : "linear"}
+              onChange={(next) => update({ equal: next === "equal" })}
+              options={[
+                { value: "equal", label: "Sama besar" },
+                { value: "linear", label: "Skala asli" },
+              ]}
+            />
+            <Segmented
+              label="Garis tengah"
+              value={split}
+              onChange={(next) => update({ split: next })}
+              options={[
+                { value: "target", label: "Target · rata-rata" },
+                { value: "median", label: "Median" },
+              ]}
+            />
+            <div className="flex w-full min-w-0 flex-col gap-1.5 sm:w-56">
+              <Label
+                htmlFor="sidak-matrix-search"
+                className="text-caption font-medium text-fg2"
+              >
+                Cari agen
+              </Label>
+              <Input
+                id="sidak-matrix-search"
+                type="search"
+                autoComplete="off"
+                placeholder="Nama agen"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                className="h-[44px] bg-background px-3 text-body any-pointer-coarse:text-[16px]"
+              />
+            </div>
+            <label className="inline-flex h-[44px] cursor-pointer items-center gap-2 text-body text-fg2">
+              <input
+                type="checkbox"
+                checked={showAllNames}
+                onChange={(e) => update({ showAllNames: e.target.checked })}
+                className="size-[18px] accent-foreground"
+              />
+              Tampilkan semua nama
+            </label>
+          </div>
 
-      <p className="max-w-[80ch] text-body text-fg2">
-        <span className="font-semibold text-foreground">
-          {counts.prioritas} dari {model.points.length} agen
-        </span>{" "}
-        masuk Prioritas coaching untuk {parameterLabel.toLocaleLowerCase("id")}.{" "}
-        {hiddenNames > 0
-          ? `${hiddenNames} nama tidak muat di grafik; lihat daftar di bawah atau pilih titiknya.`
-          : "Semua nama tampil di grafik."}
-      </p>
+          <p className="max-w-[80ch] text-body text-fg2">
+            <span className="font-semibold text-foreground">
+              {counts.prioritas} dari {model.points.length} agen
+            </span>{" "}
+            masuk Prioritas coaching untuk{" "}
+            {parameterLabel.toLocaleLowerCase("id")}.{" "}
+            {hiddenNames > 0
+              ? `${hiddenNames} nama tidak muat di grafik; lihat daftar di bawah atau pilih titiknya.`
+              : "Semua nama tampil di grafik."}
+          </p>
+        </>
+      )}
 
       <div ref={plotRef} className="relative min-w-0">
         {width > 0 ? (
           <svg
+            ref={svgRef}
+            data-in-view={focusMode ? inView : undefined}
             role="group"
             aria-label={`Grafik skor QA dan ${yName} per agen`}
             viewBox={`0 0 ${W} ${H}`}
@@ -524,8 +596,10 @@ export default function AgentQuadrantMatrix({
             {dots.map((d, index) => {
               const id = d.agent.agentId;
               const on = id === selected;
+              const focus = id === focusAgentId;
               const dim = !matches(d.agent);
               const label = labels.get(id);
+              const color = QUADRANTS[d.quadrant].color;
               return (
                 <g
                   key={id}
@@ -534,12 +608,31 @@ export default function AgentQuadrantMatrix({
                   aria-label={dotLabel(d.agent, d.y)}
                   aria-pressed={on}
                   data-dim={dim}
+                  data-focus={focusMode ? focus : undefined}
                   style={{ "--i": index } as CSSProperties}
                   className={cn(
                     "cursor-pointer outline-none [&:focus-visible_circle.dot]:stroke-foreground [&:focus-visible_circle.dot]:stroke-[2.5]",
                     dim && "opacity-20",
                   )}
                   onClick={() => setSelected(on ? null : id)}
+                  onPointerEnter={
+                    focusMode
+                      ? (e) => {
+                          if (e.pointerType === "mouse") setHovered(id);
+                        }
+                      : undefined
+                  }
+                  onPointerLeave={
+                    focusMode
+                      ? () => setHovered((h) => (h === id ? null : h))
+                      : undefined
+                  }
+                  onFocus={focusMode ? () => setHovered(id) : undefined}
+                  onBlur={
+                    focusMode
+                      ? () => setHovered((h) => (h === id ? null : h))
+                      : undefined
+                  }
                   onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
                       e.preventDefault();
@@ -549,14 +642,41 @@ export default function AgentQuadrantMatrix({
                     }
                   }}
                 >
+                  {focus ? (
+                    <>
+                      {/* Denyut tiga kali (± 4 dtk) saat grafik terlihat. */}
+                      <circle
+                        className="matrix-focus-pulse"
+                        aria-hidden="true"
+                        cx={d.cx}
+                        cy={d.cy}
+                        r={8}
+                        fill="none"
+                        stroke={color}
+                        strokeWidth={2}
+                      />
+                      <circle
+                        className="matrix-focus-ring"
+                        aria-hidden="true"
+                        cx={d.cx}
+                        cy={d.cy}
+                        r={12}
+                        fill={color}
+                        fillOpacity={0.14}
+                        stroke={color}
+                        strokeOpacity={0.6}
+                        strokeWidth={1.5}
+                      />
+                    </>
+                  ) : null}
                   <circle
                     className="dot matrix-dot"
                     cx={d.cx}
                     cy={d.cy}
-                    r={on ? 7 : 5.5}
-                    fill={QUADRANTS[d.quadrant].color}
-                    stroke={on ? "var(--fg)" : "var(--card)"}
-                    strokeWidth={on ? 2.5 : 1.5}
+                    r={on || focus ? 7 : 5.5}
+                    fill={color}
+                    stroke={on || focus ? "var(--fg)" : "var(--card)"}
+                    strokeWidth={on || focus ? 2.5 : 1.5}
                   />
                   <circle cx={d.cx} cy={d.cy} r={10} fill="transparent" />
                   {label ? (
@@ -567,7 +687,12 @@ export default function AgentQuadrantMatrix({
                       fontSize={12}
                       textAnchor={label.anchor}
                       fill="var(--fg)"
-                      fontWeight={on ? 700 : 400}
+                      fontWeight={on || focus ? 700 : 400}
+                      // Garis tepi sewarna kartu supaya nama tetap terbaca
+                      // di atas garis bantu dan titik lain.
+                      stroke={focusMode ? "var(--card)" : undefined}
+                      strokeWidth={focusMode ? 3 : undefined}
+                      paintOrder={focusMode ? "stroke" : undefined}
                       aria-hidden="true"
                     >
                       {shortName(d.agent.nama)}
@@ -639,91 +764,100 @@ export default function AgentQuadrantMatrix({
                 {topParameter(selectedAgent.agent) ?? "–"}
               </dd>
             </dl>
-            <Link
-              to="/sidak/agents/$id"
-              params={{ id: selectedAgent.agent.agentId }}
-              className="mt-2.5 inline-flex min-h-[32px] items-center font-semibold text-foreground underline underline-offset-4 any-pointer-coarse:min-h-[44px]"
-            >
-              Buka detail agen
-            </Link>
+            {selectedAgent.agent.agentId === focusAgentId ? null : (
+              <Link
+                to="/sidak/agents/$id"
+                params={{ id: selectedAgent.agent.agentId }}
+                className="mt-2.5 inline-flex min-h-[32px] items-center font-semibold text-foreground underline underline-offset-4 any-pointer-coarse:min-h-[44px]"
+              >
+                Buka detail agen
+              </Link>
+            )}
           </div>
         ) : null}
       </div>
 
-      <p className="text-caption text-muted-foreground">
-        Angka di samping nama: skor QA · {yName}.
-      </p>
-      <div className="@container">
-        <div className="grid grid-cols-1 gap-3 @xl:grid-cols-2">
-          {QUADRANT_ORDER.map((key) => {
-            const titleId = `matrix-q-${key}`;
-            const list = model.points
-              .filter((p) => p.quadrant === key)
-              .sort((a, b) =>
-                key === "prioritas" || key === "ringan" ? b.y - a.y : a.x - b.x,
-              );
-            return (
-              <div
-                key={key}
-                role="group"
-                aria-labelledby={titleId}
-                className="min-w-0 rounded-xl border border-border bg-card px-4 py-3.5"
-              >
-                <h3
-                  id={titleId}
-                  className="flex items-center gap-2 font-display text-h3 font-bold"
-                >
-                  <span
-                    aria-hidden="true"
-                    className="size-2.5 flex-none rounded-full"
-                    style={{ background: QUADRANTS[key].color }}
-                  />
-                  {QUADRANTS[key].title}
-                  <span className="ml-auto font-sans text-label font-medium tabular-nums text-muted-foreground">
-                    {list.length} agen
-                  </span>
-                </h3>
-                <p className="mt-1 mb-2 text-label text-fg2">
-                  {QUADRANTS[key].describe(parameterName !== null)}
-                </p>
-                {list.length > 0 ? (
-                  <ul className="flex flex-wrap gap-1.5">
-                    {list.map((p) => (
-                      <li key={p.agent.agentId} className="max-w-full">
-                        <button
-                          type="button"
-                          aria-pressed={p.agent.agentId === selected}
-                          aria-label={dotLabel(p.agent, p.y)}
-                          onClick={() => {
-                            setSelected(p.agent.agentId);
-                            plotRef.current?.scrollIntoView({
-                              block: "nearest",
-                              behavior: "smooth",
-                            });
-                          }}
-                          className={cn(
-                            "inline-flex h-8 max-w-full items-center gap-1 truncate rounded-full border border-border bg-background px-2.5 text-label hover:bg-muted any-pointer-coarse:h-[44px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground",
-                            p.agent.agentId === selected && "border-foreground",
-                          )}
-                        >
-                          <span className="truncate">{p.agent.nama}</span>
-                          <span className="tabular-nums text-muted-foreground">
-                            {formatSidakScore(p.x)} · {formatY(p.y)}
-                          </span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-label text-muted-foreground">
-                    Tidak ada agen di sini.
-                  </p>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </div>
+      {focusMode ? null : (
+        <>
+          <p className="text-caption text-muted-foreground">
+            Angka di samping nama: skor QA · {yName}.
+          </p>
+          <div className="@container">
+            <div className="grid grid-cols-1 gap-3 @xl:grid-cols-2">
+              {QUADRANT_ORDER.map((key) => {
+                const titleId = `matrix-q-${key}`;
+                const list = model.points
+                  .filter((p) => p.quadrant === key)
+                  .sort((a, b) =>
+                    key === "prioritas" || key === "ringan"
+                      ? b.y - a.y
+                      : a.x - b.x,
+                  );
+                return (
+                  <div
+                    key={key}
+                    role="group"
+                    aria-labelledby={titleId}
+                    className="min-w-0 rounded-xl border border-border bg-card px-4 py-3.5"
+                  >
+                    <h3
+                      id={titleId}
+                      className="flex items-center gap-2 font-display text-h3 font-bold"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="size-2.5 flex-none rounded-full"
+                        style={{ background: QUADRANTS[key].color }}
+                      />
+                      {QUADRANTS[key].title}
+                      <span className="ml-auto font-sans text-label font-medium tabular-nums text-muted-foreground">
+                        {list.length} agen
+                      </span>
+                    </h3>
+                    <p className="mt-1 mb-2 text-label text-fg2">
+                      {QUADRANTS[key].describe(parameterName !== null)}
+                    </p>
+                    {list.length > 0 ? (
+                      <ul className="flex flex-wrap gap-1.5">
+                        {list.map((p) => (
+                          <li key={p.agent.agentId} className="max-w-full">
+                            <button
+                              type="button"
+                              aria-pressed={p.agent.agentId === selected}
+                              aria-label={dotLabel(p.agent, p.y)}
+                              onClick={() => {
+                                setSelected(p.agent.agentId);
+                                plotRef.current?.scrollIntoView({
+                                  block: "nearest",
+                                  behavior: "smooth",
+                                });
+                              }}
+                              className={cn(
+                                "inline-flex h-8 max-w-full items-center gap-1 truncate rounded-full border border-border bg-background px-2.5 text-label hover:bg-muted any-pointer-coarse:h-[44px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground",
+                                p.agent.agentId === selected &&
+                                  "border-foreground",
+                              )}
+                            >
+                              <span className="truncate">{p.agent.nama}</span>
+                              <span className="tabular-nums text-muted-foreground">
+                                {formatSidakScore(p.x)} · {formatY(p.y)}
+                              </span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="text-label text-muted-foreground">
+                        Tidak ada agen di sini.
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </>
+      )}
     </section>
   );
 }

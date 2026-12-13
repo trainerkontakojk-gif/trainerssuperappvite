@@ -96,16 +96,12 @@ function dot(section: Locator, nama: string) {
 
 /** Animasi CSS yang sedang berjalan pada denyut titik agen. */
 function pulseAnimations(section: Locator) {
-  return section
-    .locator(".matrix-focus-pulse")
-    .evaluate((el) =>
-      el
-        .getAnimations()
-        .map((a) => ({
-          name: (a as CSSAnimation).animationName,
-          iterations: a.effect?.getTiming().iterations,
-        })),
-    );
+  return section.locator(".matrix-focus-pulse").evaluate((el) =>
+    el.getAnimations().map((a) => ({
+      name: (a as CSSAnimation).animationName,
+      iterations: a.effect?.getTiming().iterations,
+    })),
+  );
 }
 
 test.describe("Detail agen — posisi di matriks", () => {
@@ -116,7 +112,15 @@ test.describe("Detail agen — posisi di matriks", () => {
   }) => {
     const audit = await open(page, { width: 1440, height: 1000 });
     const section = matrixSection(page);
-    await section.scrollIntoViewIfNeeded();
+    await section.locator("svg").scrollIntoViewIfNeeded();
+    // Denyut berjalan ± 4,5 dtk setelah grafik terlihat: periksa lebih dulu.
+    await expect(section.locator("svg")).toHaveAttribute(
+      "data-in-view",
+      "true",
+    );
+    await expect
+      .poll(() => pulseAnimations(section))
+      .toEqual([{ name: "matrix-focus-pulse", iterations: 3 }]);
     await expect(section.getByRole("heading", { level: 2 })).toHaveText(
       "Posisi di matriks",
     );
@@ -130,17 +134,18 @@ test.describe("Detail agen — posisi di matriks", () => {
     await expect(names(section)).toHaveCount(1);
     await expect(names(section)).toHaveText("Rahmawati K.");
     await expect(section.getByRole("searchbox")).toHaveCount(0);
-    await expect(section.getByRole("button", { name: /^Dimas Prakoso:/ })).toHaveCount(1);
-    await expect(dot(section, AGENT_NAME)).toHaveAttribute("data-focus", "true");
+    await expect(
+      section.getByRole("button", { name: /^Dimas Prakoso:/ }),
+    ).toHaveCount(1);
+    await expect(dot(section, AGENT_NAME)).toHaveAttribute(
+      "data-focus",
+      "true",
+    );
     await expect(section.locator("svg [role=button]").last()).toHaveAttribute(
       "data-focus",
       "true",
     );
     await expect(section.locator(".matrix-focus-ring")).toHaveCount(1);
-    await expect(section.locator("svg")).toHaveAttribute("data-in-view", "true");
-    await expect
-      .poll(() => pulseAnimations(section))
-      .toEqual([{ name: "matrix-focus-pulse", iterations: 3 }]);
 
     await dot(section, "Dimas Prakoso").hover();
     await expect(names(section)).toHaveCount(2);
@@ -176,12 +181,14 @@ test.describe("Detail agen — posisi di matriks", () => {
     }) => {
       await open(page, { width: 375, height: 812 });
       const section = matrixSection(page);
-      await section.scrollIntoViewIfNeeded();
+      await section.locator("svg").scrollIntoViewIfNeeded();
       await expect(names(section)).toHaveCount(1);
 
       await dot(section, "Dimas Prakoso").tap();
       await expect(names(section)).toContainText(["Dimas P."]);
-      const card = section.getByRole("group", { name: "Rincian Dimas Prakoso" });
+      const card = section.getByRole("group", {
+        name: "Rincian Dimas Prakoso",
+      });
       await expect(card).toBeVisible();
       await expect(
         card.getByRole("link", { name: "Buka detail agen" }),
@@ -201,8 +208,11 @@ test.describe("Detail agen — posisi di matriks", () => {
     test("tanpa denyut, cincin penanda tetap tampil", async ({ page }) => {
       await open(page, { width: 1440, height: 1000 });
       const section = matrixSection(page);
-      await section.scrollIntoViewIfNeeded();
-      await expect(section.locator("svg")).toHaveAttribute("data-in-view", "true");
+      await section.locator("svg").scrollIntoViewIfNeeded();
+      await expect(section.locator("svg")).toHaveAttribute(
+        "data-in-view",
+        "true",
+      );
       await expect(section.locator(".matrix-focus-ring")).toBeVisible();
       expect(await pulseAnimations(section)).toEqual([]);
     });
@@ -216,7 +226,9 @@ test.describe("Detail agen — posisi di matriks", () => {
       { width: 1440, height: 1000 },
       { role: "agent", ownPesertaId: AGENT_ID },
     );
-    await expect(page.getByRole("heading", { name: "Skor per bulan" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Skor per bulan" }),
+    ).toBeVisible();
     await expect(matrixSection(page)).toHaveCount(0);
     expect(audit.mockedApi).not.toContain("ranking");
     expect(audit.blockedApi).toEqual([]);

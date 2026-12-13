@@ -771,6 +771,32 @@
       transform: scale(0.4);
     }
   }
+  /* Detail agen: denyut titik agen yang dibuka. Tiga kali (± 4 dtk, di bawah
+     batas 5 dtk WCAG 2.2.2) setelah grafik terlihat, lalu diam; cincin
+     `.matrix-focus-ring` tetap jadi penanda. Tanpa denyut saat gerak
+     dikurangi. */
+  .matrix-focus-pulse {
+    opacity: 0;
+    pointer-events: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-in-view="true"] .matrix-focus-pulse {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: matrix-focus-pulse 1.4s cubic-bezier(0.16, 1, 0.3, 1) 0.3s 3
+        backwards;
+    }
+  }
+  @keyframes matrix-focus-pulse {
+    from {
+      opacity: 0.85;
+      transform: scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: scale(3);
+    }
+  }
   /* Umpan balik tekan di baris yang seluruhnya bisa diketuk (HP). */
   .ranking-row,
   .home-attention-row,
