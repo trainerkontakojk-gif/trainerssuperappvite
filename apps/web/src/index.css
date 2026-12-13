@@ -841,6 +841,83 @@
     }
   }
 
+  /* ── Tanda simpan berhasil (StatePanel success, Input temuan SIDAK) ──
+     Panel berhasil masuk pelan dengan centang yang tergambar, lalu memudar
+     keluar saat `data-leaving` (pemanggil melepasnya 0.2s kemudian). Blok
+     tiket yang baru disimpan atau diubah (`data-just-saved="a|b"`, dua nama
+     supaya simpan berikutnya memulai ulang animasi) disorot hijau lembut
+     yang memudar. Dengan reduced motion semuanya diam dan centang utuh. */
+  @media (prefers-reduced-motion: no-preference) {
+    [data-slot="state-panel"][data-state="success"] {
+      animation: state-panel-in 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    [data-slot="state-panel"][data-state="success"][data-leaving="true"] {
+      animation: state-panel-out 0.2s ease-in both;
+    }
+    [data-slot="success-check"] {
+      animation: success-check-pop 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+    [data-slot="success-check"] .success-check-tick {
+      stroke-dasharray: 14;
+      animation: success-check-draw 0.3s cubic-bezier(0.22, 1, 0.36, 1) 0.12s
+        both;
+    }
+    [data-just-saved="a"] {
+      animation: temuan-saved-a 1.8s ease-out both;
+    }
+    [data-just-saved="b"] {
+      animation: temuan-saved-b 1.8s ease-out both;
+    }
+  }
+  @keyframes state-panel-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+  @keyframes state-panel-out {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes success-check-pop {
+    from {
+      transform: scale(0.6);
+    }
+  }
+  @keyframes success-check-draw {
+    from {
+      stroke-dashoffset: 14;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes temuan-saved-a {
+    0%,
+    25% {
+      background-color: color-mix(
+        in oklab,
+        var(--color-success) 10%,
+        var(--color-surface)
+      );
+      box-shadow: inset 0 0 0 1px
+        color-mix(in oklab, var(--color-success) 45%, transparent);
+    }
+  }
+  @keyframes temuan-saved-b {
+    0%,
+    25% {
+      background-color: color-mix(
+        in oklab,
+        var(--color-success) 10%,
+        var(--color-surface)
+      );
+      box-shadow: inset 0 0 0 1px
+        color-mix(in oklab, var(--color-success) 45%, transparent);
+    }
+  }
+
   /* ── Gerak bersama (Beranda, Ranking) ────────────────────
      Baris yang muncul berurutan memakai `style="--i: <urutan>"`; jeda
      dibatasi supaya daftar panjang tidak menunggu. Fill `backwards` saja:

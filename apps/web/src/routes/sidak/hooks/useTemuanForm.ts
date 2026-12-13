@@ -25,6 +25,8 @@ interface UseTemuanFormParams {
   setSuccessMsg: (msg: string | null) => void;
   /** Konfirmasi lewat `ConfirmDialog` (bukan `window.confirm`). */
   confirm: ConfirmFn;
+  /** Laporkan id temuan yang baru tersimpan, untuk sorot blok tiketnya. */
+  markSaved?: (ids: string[]) => void;
 }
 
 export interface FormEntry {
@@ -56,6 +58,7 @@ export function useTemuanForm({
   setErrorMsg,
   setSuccessMsg,
   confirm,
+  markSaved,
 }: UseTemuanFormParams) {
   const [showForm, setShowForm] = useState(false);
   const [noTiket, setNoTiket] = useState("");
@@ -209,7 +212,10 @@ export function useTemuanForm({
           limit: "200",
         },
       }));
-      setTemuan((updated as any).items ?? []);
+      const before = new Set(temuan.map((t) => t.id));
+      const items: QATemuan[] = (updated as any).items ?? [];
+      setTemuan(items);
+      markSaved?.(items.filter((t) => !before.has(t.id)).map((t) => t.id));
       resetForm();
       setPreviewResult(null);
       setSuccessMsg(

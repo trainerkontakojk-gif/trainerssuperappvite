@@ -12,6 +12,8 @@ interface UseTemuanEditParams {
   setSuccessMsg: (msg: string | null) => void;
   /** Konfirmasi hapus lewat `ConfirmDialog`. */
   confirm: ConfirmFn;
+  /** Laporkan id temuan yang baru diubah, untuk sorot blok tiketnya. */
+  markSaved?: (ids: string[]) => void;
 }
 
 export function useTemuanEdit({
@@ -20,6 +22,7 @@ export function useTemuanEdit({
   setErrorMsg,
   setSuccessMsg,
   confirm,
+  markSaved,
 }: UseTemuanEditParams) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editNilai, setEditNilai] = useState(3);
@@ -82,6 +85,7 @@ export function useTemuanEdit({
         ),
       );
       setEditingId(null);
+      markSaved?.([id]);
       setSuccessMsg("Temuan berhasil diperbarui!");
       setTimeout(() => setSuccessMsg(null), 3000);
     } catch (e: any) {
