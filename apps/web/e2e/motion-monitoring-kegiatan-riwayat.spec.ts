@@ -30,6 +30,7 @@ function motionOf(locator: Locator) {
       name: style.animationName,
       delay: style.animationDelay,
       transition: style.transitionDuration,
+      transitionProperty: style.transitionProperty,
     };
   });
 }
@@ -271,7 +272,11 @@ test.describe("Animasi Monitoring, Kegiatan dan Riwayat latihan (hermetic)", () 
       const tabs = page.getByRole("tablist", { name: "Bagian monitoring" });
       const indicator = tabs.locator(".tabs-indicator");
       await expect(indicator).toHaveCount(1);
-      expect((await motionOf(indicator)).transition).toBe("0.28s, 0.28s");
+      // Chrome melaporkan satu durasi untuk dua properti (sama seperti di CSS).
+      expect(await motionOf(indicator)).toMatchObject({
+        transition: "0.28s",
+        transitionProperty: "transform, width",
+      });
       const before = await indicator.boundingBox();
 
       await page.getByRole("tab", { name: "Pemakaian akun" }).click();
@@ -341,7 +346,11 @@ test.describe("Animasi Monitoring, Kegiatan dan Riwayat latihan (hermetic)", () 
       const scope = page.getByRole("navigation", { name: "Cakupan riwayat" });
       const pill = scope.locator(".scope-pill");
       await expect(pill).toHaveCount(1);
-      expect((await motionOf(pill)).transition).toBe("0.28s, 0.28s");
+      // Chrome melaporkan satu durasi untuk dua properti (sama seperti di CSS).
+      expect(await motionOf(pill)).toMatchObject({
+        transition: "0.28s",
+        transitionProperty: "transform, width",
+      });
       const staffLink = scope.getByRole("link", { name: "Admin & Trainer" });
       const staffBox = await staffLink.boundingBox();
       await expect
