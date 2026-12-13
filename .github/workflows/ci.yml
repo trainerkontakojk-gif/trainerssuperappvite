@@ -139,6 +139,18 @@ jobs:
           sidak-agent-detail-matrix.spec.ts
           --reporter=line
 
+      # Tanda simpan berhasil di Input temuan SIDAK
+      # (plans/markdown/tanda-simpan.md), bersama dua spec halaman yang sama.
+      - name: Hermetic browser E2E (tanda simpan, input temuan)
+        if: ${{ !cancelled() }}
+        working-directory: apps/web
+        run: >-
+          pnpm exec playwright test
+          tanda-simpan.spec.ts
+          sidak-input-layout.spec.ts
+          sidak-temuan-dates.spec.ts
+          --reporter=line
+
   changelog:
     runs-on: ubuntu-latest
     steps:
