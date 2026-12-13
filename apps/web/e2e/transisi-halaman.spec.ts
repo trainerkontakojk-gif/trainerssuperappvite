@@ -18,7 +18,8 @@ import { SIDAK_HOME_MOCKS } from "./helpers/sidakHomeFixture";
  *   ulang dan tanpa pembungkus tambahan yang mengubah tata letak).
  * - Tab bawah HP punya satu penanda (`.mobile-tab-indicator`) yang bergeser
  *   ke tab aktif (0.28s, `--ease-sheet`); ikon tab tidak lagi punya latar
- *   sendiri.
+ *   sendiri. Menu samping desktop punya padanannya
+ *   (`.sidebar-active-indicator`), yang bergeser ke item aktif.
  * - Saat halaman baru masih dimuat, garis tipis `.page-load-bar` muncul di
  *   bawah header setelah jeda 0.15s, lalu hilang begitu halaman tampil.
  * - Halaman yang dibuka pertama kali menampilkan kerangka (`role=status`,
@@ -123,6 +124,25 @@ async function indicatorOffset(page: Page) {
   );
 }
 
+/** Selisih posisi dan ukuran penanda menu samping terhadap item aktif. */
+async function sidebarIndicatorOffset(page: Page) {
+  const nav = page.locator("aside nav");
+  const [marker, active] = await Promise.all([
+    nav.locator(".sidebar-active-indicator").boundingBox(),
+    nav
+      .locator('.nav-item[aria-current="page"], .nav-item[data-current]')
+      .first()
+      .boundingBox(),
+  ]);
+  if (!marker || !active) return Number.POSITIVE_INFINITY;
+  return Math.max(
+    Math.abs(marker.x - active.x),
+    Math.abs(marker.y - active.y),
+    Math.abs(marker.width - active.width),
+    Math.abs(marker.height - active.height),
+  );
+}
+
 test.describe("transisi antar halaman", () => {
   test.beforeAll(async () => {
     await assertLocalDevOnlyTarget();
@@ -197,10 +217,27 @@ test.describe("transisi antar halaman", () => {
       .getByRole("link", { name: /^Beranda/ })
       .first();
     await expect(home).toBeVisible({ timeout: 20000 });
+
+    // Satu penanda di menu samping, di belakang item SIDAK yang aktif.
+    const marker = page.locator("aside nav .sidebar-active-indicator");
+    await expect(marker).toHaveCount(1);
+    await expect(marker).toBeVisible();
+    await expect.poll(() => sidebarIndicatorOffset(page)).toBeLessThan(2);
+    await expect
+      .poll(() =>
+        marker.evaluate((el) => getComputedStyle(el).transitionDuration),
+      )
+      .toContain("0.28s");
+    const startY = (await marker.boundingBox())?.y ?? 0;
+
     const before = await pageEnterCalls(page);
     await home.click();
     await page.waitForURL((url) => url.pathname === "/dashboard");
     await expect.poll(() => pageEnterCalls(page)).toBeGreaterThan(before);
+
+    // Penanda bergeser ke Beranda (di atas SIDAK).
+    await expect.poll(() => sidebarIndicatorOffset(page)).toBeLessThan(2);
+    expect((await marker.boundingBox())?.y ?? 0).toBeLessThan(startY);
     expectHermetic(audit);
   });
 
@@ -310,6 +347,23 @@ test.describe("transisi antar halaman", () => {
       ).toBeVisible({ timeout: 20000 });
       await expect.poll(() => indicatorOffset(page)).toBeLessThan(2);
       expect(await pageEnterCalls(page)).toBe(0);
+      expectHermetic(audit);
+    });
+
+    test("desktop: penanda menu samping pindah tanpa transisi", async ({
+      page,
+    }) => {
+      await page.setViewportSize(DESKTOP);
+      const audit = await openHermeticShell(page, {
+        path: "/dashboard",
+        apiMocks: MOCKS,
+      });
+      const marker = page.locator("aside nav .sidebar-active-indicator");
+      await expect(marker).toBeVisible({ timeout: 20000 });
+      await expect.poll(() => sidebarIndicatorOffset(page)).toBeLessThan(2);
+      expect(
+        await marker.evaluate((el) => getComputedStyle(el).transitionDuration),
+      ).toBe("0s");
       expectHermetic(audit);
     });
   });

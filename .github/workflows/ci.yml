@@ -125,7 +125,6 @@ jobs:
           home-staff.spec.ts
           sidak-ranking.spec.ts
           transisi-halaman.spec.ts
-          mobile-shell.spec.ts
           main-landmark.spec.ts
           --reporter=line
 

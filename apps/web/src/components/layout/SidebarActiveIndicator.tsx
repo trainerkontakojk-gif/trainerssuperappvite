@@ -1,0 +1,88 @@
+import { useLayoutEffect, useRef, type RefObject } from "react";
+
+const ACTIVE_ITEM = '.nav-item[aria-current="page"], .nav-item[data-current]';
+
+/**
+ * Satu penanda di menu samping desktop yang bergeser ke item aktif, padanan
+ * pil tab bawah di HP (rencana `plans/markdown/transisi-halaman.md`).
+ *
+ * Posisi diukur dari item aktif dan diukur ulang saat item aktif berganti,
+ * grup dibuka atau ditutup, atau sidebar diciutkan. Selama penanda tampil,
+ * latar item aktif sendiri dimatikan lewat `data-indicator` di `nav`; tanpa
+ * JavaScript atau tanpa item aktif, tampilan lama tetap berlaku.
+ */
+export function SidebarActiveIndicator({
+  navRef,
+}: {
+  navRef: RefObject<HTMLElement | null>;
+}) {
+  const markerRef = useRef<HTMLSpanElement>(null);
+
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    const marker = markerRef.current;
+    if (!nav || !marker) return;
+
+    let frame = 0;
+    const measure = () => {
+      const active = nav.querySelector<HTMLElement>(ACTIVE_ITEM);
+      if (!active) {
+        nav.removeAttribute("data-indicator");
+        marker.hidden = true;
+        return;
+      }
+      const navBox = nav.getBoundingClientRect();
+      const box = active.getBoundingClientRect();
+      if (box.width === 0 || box.height === 0) return;
+      marker.style.setProperty(
+        "--indicator-x",
+        `${box.left - navBox.left + nav.scrollLeft}px`,
+      );
+      marker.style.setProperty(
+        "--indicator-y",
+        `${box.top - navBox.top + nav.scrollTop}px`,
+      );
+      marker.style.setProperty("--indicator-w", `${box.width}px`);
+      marker.style.setProperty("--indicator-h", `${box.height}px`);
+      marker.hidden = false;
+      nav.setAttribute("data-indicator", "");
+      // Posisi pertama dipasang tanpa transisi, baru setelah itu bergeser.
+      if (!marker.hasAttribute("data-ready")) {
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(() =>
+          marker.setAttribute("data-ready", ""),
+        );
+      }
+    };
+
+    measure();
+    const mutations = new MutationObserver(measure);
+    mutations.observe(nav, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["aria-current", "data-current", "aria-expanded"],
+    });
+    const resize =
+      typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;
+    resize?.observe(nav);
+    nav
+      .querySelectorAll(".nav-group")
+      .forEach((group) => resize?.observe(group));
+
+    return () => {
+      cancelAnimationFrame(frame);
+      mutations.disconnect();
+      resize?.disconnect();
+      nav.removeAttribute("data-indicator");
+    };
+  }, [navRef]);
+
+  return (
+    <span
+      ref={markerRef}
+      className="sidebar-active-indicator"
+      aria-hidden="true"
+      hidden
+    />
+  );
+}

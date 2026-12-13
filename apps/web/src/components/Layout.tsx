@@ -6,7 +6,6 @@ import {
   useRef,
   type CSSProperties,
 } from "react";
-import { Loader2 } from "lucide-react";
 import { useAuthStore } from "../store/authStore";
 import { signOutLocalSession } from "../lib/session-logout";
 import { isPublicRoute } from "../lib/publicRoutes";
@@ -22,6 +21,8 @@ import { useRouteFocus } from "./layout/useRouteFocus";
 import { SidakMobileTabs } from "./layout/SidakMobileTabs";
 import { MOBILE_TAB_BAR_HEIGHT } from "./layout/MobileTabBar";
 import { NavBadgeProvider, useNavBadges } from "./layout/nav-badges";
+import { PageEnter, PageLoadBar, PageSkeleton } from "./layout/PageTransition";
+import { createPageSignal } from "./layout/pageSignal";
 
 function DashboardLayoutContent() {
   const profile = useAuthStore((s) => s.profile);
@@ -30,6 +31,7 @@ function DashboardLayoutContent() {
   const { theme, setTheme } = useThemeMode();
 
   const contentRef = useRef<HTMLElement>(null);
+  const [pageSignal] = useState(createPageSignal);
 
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [headerActions, setHeaderActions] = useState<HTMLElement | null>(null);
@@ -96,7 +98,9 @@ function DashboardLayoutContent() {
         {/* Main Content Area */}
         <main
           className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden pb-[calc(var(--tab-bar-h)+env(safe-area-inset-bottom,0px))] lg:pb-0"
-          style={{ "--tab-bar-h": `${MOBILE_TAB_BAR_HEIGHT}px` } as CSSProperties}
+          style={
+            { "--tab-bar-h": `${MOBILE_TAB_BAR_HEIGHT}px` } as CSSProperties
+          }
         >
           {/* Sticky Glass Header */}
           {!pathname.startsWith("/profiler") && (
@@ -110,6 +114,11 @@ function DashboardLayoutContent() {
             <SidakMobileTabs role={profile?.role} pathname={pathname} />
           )}
 
+          {/* Garis tipis saat halaman baru dimuat; tidak memakan tempat. */}
+          <div className="relative h-0">
+            <PageLoadBar signal={pageSignal} />
+          </div>
+
           {/* Scrollable Workspace Content */}
           <section
             ref={contentRef}
@@ -119,16 +128,15 @@ function DashboardLayoutContent() {
             tabIndex={0}
             className={`min-h-0 min-w-0 flex-1 overscroll-contain ${pathname === "/profiler" || pathname === "/profiler/" ? "flex flex-col overflow-hidden" : "overflow-y-auto"}`}
           >
-            <Suspense
-              fallback={
-                <div className="flex items-center justify-center h-full text-muted-foreground">
-                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                </div>
-              }
-            >
+            <Suspense fallback={<PageSkeleton />}>
               <HeaderActionsTargetProvider value={headerActions}>
                 <Outlet />
               </HeaderActionsTargetProvider>
+              <PageEnter
+                pathname={pathname}
+                contentRef={contentRef}
+                signal={pageSignal}
+              />
             </Suspense>
           </section>
         </main>
