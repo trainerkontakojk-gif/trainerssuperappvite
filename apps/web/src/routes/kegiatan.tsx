@@ -58,7 +58,10 @@ function ActivityCard({
       href={item.drive_url}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={`${item.title} ${program.label} ${item.year}, buka di Google Drive (perlu akses)`}
+      // Nama diawali teks yang terlihat dengan urutan yang sama (judul,
+      // tanggal, "Buka di Drive"), supaya pengguna perintah suara bisa
+      // menyebut apa yang dilihatnya (WCAG 2.5.3).
+      aria-label={`${item.title}${formattedDate ? `, ${formattedDate}` : ""}, buka di Drive, ${program.label} ${item.year} (perlu akses Google Drive)`}
     >
       <span className="kegiatan-card-image">
         <img

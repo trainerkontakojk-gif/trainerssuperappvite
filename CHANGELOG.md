@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-14
 
+- fix(web): nama kartu Kegiatan untuk pembaca layar kini diawali teks yang terlihat ("judul, tanggal, buka di Drive", lalu program, tahun dan keterangan akses), dan huruf "S" logo header digambar CSS (`::before`) sebagai hiasan, sehingga tes axe `label-content-name-mismatch` lolos tanpa dilonggarkan (WCAG 2.5.3). Tes kartu di `kegiatan.spec.ts` memakai nama baru
 - test(e2e): `kegiatan.spec.ts` kini dijalankan CI (step "Hermetic browser E2E (Monitoring, Kegiatan dan Riwayat latihan)"). Tes axe-nya (RED) gagal di kode main: `label-content-name-mismatch` pada logo header dan kartu Kegiatan. Rencana `plans/markdown/nama-aksesibel-kegiatan.md`. Permintaan Fajar 14 Des ("Perbaiki tes Kegiatan")
 
 ## 2026-12-13

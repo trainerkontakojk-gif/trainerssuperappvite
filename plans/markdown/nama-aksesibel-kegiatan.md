@@ -16,10 +16,12 @@ Perbaikan temuan dari PR 204: tes axe di `apps/web/e2e/kegiatan.spec.ts` ("tanpa
 
 ## Tasklist
 
-- [ ] RED: `kegiatan.spec.ts` masuk step CI "Hermetic browser E2E (Monitoring, Kegiatan dan Riwayat latihan)"; tes axe gagal di kode main.
-- [ ] GREEN: logo dan kartu diperbaiki; tes kartu yang mencari nama lama disesuaikan dengan nama baru.
+- [x] RED: `kegiatan.spec.ts` masuk step CI "Hermetic browser E2E (Monitoring, Kegiatan dan Riwayat latihan)"; tes axe gagal di kode main.
+- [x] GREEN: logo dan kartu diperbaiki; tes kartu yang mencari nama lama disesuaikan dengan nama baru.
 
 ## Catatan verifikasi
 
 - Browser E2E tidak bisa dijalankan di sandbox pengerjaan (unduhan Chrome diblokir proxy), jadi dibuktikan di CI.
 - Kegagalan yang sama sudah tercatat di CI run 49128375896 (PR 204, commit RED tanpa perubahan kode).
+- RED di PR 206: CI run 49170256599, job web-e2e-hermetic gagal hanya di `kegiatan.spec.ts:364` dengan `label-content-name-mismatch: .brand, .kegiatan-card`.
+- GREEN lokal: `pnpm typecheck`, `pnpm lint`, `pnpm build` lolos; `npx vitest run src/__tests__` 821 lolos, 6 gagal yang sama dengan main (layout-scroll-contract, sidak-filter-pairing).
