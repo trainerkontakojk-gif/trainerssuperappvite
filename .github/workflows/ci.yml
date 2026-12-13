@@ -158,6 +158,15 @@ jobs:
             exit 1
           fi
 
+      # The lockdown specs below write qa_temuan rows that point at the call
+      # indicators from supabase/seeds/005_qa_indicators.sql. `supabase init
+      # --force` only seeds ./seed.sql, so load that one seed file here
+      # (ON CONFLICT DO NOTHING, disposable stack only).
+      - name: Seed QA indicators for real-backend E2E
+        run: |
+          set -o pipefail
+          psql "$(supabase status -o json | jq -r .DB_URL)" -v ON_ERROR_STOP=1 -q -f supabase/seeds/005_qa_indicators.sql
+
       # RPC guard gate on the replayed stack (security audit S4): every
       # SECURITY DEFINER function a client can call must start with the
       # service-role guard or be a reviewed client RPC with a denial matrix.
@@ -182,3 +191,25 @@ jobs:
           pnpm exec playwright test --config=playwright.api.config.ts
           --project db-guard-real-backend
           --project rls-fixture-catalog-real-backend
+          --project merged-permissive-policies-real-backend
+          --project activity-logs-lockdown-real-backend
+          --project qa-dashboard-summary-lockdown-real-backend
+          --project sidak-profiler-read-lockdown-real-backend
+
+      # Browser specs that drive the real Hono router against this replayed
+      # stack (Monitoring > Model and thinking levels). playwright.config.ts
+      # uses installed Chrome stable (channel "chrome") and starts its own
+      # Vite dev server on :3005 with the dead-port E2E env.
+      - name: Install Chrome for browser E2E
+        working-directory: apps/web
+        run: pnpm exec playwright install --with-deps chrome
+
+      - name: Real-backend browser E2E (replayed stack)
+        working-directory: apps/web
+        env:
+          E2E_SUPABASE_WORKDIR: ${{ github.workspace }}
+        run: >-
+          pnpm exec playwright test
+          monitoring-models-real-backend.spec.ts
+          monitoring-thinking-levels-real-backend.spec.ts
+          --reporter=line
