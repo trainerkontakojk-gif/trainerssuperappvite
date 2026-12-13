@@ -38,6 +38,39 @@ export interface RLSTestFailure {
   details: string;
 }
 
+/**
+ * No client access for this operation: the database grants it to neither
+ * anon nor authenticated, or no permissive policy allows it. Only the
+ * backend's service role reaches it.
+ */
+export function serviceRoleOnly(
+  operation: Operation,
+  extra: Partial<PolicyExpectation> = {},
+): PolicyExpectation {
+  return {
+    operation,
+    allowedRoles: ["service_role"],
+    deniedRoles: [
+      "anon",
+      "authenticated",
+      "admin",
+      "trainer",
+      "leader",
+      "user",
+    ],
+    policyName: "service_role_only",
+    sqlPolicyNames: [],
+    ...extra,
+  };
+}
+
+export function isServiceRoleOnly(policy: PolicyExpectation): boolean {
+  return (
+    policy.allowedRoles.length === 1 &&
+    policy.allowedRoles[0] === "service_role"
+  );
+}
+
 export { OWNER_ONLY_TABLES } from "./rls-owner-only-config";
 export { ROLE_BASED_TABLES, SERVICE_ROLE_INSERT_TABLES } from "./rls-role-based-config";
 export { MIXED_ACCESS_TABLES } from "./rls-mixed-access-config";
