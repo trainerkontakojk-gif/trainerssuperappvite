@@ -15,6 +15,7 @@ import {
   formatSessionDuration,
   formatSessionTime,
 } from "../utils/formatting";
+import { rowMotion } from "@/components/motion/rowMotion";
 
 function statusClass(status: MonitoringSessionRow["review_status"]) {
   if (status === "failed") return "text-destructive-text";
@@ -122,16 +123,17 @@ export function HistoryTable({
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
+            {rows.map((row, index) => (
               <tr
                 key={`${row.module}-${row.id}`}
+                style={rowMotion(index)}
                 onClick={(event) => {
                   // Klik di menu (portal) ikut naik ke baris lewat React; abaikan.
                   if (event.currentTarget.contains(event.target as Node)) {
                     onOpen(row);
                   }
                 }}
-                className="cursor-pointer border-b border-border/60 last:border-b-0 hover:bg-muted/40"
+                className="motion-row cursor-pointer border-b border-border/60 last:border-b-0 hover:bg-muted/40"
               >
                 <td className="px-4 py-2 tabular-nums text-muted-foreground">
                   {formatSessionTime(row.occurred_at)}
@@ -188,8 +190,12 @@ export function HistoryTable({
         aria-label="Riwayat sesi"
         className="divide-y divide-border md:hidden"
       >
-        {rows.map((row) => (
-          <li key={`${row.module}-${row.id}`}>
+        {rows.map((row, index) => (
+          <li
+            key={`${row.module}-${row.id}`}
+            style={rowMotion(index)}
+            className="motion-row"
+          >
             <Link
               to="/monitoring/sesi/$modul/$id"
               params={{ modul: row.module, id: row.id }}

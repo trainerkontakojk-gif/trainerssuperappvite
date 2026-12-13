@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { LockKeyhole, RotateCw } from "lucide-react";
 import { TRAINER_ACTIVITY_PROGRAMS } from "@trainers/types";
 import type {
@@ -36,17 +36,25 @@ function programName(value: TrainerActivityProgram) {
 
 function ActivityCard({
   item,
+  index,
   prioritizeImage,
 }: {
   item: PublicTrainerActivity;
+  index: number;
   prioritizeImage: boolean;
 }) {
   const program = programName(item.program);
   const formattedDate = displayDate(item.event_date);
+  // Foto: `data-loaded` setelah selesai dimuat (atau gagal), supaya CSS
+  // bisa memudarkannya masuk. Foto dari cache bisa sudah `complete` sebelum
+  // React memasang `onLoad`, jadi dicek juga saat elemen dipasang.
+  const [imageLoaded, setImageLoaded] = useState(false);
+  const markImageLoaded = () => setImageLoaded(true);
 
   return (
     <a
       className="kegiatan-card"
+      style={{ "--i": index } as CSSProperties}
       href={item.drive_url}
       target="_blank"
       rel="noopener noreferrer"
@@ -54,6 +62,12 @@ function ActivityCard({
     >
       <span className="kegiatan-card-image">
         <img
+          ref={(img) => {
+            if (img?.complete) setImageLoaded(true);
+          }}
+          data-loaded={imageLoaded}
+          onLoad={markImageLoaded}
+          onError={markImageLoaded}
           src={item.image_url}
           alt={item.title}
           width={800}
@@ -131,6 +145,16 @@ function KegiatanContent() {
     [filteredItems],
   );
   const firstImageId = grouped[0]?.items[0]?.id;
+  // Urutan kartu berlanjut lintas program (untuk jeda muncul berurutan).
+  const cardOffsets = useMemo(
+    () =>
+      grouped.map((_, groupIndex) =>
+        grouped
+          .slice(0, groupIndex)
+          .reduce((sum, { items }) => sum + items.length, 0),
+      ),
+    [grouped],
+  );
 
   const selectYear = (year: number) => {
     void navigate({ search: (previous) => ({ ...previous, tahun: year }) });
@@ -245,8 +269,13 @@ function KegiatanContent() {
               : "Belum ada kegiatan yang diterbitkan."}
           </p>
         ) : (
-          <div className="kegiatan-groups">
-            {grouped.map(({ program, items }) => (
+          <div
+            // Ganti tahun atau program memasang ulang kartu, jadi kartu
+            // muncul berurutan lagi.
+            key={`${selectedYear ?? ""}:${search.program ?? "semua"}`}
+            className="kegiatan-groups"
+          >
+            {grouped.map(({ program, items }, groupIndex) => (
               <section
                 key={program.value}
                 className="kegiatan-group"
@@ -269,10 +298,11 @@ function KegiatanContent() {
                   </span>
                 </header>
                 <div className="kegiatan-grid">
-                  {items.map((item) => (
+                  {items.map((item, itemIndex) => (
                     <ActivityCard
                       key={item.id}
                       item={item}
+                      index={cardOffsets[groupIndex] + itemIndex}
                       prioritizeImage={item.id === firstImageId}
                     />
                   ))}

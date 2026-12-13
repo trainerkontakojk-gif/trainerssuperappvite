@@ -1,6 +1,12 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { pageTitleClass } from "@/components/ui/page-header";
-import { useEffect, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { ArrowLeft, Eye, Search } from "lucide-react";
 import { can, normalizeRole } from "@trainers/types";
 import type { InferResponseType } from "hono/client";
@@ -14,6 +20,7 @@ import {
   SessionReview,
   type SessionReviewData,
 } from "../monitoring/components/SessionReview";
+import { rowMotion } from "@/components/motion/rowMotion";
 
 const list = practiceHistoryClient.history[":module"];
 type Page = InferResponseType<typeof list.$get, 200>["data"];
@@ -38,17 +45,24 @@ export function PracticeHistoryScope({
   const searchString = useLocation({
     select: (location) => location.searchStr,
   });
-  if (!can(role, "practice.history.staff.read")) return children;
+  const allowed = can(role, "practice.history.staff.read");
   const search = new URLSearchParams(searchString);
-  const to = `/${module}/history` as const;
   const shared = search.get("cakupan") === "staf";
+  const navRef = useScopePill(allowed, shared);
+  if (!allowed) return children;
+  const to = `/${module}/history` as const;
   return (
     <>
       <div className="mx-auto w-full max-w-6xl px-4 pt-6 sm:px-6">
         <nav
+          ref={navRef}
           aria-label="Cakupan riwayat"
-          className="inline-flex gap-1 rounded-xl border border-border bg-muted/50 p-1 text-label"
+          className="relative inline-flex gap-1 rounded-xl border border-border bg-muted/50 p-1 text-label"
         >
+          <span
+            aria-hidden="true"
+            className="scope-pill rounded-lg bg-background shadow-sm"
+          />
           <Link
             to={to}
             search={{}}
@@ -82,7 +96,39 @@ export function PracticeHistoryScope({
 }
 
 const scopeTabClass =
-  "inline-flex min-h-[40px] items-center rounded-lg px-3.5 font-medium text-fg2 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 data-[selected=true]:bg-background data-[selected=true]:text-foreground data-[selected=true]:shadow-sm";
+  "relative inline-flex min-h-[40px] items-center rounded-lg px-3.5 font-medium text-fg2 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 data-[selected=true]:text-foreground";
+
+/**
+ * Satu pil di belakang pilihan cakupan yang bergeser ke pilihan aktif
+ * (`.scope-pill` di `index.css`). Posisi diukur dari link terpilih; gerak
+ * baru dinyalakan setelah ukuran pertama, supaya pil tidak tumbuh dari kiri
+ * saat halaman dibuka.
+ */
+function useScopePill(enabled: boolean, shared: boolean) {
+  const navRef = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    if (!enabled || !nav) return;
+    const measure = () => {
+      const selected = nav.querySelector<HTMLElement>('[data-selected="true"]');
+      const pill = nav.querySelector<HTMLElement>(".scope-pill");
+      if (!selected || !pill) return;
+      pill.style.setProperty("--pill-left", `${selected.offsetLeft}px`);
+      pill.style.setProperty("--pill-width", `${selected.offsetWidth}px`);
+    };
+    measure();
+    const frame = requestAnimationFrame(() => {
+      nav.querySelector(".scope-pill")?.setAttribute("data-ready", "true");
+    });
+    const resize = new ResizeObserver(measure);
+    resize.observe(nav);
+    return () => {
+      cancelAnimationFrame(frame);
+      resize.disconnect();
+    };
+  }, [enabled, shared]);
+  return navRef;
+}
 
 const moduleLabels: Record<Module, string> = {
   ketik: "KETIK",
@@ -344,11 +390,15 @@ function StaffHistory({
                   </tr>
                 </thead>
                 <tbody className="[&>tr:not(:last-child)>td]:border-b [&>tr>td]:border-border">
-                  {result.page.items.map((item) => {
+                  {result.page.items.map((item, index) => {
                     const actor = item.actor_name || roleLabel(item.actor_role);
                     const date = formatDate(item.occurred_at);
                     return (
-                      <tr key={item.id} className="align-top hover:bg-muted/60">
+                      <tr
+                        key={item.id}
+                        style={rowMotion(index)}
+                        className="motion-row align-top hover:bg-muted/60"
+                      >
                         <td className="px-4 py-1.5 sm:px-5">
                           <Link
                             to={to}

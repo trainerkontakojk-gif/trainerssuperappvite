@@ -25,11 +25,12 @@ Lane C (perubahan perilaku tampilan). Fajar bertanya "Selanjutnya motion apa?" (
 
 ## Tasklist
 
-- [ ] RED: `motion-monitoring-kegiatan-riwayat.spec.ts` (hermetic, semua `/api` di-mock): gerak normal dan reduced motion untuk Monitoring (Biaya AI, Pemakaian akun), Kegiatan, dan Riwayat Admin & Trainer.
-- [ ] CI: step baru di job `web-e2e-hermetic` menjalankan spec ini bersama `monitoring-biaya.spec.ts`, `kegiatan.spec.ts` dan `practice-staff-history.spec.ts` (halaman yang sama).
-- [ ] GREEN: file di Design.
-- [ ] `pnpm typecheck`, `pnpm lint`, `pnpm build`, unit test, `git diff --check`, `docs/design.md` §6, CHANGELOG.
+- [x] RED: `motion-monitoring-kegiatan-riwayat.spec.ts` (hermetic, semua `/api` di-mock): gerak normal dan reduced motion untuk Monitoring (Biaya AI, Pemakaian akun), Kegiatan, dan Riwayat Admin & Trainer.
+- [x] CI: step baru di job `web-e2e-hermetic` menjalankan spec ini bersama `monitoring-biaya.spec.ts`, `kegiatan.spec.ts` dan `practice-staff-history.spec.ts` (halaman yang sama).
+- [x] GREEN: file di Design.
+- [x] `pnpm typecheck`, `pnpm lint`, `pnpm build`, unit test, `git diff --check`, `docs/design.md` §6, CHANGELOG.
 
 ## Catatan verifikasi
 
 - Browser E2E tidak bisa dijalankan di sandbox pengerjaan (unduhan Chrome diblokir proxy), jadi RED dan GREEN dibuktikan di CI.
+- Lokal setelah GREEN: `pnpm typecheck` lulus, `pnpm lint` 0 error (77 peringatan lama), `pnpm build` lulus, `vitest run src/__tests__` 821 lulus dan 6 gagal (`layout-scroll-contract`, `sidak-filter-pairing`, sama dengan di main), `git diff --check` bersih.
