@@ -26,7 +26,7 @@ Lane C (perubahan perilaku tampilan). Fajar bertanya "Selanjutnya motion apa?" (
 ## Tasklist
 
 - [x] RED: `motion-monitoring-kegiatan-riwayat.spec.ts` (hermetic, semua `/api` di-mock): gerak normal dan reduced motion untuk Monitoring (Biaya AI, Pemakaian akun), Kegiatan, dan Riwayat Admin & Trainer.
-- [x] CI: step baru di job `web-e2e-hermetic` menjalankan spec ini bersama `monitoring-biaya.spec.ts`, `kegiatan.spec.ts` dan `practice-staff-history.spec.ts` (halaman yang sama).
+- [x] CI: step baru di job `web-e2e-hermetic` menjalankan spec ini bersama `monitoring-biaya.spec.ts` dan `practice-staff-history.spec.ts` (halaman yang sama). `kegiatan.spec.ts` sempat ikut, tetapi tes axe-nya gagal di kode main (lihat catatan verifikasi), jadi dikeluarkan lagi.
 - [x] GREEN: file di Design.
 - [x] `pnpm typecheck`, `pnpm lint`, `pnpm build`, unit test, `git diff --check`, `docs/design.md` §6, CHANGELOG.
 
@@ -34,3 +34,5 @@ Lane C (perubahan perilaku tampilan). Fajar bertanya "Selanjutnya motion apa?" (
 
 - Browser E2E tidak bisa dijalankan di sandbox pengerjaan (unduhan Chrome diblokir proxy), jadi RED dan GREEN dibuktikan di CI.
 - Lokal setelah GREEN: `pnpm typecheck` lulus, `pnpm lint` 0 error (77 peringatan lama), `pnpm build` lulus, `vitest run src/__tests__` 821 lulus dan 6 gagal (`layout-scroll-contract`, `sidak-filter-pairing`, sama dengan di main), `git diff --check` bersih.
+- CI tes RED (run 49128375896, commit 05510ab): 5 tes animasi gagal seperti seharusnya (Monitoring, Kegiatan, Riwayat latihan gerak normal; Monitoring dan Riwayat latihan reduced-motion). Tes reduced-motion Kegiatan lulus karena di main memang belum ada gerak. Spec lain di step yang sama lulus, kecuali satu tes lama.
+- Temuan terpisah: `kegiatan.spec.ts` "tanpa overflow horizontal 320–1440 px dan lolos axe di tema terang dan gelap" gagal di kode main (commit RED tidak mengubah kode): axe 4.14.1 melaporkan `label-content-name-mismatch` pada logo header (`.brand`: huruf "S" terlihat tapi tidak ada di nama aksesibel) dan kartu Kegiatan (tanggal dan "Buka di Drive" terlihat tapi tidak ada berurutan di nama aksesibel). Spec ini sebelumnya tidak dijalankan CI. Tidak diperbaiki di PR animasi ini karena mengubah nama yang dibaca pembaca layar di halaman publik; diusulkan sebagai PR sendiri.
