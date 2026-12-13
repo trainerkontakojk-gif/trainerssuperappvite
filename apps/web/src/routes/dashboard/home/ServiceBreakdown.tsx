@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { serviceLabel, type TrendData } from "./useDashboardTrend";
 
 const NUMBER = new Intl.NumberFormat("id-ID");
@@ -28,6 +29,34 @@ function changeTone(change: number | null) {
   if (rounded > 0) return "home-bad";
   if (rounded < 0) return "home-good";
   return undefined;
+}
+
+/**
+ * `true` setelah elemen pertama kali terlihat di layar (sekali saja), untuk
+ * memulai animasi batang. Tanpa `IntersectionObserver` langsung `true`, jadi
+ * batang tidak pernah tertahan tersembunyi.
+ */
+function useSeenOnce<T extends Element>(enabled: boolean) {
+  const ref = useRef<T>(null);
+  const [seen, setSeen] = useState(
+    () => typeof IntersectionObserver === "undefined",
+  );
+  useEffect(() => {
+    const element = ref.current;
+    if (seen || !enabled || !element) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setSeen(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.25 },
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [seen, enabled]);
+  return [ref, seen] as const;
 }
 
 /**
@@ -70,6 +99,7 @@ export function ServiceBreakdown({ trend }: { trend: TrendData }) {
     .filter((row) => row.value > 0 || valueAt(row.service, previousIndex) > 0)
     .sort((a, b) => b.value - a.value);
   const max = Math.max(1, rows[0]?.value ?? 0);
+  const [listRef, barsSeen] = useSeenOnce<HTMLUListElement>(rows.length > 0);
   const riser = rows
     .filter((row) => row.change !== null && row.change >= 5)
     .sort(
@@ -92,12 +122,20 @@ export function ServiceBreakdown({ trend }: { trend: TrendData }) {
           : "Belum ada periode QA"}
       </p>
       {rows.length > 0 ? (
-        <ul className="home-bar-list">
-          {rows.map((row) => {
+        <ul
+          ref={listRef}
+          className="home-bar-list"
+          data-shown={barsSeen ? "" : undefined}
+        >
+          {rows.map((row, index) => {
             const label = serviceLabel(row.service);
             const change = changeLabel(row.change);
             return (
-              <li key={row.service} className="home-bar-row">
+              <li
+                key={row.service}
+                className="home-bar-row"
+                style={{ "--i": index } as CSSProperties}
+              >
                 <span className="home-bar-name">{label}</span>
                 <span className="home-bar-track" aria-hidden="true">
                   <span style={{ width: `${(row.value / max) * 100}%` }} />

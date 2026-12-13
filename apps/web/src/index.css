@@ -717,6 +717,83 @@
     opacity: 0;
   }
 
+  /* ── Gerak bersama (Beranda, Ranking) ────────────────────
+     Baris yang muncul berurutan memakai `style="--i: <urutan>"`; jeda
+     dibatasi supaya daftar panjang tidak menunggu. Fill `backwards` saja:
+     setelah selesai, animasi tidak menahan transform (umpan balik tekan
+     tetap jalan) dan konten tidak pernah tertahan tersembunyi. */
+  @keyframes motion-rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  @keyframes motion-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  /* Penanda tab yang bergeser (TabsIndicator, opt-in). */
+  .tabs-indicator {
+    position: absolute;
+    top: calc(var(--active-tab-top) + var(--active-tab-height) - 2px);
+    left: 0;
+    width: var(--active-tab-width);
+    height: 2px;
+    border-radius: 1px;
+    transform: translateX(var(--active-tab-left));
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .tabs-indicator {
+      transition-property: transform, width;
+      transition-duration: 0.28s;
+      transition-timing-function: var(--ease-sheet);
+    }
+    /* Isi tab yang baru dipilih memudar masuk. */
+    .motion-panel {
+      animation: motion-fade 0.18s ease-out backwards;
+    }
+    .ranking-row {
+      animation: motion-rise 0.3s cubic-bezier(0.16, 1, 0.3, 1)
+        calc(min(var(--i, 0), 8) * 35ms) backwards;
+    }
+    /* Titik matriks membesar dari pusatnya sendiri. */
+    .matrix-dot {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: matrix-dot-in 0.3s cubic-bezier(0.16, 1, 0.3, 1)
+        calc(min(var(--i, 0), 24) * 20ms) backwards;
+    }
+  }
+  @keyframes matrix-dot-in {
+    from {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+  }
+  /* Umpan balik tekan di baris yang seluruhnya bisa diketuk (HP). */
+  .ranking-row,
+  .home-attention-row,
+  .home-shortcut {
+    -webkit-tap-highlight-color: transparent;
+  }
+  @media (prefers-reduced-motion: no-preference) and (max-width: 1023px) {
+    .ranking-row,
+    ul.home-attention > .home-attention-row,
+    .home-shortcut {
+      transition-property: transform, background-color;
+      transition-duration: 0.15s;
+      transition-timing-function: var(--ease-sheet);
+    }
+    .ranking-row:active {
+      transform: scale(0.985);
+    }
+    ul.home-attention > .home-attention-row:active,
+    .home-shortcut:active {
+      transform: scale(0.98);
+    }
+  }
+
   /* ── Beranda ───────────────────────────────────────────── */
   .home-page {
     --home-good: #047857;
@@ -953,6 +1030,14 @@
   .home-shortcut:hover .home-shortcut-arrow {
     color: var(--fg2);
     transform: translateX(2px);
+  }
+
+  /* Baris "Perlu perhatian" muncul berurutan setelah data termuat. */
+  @media (prefers-reduced-motion: no-preference) {
+    ul.home-attention > .home-attention-row {
+      animation: motion-rise 0.4s cubic-bezier(0.16, 1, 0.3, 1)
+        calc(min(var(--i, 0), 8) * 60ms) backwards;
+    }
   }
 
   /* Kartu tren */
@@ -1206,6 +1291,25 @@
   }
   .home-bar-row:first-child .home-bar-track span {
     background: var(--fg);
+  }
+  /* Batang tumbuh dari kiri saat daftar pertama kali terlihat
+     (`data-shown`, lihat ServiceBreakdown). */
+  @media (prefers-reduced-motion: no-preference) {
+    .home-bar-track span {
+      transform-origin: left center;
+    }
+    .home-bar-list:not([data-shown]) .home-bar-track span {
+      transform: scaleX(0);
+    }
+    .home-bar-list[data-shown] .home-bar-track span {
+      animation: home-bar-grow 0.6s var(--ease-sheet)
+        calc(min(var(--i, 0), 8) * 70ms) backwards;
+    }
+  }
+  @keyframes home-bar-grow {
+    from {
+      transform: scaleX(0);
+    }
   }
   .home-bar-value {
     text-align: right;

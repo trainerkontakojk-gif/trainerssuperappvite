@@ -26,15 +26,17 @@ Lane C (perubahan perilaku tampilan di beberapa file). Usulan dan mockup disetuj
 - CSS di `apps/web/src/index.css`, semua animasi di dalam `@media (prefers-reduced-motion: no-preference)`. Keyframes bersama `motion-rise` dan `motion-fade`. Urutan baris lewat custom property `--i` di `style`.
 - Hook `apps/web/src/hooks/useCountUp.ts` (requestAnimationFrame, easeOutQuart). Membaca `prefers-reduced-motion` lewat `useMediaQuery`.
 - `TabsIndicator` di `components/ui/tabs.tsx` membungkus `Tabs.Indicator` Base UI (CSS var `--active-tab-*`). Opt-in: hanya Ranking yang memakainya, tab lain tetap memakai garis bawah lama.
-- Grafik: `key` path garis dan area memakai rangkaian nilai seri, sehingga path baru dipasang ulang dan animasi CSS yang ada berjalan lagi.
+- Grafik: `TrendChart` sudah memberi `key` rangkaian nilai seri pada grup garis dan area, jadi garis sudah digambar ulang saat rentang diganti. Spec hanya mengunci perilaku itu; tidak ada perubahan di `TrendChart`.
 
 ## Tasklist
 
-- [ ] RED: `motion-beranda-ranking.spec.ts` (hermetic) di viewport HP: nama dan jeda animasi baris, hitungan yang melewati angka antara, batang tumbuh setelah terlihat, penanda tab sejajar dengan tab aktif, panel dan titik matriks; versi `reducedMotion: "reduce"` tanpa animasi dan tanpa angka antara.
-- [ ] CI: job baru `web-e2e-hermetic` menjalankan spec ini plus `home-staff.spec.ts` dan `sidak-ranking.spec.ts` (layar yang disentuh perubahan ini), karena browser tidak bisa dipasang di sandbox pengerjaan.
-- [ ] GREEN: CSS, hook, komponen Beranda, Ranking, tabs, matriks.
-- [ ] `pnpm typecheck`, `pnpm lint`, `pnpm build`, `git diff --check`, `docs/design.md` §6, CHANGELOG.
+- [x] RED: `motion-beranda-ranking.spec.ts` (hermetic) di viewport HP: nama dan jeda animasi baris, hitungan yang melewati angka antara, batang tumbuh setelah terlihat, penanda tab sejajar dengan tab aktif, panel dan titik matriks; versi `reducedMotion: "reduce"` tanpa animasi dan tanpa angka antara.
+- [x] CI: job baru `web-e2e-hermetic` menjalankan spec ini plus `home-staff.spec.ts` dan `sidak-ranking.spec.ts` (layar yang disentuh perubahan ini), karena browser tidak bisa dipasang di sandbox pengerjaan.
+- [x] GREEN: CSS, hook, komponen Beranda, Ranking, tabs, matriks.
+- [x] `pnpm typecheck`, `pnpm lint`, `pnpm build`, `git diff --check`, `docs/design.md` §6, CHANGELOG.
 
 ## Catatan verifikasi
 
 - Browser E2E tidak bisa dijalankan di sandbox pengerjaan (unduhan Chrome diblokir proxy), jadi RED dan GREEN dibuktikan di CI.
+- RED di CI (komit pertama PR #194): 3 gagal sesuai harapan (nama animasi baris Beranda dan Ranking masih `none`, penanda tab belum ada), 30 lulus, termasuk `home-staff.spec.ts` dan `sidak-ranking.spec.ts` di kode lama. Tes Beranda reduced motion sudah lulus di kode lama karena memang belum ada animasi.
+- Build: chunk `dashboard` (Beranda) tidak mengimpor chunk framer-motion.

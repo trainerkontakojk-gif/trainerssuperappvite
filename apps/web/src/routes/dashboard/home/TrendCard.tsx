@@ -6,6 +6,7 @@ import {
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import { useEffect, useState } from "react";
+import { CountUp } from "@/components/motion/CountUp";
 import { sidakClient, unwrapResponse } from "../../../lib/api";
 import {
   formatTrendNumber,
@@ -296,7 +297,9 @@ export function TrendCard({
       <dl className="home-stats">
         <div>
           <dt>Temuan {points.length} bulan</dt>
-          <dd>{NUMBER.format(total)}</dd>
+          <dd>
+            <CountUp value={total} format={NUMBER.format} />
+          </dd>
         </div>
         {last && prev && prev.value > 0 && (
           <div>
@@ -324,7 +327,13 @@ export function TrendCard({
         )}
         <div>
           <dt>Agen diaudit</dt>
-          <dd>{typeof summary === "number" ? NUMBER.format(summary) : "—"}</dd>
+          <dd>
+            {typeof summary === "number" ? (
+              <CountUp value={summary} format={NUMBER.format} />
+            ) : (
+              "—"
+            )}
+          </dd>
         </div>
         <div>
           <dt>Layanan aktif</dt>
