@@ -166,9 +166,8 @@ jobs:
 
       # Animasi Monitoring, Kegiatan dan Riwayat latihan
       # (plans/markdown/animasi-monitoring-kegiatan-riwayat.md), bersama spec
-      # halaman yang sama. kegiatan.spec.ts belum ikut: tes axe-nya gagal di
-      # kode main (label-content-name-mismatch pada logo header dan kartu
-      # Kegiatan), dicatat di rencana sebagai temuan terpisah.
+      # halaman yang sama, termasuk kegiatan.spec.ts (tes axe halaman publik
+      # Kegiatan, plans/markdown/nama-aksesibel-kegiatan.md).
       - name: Hermetic browser E2E (Monitoring, Kegiatan dan Riwayat latihan)
         if: ${{ !cancelled() }}
         working-directory: apps/web
@@ -176,6 +175,7 @@ jobs:
           pnpm exec playwright test
           motion-monitoring-kegiatan-riwayat.spec.ts
           monitoring-biaya.spec.ts
+          kegiatan.spec.ts
           practice-staff-history.spec.ts
           --reporter=line
 

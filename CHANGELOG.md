@@ -4,6 +4,10 @@ Every commit that changes the repository adds one entry here, in the same commit
 
 Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scope): summary` bullet per commit. Entries before 2026-10-17 were backfilled from `git log` and carry the short commit hash.
 
+## 2026-12-14
+
+- test(e2e): `kegiatan.spec.ts` kini dijalankan CI (step "Hermetic browser E2E (Monitoring, Kegiatan dan Riwayat latihan)"). Tes axe-nya (RED) gagal di kode main: `label-content-name-mismatch` pada logo header dan kartu Kegiatan. Rencana `plans/markdown/nama-aksesibel-kegiatan.md`. Permintaan Fajar 14 Des ("Perbaiki tes Kegiatan")
+
 ## 2026-12-13
 
 - test(e2e): tes baru di `transisi-halaman.spec.ts` (RED) untuk garis tipis saat pindah halaman dua kali dengan cepat: ketuk SIDAK lalu KETIK sebelum SIDAK selesai dimuat, garis tipis harus tetap tampil walaupun modul SIDAK tiba lebih dulu. Rencana `plans/markdown/garis-loading-pindah-cepat.md`. Permintaan Fajar 13 Des ("Buat PR")
