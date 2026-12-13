@@ -151,6 +151,19 @@ jobs:
           sidak-temuan-dates.spec.ts
           --reporter=line
 
+      # Animasi Dashboard dan Heatmap SIDAK
+      # (plans/markdown/animasi-dashboard-heatmap.md), bersama spec halaman
+      # yang sama.
+      - name: Hermetic browser E2E (Dashboard dan Heatmap SIDAK)
+        if: ${{ !cancelled() }}
+        working-directory: apps/web
+        run: >-
+          pnpm exec playwright test
+          motion-dashboard-heatmap.spec.ts
+          sidak-dashboard-insights-charts.spec.ts
+          sidak-heatmap-time.spec.ts
+          --reporter=line
+
   changelog:
     runs-on: ubuntu-latest
     steps:
