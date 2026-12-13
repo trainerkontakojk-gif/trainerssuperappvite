@@ -336,10 +336,14 @@ test.describe("Detail agen — posisi di matriks", () => {
     await expect(matrixSection(page)).toContainText(
       "dibanding 4 agen lain di semua tim, layanan Call",
     );
-    expect(audit.rankingQueries).toHaveLength(1);
-    expect(new URLSearchParams(audit.rankingQueries![0]).get("folder")).toBe(
-      "ALL",
+    // StrictMode di dev bisa mengirim permintaan yang sama dua kali; yang
+    // diperiksa: tidak ada permintaan dengan folder lain (mis. tebakan tim).
+    const folders = new Set(
+      (audit.rankingQueries ?? []).map((q) =>
+        new URLSearchParams(q).get("folder"),
+      ),
     );
+    expect([...folders]).toEqual(["ALL"]);
   });
 
   test("ranking yang gagal dimuat bisa dicoba lagi", async ({ page }) => {
