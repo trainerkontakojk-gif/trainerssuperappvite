@@ -998,6 +998,69 @@
       transform: scale(3);
     }
   }
+  /* ── Gerak Dashboard dan Heatmap SIDAK ────────────────────
+     (plans/markdown/animasi-dashboard-heatmap.md). Angka menghitung naik
+     lewat `useCountUp`; di sini hanya batang, kotak kalender, dan pilihan
+     tanggal. Batang yang tumbuh setelah terlihat memakai `data-shown` dari
+     `useSeenOnce`. Fill `backwards` saja, jadi konten tidak tertahan. */
+  @media (prefers-reduced-motion: no-preference) {
+    /* Batang per hari di Dashboard: tinggi berpindah pelan saat data
+       berganti, isinya tumbuh dari bawah berurutan. */
+    .sidak-weekday-col {
+      transition: height 0.4s var(--ease-sheet);
+    }
+    .sidak-weekday-fill {
+      transform-origin: bottom center;
+      animation: sidak-grow-y 0.5s var(--ease-sheet)
+        calc(var(--i, 0) * 40ms) backwards;
+    }
+    /* Batang horizontal (Parameter teratas, Per hari). */
+    .sidak-bar-fill {
+      transform-origin: left center;
+      transition: width 0.4s var(--ease-sheet);
+    }
+    .sidak-bar-list:not([data-shown]) .sidak-bar-fill {
+      transform: scaleX(0);
+    }
+    .sidak-bar-list[data-shown] .sidak-bar-fill {
+      animation: sidak-grow-x 0.6s var(--ease-sheet)
+        calc(min(var(--i, 0), 8) * 50ms) backwards;
+    }
+    /* Kotak kalender muncul per kolom minggu; 6 ms per kolom menjaga
+       seluruh kalender di bawah 0.6s. */
+    .sidak-heatmap-day {
+      animation: sidak-cell-in 0.2s ease-out calc(var(--col, 0) * 6ms)
+        backwards;
+    }
+    [aria-selected="true"] > .sidak-heatmap-day::after {
+      animation: sidak-ring-in 0.15s ease-out;
+    }
+    .heatmap-selected-day {
+      animation: motion-fade 0.18s ease-out backwards;
+    }
+  }
+  @keyframes sidak-grow-y {
+    from {
+      transform: scaleY(0);
+    }
+  }
+  @keyframes sidak-grow-x {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes sidak-cell-in {
+    from {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+  }
+  @keyframes sidak-ring-in {
+    from {
+      opacity: 0;
+      transform: scale(1.25);
+    }
+  }
   /* Umpan balik tekan di baris yang seluruhnya bisa diketuk (HP). */
   .ranking-row,
   .home-attention-row,

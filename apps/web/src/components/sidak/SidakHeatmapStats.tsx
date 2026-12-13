@@ -1,5 +1,6 @@
 import { useMemo, type ReactNode } from "react";
 import type { HeatmapDay } from "./SidakHeatmapCalendar";
+import { CountUp } from "../motion/CountUp";
 import {
   buildHeatmapInsights,
   formatInsightDateShort,
@@ -38,10 +39,10 @@ export function SidakHeatmapStats({
       className="grid grid-cols-6 border-y border-border lg:grid-cols-5"
     >
       <Stat id="total" label="Total temuan">
-        {INTEGER.format(data.total)}
+        <CountUp value={data.total} />
       </Stat>
       <Stat id="days" label="Hari dengan temuan">
-        {INTEGER.format(data.activeDays)}
+        <CountUp value={data.activeDays} />
         <Unit>/ {INTEGER.format(daysInYear(year))}</Unit>
       </Stat>
       <Stat id="peak" label="Puncak">
@@ -98,7 +99,7 @@ function Stat({
     >
       <p className="text-caption font-medium text-muted-foreground">{label}</p>
       <div
-        className={`font-mono text-xl leading-tight font-semibold tracking-tight tabular-nums lg:text-h2 ${muted ? "text-fg2" : "text-foreground"}`}
+        className={`heatmap-stat-value font-mono text-xl leading-tight font-semibold tracking-tight tabular-nums lg:text-h2 ${muted ? "text-fg2" : "text-foreground"}`}
       >
         {children}
       </div>

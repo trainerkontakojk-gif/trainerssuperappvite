@@ -10,6 +10,7 @@ import {
 } from "./heatmap-insights";
 import SidakDashboardPanel, { panelLinkClass } from "./SidakDashboardPanel";
 import { SidakWeekdayBars } from "./SidakWeekdayBars";
+import { CountUp } from "../motion/CountUp";
 
 interface Props {
   year: number;
@@ -133,7 +134,7 @@ export default function SidakDashboardHeatmap({
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <p className="text-label text-fg2">
               <span className="font-outfit text-[1.75rem] leading-none font-bold tracking-[-0.03em] text-foreground tabular-nums">
-                {INTEGER.format(insights.total)}
+                <CountUp value={insights.total} />
               </span>{" "}
               temuan pada rentang ini
             </p>

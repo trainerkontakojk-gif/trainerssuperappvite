@@ -263,8 +263,9 @@ export default function SidakHeatmap() {
             <div role="status" aria-atomic="true">
               {selected && (
                 <p
+                  key={selected.date}
                   data-testid="heatmap-selected-day"
-                  className="flex min-h-11 flex-wrap items-baseline justify-between gap-x-4 rounded-lg bg-surface px-4 py-2.5 text-label"
+                  className="heatmap-selected-day flex min-h-11 flex-wrap items-baseline justify-between gap-x-4 rounded-lg bg-surface px-4 py-2.5 text-label"
                 >
                   <span className="font-semibold text-foreground">
                     {formatInsightDateWithWeekday(selected.date)}

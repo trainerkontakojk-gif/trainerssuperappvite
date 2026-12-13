@@ -24,11 +24,13 @@ Lane C (perubahan perilaku tampilan). Fajar memilih "Dashboard dan Heatmap" seba
 
 ## Tasklist
 
-- [ ] RED: `motion-dashboard-heatmap.spec.ts` (hermetic, harness `sidakDashboardInsightsHarness` dan mock heatmap): gerak normal dan reduced motion untuk Dashboard dan Heatmap.
-- [ ] CI: step baru di job `web-e2e-hermetic` menjalankan spec ini bersama `sidak-dashboard-insights-charts.spec.ts` dan `sidak-heatmap-time.spec.ts` (halaman yang sama).
-- [ ] GREEN: file di Design.
-- [ ] `pnpm typecheck`, `pnpm lint`, `pnpm build`, `git diff --check`, `docs/design.md` §6, CHANGELOG.
+- [x] RED: `motion-dashboard-heatmap.spec.ts` (hermetic, harness `sidakDashboardInsightsHarness` dan mock heatmap): gerak normal dan reduced motion untuk Dashboard dan Heatmap.
+- [x] CI: step baru di job `web-e2e-hermetic` menjalankan spec ini bersama `sidak-dashboard-insights-charts.spec.ts` dan `sidak-heatmap-time.spec.ts` (halaman yang sama).
+- [x] GREEN: file di Design.
+- [x] `pnpm typecheck`, `pnpm lint`, `pnpm build`, `git diff --check`, `docs/design.md` §6, CHANGELOG.
 
 ## Catatan verifikasi
 
 - Browser E2E tidak bisa dijalankan di sandbox pengerjaan (unduhan Chrome diblokir proxy), jadi RED dan GREEN dibuktikan di CI.
+- RED, CI run 49122995618 pada ef45a11 (job `web-e2e-hermetic`): step Dashboard dan Heatmap 4 gagal, 13 lulus. Keempat tes `motion-dashboard-heatmap.spec.ts` gagal karena kelas baru belum ada (`.sidak-kpi-value` 0 elemen, `.heatmap-stat-value` tidak ditemukan); `sidak-dashboard-insights-charts.spec.ts` dan `sidak-heatmap-time.spec.ts` lulus di kode main. Tiga step hermetic lain lulus (53, 8, 35).
+- Lokal setelah GREEN: `pnpm typecheck` lulus, `pnpm lint` 0 error (77 peringatan lama), `pnpm build` lulus, `vitest run src/__tests__` 821 lulus dan 6 gagal (`layout-scroll-contract`, `sidak-filter-pairing`, sama dengan di main).

@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { type CSSProperties } from "react";
+import { useSeenOnce } from "@/hooks/useSeenOnce";
 import { serviceLabel, type TrendData } from "./useDashboardTrend";
 
 const NUMBER = new Intl.NumberFormat("id-ID");
@@ -29,34 +30,6 @@ function changeTone(change: number | null) {
   if (rounded > 0) return "home-bad";
   if (rounded < 0) return "home-good";
   return undefined;
-}
-
-/**
- * `true` setelah elemen pertama kali terlihat di layar (sekali saja), untuk
- * memulai animasi batang. Tanpa `IntersectionObserver` langsung `true`, jadi
- * batang tidak pernah tertahan tersembunyi.
- */
-function useSeenOnce<T extends Element>(enabled: boolean) {
-  const ref = useRef<T>(null);
-  const [seen, setSeen] = useState(
-    () => typeof IntersectionObserver === "undefined",
-  );
-  useEffect(() => {
-    const element = ref.current;
-    if (seen || !enabled || !element) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setSeen(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.25 },
-    );
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [seen, enabled]);
-  return [ref, seen] as const;
 }
 
 /**
