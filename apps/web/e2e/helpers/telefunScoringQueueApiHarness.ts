@@ -7,12 +7,14 @@ import {
   createUserWithJwt,
   installLoopbackFetchGuard,
   readLoopbackEnv,
+  runSql,
 } from "./sidakRealBackend";
 import {
   telefunQueueProviderResponse as providerResponse,
   cleanupTelefunQueueFixtures,
 } from "./telefunScoringQueueFixtures";
 import { tnaApiRequest } from "./tnaApi";
+import { disposableStackBlocker } from "./disposableStackGuard";
 import {
   fetchOwnedTelefunQueueJobs,
   waitForGate,
@@ -219,10 +221,50 @@ export async function runOwnedQueueBatch(
   );
 }
 
+/**
+ * Halaman antrean global dipakai bersama semua pengguna, jadi baris tanpa
+ * tanggal jadwal (NULL = segera diproses) selalu menempati halaman pertama.
+ * Spec yang berhenti sebelum menghapus barisnya meninggalkan `telefun_history`
+ * milik akun E2E-nya, dan baris itu cukup untuk mendorong job milik run
+ * berikutnya keluar dari halaman `LIMIT` (dibuktikan lewat tes
+ * `failed captures ahead of a due job cannot starve the unscoped production
+ * queue`). `playwright.api.config.ts` memakai `workers: 1` dan
+ * `fullyParallel: false`, jadi project dalam satu invokasi berurutan dan akun
+ * yang masih punya baris saat suite ini mulai adalah sisa invokasi sebelumnya.
+ * Hanya baris sisa milik akun Telefun (namespace `telefun-*`, yaitu
+ * `e2e-browser-<role>-telefun-...@local.test`) yang dihapus, dan hanya bila
+ * `E2E_SUPABASE_WORKDIR` menunjuk stack sekali pakai; asersi tes tidak berubah.
+ */
+export function purgeOrphanedScoringResidue(): {
+  purged: number;
+  skipped?: string;
+} {
+  const blocker = disposableStackBlocker(process.env.E2E_SUPABASE_WORKDIR);
+  if (blocker) {
+    console.warn(`[telefun-scoring-queue] ${blocker}`);
+    return { purged: 0, skipped: blocker };
+  }
+  const removed = runSql(
+    env,
+    `WITH deleted AS (
+       DELETE FROM public.telefun_history h
+       USING auth.users u
+       WHERE u.id = h.user_id
+         AND u.email LIKE 'e2e-browser-%-telefun-%@local.test'
+       RETURNING h.id
+     )
+     SELECT count(*) FROM deleted;`,
+  );
+  const purged = Number(removed);
+  console.log(`[telefun-scoring-queue] ${purged} baris sisa E2E dibersihkan`);
+  return { purged };
+}
+
 export async function setupTelefunScoringQueueSuite() {
   // A failed setup must not make teardown delete the previous file's fixtures.
   trainer = undefined as unknown as typeof trainer;
   ns = `telefun-capture-policy-${randomUUID().slice(0, 8)}`;
+  purgeOrphanedScoringResidue();
   Object.assign(suite, suiteDefaults());
   storageFixtureRequests.length = 0;
   sessionIds.length = 0;
