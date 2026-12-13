@@ -117,13 +117,16 @@ jobs:
         working-directory: apps/web
         run: pnpm exec playwright install --with-deps chrome
 
-      - name: Hermetic browser E2E (Beranda, Ranking)
+      - name: Hermetic browser E2E (Beranda, Ranking, transisi halaman)
         working-directory: apps/web
         run: >-
           pnpm exec playwright test
           motion-beranda-ranking.spec.ts
           home-staff.spec.ts
           sidak-ranking.spec.ts
+          transisi-halaman.spec.ts
+          mobile-shell.spec.ts
+          main-landmark.spec.ts
           --reporter=line
 
   changelog:
