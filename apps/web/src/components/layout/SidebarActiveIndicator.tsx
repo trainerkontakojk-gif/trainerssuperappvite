@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type RefObject } from "react";
+import { useLayoutEffect, useRef } from "react";
 
 const ACTIVE_ITEM = '.nav-item[aria-current="page"], .nav-item[data-current]';
 
@@ -11,16 +11,14 @@ const ACTIVE_ITEM = '.nav-item[aria-current="page"], .nav-item[data-current]';
  * latar item aktif sendiri dimatikan lewat `data-indicator` di `nav`; tanpa
  * JavaScript atau tanpa item aktif, tampilan lama tetap berlaku.
  */
-export function SidebarActiveIndicator({
-  navRef,
-}: {
-  navRef: RefObject<HTMLElement | null>;
-}) {
+export function SidebarActiveIndicator() {
   const markerRef = useRef<HTMLSpanElement>(null);
 
   useLayoutEffect(() => {
-    const nav = navRef.current;
+    // `nav` diambil dari induk penanda, bukan dari ref milik Sidebar: ref
+    // induk belum terpasang lagi saat efek ini dijalankan ulang (StrictMode).
     const marker = markerRef.current;
+    const nav = marker?.parentElement;
     if (!nav || !marker) return;
 
     let frame = 0;
@@ -83,7 +81,7 @@ export function SidebarActiveIndicator({
       resize?.disconnect();
       nav.removeAttribute("data-indicator");
     };
-  }, [navRef]);
+  }, []);
 
   return (
     <span

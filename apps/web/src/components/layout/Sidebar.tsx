@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { getHomePath } from "../../lib/app-config";
 import { buildNavModel } from "./nav-config";
@@ -45,7 +45,6 @@ export function Sidebar({
   handleLogout,
 }: SidebarProps) {
   const [collapsed, setCollapsed] = useState(readCollapsed);
-  const navRef = useRef<HTMLElement>(null);
   const model = buildNavModel(profile?.role);
 
   const toggle = () => {
@@ -72,8 +71,8 @@ export function Sidebar({
         </button>
       </div>
 
-      <nav aria-label="Navigasi utama" className="app-sidebar-nav" ref={navRef}>
-        <SidebarActiveIndicator navRef={navRef} />
+      <nav aria-label="Navigasi utama" className="app-sidebar-nav">
+        <SidebarActiveIndicator />
         <NavList
           model={model}
           pathname={pathname}
