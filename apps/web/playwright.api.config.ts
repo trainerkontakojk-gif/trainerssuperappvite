@@ -232,7 +232,10 @@ export default defineConfig({
     },
     {
       name: "db-guard-real-backend",
-      testMatch: "exposed-function-guard-api.spec.ts",
+      testMatch: [
+        "exposed-function-guard-api.spec.ts",
+        "leader-scope-repair-api.spec.ts",
+      ],
     },
     {
       name: "sidak-time-real-backend",
