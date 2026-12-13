@@ -6,6 +6,8 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-13
 
+- docs(db): dua migration leader dari #193 (`20261213160000`, `20261213161500`) diterapkan ke prod 2026-12-13 atas OK Fajar dan review Ram, tercatat di prod sebagai `20261213093207` dan `20261213093215` (nama file repo tidak diubah karena migration yang sudah diterapkan tidak boleh berubah; keduanya idempoten, jadi `db push` aman). Hasil di prod: tiga fungsi di `app_internal` dengan owner, ACL, dan search_path sama, dua policy tetap terikat, leader aktif membaca peserta dan temuan tanpa galat 42883, leader pending 0 baris, tiga fungsi tak lagi muncul di advisor.
+
 - fix(db): batasi pemeriksaan cakupan ke leader aktif dan pindahkan tiga fungsi dari API publik ke app_internal.
 
 - fix(db): pulihkan baca peserta dan temuan sesuai cakupan leader dengan mengarahkan tiga fungsi lama ke helper internal, tanpa mengubah hak akses atau policy.
