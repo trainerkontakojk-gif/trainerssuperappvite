@@ -1,4 +1,4 @@
-import type { TableRLSConfig } from "./rls-config";
+import { serviceRoleOnly, type TableRLSConfig } from "./rls-config";
 
 export const OWNER_ONLY_TABLES: TableRLSConfig[] = [
   {
@@ -13,9 +13,11 @@ export const OWNER_ONLY_TABLES: TableRLSConfig[] = [
         ownershipField: "id",
       },
       {
+        // is_admin() only: a trainer cannot update another profile. The
+        // authenticated role may update the full_name column only.
         operation: "UPDATE",
-        allowedRoles: ["authenticated", "admin", "trainer"],
-        deniedRoles: ["anon"],
+        allowedRoles: ["authenticated", "admin"],
+        deniedRoles: ["anon", "trainer"],
         policyName: "profiles_update",
         ownershipField: "id",
       },
@@ -32,13 +34,8 @@ export const OWNER_ONLY_TABLES: TableRLSConfig[] = [
         policyName: "ketik_history_select_own",
         ownershipField: "user_id",
       },
-      {
-        operation: "INSERT",
-        allowedRoles: ["authenticated"],
-        deniedRoles: ["anon"],
-        policyName: "ketik_history_insert_own",
-        ownershipField: "user_id",
-      },
+      // No INSERT policy: the backend creates sessions.
+      serviceRoleOnly("INSERT", { ownershipField: "user_id" }),
     ],
   },
   {
@@ -73,47 +70,31 @@ export const OWNER_ONLY_TABLES: TableRLSConfig[] = [
     table: "ketik_review_jobs",
     accessPattern: "owner-only",
     policies: [
-      {
-        operation: "SELECT",
-        allowedRoles: ["authenticated"],
-        deniedRoles: ["anon"],
-        policyName: "ketik_review_jobs_select_own",
+      // ketik_review_jobs_select_own exists, but authenticated has no SELECT
+      // grant: the backend reads jobs.
+      serviceRoleOnly("SELECT", {
         ownershipField: "session_id",
         requiresJoin: true,
-      },
+      }),
     ],
   },
   {
     table: "pdkt_history",
     accessPattern: "owner-only",
     policies: [
-      {
-        operation: "SELECT",
-        allowedRoles: ["authenticated"],
-        deniedRoles: ["anon"],
-        policyName: "pdkt_history_select_own",
-        ownershipField: "user_id",
-      },
-      {
-        operation: "INSERT",
-        allowedRoles: ["authenticated"],
-        deniedRoles: ["anon"],
-        policyName: "pdkt_history_insert_own",
-        ownershipField: "user_id",
-      },
+      // pdkt_history_select_own exists, but authenticated has no SELECT or
+      // INSERT grant: the backend reads and writes sessions.
+      serviceRoleOnly("SELECT", { ownershipField: "user_id" }),
+      serviceRoleOnly("INSERT", { ownershipField: "user_id" }),
     ],
   },
   {
     table: "pdkt_mailbox_items",
     accessPattern: "owner-only",
     policies: [
-      {
-        operation: "SELECT",
-        allowedRoles: ["authenticated"],
-        deniedRoles: ["anon"],
-        policyName: "pdkt_mailbox_select_own",
-        ownershipField: "user_id",
-      },
+      // pdkt_mailbox_select_practice_open exists, but authenticated has no
+      // SELECT grant: the backend reads the mailbox.
+      serviceRoleOnly("SELECT", { ownershipField: "user_id" }),
       {
         operation: "INSERT",
         allowedRoles: ["authenticated"],
@@ -141,20 +122,9 @@ export const OWNER_ONLY_TABLES: TableRLSConfig[] = [
         policyName: "telefun_history_select_own",
         ownershipField: "user_id",
       },
-      {
-        operation: "INSERT",
-        allowedRoles: ["authenticated"],
-        deniedRoles: ["anon"],
-        policyName: "telefun_history_insert_own",
-        ownershipField: "user_id",
-      },
-      {
-        operation: "UPDATE",
-        allowedRoles: ["authenticated"],
-        deniedRoles: ["anon"],
-        policyName: "telefun_history_update_own",
-        ownershipField: "user_id",
-      },
+      // No INSERT or UPDATE policy: the backend writes sessions.
+      serviceRoleOnly("INSERT", { ownershipField: "user_id" }),
+      serviceRoleOnly("UPDATE", { ownershipField: "user_id" }),
     ],
   },
   {
@@ -162,8 +132,9 @@ export const OWNER_ONLY_TABLES: TableRLSConfig[] = [
     accessPattern: "owner-only",
     policies: [
       {
+        // The owner, or any admin, trainer, or qa profile.
         operation: "SELECT",
-        allowedRoles: ["authenticated"],
+        allowedRoles: ["authenticated", "admin", "trainer"],
         deniedRoles: ["anon"],
         policyName: "Users can view their own coaching summaries",
         ownershipField: "user_id",
@@ -175,8 +146,9 @@ export const OWNER_ONLY_TABLES: TableRLSConfig[] = [
     accessPattern: "owner-only",
     policies: [
       {
+        // The owner, or any admin, trainer, or qa profile.
         operation: "SELECT",
-        allowedRoles: ["authenticated"],
+        allowedRoles: ["authenticated", "admin", "trainer"],
         deniedRoles: ["anon"],
         policyName: "Users can view their own replay annotations",
         ownershipField: "user_id",

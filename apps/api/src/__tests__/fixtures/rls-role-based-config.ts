@@ -1,4 +1,4 @@
-import type { TableRLSConfig } from "./rls-config";
+import { serviceRoleOnly, type TableRLSConfig } from "./rls-config";
 
 export const ROLE_BASED_TABLES: TableRLSConfig[] = [
   {
@@ -37,9 +37,9 @@ export const ROLE_BASED_TABLES: TableRLSConfig[] = [
     policies: [
       {
         operation: "SELECT",
-        allowedRoles: ["authenticated"],
-        deniedRoles: ["anon"],
-        policyName: "read_all",
+        allowedRoles: ["admin", "trainer"],
+        deniedRoles: ["anon", "user", "leader"],
+        policyName: "read_admin_trainer",
       },
       {
         operation: "INSERT",
@@ -67,9 +67,9 @@ export const ROLE_BASED_TABLES: TableRLSConfig[] = [
     policies: [
       {
         operation: "SELECT",
-        allowedRoles: ["authenticated"],
-        deniedRoles: ["anon"],
-        policyName: "read_all",
+        allowedRoles: ["admin", "trainer"],
+        deniedRoles: ["anon", "user", "leader"],
+        policyName: "read_admin_trainer",
       },
       {
         operation: "INSERT",
@@ -217,9 +217,9 @@ export const ROLE_BASED_TABLES: TableRLSConfig[] = [
     policies: [
       {
         operation: "SELECT",
-        allowedRoles: ["authenticated"],
-        deniedRoles: ["anon"],
-        policyName: "read_all",
+        allowedRoles: ["admin", "trainer"],
+        deniedRoles: ["anon", "user", "leader"],
+        policyName: "read_admin_trainer",
       },
       {
         operation: "INSERT",
@@ -304,62 +304,20 @@ export const ROLE_BASED_TABLES: TableRLSConfig[] = [
   {
     table: "qa_dashboard_period_summary",
     accessPattern: "role-based",
-    policies: [
-      {
-        operation: "SELECT",
-        allowedRoles: ["authenticated"],
-        deniedRoles: ["anon"],
-        policyName: "read_all",
-      },
-      {
-        operation: "INSERT",
-        allowedRoles: ["admin", "trainer"],
-        deniedRoles: ["anon", "user", "leader"],
-        policyName: "write_trainer",
-      },
-      {
-        operation: "UPDATE",
-        allowedRoles: ["admin", "trainer"],
-        deniedRoles: ["anon", "user", "leader"],
-        policyName: "write_trainer",
-      },
-      {
-        operation: "DELETE",
-        allowedRoles: ["admin", "trainer"],
-        deniedRoles: ["anon", "user", "leader"],
-        policyName: "write_trainer",
-      },
-    ],
+    // Backend-only cache: no grant to anon or authenticated and no permissive
+    // policy (20261130130000_qa_dashboard_summary_lockdown).
+    policies: (["SELECT", "INSERT", "UPDATE", "DELETE"] as const).map((op) =>
+      serviceRoleOnly(op),
+    ),
   },
   {
     table: "qa_dashboard_agent_period_summary",
     accessPattern: "role-based",
-    policies: [
-      {
-        operation: "SELECT",
-        allowedRoles: ["authenticated"],
-        deniedRoles: ["anon"],
-        policyName: "read_all",
-      },
-      {
-        operation: "INSERT",
-        allowedRoles: ["admin", "trainer"],
-        deniedRoles: ["anon", "user", "leader"],
-        policyName: "write_trainer",
-      },
-      {
-        operation: "UPDATE",
-        allowedRoles: ["admin", "trainer"],
-        deniedRoles: ["anon", "user", "leader"],
-        policyName: "write_trainer",
-      },
-      {
-        operation: "DELETE",
-        allowedRoles: ["admin", "trainer"],
-        deniedRoles: ["anon", "user", "leader"],
-        policyName: "write_trainer",
-      },
-    ],
+    // Backend-only cache: no grant to anon or authenticated and no permissive
+    // policy (20261130130000_qa_dashboard_summary_lockdown).
+    policies: (["SELECT", "INSERT", "UPDATE", "DELETE"] as const).map((op) =>
+      serviceRoleOnly(op),
+    ),
   },
   {
     table: "access_groups",
@@ -424,20 +382,8 @@ export const ROLE_BASED_TABLES: TableRLSConfig[] = [
   {
     table: "activity_logs",
     accessPattern: "role-based",
-    policies: [
-      {
-        operation: "SELECT",
-        allowedRoles: ["admin", "trainer"],
-        deniedRoles: ["anon", "user", "leader"],
-        policyName: "Admin and trainers select and insert activity logs",
-      },
-      {
-        operation: "INSERT",
-        allowedRoles: ["admin", "trainer"],
-        deniedRoles: ["anon", "user", "leader"],
-        policyName: "Admin and trainers select and insert activity logs",
-      },
-    ],
+    // Backend-only: no grant to anon or authenticated and no policy.
+    policies: [serviceRoleOnly("SELECT"), serviceRoleOnly("INSERT")],
   },
 ];
 

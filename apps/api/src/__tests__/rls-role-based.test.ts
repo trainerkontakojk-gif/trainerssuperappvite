@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { ROLE_BASED_TABLES, SERVICE_ROLE_INSERT_TABLES } from "./fixtures/rls-config";
+import { ROLE_BASED_TABLES, SERVICE_ROLE_INSERT_TABLES, isServiceRoleOnly } from "./fixtures/rls-config";
 import { evaluateRLSPolicy } from "./helpers/rls-policy-evaluator";
 
 describe("Role-Based Access Pattern (admin/trainer)", () => {
@@ -33,7 +33,8 @@ describe("Role-Based Access Pattern (admin/trainer)", () => {
       const writePolicy = config.policies.find(
         (p) => p.operation === "INSERT",
       );
-      if (writePolicy) {
+      // Backend-only tables: their denial is checked in rls-verification.
+      if (writePolicy && !isServiceRoleOnly(writePolicy)) {
         const adminResult = evaluateRLSPolicy(
           config,
           "INSERT",
