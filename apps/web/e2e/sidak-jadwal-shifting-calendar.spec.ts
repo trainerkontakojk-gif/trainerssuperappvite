@@ -530,7 +530,8 @@ test.describe("Format kalender (matriks agen × hari)", () => {
         behavior: { kind: "data", monthRows: BIG_MATRIX_ROWS },
       });
       const matrix = page.getByTestId("jadwal-shifting-calendar");
-      await expect(matrix).toBeVisible();
+      // Memuat modul rute lewat dev server Vite bisa lebih dari 5 dtk saat CPU padat.
+      await expect(matrix).toBeVisible({ timeout: 30_000 });
       await page.evaluate((isDark) => {
         document.documentElement.classList.toggle("dark", isDark);
       }, theme === "dark");
