@@ -25,16 +25,20 @@ import {
   type UsageModelRow,
   type UsageTotals,
 } from "./totals";
+import { CountUp } from "@/components/motion/CountUp";
 
 /** Satu baris ringkas angka bulan ini; semua biaya menjumlah ke Total. */
 export function UsageSummary({ totals }: { totals: UsageTotals }) {
-  const cells: Array<[string, string]> = [
-    ["Total biaya", formatIdr(totals.cost)],
-    ["Simulasi", totals.simulation > 0 ? formatIdr(totals.simulation) : "-"],
-    ["Penilaian", totals.review > 0 ? formatIdr(totals.review) : "-"],
-    ["Lainnya", totals.other > 0 ? formatIdr(totals.other) : "-"],
-    ["Panggilan AI", formatCount(totals.calls)],
-    ["Token", formatCount(totals.tokens)],
+  // Rupiah nol ditampilkan "-" tanpa menghitung; sisanya menghitung naik.
+  const rupiah = (value: number, zeroDash = true): ReactNode =>
+    zeroDash && value <= 0 ? "-" : <CountUp value={value} format={formatIdr} />;
+  const cells: Array<[string, ReactNode]> = [
+    ["Total biaya", rupiah(totals.cost, false)],
+    ["Simulasi", rupiah(totals.simulation)],
+    ["Penilaian", rupiah(totals.review)],
+    ["Lainnya", rupiah(totals.other)],
+    ["Panggilan AI", <CountUp value={totals.calls} format={formatCount} />],
+    ["Token", <CountUp value={totals.tokens} format={formatCount} />],
   ];
   return (
     <dl

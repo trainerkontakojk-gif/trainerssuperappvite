@@ -18,6 +18,8 @@ import { aiClient, unwrapResponse } from "../../../lib/api";
 import { formatSessionDateTime, mapError } from "../utils/formatting";
 import { UsagePanel } from "./usage/UsageParts";
 import { formatCount, usageRoleLabel } from "./usage/totals";
+import { rowMotion } from "@/components/motion/rowMotion";
+import { CountUp } from "@/components/motion/CountUp";
 
 /** Nama menu untuk bagian pertama alamat API (/api/v1/<menu>/...). */
 const MODULE_LABELS: Record<string, string> = {
@@ -93,10 +95,11 @@ function UsageTable({ items }: { items: AccountUsageItem[] }) {
             </tr>
           </thead>
           <tbody>
-            {items.map((item) => (
+            {items.map((item, index) => (
               <tr
                 key={rowKey(item)}
-                className="border-b border-border/60 last:border-b-0"
+                style={rowMotion(index)}
+                className="motion-row border-b border-border/60 last:border-b-0"
               >
                 <td
                   className={`max-w-80 truncate px-4 py-2 ${
@@ -130,10 +133,11 @@ function UsageTable({ items }: { items: AccountUsageItem[] }) {
         aria-label="Pemakaian per akun"
         className="divide-y divide-border md:hidden"
       >
-        {items.map((item) => (
+        {items.map((item, index) => (
           <li
             key={rowKey(item)}
-            className="flex min-h-11 flex-col gap-1 px-4 py-3"
+            style={rowMotion(index)}
+            className="motion-row flex min-h-11 flex-col gap-1 px-4 py-3"
           >
             <span className="flex items-start justify-between gap-3">
               <span
@@ -251,23 +255,26 @@ export function PemakaianAkunTab() {
         </div>
       ) : items ? (
         <>
-          <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <dl
+            aria-label="Ringkasan pemakaian"
+            className="grid grid-cols-1 gap-3 sm:grid-cols-3"
+          >
             <div className="rounded-lg border border-border bg-card px-4 py-3">
               <dt className="text-label text-muted-foreground">Data dibaca</dt>
               <dd className="text-xl font-semibold tabular-nums text-foreground">
-                {formatBytes(totals.bytes)}
+                <CountUp value={totals.bytes} format={formatBytes} />
               </dd>
             </div>
             <div className="rounded-lg border border-border bg-card px-4 py-3">
               <dt className="text-label text-muted-foreground">Permintaan</dt>
               <dd className="text-xl font-semibold tabular-nums text-foreground">
-                {formatCount(totals.requests)}
+                <CountUp value={totals.requests} format={formatCount} />
               </dd>
             </div>
             <div className="rounded-lg border border-border bg-card px-4 py-3">
               <dt className="text-label text-muted-foreground">Akun aktif</dt>
               <dd className="text-xl font-semibold tabular-nums text-foreground">
-                {formatCount(totals.accounts)}
+                <CountUp value={totals.accounts} format={formatCount} />
               </dd>
             </div>
           </dl>

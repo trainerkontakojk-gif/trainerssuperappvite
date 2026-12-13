@@ -27,6 +27,7 @@ import {
   useKetikHistoryPage,
   useKetikHistoryExport,
 } from "./hooks/useKetikHistoryPage";
+import { rowMotion } from "@/components/motion/rowMotion";
 
 type StatusFilter = "all" | "completed" | "running" | "failed" | "not_started";
 
@@ -368,9 +369,10 @@ function ExistingHistory() {
                 </tr>
               </thead>
               <tbody className="[&>tr:not(:last-child)>td]:border-b [&>tr>td]:border-border">
-                {visible.map((session) => (
+                {visible.map((session, index) => (
                   <HistoryRow
                     key={session.id}
+                    index={index}
                     session={session}
                     onReplay={() => void openReplay(session.id)}
                     onDelete={() => askDelete({ kind: "one", session })}
@@ -460,10 +462,12 @@ function ExistingHistory() {
 
 function HistoryRow({
   session,
+  index,
   onReplay,
   onDelete,
 }: {
   session: KetikHistorySummaryItem;
+  index: number;
   onReplay: () => void;
   onDelete: () => void;
 }) {
@@ -473,7 +477,10 @@ function HistoryRow({
   const date = formatKetikDate(session.date);
 
   return (
-    <tr className="align-top hover:bg-muted/60">
+    <tr
+      style={rowMotion(index)}
+      className="motion-row align-top hover:bg-muted/60"
+    >
       <td className="px-4 py-1.5 sm:px-5">
         <Link
           to="/ketik"

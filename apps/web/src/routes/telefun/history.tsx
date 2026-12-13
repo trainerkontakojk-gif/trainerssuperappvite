@@ -31,6 +31,7 @@ import {
   telefunStatusLabel,
   type TelefunAnalysisState,
 } from "./utils/reviewDisplay";
+import { rowMotion } from "@/components/motion/rowMotion";
 
 const PAGE_SIZE = 20;
 
@@ -362,9 +363,10 @@ function ExistingHistory() {
                 </tr>
               </thead>
               <tbody className="[&>tr:not(:last-child)>td]:border-b [&>tr>td]:border-border">
-                {visible.map((record) => (
+                {visible.map((record, index) => (
                   <HistoryRow
                     key={record.id}
+                    index={index}
                     record={record}
                     onDelete={() => askDelete({ kind: "one", record })}
                   />
@@ -426,9 +428,11 @@ function ExistingHistory() {
 
 function HistoryRow({
   record,
+  index,
   onDelete,
 }: {
   record: CallRecord;
+  index: number;
   onDelete: () => void;
 }) {
   const [downloading, setDownloading] = useState(false);
@@ -467,7 +471,10 @@ function HistoryRow({
   };
 
   return (
-    <tr className="align-top hover:bg-muted/60">
+    <tr
+      style={rowMotion(index)}
+      className="motion-row align-top hover:bg-muted/60"
+    >
       <td className="px-4 py-1.5 sm:px-5">
         <Link
           to="/telefun"

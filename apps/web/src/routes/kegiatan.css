@@ -411,6 +411,24 @@
   }
 }
 
+/* Kartu muncul berurutan lintas program (`--i`, 50 ms, maks. 8); foto
+   memudar masuk setelah selesai dimuat (`data-loaded`). */
+@media (prefers-reduced-motion: no-preference) {
+  .kegiatan-shell .kegiatan-card {
+    animation: motion-rise 0.3s cubic-bezier(0.16, 1, 0.3, 1)
+      calc(min(var(--i, 0), 8) * 50ms) backwards;
+  }
+
+  .kegiatan-shell .kegiatan-card-image img {
+    opacity: 0;
+    transition: opacity 0.3s ease-out;
+  }
+
+  .kegiatan-shell .kegiatan-card-image img[data-loaded="true"] {
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .kegiatan-shell .kegiatan-card,
   .kegiatan-shell .kegiatan-year-button,
