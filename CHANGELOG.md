@@ -6,6 +6,8 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-13
 
+- test(e2e): tes `[loop-exit] sticky corner and identity stay opaque in dark mode` (dan versi light) memberi `toBeVisible` matriks kalender timeout 30 dtk, bukan 5 dtk bawaan. Penyebab gagal acak terbukti: memuat modul rute lewat dev server Vite (ratusan request modul, chunk jadwal-shifting baru tiba setelah >10 dtk) melewati 5 dtk saat CPU padat (40 run dengan trace: 26 gagal, semua timeout `toBeVisible` dengan halaman masih "Memuat kalender jadwal", API bulan 200 di run lulus maupun gagal; beban sama dengan timeout 30 dtk: 12 dari 12 lulus). Asersi lain tidak berubah
+
 - docs(db): dua migration leader dari #193 (`20261213160000`, `20261213161500`) diterapkan ke prod 2026-12-13 atas OK Fajar dan review Ram, tercatat di prod sebagai `20261213093207` dan `20261213093215` (nama file repo tidak diubah karena migration yang sudah diterapkan tidak boleh berubah; keduanya idempoten, jadi `db push` aman). Hasil di prod: tiga fungsi di `app_internal` dengan owner, ACL, dan search_path sama, dua policy tetap terikat, leader aktif membaca peserta dan temuan tanpa galat 42883, leader pending 0 baris, tiga fungsi tak lagi muncul di advisor.
 
 - fix(db): batasi pemeriksaan cakupan ke leader aktif dan pindahkan tiga fungsi dari API publik ke app_internal.
