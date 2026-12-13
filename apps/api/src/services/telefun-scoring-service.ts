@@ -683,10 +683,17 @@ export async function fetchPendingJobs(
     .or(
       `and(or(scoring_next_attempt_at.lte.${now},scoring_next_attempt_at.is.null),${eligible})`,
     )
+    // Earliest scheduled due job first. Rows without a retry date are due now
+    // but have no due time to compare, so they go AFTER explicitly scheduled
+    // rows: with NULLS FIRST they filled the LIMIT page ahead of work that was
+    // already overdue (a leftover row without a schedule pushed a due job out
+    // of the page; telefun-scoring-queue proved it at LIMIT batchSize).
     .order("scoring_next_attempt_at", {
       ascending: true,
-      nullsFirst: true,
+      nullsFirst: false,
     })
+    // Stable FIFO among rows with the same due time or no due time.
+    .order("created_at", { ascending: true })
     .limit(limit);
 
   if (error) {
