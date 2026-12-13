@@ -164,6 +164,20 @@ jobs:
           sidak-heatmap-time.spec.ts
           --reporter=line
 
+      # Animasi Monitoring, Kegiatan dan Riwayat latihan
+      # (plans/markdown/animasi-monitoring-kegiatan-riwayat.md), bersama spec
+      # halaman yang sama.
+      - name: Hermetic browser E2E (Monitoring, Kegiatan dan Riwayat latihan)
+        if: ${{ !cancelled() }}
+        working-directory: apps/web
+        run: >-
+          pnpm exec playwright test
+          motion-monitoring-kegiatan-riwayat.spec.ts
+          monitoring-biaya.spec.ts
+          kegiatan.spec.ts
+          practice-staff-history.spec.ts
+          --reporter=line
+
   changelog:
     runs-on: ubuntu-latest
     steps:
