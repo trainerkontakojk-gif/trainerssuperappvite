@@ -143,6 +143,21 @@ async function sidebarIndicatorOffset(page: Page) {
   );
 }
 
+/**
+ * Tunggu halaman yang sedang dibuka selesai dimuat (judul halaman tampil,
+ * kerangka hilang) sebelum pindah halaman. Kalau tes pindah saat halaman
+ * lama masih memuat modulnya, isi halaman lama yang baru tiba bisa dikira
+ * isi halaman baru, dan yang diuji bukan lagi transisi dari halaman yang
+ * sudah tampil.
+ */
+async function expectPageShown(page: Page) {
+  const content = page.locator("#konten-halaman");
+  await expect(content.getByRole("heading", { level: 1 }).first()).toBeVisible({
+    timeout: 20000,
+  });
+  await expect(content.locator(".page-skeleton")).toHaveCount(0);
+}
+
 // DIAG SEMENTARA
 async function diagInit(page: Page) {
   await page.addInitScript(() => {
@@ -326,6 +341,7 @@ test.describe("transisi antar halaman", () => {
       )
       .toContain("0.28s");
     const startY = (await marker.boundingBox())?.y ?? 0;
+    await expectPageShown(page);
 
     const before = await pageEnterCalls(page);
     await home.click();
@@ -354,6 +370,7 @@ test.describe("transisi antar halaman", () => {
     await expect(bar.getByRole("button", { name: "Menu" })).toBeVisible({
       timeout: 20000,
     });
+    await expectPageShown(page);
 
     // Tahan modul halaman SIDAK supaya halaman baru belum siap.
     let release = () => {};

@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-13
 
+- test(e2e): `transisi-halaman.spec.ts` menunggu halaman awal selesai dimuat sebelum pindah halaman (`expectPageShown`)
 - test(e2e): catatan diagnosis sementara `transisi-halaman.spec.ts` mencatat nilai lama atribut menu dan alamat lengkap
 - test(e2e): tes Beranda baris Perlu perhatian di HP mengukur setelah animasi selesai (helper `settleFiniteAnimations`); catatan diagnosis sementara di `transisi-halaman.spec.ts`, job `diag-flaky` menjalankan seluruh spec step Beranda 4 kali
 - ci: job sementara `diag-flaky` mengulang tes Beranda baris HP dan `transisi-halaman.spec.ts` 12 kali dan mengunggah trace saat gagal, untuk mencari sebab tes yang kadang gagal sendiri (permintaan Fajar 13 Des "Buat PR perbaikan tes")
