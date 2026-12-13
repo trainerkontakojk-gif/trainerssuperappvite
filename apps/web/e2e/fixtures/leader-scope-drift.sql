@@ -47,7 +47,7 @@ CREATE POLICY e2e_leader ON public.qa_temuan FOR SELECT TO authenticated
 
 CREATE TEMP VIEW leader_attributes AS
   SELECT oid, proowner, proacl, prosecdef, proconfig, provolatile FROM pg_proc
-  WHERE pronamespace = 'public'::regnamespace
+  WHERE pronamespace IN ('public'::regnamespace, 'app_internal'::regnamespace)
     AND proname IN ('leader_can_access_peserta','leader_can_access_sidak_temuan','leader_has_scope_value');
 CREATE TEMP TABLE before_repair AS SELECT * FROM leader_attributes;
 
@@ -60,6 +60,7 @@ DECLARE
   allowed uuid;
   denied uuid;
   period uuid;
+  indicator uuid := gen_random_uuid();
 BEGIN
   INSERT INTO auth.users(id,email,raw_user_meta_data)
     VALUES (leader_id,leader_id||'@local.test','{"full_name":"Leader"}'),
@@ -71,8 +72,10 @@ BEGIN
   INSERT INTO public.profiler_peserta(batch_name,nama,tim,jabatan) VALUES (leader_id::text,'E2E denied','Call','Agent') RETURNING id INTO denied;
   INSERT INTO public.qa_periods(month,year) SELECT m,y FROM generate_series(2050,2100) y,generate_series(1,12) m
     WHERE NOT EXISTS (SELECT 1 FROM public.qa_periods WHERE month=m AND year=y) LIMIT 1 RETURNING id INTO period;
+  INSERT INTO public.qa_indicators(id,service_type,name,category,bobot,has_na)
+    VALUES (indicator,'call',indicator::text,'non_critical',0.15,false);
   INSERT INTO public.qa_temuan(peserta_id,period_id,indicator_id,service_type,no_tiket,nilai)
-    SELECT p,period,'11000000-0000-0000-0000-000000000001','call',p::text,3 FROM unnest(ARRAY[allowed,denied]) p;
+    SELECT p,period,indicator,'call',p::text,3 FROM unnest(ARRAY[allowed,denied]) p;
   INSERT INTO public.access_groups(name) VALUES ('E2E '||leader_id) RETURNING id INTO group_id;
   INSERT INTO public.access_group_items(access_group_id,field_name,field_value)
     VALUES (group_id,'peserta_id',allowed::text),(group_id,'service_type','call');
