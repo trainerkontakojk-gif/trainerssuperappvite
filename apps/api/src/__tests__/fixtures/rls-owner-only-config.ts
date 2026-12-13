@@ -131,42 +131,20 @@ export const OWNER_ONLY_TABLES: TableRLSConfig[] = [
     table: "telefun_coaching_summary",
     accessPattern: "owner-only",
     policies: [
-      {
-        // The owner, or any admin, trainer, or qa profile.
-        operation: "SELECT",
-        allowedRoles: ["authenticated", "admin", "trainer"],
-        deniedRoles: ["anon"],
-        policyName: "Users can view their own coaching summaries",
-        ownershipField: "user_id",
-      },
+      // Production has no client policy; the backend reads with the service
+      // role and writes through upsert_telefun_coaching_summary (20261213064947).
+      serviceRoleOnly("SELECT", { ownershipField: "user_id" }),
     ],
   },
   {
     table: "telefun_replay_annotations",
     accessPattern: "owner-only",
     policies: [
-      {
-        // The owner, or any admin, trainer, or qa profile.
-        operation: "SELECT",
-        allowedRoles: ["authenticated", "admin", "trainer"],
-        deniedRoles: ["anon"],
-        policyName: "Users can view their own replay annotations",
-        ownershipField: "user_id",
-      },
-      {
-        operation: "INSERT",
-        allowedRoles: ["authenticated"],
-        deniedRoles: ["anon"],
-        policyName: "Users can insert their own replay annotations",
-        ownershipField: "user_id",
-      },
-      {
-        operation: "DELETE",
-        allowedRoles: ["authenticated"],
-        deniedRoles: ["anon"],
-        policyName: "Users can delete their own replay annotations",
-        ownershipField: "user_id",
-      },
+      // Production has no client policy; the backend reads and writes with the
+      // service role (20261213064947).
+      serviceRoleOnly("SELECT", { ownershipField: "user_id" }),
+      serviceRoleOnly("INSERT", { ownershipField: "user_id" }),
+      serviceRoleOnly("DELETE", { ownershipField: "user_id" }),
     ],
   },
   {

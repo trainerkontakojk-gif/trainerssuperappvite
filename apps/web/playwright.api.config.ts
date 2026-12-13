@@ -315,6 +315,10 @@ export default defineConfig({
       testMatch: "qa-dashboard-summary-lockdown-api.spec.ts",
     },
     {
+      name: "telefun-coaching-annotations-lockdown-real-backend",
+      testMatch: "telefun-coaching-annotations-lockdown-api.spec.ts",
+    },
+    {
       name: "sidak-profiler-read-lockdown-real-backend",
       testMatch: "sidak-profiler-read-lockdown-api.spec.ts",
     },
