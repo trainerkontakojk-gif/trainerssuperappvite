@@ -5,9 +5,10 @@ import {
   type HomeAttentionKind,
 } from "@trainers/types";
 import { Cake, ChevronRight } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { homeClient, unwrapResponse } from "../../../lib/api";
 import StatePanel from "@/components/ui/state-panel";
+import { CountUp } from "@/components/motion/CountUp";
 import { Button, buttonVariants } from "../../../components/ui/button";
 import { Skeleton } from "../../../components/ui/skeleton";
 
@@ -219,11 +220,15 @@ export function AttentionList() {
       {state.status === "ready" && state.items.length > 0 && (
         <>
           <ul className="home-attention">
-            {state.items.map((item) => {
+            {state.items.map((item, index) => {
               const copy = COPY[item.kind](item);
               const worst = worstAgentsLine(item);
               return (
-                <li key={item.kind} className="home-attention-row">
+                <li
+                  key={item.kind}
+                  className="home-attention-row"
+                  style={{ "--i": index } as CSSProperties}
+                >
                   <span className="home-attention-count">
                     {REMINDER_KINDS.has(item.kind) ? (
                       <Cake
@@ -232,7 +237,7 @@ export function AttentionList() {
                         aria-hidden="true"
                       />
                     ) : (
-                      item.count
+                      <CountUp value={item.count} />
                     )}
                   </span>
                   <div className="min-w-0 flex-1">

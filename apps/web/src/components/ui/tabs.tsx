@@ -68,6 +68,22 @@ function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
   );
 }
 
+/**
+ * Garis penanda yang bergeser ke tab aktif (opt-in). Taruh di dalam
+ * `TabsList` yang `relative`, dan sembunyikan garis bawah bawaan trigger
+ * (`after:hidden`). Posisi dari CSS var Base UI `--active-tab-*`; gerak dan
+ * reduced motion diatur di `.tabs-indicator` (`index.css`).
+ */
+function TabsIndicator({ className, ...props }: TabsPrimitive.Indicator.Props) {
+  return (
+    <TabsPrimitive.Indicator
+      data-slot="tabs-indicator"
+      className={cn("tabs-indicator bg-foreground", className)}
+      {...props}
+    />
+  );
+}
+
 function TabsContent({ className, ...props }: TabsPrimitive.Panel.Props) {
   return (
     <TabsPrimitive.Panel
@@ -78,4 +94,11 @@ function TabsContent({ className, ...props }: TabsPrimitive.Panel.Props) {
   );
 }
 
-export { Tabs, TabsList, TabsTrigger, TabsContent, tabsListVariants };
+export {
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  TabsIndicator,
+  TabsContent,
+  tabsListVariants,
+};

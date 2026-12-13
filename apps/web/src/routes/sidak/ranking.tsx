@@ -1,4 +1,10 @@
-import { useState, useMemo, useEffect, useCallback } from "react";
+import {
+  useState,
+  useMemo,
+  useEffect,
+  useCallback,
+  type CSSProperties,
+} from "react";
 import { Link } from "@tanstack/react-router";
 import { useApi } from "../../hooks/useApi";
 import { DEFAULT_SERVICE_FOLDER_MAP } from "../../lib/scoring";
@@ -38,7 +44,13 @@ import { MonthRangePicker } from "../../components/ui/MonthRangePicker";
 import { Button } from "@/components/ui/button";
 import { PersonPhoto } from "@/components/ui/person-photo";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Tabs,
+  TabsContent,
+  TabsIndicator,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs";
 import AgentQuadrantMatrix from "../../components/sidak/AgentQuadrantMatrix";
 import { SIDAK_SCORE_TEXT, sidakScoreTone } from "../../utils/sidakScoreStatus";
 
@@ -213,7 +225,7 @@ export default function SidakRankingPage() {
     );
   };
 
-  const renderRow = (agent: TopAgentData) => {
+  const renderRow = (agent: TopAgentData, index: number) => {
     const rank = agent.rank;
     const rankChange = agent.rankChange;
     const rankChangeLabel = describeRankChange(rankChange);
@@ -228,7 +240,8 @@ export default function SidakRankingPage() {
     return (
       <tr
         key={agent.agentId}
-        className="relative grid min-h-[60px] grid-cols-[2rem_minmax(0,1fr)_2.5rem_3.25rem] items-center gap-x-2.5 border-b border-border px-3 py-2.5 last:border-0 hover:bg-muted/20 lg:static lg:table-row lg:px-0 lg:py-0"
+        style={{ "--i": index } as CSSProperties}
+        className="ranking-row relative grid min-h-[60px] grid-cols-[2rem_minmax(0,1fr)_2.5rem_3.25rem] items-center gap-x-2.5 border-b border-border px-3 py-2.5 last:border-0 hover:bg-muted/20 lg:static lg:table-row lg:px-0 lg:py-0"
       >
         <td className="px-0 py-0 text-center align-middle lg:table-cell lg:px-4 lg:py-4 lg:text-left">
           <span
@@ -516,19 +529,20 @@ export default function SidakRankingPage() {
             <TabsList
               variant="line"
               aria-label="Tampilan ranking"
-              className="w-full justify-start border-b border-border px-0.5 py-1"
+              className="relative w-full justify-start border-b border-border px-0.5 py-1"
             >
               {(["tabel", "matriks"] as const).map((key) => (
                 <TabsTrigger
                   key={key}
                   value={key}
-                  className="h-[44px] flex-none rounded-md px-3 text-muted-foreground hover:bg-muted hover:text-foreground data-active:text-foreground group-data-[orientation=horizontal]/tabs:after:bottom-0"
+                  className="h-[44px] flex-none rounded-md px-3 text-muted-foreground hover:bg-muted hover:text-foreground data-active:text-foreground after:hidden"
                 >
                   {key === "tabel" ? "Tabel" : "Matriks"}
                 </TabsTrigger>
               ))}
+              <TabsIndicator />
             </TabsList>
-            <TabsContent value="matriks">
+            <TabsContent value="matriks" className="motion-panel">
               {loading ? (
                 <Skeleton className="h-[420px] w-full rounded-xl" />
               ) : sortedRankings.length > 0 ? (
@@ -547,7 +561,7 @@ export default function SidakRankingPage() {
                 />
               )}
             </TabsContent>
-            <TabsContent value="tabel" className="space-y-6">
+            <TabsContent value="tabel" className="motion-panel space-y-6">
               {!loading && sortedRankings.length > 0 ? (
                 <div>
                   <p className="mb-2 text-label text-fg2">
@@ -654,7 +668,9 @@ export default function SidakRankingPage() {
                           </tr>
                         ))
                       ) : sortedRankings.length > 0 ? (
-                        sortedRankings.map((agent) => renderRow(agent))
+                        sortedRankings.map((agent, index) =>
+                          renderRow(agent, index),
+                        )
                       ) : (
                         <tr>
                           <td colSpan={7} className="px-6 py-24 text-center">

@@ -5,6 +5,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
 } from "react";
 import { Link } from "@tanstack/react-router";
 import type { SidakRankingParameter, TopAgentData } from "@trainers/types";
@@ -520,7 +521,7 @@ export default function AgentQuadrantMatrix({
                 </text>
               ))}
             </g>
-            {dots.map((d) => {
+            {dots.map((d, index) => {
               const id = d.agent.agentId;
               const on = id === selected;
               const dim = !matches(d.agent);
@@ -533,6 +534,7 @@ export default function AgentQuadrantMatrix({
                   aria-label={dotLabel(d.agent, d.y)}
                   aria-pressed={on}
                   data-dim={dim}
+                  style={{ "--i": index } as CSSProperties}
                   className={cn(
                     "cursor-pointer outline-none [&:focus-visible_circle.dot]:stroke-foreground [&:focus-visible_circle.dot]:stroke-[2.5]",
                     dim && "opacity-20",
@@ -548,7 +550,7 @@ export default function AgentQuadrantMatrix({
                   }}
                 >
                   <circle
-                    className="dot"
+                    className="dot matrix-dot"
                     cx={d.cx}
                     cy={d.cy}
                     r={on ? 7 : 5.5}

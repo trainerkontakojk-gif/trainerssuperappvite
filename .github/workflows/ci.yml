@@ -93,6 +93,39 @@ jobs:
           --project telefun-relay-providers-stub
           --reporter=line
 
+  # Hermetic browser specs: every /api is mocked by helpers/hermeticShell and
+  # playwright.config.ts starts its own Vite dev server on :3005 with the
+  # dead-port E2E env, so no backend, database, or secret is involved.
+  # Started with the Beranda and Ranking motion work
+  # (plans/markdown/animasi-beranda-ranking.md): the new spec plus the specs of
+  # the two screens it touches.
+  web-e2e-hermetic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Install Chrome for browser E2E
+        working-directory: apps/web
+        run: pnpm exec playwright install --with-deps chrome
+
+      - name: Hermetic browser E2E (Beranda, Ranking)
+        working-directory: apps/web
+        run: >-
+          pnpm exec playwright test
+          motion-beranda-ranking.spec.ts
+          home-staff.spec.ts
+          sidak-ranking.spec.ts
+          --reporter=line
+
   changelog:
     runs-on: ubuntu-latest
     steps:
