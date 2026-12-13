@@ -51,4 +51,17 @@ Roles touched: policies for `anon`, `authenticated`, `public`; no grants change.
       `sidak-profiler-read-lockdown-api.spec.ts` and
       `profiles-photo-function-lockdown-api.spec.ts` updated to the new names
 - [x] Rollback restores the old policies (catalog check RED again, access matrix still GREEN)
-- [ ] Prod: Fajar applies the migration
+- [x] Prod: diterapkan 2026-12-13 atas OK Fajar (lewat `execute_sql`, satu transaksi
+      dengan baris `supabase_migrations.schema_migrations` versi `20261212073000`).
+      Gladi resik dulu di Supabase lokal yang katalog policy-nya dibuat identik dengan
+      prod (hash md5 seluruh `pg_policies` public `cf5da289…`, 90 policy): maju jadi 105
+      policy (`3f697391…`), rollback kembali tepat ke `cf5da289…`. Prod sesudah apply:
+      105 policy, hash `3f697391…`, advisor `multiple_permissive_policies` 98 → 0.
+      Uji peran di prod (baca saja, hitung baris): admin/trainer melihat semua
+      `profiles` dan `qa_temuan`, agent hanya profil sendiri dan temuannya, anon hanya
+      `trainer_activities` yang terbit, semua peran membaca `qa_periods`.
+      Drift prod yang sudah ada sebelum migration dan tidak diubah olehnya: leader
+      yang membaca `qa_temuan`/`profiler_peserta` langsung error 42883 karena
+      `leader_can_access_peserta` memanggil `public.get_leader_approved_scope_items`
+      yang sudah pindah ke `app_internal`; policy `telefun_coaching_summary` dan
+      `telefun_replay_annotations` tidak ada di prod (RLS aktif, jadi tertutup).
