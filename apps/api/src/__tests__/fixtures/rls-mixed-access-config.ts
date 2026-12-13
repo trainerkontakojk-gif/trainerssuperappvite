@@ -18,6 +18,18 @@ export const MIXED_ACCESS_TABLES: TableRLSConfig[] = [
         deniedRoles: ["anon", "user"],
         policyName: "leader_access_requests_insert",
       },
+      {
+        operation: "UPDATE",
+        allowedRoles: ["admin", "trainer"],
+        deniedRoles: ["anon", "user", "leader"],
+        policyName: "leader_access_requests_update",
+      },
+      {
+        operation: "DELETE",
+        allowedRoles: ["admin", "trainer"],
+        deniedRoles: ["anon", "user", "leader"],
+        policyName: "leader_access_requests_delete",
+      },
     ],
   },
   {
@@ -35,6 +47,18 @@ export const MIXED_ACCESS_TABLES: TableRLSConfig[] = [
         allowedRoles: ["admin", "trainer"],
         deniedRoles: ["anon", "user"],
         policyName: "leader_access_request_groups_insert",
+      },
+      {
+        operation: "UPDATE",
+        allowedRoles: ["admin", "trainer"],
+        deniedRoles: ["anon", "user", "leader"],
+        policyName: "leader_access_request_groups_update",
+      },
+      {
+        operation: "DELETE",
+        allowedRoles: ["admin", "trainer"],
+        deniedRoles: ["anon", "user", "leader"],
+        policyName: "leader_access_request_groups_delete",
       },
     ],
   },

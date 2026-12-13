@@ -70,21 +70,32 @@ export const OWNER_ONLY_TABLES: TableRLSConfig[] = [
     table: "ketik_review_jobs",
     accessPattern: "owner-only",
     policies: [
-      // ketik_review_jobs_select_own exists, but authenticated has no SELECT
-      // grant: the backend reads jobs.
-      serviceRoleOnly("SELECT", {
+      {
+        // authenticated holds a column-level SELECT grant (no table-level
+        // grant), so the owner reads the granted columns of their own jobs.
+        operation: "SELECT",
+        allowedRoles: ["authenticated"],
+        deniedRoles: ["anon"],
+        policyName: "ketik_review_jobs_select_own",
         ownershipField: "session_id",
         requiresJoin: true,
-      }),
+      },
     ],
   },
   {
     table: "pdkt_history",
     accessPattern: "owner-only",
     policies: [
-      // pdkt_history_select_own exists, but authenticated has no SELECT or
-      // INSERT grant: the backend reads and writes sessions.
-      serviceRoleOnly("SELECT", { ownershipField: "user_id" }),
+      {
+        // authenticated holds a column-level SELECT grant (no table-level
+        // grant), so the owner reads the granted columns of their own rows.
+        operation: "SELECT",
+        allowedRoles: ["authenticated"],
+        deniedRoles: ["anon"],
+        policyName: "pdkt_history_select_own",
+        ownershipField: "user_id",
+      },
+      // No INSERT grant: the backend writes sessions.
       serviceRoleOnly("INSERT", { ownershipField: "user_id" }),
     ],
   },
@@ -92,9 +103,16 @@ export const OWNER_ONLY_TABLES: TableRLSConfig[] = [
     table: "pdkt_mailbox_items",
     accessPattern: "owner-only",
     policies: [
-      // pdkt_mailbox_select_practice_open exists, but authenticated has no
-      // SELECT grant: the backend reads the mailbox.
-      serviceRoleOnly("SELECT", { ownershipField: "user_id" }),
+      {
+        // Shared mailbox: any authenticated account whose PDKT practice is
+        // open reads the column-level granted columns
+        // (20261211120000_pdkt_mailbox_practice_access.sql).
+        operation: "SELECT",
+        allowedRoles: ["authenticated"],
+        deniedRoles: ["anon"],
+        policyName: "pdkt_mailbox_select_practice_open",
+        ownershipField: "user_id",
+      },
       {
         operation: "INSERT",
         allowedRoles: ["authenticated"],
