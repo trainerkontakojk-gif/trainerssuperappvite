@@ -185,7 +185,11 @@ test.describe("Detail agen — posisi di matriks", () => {
       await expect(names(section)).toHaveCount(1);
 
       await dot(section, "Dimas Prakoso").tap();
-      await expect(names(section)).toContainText(["Dimas P."]);
+      // Di bawah 520px matriks memakai nama depan saja, sama seperti Ranking.
+      await expect(names(section)).toHaveCount(2);
+      await expect(names(section).filter({ hasText: /^Dimas$/ })).toHaveCount(
+        1,
+      );
       const card = section.getByRole("group", {
         name: "Rincian Dimas Prakoso",
       });
