@@ -71,7 +71,53 @@ export default function SidakInputPage() {
   const [temuan, setTemuan] = useState<QATemuan[]>([]);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [successMsg, setSuccessMsgState] = useState<string | null>(null);
+  const [successLeaving, setSuccessLeaving] = useState(false);
+  const successLeaveTimer = useRef<number | undefined>(undefined);
+  /**
+   * Pesan baru langsung tampil. `null` membuat panel memudar keluar 0.2s
+   * (`data-leaving`) sebelum dilepas, kecuali bila gerak dimatikan.
+   */
+  const setSuccessMsg = useCallback((msg: string | null) => {
+    window.clearTimeout(successLeaveTimer.current);
+    if (msg) {
+      setSuccessLeaving(false);
+      setSuccessMsgState(msg);
+      return;
+    }
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setSuccessLeaving(false);
+      setSuccessMsgState(null);
+      return;
+    }
+    setSuccessLeaving(true);
+    successLeaveTimer.current = window.setTimeout(() => {
+      setSuccessLeaving(false);
+      setSuccessMsgState(null);
+    }, 200);
+  }, []);
+  /** Temuan yang baru disimpan atau diubah: blok tiketnya disorot 1.8s. */
+  const [justSaved, setJustSaved] = useState<{
+    ids: ReadonlySet<string>;
+    run: "a" | "b";
+  } | null>(null);
+  const justSavedTimer = useRef<number | undefined>(undefined);
+  const markSaved = useCallback((ids: string[]) => {
+    if (ids.length === 0) return;
+    window.clearTimeout(justSavedTimer.current);
+    setJustSaved((prev) => ({
+      ids: new Set(ids),
+      run: prev?.run === "a" ? "b" : "a",
+    }));
+    justSavedTimer.current = window.setTimeout(() => setJustSaved(null), 1800);
+  }, []);
+  useEffect(
+    () => () => {
+      window.clearTimeout(successLeaveTimer.current);
+      window.clearTimeout(justSavedTimer.current);
+    },
+    [],
+  );
   const [retryTarget, setRetryTarget] = useState<
     | {
         kind: "workspace";
@@ -210,6 +256,7 @@ export default function SidakInputPage() {
     setErrorMsg,
     setSuccessMsg,
     confirm: confirmer.confirm,
+    markSaved,
   });
 
   const formHook = useTemuanForm({
@@ -223,6 +270,7 @@ export default function SidakInputPage() {
     setErrorMsg,
     setSuccessMsg,
     confirm: confirmer.confirm,
+    markSaved,
   });
 
   const importHook = useTemuanImport({
@@ -599,6 +647,7 @@ export default function SidakInputPage() {
             <StatePanel
               type="success"
               compact
+              leaving={successLeaving}
               title={successMsg}
               action={
                 selectedAgent ? (
@@ -773,6 +822,8 @@ export default function SidakInputPage() {
               ) : (
                 <TemuanGroupGrid
                   groups={ticketGroups}
+                  savedIds={justSaved?.ids}
+                  savedRun={justSaved?.run}
                   indicatorLabelMap={indicatorLabelMap}
                   categoryMap={categoryMap}
                   editingId={editHook.editingId}

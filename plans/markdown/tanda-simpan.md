@@ -21,11 +21,14 @@ Lane C (perubahan perilaku tampilan). Fajar memilih "Tanda simpan berhasil" seba
 
 ## Tasklist
 
-- [ ] RED: `tanda-simpan.spec.ts` (hermetic, harness `sidakTemuanDatesHarness`): centang dan sorot setelah simpan di HP, sorot setelah ubah dan pesan memudar keluar di desktop, versi reduced motion.
-- [ ] CI: step baru di job `web-e2e-hermetic` menjalankan spec ini bersama `sidak-input-layout.spec.ts` dan `sidak-temuan-dates.spec.ts` (halaman yang sama).
-- [ ] GREEN: `state-panel.tsx`, `input.tsx`, `useTemuanForm.ts`, `useTemuanEdit.ts`, `TemuanGroupGrid.tsx`, `TemuanGroupCard.tsx`, `index.css`.
-- [ ] `pnpm typecheck`, `pnpm lint`, `pnpm build`, `git diff --check`, `docs/design.md` §6, CHANGELOG.
+- [x] RED: `tanda-simpan.spec.ts` (hermetic, harness `sidakTemuanDatesHarness`): centang dan sorot setelah simpan di HP, sorot setelah ubah dan pesan memudar keluar di desktop, versi reduced motion.
+- [x] CI: step baru di job `web-e2e-hermetic` menjalankan spec ini bersama `sidak-input-layout.spec.ts` dan `sidak-temuan-dates.spec.ts` (halaman yang sama).
+- [x] GREEN: `state-panel.tsx`, `input.tsx`, `useTemuanForm.ts`, `useTemuanEdit.ts`, `TemuanGroupGrid.tsx`, `TemuanGroupCard.tsx`, `index.css`.
+- [x] `pnpm typecheck`, `pnpm lint`, `pnpm build`, `git diff --check`, `docs/design.md` §6, CHANGELOG.
 
 ## Catatan verifikasi
 
 - Browser E2E tidak bisa dijalankan di sandbox pengerjaan (unduhan Chrome diblokir proxy), jadi RED dan GREEN dibuktikan di CI.
+- RED, CI run 49102824475 pada f63ef83 (job `web-e2e-hermetic`): step tanda simpan 3 gagal, 32 lulus. Ketiga tes `tanda-simpan.spec.ts` gagal di `expect(locator).toBeVisible()` karena centang `[data-slot="success-check"]` belum ada; `sidak-input-layout.spec.ts` dan `sidak-temuan-dates.spec.ts` lulus di kode main.
+- Di run yang sama step Beranda gagal 1 tes `home-staff.spec.ts:772` (tinggi baris 63.99997, batas 64). Commit RED hanya menambah spec dan CI, tidak menyentuh Beranda; di main (run 49101564010) tes ini lulus.
+- Lokal setelah GREEN: `pnpm typecheck` lulus, `pnpm lint` 0 error, `pnpm build` lulus, `git diff --check` bersih, `vitest run src/__tests__/temuan-group-grid.test.tsx` 1 lulus, `vitest run src/__tests__` 821 lulus dan 6 gagal (`layout-scroll-contract`, `sidak-filter-pairing`, sama dengan di main).

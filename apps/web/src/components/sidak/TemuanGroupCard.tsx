@@ -46,6 +46,11 @@ export interface TemuanGroupCardProps {
   setEditSebaiknya: (v: string) => void;
   setEditTanggalLayanan: (v: string) => void;
   setEditTanggalSampel: (v: string) => void;
+  /**
+   * Blok ini baru disimpan atau diubah: sorot hijau yang memudar 1.8s
+   * (`index.css`). Dua nilai supaya simpan berikutnya memulai ulang sorot.
+   */
+  justSaved?: "a" | "b";
 }
 
 const NILAI_OPTIONS = [
@@ -94,7 +99,7 @@ export default function TemuanGroupCard({
   deletingId, canEdit,
   onStartEdit, onCancelEdit, onSaveEdit, onDelete,
   setEditNilai, setEditKetidaksesuaian, setEditSebaiknya,
-  setEditTanggalLayanan, setEditTanggalSampel, editTime,
+  setEditTanggalLayanan, setEditTanggalSampel, editTime, justSaved,
 }: TemuanGroupCardProps) {
   // Tanggal layanan tiket diambil dari temuan pertama yang mengisinya.
   const firstServiceDate = group.items.find(
@@ -104,7 +109,10 @@ export default function TemuanGroupCard({
     ? formatServiceDate(firstServiceDate)
     : null;
   return (
-    <li className="min-w-0 overflow-hidden rounded-xl border border-border bg-surface">
+    <li
+      data-just-saved={justSaved}
+      className="min-w-0 overflow-hidden rounded-xl border border-border bg-surface"
+    >
       <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-border bg-muted/20 px-4 py-2.5">
         <h3 className="min-w-0 text-label">
           {group.label ? (
