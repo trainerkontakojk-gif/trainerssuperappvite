@@ -4,6 +4,10 @@ import {
   openHermeticShell,
   type ApiMock,
 } from "./helpers/hermeticShell";
+import {
+  KETIK_EXPECTED_ASSET_HOSTS,
+  ketikMocks,
+} from "./helpers/ketikFlowHarness";
 import { PROFILER_MOCKS } from "./helpers/profilerMocks";
 import { assertLocalDevOnlyTarget } from "./helpers/sidakJadwalShiftingHarness";
 import { SIDAK_HOME_MOCKS } from "./helpers/sidakHomeFixture";
@@ -299,6 +303,105 @@ test.describe("transisi antar halaman", () => {
       page.getByRole("navigation", { name: "Halaman SIDAK" }),
     ).toBeVisible({ timeout: 20000 });
     await expect(loadBar).toHaveCount(0);
+    expectHermetic(audit);
+  });
+
+  test("garis tipis tetap tampil saat pindah lagi sebelum halaman pertama selesai dimuat", async ({
+    page,
+  }) => {
+    await page.setViewportSize(PHONE);
+    const audit = await openHermeticShell(page, {
+      path: "/dashboard",
+      apiMocks: [...MOCKS, ...ketikMocks([])],
+      expectedThirdPartyHosts: KETIK_EXPECTED_ASSET_HOSTS,
+    });
+    const bar = tabBar(page);
+    await expect(bar.getByRole("button", { name: "Menu" })).toBeVisible({
+      timeout: 20000,
+    });
+    await expectPageShown(page);
+
+    // Catat setiap kali garis tipis hilang, beserta apakah halaman KETIK
+    // sudah tampil saat itu.
+    await page.evaluate(() => {
+      const log: { path: string; ketikShown: boolean }[] = [];
+      (window as unknown as { __barHidden: typeof log }).__barHidden = log;
+      let shown = Boolean(document.querySelector(".page-load-bar"));
+      new MutationObserver(() => {
+        const now = Boolean(document.querySelector(".page-load-bar"));
+        if (shown && !now) {
+          log.push({
+            path: location.pathname,
+            ketikShown: Boolean(document.getElementById("ketik-hero-title")),
+          });
+        }
+        shown = now;
+      }).observe(document.body, { childList: true, subtree: true });
+    });
+
+    // Tahan modul SIDAK dan modul KETIK, supaya ketuk kedua terjadi saat
+    // halaman pertama belum siap, lalu lepas SIDAK lebih dulu.
+    let releaseSidak = () => {};
+    const sidakGate = new Promise<void>((resolve) => {
+      releaseSidak = resolve;
+    });
+    let releaseKetik = () => {};
+    const ketikGate = new Promise<void>((resolve) => {
+      releaseKetik = resolve;
+    });
+    const sidakModule = /\/src\/routes\/sidak\/(index|dashboard)\.tsx(\?|$)/;
+    let heldSidak = 0;
+    let doneSidak = 0;
+    let heldKetik = 0;
+    page.on("requestfinished", (request) => {
+      if (sidakModule.test(request.url())) doneSidak += 1;
+    });
+    await page.route(sidakModule, async (route) => {
+      heldSidak += 1;
+      await sidakGate;
+      await route.fallback();
+    });
+    await page.route(
+      /\/src\/routes\/ketik\/index\.tsx(\?|$)/,
+      async (route) => {
+        heldKetik += 1;
+        await ketikGate;
+        await route.fallback();
+      },
+    );
+
+    const loadBar = page.locator(".page-load-bar");
+    await bar.getByRole("link", { name: /SIDAK/ }).click();
+    await expect(loadBar).toHaveCount(1, { timeout: 10000 });
+    await bar.getByRole("link", { name: /KETIK/ }).click();
+    await page.waitForURL((url) => url.pathname === "/ketik");
+    await expect.poll(() => heldKetik).toBeGreaterThan(0);
+    expect(heldSidak).toBeGreaterThan(0);
+
+    // Modul SIDAK tiba belakangan, saat halaman tujuan (KETIK) masih dimuat.
+    releaseSidak();
+    await expect.poll(() => doneSidak).toBe(heldSidak);
+    await expect(loadBar).toHaveCount(1);
+
+    // Baru setelah itu KETIK tiba. Garis tipis hanya boleh hilang setelah
+    // halaman KETIK tampil.
+    releaseKetik();
+    await expect(page.locator("#ketik-hero-title")).toBeVisible({
+      timeout: 20000,
+    });
+    await expect(loadBar).toHaveCount(0);
+    const hidden = await page.evaluate(
+      () =>
+        (
+          window as unknown as {
+            __barHidden: { path: string; ketikShown: boolean }[];
+          }
+        ).__barHidden,
+    );
+    expect(hidden.length).toBeGreaterThan(0);
+    expect(hidden).toEqual(
+      hidden.map(() => ({ path: "/ketik", ketikShown: true })),
+    );
     expectHermetic(audit);
   });
 
