@@ -1,5 +1,6 @@
-import { useRouter } from "@tanstack/react-router";
+import { useLocation, useRouter } from "@tanstack/react-router";
 import type { PageSignal } from "./pageSignal";
+import { isPublicRoute } from "../../lib/publicRoutes";
 import {
   useEffect,
   useLayoutEffect,
@@ -11,10 +12,11 @@ import {
 /**
  * Transisi antar halaman di shell (rencana `plans/markdown/transisi-halaman.md`).
  *
- * Tiga bagian kecil, tanpa library animasi:
+ * Bagian kecil, tanpa library animasi:
  * - `PageEnter`: isi halaman baru memudar masuk saat path berganti.
  * - `PageLoadBar`: garis tipis selama halaman baru masih dimuat.
- * - `PageSkeleton`: kerangka saat halaman pertama dimuat (fallback Suspense).
+ * - `PageSkeleton` / `RoutePending`: kerangka saat halaman masih dimuat
+ *   (dipasang sebagai `defaultPendingComponent` router).
  */
 
 const ENTER_DURATION_MS = 180;
@@ -23,6 +25,7 @@ const ENTER_KEYFRAMES: Keyframe[] = [
   { opacity: 0, transform: "translateY(6px)" },
   { opacity: 1, transform: "none" },
 ];
+const SKELETON_SELECTOR = ".page-skeleton";
 
 function prefersReducedMotion() {
   return (
@@ -31,11 +34,30 @@ function prefersReducedMotion() {
   );
 }
 
+/** Elemen teratas halaman yang sedang terlihat (React menyembunyikan isi yang menunggu dengan `display: none`). */
+function visibleChildren(content: HTMLElement) {
+  return Array.from(content.children).filter(
+    (child): child is HTMLElement =>
+      child instanceof HTMLElement && child.style.display !== "none",
+  );
+}
+
+type PendingEnter = {
+  path: string;
+  /** Elemen yang sudah tampil sebelum navigasi; belum dianggap halaman baru. */
+  before: Set<Element>;
+  /** Router sudah selesai memasang halaman tujuan. */
+  resolved: boolean;
+};
+
 /**
- * Taruh di dalam Suspense yang sama dengan `<Outlet />`. Efeknya baru jalan
- * saat halaman baru benar-benar tampil (ikut commit bersama halaman itu),
- * bukan saat navigasi dimulai. Halaman tidak di-mount ulang: yang dianimasikan
- * hanya elemen teratas halaman di `contentRef`, tanpa pembungkus tambahan.
+ * Taruh di dalam `section` isi halaman. `pathname` dari `useLocation` sudah
+ * berganti begitu navigasi dimulai, padahal isi lama masih tampil (atau isi
+ * baru masih menunggu modulnya). Karena itu animasi menunggu sampai isi baru
+ * benar-benar ada di layar: elemen teratas yang baru, tanpa kerangka, atau
+ * router sudah selesai dan isinya terlihat (untuk tata letak bersarang yang
+ * elemen teratasnya tetap). Halaman tidak di-mount ulang dan tidak dibungkus;
+ * yang dianimasikan hanya elemen teratas di `contentRef`.
  * Pergantian query saja tidak memicu animasi karena `pathname` sama.
  */
 export function PageEnter({
@@ -47,39 +69,85 @@ export function PageEnter({
   contentRef: RefObject<HTMLElement | null>;
   signal: PageSignal;
 }) {
-  const previousPath = useRef<string | null>(null);
+  const router = useRouter();
+  const shownPath = useRef<string | null>(null);
+  const pending = useRef<PendingEnter | null>(null);
+  const tryEnter = useRef<() => void>(() => {});
   const running = useRef<Animation[]>([]);
 
-  useLayoutEffect(() => {
-    const previous = previousPath.current;
-    previousPath.current = pathname;
-    signal.entered(pathname);
-    // Muatan pertama tidak dianimasikan; kerangka sudah menjembatani.
-    if (previous === null || previous === pathname) return;
-
+  useEffect(() => {
     const content = contentRef.current;
-    if (!content || prefersReducedMotion()) return;
+    if (!content) return;
 
-    running.current.forEach((animation) => animation.cancel());
-    running.current = Array.from(content.children)
-      .filter(
-        (child): child is HTMLElement =>
-          child instanceof HTMLElement && typeof child.animate === "function",
-      )
-      .map((child) =>
-        child.animate(ENTER_KEYFRAMES, {
-          duration: ENTER_DURATION_MS,
-          easing: ENTER_EASING,
-        }),
-      );
-  }, [pathname, contentRef, signal]);
+    const enter = () => {
+      const next = pending.current;
+      if (!next) return;
+      const visible = visibleChildren(content);
+      if (visible.length === 0) return;
+      if (content.querySelector(SKELETON_SELECTOR)) return;
+      const fresh = visible.some((child) => !next.before.has(child));
+      if (!fresh && !next.resolved) return;
 
-  useEffect(
-    () => () => {
+      pending.current = null;
+      shownPath.current = next.path;
+      if (!prefersReducedMotion()) {
+        running.current.forEach((animation) => animation.cancel());
+        running.current = visible
+          .filter((child) => typeof child.animate === "function")
+          .map((child) =>
+            child.animate(ENTER_KEYFRAMES, {
+              duration: ENTER_DURATION_MS,
+              easing: ENTER_EASING,
+            }),
+          );
+      }
+      signal.entered(next.path);
+    };
+    tryEnter.current = enter;
+
+    const observer = new MutationObserver(enter);
+    observer.observe(content, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["style"],
+    });
+    let frame = 0;
+    const stopResolved = router.subscribe("onResolved", (event) => {
+      const next = pending.current;
+      if (!next || event.toLocation.pathname !== next.path) return;
+      next.resolved = true;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(enter);
+    });
+
+    return () => {
+      tryEnter.current = () => {};
+      observer.disconnect();
+      stopResolved();
+      cancelAnimationFrame(frame);
       running.current.forEach((animation) => animation.cancel());
-    },
-    [],
-  );
+      running.current = [];
+    };
+  }, [contentRef, router, signal]);
+
+  useLayoutEffect(() => {
+    // Muatan pertama tidak dianimasikan; kerangka sudah menjembatani.
+    if (shownPath.current === null || pathname === shownPath.current) {
+      shownPath.current = pathname;
+      pending.current = null;
+      signal.entered(pathname);
+      return;
+    }
+    if (pending.current?.path === pathname) return;
+    const content = contentRef.current;
+    pending.current = {
+      path: pathname,
+      before: new Set(content ? visibleChildren(content) : []),
+      resolved: false,
+    };
+    tryEnter.current();
+  }, [pathname, contentRef, signal]);
 
   return null;
 }
@@ -87,7 +155,7 @@ export function PageEnter({
 /**
  * Garis tipis di bawah header selama halaman baru dimuat. Tampil (setelah
  * jeda 0.15s di CSS) saat path mulai berganti, hilang saat halaman baru
- * tampil atau navigasi selesai, batal, atau dialihkan kembali. State-nya
+ * tampil (sinyal dari `PageEnter`) atau navigasi kembali ke halaman yang tampil. State-nya
  * lokal di sini supaya `Layout` tidak ikut di-render ulang.
  */
 export function PageLoadBar({ signal }: { signal: PageSignal }) {
@@ -100,16 +168,19 @@ export function PageLoadBar({ signal }: { signal: PageSignal }) {
       if (event.toLocation.pathname === signal.shownPath) return;
       setPending(true);
     });
-    const stopResolved = router.subscribe("onResolved", () => {
-      setPending(false);
-    });
     const stopEntered = signal.subscribe(() => setPending(false));
     return () => {
       stopBefore();
-      stopResolved();
       stopEntered();
     };
   }, [router, signal]);
+
+  // Jaga-jaga kalau halaman tujuan tidak pernah menampilkan apa pun.
+  useEffect(() => {
+    if (!pending) return;
+    const timer = window.setTimeout(() => setPending(false), 15000);
+    return () => window.clearTimeout(timer);
+  }, [pending]);
 
   if (!pending) return null;
   return (
@@ -134,4 +205,28 @@ export function PageSkeleton() {
       <span className="page-skeleton-block h-16 w-full rounded-2xl" />
     </div>
   );
+}
+
+/** Pemuat halaman publik (tanpa shell), sama seperti sebelumnya. */
+export function PublicPageLoading() {
+  return (
+    <div className="min-h-dvh flex items-center justify-center bg-background">
+      <div className="flex flex-col items-center gap-4">
+        <div className="w-8 h-8 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
+        <p className="text-label font-medium text-muted-foreground">
+          Memuat halaman...
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * `defaultPendingComponent` router: tampil selama modul halaman (React.lazy)
+ * belum siap. Tanpa ini, Suspense bawaan router di `<Outlet />` akar tidak
+ * menampilkan apa pun, dan kerangka di `Layout` tidak pernah terlihat.
+ */
+export function RoutePending() {
+  const { pathname } = useLocation();
+  return isPublicRoute(pathname) ? <PublicPageLoading /> : <PageSkeleton />;
 }

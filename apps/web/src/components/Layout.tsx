@@ -21,7 +21,12 @@ import { useRouteFocus } from "./layout/useRouteFocus";
 import { SidakMobileTabs } from "./layout/SidakMobileTabs";
 import { MOBILE_TAB_BAR_HEIGHT } from "./layout/MobileTabBar";
 import { NavBadgeProvider, useNavBadges } from "./layout/nav-badges";
-import { PageEnter, PageLoadBar, PageSkeleton } from "./layout/PageTransition";
+import {
+  PageEnter,
+  PageLoadBar,
+  PageSkeleton,
+  PublicPageLoading,
+} from "./layout/PageTransition";
 import { createPageSignal } from "./layout/pageSignal";
 
 function DashboardLayoutContent() {
@@ -50,18 +55,7 @@ function DashboardLayoutContent() {
 
   if (isPublicRoute(pathname)) {
     return (
-      <Suspense
-        fallback={
-          <div className="min-h-dvh flex items-center justify-center bg-background">
-            <div className="flex flex-col items-center gap-4">
-              <div className="w-8 h-8 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
-              <p className="text-label font-medium text-muted-foreground">
-                Memuat halaman...
-              </p>
-            </div>
-          </div>
-        }
-      >
+      <Suspense fallback={<PublicPageLoading />}>
         <Outlet />
       </Suspense>
     );
@@ -132,12 +126,12 @@ function DashboardLayoutContent() {
               <HeaderActionsTargetProvider value={headerActions}>
                 <Outlet />
               </HeaderActionsTargetProvider>
-              <PageEnter
-                pathname={pathname}
-                contentRef={contentRef}
-                signal={pageSignal}
-              />
             </Suspense>
+            <PageEnter
+              pathname={pathname}
+              contentRef={contentRef}
+              signal={pageSignal}
+            />
           </section>
         </main>
 

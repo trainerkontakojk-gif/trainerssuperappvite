@@ -7,7 +7,7 @@ const ACTIVE_ITEM = '.nav-item[aria-current="page"], .nav-item[data-current]';
  * pil tab bawah di HP (rencana `plans/markdown/transisi-halaman.md`).
  *
  * Posisi diukur dari item aktif dan diukur ulang saat item aktif berganti,
- * grup dibuka atau ditutup, atau sidebar diciutkan. Selama penanda tampil,
+ * item menu muncul, grup dibuka atau ditutup, atau sidebar diciutkan. Selama penanda tampil,
  * latar item aktif sendiri dimatikan lewat `data-indicator` di `nav`; tanpa
  * JavaScript atau tanpa item aktif, tampilan lama tetap berlaku.
  */
@@ -55,19 +55,27 @@ export function SidebarActiveIndicator({
       }
     };
 
-    measure();
-    const mutations = new MutationObserver(measure);
+    const resize =
+      typeof ResizeObserver === "function"
+        ? new ResizeObserver(() => measure())
+        : null;
+    resize?.observe(nav);
+    const update = () => {
+      // Item menu bisa baru muncul setelah profil dimuat atau grup dibuka.
+      nav
+        .querySelectorAll(".nav-group")
+        .forEach((group) => resize?.observe(group));
+      measure();
+    };
+
+    update();
+    const mutations = new MutationObserver(update);
     mutations.observe(nav, {
       subtree: true,
+      childList: true,
       attributes: true,
       attributeFilter: ["aria-current", "data-current", "aria-expanded"],
     });
-    const resize =
-      typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;
-    resize?.observe(nav);
-    nav
-      .querySelectorAll(".nav-group")
-      .forEach((group) => resize?.observe(group));
 
     return () => {
       cancelAnimationFrame(frame);
