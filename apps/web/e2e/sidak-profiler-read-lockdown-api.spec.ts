@@ -25,7 +25,8 @@ import { tnaApiRequest } from "./helpers/tnaApi";
  *
  * Kontrak:
  * - policy SELECT/ALL di ketiga tabel tepat `read_admin_trainer` dan
- *   `write_trainer`;
+ *   `require_active_account` (sejak 20261212073000 `write_trainer` dipecah
+ *   per aksi INSERT/UPDATE/DELETE dan tidak lagi ikut menentukan baca);
  * - anon ditolak `42501`; agent dan leader tidak melihat baris milik test,
  *   termasuk peserta yang tertaut ke akun agent itu sendiri;
  * - trainer dan admin tetap membaca semua baris milik test;
@@ -170,7 +171,7 @@ test("policy baca SIDAK dan Profiler juga mensyaratkan akun aktif", () => {
   ) as Record<string, string[]>;
   expect(policies).toEqual(
     Object.fromEntries(
-      TABLES.map((table) => [table, ["read_admin_trainer", "require_active_account", "write_trainer"]]),
+      TABLES.map((table) => [table, ["read_admin_trainer", "require_active_account"]]),
     ),
   );
 });

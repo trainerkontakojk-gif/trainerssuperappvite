@@ -28,7 +28,8 @@ import { tnaApiRequest } from "./helpers/tnaApi";
  * - `profiler-foto` private, dengan policy restriktif yang mewajibkan akses
  *   Storage melalui backend. Policy historis trainer tidak lagi memberi
  *   akses langsung kepada klien;
- * - `profiles` tepat empat policy repo, tanpa policy INSERT: sejak
+ * - `profiles` tepat dua policy repo (`profiles_select`, `profiles_update`,
+ *   digabung di `20261212073000`), tanpa policy INSERT: sejak
  *   `20261201110000` profil signup hanya dibuat trigger `handle_new_user`
  *   (lihat `auth-signup-requested-role.spec.ts`), jadi setiap insert langsung
  *   `42501`; `authenticated` hanya boleh UPDATE `full_name`; leader/agent
@@ -204,7 +205,7 @@ test("trainer dan leader tidak bisa mengunggah foto Profiler langsung", () => {
     expect(() => insertAs(people[role], `${role}.png`)).toThrow(/row-level security/);
 });
 
-test("policy profiles tepat empat policy repo tanpa INSERT, dan UPDATE hanya full_name", () => {
+test("policy profiles tepat satu policy SELECT dan satu UPDATE tanpa INSERT, dan UPDATE hanya full_name", () => {
   const catalog = JSON.parse(
     runSql(
       env,
@@ -224,10 +225,8 @@ test("policy profiles tepat empat policy repo tanpa INSERT, dan UPDATE hanya ful
     updateColumns: string[];
   };
   expect(catalog.policies.sort()).toEqual([
-    ["profiles_select_admin", "SELECT"],
-    ["profiles_select_own", "SELECT"],
-    ["profiles_update_admin", "UPDATE"],
-    ["profiles_update_own", "UPDATE"],
+    ["profiles_select", "SELECT"],
+    ["profiles_update", "UPDATE"],
   ]);
   expect(catalog.tableUpdate).toBe(false);
   expect(catalog.updateColumns).toEqual(["full_name"]);
