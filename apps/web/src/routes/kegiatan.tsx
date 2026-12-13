@@ -80,10 +80,14 @@ function ActivityCard({
           fetchPriority={prioritizeImage ? "high" : undefined}
         />
       </span>
+      {/* Spasi di antara teks: wadah grid tidak menampilkannya, tetapi teks
+          kartu tidak lagi tersambung ("Tim12 Juni") saat dibaca mesin. */}
       <span className="kegiatan-card-copy">
-        <span className="kegiatan-card-title">{item.title}</span>
+        <span className="kegiatan-card-title">{item.title}</span>{" "}
         {formattedDate ? (
-          <span className="kegiatan-card-date">{formattedDate}</span>
+          <>
+            <span className="kegiatan-card-date">{formattedDate}</span>{" "}
+          </>
         ) : null}
         <span className="kegiatan-card-open" aria-hidden="true">
           Buka di Drive
