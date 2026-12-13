@@ -40,6 +40,8 @@ const MOCKED_API: RegExp[] = [
   /^\/api\/v1\/sidak\/temuan\/[^/]+$/,
   /^\/api\/v1\/sidak\/heatmap$/,
   /^\/api\/v1\/sidak\/heatmap\/time-profile$/,
+  // Matriks kuadran di Ringkasan (staf saja).
+  /^\/api\/v1\/sidak\/ranking$/,
   // Agent self view: own participant ID for `/sidak/saya` and the guard.
   /^\/api\/v1\/profiler\/me$/,
 ];
@@ -54,6 +56,8 @@ export type AgentAudit = {
   detailQueries?: string[];
   /** Query string direktori agen yang diminta pemilih agen. */
   directoryQueries?: string[];
+  /** Query string ranking yang diminta matriks di Ringkasan. */
+  rankingQueries?: string[];
 };
 
 export const AGENT_ID = "cccccccc-3333-4333-8333-cccccccccccc";
@@ -212,6 +216,12 @@ export type OpenAgentOptions = {
   ownPesertaId?: string | null;
   /** Path yang dibuka; bawaan detail `AGENT_ID`. */
   path?: string;
+  /**
+   * Agen yang dibalas `GET /sidak/ranking` (matriks di Ringkasan). Bawaan
+   * kosong. Bila diisi status, ranking membalas galat itu.
+   */
+  rankingAgents?: unknown[];
+  rankingFailStatus?: number;
 };
 
 export async function openAgentDetail(
@@ -235,6 +245,8 @@ export async function openAgentDetail(
     query = "",
     ownPesertaId,
     path = `/sidak/agents/${AGENT_ID}`,
+    rankingAgents = [],
+    rankingFailStatus,
   } = opts;
 
   if (ownPesertaId !== undefined)
@@ -354,6 +366,33 @@ export async function openAgentDetail(
       );
     },
   );
+
+  await page.route(`${APP_ORIGIN}/api/v1/sidak/ranking?*`, async (route) => {
+    audit.mockedApi.push("ranking");
+    (audit.rankingQueries ??= []).push(new URL(route.request().url()).search);
+    if (rankingFailStatus) {
+      await route.fulfill(
+        toJson(
+          { success: false, error: { code: "SERVER_ERROR", message: "Gagal" } },
+          rankingFailStatus,
+        ),
+      );
+      return;
+    }
+    await route.fulfill(
+      toJson({
+        success: true,
+        data: {
+          rankings: rankingAgents,
+          periods: [],
+          folders: [],
+          availableYears: [2026],
+          comparison: null,
+          parameters: [],
+        },
+      }),
+    );
+  });
 
   // Heatmap per-agent (tab Heatmap). Kalender penuh satu tahun.
   await page.route(`${APP_ORIGIN}/api/v1/sidak/heatmap/time-profile?*`, (route) =>
