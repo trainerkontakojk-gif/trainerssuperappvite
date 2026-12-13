@@ -28,13 +28,48 @@ let trainerToken: string;
 let leaderToken: string;
 let missingRpc = false;
 let guardedFetch: typeof fetch | undefined;
+let maxRowsLowered = false;
+
+// PostgREST max_rows for this spec. The fixture alone has more periods, so the
+// usage RPC is proven not to stop at max_rows while the period list does.
+const MAX_ROWS = 10;
+const maxRowsSetting = `SELECT count(*) FROM pg_db_role_setting
+  WHERE setrole = 'authenticator'::regrole AND setdatabase = 0
+    AND EXISTS (SELECT 1 FROM unnest(setconfig) c WHERE c LIKE 'pgrst.db_max_rows=%');`;
+
+/** Rows PostgREST returns for an unbounded read of `qa_periods`. */
+async function restPeriodRows(): Promise<number> {
+  const response = await fetch(`${env.apiUrl}/rest/v1/qa_periods?select=id`, {
+    headers: {
+      apikey: env.serviceRoleKey,
+      Authorization: `Bearer ${env.serviceRoleKey}`,
+    },
+    redirect: "error",
+  });
+  expect(response.status).toBeLessThan(300);
+  return ((await response.json()) as unknown[]).length;
+}
+
+/** In-database PostgREST setting; it overrides the stack's max_rows. */
+async function setMaxRows(value: number | null) {
+  runSql(
+    env,
+    value === null
+      ? "ALTER ROLE authenticator RESET pgrst.db_max_rows; NOTIFY pgrst, 'reload config';"
+      : `ALTER ROLE authenticator SET pgrst.db_max_rows = '${value}'; NOTIFY pgrst, 'reload config';`,
+  );
+  const expected =
+    value ?? Number(sqlOne(env, "SELECT count(*) FROM qa_periods;"));
+  await expect
+    .poll(restPeriodRows, { message: "PostgREST max_rows reload" })
+    .toBe(expected);
+}
 
 test.beforeAll(async () => {
   // Other QA periods in the project (seeds, other specs) are allowed: every
   // assertion is scoped to this fixture's periods or compared with the
-  // database. The fixture's 12 periods exceed max_rows only in a project whose
-  // API max_rows is below 12 (e.g. 10); only there does the first test also
-  // prove that the RPC is not cut at max_rows.
+  // database. PostgREST max_rows is lowered to MAX_ROWS for this spec only and
+  // reset in afterAll, so the project must be disposable.
   if (!process.env.E2E_SUPABASE_WORKDIR)
     throw new Error(
       "Set E2E_SUPABASE_WORKDIR to a disposable Supabase project",
@@ -62,6 +97,12 @@ test.beforeAll(async () => {
               ('${periods[2]}', 'chat', 'draft', 4);
      COMMIT;`,
   );
+  if (sqlOne(env, maxRowsSetting) !== "0")
+    throw new Error(
+      "authenticator already has pgrst.db_max_rows (left by an aborted run?). Reset it: ALTER ROLE authenticator RESET pgrst.db_max_rows; NOTIFY pgrst, 'reload config';",
+    );
+  maxRowsLowered = true;
+  await setMaxRows(MAX_ROWS);
   for (const role of ["trainer", "leader"] as const) {
     users.push(await createUserWithJwt(env, role, folder));
   }
@@ -103,6 +144,7 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   if (guardedFetch) globalThis.fetch = guardedFetch;
   if (!env) return;
+  if (maxRowsLowered) await setMaxRows(null);
   const ids = periods.map((id) => `'${id}'`).join(", ");
   runSql(
     env,
@@ -145,9 +187,9 @@ test("reads every period with exact counts in one Supabase RPC", async () => {
     data: QAPeriodUsage[];
   };
   expect(body.success).toBe(true);
-  expect(body.data).toHaveLength(
-    Number(sqlOne(env, "SELECT count(*) FROM qa_periods;")),
-  );
+  const total = Number(sqlOne(env, "SELECT count(*) FROM qa_periods;"));
+  expect(total).toBeGreaterThan(MAX_ROWS);
+  expect(body.data).toHaveLength(total);
   const fixturePeriods = new Set<string>(periods);
   expect(body.data.filter((row) => fixturePeriods.has(row.period_id))).toEqual(
     periods.map((period_id, i): QAPeriodUsage => ({
@@ -197,17 +239,8 @@ test("fails closed on an unavailable RPC and still checks deletion against curre
   const list = await request("/api/v1/sidak/periods", trainerToken);
   expect(list.status).toBe(200);
   const listBody = await list.json();
-  // The period list is a plain PostgREST read, so it holds what PostgREST
-  // returns for the same table: every period, or max_rows of them.
-  const rest = await fetch(`${env.apiUrl}/rest/v1/qa_periods?select=id`, {
-    headers: {
-      apikey: env.serviceRoleKey,
-      Authorization: `Bearer ${env.serviceRoleKey}`,
-    },
-    redirect: "error",
-  });
-  expect(rest.status).toBe(200);
-  expect(listBody.data).toHaveLength(((await rest.json()) as unknown[]).length);
+  // The period list is a plain PostgREST read: it stops at max_rows.
+  expect(listBody.data).toHaveLength(MAX_ROWS);
   expect(listBody).toMatchObject({
     success: true,
     data: expect.arrayContaining([expect.objectContaining({ id: periods[1] })]),

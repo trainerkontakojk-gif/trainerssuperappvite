@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-13
 
+- test(e2e): `sidak-period-usage-api.spec.ts` menurunkan max_rows PostgREST ke 10 lewat `pgrst.db_max_rows` pada role `authenticator` selama spec berjalan (direset di `afterAll`), sehingga bukti bahwa RPC usage tidak terpotong max_rows dan daftar periode berhenti di 10 baris berjalan di stack lokal mana pun.
 - test(e2e): `applyWfmStubEnv()` mengisi `WFM_SCHEDULE_MAX_DATE_OFFSET_DAYS` sampai `FIXTURE_DATE` (2026-09-28) + 31 hari, sehingga 16 tes access-schedule tidak lagi ditolak VALIDATION_ERROR; gagal dengan pesan jelas bila melewati batas API 366 hari.
 - test(e2e): `monitoring-models-api-policy.spec.ts` membandingkan harga aktif, provider, dan pilihan Telefun dengan katalog model (termasuk cadangan OpenAI/ElevenLabs), dan daftar Telaah memuat Gemini 4 Neon.
 - test(e2e): `qa-dashboard-summary-lockdown-api.spec.ts` menghitung policy permissive saja; policy restrictive `require_active_account` (20261211003400) hanya mempersempit akses.
