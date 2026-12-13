@@ -784,10 +784,7 @@ test.describe("Beranda staff", () => {
       exact: true,
     });
     await expect(primary).toBeVisible({ timeout: 20000 });
-    const secondary = main.getByRole("link", {
-      name: "Rencana TNA",
-      exact: true,
-    });
+    const secondary = main.getByRole("link", { name: "Rencana TNA", exact: true });
     const heading = main.getByRole("heading", { level: 1 });
     const [primaryBox, secondaryBox, headingBox] = await Promise.all([
       primary.boundingBox(),
@@ -796,9 +793,7 @@ test.describe("Beranda staff", () => {
     ]);
     // Dua tombol berbagi satu baris (390 − 2 × 16px gutter − 8px jarak).
     expect(Math.abs(primaryBox!.y - secondaryBox!.y)).toBeLessThanOrEqual(1);
-    expect(
-      Math.abs(primaryBox!.width - secondaryBox!.width),
-    ).toBeLessThanOrEqual(1);
+    expect(Math.abs(primaryBox!.width - secondaryBox!.width)).toBeLessThanOrEqual(1);
     expect(primaryBox!.width + secondaryBox!.width).toBeGreaterThanOrEqual(340);
     expect(primaryBox!.height).toBeGreaterThanOrEqual(44);
     expect(Math.abs(primaryBox!.x - headingBox!.x)).toBeLessThanOrEqual(1);
