@@ -153,7 +153,7 @@ function yearSlides() {
       headline: {
         label: "Skor November 2026",
         value: "94,20",
-        status: "Mendekati target",
+        status: "Sedikit di bawah target",
         tone: "warning",
         change: "Naik 1,0 poin dari Oktober",
       },
@@ -165,7 +165,7 @@ function yearSlides() {
         label: label + (index === 11 ? "*" : ""),
         score: 84 + index,
         value: `${84 + index},${10 + index}`,
-        status: "Mendekati",
+        status: "Di bawah",
         tone: index === 11 ? "open" : index > 10 ? "good" : "warning",
         detail: "5 sesi",
       })),

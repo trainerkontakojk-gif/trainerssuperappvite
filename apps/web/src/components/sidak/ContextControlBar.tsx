@@ -138,20 +138,25 @@ interface TrendRangeProps {
   startMonth: number;
   endMonth: number;
   onRangeChange: (start: number, end: number) => void;
+  /** Id dan nama unik bila filter ini tampil di lebih dari satu tab. */
+  id?: string;
+  ariaLabel?: string;
 }
 
-/** Rentang bulan, khusus tab Tren. */
+/** Rentang bulan untuk tab Tren dan Matriks (state yang sama). */
 export function TrendRangeFilter({
   selectedYear,
   startMonth,
   endMonth,
   onRangeChange,
+  id = "sidak-trend-range",
+  ariaLabel = "Rentang bulan tren",
 }: TrendRangeProps) {
   return (
     <div className="flex min-w-0">
       <MonthRangePicker
-        id="sidak-trend-range"
-        ariaLabel="Rentang bulan tren"
+        id={id}
+        ariaLabel={ariaLabel}
         selectedYear={selectedYear}
         startMonth={startMonth}
         endMonth={endMonth}

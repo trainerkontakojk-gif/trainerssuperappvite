@@ -127,7 +127,13 @@ export default function SidakAgentDetailPage() {
   // saat dimuat ulang.
   const search = useSearch({ from: "/sidak/agents/$id" });
   const navigate = useNavigate({ from: "/sidak/agents/$id" });
-  const urlTab: SidakAgentDetailTab = search.tab ?? "summary";
+  // Agents open only their own detail (route guard); staff tools stay hidden.
+  const isStaff = role === "trainer" || role === "admin" || role === "leader";
+  // Tab Matriks memuat skor agen lain, jadi alamat ?tab=matrix dari agen
+  // jatuh ke Ringkasan.
+  const requestedTab: SidakAgentDetailTab = search.tab ?? "summary";
+  const urlTab: SidakAgentDetailTab =
+    requestedTab === "matrix" && !isStaff ? "summary" : requestedTab;
   // Tab berganti seketika di state lokal (fokus ke tiket butuh panelnya sudah
   // tampil); alamat menyusul lewat navigate. Back/forward ikut lewat urlTab.
   const [activeTab, setActiveTab] = useState<SidakAgentDetailTab>(urlTab);
@@ -237,9 +243,6 @@ export default function SidakAgentDetailPage() {
       </div>
     );
   }
-
-  // Agents open only their own detail (route guard); staff tools stay hidden.
-  const isStaff = role === "trainer" || role === "admin" || role === "leader";
 
   if (!data) {
     return (
@@ -403,6 +406,7 @@ export default function SidakAgentDetailPage() {
           mountedTabs={mountedTabs}
           onTabChange={handleTabChange}
           counts={loading ? undefined : { temuan: temuanDisplayItems.length }}
+          showStaffTabs={isStaff}
           scope={
             activeTab === "simulations" ? null : (
               <ContextControlBar
@@ -480,19 +484,6 @@ export default function SidakAgentDetailPage() {
                         onTicketSelect={handleTicketSelect}
                       />
                     ) : null}
-                    {/* Agen membuka profilnya sendiri: tanpa matriks, karena
-                        isinya skor agen lain (`sidak.read` khusus staf). */}
-                    {isStaff && selectedService ? (
-                      <AgentMatrixPosition
-                        key={id}
-                        agentId={id}
-                        agentName={data.peserta.nama}
-                        year={selectedYear}
-                        service={selectedService}
-                        startMonth={trendStartMonth}
-                        endMonth={trendEndMonth}
-                      />
-                    ) : null}
                   </>
                 )}
               </div>
@@ -513,6 +504,46 @@ export default function SidakAgentDetailPage() {
                 />
               </div>
             ),
+            // Hanya staf: tab ini tidak tampil untuk agen (`showStaffTabs`).
+            matrix: isStaff ? (
+              <div className="flex min-w-0 flex-col gap-6">
+                <TrendRangeFilter
+                  id="sidak-matrix-range"
+                  ariaLabel="Rentang bulan matriks"
+                  selectedYear={selectedYear}
+                  startMonth={trendStartMonth}
+                  endMonth={trendEndMonth}
+                  onRangeChange={handleTrendRangeChange}
+                />
+                {selectedService ? (
+                  <AgentMatrixPosition
+                    key={id}
+                    agentId={id}
+                    agentName={data.peserta.nama}
+                    year={selectedYear}
+                    service={selectedService}
+                    startMonth={trendStartMonth}
+                    endMonth={trendEndMonth}
+                    team={
+                      quickviewLoading && !quickviewData
+                        ? undefined
+                        : quickviewData?.combinedTeam?.scopeId
+                          ? {
+                              id: quickviewData.combinedTeam.scopeId,
+                              label: quickviewData.combinedTeam.scopeLabel,
+                            }
+                          : null
+                    }
+                  />
+                ) : (
+                  <StatePanel
+                    type="empty"
+                    title={`Belum ada audit di ${selectedYear}`}
+                    description="Pilih tahun atau layanan lain."
+                  />
+                )}
+              </div>
+            ) : null,
             temuan: (
               <div className="flex min-w-0 flex-col gap-5">
                 <TemuanFilters

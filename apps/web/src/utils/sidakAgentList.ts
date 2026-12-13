@@ -25,7 +25,7 @@ export const AGENT_STATUS_OPTIONS: {
 }[] = [
   { value: "all", label: "Semua status" },
   { value: "bad", label: "Perlu perhatian" },
-  { value: "warn", label: "Mendekati target" },
+  { value: "warn", label: "Sedikit di bawah target" },
   { value: "ok", label: "Memenuhi target" },
   { value: "below", label: "Di bawah target 95" },
   { value: "unaudited", label: "Belum ada catatan audit" },

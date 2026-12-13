@@ -54,12 +54,30 @@ const RANKING = [
   agent("peer-4", "Citra Lestari", 96.5, 6, 3),
 ];
 
+/** Tim agen sekarang di Profiler (folder induk, semua batch). */
+const TEAM = { id: "folder-tim-call", label: "Tim Call" };
+
+function quickview(team: typeof TEAM | null = TEAM) {
+  const payload = richQuickviewPayload();
+  return {
+    ...payload,
+    combinedTeam: team
+      ? {
+          ...payload.combinedTeam!,
+          scopeId: team.id,
+          scopeLabel: team.label,
+        }
+      : null,
+  };
+}
+
 test.beforeAll(() => assertLocalDevOnlyTarget());
 
 async function open(
   page: Page,
   viewport: { width: number; height: number },
   opts: Partial<OpenAgentOptions> = {},
+  { matrixTab = true }: { matrixTab?: boolean } = {},
 ) {
   await page.setViewportSize(viewport);
   const audit: AgentAudit = {
@@ -69,7 +87,7 @@ async function open(
   };
   await openAgentDetail(page, audit, {
     detailPayload: richAgentDetailPayload,
-    quickviewPayload: richQuickviewPayload(),
+    quickviewPayload: quickview(),
     folders: LAYOUT_FOLDERS,
     folderAgents: LAYOUT_FOLDER_AGENTS,
     rankingAgents: RANKING,
@@ -79,6 +97,15 @@ async function open(
   await expect(
     page.getByRole("heading", { level: 1, name: AGENT_NAME }),
   ).toBeVisible({ timeout: 20000 });
+  if (matrixTab) {
+    // Matriks punya tab sendiri (permintaan Fajar 13 Des), bukan di Ringkasan.
+    await page
+      .getByRole("tablist", { name: "Bagian profil agen" })
+      .getByRole("tab", { name: "Matriks" })
+      .click();
+    await expect(page).toHaveURL(/tab=matrix/);
+    await expect(page.getByRole("tabpanel", { name: "Matriks" })).toBeVisible();
+  }
   return audit;
 }
 
@@ -127,7 +154,9 @@ test.describe("Detail agen — posisi di matriks", () => {
     await expect(section).toContainText(
       `${AGENT_NAME} ada di kuadran Prioritas coaching`,
     );
-    await expect(section).toContainText("dibanding 4 agen lain");
+    await expect(section).toContainText(
+      "dibanding 4 agen lain di Tim Call, layanan Call",
+    );
 
     // Satu nama saja: agen yang dibuka, di atas titik lain dan tanpa kontrol
     // atau daftar kuadran milik halaman Ranking.
@@ -158,7 +187,8 @@ test.describe("Detail agen — posisi di matriks", () => {
     await dot(section, "Sari Wulandari").blur();
     await expect(names(section)).toHaveCount(1);
 
-    // Satu layanan, rentang bulan sama dengan detail agen, semua tim.
+    // Satu layanan, rentang bulan sama dengan detail agen, dan hanya tim agen
+    // sekarang: agen yang sudah pindah tim tidak ikut (masukan Fajar 13 Des).
     const query = new URLSearchParams(audit.rankingQueries?.at(-1) ?? "");
     const detail = new URLSearchParams(audit.detailQueries?.at(-1) ?? "");
     expect(Object.fromEntries(query)).toEqual({
@@ -167,7 +197,7 @@ test.describe("Detail agen — posisi di matriks", () => {
       endMonth: detail.get("endMonth"),
       service_type: "call",
       year: "2026",
-      folder: "ALL",
+      folder: TEAM.id,
     });
     expect(audit.blockedApi).toEqual([]);
     expect(audit.blockedExternal).toEqual([]);
@@ -222,17 +252,60 @@ test.describe("Detail agen — posisi di matriks", () => {
     });
   });
 
+  test("Ringkasan tanpa matriks; ranking baru diminta saat tab Matriks dibuka", async ({
+    page,
+  }) => {
+    const audit = await open(
+      page,
+      { width: 1440, height: 1000 },
+      {},
+      { matrixTab: false },
+    );
+    const tabs = page
+      .getByRole("tablist", { name: "Bagian profil agen" })
+      .getByRole("tab");
+    await expect(tabs).toHaveText([
+      "Ringkasan",
+      "Tren",
+      "Matriks",
+      /^Temuan/,
+      "Heatmap",
+      "Simulasi",
+    ]);
+    await expect(
+      page.getByRole("heading", { name: "Skor per bulan" }),
+    ).toBeVisible();
+    await expect(matrixSection(page)).toHaveCount(0);
+    expect(audit.mockedApi).not.toContain("ranking");
+
+    await tabs.filter({ hasText: "Matriks" }).click();
+    const panel = page.getByRole("tabpanel", { name: "Matriks" });
+    // Rentang bulan bisa diubah di tab ini juga (sama dengan tab Tren).
+    await expect(
+      panel.getByRole("button", { name: /^Rentang bulan matriks:/ }),
+    ).toBeVisible();
+    await expect(matrixSection(page).locator("svg")).toBeVisible();
+    expect(audit.mockedApi).toContain("ranking");
+  });
+
   test("agen yang membuka profilnya sendiri tidak melihat matriks dan tidak meminta ranking", async ({
     page,
   }) => {
     const audit = await open(
       page,
       { width: 1440, height: 1000 },
-      { role: "agent", ownPesertaId: AGENT_ID },
+      // Alamat ?tab=matrix dari agen jatuh ke Ringkasan.
+      { role: "agent", ownPesertaId: AGENT_ID, query: "?tab=matrix" },
+      { matrixTab: false },
     );
     await expect(
       page.getByRole("heading", { name: "Skor per bulan" }),
     ).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Ringkasan" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await expect(page.getByRole("tab", { name: "Matriks" })).toHaveCount(0);
     await expect(matrixSection(page)).toHaveCount(0);
     expect(audit.mockedApi).not.toContain("ranking");
     expect(audit.blockedApi).toEqual([]);
@@ -247,9 +320,26 @@ test.describe("Detail agen — posisi di matriks", () => {
       { rankingAgents: RANKING.slice(1) },
     );
     await expect(matrixSection(page)).toContainText(
-      "Agen ini belum punya audit Call di rentang ini, jadi belum ada titiknya di matriks.",
+      "Agen ini belum punya audit Call di Tim Call pada rentang ini, jadi belum ada titiknya di matriks.",
     );
     await expect(matrixSection(page).locator("svg")).toHaveCount(0);
+  });
+
+  test("tim agen tidak diketahui: matriks memakai semua tim dan menyebutnya", async ({
+    page,
+  }) => {
+    const audit = await open(
+      page,
+      { width: 1440, height: 1000 },
+      { quickviewPayload: quickview(null) },
+    );
+    await expect(matrixSection(page)).toContainText(
+      "dibanding 4 agen lain di semua tim, layanan Call",
+    );
+    expect(audit.rankingQueries).toHaveLength(1);
+    expect(new URLSearchParams(audit.rankingQueries![0]).get("folder")).toBe(
+      "ALL",
+    );
   });
 
   test("ranking yang gagal dimuat bisa dicoba lagi", async ({ page }) => {

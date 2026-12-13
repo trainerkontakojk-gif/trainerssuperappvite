@@ -254,7 +254,7 @@ test.describe("Aksesibilitas detail agen", () => {
   test("setiap tab menunjuk panel yang ada, termasuk panel yang belum dibuka", async ({ page }) => {
     await open(page);
     const tabs = page.getByRole("tablist", { name: "Bagian profil agen" }).getByRole("tab");
-    await expect(tabs).toHaveCount(5);
+    await expect(tabs).toHaveCount(6);
     for (const tab of await tabs.all()) {
       await expect(tab).toHaveAttribute("aria-controls", /.+/);
       const id = await tab.getAttribute("aria-controls");

@@ -30,14 +30,21 @@ type Props = {
   service: string;
   startMonth: number;
   endMonth: number;
+  /**
+   * Tim agen sekarang (folder induk di Profiler, "Tim Call — Semua batch").
+   * `undefined` = masih dimuat; `null` = tidak diketahui, pakai semua tim.
+   */
+  team: { id: string; label: string } | null | undefined;
 };
 
 const HEADING_ID = "agent-matrix-heading";
 
 /**
- * Detail agen → Ringkasan: posisi agen di matriks kuadran Ranking (skor QA ×
- * temuan), dibanding semua agen yang boleh dilihat pengguna untuk layanan,
- * tahun, dan rentang bulan yang sama. Hanya untuk staf (`sidak.read`).
+ * Detail agen → tab Matriks: posisi agen di matriks kuadran Ranking (skor QA
+ * × temuan), dibanding agen di tim yang sama sekarang (folder Profiler, semua
+ * batch) untuk layanan, tahun, dan rentang bulan yang sama. Agen yang sudah
+ * pindah tim tidak ikut walau temuan lamanya ada di layanan ini. Hanya untuk
+ * staf (`sidak.read`).
  */
 export default function AgentMatrixPosition({
   agentId,
@@ -46,7 +53,9 @@ export default function AgentMatrixPosition({
   service,
   startMonth,
   endMonth,
+  team,
 }: Props) {
+  const folder = team === undefined ? null : (team?.id ?? "ALL");
   const query = useMemo(() => {
     const p = new URLSearchParams();
     p.set("period", "range");
@@ -54,10 +63,11 @@ export default function AgentMatrixPosition({
     p.set("endMonth", String(endMonth));
     p.set("service_type", service);
     p.set("year", String(year));
-    p.set("folder", "ALL");
+    p.set("folder", folder ?? "ALL");
     return p.toString();
-  }, [startMonth, endMonth, service, year]);
-  const path = `/sidak/ranking?${query}`;
+  }, [startMonth, endMonth, service, year, folder]);
+  // Tunggu tim agen diketahui supaya ranking tidak diminta dua kali.
+  const path = folder === null ? null : `/sidak/ranking?${query}`;
   const result = useApi<RankingResponse>(path);
   const { loading, error, refetch } = result;
   // Data rentang/layanan sebelumnya tidak ditampilkan dengan kalimat baru.
@@ -79,9 +89,10 @@ export default function AgentMatrixPosition({
   const serviceLabel =
     SERVICE_LABELS[service as keyof typeof SERVICE_LABELS] ?? service;
   const range = formatSidakMonthRange(startMonth, endMonth, year);
+  const teamLabel = team?.label ?? "semua tim";
 
   let body;
-  if (error && !loading) {
+  if (error && !loading && path) {
     body = (
       <StatePanel
         type="error"
@@ -114,8 +125,8 @@ export default function AgentMatrixPosition({
     body = (
       <StatePanel
         type="empty"
-        title={`Agen ini belum punya audit ${serviceLabel} di rentang ini, jadi belum ada titiknya di matriks.`}
-        description="Pilih layanan atau tahun lain, atau ubah rentang bulan di tab Tren."
+        title={`Agen ini belum punya audit ${serviceLabel} di ${teamLabel} pada rentang ini, jadi belum ada titiknya di matriks.`}
+        description="Pilih layanan atau tahun lain, atau ubah rentang bulan di atas."
       />
     );
   } else {
@@ -125,8 +136,9 @@ export default function AgentMatrixPosition({
           <span className="font-semibold text-foreground">
             {agentName} ada di kuadran {QUADRANT_TITLES[own.quadrant]}
           </span>
-          , dibanding {agents.length - 1} agen lain di {serviceLabel}, {range}.
-          Arahkan kursor atau ketuk titik lain untuk melihat namanya.
+          , dibanding {agents.length - 1} agen lain di {teamLabel}, layanan{" "}
+          {serviceLabel}, {range}. Arahkan kursor atau ketuk titik lain untuk
+          melihat namanya.
         </p>
         <AgentQuadrantMatrix
           agents={agents}
@@ -152,9 +164,9 @@ export default function AgentMatrixPosition({
           Posisi di matriks
         </h2>
         <p className="text-label text-fg2">
-          Skor QA dan jumlah temuan dibanding agen lain, dengan garis tengah
-          target {SIDAK_QA_TARGET} dan rata-rata temuan. Rentang bulan sama
-          dengan tab Tren.
+          Skor QA dan jumlah temuan dibanding agen lain di tim yang sama
+          sekarang, dengan garis tengah target {SIDAK_QA_TARGET} dan rata-rata
+          temuan. Rentang bulan sama dengan tab Tren.
         </p>
       </div>
       {body}

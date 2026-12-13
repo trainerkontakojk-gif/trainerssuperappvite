@@ -318,7 +318,7 @@ test.describe("Tata letak detail agent", () => {
     await expect(
       panel
         .getByRole("region", { name: "Detail Februari 2026" })
-        .getByText("Mendekati target"),
+        .getByText("Sedikit di bawah target"),
     ).toBeVisible();
     await panel.getByRole("button", { name: /^Pilih bulan Jan 2026/ }).click();
     await expect(

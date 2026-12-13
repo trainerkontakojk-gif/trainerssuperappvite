@@ -19,7 +19,10 @@ export function sidakScoreTone(score: number): SidakScoreTone {
 
 const LABELS: Record<SidakScoreTone, string> = {
   ok: "Memenuhi target",
-  warn: "Mendekati target",
+  // Skor tiap agen mulai dari 100 di awal bulan lalu turun karena temuan, jadi
+  // skor 85 sampai di bawah 95 berarti sudah turun melewati target, bukan
+  // sedang mendekatinya (masukan Fajar 13 Des).
+  warn: "Sedikit di bawah target",
   bad: "Perlu perhatian",
 };
 

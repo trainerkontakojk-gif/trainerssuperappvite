@@ -19,6 +19,8 @@ interface Props {
   scope?: ReactNode;
   /** Jumlah isi tab (mis. temuan), ditulis setelah label tab. */
   counts?: Partial<Record<SidakAgentDetailTab, number>>;
+  /** Tampilkan tab khusus staf (mis. Matriks). */
+  showStaffTabs?: boolean;
 }
 
 export default function SidakAgentDetailTabs({
@@ -28,7 +30,11 @@ export default function SidakAgentDetailTabs({
   panels,
   scope,
   counts,
+  showStaffTabs = false,
 }: Props) {
+  const tabs = SIDAK_AGENT_DETAIL_TABS.filter(
+    (tab) => showStaffTabs || !tab.staffOnly,
+  );
   const isDesktop = useMediaQuery(LG_MEDIA_QUERY);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ start: false, end: false });
@@ -101,7 +107,7 @@ export default function SidakAgentDetailTabs({
             }}
             className="flex h-auto w-max min-w-0 justify-start gap-6 p-0 any-pointer-coarse:gap-3"
           >
-            {SIDAK_AGENT_DETAIL_TABS.map((tab) => (
+            {tabs.map((tab) => (
               <TabsTrigger
                 key={tab.id}
                 value={tab.id}
@@ -142,7 +148,7 @@ export default function SidakAgentDetailTabs({
 
       <div className="pt-6">
         {/* Keep ID targets in the DOM without mounting content before activation. */}
-        {SIDAK_AGENT_DETAIL_TABS.map((tab) => (
+        {tabs.map((tab) => (
           <TabsContent
             key={tab.id}
             value={tab.id}

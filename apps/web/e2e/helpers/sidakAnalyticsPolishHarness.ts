@@ -23,7 +23,7 @@ export type RankingRow = {
   rankChange?: number | null;
 };
 
-/** Skor 90 (mendekati target) dan 96 (memenuhi target 95). */
+/** Skor 90 (sedikit di bawah target) dan 96 (memenuhi target 95). */
 export const SCORE_ROWS: RankingRow[] = [
   { agentId: "a-90", nama: "Agent Sembilan Puluh", batch: "Batch A", defects: 5, score: 90, hasCritical: false, rankChange: 1 },
   { agentId: "a-96", nama: "Agent Sembilan Enam", batch: "Batch A", defects: 3, score: 96, hasCritical: false, rankChange: -1 },

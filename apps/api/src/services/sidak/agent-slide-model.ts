@@ -63,7 +63,7 @@ interface SlideModelInput {
 
 const status: Record<AgentSlideTone, [string, string]> = {
   good: ["Memenuhi target", "Memenuhi"],
-  warning: ["Mendekati target", "Mendekati"],
+  warning: ["Sedikit di bawah target", "Di bawah"],
   bad: ["Perlu perhatian", "Perhatian"],
   open: ["Masih berjalan", "Berjalan"],
   muted: ["Belum diaudit", "Kosong"],
@@ -108,7 +108,7 @@ function buildScoreSlide(
   const compact = scores.length > 4;
   const tone = scoreTone(head?.score ?? null, head?.open ?? false);
   const notes = [
-    `Status mengikuti ambang SIDAK: ${SIDAK_QA_TARGET} ke atas memenuhi target, ${SIDAK_QA_NEAR_TARGET} sampai di bawah ${SIDAK_QA_TARGET} mendekati target, di bawah ${SIDAK_QA_NEAR_TARGET} perlu perhatian.`,
+    `Status mengikuti ambang SIDAK: ${SIDAK_QA_TARGET} ke atas memenuhi target, ${SIDAK_QA_NEAR_TARGET} sampai di bawah ${SIDAK_QA_TARGET} sedikit di bawah target, di bawah ${SIDAK_QA_NEAR_TARGET} perlu perhatian.`,
     ...scored.map(
       (score) =>
         `${MONTH[score.month]}: non-kritis ${num(score.nonCriticalScore)}, kritis ${num(score.criticalScore)}.`,
