@@ -398,7 +398,9 @@ test.describe("Filter tanggal", () => {
     }
 
     // Pilih tanggal lain → request berikutnya harus memakai tanggal itu.
-    const requested = "2026-09-29";
+    const nextDay = new Date(`${FIXTURE_DATE}T00:00:00Z`);
+    nextDay.setUTCDate(nextDay.getUTCDate() + 1);
+    const requested = nextDay.toISOString().slice(0, 10);
     await input.fill(requested);
     await input.press("Enter");
     await expect
