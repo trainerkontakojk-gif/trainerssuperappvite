@@ -143,6 +143,93 @@ async function sidebarIndicatorOffset(page: Page) {
   );
 }
 
+// DIAG SEMENTARA
+async function diagInit(page: Page) {
+  await page.addInitScript(() => {
+    const log: string[] = [];
+    (window as unknown as { __diag: string[] }).__diag = log;
+    const t0 = performance.now();
+    const note = (m: string) =>
+      log.push(
+        `${Math.round(performance.now() - t0)} ${location.pathname} ${m}`,
+      );
+    const start = () => {
+      new MutationObserver((records) => {
+        for (const r of records) {
+          for (const n of Array.from(r.addedNodes)) {
+            if (!(n instanceof HTMLElement)) continue;
+            if (n.matches(".page-load-bar")) note("bar+");
+            if (n.parentElement?.id === "konten-halaman")
+              note(`child+ ${n.tagName}.${n.className.slice(0, 40)}`);
+          }
+          for (const n of Array.from(r.removedNodes)) {
+            if (!(n instanceof HTMLElement)) continue;
+            if (n.matches(".page-load-bar")) note("bar-");
+            if ((r.target as HTMLElement).id === "konten-halaman")
+              note(`child- ${n.tagName}.${n.className.slice(0, 40)}`);
+          }
+          if (
+            r.type === "attributes" &&
+            (r.target as HTMLElement).matches?.(".nav-item")
+          )
+            note(
+              `nav ${(r.target as HTMLElement).textContent?.slice(0, 12)} ${r.attributeName}=${(r.target as HTMLElement).getAttribute(r.attributeName!)}`,
+            );
+        }
+      }).observe(document.documentElement, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        attributeFilter: ["aria-current", "data-current"],
+      });
+    };
+    if (document.documentElement) start();
+    else document.addEventListener("DOMContentLoaded", start);
+  });
+}
+async function diagDump(page: Page, label: string) {
+  const data = await page.evaluate(() => {
+    const nav = document.querySelector("aside nav") as HTMLElement | null;
+    const marker = nav?.querySelector(
+      ".sidebar-active-indicator",
+    ) as HTMLElement | null;
+    const actives = Array.from(
+      nav?.querySelectorAll<HTMLElement>(
+        '.nav-item[aria-current="page"], .nav-item[data-current]',
+      ) ?? [],
+    ).map((el) => ({
+      text: el.textContent?.slice(0, 20),
+      rect: el.getBoundingClientRect().toJSON(),
+    }));
+    return {
+      url: location.pathname,
+      log: (window as unknown as { __diag?: string[] }).__diag?.slice(-60),
+      marker: marker
+        ? {
+            hidden: marker.hidden,
+            style: marker.getAttribute("style"),
+            rect: marker.getBoundingClientRect().toJSON(),
+            ready: marker.hasAttribute("data-ready"),
+          }
+        : null,
+      nav: nav
+        ? {
+            scrollTop: nav.scrollTop,
+            rect: nav.getBoundingClientRect().toJSON(),
+          }
+        : null,
+      actives,
+      kids: Array.from(
+        document.getElementById("konten-halaman")?.children ?? [],
+      ).map(
+        (c) =>
+          `${c.tagName}.${(c as HTMLElement).className.slice(0, 40)} display=${(c as HTMLElement).style.display}`,
+      ),
+    };
+  });
+  console.log(`DIAG ${label} ${JSON.stringify(data)}`);
+}
+
 test.describe("transisi antar halaman", () => {
   test.beforeAll(async () => {
     await assertLocalDevOnlyTarget();
@@ -206,6 +293,7 @@ test.describe("transisi antar halaman", () => {
   });
 
   test("desktop: isi halaman juga memudar masuk", async ({ page }) => {
+    await diagInit(page);
     await page.setViewportSize(DESKTOP);
     await recordPageEnter(page);
     const audit = await openHermeticShell(page, {
@@ -236,12 +324,18 @@ test.describe("transisi antar halaman", () => {
     await expect.poll(() => pageEnterCalls(page)).toBeGreaterThan(before);
 
     // Penanda bergeser ke Beranda (di atas SIDAK).
-    await expect.poll(() => sidebarIndicatorOffset(page)).toBeLessThan(2);
+    try {
+      await expect.poll(() => sidebarIndicatorOffset(page)).toBeLessThan(2);
+    } catch (e) {
+      await diagDump(page, "sidebar");
+      throw e;
+    }
     expect((await marker.boundingBox())?.y ?? 0).toBeLessThan(startY);
     expectHermetic(audit);
   });
 
   test("garis tipis saat halaman baru masih dimuat", async ({ page }) => {
+    await diagInit(page);
     await page.setViewportSize(PHONE);
     const audit = await openHermeticShell(page, {
       path: "/dashboard",
@@ -269,7 +363,13 @@ test.describe("transisi antar halaman", () => {
 
     await bar.getByRole("link", { name: /SIDAK/ }).click();
     const loadBar = page.locator(".page-load-bar");
-    await expect(loadBar).toHaveCount(1, { timeout: 10000 });
+    try {
+      await expect(loadBar).toHaveCount(1, { timeout: 10000 });
+    } catch (e) {
+      console.log(`DIAG held=${held}`);
+      await diagDump(page, "loadbar");
+      throw e;
+    }
     expect(held).toBeGreaterThan(0);
     // Muncul setelah jeda 150 ms, supaya pindah halaman yang cepat tidak berkedip.
     expect(

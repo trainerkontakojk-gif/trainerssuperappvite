@@ -117,9 +117,12 @@ jobs:
         working-directory: apps/web
         run: >-
           pnpm exec playwright test
-          home-staff.spec.ts:772
+          motion-beranda-ranking.spec.ts
+          home-staff.spec.ts
+          sidak-ranking.spec.ts
           transisi-halaman.spec.ts
-          --repeat-each=12
+          main-landmark.spec.ts
+          --repeat-each=4
           --reporter=line
       - uses: actions/upload-artifact@v4
         if: ${{ failure() }}

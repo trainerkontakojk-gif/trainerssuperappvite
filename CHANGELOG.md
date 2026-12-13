@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-13
 
+- test(e2e): tes Beranda baris Perlu perhatian di HP mengukur setelah animasi selesai (helper `settleFiniteAnimations`); catatan diagnosis sementara di `transisi-halaman.spec.ts`, job `diag-flaky` menjalankan seluruh spec step Beranda 4 kali
 - ci: job sementara `diag-flaky` mengulang tes Beranda baris HP dan `transisi-halaman.spec.ts` 12 kali dan mengunggah trace saat gagal, untuk mencari sebab tes yang kadang gagal sendiri (permintaan Fajar 13 Des "Buat PR perbaikan tes")
 - test(e2e): tes "tim agen tidak diketahui" di `sidak-agent-detail-matrix.spec.ts` memeriksa bahwa semua permintaan ranking memakai folder ALL, bukan jumlahnya: React StrictMode di dev mengirim permintaan yang sama dua kali (CI run 49104215124)
 - feat(web): matriks detail agen pindah ke tab sendiri `Matriks` (setelah Tren, hanya staf, dengan pemilih rentang bulan sendiri), hanya membandingkan agen di tim agen sekarang (folder `combinedTeam` quickview, semua batch) sehingga agen yang sudah pindah tim tidak ikut, dan label status `Mendekati target` diganti `Sedikit di bawah target` di web, filter daftar agen, dan slide (`Di bawah`), karena skor mulai dari 100 tiap bulan (masukan Fajar 13 Des). Ringkasan tidak lagi memuat matriks; ranking baru diminta saat tab dibuka. Spec e2e yang memakai label lama dan jumlah tab ikut diperbarui
