@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-13
 
+- test(e2e): catatan diagnosis sementara `transisi-halaman.spec.ts` mencatat nilai lama atribut menu dan alamat lengkap
 - test(e2e): tes Beranda baris Perlu perhatian di HP mengukur setelah animasi selesai (helper `settleFiniteAnimations`); catatan diagnosis sementara di `transisi-halaman.spec.ts`, job `diag-flaky` menjalankan seluruh spec step Beranda 4 kali
 - ci: job sementara `diag-flaky` mengulang tes Beranda baris HP dan `transisi-halaman.spec.ts` 12 kali dan mengunggah trace saat gagal, untuk mencari sebab tes yang kadang gagal sendiri (permintaan Fajar 13 Des "Buat PR perbaikan tes")
 - test(e2e): tes "tim agen tidak diketahui" di `sidak-agent-detail-matrix.spec.ts` memeriksa bahwa semua permintaan ranking memakai folder ALL, bukan jumlahnya: React StrictMode di dev mengirim permintaan yang sama dua kali (CI run 49104215124)

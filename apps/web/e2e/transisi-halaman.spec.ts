@@ -173,14 +173,20 @@ async function diagInit(page: Page) {
             (r.target as HTMLElement).matches?.(".nav-item")
           )
             note(
-              `nav ${(r.target as HTMLElement).textContent?.slice(0, 12)} ${r.attributeName}=${(r.target as HTMLElement).getAttribute(r.attributeName!)}`,
+              `nav ${(r.target as HTMLElement).textContent?.slice(0, 12)} ${r.attributeName} ${r.oldValue} -> ${(r.target as HTMLElement).getAttribute(r.attributeName!)} href=${location.href}`,
             );
         }
       }).observe(document.documentElement, {
         subtree: true,
         childList: true,
         attributes: true,
-        attributeFilter: ["aria-current", "data-current"],
+        attributeOldValue: true,
+        attributeFilter: [
+          "aria-current",
+          "data-current",
+          "data-status",
+          "href",
+        ],
       });
     };
     if (document.documentElement) start();
@@ -202,7 +208,10 @@ async function diagDump(page: Page, label: string) {
       rect: el.getBoundingClientRect().toJSON(),
     }));
     return {
-      url: location.pathname,
+      url: location.href,
+      beranda: Array.from(nav?.querySelectorAll("a.nav-item") ?? [])
+        .slice(0, 3)
+        .map((a) => a.outerHTML.slice(0, 300)),
       log: (window as unknown as { __diag?: string[] }).__diag?.slice(-60),
       marker: marker
         ? {
