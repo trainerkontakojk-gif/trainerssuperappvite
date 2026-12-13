@@ -934,6 +934,16 @@
       opacity: 0;
     }
   }
+  /* Pil pilihan cakupan Riwayat latihan yang bergeser (StaffHistory). */
+  .scope-pill {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 0;
+    width: var(--pill-width, 0px);
+    transform: translateX(var(--pill-left, 0px));
+    pointer-events: none;
+  }
   /* Penanda tab yang bergeser (TabsIndicator, opt-in). */
   .tabs-indicator {
     position: absolute;
@@ -957,6 +967,16 @@
     .ranking-row {
       animation: motion-rise 0.3s cubic-bezier(0.16, 1, 0.3, 1)
         calc(min(var(--i, 0), 8) * 35ms) backwards;
+    }
+    /* Baris tabel dan daftar (Monitoring, Riwayat latihan). */
+    .motion-row {
+      animation: motion-rise 0.3s cubic-bezier(0.16, 1, 0.3, 1)
+        calc(min(var(--i, 0), 8) * 40ms) backwards;
+    }
+    .scope-pill[data-ready="true"] {
+      transition-property: transform, width;
+      transition-duration: 0.28s;
+      transition-timing-function: var(--ease-sheet);
     }
     /* Titik matriks membesar dari pusatnya sendiri. */
     .matrix-dot {

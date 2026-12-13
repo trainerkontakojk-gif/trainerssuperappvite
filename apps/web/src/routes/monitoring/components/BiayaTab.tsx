@@ -44,6 +44,7 @@ import {
   usageByModel,
   usageRoleLabel,
 } from "./usage/totals";
+import { rowMotion } from "@/components/motion/rowMotion";
 
 const ALL = "all";
 const MODULE_OPTIONS = [
@@ -95,11 +96,12 @@ function UserTable({
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
+            {rows.map((row, index) => (
               <tr
                 key={row.user_id}
                 onClick={() => open(row)}
-                className="cursor-pointer border-b border-border/60 hover:bg-muted/40"
+                style={rowMotion(index)}
+                className="motion-row cursor-pointer border-b border-border/60 hover:bg-muted/40"
               >
                 <td className="max-w-80 truncate px-4 py-2">
                   <Link
@@ -158,8 +160,8 @@ function UserTable({
         aria-label="Biaya per pengguna"
         className="divide-y divide-border md:hidden"
       >
-        {rows.map((row) => (
-          <li key={row.user_id}>
+        {rows.map((row, index) => (
+          <li key={row.user_id} style={rowMotion(index)} className="motion-row">
             <Link
               to="/monitoring/biaya/$pengguna"
               params={{ pengguna: row.user_id }}
