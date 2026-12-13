@@ -331,6 +331,10 @@ export default defineConfig({
       testMatch: "merged-permissive-policies-api.spec.ts",
     },
     {
+      name: "rls-fixture-catalog-real-backend",
+      testMatch: "rls-fixture-catalog-api.spec.ts",
+    },
+    {
       name: "auth-signup-requested-role-real-backend",
       testMatch: "auth-signup-requested-role-api.spec.ts",
     },
