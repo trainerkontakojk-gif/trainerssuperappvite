@@ -196,6 +196,7 @@ export function PageSkeleton() {
     <div
       role="status"
       aria-label="Memuat halaman"
+      data-route-pending=""
       className="page-skeleton mx-auto flex w-full max-w-5xl flex-col gap-4 p-4 sm:p-6"
     >
       <span className="page-skeleton-block h-7 w-2/5 rounded-lg" />

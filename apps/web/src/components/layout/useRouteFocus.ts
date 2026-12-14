@@ -4,7 +4,7 @@ import { buildBreadcrumb } from "./nav-config";
 import { useAuthStore } from "../../store/authStore";
 
 const APP_TITLE = "Trainers SuperApp";
-/** Batas tunggu `h1` yang baru muncul setelah data halaman dimuat. */
+/** Batas tunggu `h1` baru setelah halaman lama diganti (data halaman dimuat). */
 const HEADING_WAIT_MS = 1500;
 
 /**
@@ -79,17 +79,31 @@ function moveFocusIntoPage(content: HTMLElement, staleHeading: Element | null) {
 
   if (focusHeading()) return () => {};
 
+  // The wait for a new heading starts once the new page is on screen: a lazy
+  // page module on a slow network keeps the old page, then the route skeleton
+  // (`data-route-pending`), on screen far longer than HEADING_WAIT_MS, and the
+  // new heading must still get focus.
+  const oldPageGone = () =>
+    (!staleHeading || !content.contains(staleHeading)) &&
+    !content.querySelector("[data-route-pending]");
   let timer = 0;
+  const startFallback = () => {
+    if (timer) return;
+    timer = window.setTimeout(() => {
+      observer.disconnect();
+      if (!userMovedIntoContent()) content.focus({ preventScroll: true });
+    }, HEADING_WAIT_MS);
+  };
   const observer = new MutationObserver(() => {
-    if (!focusHeading()) return;
-    observer.disconnect();
-    window.clearTimeout(timer);
+    if (focusHeading()) {
+      observer.disconnect();
+      window.clearTimeout(timer);
+      return;
+    }
+    if (oldPageGone()) startFallback();
   });
-  timer = window.setTimeout(() => {
-    observer.disconnect();
-    if (!userMovedIntoContent()) content.focus({ preventScroll: true });
-  }, HEADING_WAIT_MS);
   observer.observe(content, { childList: true, subtree: true });
+  if (oldPageGone()) startFallback();
 
   return () => {
     observer.disconnect();

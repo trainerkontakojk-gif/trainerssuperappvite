@@ -140,6 +140,31 @@ test.describe("Header, drawer, dan fokus shell", () => {
     expectHermetic(audit);
   });
 
+  test("halaman yang modulnya lambat dimuat tetap mendapat fokus h1", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const audit = await openHermeticShell(page, {
+      path: "/dashboard",
+      apiMocks: SHELL_MOCKS,
+    });
+    // Slow network: the lazy KTP page module arrives well after the old page
+    // has stopped rendering, longer than any fixed wait for a new heading.
+    await page.route(/\/src\/routes\/profiler\/index\.tsx/, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 2500));
+      await route.continue();
+    });
+    const nav = page.getByRole("navigation", { name: "Navigasi utama" });
+    await nav
+      .getByRole("link", { name: "KTP", exact: true })
+      .click({ timeout: 20000 });
+    await expect(page).toHaveURL(/\/profiler$/);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Peserta 2026" }),
+    ).toBeFocused({ timeout: 10000 });
+    expectHermetic(audit);
+  });
+
   test("drawer ponsel: dialog berlabel, navigasi bersama, tanpa id ganda, Esc menutup", async ({
     page,
   }) => {
