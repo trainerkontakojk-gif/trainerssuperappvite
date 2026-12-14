@@ -98,7 +98,23 @@ export async function expectAccessibleSampleTabs(
     await page.keyboard.press("End");
     await expect(tabs.last()).toBeFocused();
     await expect(tabs.last()).toHaveAttribute("aria-selected", "true");
-    await expect(tabs.last()).toBeInViewport({ ratio: 1 });
+    // "Tergulir terlihat" means across the strip: keyboard selection leaves
+    // the page's vertical scroll alone by design (pdkt-flow-landing.spec.ts),
+    // so a strip clipped by the header is not a failure here.
+    await expect
+      .poll(() =>
+        tabs.last().evaluate((tab) => {
+          const t = tab.getBoundingClientRect();
+          const strip = tab.parentElement!.getBoundingClientRect();
+          return (
+            t.left >= strip.left &&
+            t.right <= strip.right &&
+            t.left >= 0 &&
+            t.right <= window.innerWidth
+          );
+        }),
+      )
+      .toBe(true);
     await page.keyboard.press("Home");
     await expect(tabs.first()).toBeFocused();
     await expect(tabs.first()).toHaveAttribute("aria-selected", "true");

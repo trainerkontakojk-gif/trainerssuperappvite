@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-15
 
+- test(e2e): `expectAccessibleSampleTabs` (`helpers/sampleCaseTabs.ts`) memeriksa bahwa tab terakhir setelah End utuh di dalam strip tab dan lebar viewport, bukan `toBeInViewport({ ratio: 1 })`. Kontrak di `pdkt-flow-landing.spec.ts` menyatakan pemilihan keyboard tidak menggeser gulir vertikal halaman, sehingga strip yang terpotong 0,25 px oleh header (posisi gulir bulat vs tata letak pecahan) membuat assertion lama gagal terus di landing PDKT (juga di kode sebelum 14 Des). Uji mutasi: tanpa gulir horizontal di `useSampleCaseTabs`, assertion baru gagal
 - test(e2e): pembuka ruang PDKT di E2E (`openPdktRoom` di `pdktFlowHarness.ts`, dipakai `openSubjectReview` dan dua test `pdkt-flow-navigation.spec.ts`) menunggu request `GET /api/v1/pdkt/mailbox` lewat `waitForMockedApi` sebelum assertion pertama. Sebelumnya batas 5 detik assertion ikut menanggung pemuatan graf modul Vite dev (±2,5 detik di mesin sepi); dengan CPU 3× lebih lambat (CDP) "trainer latihan ulang snapshot self tetap self" gagal persis seperti di run panjang yang sibuk, dan kini lulus sampai 4×. Tidak ada timeout yang dinaikkan
 ## 2026-12-14
 
