@@ -26,8 +26,8 @@ Lane C (perbaikan race pada transisi lifecycle, service + route, tanpa skema/izi
 
 ## Tasklist
 
-- [ ] RED: `apps/web/e2e/sidak-supersede-guard-api.spec.ts` (real backend
+- [x] RED: `apps/web/e2e/sidak-supersede-guard-api.spec.ts` (real backend
       lokal, pola `sidak-publish-atomic-api.spec.ts`), project
       `sidak-supersede-guard-real-backend`.
-- [ ] GREEN: service + route.
-- [ ] thermo-nuclear review; `pnpm typecheck`, `pnpm lint`, `pnpm build`.
+- [x] GREEN: service + route (`70df699c`).
+- [x] thermo-nuclear review; `pnpm typecheck`, `pnpm lint`, `pnpm build`.

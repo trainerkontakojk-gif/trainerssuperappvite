@@ -37,6 +37,7 @@ Lane D (keamanan: kebocoran informasi lewat respons error API di banyak modul).
       menemukan ±30 endpoint bocor.
 - [x] GREEN: helper, service, route, telefun.
 - [x] Aturan ESLint + daftar kemunculan yang ditangkap (109).
-- [ ] Regresi: spec API yang menegaskan pesan error (rule-versions, admin,
-      profiler, telefun, ketik, pdkt, sidak).
+- [x] Regresi: CI no-backend 144/144; 32 project real-backend 375 lulus;
+      `sidak-period-usage` + `leader-access-atomic` 10/10 di stack
+      disposable (`e74d690d`).
 - [x] thermo-nuclear; `pnpm typecheck`, `pnpm lint`, `pnpm build`.
