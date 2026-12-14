@@ -303,6 +303,15 @@ Kartu per entitas diperbolehkan ketika setiap kartu adalah target navigasi yang 
 - **Loading state** — skeleton rows (bukan spinner doang).
 - **Empty state** — pesan jelas + CTA action.
 
+### TNA dan EFEK
+
+- Kerangka halaman `Surface` (`routes/tna/shared.tsx`): judul, satu kalimat deskripsi, meta abu-abu, aksi di kanan. Sub-halaman memakai jejak lokasi `TNA › …` (tautan 44px di HP), tanpa tautan "Kembali".
+- Ringkasan ditulis sebagai kalimat dengan angka tebal tabular, bukan kartu angka besar.
+- Status: `StatusDot` (titik 8px + teks). Nada `good`, `warn`, `bad`, `neutral`, `hollow` (menunggu). Tanpa chip warna dan tanpa garis tepi samping.
+- Tabel: `DataTable` dengan `<caption>` tersembunyi; di bawah 640px baris ditumpuk memakai `data-label`. Angka rata kanan (`.num`).
+- Formulir: `Field` membungkus input dengan bantuan di dalam label; `StickyBar` di bawah menyebut jumlah perubahan yang belum disimpan; pilihan pendek pakai `ChoiceGroup` bersegmen.
+- Tindakan yang mengubah banyak hal (nonaktifkan program, hapus sesi) dikonfirmasi lewat dialog yang menyebut dampaknya.
+
 ### PDKT — rincian skor Telaah
 
 - Tampilkan label "Perlu perbaikan" untuk aspek <75; alasan dan saran tidak dibatasi ambang skor.
