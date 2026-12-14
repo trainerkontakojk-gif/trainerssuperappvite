@@ -113,7 +113,7 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
     await expect(
       kpis.getByText("2,4 per agen diaudit · turun", { exact: true }),
     ).toBeVisible();
-    const heatmap = page.getByRole("region", { name: "Pola temuan mingguan" });
+    const heatmap = page.getByRole("region", { name: "Kapan temuan terjadi" });
     await expect(heatmap).toContainText(
       `Call · Tim Call · Apr–Mei ${YEAR} · per tanggal layanan`,
     );
@@ -310,7 +310,7 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
           if (density === "dense" && width >= 1024) {
             // The weekday chart grows with its panel instead of leaving a gap.
             const heatmapGap = await page
-              .getByRole("region", { name: "Pola temuan mingguan" })
+              .getByRole("region", { name: "Kapan temuan terjadi" })
               .evaluate((panel) => {
                 const stats = panel.querySelector(
                   "[aria-label='Statistik pola harian']",
@@ -329,10 +329,10 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
               .toBeLessThanOrEqual(24);
           }
           const trend = geometry.panels[1];
-          const agents = geometry.panels[2];
-          if (Math.abs(trend.y - agents.y) < 2) {
+          const parameters = geometry.panels[2];
+          if (Math.abs(trend.y - parameters.y) < 2) {
             expect.soft(trend.width, key).toBeGreaterThanOrEqual(560);
-            expect.soft(agents.width, key).toBeGreaterThanOrEqual(320);
+            expect.soft(parameters.width, key).toBeGreaterThanOrEqual(320);
           }
           // Capture the actual scroller in tiles, not a synthetic expanded layout.
           if (
@@ -399,35 +399,14 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
         // Sparklines are a wide-layout enhancement; narrow strips show values only.
         await page.setViewportSize({ width: 1280, height: 900 });
         await expect(page.locator("article .recharts-surface")).toHaveCount(4);
-        const series = trend.getByRole("button", {
-          name: LONG_PARAMETERS[0],
-          exact: true,
-        });
-        await series.click();
-        await expect(series).toHaveAttribute("aria-pressed", "true");
+        // Nama parameter panjang tetap terbaca lewat pemilih satu seri.
+        await pickSelect(page, "Tampilkan", LONG_PARAMETERS[0]);
         await expect(
-          trend.getByRole("button", { name: LONG_PARAMETERS[1], exact: true }),
-        ).toBeDisabled();
-        await trend
-          .getByRole("button", { name: "Total Temuan", exact: true })
-          .click();
-        await trend
-          .getByRole("button", { name: LONG_PARAMETERS[1], exact: true })
-          .click();
-        await expect(
-          trend.getByRole("button", { name: "Total Temuan", exact: true }),
-        ).toBeDisabled();
-        await trend
-          .getByRole("button", { name: "Sembunyikan Semua", exact: true })
-          .click();
-        await trend
-          .getByRole("button", { name: "Tampilkan 2 Parameter", exact: true })
-          .click();
-        await expect(
-          trend
-            .locator("button[aria-pressed=true]")
-            .filter({ hasText: /Akurasi|Verifikasi/ }),
-        ).toHaveCount(2);
+          trend.getByRole("combobox", { name: "Tampilkan" }),
+        ).toContainText(LONG_PARAMETERS[0]);
+        expect(
+          await trend.evaluate((panel) => panel.scrollWidth - panel.clientWidth),
+        ).toBeLessThanOrEqual(1);
       }
       console.log("[geometry audit]", density, formatAudit(audit));
       expectHermetic(audit);
@@ -475,7 +454,7 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
     expectHermetic(audit);
   });
 
-  test("proyeksi parameter ditempatkan di bulan mendatang yang sama", async ({
+  test("proyeksi parameter terpilih ditempatkan di bulan mendatang yang sama", async ({
     page,
   }) => {
     const audit = await openHermeticShell(page, {
@@ -484,19 +463,9 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
     });
     await waitForMockedApi(audit, ["/sidak/dashboard?", "/dashboard/forecast"]);
 
-    // Two parameters, no total: the chart allows at most two series.
+    // Satu seri per tampilan, seperti Forecast.
     const trend = page.getByRole("region", { name: "Tren temuan" });
-    await trend.getByRole("button", { name: "Akurasi Informasi" }).click();
-    await trend
-      .getByRole("button", { name: "Total Temuan", exact: true })
-      .click();
-    await trend.getByRole("button", { name: "Salam Pembuka" }).click();
-    for (const name of ["Akurasi Informasi", "Salam Pembuka"]) {
-      await expect(trend.getByRole("button", { name })).toHaveAttribute(
-        "aria-pressed",
-        "true",
-      );
-    }
+    await pickSelect(page, "Tampilkan", "Akurasi Informasi");
 
     // Forecast months follow the history once, shared by both parameters.
     const ticks = trend.locator(
@@ -527,12 +496,16 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
 
     const june = await tooltipAt("Jun");
     await expect(june).toContainText(/Prediksi Akurasi Informasi\s*:\s*20/);
-    await expect(june).toContainText(/Prediksi Salam Pembuka\s*:\s*6/);
+    await expect(june).not.toContainText("Salam Pembuka");
 
     // The last actual month keeps its real values, not forecast values.
     const latest = await tooltipAt(LATEST_LABEL);
     await expect(latest).toContainText(/Akurasi Informasi\s*:\s*24/);
-    await expect(latest).toContainText(/Salam Pembuka\s*:\s*8/);
+
+    await pickSelect(page, "Tampilkan", "Salam Pembuka");
+    const juneSalam = await tooltipAt("Jun");
+    await expect(juneSalam).toContainText(/Prediksi Salam Pembuka\s*:\s*6/);
+    await expect(juneSalam).not.toContainText("Akurasi Informasi");
 
     expectHermetic(audit);
   });
@@ -631,7 +604,7 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
     // `mode` dikirim di akhir query sejak 3e49f084; cukup tunggu request heatmap.
     await waitForMockedApi(audit, ["/sidak/heatmap?"]);
 
-    const heatmap = page.getByRole("region", { name: "Pola temuan mingguan" });
+    const heatmap = page.getByRole("region", { name: "Kapan temuan terjadi" });
     await expect(heatmap.getByRole("alert")).toContainText(
       "Heatmap tidak dapat dimuat.",
     );
@@ -672,7 +645,7 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
     // `mode` dikirim di akhir query sejak 3e49f084; cukup tunggu request heatmap.
     await waitForMockedApi(audit, ["/sidak/heatmap?"]);
 
-    const heatmap = page.getByRole("region", { name: "Pola temuan mingguan" });
+    const heatmap = page.getByRole("region", { name: "Kapan temuan terjadi" });
     await expect(
       heatmap.getByText("Belum ada temuan pada rentang ini."),
     ).toBeVisible();

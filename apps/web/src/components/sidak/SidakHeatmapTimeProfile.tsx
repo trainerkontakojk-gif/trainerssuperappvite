@@ -80,13 +80,24 @@ function reducer(state: State, action: Action): State {
 
 // A context change starts a fresh request; a response for earlier filters can
 // never render as the new service (including a rapidly changed count unit).
-export function SidakHeatmapTimeProfile({
-  onSelectService,
-  ...filters
-}: HeatmapFilters & {
+/**
+ * `view` membatasi isi ke satu bagian (jam atau durasi) untuk tab dashboard;
+ * tanpa `view` keduanya tampil. `bare` melepas bingkai kartu saat komponen
+ * sudah berada di dalam panel.
+ */
+type TimeProfileDisplay = {
   /** Bila ada, baris "Semua layanan" menjadi tombol yang memilih layanannya. */
   onSelectService?: (service: ServiceType) => void;
-}) {
+  view?: "jam" | "durasi";
+  bare?: boolean;
+};
+
+export function SidakHeatmapTimeProfile({
+  onSelectService,
+  view,
+  bare,
+  ...filters
+}: HeatmapFilters & TimeProfileDisplay) {
   const key = JSON.stringify([
     filters.year,
     filters.countBy,
@@ -101,6 +112,8 @@ export function SidakHeatmapTimeProfile({
       key={key}
       {...filters}
       onSelectService={onSelectService}
+      view={view}
+      bare={bare}
     />
   );
 }
@@ -114,7 +127,9 @@ function TimeProfileRequest({
   startMonth,
   endMonth,
   onSelectService,
-}: HeatmapFilters & { onSelectService?: (service: ServiceType) => void }) {
+  view,
+  bare,
+}: HeatmapFilters & TimeProfileDisplay) {
   const [state, dispatch] = useReducer(reducer, { status: "loading" });
   const folderKeys = folderIds?.join(",");
   useEffect(() => {
@@ -153,7 +168,11 @@ function TimeProfileRequest({
     <div
       role="group"
       aria-label="Profil waktu temuan"
-      className="min-w-0 space-y-6 rounded-xl border border-border bg-surface p-4 sm:p-5"
+      className={
+        bare
+          ? "min-w-0 space-y-6"
+          : "min-w-0 space-y-6 rounded-xl border border-border bg-surface p-4 sm:p-5"
+      }
     >
       {state.status === "loading" && (
         <p className="text-label text-muted-foreground">
@@ -179,6 +198,7 @@ function TimeProfileRequest({
         <TimeProfileContent
           data={state.data}
           onSelectService={onSelectService}
+          view={view}
         />
       )}
     </div>
@@ -188,10 +208,14 @@ function TimeProfileRequest({
 function TimeProfileContent({
   data,
   onSelectService,
+  view,
 }: {
   data: Profile;
   onSelectService?: (service: ServiceType) => void;
+  view?: "jam" | "durasi";
 }) {
+  const showJam = view !== "durasi";
+  const showDurasi = view !== "jam";
   const service = data.serviceType;
   const source = service ? SIDAK_TIME_SOURCE[service] : null;
   if (source?.kind === "none") {
@@ -207,7 +231,7 @@ function TimeProfileContent({
   const hours = data.hours;
   return (
     <>
-      {hours && source?.kind === "jam" && (
+      {showJam && hours && source?.kind === "jam" && (
         <div className="min-w-0 space-y-4">
           <div className="space-y-1">
             <SectionTitle info={volumeNote}>{hours.label}</SectionTitle>
@@ -233,16 +257,16 @@ function TimeProfileContent({
           />
         </div>
       )}
-      {data.hoursByService && (
+      {showJam && data.hoursByService && (
         <HoursByService
           rows={data.hoursByService}
           onSelectService={onSelectService}
         />
       )}
-      {data.durations && (
+      {showDurasi && data.durations && (
         <CallDurations
           durations={data.durations}
-          alongsideHours={source?.kind !== "durasi"}
+          alongsideHours={showJam && source?.kind !== "durasi"}
         />
       )}
     </>

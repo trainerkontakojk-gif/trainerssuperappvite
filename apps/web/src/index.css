@@ -918,7 +918,7 @@
     }
   }
 
-  /* ── Gerak bersama (Beranda, Ranking) ────────────────────
+  /* ── Gerak bersama (Beranda, Ranking, Dashboard SIDAK) ────────────────────
      Baris yang muncul berurutan memakai `style="--i: <urutan>"`; jeda
      dibatasi supaya daftar panjang tidak menunggu. Fill `backwards` saja:
      setelah selesai, animasi tidak menahan transform (umpan balik tekan
@@ -964,7 +964,8 @@
     .motion-panel {
       animation: motion-fade 0.18s ease-out backwards;
     }
-    .ranking-row {
+    .ranking-row,
+    .dashboard-agent-row {
       animation: motion-rise 0.3s cubic-bezier(0.16, 1, 0.3, 1)
         calc(min(var(--i, 0), 8) * 35ms) backwards;
     }
@@ -977,6 +978,15 @@
       transition-property: transform, width;
       transition-duration: 0.28s;
       transition-timing-function: var(--ease-sheet);
+    }
+    /* Tombol kuadran Dashboard SIDAK: umpan balik tekan di semua lebar. */
+    .quadrant-pick {
+      transition-property: transform, background-color, border-color;
+      transition-duration: 0.15s;
+      transition-timing-function: var(--ease-sheet);
+    }
+    .quadrant-pick:active {
+      transform: scale(0.97);
     }
     /* Titik matriks membesar dari pusatnya sendiri. */
     .matrix-dot {

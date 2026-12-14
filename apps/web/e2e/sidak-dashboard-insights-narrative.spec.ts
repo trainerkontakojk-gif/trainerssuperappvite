@@ -13,6 +13,7 @@ import {
   LATEST_LABEL,
   DASHBOARD_DATA,
   ZERO_BASELINE_DATA,
+  RANKING_DATA,
   DASHBOARD_MOCKS,
   DASHBOARD_READY_MOCKS,
   SCOPE_LINE,
@@ -142,35 +143,32 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
     expect(kpiTop).toBeLessThan(summaryTop);
     expect(summaryTop).toBeLessThan(await top(trend));
 
-    const totalToggle = trend.getByRole("button", {
-      name: "Total Temuan",
-      exact: true,
-    });
-    await totalToggle.click();
-    await expect(totalToggle).toHaveAttribute("aria-pressed", "false");
-    await totalToggle.click();
-    await expect(totalToggle).toHaveAttribute("aria-pressed", "true");
-    const forecastLine = trend.getByRole("button", { name: "Garis proyeksi" });
-    await expect(forecastLine).toHaveAttribute("aria-pressed", "true");
-    await forecastLine.click();
-    await expect(forecastLine).toHaveAttribute("aria-pressed", "false");
-    await forecastLine.click();
+    // Satu seri lewat pemilih Tampilkan; proyeksi selalu ikut tampil.
+    await expect(
+      trend.getByRole("combobox", { name: "Tampilkan" }),
+    ).toHaveText(/Total temuan/);
+    await expect(
+      trend.getByRole("button", { name: "Garis proyeksi" }),
+    ).toHaveCount(0);
 
-    // Top agents: link, score, defects, critical label.
+    // Posisi agen: prioritas coaching menaut ke detail agen.
+    await waitForMockedApi(audit, ["/sidak/ranking?"]);
     const agents = page.getByRole("region", {
-      name: "Agen dengan temuan terbanyak",
+      name: "Agen di kuadran Prioritas coaching",
     });
     const priorityAgent = agents.getByRole("link", { name: /Ayu Larasati/ });
     await expect(priorityAgent).toHaveAttribute(
       "href",
       "/sidak/agents/agent-priority",
     );
-    await expect(priorityAgent).toContainText("Skor 84.5%");
+    await expect(priorityAgent).toContainText("Skor 84,5");
     await expect(priorityAgent).toContainText("12");
     await expect(priorityAgent).toContainText("Ada temuan kritikal");
     // Ranking page reads `service_type`, so the link must carry it verbatim.
     await expect(
-      agents.getByRole("link", { name: "Lihat semua ranking" }),
+      page
+        .getByRole("region", { name: "Posisi agen" })
+        .getByRole("link", { name: "Lihat matriks lengkap di Ranking" }),
     ).toHaveAttribute("href", `/sidak/ranking?service_type=call&year=${YEAR}`);
 
     // Parameter ranking replaces the dual-axis Pareto chart.
@@ -198,7 +196,7 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
     expect(heatmapRequest).toContain(
       `end_month=${FIXED_NOW.getUTCMonth() + 1}`,
     );
-    const heatmap = page.getByRole("region", { name: "Pola temuan mingguan" });
+    const heatmap = page.getByRole("region", { name: "Kapan temuan terjadi" });
     await expect(
       heatmap.getByText(`Puncak: 2 Mei ${YEAR} · 8 temuan`),
     ).toBeVisible();
@@ -381,24 +379,31 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
               data: { ...DASHBOARD_DATA, topAgents: [] },
             },
           }
-        : mock,
+        : mock.method === "GET" && mock.path === "/api/v1/sidak/ranking"
+          ? {
+              ...mock,
+              body: { success: true, data: { ...RANKING_DATA, rankings: [] } },
+            }
+          : mock,
     );
     const audit = await openHermeticShell(page, {
       path: "/sidak/dashboard",
       apiMocks: noPriorityMocks,
     });
-    await waitForMockedApi(audit, ["/sidak/dashboard?", "/dashboard/forecast"]);
+    await waitForMockedApi(audit, [
+      "/sidak/dashboard?",
+      "/dashboard/forecast",
+      "/sidak/ranking?",
+    ]);
 
-    const agents = page.getByRole("region", {
-      name: "Agen dengan temuan terbanyak",
-    });
     await expect(
-      agents.getByText("Belum ada agen dengan temuan"),
+      page
+        .getByRole("region", { name: "Posisi agen" })
+        .getByText("Belum ada agen dengan temuan"),
     ).toBeVisible();
     await expect(
-      agents.getByRole("link", { name: /\/sidak\/agents/ }),
+      page.locator('[data-dashboard-panel] a[href^="/sidak/agents/"]'),
     ).toHaveCount(0);
-    await expect(agents.locator('a[href^="/sidak/agents/"]')).toHaveCount(0);
     expectHermetic(audit);
   });
 

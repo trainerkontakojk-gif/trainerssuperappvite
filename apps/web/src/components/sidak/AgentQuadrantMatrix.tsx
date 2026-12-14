@@ -20,6 +20,7 @@ import {
   buildMatrix,
   makeScale,
   placeLabels,
+  QUADRANT_COLORS,
   QUADRANT_TITLES,
   activeMatrixParameter,
   shortAgentName,
@@ -36,19 +37,19 @@ const QUADRANTS: Record<
 > = {
   prioritas: {
     title: QUADRANT_TITLES.prioritas,
-    color: "var(--destructive-text)",
+    color: QUADRANT_COLORS.prioritas,
     describe: () =>
       "Skor di bawah garis dan temuannya banyak. Dampingi lebih dulu.",
   },
   ringan: {
     title: QUADRANT_TITLES.ringan,
-    color: "var(--warning)",
+    color: QUADRANT_COLORS.ringan,
     describe: () =>
       "Skor memenuhi garis, tapi temuannya banyak. Ingatkan sebelum menumpuk.",
   },
   berat: {
     title: QUADRANT_TITLES.berat,
-    color: "var(--info)",
+    color: QUADRANT_COLORS.berat,
     describe: (one) =>
       one
         ? "Skor di bawah garis, tapi bukan karena parameter ini."
@@ -56,7 +57,7 @@ const QUADRANTS: Record<
   },
   pertahankan: {
     title: QUADRANT_TITLES.pertahankan,
-    color: "var(--success)",
+    color: QUADRANT_COLORS.pertahankan,
     describe: () => "Skor memenuhi garis dan temuannya sedikit.",
   },
 };

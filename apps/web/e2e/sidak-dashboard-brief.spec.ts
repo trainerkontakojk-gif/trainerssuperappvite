@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { pickSelect } from "./helpers/pickSelect";
 import type { DashboardInsights } from "@trainers/types";
 import {
   expectHermetic,
@@ -125,6 +126,22 @@ function mocks(
         },
       },
     },
+    // Kuadran "Posisi agen" membaca seluruh ranking cakupan.
+    {
+      method: "GET",
+      path: "/api/v1/sidak/ranking",
+      body: {
+        success: true,
+        data: {
+          rankings: [],
+          periods: [],
+          folders: [],
+          availableYears: [YEAR],
+          comparison: null,
+          parameters: [],
+        },
+      },
+    },
   ];
 }
 test.beforeAll(assertLocalDevOnlyTarget);
@@ -182,31 +199,16 @@ test("Kesimpulan tampil sebagai strip ringkas dengan aksi coaching; responsif li
     parameters.getByRole("link", { name: /Ayu Larasati/ }),
   ).toHaveCount(0);
   const trend = page.getByRole("region", { name: "Tren temuan", exact: true });
-  await expect(
-    trend.getByRole("button", { name: FOCUS, exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
-  await expect(
-    trend.getByRole("button", { name: "Verifikasi data", exact: true }),
-  ).toHaveAttribute("aria-pressed", "false");
-  await expect(
-    trend.getByRole("button", { name: "Total Temuan", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
+  const series = trend.getByRole("combobox", { name: "Tampilkan" });
+  await expect(series).toHaveText(/Total temuan/);
   await expect(trend).toContainText(
     `Kenaikan Okt 26 terutama dari ${FOCUS} (+6).`,
   );
-  await trend.getByRole("button", { name: FOCUS, exact: true }).click();
-  await expect(
-    trend.getByRole("button", { name: FOCUS, exact: true }),
-  ).toHaveAttribute("aria-pressed", "false");
-  await trend
-    .getByRole("button", { name: "Sembunyikan Semua", exact: true })
-    .click();
-  await expect(
-    trend.getByRole("button", { name: FOCUS, exact: true }),
-  ).toHaveAttribute("aria-pressed", "false");
-  await expect(
-    trend.getByRole("button", { name: "Total Temuan", exact: true }),
-  ).toHaveAttribute("aria-pressed", "false");
+  // Parameter fokus bisa dibuka sebagai satu seri, lalu kembali ke total.
+  await pickSelect(page, "Tampilkan", FOCUS);
+  await expect(series).toContainText(FOCUS);
+  await trend.getByRole("button", { name: "Kembali ke total" }).click();
+  await expect(series).toHaveText(/Total temuan/);
   // Desktop keeps the action beside the content in one compact card.
   await page.setViewportSize({ width: 1280, height: 900 });
   const desktopCard = await brief.boundingBox();

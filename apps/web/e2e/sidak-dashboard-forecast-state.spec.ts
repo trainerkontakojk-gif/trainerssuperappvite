@@ -1,6 +1,6 @@
 /**
  * Forecast state on the SIDAK Dashboard (`/sidak/dashboard`): the stale
- * label, a forced refresh, the "Garis proyeksi" toggle, and dropping an old
+ * label, a forced refresh, the "Tampilkan" series picker, and dropping an old
  * projection while changed data is looked up. These contracts used to live in
  * the frozen unit test `sidak-dashboard-forecast-state.test.tsx`.
  *
@@ -12,6 +12,7 @@
 
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { expectHermetic, openHermeticShell } from "./helpers/hermeticShell";
+import { pickSelect } from "./helpers/pickSelect";
 import { assertLocalDevOnlyTarget } from "./helpers/sidakJadwalShiftingHarness";
 import {
   DASHBOARD_DATA,
@@ -128,28 +129,6 @@ test.describe("Forecast state di Dashboard SIDAK (hermetic)", () => {
     expectHermetic(audit);
   });
 
-  test("Garis proyeksi menyembunyikan proyeksi tanpa lookup ulang", async ({
-    page,
-  }) => {
-    const { audit, bodies } = await openDashboard(page, () => FRESH);
-    await expect(axisTicks(page)).toHaveText(PROJECTED_TICKS);
-    const lookups = bodies.length;
-
-    const line = trendRegion(page).getByRole("button", {
-      name: "Garis proyeksi",
-    });
-    await line.click();
-    await expect(line).toHaveAttribute("aria-pressed", "false");
-    await expect(axisTicks(page)).toHaveText(HISTORY_TICKS);
-
-    await line.click();
-    await expect(line).toHaveAttribute("aria-pressed", "true");
-    await expect(axisTicks(page)).toHaveText(PROJECTED_TICKS);
-    // The snapshot is kept, so showing the line again sends no lookup.
-    expect(bodies).toHaveLength(lookups);
-    expectHermetic(audit);
-  });
-
   test("data berubah: proyeksi lama dibuang selama data baru dicek", async ({
     page,
   }) => {
@@ -203,7 +182,7 @@ test.describe("Forecast state di Dashboard SIDAK (hermetic)", () => {
     expectHermetic(audit);
   });
 
-  test("Total Temuan dan satu parameter tampil dengan prediksi masing-masing", async ({
+  test("Total temuan dan parameter terpilih membawa prediksi masing-masing", async ({
     page,
   }) => {
     const snapshot = {
@@ -225,19 +204,25 @@ test.describe("Forecast state di Dashboard SIDAK (hermetic)", () => {
     await expect(axisTicks(page)).toHaveText(PROJECTED_TICKS);
 
     const trend = trendRegion(page);
-    await trend.getByRole("button", { name: "Akurasi Informasi" }).click();
-    await expect(
-      trend.getByRole("button", { name: "Total Temuan", exact: true }),
-    ).toHaveAttribute("aria-pressed", "true");
+    const juneTooltip = async () => {
+      await trend.locator(".recharts-wrapper").scrollIntoViewIfNeeded();
+      const tick = await axisTicks(page)
+        .filter({ hasText: "Jun" })
+        .boundingBox();
+      const plot = await trend.locator(".recharts-wrapper").boundingBox();
+      if (!tick || !plot) throw new Error("No geometry for the June tick");
+      await page.mouse.move(tick.x + tick.width / 2, plot.y + plot.height / 2);
+      return trend.locator(".recharts-tooltip-wrapper");
+    };
+    await expect(await juneTooltip()).toContainText(
+      /Prediksi Total Temuan\s*:\s*52/,
+    );
 
-    await trend.locator(".recharts-wrapper").scrollIntoViewIfNeeded();
-    const tick = await axisTicks(page).filter({ hasText: "Jun" }).boundingBox();
-    const plot = await trend.locator(".recharts-wrapper").boundingBox();
-    if (!tick || !plot) throw new Error("No geometry for the June tick");
-    await page.mouse.move(tick.x + tick.width / 2, plot.y + plot.height / 2);
-    const tooltip = trend.locator(".recharts-tooltip-wrapper");
-    await expect(tooltip).toContainText(/Prediksi Total Temuan\s*:\s*52/);
+    // Pemilih Tampilkan mengganti seri; proyeksinya ikut berganti.
+    await pickSelect(page, "Tampilkan", "Akurasi Informasi");
+    const tooltip = await juneTooltip();
     await expect(tooltip).toContainText(/Prediksi Akurasi Informasi\s*:\s*20/);
+    await expect(tooltip).not.toContainText("Total Temuan");
     expectHermetic(audit);
   });
 });

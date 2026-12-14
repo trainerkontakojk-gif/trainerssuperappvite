@@ -10,7 +10,6 @@ import {
   type SidakBatchForecastSnapshot,
   type SidakForecastLookupResult,
   type SidakForecastLookupStatus,
-  type SidakForecastSeries,
 } from "@trainers/types";
 import { RefreshCw, Loader2, ArrowUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -26,7 +25,10 @@ import {
 } from "../../lib/sidak-folder-options";
 import { buildParetoViewModel } from "../../components/sidak/pareto-view-model";
 import ParamTrendChart from "../../components/sidak/ParamTrendChart";
-import TopAgentsTable from "../../components/sidak/TopAgentsTable";
+import SidakDashboardQuadrant from "../../components/sidak/SidakDashboardQuadrant";
+import ForecastSeriesPicker from "../../components/sidak/forecast/ForecastSeriesPicker";
+import { useForecastSeries } from "../../components/sidak/forecast/useForecastSeries";
+import { sidakRankingUrl } from "../../lib/sidak-ranking-url";
 import DashboardFilters from "../../components/sidak/DashboardFilters";
 import SidakConditionSummary from "../../components/sidak/SidakConditionSummary";
 import SidakDashboardHeatmap from "../../components/sidak/SidakDashboardHeatmap";
@@ -91,7 +93,6 @@ function DashboardSkeleton() {
 
 export default function SidakDashboardPage() {
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const maxVisibleParameters = 2;
   // Layanan, tim, tahun, dan rentang bulan adalah cakupan bersama SIDAK
   // (query URL + sesi), bukan state lokal halaman ini.
   const { scope, setScope, resetScope } = useSidakScope();
@@ -108,15 +109,11 @@ export default function SidakDashboardPage() {
     (folder: string) => setScope({ tim: folder }),
     [setScope],
   );
-  const [hiddenParams, setHiddenParams] = useState<Set<string> | null>(null);
-  const [showAllTrendParams, setShowAllTrendParams] = useState(false);
-  const [showTotalTrend, setShowTotalTrend] = useState(true);
   const [forecastLoading, setForecastLoading] = useState(false);
   const [forecastStatus, setForecastStatus] =
     useState<SidakForecastLookupStatus>("missing");
   const [forecastResult, setForecastResult] =
     useState<SidakBatchForecastSnapshot | null>(null);
-  const [showForecastPrediction, setShowForecastPrediction] = useState(true);
   const forecastRequestId = useRef(0);
 
   const queryParams = useMemo(() => {
@@ -156,18 +153,6 @@ export default function SidakDashboardPage() {
 
   const folders = allFolders;
 
-  const paramTrendDatasets = data?.paramTrend?.datasets;
-  const defaultHiddenParams = useMemo(() => {
-    const next = new Set<string>();
-    for (const ds of paramTrendDatasets ?? []) {
-      if (!ds.isTotal && ds.label !== data?.insights?.focusParameter?.name)
-        next.add(ds.label);
-    }
-    return next;
-  }, [paramTrendDatasets, data?.insights?.focusParameter?.name]);
-
-  const activeHiddenParams = hiddenParams ?? defaultHiddenParams;
-
   const forecastFilters = useMemo(
     () => ({
       year: selectedYear,
@@ -192,7 +177,10 @@ export default function SidakDashboardPage() {
     ],
   );
 
-  const hasForecastHistory = hasSidakForecastHistory(data?.paramTrend.labels ?? [], selectedYear);
+  const hasForecastHistory = hasSidakForecastHistory(
+    data?.paramTrend.labels ?? [],
+    selectedYear,
+  );
 
   const requestForecast = useCallback(
     async (options: { forceRefresh?: boolean; cacheOnly?: boolean }) => {
@@ -266,57 +254,32 @@ export default function SidakDashboardPage() {
     });
   }, [forecastLookupKey, hasForecastHistory, requestForecast]);
 
-  const visibleForecastParameters = useMemo(
-    () =>
-      (data?.paramTrend.datasets ?? []).filter(
-        (dataset) => !dataset.isTotal && !activeHiddenParams.has(dataset.label),
-      ),
-    [data?.paramTrend.datasets, activeHiddenParams],
-  );
-  const totalParameterCount = useMemo(
-    () =>
-      (data?.paramTrend.datasets ?? []).filter((dataset) => !dataset.isTotal)
-        .length,
-    [data?.paramTrend.datasets],
-  );
-  const visibleParamCount = visibleForecastParameters.length;
-  const visibleSeriesCount = visibleParamCount + (showTotalTrend ? 1 : 0);
-  const canActivateMoreParams = visibleSeriesCount < maxVisibleParameters;
-  const canShowTotalTrend =
-    showTotalTrend || visibleSeriesCount < maxVisibleParameters;
-
-  const selectedForecastSeries: SidakForecastSeries | null = useMemo(() => {
-    if (!showForecastPrediction) return null;
-    if (!forecastResult) return null;
-    if (visibleForecastParameters.length === 1) {
-      return (
-        forecastResult.series.parameters[visibleForecastParameters[0].label] ??
-        null
-      );
-    }
-    return forecastResult.series.total;
-  }, [forecastResult, showForecastPrediction, visibleForecastParameters]);
-  const selectedForecastSeriesList = useMemo(() => {
-    if (!showForecastPrediction) return [];
-    if (!forecastResult) return [];
-    if (visibleForecastParameters.length === 0 && showTotalTrend) {
-      return [forecastResult.series.total];
-    }
-    const parameterSeries = visibleForecastParameters
-      .map((dataset) => forecastResult.series.parameters[dataset.label] ?? null)
-      .filter((series): series is SidakForecastSeries => series !== null);
-
-    return showTotalTrend
-      ? [forecastResult.series.total, ...parameterSeries]
-      : parameterSeries;
-  }, [
-    forecastResult,
-    showForecastPrediction,
-    showTotalTrend,
-    visibleForecastParameters,
-  ]);
   const totalForecastSummary = forecastResult?.series.total.summary;
-  const hasForecastPrediction = Boolean(forecastResult);
+  // Satu seri grafik seperti Forecast; kembali ke total saat cakupan berubah.
+  const {
+    selectedSeries,
+    selectSeries,
+    parameterLabels,
+    chartDatasets,
+    forecastResults,
+  } = useForecastSeries({
+    datasets: data?.paramTrend.datasets,
+    series: forecastResult?.series ?? null,
+    resetKey: queryParams,
+  });
+
+  // Kuadran agen memakai seluruh ranking cakupan yang sama dengan Ranking;
+  // `topAgents` dashboard dibatasi sehingga hitungannya akan salah.
+  const rankingQuery = useMemo(() => {
+    const p = new URLSearchParams();
+    p.set("period", "range");
+    if (startMonth !== null) p.set("startMonth", String(startMonth));
+    if (endMonth !== null) p.set("endMonth", String(endMonth));
+    p.set("service_type", selectedService);
+    p.set("year", String(selectedYear));
+    p.set("folder", selectedFolder);
+    return p.toString();
+  }, [selectedService, startMonth, endMonth, selectedYear, selectedFolder]);
 
   const availableServices = useMemo(
     () => data?.availableServices ?? [],
@@ -357,26 +320,11 @@ export default function SidakDashboardPage() {
     return null;
   }, [availableServices]);
 
-  const shouldHideTotalLine = !showTotalTrend;
-
-  useEffect(() => {
-    setHiddenParams(null);
-    setShowTotalTrend(true);
-  }, [queryParams]);
-
-  useEffect(() => {
-    if (!forecastResult) {
-      setShowForecastPrediction(true);
-    }
-  }, [forecastResult]);
-
   const handleReset = useCallback(() => {
     setScope({
       ...defaultSidakScope(),
       layanan: (leaderLockedService ?? "call") as ServiceType,
     });
-    setHiddenParams(null);
-    setShowTotalTrend(true);
   }, [leaderLockedService, setScope]);
 
   const summary = data?.summary;
@@ -415,19 +363,6 @@ export default function SidakDashboardPage() {
 
   const complianceLabel =
     startMonth !== endMonth ? "Rata-rata Kepatuhan" : "Tingkat Kepatuhan";
-
-  // Chip parameter tren: empat pertama (urutan Pareto dari API) plus yang
-  // sedang aktif; sisanya di balik "+N parameter lain" supaya tidak ramai.
-  const trendParamChips = (() => {
-    const params = (data?.paramTrend?.datasets ?? []).filter(
-      (ds) => !ds.isTotal,
-    );
-    if (showAllTrendParams) return { visible: params, hiddenCount: 0 };
-    const visible = params.filter(
-      (ds, index) => index < 4 || !activeHiddenParams.has(ds.label),
-    );
-    return { visible, hiddenCount: params.length - visible.length };
-  })();
 
   const percentLabel = (value: number) => `${value.toFixed(1)}%`;
   const numberLabel = (value: number) =>
@@ -533,21 +468,12 @@ export default function SidakDashboardPage() {
       ? "Semua tim"
       : (folders.find((folder) => folder.id === selectedFolder)?.name ??
         "Tim terpilih");
-  const chipClass = (active: boolean, disabled: boolean) =>
-    `inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-md border px-3 py-1.5 text-caption font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:min-h-8 ${
-      active
-        ? "border-foreground bg-foreground text-background"
-        : disabled
-          ? "cursor-not-allowed border-border text-muted-foreground opacity-50"
-          : "border-border text-fg2 hover:bg-muted hover:text-foreground"
-    }`;
-
   return (
     <div className="bg-background min-h-full">
       <div className="@container/dashboard mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-6">
         <SidakPageHeader
           title="Dashboard"
-          description="Tren temuan, parameter penyumbang terbesar, dan pola mingguan untuk cakupan ini."
+          description="Tren temuan, parameter penyumbang terbesar, posisi agen, dan waktu temuan untuk cakupan ini."
           headingRef={headingRef}
           scope={
             <SidakScopeLine
@@ -738,7 +664,7 @@ export default function SidakDashboardPage() {
                     </span>
                   ) : undefined
                 }
-                description="Jumlah temuan per periode, maksimal dua seri sekaligus"
+                description="Jumlah temuan per periode · garis putus-putus = proyeksi"
                 busy={forecastLoading}
               >
                 {!data.paramTrend || !data.paramTrend.labels?.length ? (
@@ -749,131 +675,12 @@ export default function SidakDashboardPage() {
                   </div>
                 ) : (
                   <>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <button
-                        type="button"
-                        aria-pressed={showTotalTrend}
-                        disabled={!canShowTotalTrend}
-                        onClick={() => {
-                          if (!canShowTotalTrend) return;
-                          setShowTotalTrend((prev) => !prev);
-                        }}
-                        className={chipClass(
-                          showTotalTrend,
-                          !canShowTotalTrend,
-                        )}
-                        title={
-                          !canShowTotalTrend
-                            ? "Maksimal 2 data tampil. Nonaktifkan salah satu parameter terlebih dahulu."
-                            : undefined
-                        }
-                      >
-                        Total Temuan
-                      </button>
-                      {trendParamChips.visible.map((ds) => {
-                        const isHidden = activeHiddenParams.has(ds.label);
-                        const disableActivation =
-                          isHidden && !canActivateMoreParams;
-                        return (
-                          <button
-                            key={ds.label}
-                            type="button"
-                            aria-pressed={!isHidden}
-                            disabled={disableActivation}
-                            onClick={() => {
-                              if (disableActivation) return;
-                              setHiddenParams((prev) => {
-                                const next = new Set(
-                                  prev ?? defaultHiddenParams,
-                                );
-                                if (next.has(ds.label)) next.delete(ds.label);
-                                else next.add(ds.label);
-                                return next;
-                              });
-                            }}
-                            className={chipClass(!isHidden, disableActivation)}
-                            title={
-                              disableActivation
-                                ? "Maksimal 2 parameter aktif. Nonaktifkan salah satu terlebih dahulu."
-                                : undefined
-                            }
-                          >
-                            <span className="min-w-0 text-left whitespace-normal">
-                              {ds.label}
-                            </span>
-                          </button>
-                        );
-                      })}
-                      {trendParamChips.hiddenCount > 0 || showAllTrendParams ? (
-                        <button
-                          type="button"
-                          aria-expanded={showAllTrendParams}
-                          onClick={() => setShowAllTrendParams((prev) => !prev)}
-                          className="inline-flex min-h-[44px] items-center rounded-md px-2 text-caption font-medium text-fg2 underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-8"
-                        >
-                          {showAllTrendParams
-                            ? "Lebih sedikit"
-                            : `+${trendParamChips.hiddenCount} parameter lain`}
-                        </button>
-                      ) : null}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (visibleSeriesCount > 0) {
-                            setHiddenParams(
-                              new Set(
-                                (paramTrendDatasets ?? [])
-                                  .filter((ds) => !ds.isTotal)
-                                  .map((ds) => ds.label),
-                              ),
-                            );
-                            setShowTotalTrend(false);
-                            return;
-                          }
-                          const firstVisibleLabels = new Set(
-                            (data.paramTrend.datasets ?? [])
-                              .filter((dataset) => !dataset.isTotal)
-                              .slice(0, maxVisibleParameters)
-                              .map((dataset) => dataset.label),
-                          );
-                          setHiddenParams(
-                            new Set(
-                              (data.paramTrend.datasets ?? [])
-                                .filter(
-                                  (dataset) =>
-                                    !dataset.isTotal &&
-                                    !firstVisibleLabels.has(dataset.label),
-                                )
-                                .map((dataset) => dataset.label),
-                            ),
-                          );
-                        }}
-                        className="inline-flex min-h-[44px] items-center rounded-md px-2 text-caption font-medium text-fg2 underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-8"
-                      >
-                        {visibleSeriesCount > 0
-                          ? "Sembunyikan Semua"
-                          : totalParameterCount > maxVisibleParameters
-                            ? "Tampilkan 2 Parameter"
-                            : "Tampilkan Semua"}
-                      </button>
-                      {hasForecastPrediction && (
-                        <button
-                          type="button"
-                          aria-pressed={showForecastPrediction}
-                          onClick={() =>
-                            setShowForecastPrediction((prev) => !prev)
-                          }
-                          className="ml-auto inline-flex min-h-[44px] items-center gap-2 rounded-md px-2 text-caption font-medium text-fg2 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-8"
-                        >
-                          <span
-                            aria-hidden="true"
-                            className={`w-5 border-t-2 border-dashed ${showForecastPrediction ? "border-foreground" : "border-fg3/50"}`}
-                          />
-                          Garis proyeksi
-                        </button>
-                      )}
-                    </div>
-                    <div className="relative mt-4 h-[300px] w-full">
+                    <ForecastSeriesPicker
+                      selected={selectedSeries}
+                      parameterLabels={parameterLabels}
+                      onSelect={selectSeries}
+                    />
+                    <div className="relative mt-4 h-[340px] w-full">
                       {forecastLoading && (
                         <div className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-surface-elevated/80">
                           <Loader2
@@ -885,12 +692,11 @@ export default function SidakDashboardPage() {
                       <ParamTrendChart
                         forecastYear={selectedYear}
                         labels={data.paramTrend.labels}
-                        datasets={data.paramTrend.datasets}
+                        datasets={chartDatasets}
                         showParameters={true}
-                        hiddenKeys={activeHiddenParams}
-                        hideTotal={shouldHideTotalLine}
-                        forecastResult={selectedForecastSeries}
-                        forecastResults={selectedForecastSeriesList}
+                        forecastResults={forecastResults}
+                        parameterRange
+                        showForecastAnnotations
                       />
                     </div>
                     {data.insights?.focusParameter && (
@@ -903,31 +709,30 @@ export default function SidakDashboardPage() {
                   </>
                 )}
               </SidakDashboardPanel>
-              <TopAgentsTable
-                agents={data.topAgents}
-                serviceType={selectedService}
-                selectedYear={selectedYear}
-              />
-            </div>
-
-            <div className="grid items-stretch gap-5 @[880px]/dashboard:grid-cols-2">
               <SidakParameterRanking
                 viewModel={paretoViewModel}
                 serviceLabel={serviceLabel}
                 insights={data.insights}
               />
-              <SidakDashboardHeatmap
-                year={selectedYear}
-                serviceType={heatmapServiceType}
-                serviceLabel={heatmapServiceLabel}
-                folderId={
-                  selectedFolder === SIDAK_ALL_TEAMS ? null : selectedFolder
-                }
-                folderLabel={folderLabel}
-                startMonth={startMonth}
-                endMonth={endMonth}
-              />
             </div>
+
+            <SidakDashboardQuadrant
+              rankingQuery={teamReady ? rankingQuery : null}
+              rankingUrl={sidakRankingUrl(selectedService, selectedYear)}
+            />
+
+            <SidakDashboardHeatmap
+              year={selectedYear}
+              serviceType={heatmapServiceType}
+              serviceLabel={heatmapServiceLabel}
+              folderId={
+                selectedFolder === SIDAK_ALL_TEAMS ? null : selectedFolder
+              }
+              folderLabel={folderLabel}
+              startMonth={startMonth}
+              endMonth={endMonth}
+              onSelectService={setSelectedService}
+            />
           </div>
         )}
         <button

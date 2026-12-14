@@ -247,6 +247,22 @@ export function homeMocks(
         },
       },
     },
+    // Kuadran "Posisi agen" di Dashboard membaca seluruh ranking cakupan.
+    {
+      method: "GET",
+      path: "/api/v1/sidak/ranking",
+      body: {
+        success: true,
+        data: {
+          rankings: [],
+          periods: [],
+          folders: [],
+          availableYears: [HOME_YEAR],
+          comparison: null,
+          parameters: [],
+        },
+      },
+    },
     {
       method: "POST",
       path: "/api/v1/sidak/dashboard/forecast",

@@ -128,6 +128,36 @@ export const DENSE_DATA = {
   ),
 };
 
+/** Ranking cakupan untuk kuadran "Posisi agen" (agen yang sama dengan `topAgents`). */
+export const RANKING_DATA = {
+  // Rata-rata temuan 7: Ayu (12, skor 84,5) di Prioritas coaching, Bayu
+  // (2, skor 97) di Pertahankan.
+  rankings: [
+    ...DASHBOARD_DATA.topAgents,
+    {
+      agentId: "agent-steady",
+      nama: "Bayu Nugraha",
+      batch: "Tim Call",
+      tim: "Tim Call",
+      jabatan: "Agent",
+      defects: 2,
+      score: 97,
+      hasCritical: false,
+    },
+  ].map((agent, index) => ({
+    ...agent,
+    criticalFindings: agent.hasCritical ? 1 : 0,
+    sessions: 4,
+    parameterFindings: { "Akurasi Informasi": agent.defects },
+    rank: index + 1,
+  })),
+  periods: DASHBOARD_DATA.periods,
+  folders: DASHBOARD_DATA.folders,
+  availableYears: [YEAR],
+  comparison: null,
+  parameters: [{ name: "Akurasi Informasi", category: "critical" }],
+};
+
 export const HEATMAP_DATA = {
   mode: "agent" as const,
   year: YEAR,
@@ -233,6 +263,11 @@ export const DASHBOARD_MOCKS: readonly ApiMock[] = [
     path: "/api/v1/sidak/heatmap",
     body: { success: true, data: HEATMAP_DATA },
   },
+  {
+    method: "GET",
+    path: "/api/v1/sidak/ranking",
+    body: { success: true, data: RANKING_DATA },
+  },
 ];
 
 export const withHeatmapResponse = (body: unknown, status = 200): ApiMock[] =>
@@ -320,9 +355,11 @@ export const TWO_PARAMETER_MOCKS = DASHBOARD_READY_MOCKS.map((mock) => {
 export const PANEL_TITLES = [
   "Ringkasan temuan",
   "Tren temuan",
-  "Agen dengan temuan terbanyak",
   "Parameter teratas",
-  "Pola temuan mingguan",
+  "Posisi agen",
+  // Kuadran bawaan dengan data RANKING_DATA (Ayu di bawah target).
+  "Agen di kuadran Prioritas coaching",
+  "Kapan temuan terjadi",
 ];
 
 export const MONTH_SHORT = [

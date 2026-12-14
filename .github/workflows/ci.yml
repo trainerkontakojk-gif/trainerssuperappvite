@@ -98,7 +98,8 @@ jobs:
   # dead-port E2E env, so no backend, database, or secret is involved.
   # Started with the Beranda and Ranking motion work
   # (plans/markdown/animasi-beranda-ranking.md): the new spec plus the specs of
-  # the two screens it touches.
+  # the two screens it touches. The Dashboard SIDAK redesign
+  # (plans/markdown/redesign-dashboard-sidak.md) adds its own spec.
   web-e2e-hermetic:
     runs-on: ubuntu-latest
     steps:
@@ -153,7 +154,8 @@ jobs:
 
       # Animasi Dashboard dan Heatmap SIDAK
       # (plans/markdown/animasi-dashboard-heatmap.md), bersama spec halaman
-      # yang sama.
+      # yang sama, plus redesign Dashboard SIDAK
+      # (plans/markdown/redesign-dashboard-sidak.md).
       - name: Hermetic browser E2E (Dashboard dan Heatmap SIDAK)
         if: ${{ !cancelled() }}
         working-directory: apps/web
@@ -161,6 +163,7 @@ jobs:
           pnpm exec playwright test
           motion-dashboard-heatmap.spec.ts
           sidak-dashboard-insights-charts.spec.ts
+          sidak-dashboard-redesign.spec.ts
           sidak-heatmap-time.spec.ts
           --reporter=line
 

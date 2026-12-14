@@ -51,6 +51,14 @@ export const QUADRANT_TITLES: Record<QuadrantKey, string> = {
   pertahankan: "Pertahankan",
 };
 
+/** Warna titik dan penanda tiap kuadran (token tema). */
+export const QUADRANT_COLORS: Record<QuadrantKey, string> = {
+  prioritas: "var(--destructive-text)",
+  ringan: "var(--warning)",
+  berat: "var(--info)",
+  pertahankan: "var(--success)",
+};
+
 /** Nama pendek di samping titik: "Ayu L." (atau nama depan saja). */
 export function shortAgentName(nama: string, firstOnly = false): string {
   const [first, second] = nama.trim().split(/\s+/);
