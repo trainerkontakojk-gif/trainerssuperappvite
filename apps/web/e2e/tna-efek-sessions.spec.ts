@@ -27,19 +27,15 @@ test("trainer membuka EFEK dari TNA dan membuat sesi CERIWIS yang diukur dari CS
   await page.getByRole("link", { name: "EFEK", exact: true }).first().click();
   await expect(page).toHaveURL(/\/tna\/efek$/);
   await expect(
-    page.getByRole("heading", {
-      name: "EFEK · Evaluasi Efektivitas dan Kinerja",
-    }),
+    page.getByRole("heading", { name: "EFEK", exact: true }),
   ).toBeVisible();
   const cards = page.getByRole("region", { name: "Program pelatihan" });
-  await expect(cards.getByRole("article")).toHaveCount(4);
-  await expect(cards.getByRole("article").nth(0)).toContainText(
-    "1 sesi · 2 peserta",
-  );
-  await expect(cards.getByRole("article").nth(3)).toContainText("CSO");
-  await expect(cards.getByRole("article").nth(3)).toContainText(
-    "Belum ada sesi pelatihan.",
-  );
+  const programRows = cards.locator("tbody tr");
+  await expect(programRows).toHaveCount(4);
+  await expect(programRows.nth(0).locator("td").nth(1)).toHaveText("1");
+  await expect(programRows.nth(0)).toContainText("dari 2");
+  await expect(programRows.nth(3)).toContainText("CSO");
+  await expect(programRows.nth(3)).toContainText("Belum ada sesi pelatihan");
   const table = page.getByRole("region", { name: "Sesi pelatihan" });
   await expect(table.getByRole("row")).toHaveCount(3);
   await table.getByLabel("Program").selectOption("pdkt");
@@ -47,7 +43,7 @@ test("trainer membuka EFEK dari TNA dan membuat sesi CERIWIS yang diukur dari CS
   await expect(table).toContainText("Level Up Week Juli");
   await expect(table).toContainText("Menunggu November 2026");
 
-  await cards.getByRole("link", { name: "+ Sesi CERIWIS" }).click();
+  await cards.getByRole("link", { name: "Tambah sesi CERIWIS" }).click();
   await expect(page).toHaveURL(/\/tna\/efek\/sesi\/baru\?program=ceriwis/);
   await expect(
     page.getByRole("heading", { name: "Sesi pelatihan baru" }),

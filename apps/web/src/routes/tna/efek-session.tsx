@@ -26,8 +26,14 @@ import StatePanel from "@/components/ui/state-panel";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { SERVICE_LABELS } from "../../lib/scoring";
-import { Surface, Field, State, MutationState } from "./shared";
-import { TnaTabs } from "./TnaTabs";
+import {
+  DataTable,
+  Field,
+  MutationState,
+  State,
+  StickyBar,
+  Surface,
+} from "./shared";
 import { planStatusLabels, selectClass, useTnaMutation } from "./utils";
 
 type Person = { id: string; nama: string; tim: string | null };
@@ -43,19 +49,22 @@ export default function EfekSessionPage() {
   );
   const planId = !id && search.plan ? search.plan : null;
   const plan = useApi<TnaPlanDetail>(planId ? `/tna/plans/${planId}` : null);
-  const ready = programs.data && (!id || existing.data) && (!planId || plan.data);
+  const ready =
+    programs.data && (!id || existing.data) && (!planId || plan.data);
   return (
     <Surface
       title={id ? "Ubah sesi pelatihan" : "Sesi pelatihan baru"}
-      description="Peserta diambil dari Profiler. Layanan menentukan nilai QA SIDAK yang dipakai untuk mengukur efek pelatihan."
+      location={[
+        { label: "TNA", link: { to: "/tna" } },
+        { label: "EFEK", link: { to: "/tna/efek" } },
+        {
+          label: id
+            ? (existing.data?.title ?? "Ubah sesi")
+            : "Sesi pelatihan baru",
+        },
+      ]}
+      description="Catat kelas yang sudah berjalan. Peserta diambil dari Profiler, dan skor diukur dari bulan sesudah tanggal selesai pada layanan yang dipilih."
     >
-      <TnaTabs current="efek" />
-      <Link
-        to="/tna/efek"
-        className="inline-flex min-h-[44px] items-center text-label underline underline-offset-4"
-      >
-        Kembali ke EFEK
-      </Link>
       <State
         loading={programs.loading || existing.loading || plan.loading}
         error={programs.error || existing.error || plan.error}
@@ -212,33 +221,40 @@ function SessionForm({
     );
   };
 
+  const found =
+    results.data?.filter((r) => !people.some((p) => p.id === r.id)) ?? [];
+
   return (
     <form
-      className="space-y-5"
+      aria-label={existing ? "Ubah sesi pelatihan" : "Sesi pelatihan baru"}
+      className="max-w-3xl space-y-6"
       onSubmit={(e) => {
         e.preventDefault();
         save();
       }}
     >
-      <fieldset disabled={mutation.busy} className="space-y-5">
+      <fieldset disabled={mutation.busy} className="min-w-0 space-y-6">
+        <Field label="Program">
+          <select
+            className={selectClass}
+            value={program}
+            onChange={(e) => {
+              setProgram(e.target.value);
+              setService(defaultService(e.target.value));
+            }}
+          >
+            {programs.map((p) => (
+              <option key={p.code} value={p.code}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Program">
-            <select
-              className={selectClass}
-              value={program}
-              onChange={(e) => {
-                setProgram(e.target.value);
-                setService(defaultService(e.target.value));
-              }}
-            >
-              {programs.map((p) => (
-                <option key={p.code} value={p.code}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Layanan yang diukur">
+          <Field
+            label="Layanan yang diukur"
+            help="Ikut program; ubah bila kelas untuk layanan lain."
+          >
             <select
               className={selectClass}
               value={service}
@@ -251,7 +267,10 @@ function SessionForm({
               ))}
             </select>
           </Field>
-          <Field label="Rencana TNA (opsional)">
+          <Field
+            label="Rencana TNA (opsional)"
+            help="Hanya rencana aktif, evaluasi, atau selesai dengan layanan dan tanggal sesi yang cocok."
+          >
             <select
               className={selectClass}
               value={tnaPlanId}
@@ -264,7 +283,8 @@ function SessionForm({
               {selectedPlan?.id === tnaPlanId &&
                 !planOptions.data?.some((o) => o.id === tnaPlanId) && (
                   <option value={tnaPlanId}>
-                    {selectedPlan.title} · {planStatusLabels[selectedPlan.status]}
+                    {selectedPlan.title} ·{" "}
+                    {planStatusLabels[selectedPlan.status]}
                   </option>
                 )}
               {planOptions.data?.map((o) => (
@@ -273,124 +293,143 @@ function SessionForm({
                 </option>
               ))}
             </select>
-            <p className="text-label font-normal text-muted-foreground">
-              Hanya rencana aktif, evaluasi, atau selesai dengan layanan dan
-              tanggal sesi yang cocok.
-            </p>
-            {planError && (
-              <p role="alert" className="text-label text-destructive-text">
-                {planError}
-              </p>
-            )}
           </Field>
-          <Field label="Nama sesi">
+        </div>
+        {planError && (
+          <p role="alert" className="text-label text-destructive-text">
+            {planError}
+          </p>
+        )}
+        <Field label="Nama sesi">
+          <Input
+            className="h-[44px]"
+            value={title}
+            maxLength={160}
+            placeholder="Contoh: Level Up Week Mei"
+            onChange={(e) => setTitle(e.target.value)}
+          />
+        </Field>
+        <div className="grid grid-cols-2 gap-4">
+          <Field label="Tanggal mulai">
             <Input
-              className="h-[44px]"
-              value={title}
-              maxLength={160}
-              placeholder="Contoh: Level Up Week Mei"
-              onChange={(e) => setTitle(e.target.value)}
+              className="h-[44px] min-w-0"
+              type="date"
+              value={start}
+              onChange={(e) => setStart(e.target.value)}
             />
           </Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Tanggal mulai">
-              <Input
-                className="h-[44px] min-w-0"
-                type="date"
-                value={start}
-                onChange={(e) => setStart(e.target.value)}
-              />
-            </Field>
-            <Field label="Tanggal selesai">
-              <Input
-                className="h-[44px] min-w-0"
-                type="date"
-                value={end}
-                onChange={(e) => setEnd(e.target.value)}
-              />
-            </Field>
-          </div>
+          <Field label="Tanggal selesai">
+            <Input
+              className="h-[44px] min-w-0"
+              type="date"
+              value={end}
+              onChange={(e) => setEnd(e.target.value)}
+            />
+          </Field>
         </div>
 
-        <fieldset className="space-y-2">
-          <legend className="mb-2 text-label font-semibold">
+        <fieldset className="min-w-0 space-y-3">
+          <legend className="mb-2 text-label font-medium text-foreground">
             Peserta ({people.length}/{EFEK_MAX_PARTICIPANTS})
           </legend>
-          {people.length === 0 && (
+          <div className="space-y-1">
+            <Field label="Cari peserta">
+              <Input
+                className="h-[44px]"
+                maxLength={100}
+                value={query}
+                placeholder="Minimal 2 karakter nama peserta"
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </Field>
+            <State
+              loading={results.loading}
+              error={results.error}
+              retry={results.refetch}
+              skeleton={{ rows: 2, columns: 2 }}
+            />
+            {query.trim().length >= 2 &&
+              !results.loading &&
+              results.data?.length === 0 && (
+                <p className="text-label text-muted-foreground">
+                  Peserta tidak ditemukan.
+                </p>
+              )}
+            {found.length > 0 && (
+              <ul
+                aria-label="Hasil cari peserta"
+                className="divide-y divide-border rounded-[10px] border border-border"
+              >
+                {found.map((r) => (
+                  <li
+                    key={r.id}
+                    className="flex items-center justify-between gap-3 px-3 py-1"
+                  >
+                    <span className="min-w-0 text-label">
+                      <span className="font-medium">{r.nama}</span>
+                      <span className="text-muted-foreground"> · {r.tim}</span>
+                    </span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="min-h-[44px]"
+                      aria-label={`Tambah ${r.nama}`}
+                      disabled={people.length >= EFEK_MAX_PARTICIPANTS}
+                      onClick={() =>
+                        setPeople([
+                          ...people,
+                          { id: r.id, nama: r.nama, tim: r.tim },
+                        ])
+                      }
+                    >
+                      Tambah
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          {people.length === 0 ? (
             <p className="text-label text-muted-foreground">
               Belum ada peserta. Cari nama di Profiler lalu tambahkan.
             </p>
+          ) : (
+            <DataTable label="Peserta sesi">
+              <thead>
+                <tr>
+                  <th scope="col">Nama</th>
+                  <th scope="col">Tim</th>
+                  <th scope="col">
+                    <span className="sr-only">Tindakan</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {people.map((p) => (
+                  <tr key={p.id}>
+                    <td data-label="" className="font-medium">
+                      {p.nama}
+                    </td>
+                    <td data-label="Tim">{p.tim ?? "Tanpa tim"}</td>
+                    <td data-label="" className="text-right">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="min-h-[44px]"
+                        aria-label={`Hapus ${p.nama}`}
+                        onClick={() =>
+                          setPeople(people.filter((other) => other.id !== p.id))
+                        }
+                      >
+                        Hapus
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </DataTable>
           )}
-          <ul className="divide-y divide-border rounded-lg border border-border empty:hidden">
-            {people.map((p) => (
-              <li
-                key={p.id}
-                className="flex flex-wrap items-center justify-between gap-2 px-3 py-1"
-              >
-                <span className="text-label">
-                  {p.nama}
-                  {p.tim && (
-                    <span className="text-muted-foreground"> · {p.tim}</span>
-                  )}
-                </span>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="min-h-[44px]"
-                  onClick={() =>
-                    setPeople(people.filter((other) => other.id !== p.id))
-                  }
-                >
-                  Hapus {p.nama}
-                </Button>
-              </li>
-            ))}
-          </ul>
         </fieldset>
-        <Field label="Cari peserta">
-          <Input
-            className="h-[44px]"
-            maxLength={100}
-            value={query}
-            placeholder="Minimal 2 karakter nama peserta"
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </Field>
-        <State
-          loading={results.loading}
-          error={results.error}
-          retry={results.refetch}
-        />
-        {query.trim().length >= 2 &&
-          !results.loading &&
-          results.data?.length === 0 && (
-            <p className="text-label text-muted-foreground">
-              Peserta tidak ditemukan.
-            </p>
-          )}
-        {results.data
-          ?.filter((r) => !people.some((p) => p.id === r.id))
-          .map((r) => (
-            <div
-              key={r.id}
-              className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-2"
-            >
-              <p className="text-label">
-                {r.nama} · {r.tim}
-              </p>
-              <Button
-                type="button"
-                variant="outline"
-                className="min-h-[44px]"
-                disabled={people.length >= EFEK_MAX_PARTICIPANTS}
-                onClick={() =>
-                  setPeople([...people, { id: r.id, nama: r.nama, tim: r.tim }])
-                }
-              >
-                Tambah {r.nama}
-              </Button>
-            </div>
-          ))}
       </fieldset>
 
       {invalid && (
@@ -401,7 +440,79 @@ function SessionForm({
         </p>
       )}
       <MutationState mutation={mutation} reload={() => location.reload()} />
-      <div className="flex flex-wrap items-center gap-3">
+      {existing && (
+        <section
+          aria-label="Hapus sesi"
+          className="space-y-3 rounded-[12px] border border-border p-4"
+        >
+          {confirmDelete ? (
+            <StatePanel
+              type="warning"
+              className="text-foreground!"
+              title={`Hapus sesi "${existing.title}"?`}
+              description="Daftar peserta sesi ini ikut terhapus. Nilai SIDAK peserta tidak berubah."
+              action={
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    className="min-h-[44px]"
+                    disabled={mutation.busy}
+                    onClick={() =>
+                      mutation.run(async () => {
+                        await unwrapResponse(
+                          await rpcClient.v1.tna.efek.sessions[":id"].$delete({
+                            param: { id: existing.id },
+                          }),
+                        );
+                        await navigate({ to: "/tna/efek" });
+                      }, "Sesi dihapus")
+                    }
+                  >
+                    Ya, hapus
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="min-h-[44px]"
+                    onClick={() => setConfirmDelete(false)}
+                  >
+                    Batal
+                  </Button>
+                </div>
+              }
+            />
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="min-w-0 max-w-[60ch] space-y-1">
+                <h2 className="text-h3 font-semibold">Hapus sesi</h2>
+                <p className="text-label text-muted-foreground">
+                  Daftar peserta sesi ini ikut terhapus. Nilai SIDAK peserta
+                  tidak berubah.
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="destructive"
+                className="min-h-[44px]"
+                onClick={() => setConfirmDelete(true)}
+              >
+                Hapus sesi
+              </Button>
+            </div>
+          )}
+        </section>
+      )}
+      <StickyBar>
+        <span className="mr-auto text-label tabular-nums text-muted-foreground">
+          {people.length} peserta
+        </span>
+        <Link
+          to="/tna/efek"
+          className="inline-flex min-h-[44px] items-center rounded-md px-3 text-label font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-foreground"
+        >
+          Batal
+        </Link>
         <Button className="min-h-[44px]" type="submit" disabled={mutation.busy}>
           {mutation.busy
             ? "Menyimpan…"
@@ -409,55 +520,7 @@ function SessionForm({
               ? "Simpan perubahan"
               : "Simpan sesi"}
         </Button>
-        {existing && !confirmDelete && (
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-[44px]"
-            onClick={() => setConfirmDelete(true)}
-          >
-            Hapus sesi
-          </Button>
-        )}
-      </div>
-      {existing && confirmDelete && (
-        <StatePanel
-          type="warning"
-          className="text-foreground!"
-          title={`Hapus sesi "${existing.title}"?`}
-          description="Daftar peserta sesi ini ikut terhapus. Nilai SIDAK peserta tidak berubah."
-          action={
-            <div className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                variant="destructive"
-                className="min-h-[44px]"
-                disabled={mutation.busy}
-                onClick={() =>
-                  mutation.run(async () => {
-                    await unwrapResponse(
-                      await rpcClient.v1.tna.efek.sessions[":id"].$delete({
-                        param: { id: existing.id },
-                      }),
-                    );
-                    await navigate({ to: "/tna/efek" });
-                  }, "Sesi dihapus")
-                }
-              >
-                Ya, hapus
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                className="min-h-[44px]"
-                onClick={() => setConfirmDelete(false)}
-              >
-                Batal
-              </Button>
-            </div>
-          }
-        />
-      )}
+      </StickyBar>
     </form>
   );
 }

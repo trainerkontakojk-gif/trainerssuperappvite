@@ -42,7 +42,7 @@ export function Location({ items }: { items: LocationItem[] }) {
                   to={item.link.to as never}
                   search={item.link.search as never}
                   params={item.link.params as never}
-                  className="inline-flex min-h-[32px] items-center underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-foreground"
+                  className="inline-flex min-h-[44px] items-center underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-foreground sm:min-h-[32px]"
                 >
                   {item.label}
                 </Link>

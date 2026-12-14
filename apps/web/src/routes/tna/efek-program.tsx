@@ -7,15 +7,10 @@ import { SERVICE_LABELS } from "../../lib/scoring";
 import { Button } from "../../components/ui/button";
 import { downloadEfekProgramHtml } from "./efek-export";
 import { EfekExclusions } from "./efek-exclusions";
-import { Surface, Field, State } from "./shared";
+import { Field, State, StatusDot, Surface, type StatusTone } from "./shared";
 import { TnaTabs } from "./TnaTabs";
 import { selectClass } from "./utils";
-import {
-  Chip,
-  ProgramStats,
-  RelativeChart,
-  ReportFilters,
-} from "./efek-report-ui";
+import { ProgramStats, RelativeChart, ReportFilters } from "./efek-report-ui";
 import {
   STATUS_LABELS,
   deltaClass,
@@ -29,6 +24,13 @@ import {
 } from "./efek-report-format";
 
 type SortKey = "nama" | "delta" | "relative_delta";
+const STATUS_TONE: Record<EfekParticipantResult["status"], StatusTone> = {
+  naik: "good",
+  stabil: "neutral",
+  turun: "bad",
+  menunggu: "hollow",
+  tanpa_data: "hollow",
+};
 const sortValue = (p: EfekParticipantResult, key: SortKey) =>
   key === "nama" ? p.nama : key === "delta" ? p.delta : p.relative_delta;
 
@@ -51,18 +53,52 @@ export default function EfekProgramPage() {
   // Never present/export the previous cohort as the new filter's result.
   const data = report.loading || report.error ? null : report.data;
   const service = data ? SERVICE_LABELS[data.program.service_type] : "";
-  const title = data
-    ? `${data.program.name} · layanan ${service}`
-    : "Rincian program";
+  const actions =
+    search.exclusions || (data && data.participants.length > 0) ? (
+      <>
+        {search.exclusions && (
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-[44px]"
+            onClick={resetExclusions}
+          >
+            Reset pengecualian
+          </Button>
+        )}
+        {data && data.participants.length > 0 && (
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-[44px]"
+            onClick={() => downloadEfekProgramHtml(data, search)}
+          >
+            Unduh laporan
+          </Button>
+        )}
+      </>
+    ) : undefined;
 
   return (
     <Surface
-      title={title}
-      description={
+      title={data?.program.name ?? "Rincian program"}
+      location={[
+        { label: "TNA", link: { to: "/tna" } },
+        {
+          label: "EFEK",
+          link: {
+            to: "/tna/efek",
+            search: { ...filters, exclusions: undefined },
+          },
+        },
+        { label: data?.program.name ?? code.toUpperCase() },
+      ]}
+      meta={
         data
-          ? `${data.participants.length} keikutsertaan terdaftar, ${data.program.evaluated} disertakan dengan data sebelum dan sesudah pelatihan. Data SIDAK sampai ${monthLabel(data.data_until)}.`
+          ? `Layanan ${service} · ${data.sessions.length} sesi · ${data.participants.length} keikutsertaan, ${data.program.evaluated} dievaluasi · data SIDAK sampai ${monthLabel(data.data_until)}`
           : undefined
       }
+      actions={actions}
     >
       <TnaTabs
         current="efek"
@@ -73,18 +109,6 @@ export default function EfekProgramPage() {
         error={report.error}
         retry={report.refetch}
       />
-      {!data && search.exclusions && (
-        <div className="flex justify-end">
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-[44px]"
-            onClick={resetExclusions}
-          >
-            Reset pengecualian
-          </Button>
-        </div>
-      )}
       {data && (
         <>
           <ReportFilters
@@ -116,28 +140,6 @@ export default function EfekProgramPage() {
               </select>
             </Field>
           </ReportFilters>
-          <div className="flex flex-wrap justify-end gap-2">
-            {search.exclusions && (
-              <Button
-                type="button"
-                variant="outline"
-                className="min-h-[44px]"
-                onClick={resetExclusions}
-              >
-                Reset pengecualian
-              </Button>
-            )}
-            {data.participants.length > 0 && (
-              <Button
-                type="button"
-                variant="outline"
-                className="min-h-[44px]"
-                onClick={() => downloadEfekProgramHtml(data, search)}
-              >
-                Unduh laporan
-              </Button>
-            )}
-          </div>
           {data.participants.length === 0 ? (
             <>
               <StatePanel
@@ -166,10 +168,7 @@ export default function EfekProgramPage() {
           ) : (
             <>
               {!data.analysis && (
-                <section
-                  aria-label="Ringkasan program"
-                  className="max-w-lg rounded-lg border border-border bg-card p-4"
-                >
+                <section aria-label="Ringkasan program">
                   <ProgramStats program={data.program} />
                 </section>
               )}
@@ -192,7 +191,7 @@ export default function EfekProgramPage() {
               />
               {data.program.participants === 0 && (
                 <p role="status" className="text-label">
-                  Semua peserta dikecualikan. Sertakan kembali agent untuk
+                  Semua peserta dikecualikan. Sertakan kembali agen untuk
                   melihat hasil analisis.
                 </p>
               )}
@@ -221,15 +220,13 @@ export default function EfekProgramPage() {
                     comparisonLabel={`Rata-rata layanan ${service}`}
                   />
                 </div>
-                <p className="text-caption text-muted-foreground">
+                <p className="max-w-[80ch] text-caption text-muted-foreground">
                   Sumbu bawah dihitung dari bulan pelatihan tiap orang (−3 =
                   tiga bulan sebelum, +3 = tiga bulan sesudah), jadi peserta
-                  dari sesi berbeda bisa dibaca bersama.
-                </p>
-                <p className="text-caption text-muted-foreground">
-                  Garis putus-putus = rata-rata semua agent {service} yang
-                  diaudit pada bulan yang sama, termasuk peserta. Bukan kelompok
-                  kontrol; perbedaannya bersifat indikatif.
+                  dari sesi berbeda bisa dibaca bersama. Garis putus-putus =
+                  rata-rata semua agen {service} yang diaudit pada bulan yang
+                  sama, termasuk peserta. Bukan kelompok pembanding resmi;
+                  perbedaannya bersifat indikatif.
                 </p>
               </section>
               <ParticipantTable participants={data.participants} />
@@ -301,7 +298,7 @@ function ParticipantTable({
 
   return (
     <section aria-label="Peserta" className="space-y-3">
-      <h2 className="font-heading text-xl font-bold">Peserta</h2>
+      <h2 className="text-h3 font-semibold">Peserta</h2>
       <p className="text-label text-muted-foreground">
         Pilih nama untuk melihat rincian bulanan: skor, sesi audit, dan temuan
         per bulan.
@@ -321,7 +318,7 @@ function ParticipantTable({
               <th className="px-3 py-2 font-semibold">
                 Skor QA sebelum → sesudah
               </th>
-              {header("delta", "Δ skor", true)}
+              {header("delta", "Perubahan", true)}
               {header(
                 "relative_delta",
                 "Dibanding layanan",
@@ -372,7 +369,7 @@ function ParticipantTable({
                     </td>
                     <td
                       className={`${cell} text-right font-semibold ${deltaClass(p.delta)}`}
-                      data-label="Δ skor"
+                      data-label="Perubahan"
                     >
                       {fmtDelta(p.delta)}
                     </td>
@@ -383,10 +380,20 @@ function ParticipantTable({
                       {fmtDelta(p.relative_delta)}
                     </td>
                     <td className={cell} data-label="Status">
-                      <span className="flex flex-wrap gap-1">
-                        <Chip status={p.status}>{STATUS_LABELS[p.status]}</Chip>
-                        {p.thin && <Chip>Data tipis</Chip>}
-                        {p.exclusion_reason && <Chip>Dikecualikan</Chip>}
+                      <span className="flex flex-col items-end gap-0.5 sm:items-start">
+                        <StatusDot tone={STATUS_TONE[p.status]}>
+                          {STATUS_LABELS[p.status]}
+                        </StatusDot>
+                        {(p.thin || p.exclusion_reason) && (
+                          <span className="text-caption text-muted-foreground">
+                            {[
+                              p.thin && "Data tipis",
+                              p.exclusion_reason && "Dikecualikan",
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </span>
+                        )}
                       </span>
                       {p.exclusion_reason && (
                         <p className="mt-1 max-w-[32ch] break-words text-caption">
