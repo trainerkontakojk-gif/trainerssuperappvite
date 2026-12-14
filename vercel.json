@@ -17,7 +17,7 @@
     {
       "src": "^/.*$",
       "headers": {
-        "Content-Security-Policy": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' blob: https://*.up.railway.app https://*.onrender.com https://*.vercel.app https://*.supabase.co https://*.trainerssuperapp.my.id wss://*.trainerssuperapp.my.id wss://*.up.railway.app wss://*.vercel.app wss://*.onrender.com; media-src 'self' blob: https://*.supabase.co; worker-src 'self' blob:; form-action 'self'; upgrade-insecure-requests",
+        "Content-Security-Policy": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' blob: https://*.up.railway.app https://*.vercel.app https://*.supabase.co https://*.trainerssuperapp.my.id wss://*.trainerssuperapp.my.id wss://*.up.railway.app wss://*.vercel.app; media-src 'self' blob: https://*.supabase.co; worker-src 'self' blob:; form-action 'self'; upgrade-insecure-requests",
         "X-Content-Type-Options": "nosniff",
         "X-Frame-Options": "DENY",
         "Referrer-Policy": "strict-origin-when-cross-origin",
@@ -28,7 +28,7 @@
     {
       "src": "^/$",
       "headers": {
-        "Content-Security-Policy": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' blob: https://*.up.railway.app https://*.onrender.com https://*.vercel.app https://*.supabase.co https://*.trainerssuperapp.my.id wss://*.trainerssuperapp.my.id wss://*.up.railway.app wss://*.vercel.app wss://*.onrender.com; media-src 'self' blob: https://*.supabase.co; worker-src 'self' blob:; form-action 'self'; upgrade-insecure-requests",
+        "Content-Security-Policy": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' blob: https://*.up.railway.app https://*.vercel.app https://*.supabase.co https://*.trainerssuperapp.my.id wss://*.trainerssuperapp.my.id wss://*.up.railway.app wss://*.vercel.app; media-src 'self' blob: https://*.supabase.co; worker-src 'self' blob:; form-action 'self'; upgrade-insecure-requests",
         "X-Content-Type-Options": "nosniff",
         "X-Frame-Options": "DENY",
         "Referrer-Policy": "strict-origin-when-cross-origin",
@@ -40,7 +40,7 @@
     {
       "src": "^/assets/.*$",
       "headers": {
-        "Content-Security-Policy": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' blob: https://*.up.railway.app https://*.onrender.com https://*.vercel.app https://*.supabase.co https://*.trainerssuperapp.my.id wss://*.trainerssuperapp.my.id wss://*.up.railway.app wss://*.vercel.app wss://*.onrender.com; media-src 'self' blob: https://*.supabase.co; worker-src 'self' blob:; form-action 'self'; upgrade-insecure-requests",
+        "Content-Security-Policy": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' blob: https://*.up.railway.app https://*.vercel.app https://*.supabase.co https://*.trainerssuperapp.my.id wss://*.trainerssuperapp.my.id wss://*.up.railway.app wss://*.vercel.app; media-src 'self' blob: https://*.supabase.co; worker-src 'self' blob:; form-action 'self'; upgrade-insecure-requests",
         "X-Content-Type-Options": "nosniff",
         "X-Frame-Options": "DENY",
         "Referrer-Policy": "strict-origin-when-cross-origin",
@@ -54,7 +54,7 @@
       "status": 404,
       "headers": {
         "Cache-Control": "no-store",
-        "Content-Security-Policy": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' blob: https://*.up.railway.app https://*.onrender.com https://*.vercel.app https://*.supabase.co https://*.trainerssuperapp.my.id wss://*.trainerssuperapp.my.id wss://*.up.railway.app wss://*.vercel.app wss://*.onrender.com; media-src 'self' blob: https://*.supabase.co; worker-src 'self' blob:; form-action 'self'; upgrade-insecure-requests",
+        "Content-Security-Policy": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' blob: https://*.up.railway.app https://*.vercel.app https://*.supabase.co https://*.trainerssuperapp.my.id wss://*.trainerssuperapp.my.id wss://*.up.railway.app wss://*.vercel.app; media-src 'self' blob: https://*.supabase.co; worker-src 'self' blob:; form-action 'self'; upgrade-insecure-requests",
         "X-Content-Type-Options": "nosniff",
         "X-Frame-Options": "DENY",
         "Referrer-Policy": "strict-origin-when-cross-origin",
@@ -66,7 +66,7 @@
       "status": 404,
       "headers": {
         "Cache-Control": "no-store",
-        "Content-Security-Policy": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' blob: https://*.up.railway.app https://*.onrender.com https://*.vercel.app https://*.supabase.co https://*.trainerssuperapp.my.id wss://*.trainerssuperapp.my.id wss://*.up.railway.app wss://*.vercel.app wss://*.onrender.com; media-src 'self' blob: https://*.supabase.co; worker-src 'self' blob:; form-action 'self'; upgrade-insecure-requests",
+        "Content-Security-Policy": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' blob: https://*.up.railway.app https://*.vercel.app https://*.supabase.co https://*.trainerssuperapp.my.id wss://*.trainerssuperapp.my.id wss://*.up.railway.app wss://*.vercel.app; media-src 'self' blob: https://*.supabase.co; worker-src 'self' blob:; form-action 'self'; upgrade-insecure-requests",
         "X-Content-Type-Options": "nosniff",
         "X-Frame-Options": "DENY",
         "Referrer-Policy": "strict-origin-when-cross-origin",
@@ -76,7 +76,7 @@
     {
       "src": "^/(?:account|api|auth/callback|dashboard|ketik|monitoring|pdkt|pending|preview|profiler|qa-analyzer|reset-password|sidak|telefun|tna|unauthorized|waiting-approval)(?:/.*)?$",
       "headers": {
-        "Content-Security-Policy": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' blob: https://*.up.railway.app https://*.onrender.com https://*.vercel.app https://*.supabase.co https://*.trainerssuperapp.my.id wss://*.trainerssuperapp.my.id wss://*.up.railway.app wss://*.vercel.app wss://*.onrender.com; media-src 'self' blob: https://*.supabase.co; worker-src 'self' blob:; form-action 'self'; upgrade-insecure-requests",
+        "Content-Security-Policy": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' blob: https://*.up.railway.app https://*.vercel.app https://*.supabase.co https://*.trainerssuperapp.my.id wss://*.trainerssuperapp.my.id wss://*.up.railway.app wss://*.vercel.app; media-src 'self' blob: https://*.supabase.co; worker-src 'self' blob:; form-action 'self'; upgrade-insecure-requests",
         "X-Content-Type-Options": "nosniff",
         "X-Frame-Options": "DENY",
         "Referrer-Policy": "strict-origin-when-cross-origin",
@@ -90,7 +90,7 @@
       "status": 400,
       "headers": {
         "Cache-Control": "no-store",
-        "Content-Security-Policy": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' blob: https://*.up.railway.app https://*.onrender.com https://*.vercel.app https://*.supabase.co https://*.trainerssuperapp.my.id wss://*.trainerssuperapp.my.id wss://*.up.railway.app wss://*.vercel.app wss://*.onrender.com; media-src 'self' blob: https://*.supabase.co; worker-src 'self' blob:; form-action 'self'; upgrade-insecure-requests",
+        "Content-Security-Policy": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' blob: https://*.up.railway.app https://*.vercel.app https://*.supabase.co https://*.trainerssuperapp.my.id wss://*.trainerssuperapp.my.id wss://*.up.railway.app wss://*.vercel.app; media-src 'self' blob: https://*.supabase.co; worker-src 'self' blob:; form-action 'self'; upgrade-insecure-requests",
         "X-Content-Type-Options": "nosniff",
         "X-Frame-Options": "DENY",
         "Referrer-Policy": "strict-origin-when-cross-origin",
@@ -102,7 +102,7 @@
       "status": 404,
       "headers": {
         "Cache-Control": "no-store",
-        "Content-Security-Policy": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' blob: https://*.up.railway.app https://*.onrender.com https://*.vercel.app https://*.supabase.co https://*.trainerssuperapp.my.id wss://*.trainerssuperapp.my.id wss://*.up.railway.app wss://*.vercel.app wss://*.onrender.com; media-src 'self' blob: https://*.supabase.co; worker-src 'self' blob:; form-action 'self'; upgrade-insecure-requests",
+        "Content-Security-Policy": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' blob: https://*.up.railway.app https://*.vercel.app https://*.supabase.co https://*.trainerssuperapp.my.id wss://*.trainerssuperapp.my.id wss://*.up.railway.app wss://*.vercel.app; media-src 'self' blob: https://*.supabase.co; worker-src 'self' blob:; form-action 'self'; upgrade-insecure-requests",
         "X-Content-Type-Options": "nosniff",
         "X-Frame-Options": "DENY",
         "Referrer-Policy": "strict-origin-when-cross-origin",
@@ -115,7 +115,7 @@
       "status": 404,
       "headers": {
         "Cache-Control": "no-store",
-        "Content-Security-Policy": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' blob: https://*.up.railway.app https://*.onrender.com https://*.vercel.app https://*.supabase.co https://*.trainerssuperapp.my.id wss://*.trainerssuperapp.my.id wss://*.up.railway.app wss://*.vercel.app wss://*.onrender.com; media-src 'self' blob: https://*.supabase.co; worker-src 'self' blob:; form-action 'self'; upgrade-insecure-requests",
+        "Content-Security-Policy": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' blob: https://*.up.railway.app https://*.vercel.app https://*.supabase.co https://*.trainerssuperapp.my.id wss://*.trainerssuperapp.my.id wss://*.up.railway.app wss://*.vercel.app; media-src 'self' blob: https://*.supabase.co; worker-src 'self' blob:; form-action 'self'; upgrade-insecure-requests",
         "X-Content-Type-Options": "nosniff",
         "X-Frame-Options": "DENY",
         "Referrer-Policy": "strict-origin-when-cross-origin",
@@ -127,7 +127,7 @@
       "status": 404,
       "headers": {
         "Cache-Control": "no-store",
-        "Content-Security-Policy": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' blob: https://*.up.railway.app https://*.onrender.com https://*.vercel.app https://*.supabase.co https://*.trainerssuperapp.my.id wss://*.trainerssuperapp.my.id wss://*.up.railway.app wss://*.vercel.app wss://*.onrender.com; media-src 'self' blob: https://*.supabase.co; worker-src 'self' blob:; form-action 'self'; upgrade-insecure-requests",
+        "Content-Security-Policy": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' blob: https://*.up.railway.app https://*.vercel.app https://*.supabase.co https://*.trainerssuperapp.my.id wss://*.trainerssuperapp.my.id wss://*.up.railway.app wss://*.vercel.app; media-src 'self' blob: https://*.supabase.co; worker-src 'self' blob:; form-action 'self'; upgrade-insecure-requests",
         "X-Content-Type-Options": "nosniff",
         "X-Frame-Options": "DENY",
         "Referrer-Policy": "strict-origin-when-cross-origin",
@@ -138,7 +138,7 @@
       "src": "^/(?:account|api|auth/callback|dashboard|ketik|monitoring|pdkt|pending|preview|profiler|qa-analyzer|reset-password|sidak|telefun|tna|unauthorized|waiting-approval)(?:/.*)?$",
       "dest": "/index.html",
       "headers": {
-        "Content-Security-Policy": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' blob: https://*.up.railway.app https://*.onrender.com https://*.vercel.app https://*.supabase.co https://*.trainerssuperapp.my.id wss://*.trainerssuperapp.my.id wss://*.up.railway.app wss://*.vercel.app wss://*.onrender.com; media-src 'self' blob: https://*.supabase.co; worker-src 'self' blob:; form-action 'self'; upgrade-insecure-requests",
+        "Content-Security-Policy": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' blob: https://*.up.railway.app https://*.vercel.app https://*.supabase.co https://*.trainerssuperapp.my.id wss://*.trainerssuperapp.my.id wss://*.up.railway.app wss://*.vercel.app; media-src 'self' blob: https://*.supabase.co; worker-src 'self' blob:; form-action 'self'; upgrade-insecure-requests",
         "X-Content-Type-Options": "nosniff",
         "X-Frame-Options": "DENY",
         "Referrer-Policy": "strict-origin-when-cross-origin",
@@ -150,7 +150,7 @@
       "src": "^/.*$",
       "dest": "/index.html",
       "headers": {
-        "Content-Security-Policy": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' blob: https://*.up.railway.app https://*.onrender.com https://*.vercel.app https://*.supabase.co https://*.trainerssuperapp.my.id wss://*.trainerssuperapp.my.id wss://*.up.railway.app wss://*.vercel.app wss://*.onrender.com; media-src 'self' blob: https://*.supabase.co; worker-src 'self' blob:; form-action 'self'; upgrade-insecure-requests",
+        "Content-Security-Policy": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' blob: https://*.up.railway.app https://*.vercel.app https://*.supabase.co https://*.trainerssuperapp.my.id wss://*.trainerssuperapp.my.id wss://*.up.railway.app wss://*.vercel.app; media-src 'self' blob: https://*.supabase.co; worker-src 'self' blob:; form-action 'self'; upgrade-insecure-requests",
         "X-Content-Type-Options": "nosniff",
         "X-Frame-Options": "DENY",
         "Referrer-Policy": "strict-origin-when-cross-origin",
