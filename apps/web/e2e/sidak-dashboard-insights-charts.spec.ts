@@ -580,7 +580,17 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
       if (route.request().method() === "GET") await held;
       await route.fallback();
     });
+    // Reload memuat ulang modul halaman dari dev server; lamanya bergantung
+    // pada beban mesin. Request dashboard hanya terkirim setelah komponen
+    // dashboard terpasang, jadi tunggu request itu sebelum memeriksa
+    // kerangka, bukan berlomba dengan pemuatan modul.
+    const dashboardRequested = page.waitForRequest(
+      (request) =>
+        request.method() === "GET" &&
+        /\/api\/v1\/sidak\/dashboard\?/.test(request.url()),
+    );
     await page.reload();
+    await dashboardRequested;
 
     const skeleton = page.getByTestId("sidak-dashboard-skeleton");
     await expect(skeleton).toBeVisible();
