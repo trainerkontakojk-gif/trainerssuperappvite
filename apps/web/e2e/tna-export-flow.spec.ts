@@ -8,7 +8,7 @@ import {
   planDetail,
 } from "./helpers/tnaHarness";
 
-// TNA phase 6 T2 (plans/markdown/tna-phase-6.md K40, D30): a printable HTML
+// TNA phase 6 T2 (docs/archive/plans/tna-phase-6.md K40, D30): a printable HTML
 // summary per plan, built in the browser from the plan detail already loaded.
 // Hermetic: every API response is mocked.
 const planPath = `/tna/rencana/${ids.plan}`;

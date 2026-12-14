@@ -13,7 +13,7 @@ import {
 
 /**
  * Monitoring tahap 2 — jadwal harga. Backend NYATA in-process + Supabase lokal
- * disposable (plan `plans/markdown/monitoring-phase-2-pricing-schedule.md`).
+ * disposable (plan `docs/archive/plans/monitoring-phase-2-pricing-schedule.md`).
  *
  * Kontrak:
  * - harga bisa dijadwalkan mulai tanggal X 00.00 WIB, hanya untuk tanggal

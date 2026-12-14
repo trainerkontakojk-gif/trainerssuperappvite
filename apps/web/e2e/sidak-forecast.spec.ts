@@ -3,7 +3,7 @@
  *
  * Hermetic: semua `/api` dijawab `helpers/hermeticShell` (fail-closed) dengan
  * fixture `helpers/sidakForecastFixture`; target dibuktikan dev-server lokal.
- * Kontrak: `plans/markdown/sidak-forecast-redesign.md`.
+ * Kontrak: `docs/archive/plans/sidak-forecast-redesign.md`.
  */
 
 import { expect, test, type Locator, type Page } from "@playwright/test";

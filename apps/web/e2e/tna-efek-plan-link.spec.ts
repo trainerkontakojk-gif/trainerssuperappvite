@@ -9,7 +9,7 @@ import { expectHermetic, waitForMockedApi } from "./helpers/hermeticShell";
 import { assertLocalDevOnlyTarget } from "./helpers/sidakJadwalShiftingHarness";
 import { ids, openTna, planDetail } from "./helpers/tnaHarness";
 
-// EFEK ↔ TNA link UI (plans/markdown/efek-tna-plan-link.md). Hermetic shell;
+// EFEK ↔ TNA link UI (docs/archive/plans/efek-tna-plan-link.md). Hermetic shell;
 // no backend, provider, or remote target.
 test.beforeAll(() => assertLocalDevOnlyTarget());
 

@@ -59,7 +59,7 @@ not egress. The `[API] Supabase client initialized for project …` log line sho
 `helpers/mockAuth.ts` makes the app _believe_ it is logged in; its `access_token` is not a
 JWT, and `apps/api` rejects it with `401 INVALID_TOKEN` (proven with a direct probe). A spec
 that mocks auth and then calls the real `/api` can never pass. Use the hermetic pattern, or
-`sidakRealBackend` for real data. Full rationale: [`plans/markdown/e2e-mocked-auth-contract.md`](../plans/markdown/e2e-mocked-auth-contract.md).
+`sidakRealBackend` for real data. Full rationale: [`docs/archive/plans/e2e-mocked-auth-contract.md`](archive/plans/e2e-mocked-auth-contract.md).
 
 ## Hermetic harness rules
 

@@ -129,7 +129,7 @@ export interface EfekNameMatch {
   candidates: EfekPesertaOption[];
 }
 
-/** Phase 2 report (plans/markdown/efek.md). Scores come from SIDAK monthly summaries. */
+/** Phase 2 report (docs/archive/plans/efek.md). Scores come from SIDAK monthly summaries. */
 export const EFEK_MAX_WINDOW = 6;
 export const EFEK_MAX_EXCLUSIONS = 10;
 export const efekExclusionsSchema = z

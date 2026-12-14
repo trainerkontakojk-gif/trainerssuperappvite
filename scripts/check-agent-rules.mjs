@@ -118,7 +118,7 @@ for (const name of readdirSync("apps/web/e2e").filter((f) => f.endsWith("-api.sp
 // 4. Applied migrations are immutable; 5. new ones sort after every existing one.
 const EDIT_ALLOWED = new Set([
   // Empty-database replay guard, approved by Fajar on 2026-10-10
-  // (plans/markdown/migration-replay-empty-db.md).
+  // (docs/archive/plans/migration-replay-empty-db.md).
   "supabase/migrations/20260716163000_sidak_root_cause_cluster.sql",
 ]);
 for (const [status, path] of changedFiles("MDR", "supabase/migrations/*.sql")) {

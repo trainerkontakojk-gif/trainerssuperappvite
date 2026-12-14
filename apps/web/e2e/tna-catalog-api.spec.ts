@@ -10,7 +10,7 @@ import {
   runSql,
 } from "./helpers/sidakRealBackend";
 
-// TNA phase 5 T2 (plans/markdown/tna-phase-5.md D25, K32-K36, P-1-P-4):
+// TNA phase 5 T2 (docs/archive/plans/tna-phase-5.md D25, K32-K36, P-1-P-4):
 // catalog API on the real local backend. Seed programs are never changed;
 // every program here is a fixture with a unique code (P-4).
 test.describe.configure({ mode: "serial" });

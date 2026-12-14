@@ -30,4 +30,4 @@ Context7 `/honojs/hono` confirms `serve({ fetch: app.fetch, port, hostname })` a
 - [x] Patch direct dependency floors/override and update only corresponding lockfile entries; verify audit GREEN and frozen install.
 - [x] Thermo-nuclear self-review; run complete no-backend CI projects, relevant backend regression, root typecheck/lint/build, diff checks.
 - [ ] Update canonical E2E documentation and changelog; two scoped commits (fixture grouping, dependency security patches); push once and inspect CI.
-- [x] Record evidence and resource cleanup under `plans/evidence/ci-telefun-fixtures-hono-patches-2026-11-15.md`.
+- [x] Record evidence and resource cleanup under `docs/archive/plans/ci-telefun-fixtures-hono-patches-2026-11-15.md`.

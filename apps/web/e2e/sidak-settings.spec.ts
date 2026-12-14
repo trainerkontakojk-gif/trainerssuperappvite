@@ -5,7 +5,7 @@
  * guard jaringan fail-closed, target dibuktikan dev-server lokal. Tidak ada
  * Supabase/produksi yang disentuh.
  *
- * Satu test per kontrak di `plans/markdown/sidak-settings-redesign.md` (1x) dan
+ * Satu test per kontrak di `docs/archive/plans/sidak-settings-redesign.md` (1x) dan
  * `plans/markdown/sidak-parameter-qa-v2.md` (2x: porsi skor, tanda perubahan,
  * garis waktu versi).
  */

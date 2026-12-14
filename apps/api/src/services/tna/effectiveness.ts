@@ -15,7 +15,7 @@ import {
 } from "@trainers/types";
 import { fetchAllPages } from "../../lib/supabase-pagination";
 
-// TNA phase 6 effectiveness (plans/markdown/tna-phase-6.md D28, K39, P-1,
+// TNA phase 6 effectiveness (docs/archive/plans/tna-phase-6.md D28, K39, P-1,
 // P-2). Only completed plans count, and only their frozen values: SIDAK is
 // never recomputed. Reads use the caller JWT (RLS admin/trainer).
 

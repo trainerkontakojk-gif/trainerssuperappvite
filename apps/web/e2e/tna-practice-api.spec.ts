@@ -10,7 +10,7 @@ import {
   runSql,
 } from "./helpers/sidakRealBackend";
 
-// TNA phase 3 T2 (plans/markdown/tna-phase-3.md D16/D17, K18-K21, P-3):
+// TNA phase 3 T2 (docs/archive/plans/tna-phase-3.md D16/D17, K18-K21, P-3):
 // practice progress on GET /tna/plans/:id. Real local Supabase; history rows
 // are written with psql so every counting rule has an explicit fixture.
 test.describe.configure({ mode: "serial" });

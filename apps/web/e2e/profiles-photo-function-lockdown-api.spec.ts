@@ -13,7 +13,7 @@ import { tnaApiRequest } from "./helpers/tnaApi";
 
 /**
  * Guard drift prod di foto Profiler, `profiles`, dan fungsi/tabel prod-only
- * (plans/markdown/profiles-photo-function-drift-lockdown.md). Supabase lokal
+ * (docs/archive/plans/profiles-photo-function-drift-lockdown.md). Supabase lokal
  * disposable + app API produksi.
  *
  * Audit prod 2026-12-01 menemukan:

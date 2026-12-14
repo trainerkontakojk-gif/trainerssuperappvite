@@ -10,7 +10,7 @@ import { PROFILER_MOCKS, TEAM_ID } from "./helpers/profilerMocks";
 import { assertLocalDevOnlyTarget } from "./helpers/sidakJadwalShiftingHarness";
 
 /**
- * Profiler tahap 1 (plans/markdown/profiler-phase1-fixes.md):
+ * Profiler tahap 1 (docs/archive/plans/profiler-phase1-fixes.md):
  * - form tambah wajib memilih folder tujuan, tanpa jatuh diam-diam ke "Batch 1";
  * - pilihan jabatan menampilkan label ("CCA"), bukan kode ("cca");
  * - teks Data sensitif jujur: data ikut tampil di slide dan ekspor;

@@ -13,7 +13,7 @@ import {
 /**
  * Privasi skenario mailbox PDKT — backend NYATA in-process + Supabase lokal.
  *
- * Kontrak (`plans/markdown/pdkt-mailbox-scenario-privacy.md`): peserta simulasi
+ * Kontrak (`docs/archive/plans/pdkt-mailbox-scenario-privacy.md`): peserta simulasi
  * tidak boleh melihat karakter konsumen, isi skenario, kunci jawaban, atau
  * penerima email, baik lewat API detail maupun lewat PostgREST langsung dengan
  * JWT-nya sendiri. Mailbox bersama, balasan, dan hapus tetap berjalan.

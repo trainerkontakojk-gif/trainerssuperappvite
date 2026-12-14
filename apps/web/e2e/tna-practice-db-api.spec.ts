@@ -8,7 +8,7 @@ import {
   sqlOne,
 } from "./helpers/sidakRealBackend";
 
-// TNA phase 3 T1 (plans/markdown/tna-phase-3.md D15, P-1, P-2): practice
+// TNA phase 3 T1 (docs/archive/plans/tna-phase-3.md D15, P-1, P-2): practice
 // targets per plan and a frozen per-participant practice snapshot. Real local
 // Supabase only. Catalog presence is checked first so a missing table is a
 // safe RED that never calls anything new.

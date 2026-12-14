@@ -4,7 +4,7 @@ import { waitForMockedApi } from "./helpers/hermeticShell";
 import { assertLocalDevOnlyTarget } from "./helpers/sidakJadwalShiftingHarness";
 import { ids, openTna, planDetail, program } from "./helpers/tnaHarness";
 
-// TNA phase 3 T4 (plans/markdown/tna-phase-3.md D19, P-4, Q-1, Q-2): practice
+// TNA phase 3 T4 (docs/archive/plans/tna-phase-3.md D19, P-4, Q-1, Q-2): practice
 // targets in the plan form and the practice progress section. Hermetic: every
 // API call is mocked.
 const path = `/api/v1/tna/plans/${ids.plan}`;

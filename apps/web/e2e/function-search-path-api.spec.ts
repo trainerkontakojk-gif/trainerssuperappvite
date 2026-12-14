@@ -10,7 +10,7 @@ import {
  * Guard Supabase advisor `function_search_path_mutable` (lint 0011).
  * Supabase lokal disposable.
  *
- * Kontrak (plans/markdown/function-search-path-pin.md):
+ * Kontrak (docs/archive/plans/function-search-path-pin.md):
  * - setiap fungsi di `public` yang bukan milik extension mem-pin
  *   `search_path`, supaya nama tanpa schema tidak bisa dibayangi objek di
  *   path pemanggil (mis. `pg_temp`);

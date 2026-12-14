@@ -11,7 +11,7 @@ import {
   efekMocks,
 } from "./helpers/tnaEfekHarness";
 
-// EFEK screens (plans/markdown/efek.md): TNA tab, report, session form, import.
+// EFEK screens (docs/archive/plans/efek.md): TNA tab, report, session form, import.
 test.beforeAll(() => assertLocalDevOnlyTarget());
 
 test("trainer membuka EFEK dari TNA dan membuat sesi CERIWIS yang diukur dari CSO", async ({

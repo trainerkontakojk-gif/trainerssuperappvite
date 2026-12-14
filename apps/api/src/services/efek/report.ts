@@ -35,7 +35,7 @@ import { isProperInputIndicator } from "./proper-input";
 import { listEfekPrograms } from "./sessions";
 
 /**
- * EFEK phase 2 (plans/markdown/efek.md): compares each participant's SIDAK
+ * EFEK phase 2 (docs/archive/plans/efek.md): compares each participant's SIDAK
  * monthly score before and after training with the same calendar month's service
  * average, including participants. Temuan reads use the caller JWT (RLS
  * admin/trainer); scoring rules come from the shared SIDAK loaders.

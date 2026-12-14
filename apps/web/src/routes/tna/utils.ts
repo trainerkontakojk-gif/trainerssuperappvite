@@ -223,7 +223,7 @@ export function parameterQuery(
   }).toString();
 }
 
-// Phase 3 practice labels (plans/markdown/tna-phase-3.md D19, Q-1, Q-2).
+// Phase 3 practice labels (docs/archive/plans/tna-phase-3.md D19, Q-1, Q-2).
 export const practiceModules: TnaPracticeModule[] =
   tnaPracticeModuleSchema.options;
 export const practiceModuleLabels = TNA_PRACTICE_MODULE_LABELS;

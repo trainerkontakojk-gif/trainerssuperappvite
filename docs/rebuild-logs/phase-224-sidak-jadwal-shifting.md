@@ -325,7 +325,7 @@ atau CSS rail. D2 awal yang melarang seluruh document scroll direvisi: workspace
 dan shell Kalender tetap wajib tidak overflow/scroll; document overflow hanya
 boleh sama dengan overflow rail `.sidebar-rail` yang diukur pada viewport yang
 sama. Alasan, toleransi, metrik, dan kontrak pengganti tercatat lengkap di
-`plans/markdown/sidak-jadwal-shifting-loop-exit.md`.
+`docs/archive/plans/sidak-jadwal-shifting-loop-exit.md`.
 
 - Kalender kini membatasi kontrol ke setengah isi shell dengan gulir internal;
   slot hasil dan matriks memakai flex/`min-h-0`, matriks menggulir pada kedua
@@ -420,7 +420,7 @@ untracked dihapus, `git status` untuk path itu kembali bersih.
 Reviewer independen (putaran exit 1) memberi **NEEDS_FIX: 1×P2 + 4×P3**. Dua temuan adalah
 kesalahan pemeriksa sendiri dan sudah diperbaiki:
 
-1. **P2 — Prettier gagal pada dua Markdown.** `plans/markdown/sidak-jadwal-shifting-loop-exit.md`
+1. **P2 — Prettier gagal pada dua Markdown.** `docs/archive/plans/sidak-jadwal-shifting-loop-exit.md`
    dan `docs/rebuild-logs/phase-224-sidak-jadwal-shifting.md` tidak terformat setelah pemeriksa
    menambahkan _Update 13_. Pemeriksa sebelumnya hanya memeriksa file TS, sehingga gelap.
    Perbaikan: `prettier --write` pada kesembilan file yang berubah → `prettier --check` **exit 0**.

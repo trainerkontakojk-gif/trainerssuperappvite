@@ -31,9 +31,9 @@ Migration: `20261001120000_add_temuan_business_dates.sql` (nullable `DATE`, idem
 
 ### Mengapa guard, bukan REVOKE EXECUTE?
 
-Image Supabase Postgres lokal 17.6.1.x pernah crash (`signal 11`) ketika PostgREST memanggil fungsi public yang EXECUTE-nya dicabut. Lima entry point TNA sengaja tetap EXECUTE untuk anon/authenticated/service_role; **grant ini bukan izin bisnis**. Guard pertama menolak caller biasa secara normal, tanpa menyentuh data. Jangan mengganti guard dengan pencabutan EXECUTE pada entry point public tanpa investigasi dan persetujuan terpisah. Bukti/alasan: [investigasi crash](../plans/markdown/tna-postgres-crash-investigation.md), [rencana rev. 7 K6](../plans/markdown/tna-phase-1.md), upstream supabase/postgres #2377/#2495 dan supabase/supabase #50900. Jika guard test memicu signal 11/PGRST001, berhenti; jangan mengulang untuk memaksa hijau.
+Image Supabase Postgres lokal 17.6.1.x pernah crash (`signal 11`) ketika PostgREST memanggil fungsi public yang EXECUTE-nya dicabut. Lima entry point TNA sengaja tetap EXECUTE untuk anon/authenticated/service_role; **grant ini bukan izin bisnis**. Guard pertama menolak caller biasa secara normal, tanpa menyentuh data. Jangan mengganti guard dengan pencabutan EXECUTE pada entry point public tanpa investigasi dan persetujuan terpisah. Bukti/alasan: [investigasi crash](archive/plans/tna-postgres-crash-investigation.md), [rencana rev. 7 K6](archive/plans/tna-phase-1.md), upstream supabase/postgres #2377/#2495 dan supabase/supabase #50900. Jika guard test memicu signal 11/PGRST001, berhenti; jangan mengulang untuk memaksa hijau.
 
-Bukti API lokal RLS/guard/atomisitas/baseline dan batas verifikasi UI: [laporan T6](../plans/markdown/tna-phase-1-t6-report.md). Akses leader membutuhkan rancangan scope dan RLS baru; tidak boleh hanya menambah role ke capability.
+Bukti API lokal RLS/guard/atomisitas/baseline dan batas verifikasi UI: [laporan T6](archive/plans/tna-phase-1-t6-report.md). Akses leader membutuhkan rancangan scope dan RLS baru; tidak boleh hanya menambah role ke capability.
 
 ## TNA — Indeks foreign key (2026-11-09)
 
@@ -41,7 +41,7 @@ Advisor produksi 2026-11-09 (lint `0001_unindexed_foreign_keys`) menandai sepulu
 
 - **Kontrak**: setiap FK di tabel `public.tna_*` punya indeks yang kolom depannya sama dengan kolom FK (aturan advisor; indeks parsial seperti `uq_tna_plans_open_need` ikut dihitung). E2E `apps/web/e2e/tna-fk-index-api.spec.ts` (project `tna-fk-index-real-backend`, hanya Supabase lokal) gagal bila ada FK TNA tanpa indeks, termasuk dari fase berikutnya.
 - Tanpa perubahan data, grant, atau RLS. Rollback membuang kesepuluh indeks tanpa kehilangan data.
-- Plan: `plans/markdown/tna-fk-indexes.md`.
+- Plan: `docs/archive/plans/tna-fk-indexes.md`.
 
 #### Apply produksi 2026-11-09
 

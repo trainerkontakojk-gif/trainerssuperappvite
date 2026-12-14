@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
-# Image for the API and Telefun services on Render (see render.yaml), also
-# published to GHCR for Coolify on a VPS.
-# Named Dockerfile.render on purpose: a root `Dockerfile` would make Railway
+# Image for the API and Telefun services, published to GHCR for Coolify on a
+# VPS (.github/workflows/coolify-images.yml). The name dates from the former
+# Render deploy; it is kept because a root `Dockerfile` would make Railway
 # switch from Railpack to this image.
 # One image holds both; the SERVICE env var (api | telefun) picks which starts.
 #

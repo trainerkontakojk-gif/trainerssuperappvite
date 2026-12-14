@@ -9,7 +9,7 @@ import { PROFILER_MOCKS, TEAM_ID } from "./helpers/profilerMocks";
 import { assertLocalDevOnlyTarget } from "./helpers/sidakJadwalShiftingHarness";
 
 /**
- * Profiler tahap 2 (plans/markdown/profiler-phase2-participants.md):
+ * Profiler tahap 2 (docs/archive/plans/profiler-phase2-participants.md):
  * satu daftar peserta di tab Peserta (Kartu/Tabel), profil dan edit peserta
  * di area utama workspace, Pilih banyak / Pindah folder / Atur urutan di tab
  * Peserta, dan /profiler/table menjadi pengalih ke mode Tabel.

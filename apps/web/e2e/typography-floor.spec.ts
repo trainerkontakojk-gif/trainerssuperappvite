@@ -1,5 +1,5 @@
 /**
- * Batas bawah ukuran teks global (plans/markdown/text-size-floor.md).
+ * Batas bawah ukuran teks global (docs/archive/plans/text-size-floor.md).
  *
  * Root aplikasi 14px membuat `text-xs` Tailwind (0.75rem) jatuh ke 10.5px.
  * Spec ini membuktikan utilitas yang benar-benar dikompilasi untuk aplikasi

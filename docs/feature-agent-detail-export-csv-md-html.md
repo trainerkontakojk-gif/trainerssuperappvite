@@ -21,7 +21,7 @@ Untuk layanan selain Call, slide `serviceHours` memuat jumlah tiket dengan ketid
 Bagian berikut mendokumentasikan implementasi dan pengujian historis, termasuk format CSV, Markdown, dan PDF A4.
 
 > **Pembaruan 2026-10-06 — keterbacaan laporan (plan
-> [`plans/markdown/sidak-agent-report-readability.md`](../plans/markdown/sidak-agent-report-readability.md)).**
+> [`docs/archive/plans/sidak-agent-report-readability.md`](archive/plans/sidak-agent-report-readability.md)).**
 > Bagian ini **menggantikan** kontrak lama di bawahnya bila bertentangan.
 >
 > - **Format:** sebelum opsi slide ditambahkan, menu **Unduh Laporan** menawarkan empat format:

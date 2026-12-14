@@ -8,7 +8,7 @@ import {
   sqlOne,
 } from "./helpers/sidakRealBackend";
 
-// TNA phase 5 T1 (plans/markdown/tna-phase-5.md D24, K32-K35, P-3, P-4):
+// TNA phase 5 T1 (docs/archive/plans/tna-phase-5.md D24, K32-K35, P-3, P-4):
 // program catalog writers and a frozen program snapshot on activation. Real
 // local Supabase only. Catalog presence is checked first so a missing schema
 // is a safe RED that never calls anything new. Seed programs are never

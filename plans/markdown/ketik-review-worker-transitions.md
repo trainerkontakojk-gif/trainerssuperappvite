@@ -53,7 +53,7 @@ Precise state of each:
 
 ### WS1: `transition_ketik_review_job` (Lane D)
 
-Follow the shape of `transition_ketik_session_status` in `20261116160000_ketik_session_status_transitions.sql`. That migration and its plan (`plans/markdown/ketik-backend-status-transitions.md`) are the house pattern; read both first.
+Follow the shape of `transition_ketik_session_status` in `20261116160000_ketik_session_status_transitions.sql`. That migration and its plan (`docs/archive/plans/ketik-backend-status-transitions.md`) are the house pattern; read both first.
 
 - New migration `supabase/migrations/<ts>_ketik_review_job_transitions.sql` plus paired `supabase/rollbacks/rollback_<ts>_ketik_review_job_transitions.sql` (load the `supabase-migration` skill).
 - One `SECURITY INVOKER`, `search_path=''`, **service_role-only** function `public.transition_ketik_review_job(...)` with a closed event set. Derive the status union from the live `ketik_review_jobs.status` CHECK constraint (expected `queued|processing|completed|failed`). Proposed events, to be confirmed against current RPC semantics:
@@ -116,7 +116,7 @@ Do not add unit tests (`AGENTS.md`: ask first, explain what E2E cannot prove).
 
 ### WS0: intake (all workstreams)
 
-- [x] Read `AGENTS.md`, `docs/AGENT_WORKFLOW.md`, this plan, and `plans/markdown/ketik-backend-status-transitions.md`. Load `trainers-superapp-tdd` before any WS1/WS2 edit; load `supabase-migration` for WS1.
+- [x] Read `AGENTS.md`, `docs/AGENT_WORKFLOW.md`, this plan, and `docs/archive/plans/ketik-backend-status-transitions.md`. Load `trainers-superapp-tdd` before any WS1/WS2 edit; load `supabase-migration` for WS1.
 - [x] Drift-check every file:line above against HEAD. Grep for **all** writers of `ketik_review_jobs.status` and `ketik_history.review_status` (`supabase/migrations/`, latest definitions only; `apps/api/src`). Add any missed writer to WS1 scope or report it.
 - [x] `graphify query` for `releaseKetikReview` / `claimKetikReview` callers (Lane C/D rule).
 

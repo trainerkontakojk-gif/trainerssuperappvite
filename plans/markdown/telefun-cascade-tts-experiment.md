@@ -4,7 +4,7 @@ Status: **BERHENTI di Task 0 (2026-12-06): gerbang latensi D4 gagal; tidak ada k
 
 ## Cara membaca plan ini (worker)
 
-1. Baca dulu, berurutan: `AGENTS.md`, `docs/AGENT_WORKFLOW.md` (§3 Lane D, §4 changelog, §5 Graphify/Context7, §7 verifikasi), `.claude/skills/trainers-superapp-tdd/SKILL.md`, lalu plan pendahulu `plans/markdown/telefun-tone-direction.md` (arahan nada + klip nonverbal) karena plan ini membangun di atasnya.
+1. Baca dulu, berurutan: `AGENTS.md`, `docs/AGENT_WORKFLOW.md` (§3 Lane D, §4 changelog, §5 Graphify/Context7, §7 verifikasi), `.claude/skills/trainers-superapp-tdd/SKILL.md`, lalu plan pendahulu `docs/archive/plans/telefun-tone-direction.md` (arahan nada + klip nonverbal) karena plan ini membangun di atasnya.
 2. Kerjakan task **berurutan**. Setiap task punya titik **STOP**: kalau syaratnya tidak terpenuhi, berhenti dan laporkan bukti ke Fajar. Jangan mengarang jalan lain.
 3. TDD: E2E Playwright RED dulu, GREEN, lalu rapikan. **Jangan menambah atau menjalankan unit test (Vitest)** tanpa izin Fajar; jangan sentuh `scripts/test-core.json` / `scripts/test-fast.json`.
 4. Satu test run pada satu waktu (Mac Fajar tidak kuat paralel). E2E terfokus dari `apps/web`: `pnpm exec playwright test e2e/<spec>.spec.ts -g "<judul test>"`.

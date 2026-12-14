@@ -10,7 +10,7 @@ import {
   runSql,
 } from "./helpers/sidakRealBackend";
 
-// TNA phase 6 T1 (plans/markdown/tna-phase-6.md D28-D29, K39, K42, P-1, P-2,
+// TNA phase 6 T1 (docs/archive/plans/tna-phase-6.md D28-D29, K39, K42, P-1, P-2,
 // P-4): the effectiveness aggregate and the due-count badge on the real local
 // backend. Completed plans are driven through the guarded service-role RPCs
 // with synthetic frozen snapshots, the same lifecycle the API uses.

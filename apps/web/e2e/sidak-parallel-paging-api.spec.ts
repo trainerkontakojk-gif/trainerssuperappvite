@@ -15,7 +15,7 @@ import {
 /**
  * Bacaan `qa_temuan` setahun penuh — backend NYATA in-process + Supabase lokal.
  *
- * Kontrak (`plans/markdown/sidak-parallel-paging.md`):
+ * Kontrak (`docs/archive/plans/sidak-parallel-paging.md`):
  * - `/home/attention`, `/sidak/agents`, `/sidak/dashboard`, dan
  *   `/sidak/dashboard/trend` menjaga lebih dari satu request PostgREST
  *   `qa_temuan` berjalan bersamaan (bukan halaman satu per satu);

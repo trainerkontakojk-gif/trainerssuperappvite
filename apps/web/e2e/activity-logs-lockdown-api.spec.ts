@@ -13,7 +13,7 @@ import {
 import { tnaApiRequest } from "./helpers/tnaApi";
 
 /**
- * Guard `public.activity_logs` (plans/markdown/activity-logs-lockdown.md).
+ * Guard `public.activity_logs` (docs/archive/plans/activity-logs-lockdown.md).
  * Supabase lokal disposable + app API produksi.
  *
  * Prod sempat punya policy dan grant di luar migration yang membuat setiap

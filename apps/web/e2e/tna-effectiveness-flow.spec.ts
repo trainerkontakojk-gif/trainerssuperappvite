@@ -4,7 +4,7 @@ import { expectHermetic, waitForMockedApi } from "./helpers/hermeticShell";
 import { assertLocalDevOnlyTarget } from "./helpers/sidakJadwalShiftingHarness";
 import { openTna } from "./helpers/tnaHarness";
 
-// TNA phase 6 T3 (plans/markdown/tna-phase-6.md D30, K39, K41, K42, P-2-P-5):
+// TNA phase 6 T3 (docs/archive/plans/tna-phase-6.md D30, K39, K41, K42, P-2-P-5):
 // the "Hasil rencana" dashboard and the due badge in navigation. Hermetic:
 // every API response is mocked.
 test.beforeAll(() => assertLocalDevOnlyTarget());

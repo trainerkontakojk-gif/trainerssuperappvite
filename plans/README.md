@@ -6,13 +6,13 @@ honor its STOP conditions, and update your row when done.
 
 ## Per-feature plans
 
-- [PDKT Integrity & Resilience](markdown/pdkt-integrity-resilience.md) — Lane D; all eight findings fixed locally, E2E/rollback/replay/root checks complete. Commit/push to main authorized; deployment and remote migration remain outside scope.
-- [Coolify Traffic Analytics Hardening](markdown/coolify-traffic-analytics-hardening.md) — Lane D; released on `main`; Coolify log labels applied to Web/API/Telefun; production smoke on Coolify and Vercel passed.
-- [Subdomain robots.txt](markdown/subdomain-robots.md) — Lane C; `Disallow: /` robots for the API and Telefun hosts.
+- [PDKT Integrity & Resilience](../docs/archive/plans/pdkt-integrity-resilience.md) — Lane D; all eight findings fixed locally, E2E/rollback/replay/root checks complete. Commit/push to main authorized; deployment and remote migration remain outside scope.
+- [Coolify Traffic Analytics Hardening](../docs/archive/plans/coolify-traffic-analytics-hardening.md) — Lane D; released on `main`; Coolify log labels applied to Web/API/Telefun; production smoke on Coolify and Vercel passed.
+- [Subdomain robots.txt](../docs/archive/plans/subdomain-robots.md) — Lane C; `Disallow: /` robots for the API and Telefun hosts.
 - [Jam layanan & durasi Call di heatmap SIDAK](markdown/sidak-jam-durasi-heatmap.md) — Lane D; implementasi & verifikasi lokal repo (Fase 1–5 + gerbang lokal Fase 6) selesai dan di-commit lokal tanpa push: migrasi + rollback (`20261126120000_add_temuan_jam_durasi.sql`), kontrak `packages/types/src/sidak-time.ts`, API CRUD & `GET /sidak/heatmap/time-profile`, UI input/import/edit & `SidakHeatmapTimeProfile`, E2E baru + regresi lokal + `typecheck`/`lint`/`build` lulus. Migrasi diterapkan ke prod `ruosnjmtywcrghjgqugz` (2026-11-26, izin Fajar) lalu kode di-push ke `main`; tersisa Fase 7 Hermes sync & backfill (di luar repo, izin per run).
 - [Akurasi transkrip agen Telefun](markdown/telefun-agent-transcript-accuracy.md) — Lane D saat eksekusi; implementasi/verifikasi lokal selesai: 42 E2E, root typecheck/lint/build, dan Graphify lulus. Transkripsi terpisah dengan `gemini-3.8-flash`, WPM/kata pengisi dihitung kode; lease minimum 600 detik. Belum deploy atau uji AI nyata.
 
-Lane C/D persisted plans live in [`plans/markdown/`](markdown/) and are tracked in Git. The git-ignored `plan/markdown/` directory is a legacy local archive; do not add new plans there.
+Lane C/D persisted plans live in [`plans/markdown/`](markdown/) and are tracked in Git. Finished plans (no open tasklist item, untouched for a week) move to [`docs/archive/plans/`](../docs/archive/plans/); older material lives beside them in `docs/archive/` (`plans-legacy/`, `advisor-plans/`, `prd.md`). Do not add new plans to the git-ignored `plan/markdown/` directory.
 
 ## Execution order & status
 
@@ -47,18 +47,18 @@ Lane C/D persisted plans live in [`plans/markdown/`](markdown/) and are tracked 
 
 ## Module behavior plans
 
-- [EFEK ↔ TNA — tautan sesi kelas ke rencana TNA](markdown/efek-tna-plan-link.md) — Lane D; DONE di `main` (2026-11-13): migrasi + rollback, API/tipe/UI; edit tanpa `tna_plan_id` mempertahankan tautan. API `tna-real-backend` 122/122, browser `tna-efek-plan-link` + `tna-efek` 24/24, root typecheck/lint/build lulus. Migrasi diterapkan ke produksi 2026-11-13 (lihat `docs/database.md`).
+- [EFEK ↔ TNA — tautan sesi kelas ke rencana TNA](../docs/archive/plans/efek-tna-plan-link.md) — Lane D; DONE di `main` (2026-11-13): migrasi + rollback, API/tipe/UI; edit tanpa `tna_plan_id` mempertahankan tautan. API `tna-real-backend` 122/122, browser `tna-efek-plan-link` + `tna-efek` 24/24, root typecheck/lint/build lulus. Migrasi diterapkan ke produksi 2026-11-13 (lihat `docs/database.md`).
 
-- [KETIK — Integritas, Ketahanan, dan Riwayat](markdown/ketik-integrity-resilience.md) — A/C/B.1/B.2/D/E DONE lokal. E: durable review worker, atomic rerun, izin/legacy UI; API 13/13, UI 4/4. Typecheck/lint lulus; build lulus pada source snapshot identik (ancestor ignore file di luar repo macet). Checkpoint A–D `63785527`; E ditutup melalui commit lokal atas instruksi user, tanpa push/deploy/remote migration. Evidence dan batas verifikasi tercatat di plan.
+- [KETIK — Integritas, Ketahanan, dan Riwayat](../docs/archive/plans/ketik-integrity-resilience.md) — A/C/B.1/B.2/D/E DONE lokal. E: durable review worker, atomic rerun, izin/legacy UI; API 13/13, UI 4/4. Typecheck/lint lulus; build lulus pada source snapshot identik (ancestor ignore file di luar repo macet). Checkpoint A–D `63785527`; E ditutup melalui commit lokal atas instruksi user, tanpa push/deploy/remote migration. Evidence dan batas verifikasi tercatat di plan.
 
-- [PDKT Navigation Flow](markdown/pdkt-navigation-flow.md) — Lane C; IMPLEMENTED lokal: PDKT 50/50, root typecheck/lint/build lulus; suite default tertahan assertion copy Monitoring yang stale. Tanpa commit, push, atau PR.
+- [PDKT Navigation Flow](../docs/archive/plans/pdkt-navigation-flow.md) — Lane C; IMPLEMENTED lokal: PDKT 50/50, root typecheck/lint/build lulus; suite default tertahan assertion copy Monitoring yang stale. Tanpa commit, push, atau PR.
 
-- [PDKT Practice Again — Legacy Subject](markdown/pdkt-practice-again-legacy-subject.md) — IMPLEMENTED lokal; E2E PDKT 64/64, root typecheck/lint dan diff check lulus. Lanjutan dari PDKT Navigation Flow.
+- [PDKT Practice Again — Legacy Subject](../docs/archive/plans/pdkt-practice-again-legacy-subject.md) — IMPLEMENTED lokal; E2E PDKT 64/64, root typecheck/lint dan diff check lulus. Lanjutan dari PDKT Navigation Flow.
 
 - [PDKT Telaah — Poin Konsumen, Temuan, Kalimat Penghubung](markdown/pdkt-telaah-consumer-points.md) — Lane C; IMPLEMENTED lokal (worktree `feat/pdkt-telaah-consumer-points`, belum commit): E2E PDKT 65/65, unit annotations 19/19, typecheck/lint/diff check lulus; audit `impeccable` 17/20, semua temuan diperbaiki.
-- [PDKT Telaah — Poin Konsumen Kosong, Langkah Tertaut, Catatan Manusiawi](markdown/pdkt-telaah-humane-notes.md) — Lane C; IMPLEMENTED lokal (worktree `fix/pdkt-telaah-humane-notes`, belum commit): unit 24/24 (disetujui), E2E PDKT 65/65, typecheck/lint/diff check lulus.
-- [PDF Hasil Telaah per Sesi — KETIK, Telefun, PDKT](markdown/session-review-pdf.md) — Lane C (frontend saja); Fase 0–3 selesai. Revisi 2026-10-31: percakapan dengan AI menjadi bagian utama beranotasi di ketiga PDF, PDKT ditambahkan. E2E PDF 24/24.
-- [PDKT — Email Dibalas Dibuka sebagai Email, Telaah lewat Tombol Terpisah](markdown/pdkt-dibalas-telaah-terpisah.md) — Lane C (frontend saja); IMPLEMENTED: E2E PDKT penuh 70/70; typecheck, lint, build, dan diff check lulus. Evidence di plan.
+- [PDKT Telaah — Poin Konsumen Kosong, Langkah Tertaut, Catatan Manusiawi](../docs/archive/plans/pdkt-telaah-humane-notes.md) — Lane C; IMPLEMENTED lokal (worktree `fix/pdkt-telaah-humane-notes`, belum commit): unit 24/24 (disetujui), E2E PDKT 65/65, typecheck/lint/diff check lulus.
+- [PDF Hasil Telaah per Sesi — KETIK, Telefun, PDKT](../docs/archive/plans/session-review-pdf.md) — Lane C (frontend saja); Fase 0–3 selesai. Revisi 2026-10-31: percakapan dengan AI menjadi bagian utama beranotasi di ketiga PDF, PDKT ditambahkan. E2E PDF 24/24.
+- [PDKT — Email Dibalas Dibuka sebagai Email, Telaah lewat Tombol Terpisah](../docs/archive/plans/pdkt-dibalas-telaah-terpisah.md) — Lane C (frontend saja); IMPLEMENTED: E2E PDKT penuh 70/70; typecheck, lint, build, dan diff check lulus. Evidence di plan.
 - [KETIK — Konsumen AI lebih manusiawi dan guard lampiran](markdown/ketik-consumer-humanization.md) — Lane C; DONE (2026-12-02): dua commit di `main` (guard lampiran, lalu prompt). E2E `ketik-consumer-prompt-real-backend` 18 passed; `ketik-session-real-backend` 27 passed, 1 skipped (satu test lampiran historis gagal karena storage lokal mati, sama dengan baseline); `ketik-consumer-close-real-backend` 3 passed, 1 skipped.
 
 ## Dependency notes

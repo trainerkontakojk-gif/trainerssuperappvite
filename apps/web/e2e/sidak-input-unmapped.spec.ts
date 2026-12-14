@@ -3,7 +3,7 @@
  * (snapshot rule indicator tanpa `legacy_indicator_id`) harus terlihat tidak
  * bisa dicatat SEBELUM pengguna mengisi, dan penolakan batch 422 dari server
  * tampil sebagai error, bukan "0 temuan tersimpan".
- * Plan: `plans/markdown/sidak-unmapped-indicator-findings.md`.
+ * Plan: `docs/archive/plans/sidak-unmapped-indicator-findings.md`.
  *
  * Harness mock fail-closed; tidak ada request ke database nyata.
  */

@@ -9,7 +9,7 @@ import { PROFILER_MOCKS, TEAM_ID } from "./helpers/profilerMocks";
 import { assertLocalDevOnlyTarget } from "./helpers/sidakJadwalShiftingHarness";
 
 /**
- * Profiler tahap 4 (plans/markdown/profiler-phase4-overview-stats-slides.md):
+ * Profiler tahap 4 (docs/archive/plans/profiler-phase4-overview-stats-slides.md):
  * ringkasan tahun menampilkan beberapa ulang tahun terdekat, statistik
  * memakai batang berlabel angka, slide punya deret nama untuk lompat, dan
  * di HP daftar peserta satu baris per orang.

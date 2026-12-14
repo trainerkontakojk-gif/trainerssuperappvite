@@ -8,7 +8,7 @@ import {
 
 /**
  * Monitoring tahap 5 — halaman Biaya AI dan rincian per orang (hermetic).
- * Plan `plans/markdown/monitoring-phase-5-biaya.md`; mockup bagian Biaya AI,
+ * Plan `docs/archive/plans/monitoring-phase-5-biaya.md`; mockup bagian Biaya AI,
  * Biaya per orang, dan Tampilan HP.
  */
 

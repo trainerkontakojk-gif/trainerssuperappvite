@@ -11,7 +11,7 @@ import { deleteSignedUp, signupProfile } from "./helpers/signupRealBackend";
 
 /**
  * The role a person picks when requesting access lands on their pending
- * profile (plans/markdown/signup-requested-role.md). Disposable local
+ * profile (docs/archive/plans/signup-requested-role.md). Disposable local
  * Supabase (`scripts/integration/supabase-bootstrap.sh`).
  *
  * Before the fix, `handle_new_user` created the profile with the column

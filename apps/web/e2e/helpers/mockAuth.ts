@@ -18,7 +18,7 @@ import { E2E_SUPABASE_STORAGE_KEY, E2E_SUPABASE_URL } from "./e2eTargets";
  *     `supabaseAdmin.auth.getUser(token)`, sehingga token ini dijawab
  *     `401 INVALID_TOKEN`. Dibuktikan dengan probe langsung:
  *     `curl -H "Authorization: Bearer live-test-token" /api/v1/profiler/years`
- *     → 401. Lihat `plans/markdown/e2e-mocked-auth-contract.md`.
+ *     → 401. Lihat `docs/archive/plans/e2e-mocked-auth-contract.md`.
  *
  * Jadi hanya ada dua pola yang SAH:
  *

@@ -52,7 +52,7 @@ const DASHBOARD_MOCKS: readonly ApiMock[] = [
  *
  * Menggantikan `e2e-p0-p1.spec.ts`, yang mencampur `mockSupabaseAuth` (token
  * palsu) dengan pemanggilan `/api` SUNGGUHAN sehingga tidak mungkin lulus
- * (`401 INVALID_TOKEN`). Lihat `plans/markdown/e2e-mocked-auth-contract.md`.
+ * (`401 INVALID_TOKEN`). Lihat `docs/archive/plans/e2e-mocked-auth-contract.md`.
  *
  * Yang dibuktikan: sesi mock lolos penjaga route, shell dirender, dan tidak ada
  * `/api` maupun host luar yang tersentuh. Yang TIDAK dibuktikan (dan bukan klaim

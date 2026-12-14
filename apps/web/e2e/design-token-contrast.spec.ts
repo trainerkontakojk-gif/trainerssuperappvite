@@ -1,5 +1,5 @@
 /**
- * Kontrak kontras token warna (plans/markdown/design-token-contrast-fix.md).
+ * Kontrak kontras token warna (docs/archive/plans/design-token-contrast-fix.md).
  *
  * Membaca nilai token yang benar-benar terkomputasi di browser pada tema terang
  * dan gelap, lalu memeriksa rasio kontras WCAG dan jarak hue antar-modul.

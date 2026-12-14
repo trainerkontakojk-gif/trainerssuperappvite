@@ -12,7 +12,7 @@ import { HOME_YEAR, homeMocks } from "./helpers/sidakHomeFixture";
 /**
  * Kunjungan pertama SIDAK (cakupan tim belum dipilih) — hermetic.
  *
- * Kontrak (`plans/markdown/sidak-parallel-paging.md`, batch 3):
+ * Kontrak (`docs/archive/plans/sidak-parallel-paging.md`, batch 3):
  * - tim bawaan dipilih dari `/sidak/folders` (daftar tim yang di-scope untuk
  *   leader) SEBELUM data pertama dimuat, jadi Dashboard, Ranking, dan Forecast
  *   memuat datanya satu kali, langsung dengan tim bawaan;

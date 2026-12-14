@@ -3,7 +3,7 @@ import type { TnaPlanEfek } from "@trainers/types";
 import { getEfekSessionSummaries } from "../efek/report";
 
 /**
- * Linked EFEK sessions for a TNA plan (plans/markdown/efek-tna-plan-link.md).
+ * Linked EFEK sessions for a TNA plan (docs/archive/plans/efek-tna-plan-link.md).
  * Informational only: the TNA verdict never reads these numbers. Δ and status
  * come from the existing EFEK report in one bounded build. A read failure makes
  * only this section unavailable; the plan itself stays readable.

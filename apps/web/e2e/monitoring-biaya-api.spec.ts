@@ -12,7 +12,7 @@ import {
 
 /**
  * Monitoring tahap 5 — Biaya AI. Backend NYATA in-process + Supabase lokal
- * disposable (plan `plans/markdown/monitoring-phase-5-biaya.md`).
+ * disposable (plan `docs/archive/plans/monitoring-phase-5-biaya.md`).
  *
  * Kontrak `GET /ai/monitoring/aggregation`:
  * - `user_id` mengembalikan rincian satu orang saja;

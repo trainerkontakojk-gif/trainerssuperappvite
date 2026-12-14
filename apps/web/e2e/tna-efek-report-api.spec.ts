@@ -15,7 +15,7 @@ import {
   runSql,
 } from "./helpers/sidakRealBackend";
 
-// EFEK phase 2 (plans/markdown/efek.md): before/after report computed from SIDAK
+// EFEK phase 2 (docs/archive/plans/efek.md): before/after report computed from SIDAK
 // temuan on the real Hono app against loopback Supabase. Scores live in
 // 2019 so no other fixture shares the comparison group; every row is removed.
 test.describe.configure({ mode: "serial" });

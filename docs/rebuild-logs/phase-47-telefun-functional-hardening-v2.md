@@ -102,4 +102,4 @@ Close critical parity gaps and hardening defects in the Telefun module identifie
 
 ## Related Plan
 
-`plan/markdown/telefun-functional-hardening-legacy-parity-v2.md`
+`docs/archive/plans-legacy/telefun-functional-hardening-legacy-parity-v2.md`

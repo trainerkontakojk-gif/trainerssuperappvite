@@ -17,7 +17,7 @@ import {
  * `GET /api/v1/sidak/dashboard` — KPI temuan per parameter dan per tiket.
  * Backend NYATA in-process + Supabase lokal disposable.
  *
- * Kontrak (`plans/markdown/sidak-kpi-per-tiket.md`), sama dengan satuan
+ * Kontrak (`docs/archive/plans/sidak-kpi-per-tiket.md`), sama dengan satuan
  * `tiket` heatmap SIDAK:
  * - hanya baris countable (`isCountableFinding`) yang dihitung;
  * - nomor tiket yang sama = satu tiket;

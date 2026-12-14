@@ -11,7 +11,7 @@ import {
 } from "./helpers/sidakRealBackend";
 
 /**
- * Agent self views (plan `plans/markdown/agent-self-sidak-ktp.md`).
+ * Agent self views (plan `docs/archive/plans/agent-self-sidak-ktp.md`).
  * Real JWT/Hono/PostgREST on the local Supabase stack; no business mocks.
  * Revision 2: an agent reads the staff per-agent SIDAK endpoints
  * (`sidak.agent.read`) for their own participant only, with full own findings;

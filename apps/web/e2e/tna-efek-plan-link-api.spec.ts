@@ -17,7 +17,7 @@ import {
   runSql,
 } from "./helpers/sidakRealBackend";
 
-// EFEK ↔ TNA link (plans/markdown/efek-tna-plan-link.md). Real Hono app
+// EFEK ↔ TNA link (docs/archive/plans/efek-tna-plan-link.md). Real Hono app
 // against loopback Supabase; every row is namespaced and removed.
 test.describe.configure({ mode: "serial" });
 

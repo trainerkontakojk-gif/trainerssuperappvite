@@ -2,7 +2,7 @@
 
 > **Status:** DONE
 > **Tanggal:** 2026-05-24
-> **Plan:** `plan/markdown/dashboard-post-login-legacy-parity-reaudit.md`
+> **Plan:** `docs/archive/plans-legacy/dashboard-post-login-legacy-parity-reaudit.md`
 
 ## Ringkasan
 
@@ -22,7 +22,7 @@ Memperbaiki 4 gap kritis pada halaman dashboard setelah login untuk mencapai ful
 | `apps/web/src/__tests__/useApi.test.ts` | Modified | Tambah 2 test: `sends Authorization Bearer header when token exists`, `does not send Authorization header when no token exists` |
 | `apps/web/src/__tests__/dashboard-post-login-parity.test.tsx` | Added | 5 test: recent activity count (5 items), fewer-than-5, empty array, formatTimeAgo, normalizeActionText |
 | `AGENTS.md` | Modified | Tambah phase 35 + file references |
-| `plan/markdown/dashboard-post-login-legacy-parity-reaudit.md` | Modified | Mark status EXECUTED |
+| `docs/archive/plans-legacy/dashboard-post-login-legacy-parity-reaudit.md` | Modified | Mark status EXECUTED |
 
 ## Acceptance Criteria Status
 

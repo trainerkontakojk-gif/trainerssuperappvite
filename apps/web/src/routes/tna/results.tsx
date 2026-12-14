@@ -28,7 +28,7 @@ import {
   verdictLabels,
 } from "./utils";
 
-// TNA phase 6 dashboard (plans/markdown/tna-phase-6.md D30, K39, K41, P-1,
+// TNA phase 6 dashboard (docs/archive/plans/tna-phase-6.md D30, K39, K41, P-1,
 // P-2). Completed plans only, from frozen values; EFEK stays separate.
 
 const VERDICTS: { id: TnaVerdict; color: string }[] = [

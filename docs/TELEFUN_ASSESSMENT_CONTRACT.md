@@ -9,7 +9,7 @@ sama.
 Model penilai dipilih melalui Monitoring → Model untuk tugas `telefun_assessment`.
 Gemini 4 Hydrogen dan Gemini 3.8 Flash mendukung input audio; bawaan kode tetap
 Gemini 3.8 Flash. Pilihan ini tidak mengubah model konsumen Gemini Live.
-[Bukti audio Hydrogen](../plans/markdown/telefun-hydrogen-annotations-fix.md)
+[Bukti audio Hydrogen](archive/plans/telefun-hydrogen-annotations-fix.md)
 memakai audio sintetis; bukti tersebut bukan evaluasi menyeluruh akurasi penilaian.
 
 Ringkasan coaching setelah penilaian (3–5 rekomendasi teks) memakai tugas

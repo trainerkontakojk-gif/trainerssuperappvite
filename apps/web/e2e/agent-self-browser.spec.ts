@@ -18,7 +18,7 @@ import {
 import { assertLocalDevOnlyTarget } from "./helpers/sidakJadwalShiftingHarness";
 
 /**
- * Agent self views — hermetic (plan `plans/markdown/agent-self-sidak-ktp.md`,
+ * Agent self views — hermetic (plan `docs/archive/plans/agent-self-sidak-ktp.md`,
  * revision 2).
  *
  * Contract: after password login an agent lands on the staff agent detail

@@ -86,7 +86,7 @@ function Choices<T extends string>({
 }
 
 /**
- * Create (no `program`) or edit a catalog program (plans/markdown/tna-phase-5.md
+ * Create (no `program`) or edit a catalog program (docs/archive/plans/tna-phase-5.md
  * D26, K33): code is set once and never edited; ids follow the code registries.
  */
 export function ProgramForm({

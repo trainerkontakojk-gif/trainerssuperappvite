@@ -67,7 +67,7 @@ export const tnaProgramSchema = z.object({
 });
 export type TnaProgram = z.infer<typeof tnaProgramSchema>;
 
-// Phase 5 catalog (plans/markdown/tna-phase-5.md D25, K33, K35). Membership is
+// Phase 5 catalog (docs/archive/plans/tna-phase-5.md D25, K33, K35). Membership is
 // checked against the code registries here; the database checks shape.
 const uniqueArray = <T extends z.ZodTypeAny>(item: T, max: number) =>
   z
@@ -293,7 +293,7 @@ const participantIds = z
     (ids) => new Set(ids).size === ids.length,
     "Peserta tidak boleh duplikat",
   );
-// Phase 3 practice targets and progress (plans/markdown/tna-phase-3.md D15-D17).
+// Phase 3 practice targets and progress (docs/archive/plans/tna-phase-3.md D15-D17).
 export const tnaPracticeModuleSchema = z.enum(["ketik", "pdkt", "telefun"]);
 export type TnaPracticeModule = z.infer<typeof tnaPracticeModuleSchema>;
 export const tnaPracticeStatusSchema = z.enum([
@@ -498,7 +498,7 @@ export interface TnaDueCount {
   count: number;
 }
 
-// Phase 6 effectiveness dashboard (plans/markdown/tna-phase-6.md D28-D29,
+// Phase 6 effectiveness dashboard (docs/archive/plans/tna-phase-6.md D28-D29,
 // K39, P-1, P-2). Dates are Asia/Jakarta calendar days of `completed_at`.
 const calendarDate = z
   .string()

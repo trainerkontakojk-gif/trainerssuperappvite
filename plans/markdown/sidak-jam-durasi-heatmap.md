@@ -3,7 +3,7 @@
 - **Status:** Fase 1–6 selesai dan sudah di `main` (migration prod diterapkan 2026-11-26). Fase 7 Hermes: sync harian sudah membawa jam/durasi; Januari–November 2026 terisi, termasuk 268 baris lewat pencocokan per tiket (2026-11-26). Tersisa keputusan QA atas 77 baris sheet yang tidak di-insert, dan cek tampilan di app.
 - **Tanggal rencana:** 2026-11-25; revisi 2026-11-26 (arti JAM semua layanan, kecocokan tanggal–jam, tanpa AHT, jam operasional chat, dan email/CSO/BKO dikeluarkan dari analisa jam). **Baseline:** `03589fb2` (`main`).
 - **Risk lane:** Lane D — schema/migration, kontrak API publik, dan penulisan data prod oleh Hermes.
-- **Kontrak terkait:** `plans/markdown/sidak-heatmap.md` (tanggal bisnis), `plans/markdown/sidak-heatmap-insights-agent.md` (kontrak heatmap terbaru: leader scope, `count_by`, `agent_id`).
+- **Kontrak terkait:** `docs/archive/plans/sidak-heatmap.md` (tanggal bisnis), `docs/archive/plans/sidak-heatmap-insights-agent.md` (kontrak heatmap terbaru: leader scope, `count_by`, `agent_id`).
 
 ## Requirement
 

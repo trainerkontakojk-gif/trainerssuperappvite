@@ -40,7 +40,7 @@ const listOr = (items: string[], empty: string) =>
   items.length ? items.join(", ") : empty;
 const usedBy = (count: number) => `${count.toLocaleString("id-ID")} rencana`;
 
-// TNA phase 5 catalog (plans/markdown/tna-phase-5.md D26, K33, K36, P-2).
+// TNA phase 5 catalog (docs/archive/plans/tna-phase-5.md D26, K33, K36, P-2).
 // Programs are never deleted: deactivating hides them from suggestions and
 // new plans while plans that already use them keep running. The list is a
 // table; adding or changing a program opens its own workspace (?ubah=).

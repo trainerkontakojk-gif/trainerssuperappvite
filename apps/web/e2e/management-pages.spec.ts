@@ -9,7 +9,7 @@ import { assertLocalDevOnlyTarget } from "./helpers/sidakJadwalShiftingHarness";
 /**
  * Halaman Management (Pengguna, Persetujuan Akses, Grup Akses) — hermetic.
  *
- * Kontrak redesain (`plans/markdown/management-pages-redesign.md`): satu shell
+ * Kontrak redesain (`docs/archive/plans/management-pages-redesign.md`): satu shell
  * bersama dengan navigasi seksi, tabel pengguna + halaman pengguna, konfirmasi
  * in-app (bukan `confirm()` browser), dan alur persetujuan/grup yang tetap
  * memanggil endpoint yang sama. Semua `/api` dimock; mutasi hanya dibuktikan

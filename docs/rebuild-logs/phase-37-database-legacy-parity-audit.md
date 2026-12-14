@@ -10,8 +10,8 @@
 > `20261017130000`–`20261017130300` (guard profil, trigger activity log, trigger
 > `updated_at`, tabel `results`), lalu diterapkan ke prod dan dicatat `applied`.
 > `update_results_updated_at` sengaja tidak dibuat (tabel `results` tidak punya
-> `updated_at`) dan dihapus dari prod. Rincian: `plans/markdown/qa-temuan-fill-tahun-trigger.md`
-> dan `plans/markdown/prod-parity-triggers-results.md`.
+> `updated_at`) dan dihapus dari prod. Rincian: `docs/archive/plans/qa-temuan-fill-tahun-trigger.md`
+> dan `docs/archive/plans/prod-parity-triggers-results.md`.
 
 ## Executive Summary
 

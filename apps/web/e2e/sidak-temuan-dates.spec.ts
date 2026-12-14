@@ -312,7 +312,7 @@ test.describe("Edit inline di Input Audit", () => {
 /**
  * Permukaan kedua: modal edit temuan di DETAIL AGENT.
  *
- * Ini menutup gap yang tercatat di plans/markdown/sidak-heatmap.md (Fase 3):
+ * Ini menutup gap yang tercatat di docs/archive/plans/sidak-heatmap.md (Fase 3):
  * implementasi `EditTemuanModal` sebelumnya hanya/typecheck tanpa bukti
  * perilaku end-to-end.
  */

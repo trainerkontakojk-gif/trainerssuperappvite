@@ -9,7 +9,7 @@ import { PROFILER_MOCKS, TEAM_ID } from "./helpers/profilerMocks";
 import { assertLocalDevOnlyTarget } from "./helpers/sidakJadwalShiftingHarness";
 
 /**
- * Profiler tahap 3 (plans/markdown/profiler-phase3-add-import-teams.md):
+ * Profiler tahap 3 (docs/archive/plans/profiler-phase3-add-import-teams.md):
  * Tambah peserta dan Impor terbuka di area utama workspace, Impor punya
  * langkah Periksa dengan alasan per baris sebelum menyimpan, Kelola daftar
  * tim menjadi dialog, dan rute lama dialihkan.

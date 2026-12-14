@@ -6,7 +6,7 @@ Patch keamanan minimum pada major yang sudah digunakan, plus Node lokal. Tidak a
 
 Status: **SELESAI untuk scope patch yang disetujui**. Gate produk PASS, termasuk rerun root lint/typecheck/build setelah koreksi peer; pembaruan cache lokal Graphify juga selesai (exit 0). Dua advisory dev-only tetap terbuka dan dirinci di bawah. Audit produksi yang bersih bukan bukti production sudah dipatch.
 
-Plan: [`plans/markdown/dependency-security-patches.md`](../plans/markdown/dependency-security-patches.md).
+Plan: [`docs/archive/plans/dependency-security-patches.md`](archive/plans/dependency-security-patches.md).
 
 ## Hasil keamanan
 
@@ -141,4 +141,4 @@ Evidence lokal: `/Users/nadindyta/.hermes/cache/scratch/trainers-security-fix-20
 - `pdf-artifact.json` dan `e2e-pdf-artifacts/Laporan_Audit_fixture.pdf`: salinan byte-identik PDF fixture yang benar-benar diunduh (11.219 bytes). Run pertama memakai lokasi default helper di OS temp; PDF diarsipkan ke scratch dengan checksum terverifikasi, dan runner berikutnya menetapkan `TMPDIR` scratch secara eksplisit.
 - `format-baseline-comparison.json`.
 
-Hash `plans/markdown/telefun-tone-direction.md` sama dengan awal. Direktori untracked Telefun dipertahankan. Tidak ada reset/stash/clean atau edit product source untuk menutupi gate. Laporan dan plan baru dibiarkan untracked; tidak di-stage/commit/push.
+Hash `docs/archive/plans/telefun-tone-direction.md` sama dengan awal. Direktori untracked Telefun dipertahankan. Tidak ada reset/stash/clean atau edit product source untuk menutupi gate. Laporan dan plan baru dibiarkan untracked; tidak di-stage/commit/push.

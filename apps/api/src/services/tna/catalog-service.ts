@@ -16,7 +16,7 @@ import { logActivity } from "../activity-log-service";
 import { throwTnaRpcError } from "./errors";
 import { listTnaPrograms } from "./read-service";
 
-// TNA phase 5 program catalog (plans/markdown/tna-phase-5.md D25, K32-K36).
+// TNA phase 5 program catalog (docs/archive/plans/tna-phase-5.md D25, K32-K36).
 // Reads use the caller JWT (RLS); writes go through the guarded service-role
 // RPCs (K6), with the actor taken from authentication, never from the body.
 

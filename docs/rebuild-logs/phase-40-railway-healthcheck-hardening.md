@@ -18,7 +18,7 @@ Mengunci root `start` ke web-only dengan service-specific scripts, plus smoke te
 | `package.json` (root) | 7 script baru — `start` default dikunci ke `pnpm run start:web`, `start:web`, `start:api`, `start:telefun`, `build:web`, `build:api`, `build:telefun`, `start:all` |
 | `scripts/deployment/railway-web-healthcheck-smoke.mjs` | **New** — spawn web di test `PORT`, poll `/`, assert HTTP 200, graceful shutdown |
 | `docs/deployment.md` | Railway Settings table (build/start command + healthcheck path per service), root scripts table, smoke test section |
-| `plan/markdown/railway-healthcheck-fix.md` | Implementation plan |
+| `docs/archive/plans-legacy/railway-healthcheck-fix.md` | Implementation plan |
 
 ## Railway Service Settings (per service)
 

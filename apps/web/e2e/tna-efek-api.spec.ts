@@ -16,7 +16,7 @@ import {
   runSql,
 } from "./helpers/sidakRealBackend";
 
-// EFEK phase 1 (plans/markdown/efek.md): training sessions + participants on the
+// EFEK phase 1 (docs/archive/plans/efek.md): training sessions + participants on the
 // real Hono app against loopback Supabase. Every row is namespaced and removed.
 test.describe.configure({ mode: "serial" });
 

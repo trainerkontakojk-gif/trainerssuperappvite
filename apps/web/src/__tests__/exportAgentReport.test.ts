@@ -14,7 +14,7 @@
  * `NaN` maupun `Infinity` menjadi `null` sebelum sampai ke peramban. Bukti
  * langsungnya — menyuntik `Number.NaN` ke fixture E2E dan melihat test tetap
  * hijau — ada di catatan verifikasi Fase 5 pada
- * `plans/markdown/sidak-agent-report-html-redesign.md`. Jadi nilai non-berhingga
+ * `docs/archive/plans/sidak-agent-report-html-redesign.md`. Jadi nilai non-berhingga
  * hanya bisa masuk lewat cast di sisi runtime, dan hanya jalur itu yang bisa
  * mengujinya.
  *

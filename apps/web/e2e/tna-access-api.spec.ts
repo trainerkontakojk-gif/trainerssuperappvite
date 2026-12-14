@@ -27,7 +27,7 @@ const MUTATION_FUNCTIONS = [
   "tna_update_evaluation_period(uuid,uuid,timestamptz,uuid)",
   "tna_complete_plan(uuid,uuid,timestamptz,jsonb,jsonb,text,text,text)",
   "tna_cancel_plan(uuid,uuid,timestamptz,text)",
-  // Phase 5 catalog writers (plans/markdown/tna-phase-5.md D24).
+  // Phase 5 catalog writers (docs/archive/plans/tna-phase-5.md D24).
   "tna_create_program(uuid,jsonb)",
   "tna_update_program(uuid,uuid,timestamptz,jsonb)",
   "tna_set_program_active(uuid,uuid,timestamptz,boolean)",

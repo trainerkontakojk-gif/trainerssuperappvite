@@ -2,7 +2,7 @@
 
 - **Status:** approved by Fajar 2026-10-17 ("A + C as proposed", with the defaults for every open question); implemented, not committed.
 - **Lane:** D. It changes the public TNA API contract (`/tna/parameters`, new `GET /tna/periods`), adds a `trendStatus` value to the D1 table, and changes candidate selection. No schema/RLS/migration.
-- **Parent plan:** `plans/markdown/tna-phase-1.md` rev. 7, D1 (metric contract, "do not change without Fajar's approval").
+- **Parent plan:** `docs/archive/plans/tna-phase-1.md` rev. 7, D1 (metric contract, "do not change without Fajar's approval").
 
 ## Requirement
 
@@ -115,7 +115,7 @@ A + C. Needs stay allowed on running periods; N = 0 days; evaluation options are
 - [x] Backend: `PERIOD_TIMEZONE_OFFSET_HOURS`, `periodStatus()`, `computeTrend`/`buildSnapshot` changes, `GET /tna/periods`, narrative sentence.
 - [x] GREEN: rerun the spec; then rerun `tna-metrics-api`, `tna-needs-api`, `tna-plan-api`, and `tna-evaluation-*-api` (one run at a time) for regressions.
 - [x] UI: period source and default, banner, trend text on `/tna` and `/tna/parameter`.
-- [x] Update D1 in `plans/markdown/tna-phase-1.md` (trend table row + candidate clause) and `docs/architecture.md` if it documents the TNA contract.
+- [x] Update D1 in `docs/archive/plans/tna-phase-1.md` (trend table row + candidate clause) and `docs/architecture.md` if it documents the TNA contract.
 - [x] `pnpm --dir apps/api exec tsc --noEmit -p tsconfig.json`, `pnpm --filter @trainers/web exec tsc --noEmit`, lint on touched files, `git diff --check`.
 - [x] `thermo-nuclear` review.
 - [x] CHANGELOG entry.

@@ -13,7 +13,7 @@ import {
   telefunPracticeNote,
 } from "./utils";
 
-// TNA phase 3 progress section (plans/markdown/tna-phase-3.md D19, P-4, Q-1,
+// TNA phase 3 progress section (docs/archive/plans/tna-phase-3.md D19, P-4, Q-1,
 // Q-2). Practice data supports the QA evaluation; it never replaces it.
 export function PracticeProgress({
   practice,

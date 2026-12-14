@@ -10,7 +10,7 @@ import {
 
 /**
  * Telefun schema contract against the local database (replaces the old
- * migration-text unit test). Plan: plans/markdown/telefun-schema-contract-e2e.md.
+ * migration-text unit test). Plan: docs/archive/plans/telefun-schema-contract-e2e.md.
  * Anon rejection of the coaching RPC lives in exposed-function-guard-api.spec.ts.
  */
 

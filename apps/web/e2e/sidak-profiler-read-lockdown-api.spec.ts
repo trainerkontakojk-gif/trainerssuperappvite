@@ -14,7 +14,7 @@ import { tnaApiRequest } from "./helpers/tnaApi";
 
 /**
  * Guard baca langsung tabel SIDAK/Profiler
- * (plans/markdown/sidak-profiler-read-all-lockdown.md). Supabase lokal
+ * (docs/archive/plans/sidak-profiler-read-all-lockdown.md). Supabase lokal
  * disposable + app API produksi.
  *
  * Prod sempat masih membawa policy `read_all` (`auth.role() =

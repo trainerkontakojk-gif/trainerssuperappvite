@@ -5,7 +5,7 @@
  * (Supabase and Telefun on loopback), not the root `.env` that points at the
  * production project, that loading the app sends nothing off-machine, and
  * that the dev server's `/api` proxy never reaches a process on `:3001`.
- * See `plans/markdown/e2e-webserver-isolation.md`.
+ * See `docs/archive/plans/e2e-webserver-isolation.md`.
  */
 import { createServer, type RequestListener, type Server } from "node:http";
 import { expect, test } from "@playwright/test";

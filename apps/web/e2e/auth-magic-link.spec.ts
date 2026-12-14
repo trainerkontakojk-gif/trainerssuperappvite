@@ -12,7 +12,7 @@ import { test, expect } from "@playwright/test";
  *
  * SUPABASE_URL wajib loopback (Supabase lokal). Host lain ditolak (throw, bukan
  * skip) sebelum request apa pun: generate_link dengan service-role menulis token
- * auth di project tujuan. Lihat plans/markdown/e2e-webserver-isolation.md (G2).
+ * auth di project tujuan. Lihat docs/archive/plans/e2e-webserver-isolation.md (G2).
  */
 const E2E_EMAIL = process.env.E2E_TEST_EMAIL;
 const SUPABASE_URL = process.env.SUPABASE_URL ?? process.env.VITE_SUPABASE_URL;

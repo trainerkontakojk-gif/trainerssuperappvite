@@ -1,7 +1,7 @@
 /**
  * E2E real backend: parameter baru di versi aturan harus bisa dicatat sebagai
  * temuan dengan ID master `qa_indicators` (plan
- * `plans/markdown/sidak-unmapped-indicator-findings.md`).
+ * `docs/archive/plans/sidak-unmapped-indicator-findings.md`).
  *
  * Router Hono ASLI (rule-versions, core, temuan) dijalankan in-process terhadap
  * Supabase LOKAL disposable (`apps/api/.env.integration`, loopback fail-closed).

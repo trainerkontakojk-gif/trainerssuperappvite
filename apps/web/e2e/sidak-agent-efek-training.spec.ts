@@ -1,5 +1,5 @@
 /**
- * EFEK fase 3 (plans/markdown/efek.md): sidebar detail agent SIDAK menampilkan
+ * EFEK fase 3 (docs/archive/plans/efek.md): sidebar detail agent SIDAK menampilkan
  * baris "Ikut pelatihan" dari quickview untuk admin/trainer, dengan tautan ke
  * rincian program EFEK. Hermetic lewat harness detail agent (fail-closed).
  */

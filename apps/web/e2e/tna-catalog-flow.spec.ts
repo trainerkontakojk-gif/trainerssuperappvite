@@ -4,7 +4,7 @@ import { waitForMockedApi } from "./helpers/hermeticShell";
 import { assertLocalDevOnlyTarget } from "./helpers/sidakJadwalShiftingHarness";
 import { ids, openTna, planDetail, program } from "./helpers/tnaHarness";
 
-// TNA phase 5 T3 (plans/markdown/tna-phase-5.md D26, K33, K34, K36, P-2,
+// TNA phase 5 T3 (docs/archive/plans/tna-phase-5.md D26, K33, K34, K36, P-2,
 // P-3): program catalog page and the program row on plan detail. Hermetic:
 // every API call is mocked.
 test.beforeAll(() => assertLocalDevOnlyTarget());

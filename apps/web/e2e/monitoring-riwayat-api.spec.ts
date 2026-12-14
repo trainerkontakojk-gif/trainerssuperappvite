@@ -13,7 +13,7 @@ import {
 /**
  * Monitoring tahap 3 — Riwayat difilter dan dibagi per halaman di server.
  * Backend NYATA in-process + Supabase lokal disposable
- * (plan `plans/markdown/monitoring-phase-3-riwayat.md`).
+ * (plan `docs/archive/plans/monitoring-phase-3-riwayat.md`).
  *
  * Kontrak `GET /ai/monitoring/history`:
  * - satu baris ringkas per sesi (tanpa transkrip), 25 per halaman, terbaru dulu;

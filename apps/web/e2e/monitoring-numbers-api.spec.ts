@@ -13,7 +13,7 @@ import {
 
 /**
  * Monitoring tahap 1 — angka yang benar. Backend NYATA in-process + Supabase
- * lokal disposable (plan `plans/markdown/monitoring-phase-1-numbers.md`).
+ * lokal disposable (plan `docs/archive/plans/monitoring-phase-1-numbers.md`).
  *
  * Kontrak:
  * - durasi sesi KETIK = selisih stempel waktu pesan pertama dan terakhir, bukan

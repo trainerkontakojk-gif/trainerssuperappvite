@@ -22,7 +22,7 @@ import {
   type RawSimulationRow,
 } from "../simulations/sources";
 
-// TNA phase 3 practice progress (plans/markdown/tna-phase-3.md D16, K18-K21).
+// TNA phase 3 practice progress (docs/archive/plans/tna-phase-3.md D16, K18-K21).
 //
 // K21: this is the only TNA module that reads simulation history with the
 // service role, because history RLS is owner-only. It reads ids, subject,

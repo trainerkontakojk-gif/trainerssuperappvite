@@ -21,7 +21,7 @@ import {
  * - permintaan akses leader dihitung dari sumber `/admin/leader-requests/pending`;
  * - satu sumber gagal → 200 dengan `partial: true`, item lain tetap ada.
  *
- * Tahap 3 `plans/markdown/dashboard-wsn.md` §7 menambah `worstAgents` pada item
+ * Tahap 3 `docs/archive/plans/dashboard-wsn.md` §7 menambah `worstAgents` pada item
  * `agents_below_target`: maksimal tiga agen berisiko dengan skor terendah
  * (seri diurutkan nama), hanya dari direktori yang sudah dibatasi scope.
  *

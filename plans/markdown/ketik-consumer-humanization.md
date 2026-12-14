@@ -78,9 +78,9 @@ Konsumen lebih manusiawi (commit 2):
 
 ### Keputusan lama yang diubah
 
-- `plans/markdown/ketik-konsumen-realistis.md` baris 18: nada Marah turun hanya setelah beberapa balasan baik berturut-turut, dan empati template membuatnya makin kesal. Diganti D2.
-- `plans/markdown/ketik-lampiran-proaktif.md` baris 20: bila sudah tiga chat, tag ditempel ke chat terakhir. Diganti D3.
-- `plans/markdown/ketik-ritme-balasan.md` baris 10: cek pemahaman berulang membuat Marah dan Kritis kesal. Dipersempit oleh D1. Persona Kritis (`checkIn`: "Kalau ditanya berulang kali, kamu mulai terganggu.") tidak berubah.
+- `docs/archive/plans/ketik-konsumen-realistis.md` baris 18: nada Marah turun hanya setelah beberapa balasan baik berturut-turut, dan empati template membuatnya makin kesal. Diganti D2.
+- `docs/archive/plans/ketik-lampiran-proaktif.md` baris 20: bila sudah tiga chat, tag ditempel ke chat terakhir. Diganti D3.
+- `docs/archive/plans/ketik-ritme-balasan.md` baris 10: cek pemahaman berulang membuat Marah dan Kritis kesal. Dipersempit oleh D1. Persona Kritis (`checkIn`: "Kalau ditanya berulang kali, kamu mulai terganggu.") tidak berubah.
 
 Plan lama itu tidak diedit; untuk tiga hal di atas, plan ini yang berlaku.
 

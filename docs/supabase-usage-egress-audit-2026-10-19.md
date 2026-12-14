@@ -29,7 +29,7 @@
 - Query Postgres berupa `SELECT` melalui Management API.
 - Storage API: listing, signed URL, dan pemeriksaan header respons.
 - Dashboard Usage: kartu ringkasan dan data chart melalui sesi pemilik.
-- Kode dan dokumentasi repo saat audit, termasuk `docs/deployment.md`, `docs/architecture.md`, `docs/CODEX_CLOUD.md`, dan `plans/markdown/e2e-webserver-isolation.md`.
+- Kode dan dokumentasi repo saat audit, termasuk `docs/deployment.md`, `docs/architecture.md`, `docs/CODEX_CLOUD.md`, dan `docs/archive/plans/e2e-webserver-isolation.md`.
 
 Kredensial tidak disertakan. Penggunaan PAT atau service-role untuk operasi baca **tidak berarti hak kredensialnya read-only**.
 

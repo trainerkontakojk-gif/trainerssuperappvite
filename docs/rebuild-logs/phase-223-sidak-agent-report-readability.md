@@ -2,7 +2,7 @@
 
 Tanggal: 2026-10-06
 
-Lane: C. Plan: `plans/markdown/sidak-agent-report-readability.md`.
+Lane: C. Plan: `docs/archive/plans/sidak-agent-report-readability.md`.
 
 Scope: laporan unduhan `/sidak/agents/:id` dinilai berantakan dan tidak human
 readable. Disetujui Fajar: tahap 1 (perbaikan cepat) + tahap 2 (restrukturisasi

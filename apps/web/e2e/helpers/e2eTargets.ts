@@ -5,7 +5,7 @@
  *
  * Port 9 (TCP discard) has no listener, so a request a spec forgot to mock
  * fails fast on this machine instead of reaching a real service.
- * See `plans/markdown/e2e-webserver-isolation.md`.
+ * See `docs/archive/plans/e2e-webserver-isolation.md`.
  */
 export const E2E_SUPABASE_URL = "http://127.0.0.1:9";
 

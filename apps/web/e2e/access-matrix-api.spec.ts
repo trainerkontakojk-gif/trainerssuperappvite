@@ -338,7 +338,7 @@ for (const role of [
   });
 }
 
-// Activity logs are an append-only audit trail (plans/markdown/management-pages-redesign.md):
+// Activity logs are an append-only audit trail (docs/archive/plans/management-pages-redesign.md):
 // no role may delete them, so the route must not exist at all.
 for (const role of ["admin", "trainer", "leader", "agent"]) {
   test(`${role}: activity logs cannot be deleted`, async () => {
