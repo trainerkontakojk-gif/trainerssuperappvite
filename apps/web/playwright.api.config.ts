@@ -258,6 +258,10 @@ export default defineConfig({
       testMatch: "sidak-publish-atomic-api.spec.ts",
     },
     {
+      name: "sidak-supersede-guard-real-backend",
+      testMatch: "sidak-supersede-guard-api.spec.ts",
+    },
+    {
       name: "sidak-period-usage-real-backend",
       testMatch: "sidak-period-usage-api.spec.ts",
     },

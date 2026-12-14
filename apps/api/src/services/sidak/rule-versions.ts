@@ -378,16 +378,10 @@ export async function supersedeRuleVersion(
   userId: string,
   change_reason?: string,
 ) {
-  const { data: existing } = await supabaseAdmin
-    .from("qa_service_rule_versions")
-    .select("status")
-    .eq("id", id)
-    .single();
-
-  if (!existing) throw new Error("Versi aturan tidak ditemukan");
-  if (existing.status !== "published")
-    throw new Error("Hanya versi published yang bisa di-supersede");
-
+  const failed = () =>
+    new Error(
+      "Gagal menonaktifkan versi aturan. Coba lagi beberapa saat lagi.",
+    );
   const updates: Record<string, any> = {
     status: "superseded",
     superseded_by: userId,
@@ -395,17 +389,39 @@ export async function supersedeRuleVersion(
   };
   if (change_reason !== undefined) updates.change_reason = change_reason;
 
+  // The published -> superseded transition is decided by this guarded UPDATE,
+  // so concurrent requests cannot both pass a stale status read.
   const { data: result, error } = await supabaseAdmin
     .from("qa_service_rule_versions")
     .update(updates)
     .eq("id", id)
+    .eq("status", "published")
     .select()
-    .single();
+    .maybeSingle();
 
-  if (error)
-    throw new Error(`Gagal menonaktifkan versi aturan: ${error.message}`);
-  invalidatePublishedRuleVersions();
-  return result;
+  if (error) throw failed();
+  if (result) {
+    invalidatePublishedRuleVersions();
+    return result;
+  }
+
+  const { data: existing, error: readError } = await supabaseAdmin
+    .from("qa_service_rule_versions")
+    .select("id")
+    .eq("id", id)
+    .maybeSingle();
+  if (readError) throw failed();
+  if (!existing)
+    throw new RulePublishError(
+      "Versi aturan tidak ditemukan",
+      "NOT_FOUND",
+      404,
+    );
+  throw new RulePublishError(
+    "Hanya versi published yang bisa di-supersede",
+    "CONFLICT",
+    409,
+  );
 }
 
 export async function getRuleVersionIndicators(versionId: string) {
