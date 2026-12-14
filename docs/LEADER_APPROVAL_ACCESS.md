@@ -206,7 +206,7 @@ Used in `apps/web/src/routes/profiler/index.tsx` and `apps/web/src/routes/sidak/
 
 ### Frontend: Route Guard (Subroute Protection)
 
-The `requireCapability` guard in `apps/web/src/router.tsx` protects SIDAK subroutes from deep-link bypass (KTP has no separate view routes, see below). It checks the shared capability catalog and applies `LEADER_APPROVAL_MODULE` metadata for leaders. Caught redirects are rethrown with TanStack `isRedirect()`:
+The `requireCapability` guard in `apps/web/src/router/guards.ts` protects SIDAK subroutes from deep-link bypass (KTP has no separate view routes, see below). It checks the shared capability catalog and applies `LEADER_APPROVAL_MODULE` metadata for leaders. Caught redirects are rethrown with TanStack `isRedirect()`:
 
 - Admin/Trainer → passes immediately (no approval check)
 - Leader with `approved` access status for the target module → passes
