@@ -427,7 +427,9 @@ export function ChoiceGroup({
               }
               onChange={() => onChange?.(option.value)}
               className={
-                segmented ? "sr-only" : "mt-0.5 size-5 shrink-0 accent-foreground"
+                segmented
+                  ? "sr-only"
+                  : "mt-0.5 size-5 shrink-0 accent-foreground"
               }
             />
             <span className="min-w-0">

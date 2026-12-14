@@ -97,6 +97,9 @@ for (const width of [1440, 390]) {
     const coverage = page.getByRole("region", {
       name: "Klaster tanpa program",
     });
+    await expect(coverage).toContainText(
+      "klaster penyebab belum punya program aktif",
+    );
     await expect(
       coverage
         .getByRole("listitem")
@@ -105,30 +108,29 @@ for (const width of [1440, 390]) {
     await expect(coverage.getByText("Proses iDeb SLIK")).toBeVisible();
     await expect(coverage.getByText("Lainnya")).toHaveCount(0);
 
-    const rows = page.getByRole("list", { name: "Daftar program" });
-    const active = rows
-      .getByRole("listitem")
-      .filter({ hasText: "Ketelitian dan Verifikasi Data" });
-    await expect(active).toContainText("verifikasi · Keterampilan · Aktif");
+    // Programs are a table; inactive ones sit under their own "Nonaktif" row.
+    const table = page.getByRole("table", { name: "Daftar program" });
+    const rows = table.locator("tbody tr[data-program]");
+    const active = rows.filter({ hasText: "Ketelitian dan Verifikasi Data" });
+    await expect(active).toContainText("verifikasi");
+    await expect(active).toContainText("Keterampilan");
     await expect(active).toContainText(
       "Kurang teliti verifikasi data, Salah jawaban",
     );
     await expect(active).toContainText("Call, Chat");
     await expect(active).toContainText("KETIK, PDKT");
     await expect(active).toContainText("2 rencana");
-    const inactive = rows
-      .getByRole("listitem")
-      .filter({ hasText: "Penanganan Email Lama" });
-    await expect(inactive).toContainText("email-lama · Proses · Nonaktif");
+    const inactive = rows.filter({ hasText: "Penanganan Email Lama" });
+    await expect(inactive).toContainText("email-lama");
+    await expect(inactive).toContainText("Proses");
+    await expect(table.getByText("Nonaktif (1)")).toBeVisible();
     await expect(inactive).toContainText("Semua layanan");
     await expect(inactive).toContainText("Tanpa latihan");
     await expect(
       inactive.getByRole("button", { name: "Aktifkan Penanganan Email Lama" }),
     ).toBeVisible();
     // Active programs are listed before inactive ones.
-    await expect(rows.getByRole("listitem").first()).toContainText(
-      "Ketelitian dan Verifikasi Data",
-    );
+    await expect(rows.first()).toContainText("Ketelitian dan Verifikasi Data");
     await noHorizontalScroll(page);
     const tag = width === 390 ? "mobile" : "desktop";
     await page.screenshot({
@@ -168,6 +170,8 @@ test("tambah program: validasi di klien, body terkirim, kode ganda ditampilkan",
     }),
   );
   await page.getByRole("button", { name: "Tambah program" }).click();
+  // Adding a program opens its own workspace page.
+  await expect(page).toHaveURL(/\/tna\/katalog\?ubah=baru$/);
   const form = page.getByRole("form", { name: "Program baru" });
   await form.getByLabel("Kode").fill("Kode Salah");
   await form
@@ -176,7 +180,10 @@ test("tambah program: validasi di klien, body terkirim, kode ganda ditampilkan",
   await form
     .getByLabel("Deskripsi")
     .fill("Latihan mengelola hold dan waktu tunggu di telepon.");
-  await form.getByLabel("Jenis gap").selectOption("perilaku");
+  await form
+    .getByRole("group", { name: "Jenis gap" })
+    .getByText("Perilaku", { exact: true })
+    .click();
   const clusters = form.getByRole("group", { name: "Klaster pemicu" });
   await clusters.getByLabel("Durasi hold/waktu tunggu").check();
   await clusters.getByLabel("Komunikasi layanan telepon").check();
@@ -256,6 +263,7 @@ test("ubah program: form terisi tanpa kode, PATCH membawa revisi", async ({
     .getByRole("group", { name: "Latihan simulasi" })
     .getByLabel("PDKT")
     .uncheck();
+  await expect(form).toContainText("2 perubahan belum disimpan");
   const patch = page.waitForRequest((r) => r.method() === "PATCH");
   await form.getByRole("button", { name: "Simpan program" }).click();
   expect((await patch).postDataJSON()).toEqual({
@@ -270,6 +278,7 @@ test("ubah program: form terisi tanpa kode, PATCH membawa revisi", async ({
   });
   await expect(page.getByRole("status")).toContainText("Program disimpan");
   await expect(form).toHaveCount(0);
+  await expect(page).toHaveURL(/\/tna\/katalog$/);
   await waitForMockedApi(audit, [`PATCH /api/v1/tna/programs/${program.id}`]);
 });
 
@@ -291,11 +300,17 @@ test("nonaktifkan: konfirmasi menyebut jumlah rencana; revisi basi minta muat ul
       },
     }),
   );
+  // Deactivating lives in its own box on the program's workspace page and
+  // asks again in a dialog.
   await page
-    .getByRole("button", { name: "Nonaktifkan Ketelitian dan Verifikasi Data" })
+    .getByRole("button", { name: "Ubah Ketelitian dan Verifikasi Data" })
     .click();
-  const confirm = page.getByRole("group", {
-    name: "Konfirmasi nonaktifkan Ketelitian dan Verifikasi Data",
+  await page
+    .getByRole("region", { name: "Status program" })
+    .getByRole("button", { name: "Nonaktifkan", exact: true })
+    .click();
+  const confirm = page.getByRole("dialog", {
+    name: "Nonaktifkan Ketelitian dan Verifikasi Data?",
   });
   await expect(confirm).toContainText("Dipakai 2 rencana");
   await expect(confirm).toContainText("tetap berjalan");
