@@ -123,12 +123,25 @@ type SlideContent =
       days: string[];
       rows: { label: string; critical: boolean; columns: number[] }[];
     }
-  | { kind: "tickets"; table: AgentSlideTable };
+  | { kind: "tickets"; table: AgentSlideTable }
+  | {
+      /**
+       * Posisi agen di matriks kuadran timnya (skor QA × jumlah temuan).
+       * Dibuat di browser dari Ranking tim, hanya untuk staf; API tidak
+       * pernah mengirim slide ini. Agen lain tanpa nama.
+       */
+      kind: "quadrant";
+      agentId: string;
+      team: string;
+      agents: { agentId: string; score: number; defects: number }[];
+    };
 
 export type AgentReportSlide = SlideFrame & SlideContent;
 
 export interface SidakAgentSlideReport {
   photoUrl: string | null;
+  /** Jendela audit yang dipakai semua slide (bulan 1–12, inklusif). */
+  period: { year: number; startMonth: number; endMonth: number };
   slides: AgentReportSlide[];
 }
 

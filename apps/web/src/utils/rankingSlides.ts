@@ -33,6 +33,7 @@ import {
   label,
   type SlideCanvas,
 } from "./agentSlideCanvas";
+import { QUADRANT_SLIDE_COLOR } from "./agentSlideQuadrant";
 import { rankChangeLabel } from "./sidakRanking";
 import { formatSidakScore, sidakScoreTone } from "./sidakScoreStatus";
 
@@ -47,12 +48,7 @@ export type RankingSlidesInput = {
 
 export const TABLE_ROWS_PER_SLIDE = 14;
 
-const QUADRANT_COLOR: Record<QuadrantKey, { dot: string; fill: string }> = {
-  prioritas: { dot: "BE123C", fill: "FFF1F2" },
-  ringan: { dot: "B45309", fill: "FFFBEB" },
-  berat: { dot: "1D4ED8", fill: "EFF6FF" },
-  pertahankan: { dot: "047857", fill: "ECFDF5" },
-};
+const QUADRANT_COLOR = QUADRANT_SLIDE_COLOR;
 
 const NUMBER = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 2 });
 
