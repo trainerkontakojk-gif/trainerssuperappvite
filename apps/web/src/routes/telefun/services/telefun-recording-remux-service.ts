@@ -43,18 +43,12 @@ export async function remuxRecording(
   errorCode?: string;
 }> {
   try {
-    console.log(`[remux] Starting remux for session ${sessionId}`);
-
     const data = await unwrapResponse(
       await telefunClient["remux-recording"][":sessionId"].$post({
         param: { sessionId },
         json: {},
       }),
     ) as RemuxRecordingResult;
-
-    console.log(
-      `[remux] Session ${sessionId} — remuxed: ${data?.remuxed ?? "unknown"}`,
-    );
 
     return { success: true, data };
   } catch (err: unknown) {

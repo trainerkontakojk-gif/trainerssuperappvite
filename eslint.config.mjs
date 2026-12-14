@@ -258,6 +258,16 @@ export default tseslint.config(
     },
   },
 
+  // Browser debug output reaches every user's console. Keep intentional
+  // diagnostics on console.info/warn/error; remove console.log after debugging.
+  {
+    files: ['apps/web/src/**/*.{ts,tsx}'],
+    ignores: [...TEST_FILES],
+    rules: {
+      'no-console': ['error', { allow: ['info', 'warn', 'error'] }],
+    },
+  },
+
   // Design system v2: kelas ukuran huruf rem dan warna palet mentah ditolak.
   // Daftar ignores = berkas lama yang sengaja masih memakainya (ekspor slide KTP,
   // warna identitas modul/tim/kategori, isian pekat di bawah teks putih).

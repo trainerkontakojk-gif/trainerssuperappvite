@@ -436,7 +436,6 @@ export const PhoneInterface: React.FC<PhoneInterfaceProps> = ({
         };
 
         if (!isActive) return;
-        console.log("[Telefun] Starting ringtone sequence");
         setIsRinging(true);
         setConnectionState("Memanggil...");
         const ring = playIncomingRing();
@@ -464,13 +463,9 @@ export const PhoneInterface: React.FC<PhoneInterfaceProps> = ({
         await ring;
         ringing = false;
         if (!isActive || endCallStartedRef.current) {
-          console.log(
-            "[Telefun] Call ended or component unmounted during ringtone",
-          );
           return;
         }
 
-        console.log("[Telefun] Ringtone finished");
         setIsRinging(false);
         setConnectionState(latestStatus);
       } catch (err: unknown) {
@@ -490,7 +485,6 @@ export const PhoneInterface: React.FC<PhoneInterfaceProps> = ({
     startCallSequence();
 
     return () => {
-      console.log("[Telefun] PhoneInterface unmounting, cleaning up");
       isActive = false;
       mountedRef.current = false;
       stopHoldMusic();

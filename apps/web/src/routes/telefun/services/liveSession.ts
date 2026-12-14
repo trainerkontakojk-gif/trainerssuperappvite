@@ -337,11 +337,6 @@ export class LiveSession {
       wsUrl.pathname = wsUrl.pathname.endsWith("/ws") ? wsUrl.pathname : "/ws";
       wsUrl.searchParams.delete("token");
       wsUrl.searchParams.delete("sessionId");
-      console.log("[Telefun] WebSocket target:", {
-        url: wsUrl.toString(),
-        hasSessionId: Boolean(this.config.sessionId),
-        transport: this.config.telefunTransport,
-      });
 
       const socket = new WebSocket(wsUrl.toString());
       this.ws = socket;
@@ -411,11 +406,6 @@ export class LiveSession {
         this.clearSetupTimeout();
         this.stopStalledWatchdog();
         const mapped = mapTelefunCloseEvent(event);
-        console.log("[Telefun] WebSocket closed:", {
-          code: event.code,
-          reason: event.reason,
-          mapped,
-        });
         this.setSessionState("ended");
         this.onStatusChange(
           mapped.severity === "normal" ? "Selesai" : "Terputus",
