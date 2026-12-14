@@ -680,7 +680,7 @@ export default function SidakDashboardPage() {
                       parameterLabels={parameterLabels}
                       onSelect={selectSeries}
                     />
-                    <div className="relative mt-4 h-[340px] w-full">
+                    <div className="relative mt-4 min-h-[340px] w-full flex-1">
                       {forecastLoading && (
                         <div className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-surface-elevated/80">
                           <Loader2

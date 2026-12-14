@@ -225,6 +225,7 @@ Kartu per entitas diperbolehkan ketika setiap kartu adalah target navigasi yang 
   - satu seri lewat pemilih "Tampilkan" (Total temuan atau satu parameter), kembali ke total saat cakupan berubah;
   - proyeksi selalu tampil bila tersimpan;
   - anotasi periode berjalan ("Belum final", temuan berjalan, gap ke proyeksi SES).
+  - grafik minimal 340px dan mengisi sisa tinggi panel (`flex-1`), supaya saat sebaris dengan Parameter teratas yang lebih panjang tidak ada ruang kosong di bawah grafik.
 - **Posisi agen** adalah ringkasan tab Matriks Ranking:
   - garis, kuadran, dan warnanya sama dengan Ranking (target QA 95, rata-rata temuan, kotak sama besar, semua parameter);
   - data dari seluruh ranking cakupan aktif (`/sidak/ranking`), bukan `topAgents` dashboard yang dibatasi;

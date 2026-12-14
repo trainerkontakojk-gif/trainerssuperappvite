@@ -510,6 +510,58 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
     expectHermetic(audit);
   });
 
+  test("grafik tren mengisi tinggi panel saat Parameter teratas lebih panjang", async ({
+    page,
+  }) => {
+    // Delapan parameter seperti di prod, jadi daftar lebih tinggi dari tren.
+    const tallData = {
+      ...DENSE_DATA,
+      paretoData: Array.from({ length: 8 }, (_, index) => ({
+        name: `${LONG_PARAMETERS[index % LONG_PARAMETERS.length]} ${index + 1}`,
+        fullName: `${LONG_PARAMETERS[index % LONG_PARAMETERS.length]} ${index + 1}`,
+        count: 40 - index * 4,
+        cumulative: 0,
+        category: index % 3 === 0 ? "critical" : "non_critical",
+      })),
+    };
+    const apiMocks = DASHBOARD_READY_MOCKS.map((mock) =>
+      mock.path === "/api/v1/sidak/dashboard"
+        ? { ...mock, body: { success: true, data: tallData } }
+        : mock,
+    );
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const audit = await openHermeticShell(page, {
+      path: "/sidak/dashboard",
+      apiMocks,
+    });
+    await waitForMockedApi(audit, ["/sidak/dashboard?", "/dashboard/forecast"]);
+    const trend = page.getByRole("region", { name: "Tren temuan" });
+    const parameters = page.getByRole("region", { name: "Parameter teratas" });
+    await expect(trend.locator("svg.recharts-surface").first()).toBeVisible();
+
+    // Kedua panel sebaris, dan Parameter teratas yang menentukan tingginya.
+    const [trendBox, parameterBox] = await Promise.all([
+      trend.boundingBox(),
+      parameters.boundingBox(),
+    ]);
+    expect(Math.abs(trendBox!.y - parameterBox!.y)).toBeLessThanOrEqual(1);
+    expect(Math.abs(trendBox!.height - parameterBox!.height)).toBeLessThanOrEqual(1);
+    // Grafik tumbuh melebihi wadah minimumnya (340px) untuk mengisi panel.
+    const chartBox = await trend.locator("svg.recharts-surface").first().boundingBox();
+    expect(chartBox!.height).toBeGreaterThan(360);
+    // Tidak ada ruang kosong di bawah isi panel Tren.
+    const emptyBelow = await trend.evaluate((panel) => {
+      const content = panel.lastElementChild!;
+      const last = content.lastElementChild!;
+      return (
+        content.getBoundingClientRect().bottom -
+        last.getBoundingClientRect().bottom
+      );
+    });
+    expect(emptyBelow).toBeLessThanOrEqual(1);
+    expectHermetic(audit);
+  });
+
   test("menampilkan skeleton, bukan teks loading, saat dashboard pertama dimuat", async ({
     page,
   }) => {
