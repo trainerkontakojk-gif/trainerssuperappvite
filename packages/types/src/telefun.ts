@@ -149,7 +149,6 @@ export interface TelefunHistory {
   scoring_claimed_at?: string | null;
   scoring_completed_at?: string | null;
   scoring_attempt_count?: number | null;
-  scoring_last_error?: string | null;
   scoring_next_attempt_at?: string | null;
   voice_assessment?: VoiceQualityAssessment | null;
   session_metrics?: SessionMetrics | null;

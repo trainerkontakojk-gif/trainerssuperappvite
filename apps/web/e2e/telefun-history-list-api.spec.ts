@@ -107,4 +107,6 @@ test("the history list leaves out the transcript and scoring internals, and one 
   expect(full).not.toHaveProperty("detail");
   expect(full.messages).toEqual(messages);
   expect(full).not.toHaveProperty("scoring_claim_token_hash");
+  // The worker's failure text can carry provider or database detail.
+  expect(full).not.toHaveProperty("scoring_last_error");
 });

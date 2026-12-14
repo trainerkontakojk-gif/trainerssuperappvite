@@ -97,15 +97,21 @@ export function projectTelefunHistoryRow<
     voice_assessment?: unknown;
     scoring_claim_token_hash?: unknown;
     scoring_claim_owner?: unknown;
+    scoring_last_error?: unknown;
   },
 >(
   row: T,
-): Omit<T, "scoring_claim_token_hash" | "scoring_claim_owner"> &
+): Omit<
+  T,
+  "scoring_claim_token_hash" | "scoring_claim_owner" | "scoring_last_error"
+> &
   TelefunHistoryScoringView {
-  // The scoring worker's claim stays on the server.
+  // The scoring worker's claim and its failure text (provider or database
+  // detail) stay on the server.
   const {
     scoring_claim_token_hash: _hash,
     scoring_claim_owner: _owner,
+    scoring_last_error: _lastError,
     ...enriched
   } = enrichTelefunHistoryFeedback(row);
   return {
