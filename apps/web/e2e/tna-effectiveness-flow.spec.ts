@@ -141,8 +141,10 @@ async function setTheme(page: Page, theme: "dark" | "light") {
 
 const summary = (page: Page) =>
   page.getByRole("region", { name: "Ringkasan rencana selesai" });
-const groupList = (page: Page) =>
-  page.getByRole("list", { name: "Hasil per kelompok" });
+const groupTable = (page: Page) =>
+  page.getByRole("table", { name: "Hasil per kelompok" });
+const groupRows = (page: Page) =>
+  groupTable(page).locator("tbody tr[data-group]");
 
 for (const width of [1440, 390]) {
   test(`hasil ${width}: tab, ringkasan, kelompok program, rencana di balik angka`, async ({
@@ -162,18 +164,16 @@ for (const width of [1440, 390]) {
     await expect(page.getByRole("link", { name: "EFEK" }).last()).toBeVisible();
 
     const tiles = summary(page);
-    await expect(tiles).toContainText("Rencana selesai");
-    await expect(tiles).toContainText("4");
-    await expect(tiles).toContainText("Tercapai penuh");
-    await expect(tiles).toContainText("50%");
-    await expect(tiles).toContainText("Turun 150 per 100 sesi");
+    await expect(tiles).toContainText("4 rencana selesai");
+    await expect(tiles).toContainText("50% tercapai penuh");
+    await expect(tiles).toContainText("turun 150 per 100 sesi");
     await expect(tiles).toContainText("12,5 hari");
 
-    const rows = groupList(page).getByRole("listitem");
+    const rows = groupRows(page);
     await expect(rows).toHaveCount(2);
     const first = rows.first();
     await expect(first).toContainText("Ketelitian dan Verifikasi Data");
-    await expect(first).toContainText("3 selesai");
+    await expect(first.locator('td[data-label="Selesai"]')).toHaveText("3");
     // Verdict mix is always text, never color alone.
     await expect(first).toContainText(
       "1 tercapai · 1 tercapai sebagian · 1 tidak tercapai",
@@ -188,10 +188,11 @@ for (const width of [1440, 390]) {
     await expect(second).toContainText("30 hari");
 
     // P-2: the plans behind the numbers.
-    await first.getByText("Lihat 3 rencana").click();
-    const link = first.getByRole("link", { name: /Rencana uji 3/ });
+    await first.getByRole("button", { name: "Lihat 3 rencana" }).click();
+    const plansRow = groupTable(page).locator("tbody tr[data-plans]");
+    const link = plansRow.getByRole("link", { name: /Rencana uji 3/ });
     await expect(link).toHaveAttribute("href", `/tna/rencana/${planIds[2]}`);
-    await expect(first).toContainText("Tidak tercapai");
+    await expect(plansRow).toContainText("Tidak tercapai");
 
     await noHorizontalScroll(page);
     const tag = width === 390 ? "mobile" : "desktop";
@@ -201,7 +202,7 @@ for (const width of [1440, 390]) {
     });
     await setTheme(page, "dark");
     await expect(page.locator("html")).toHaveClass(/dark/);
-    await expect(groupList(page).getByRole("listitem")).toHaveCount(2);
+    await expect(groupRows(page)).toHaveCount(2);
     await page.screenshot({
       path: testInfo.outputPath(`tna-phase-6-${tag}-hasil-gelap.png`),
       fullPage: true,
@@ -222,10 +223,13 @@ test("filter kelompok dan tanggal masuk URL dan query", async ({ page }) => {
     dueCount(0),
     effectivenessMock(ok(effectiveness())),
   ]);
-  await expect(groupList(page).getByRole("listitem")).toHaveCount(2);
+  await expect(groupRows(page)).toHaveCount(2);
   expect(requests[0]).toBe("");
 
-  await page.getByLabel("Kelompokkan menurut").selectOption("gap_type");
+  await page
+    .getByRole("group", { name: "Kelompokkan menurut" })
+    .getByText("Jenis gap", { exact: true })
+    .click();
   await expect(page).toHaveURL(/group=gap_type/);
   await expect.poll(() => requests.at(-1)).toBe("?group_by=gap_type");
 
@@ -245,10 +249,10 @@ test("label kelompok gap dan layanan memakai label manusiawi", async ({
     dueCount(0),
     effectivenessMock(ok(effectiveness("gap_type"))),
   ]);
-  const rows = groupList(page).getByRole("listitem");
+  const rows = groupRows(page);
   await expect(rows.first()).toContainText("Keterampilan");
   await expect(rows.nth(1)).toContainText("Proses");
-  await expect(page.getByLabel("Kelompokkan menurut")).toHaveValue("gap_type");
+  await expect(page.getByRole("radio", { name: "Jenis gap" })).toBeChecked();
 });
 
 test("kosong: tanpa filter dan dengan filter punya pesan berbeda", async ({
@@ -260,10 +264,10 @@ test("kosong: tanpa filter dan dengan filter punya pesan berbeda", async ({
   ]);
   await expect(
     page.getByText(
-      "Belum ada rencana selesai. Dashboard terisi setelah evaluasi pertama diselesaikan.",
+      "Belum ada rencana selesai. Halaman ini terisi setelah evaluasi pertama diselesaikan.",
     ),
   ).toBeVisible({ timeout: 20000 });
-  await expect(groupList(page)).toHaveCount(0);
+  await expect(groupTable(page)).toHaveCount(0);
 
   await page.getByLabel("Selesai dari").fill("2026-01-01");
   await expect(
@@ -297,7 +301,7 @@ test("gagal dimuat: pesan server dan Coba lagi memuat ulang", async ({
   state.body = ok(effectiveness());
   state.status = 200;
   await page.getByRole("button", { name: "Coba lagi" }).click();
-  await expect(groupList(page).getByRole("listitem")).toHaveCount(2);
+  await expect(groupRows(page)).toHaveCount(2);
 });
 
 test("badge: jumlah jatuh tempo di sidebar, dimuat ulang saat masuk TNA", async ({
@@ -345,7 +349,7 @@ test("badge: nol atau gagal tidak tampil dan tidak menampilkan error", async ({
       mock,
       effectivenessMock(ok(effectiveness())),
     ]);
-    await expect(groupList(page).getByRole("listitem")).toHaveCount(2, {
+    await expect(groupRows(page)).toHaveCount(2, {
       timeout: 20000,
     });
     await waitForMockedApi(audit, ["GET /api/v1/tna/plans/due-count"]);

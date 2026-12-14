@@ -185,6 +185,27 @@ jobs:
           practice-staff-history.spec.ts
           --reporter=line
 
+      # Redesign seluruh tampilan TNA dan EFEK (plans/markdown/tna-redesign.md):
+      # semua spec browser TNA yang hermetik (API ditiru), supaya tampilan
+      # baru diuji di setiap PR.
+      - name: Hermetic browser E2E (TNA dan EFEK)
+        if: ${{ !cancelled() }}
+        working-directory: apps/web
+        run: >-
+          pnpm exec playwright test
+          tna-flow.spec.ts
+          tna-catalog-flow.spec.ts
+          tna-effectiveness-flow.spec.ts
+          tna-evaluation-flow.spec.ts
+          tna-export-flow.spec.ts
+          tna-practice-flow.spec.ts
+          tna-efek-summary.spec.ts
+          tna-efek-sessions.spec.ts
+          tna-efek-exclusions-export.spec.ts
+          tna-efek-plan-link.spec.ts
+          efek-import-lifecycle.spec.ts
+          --reporter=line
+
   changelog:
     runs-on: ubuntu-latest
     steps:

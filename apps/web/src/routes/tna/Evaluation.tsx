@@ -5,7 +5,6 @@ import {
   type TnaPlanDetail,
   type TnaNeedDetail,
   type TnaFollowUp,
-  type TnaCohortMetrics,
 } from "@trainers/types";
 import { useApi } from "../../hooks/useApi";
 import { rpcClient } from "../../lib/api/rpc-client";
@@ -18,7 +17,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "../../components/ui/dialog";
-import { Field, Metrics, State } from "./shared";
+import { DataTable, Field, Metrics, State } from "./shared";
 import {
   calendarDate,
   number,
@@ -103,7 +102,7 @@ export function Evaluation({
       aria-label="Evaluasi rencana"
       className="space-y-6 border-t border-border pt-6"
     >
-      <h2 className="font-heading text-xl font-bold">
+      <h2 className="font-heading text-h3 font-semibold">
         {completed ? "Hasil evaluasi beku" : "Evaluasi pasca-training"}
       </h2>
       {p.status === "aktif" &&
@@ -175,7 +174,9 @@ export function Evaluation({
             (WIB).
           </p>
           <div className="space-y-4">
-            <h3 className="font-semibold">Populasi evaluasi</h3>
+            <h3 className="font-heading text-h3 font-semibold">
+              Populasi evaluasi
+            </h3>
             <Metrics metrics={e.population} />
             <dl className="grid gap-4 text-label sm:grid-cols-2">
               <div>
@@ -203,7 +204,7 @@ export function Evaluation({
             </dl>
             {e.verdict && (
               <p className="text-label font-semibold">
-                Verdict: {verdictLabels[e.verdict]}
+                Hasil: {verdictLabels[e.verdict]}
               </p>
             )}
             {e.population.insufficientData && (
@@ -214,36 +215,65 @@ export function Evaluation({
             {(e.baseline_recompute_drift.findings !== 0 ||
               e.baseline_recompute_drift.auditedAgents !== 0) && (
               <p role="status" className="text-label">
-                Data QA periode baseline berubah sejak aktivasi
+                Data QA periode angka awal berubah sejak rencana diaktifkan
               </p>
             )}
           </div>
           <section
             className="space-y-4"
-            aria-label="Kohort peserta dan pembanding"
+            aria-label="Kelompok peserta dan pembanding"
           >
-            <h3 className="font-semibold">Peserta vs kelompok pembanding</h3>
-            <p className="max-w-[70ch] text-label text-muted-foreground">
-              Perbandingan ini indikatif, bukan bukti sebab-akibat. Kohort
-              baseline dihitung ulang; verdict target memakai baseline beku.
+            <h3 className="font-heading text-h3 font-semibold">
+              Peserta lawan kelompok pembanding
+            </h3>
+            <p className="max-w-[70ch] text-caption text-muted-foreground">
+              Perbandingan ini indikatif, bukan bukti sebab-akibat. Angka awal
+              kelompok dihitung ulang; hasil target memakai angka awal yang
+              dibekukan.
             </p>
-            <div className="grid gap-6 sm:grid-cols-2">
-              {(
-                [
-                  ["Peserta", e.cohorts.participants],
-                  ["Kelompok pembanding", e.cohorts.comparison],
-                ] as const
-              ).map(([label, c]) => (
-                <div key={label} className="space-y-2">
-                  <h4 className="text-label font-semibold">{label}</h4>
-                  <Cohort label="Baseline" metrics={c.baseline} />
-                  <Cohort label="Evaluasi" metrics={c.evaluation} />
-                  <p className="text-label">
-                    Delta tingkat: {number(c.delta)} per 100 sesi sampel
-                  </p>
-                </div>
-              ))}
-            </div>
+            <DataTable label="Peserta lawan kelompok pembanding">
+              <thead>
+                <tr>
+                  <th scope="col">Kelompok</th>
+                  <th scope="col" className="num">
+                    Agen
+                  </th>
+                  <th scope="col" className="num">
+                    Awal per 100 sesi
+                  </th>
+                  <th scope="col" className="num">
+                    Evaluasi per 100 sesi
+                  </th>
+                  <th scope="col" className="num">
+                    Perubahan
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {(
+                  [
+                    ["Peserta", e.cohorts.participants],
+                    ["Kelompok pembanding", e.cohorts.comparison],
+                  ] as const
+                ).map(([label, c]) => (
+                  <tr key={label}>
+                    <td className="font-medium">{label}</td>
+                    <td data-label="Agen" className="num">
+                      {c.evaluation.agents}
+                    </td>
+                    <td data-label="Awal per 100 sesi" className="num">
+                      {number(c.baseline.ratePer100)}
+                    </td>
+                    <td data-label="Evaluasi per 100 sesi" className="num">
+                      {number(c.evaluation.ratePer100)}
+                    </td>
+                    <td data-label="Perubahan" className="num">
+                      {number(c.delta)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </DataTable>
             {e.cohorts.comparison_small ? (
               <p className="text-label">
                 Kelompok pembanding terlalu kecil untuk dibandingkan.
@@ -258,7 +288,9 @@ export function Evaluation({
             )}
           </section>
           <section className="space-y-4" aria-label="Evaluasi per peserta">
-            <h3 className="font-semibold">Evaluasi per peserta</h3>
+            <h3 className="font-heading text-h3 font-semibold">
+              Evaluasi per peserta
+            </h3>
             <Field label="Urutkan peserta">
               <select
                 className={`${selectClass} sm:max-w-xs`}
@@ -269,68 +301,49 @@ export function Evaluation({
                 <option value="findings">Temuan evaluasi terbanyak</option>
               </select>
             </Field>
-            <table
-              className="block w-full text-left text-label md:table"
-              aria-label="Hasil evaluasi per peserta"
-            >
-              <thead className="hidden md:table-header-group">
-                <tr className="border-b border-border">
-                  {[
-                    "Peserta",
-                    "Baseline (temuan / sesi)",
-                    "Evaluasi (temuan / sesi)",
-                    "Sumber baseline sesi",
-                  ].map((label) => (
-                    <th
-                      key={label}
-                      scope="col"
-                      className="py-3 pr-4 font-semibold"
-                    >
-                      {label}
-                    </th>
-                  ))}
+            <DataTable label="Hasil evaluasi per peserta">
+              <thead>
+                <tr>
+                  <th scope="col">Peserta</th>
+                  <th scope="col" className="num">
+                    Awal (temuan / sesi)
+                  </th>
+                  <th scope="col" className="num">
+                    Evaluasi (temuan / sesi)
+                  </th>
+                  <th scope="col">Sumber sesi awal</th>
                 </tr>
               </thead>
-              <tbody className="block space-y-4 md:table-row-group md:space-y-0">
+              <tbody>
                 {participantResults.map((a) => (
-                  <tr
-                    key={a.participant_id}
-                    className="grid gap-3 rounded-xl border border-border p-4 md:table-row md:rounded-none md:border-0 md:border-b md:p-0"
-                  >
-                    <th scope="row" className="font-semibold md:py-4 md:pr-4">
+                  <tr key={a.participant_id}>
+                    <td className="font-medium">
                       {participantNames.get(a.participant_id) ??
                         "Profil tidak tersedia"}
-                    </th>
-                    <td className="md:py-4 md:pr-4">
-                      <span className="md:sr-only">
-                        Baseline (temuan / sesi):{" "}
-                      </span>
+                    </td>
+                    <td data-label="Awal (temuan / sesi)" className="num">
                       {number(a.baseline_findings)} /{" "}
                       {number(a.baseline_sessions)}
                     </td>
-                    <td className="md:py-4 md:pr-4">
-                      {a.audited_in_eval ? (
-                        <>
-                          <span className="md:sr-only">
-                            Evaluasi (temuan / sesi):{" "}
-                          </span>
-                          {number(a.eval_findings)} / {number(a.eval_sessions)}
-                        </>
-                      ) : (
-                        "Tidak diaudit"
-                      )}
+                    <td data-label="Evaluasi (temuan / sesi)" className="num">
+                      {a.audited_in_eval
+                        ? `${number(a.eval_findings)} / ${number(a.eval_sessions)}`
+                        : "Tidak diaudit"}
                     </td>
-                    <td className="text-muted-foreground md:py-4">
+                    <td
+                      data-label="Sumber sesi awal"
+                      className="text-muted-foreground"
+                    >
                       {a.baseline_sessions_source === "frozen"
-                        ? "Sesi baseline beku"
+                        ? "Dibekukan saat aktif"
                         : a.baseline_sessions_source === "recomputed"
-                          ? "Sesi baseline dihitung ulang"
-                          : "Sesi baseline belum tersedia"}
+                          ? "Dihitung ulang"
+                          : "Belum tersedia"}
                     </td>
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </DataTable>
             {!d.participant_evaluation?.length && (
               <p className="text-label">Belum ada hasil per peserta.</p>
             )}
@@ -496,22 +509,6 @@ export function Evaluation({
         </DialogContent>
       </Dialog>
     </section>
-  );
-}
-
-function Cohort({
-  label,
-  metrics: m,
-}: {
-  label: string;
-  metrics: TnaCohortMetrics;
-}) {
-  return (
-    <p className="text-label">
-      {label}: {m.agents} agent · {m.findings} temuan / {m.sampledSessions} sesi
-      · tingkat {number(m.ratePer100)} per 100 sesi sampel · sebaran{" "}
-      {number(m.spreadPct)}%
-    </p>
   );
 }
 

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useReducer, useRef } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import {
   EFEK_MAX_IMPORT_SESSIONS,
   EFEK_MAX_MATCH_NAMES,
@@ -21,8 +21,14 @@ import {
 import StatePanel from "@/components/ui/state-panel";
 import { Button } from "../../components/ui/button";
 import { SERVICE_LABELS } from "../../lib/scoring";
-import { Surface, State, MutationState } from "./shared";
-import { TnaTabs } from "./TnaTabs";
+import {
+  DataTable,
+  MutationState,
+  State,
+  StatusDot,
+  StickyBar,
+  Surface,
+} from "./shared";
 import { selectClass, sessionDates, useTnaMutation } from "./utils";
 import {
   EFEK_TEMPLATE_HEADERS,
@@ -274,15 +280,20 @@ export default function EfekImportPage() {
   return (
     <Surface
       title="Impor peserta pelatihan"
+      location={[
+        { label: "TNA", link: { to: "/tna" } },
+        { label: "EFEK", link: { to: "/tna/efek" } },
+        { label: "Impor peserta" },
+      ]}
+      meta={
+        importing
+          ? "Langkah 3 dari 3: Simpan"
+          : rows.length > 0 && Object.keys(matches).length > 0
+            ? "Langkah 2 dari 3: Periksa"
+            : "Langkah 1 dari 3: Pilih file"
+      }
       description="Unggah daftar peserta dari Excel atau CSV. Nama dicocokkan ke Profiler; nama yang tidak ditemukan dilewati dan tidak dibuat otomatis."
     >
-      <TnaTabs current="efek" />
-      <Link
-        to="/tna/efek"
-        className="inline-flex min-h-[44px] items-center text-label underline underline-offset-4"
-      >
-        Kembali ke EFEK
-      </Link>
       <State
         loading={programs.loading}
         error={programs.error}
@@ -334,7 +345,9 @@ export default function EfekImportPage() {
               Unduh template
             </Button>
             {fileName && (
-              <span className="text-label text-muted-foreground">{fileName}</span>
+              <span className="text-label text-muted-foreground">
+                {fileName}
+              </span>
             )}
           </div>
         </section>
@@ -354,89 +367,107 @@ export default function EfekImportPage() {
       )}
       {rows.length > 0 && Object.keys(matches).length > 0 && (
         <section className="space-y-4" aria-label="Hasil pencocokan">
-          <div className="flex flex-wrap gap-2 text-caption font-semibold">
-            <span className="rounded-full bg-muted px-3 py-1">
-              {statusCount("cocok")} cocok
-            </span>
-            <span className="rounded-full bg-muted px-3 py-1">
-              {statusCount("pilih")} perlu dipilih
-            </span>
-            <span className="rounded-full bg-muted px-3 py-1">
-              {statusCount("tidak_ditemukan")} tidak ditemukan
-            </span>
-          </div>
-          <div className="overflow-x-auto rounded-lg border border-border">
-            <table className="w-full min-w-[720px] text-label">
-              <thead className="bg-muted text-left text-caption text-muted-foreground">
-                <tr>
-                  <th className="px-3 py-2 font-semibold">Nama di file</th>
-                  <th className="px-3 py-2 font-semibold">Program</th>
-                  <th className="px-3 py-2 font-semibold">Sesi</th>
-                  <th className="px-3 py-2 font-semibold">Cocok di Profiler</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => {
-                  const match = matches[row.name];
-                  return (
-                    <tr
-                      key={`${row.sheet}-${row.line}`}
-                      className="border-t border-border"
-                    >
-                      <td className="px-3 py-2">{row.name}</td>
-                      <td className="px-3 py-2">
-                        {programName(row.program_code)}
-                      </td>
-                      <td className="px-3 py-2">
-                        {row.title}
-                        <span className="block text-caption text-muted-foreground">
-                          {sessionDates(row)}
+          <ul
+            aria-label="Ringkasan pemeriksaan"
+            className="flex flex-wrap gap-x-6 gap-y-1 tabular-nums"
+          >
+            <li>
+              <StatusDot tone="good">
+                <strong className="font-semibold">
+                  {statusCount("cocok")}
+                </strong>{" "}
+                cocok
+              </StatusDot>
+            </li>
+            <li>
+              <StatusDot tone="warn">
+                <strong className="font-semibold">
+                  {statusCount("pilih")}
+                </strong>{" "}
+                perlu dipilih
+              </StatusDot>
+            </li>
+            <li>
+              <StatusDot tone="hollow">
+                <strong className="font-semibold">
+                  {statusCount("tidak_ditemukan")}
+                </strong>{" "}
+                tidak ditemukan, dilewati
+              </StatusDot>
+            </li>
+          </ul>
+          <DataTable label="Nama di file dan kecocokannya">
+            <thead>
+              <tr>
+                <th scope="col">Nama di file</th>
+                <th scope="col">Program</th>
+                <th scope="col">Sesi</th>
+                <th scope="col">Cocok di Profiler</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => {
+                const match = matches[row.name];
+                return (
+                  <tr
+                    key={`${row.sheet}-${row.line}`}
+                    data-match={match?.status}
+                  >
+                    <td data-label="" className="font-medium">
+                      {row.name}
+                    </td>
+                    <td data-label="Program">
+                      {programName(row.program_code)}
+                    </td>
+                    <td data-label="Sesi">
+                      {row.title}
+                      <span className="block text-caption text-muted-foreground">
+                        {sessionDates(row)}
+                      </span>
+                    </td>
+                    <td data-label="Cocok di Profiler">
+                      {match?.status === "cocok" && (
+                        <span>
+                          {match.candidates[0]!.nama}
+                          {match.candidates[0]!.tim &&
+                            ` · ${match.candidates[0]!.tim}`}
                         </span>
-                      </td>
-                      <td className="px-3 py-2">
-                        {match?.status === "cocok" && (
-                          <span>
-                            {match.candidates[0]!.nama}
-                            {match.candidates[0]!.tim &&
-                              ` · ${match.candidates[0]!.tim}`}
-                          </span>
-                        )}
-                        {match?.status === "pilih" && (
-                          <select
-                            aria-label={`Pilih peserta untuk ${row.name}`}
-                            disabled={importing}
-                            className={selectClass}
-                            value={chosen[row.name] ?? ""}
-                            onChange={(e) =>
-                              dispatch({
-                                type: "choose",
-                                generation: state.generation,
-                                name: row.name,
-                                id: e.target.value,
-                              })
-                            }
-                          >
-                            <option value="">Lewati nama ini</option>
-                            {match.candidates.map((c) => (
-                              <option key={c.id} value={c.id}>
-                                {c.nama}
-                                {c.tim ? ` · ${c.tim}` : ""}
-                              </option>
-                            ))}
-                          </select>
-                        )}
-                        {match?.status === "tidak_ditemukan" && (
-                          <span className="text-muted-foreground">
-                            Tidak ada di Profiler · dilewati
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                      )}
+                      {match?.status === "pilih" && (
+                        <select
+                          aria-label={`Pilih peserta untuk ${row.name}`}
+                          disabled={importing}
+                          className={selectClass}
+                          value={chosen[row.name] ?? ""}
+                          onChange={(e) =>
+                            dispatch({
+                              type: "choose",
+                              generation: state.generation,
+                              name: row.name,
+                              id: e.target.value,
+                            })
+                          }
+                        >
+                          <option value="">Lewati nama ini</option>
+                          {match.candidates.map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {c.nama}
+                              {c.tim ? ` · ${c.tim}` : ""}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                      {match?.status === "tidak_ditemukan" && (
+                        <span className="text-muted-foreground">
+                          Tidak ada di Profiler · dilewati
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </DataTable>
           {sessions.length > 0 && (
             <ul className="space-y-1 text-label text-muted-foreground">
               {sessions.map((s) => (
@@ -460,21 +491,27 @@ export default function EfekImportPage() {
             </p>
           )}
           <MutationState mutation={mutation} reload={() => location.reload()} />
-          <Button
-            className="min-h-[44px]"
-            disabled={
-              state.phase !== "ready" ||
-              mutation.busy ||
-              mutation.conflict ||
-              sessions.length === 0 ||
-              tooBig
-            }
-            onClick={() => void commitImport()}
-          >
-            {mutation.busy
-              ? "Mengimpor…"
-              : `Impor ${participantTotal} peserta ke ${sessions.length} sesi`}
-          </Button>
+          <StickyBar>
+            <span className="mr-auto text-label tabular-nums text-muted-foreground">
+              {participantTotal} siap
+              {unresolved > 0 ? ` · ${unresolved} belum dipilih` : ""}
+            </span>
+            <Button
+              className="min-h-[44px]"
+              disabled={
+                state.phase !== "ready" ||
+                mutation.busy ||
+                mutation.conflict ||
+                sessions.length === 0 ||
+                tooBig
+              }
+              onClick={() => void commitImport()}
+            >
+              {mutation.busy
+                ? "Mengimpor…"
+                : `Impor ${participantTotal} peserta ke ${sessions.length} sesi`}
+            </Button>
+          </StickyBar>
         </section>
       )}
       {rows.length === 0 && fileName && !reading && !readError && (

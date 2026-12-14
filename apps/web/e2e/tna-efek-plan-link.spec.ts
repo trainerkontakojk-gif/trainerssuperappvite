@@ -90,14 +90,18 @@ const effectsReport: EfekReport = {
   ],
 };
 const base = [
-  { method: "GET" as const, path: "/api/v1/tna/efek/programs", body: ok([
-    {
-      code: "ketik",
-      name: "KETIK",
-      default_service_type: "chat",
-      sort_order: 1,
-    },
-  ] satisfies EfekProgram[]) },
+  {
+    method: "GET" as const,
+    path: "/api/v1/tna/efek/programs",
+    body: ok([
+      {
+        code: "ketik",
+        name: "KETIK",
+        default_service_type: "chat",
+        sort_order: 1,
+      },
+    ] satisfies EfekProgram[]),
+  },
   {
     method: "GET" as const,
     path: /^\/api\/v1\/tna\/efek\/plan-options\?/,
@@ -125,12 +129,10 @@ test("plan detail lists linked sessions and offers the prefilled session form", 
   const section = page.getByRole("region", { name: "Sesi kelas EFEK" });
   await expect(section).toBeVisible({ timeout: 20000 });
   await expect(section).toContainText("Level Up Week Oktober");
-  await expect(section).toContainText(
-    "1 dari 1 peserta rencana ikut sesi ini",
-  );
+  await expect(section).toContainText("1 dari 1 peserta rencana ikut sesi ini");
   await expect(section).toContainText("Menunggu");
   await expect(section).toContainText(
-    "Δ EFEK informatif, tidak memengaruhi verdict.",
+    "Perubahan skor EFEK hanya informasi, tidak memengaruhi hasil evaluasi rencana.",
   );
 
   await section.getByRole("link", { name: "Catat sesi pelatihan" }).click();
@@ -142,9 +144,7 @@ test("plan detail lists linked sessions and offers the prefilled session form", 
   );
   await expect(page.getByLabel("Layanan yang diukur")).toHaveValue("call");
   await expect(page.getByLabel("Tanggal mulai")).toHaveValue("2026-10-10");
-  await expect(page.getByLabel("Rencana TNA (opsional)")).toHaveValue(
-    ids.plan,
-  );
+  await expect(page.getByLabel("Rencana TNA (opsional)")).toHaveValue(ids.plan);
   await expect(
     page.getByRole("button", { name: "Hapus Ana Contoh" }),
   ).toBeVisible();
@@ -177,34 +177,32 @@ test("plan detail lists linked sessions and offers the prefilled session form", 
 test("editing an old session can link a plan and the EFEK list names it", async ({
   page,
 }) => {
-  const audit = await openTna(
-    page,
-    `/tna/efek/sesi/${sessionId}`,
-    [
-      {
-        method: "GET",
-        path: `/api/v1/tna/efek/sessions/${sessionId}`,
-        body: ok({
-          id: sessionId,
-          program_code: "ketik",
-          title: "Level Up Week Oktober",
-          service_type: "chat",
-          start_date: "2026-10-10",
-          end_date: "2026-10-11",
-          participant_count: 1,
-          updated_at: "2026-10-19T10:00:00.000Z",
-          tna_plan: null,
-          participants: [{ peserta_id: ids.ana, nama: "Ana Contoh", tim: "Tim A" }],
-        }),
-      },
-      {
-        method: "PUT",
-        path: `/api/v1/tna/efek/sessions/${sessionId}`,
-        body: ok({ id: sessionId }),
-      },
-      ...base,
-    ],
-  );
+  const audit = await openTna(page, `/tna/efek/sesi/${sessionId}`, [
+    {
+      method: "GET",
+      path: `/api/v1/tna/efek/sessions/${sessionId}`,
+      body: ok({
+        id: sessionId,
+        program_code: "ketik",
+        title: "Level Up Week Oktober",
+        service_type: "chat",
+        start_date: "2026-10-10",
+        end_date: "2026-10-11",
+        participant_count: 1,
+        updated_at: "2026-10-19T10:00:00.000Z",
+        tna_plan: null,
+        participants: [
+          { peserta_id: ids.ana, nama: "Ana Contoh", tim: "Tim A" },
+        ],
+      }),
+    },
+    {
+      method: "PUT",
+      path: `/api/v1/tna/efek/sessions/${sessionId}`,
+      body: ok({ id: sessionId }),
+    },
+    ...base,
+  ]);
   await expect(page.getByLabel("Rencana TNA (opsional)")).toHaveValue("");
   await page.getByLabel("Rencana TNA (opsional)").selectOption(ids.plan);
   const put = page.waitForRequest((r) => r.method() === "PUT");
@@ -214,7 +212,9 @@ test("editing an old session can link a plan and the EFEK list names it", async 
   expectHermetic(audit);
 });
 
-test("the EFEK session table names the linked plan and marks a cancelled one", async ({ page }) => {
+test("the EFEK session table names the linked plan and marks a cancelled one", async ({
+  page,
+}) => {
   const audit = await openTna(page, "/tna/efek", [
     { method: "GET", path: "/api/v1/tna/efek/report", body: ok(effectsReport) },
     ...base,
@@ -239,17 +239,20 @@ test("an unavailable EFEK section keeps the plan readable and offers retry", asy
     ...base,
   ]);
   const section = page.getByRole("region", { name: "Sesi kelas EFEK" });
-  await expect(section).toContainText(
-    "Data sesi kelas belum bisa dimuat.",
-    { timeout: 20000 },
-  );
-  await expect(section.getByRole("button", { name: "Coba lagi" })).toBeVisible();
+  await expect(section).toContainText("Data sesi kelas belum bisa dimuat.", {
+    timeout: 20000,
+  });
+  await expect(
+    section.getByRole("button", { name: "Coba lagi" }),
+  ).toBeVisible();
   // The rest of the plan still renders.
-  await expect(page.getByText("Baseline beku")).toBeVisible();
+  await expect(page.getByText(/^Angka awal dibekukan/)).toBeVisible();
   expectHermetic(audit);
 });
 
-test("a rejected plan link is explained on the plan field", async ({ page }) => {
+test("a rejected plan link is explained on the plan field", async ({
+  page,
+}) => {
   const audit = await openTna(page, `/tna/efek/sesi/baru?plan=${ids.plan}`, [
     {
       method: "GET",

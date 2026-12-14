@@ -40,7 +40,9 @@ for (const width of [1440, 390]) {
     await expect(
       due.getByText("Jatuh tempo 11 November 2026 (WIB)", { exact: true }),
     ).toBeVisible();
-    await due.getByRole("link", { name: /Latihan verifikasi data/ }).click();
+    await due
+      .getByRole("link", { name: "Latihan verifikasi data", exact: true })
+      .click();
     await page
       .getByRole("button", { name: "Mulai evaluasi", exact: true })
       .click();
@@ -58,19 +60,30 @@ for (const width of [1440, 390]) {
       expected_updated_at: current.data.plan.updated_at,
     });
     await expect(
-      page.getByText("Status: Evaluasi", { exact: true }),
+      page
+        .getByTestId("tna-plan-status")
+        .getByText("Evaluasi", { exact: true }),
     ).toBeVisible();
     await expect(
-      page.getByText("Data QA periode baseline berubah sejak aktivasi", {
-        exact: true,
-      }),
+      page.getByText(
+        "Data QA periode angka awal berubah sejak rencana diaktifkan",
+        {
+          exact: true,
+        },
+      ),
     ).toBeVisible();
     await expect(
       page.getByText("Tidak diaudit", { exact: true }),
     ).toBeVisible();
+    // Angka populasi evaluasi: label "Per 100 sesi sampel", nilainya 1.
     await expect(
-      page.getByText("1 per 100 sesi sampel", { exact: true }),
-    ).toBeVisible();
+      page
+        .locator("dl > div")
+        .filter({
+          has: page.getByText("Per 100 sesi sampel", { exact: true }),
+        })
+        .locator("dd"),
+    ).toHaveText("1");
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -149,7 +162,7 @@ for (const width of [1440, 390]) {
       expected_updated_at: current.data.plan.updated_at,
     });
     await expect(
-      page.getByText("Status: Selesai", { exact: true }),
+      page.getByTestId("tna-plan-status").getByText("Selesai", { exact: true }),
     ).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Hasil evaluasi beku" }),
@@ -263,7 +276,9 @@ for (const status of [409, 422, 503]) {
       status === 409 ? "Rencana sudah berubah, muat ulang" : message,
     );
     await expect(
-      page.getByText("Status: Evaluasi", { exact: true }),
+      page
+        .getByTestId("tna-plan-status")
+        .getByText("Evaluasi", { exact: true }),
     ).toBeVisible();
     await expect(page.getByRole("alert")).toBeInViewport();
     if (status === 409) {
@@ -319,7 +334,9 @@ for (const state of ["aktif", "evaluasi"] as const) {
       expected_updated_at: current.data.plan.updated_at,
     });
     await expect(
-      page.getByText("Status: Dibatalkan", { exact: true }),
+      page
+        .getByTestId("tna-plan-status")
+        .getByText("Dibatalkan", { exact: true }),
     ).toBeVisible();
     await waitForMockedApi(audit, ["/cancel"]);
     expectHermetic(audit);
@@ -437,7 +454,7 @@ test("detail evaluasi memuat: aksi belum tersedia sebelum respons", async ({
     ).releaseEvaluation(),
   );
   await expect(
-    page.getByText("Status: Evaluasi", { exact: true }),
+    page.getByTestId("tna-plan-status").getByText("Evaluasi", { exact: true }),
   ).toBeVisible();
   await waitForMockedApi(audit, [path]);
   expectHermetic(audit);

@@ -79,7 +79,7 @@ test("gagal memuat hasil pengecualian tidak menampilkan atau mengekspor hasil la
   ]);
   const form = page.getByRole("region", { name: "Pengecualian analisis" });
   await form.getByText("Sesuaikan analisis", { exact: true }).click();
-  await form.getByLabel("Agent").selectOption(ids.budi);
+  await form.getByLabel("Agen").selectOption(ids.budi);
   await form.getByLabel("Alasan pengecualian").fill("Data perlu ditinjau");
   await form.getByRole("button", { name: "Kecualikan dari analisis" }).click();
   await expect(
@@ -121,7 +121,7 @@ test("unduh laporan program menghasilkan HTML siap cetak dengan teks yang di-esc
     ...efekMocks,
   ]);
   await expect(
-    page.getByRole("heading", { name: "KETIK · layanan Chat" }),
+    page.getByRole("heading", { name: "KETIK", exact: true }),
   ).toBeVisible({ timeout: 20000 });
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Unduh laporan" }).click();
@@ -215,7 +215,10 @@ test("toggle proper input tersimpan di tautan, terbawa ke rincian, dan ikut eksp
       url.searchParams.get("proper_input") === "include"
     );
   });
-  await page.getByRole("link", { name: "Rincian KETIK" }).click();
+  await page
+    .getByRole("table", { name: "Program pelatihan" })
+    .getByRole("link", { name: "KETIK", exact: true })
+    .click();
   const detailApiRequest = await detailRequest;
   expect(new URL(detailApiRequest.url()).searchParams.get("proper_input")).toBe(
     "include",
@@ -224,7 +227,7 @@ test("toggle proper input tersimpan di tautan, terbawa ke rincian, dan ikut eksp
     /\/tna\/efek\/program\/ketik\?.*proper_input=include/,
   );
   await expect(
-    page.getByRole("heading", { name: "KETIK · layanan Chat" }),
+    page.getByRole("heading", { name: "KETIK", exact: true }),
   ).toBeVisible({ timeout: 20000 });
   await expect(toggle).toBeChecked();
   await expect(page.getByText(includedNote, { exact: true })).toBeVisible();
@@ -265,7 +268,7 @@ test("tab EFEK dari rincian program mempertahankan filter dan Sesuaikan analisis
     efekMocks,
   );
   await expect(
-    page.getByRole("heading", { name: "KETIK · layanan Chat" }),
+    page.getByRole("heading", { name: "KETIK", exact: true }),
   ).toBeVisible({ timeout: 20000 });
 
   const adjustments = page.locator("summary", {

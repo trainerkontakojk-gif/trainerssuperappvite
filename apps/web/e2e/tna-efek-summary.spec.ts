@@ -22,14 +22,12 @@ test("ringkasan EFEK menampilkan efek per program dan rincian peserta KETIK", as
   await expect(
     page.getByText("Data SIDAK sampai September 2026"),
   ).toBeVisible();
+  // Programs are one table, so their numbers line up across programs.
   const ketik = page
-    .getByRole("region", { name: "Program pelatihan" })
-    .getByRole("article")
-    .first();
-  await expect(ketik).toContainText("+1,8");
-  await expect(ketik).toContainText("+2,4");
-  await expect(ketik).toContainText("Dibanding rata-rata layanan");
-  await expect(ketik).toContainText("1 / 1 / 0");
+    .getByRole("table", { name: "Program pelatihan" })
+    .locator('tr[data-program="ketik"]');
+  await expect(ketik).toContainText("+2,4 poin");
+  await expect(ketik).toContainText("1 · 1 · 0");
   await expect(ketik).toContainText("2 dari 2");
   await expect(ketik).toContainText("1,5 → 0,6");
   await expect(
@@ -45,10 +43,10 @@ test("ringkasan EFEK menampilkan efek per program dan rincian peserta KETIK", as
   await widened;
   await expect(page).toHaveURL(/window=6/);
 
-  await ketik.getByRole("link", { name: "Rincian KETIK" }).click();
+  await ketik.getByRole("link", { name: "KETIK", exact: true }).click();
   await expect(page).toHaveURL(/\/tna\/efek\/program\/ketik\?window=6/);
   await expect(
-    page.getByRole("heading", { name: "KETIK · layanan Chat" }),
+    page.getByRole("heading", { name: "KETIK", exact: true }),
   ).toBeVisible({ timeout: 20000 });
   await expect(
     page.getByText("Skor QA rata-rata, dihitung dari bulan pelatihan").first(),
@@ -57,8 +55,8 @@ test("ringkasan EFEK menampilkan efek per program dan rincian peserta KETIK", as
     page.locator("figure span").filter({ hasText: /^Rata-rata layanan Chat$/ }),
   ).toHaveCount(2);
   await expect(
-    page.getByText("Dibanding rata-rata layanan", { exact: true }),
-  ).toBeVisible();
+    page.getByRole("region", { name: "Ringkasan program" }),
+  ).toContainText("+2,4 poin dibanding rata-rata layanan");
   await expect(page.getByRole("link", { name: "Kembali ke EFEK" })).toHaveCount(
     0,
   );
@@ -70,7 +68,7 @@ test("ringkasan EFEK menampilkan efek per program dan rincian peserta KETIK", as
   );
   await expect(
     page.getByText(
-      "Garis putus-putus = rata-rata semua agent Chat yang diaudit pada bulan yang sama, termasuk peserta.",
+      "Garis putus-putus = rata-rata semua agen Chat yang diaudit pada bulan yang sama, termasuk peserta.",
       { exact: false },
     ),
   ).toBeVisible();
@@ -81,7 +79,7 @@ test("ringkasan EFEK menampilkan efek per program dan rincian peserta KETIK", as
   await expect(rows.first()).toContainText("Naik");
   await expect(rows.nth(1)).toContainText("Data tipis");
   await expect(rows.nth(1)).toContainText("−0,5");
-  await people.getByRole("button", { name: "Δ skor" }).click();
+  await people.getByRole("button", { name: "Perubahan", exact: true }).click();
   await expect(rows.first()).toContainText("Budi Contoh");
 
   await people.getByRole("button", { name: /Ana Contoh/ }).click();
@@ -121,17 +119,14 @@ test("bukti visual EFEK di ponsel gelap dan desktop terang", async ({
   const audit = await openTna(page, "/tna/efek", efekMocks);
   await setDocumentTheme(page, "dark");
   const programs = page.getByRole("region", { name: "Program pelatihan" });
-  await expect(programs.getByRole("article")).toHaveCount(4);
-  await programs
-    .getByRole("article")
-    .first()
-    .screenshot({
-      path: testInfo.outputPath("efek-ringkasan-program-390-dark.png"),
-    });
+  await expect(programs.locator("tbody tr")).toHaveCount(4);
+  await programs.getByRole("table", { name: "Program pelatihan" }).screenshot({
+    path: testInfo.outputPath("efek-ringkasan-program-390-dark.png"),
+  });
 
-  await programs.getByRole("link", { name: "Rincian KETIK" }).click();
+  await programs.getByRole("link", { name: "KETIK", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "KETIK · layanan Chat" }),
+    page.getByRole("heading", { name: "KETIK", exact: true }),
   ).toBeVisible({ timeout: 20000 });
   const captureDetail = async (width: 390 | 1280, scheme: "dark" | "light") => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
@@ -182,9 +177,9 @@ test("bukti visual EFEK di ponsel gelap dan desktop terang", async ({
   await programs.screenshot({
     path: testInfo.outputPath("efek-ringkasan-program-1280-light.png"),
   });
-  await programs.getByRole("link", { name: "Rincian KETIK" }).click();
+  await programs.getByRole("link", { name: "KETIK", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "KETIK · layanan Chat" }),
+    page.getByRole("heading", { name: "KETIK", exact: true }),
   ).toBeVisible({ timeout: 20000 });
   await captureDetail(1280, "light");
   expectHermetic(audit);
@@ -196,7 +191,7 @@ test("rincian program di ponsel menampilkan peserta sebagai kartu tanpa geser sa
   await page.setViewportSize({ width: 390, height: 844 });
   const audit = await openTna(page, "/tna/efek/program/ketik", efekMocks);
   await expect(
-    page.getByRole("heading", { name: "KETIK · layanan Chat" }),
+    page.getByRole("heading", { name: "KETIK", exact: true }),
   ).toBeVisible({ timeout: 20000 });
   await expect(
     page.getByRole("region", { name: "Peserta" }).getByText("Ana Contoh"),
@@ -267,9 +262,9 @@ for (const width of [390, 1280])
     await expect(filter).toBeVisible();
     const adjustments = page.getByText("Sesuaikan analisis", { exact: true });
     await expect(adjustments).toBeVisible();
-    await expect(filter.getByLabel("Agent")).toBeHidden();
+    await expect(filter.getByLabel("Agen")).toBeHidden();
     await adjustments.click();
-    await filter.getByLabel("Agent").selectOption(ids.budi);
+    await filter.getByLabel("Agen").selectOption(ids.budi);
     const apply = filter.getByRole("button", {
       name: "Kecualikan dari analisis",
     });
@@ -293,9 +288,9 @@ for (const width of [390, 1280])
     );
     await page.reload();
     await expect(filter).toContainText(reason);
-    await expect(filter.getByLabel("Agent")).toBeVisible();
+    await expect(filter.getByLabel("Agen")).toBeVisible();
     await adjustments.click();
-    await expect(filter.getByLabel("Agent")).toBeHidden();
+    await expect(filter.getByLabel("Agen")).toBeHidden();
     await expect(filter).toContainText(reason);
     await expect(comparison).toContainText("Semua peserta");
     await adjustments.click();
@@ -316,7 +311,7 @@ for (const width of [390, 1280])
       ),
     ).toBe(true);
     for (const control of [
-      filter.getByLabel("Agent"),
+      filter.getByLabel("Agen"),
       filter.getByLabel("Alasan pengecualian"),
       apply,
     ]) {

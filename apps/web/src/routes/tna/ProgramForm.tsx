@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   createTnaProgramSchema,
   rootCauseClusterIds,
@@ -12,13 +12,12 @@ import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Textarea } from "../../components/ui/textarea";
 import { SERVICE_LABELS } from "../../lib/scoring";
-import { Field } from "./shared";
+import { ChoiceGroup, Field, StickyBar } from "./shared";
 import {
   clusterLabels,
   gapTypeLabels,
   practiceModuleLabels,
   practiceModules,
-  selectClass,
 } from "./utils";
 
 export type ProgramValues = Omit<CreateTnaProgram, "code"> & { code?: string };
@@ -44,19 +43,23 @@ function Choices<T extends string>({
   labels,
   selected,
   onChange,
+  columns = 1,
 }: {
   legend: string;
   hint?: string;
+  columns?: 1 | 2;
   options: readonly T[];
   labels: Record<T, string>;
   selected: T[];
   onChange: (next: T[]) => void;
 }) {
   return (
-    <fieldset className="space-y-2">
-      <legend className="text-label font-semibold">{legend}</legend>
-      {hint && <p className="text-label text-muted-foreground">{hint}</p>}
-      <div className="grid gap-x-6 sm:grid-cols-2">
+    <fieldset className="min-w-0 space-y-1">
+      <legend className="text-label font-medium text-foreground">
+        {legend}
+      </legend>
+      {hint && <p className="text-caption text-muted-foreground">{hint}</p>}
+      <div className={columns === 2 ? "grid gap-x-6 sm:grid-cols-2" : "grid"}>
         {options.map((option) => (
           <label
             key={option}
@@ -91,13 +94,15 @@ export function ProgramForm({
   busy,
   onSave,
   onCancel,
+  extra,
 }: {
   program: TnaCatalogProgram | null;
   busy: boolean;
   onSave: (values: ProgramValues) => void;
   onCancel: () => void;
+  /** Isi di bawah form, di atas bilah simpan (mis. kotak nonaktifkan). */
+  extra?: ReactNode;
 }) {
-  const codeHint = useId();
   const [code, setCode] = useState("");
   const [name, setName] = useState(program?.name ?? "");
   const [description, setDescription] = useState(program?.description ?? "");
@@ -114,11 +119,31 @@ export function ProgramForm({
     inOrder(practiceModules, program?.suggested_modules),
   );
   const [issues, setIssues] = useState<string[]>([]);
+  // Hitung perubahan terhadap program tersimpan, supaya bilah simpan bisa
+  // bilang apa yang belum disimpan.
+  const [initial] = useState(() => ({
+    name,
+    description,
+    gapType,
+    clusters,
+    services,
+    modules,
+  }));
+  const same = (a: readonly string[], b: readonly string[]) =>
+    a.length === b.length && a.every((v, i) => v === b[i]);
+  const changes = [
+    name !== initial.name,
+    description !== initial.description,
+    gapType !== initial.gapType,
+    !same(clusters, initial.clusters),
+    !same(services, initial.services),
+    !same(modules, initial.modules),
+  ].filter(Boolean).length;
 
   return (
     <form
       aria-label={program ? `Ubah ${program.name}` : "Program baru"}
-      className="space-y-4"
+      className="space-y-6"
       onSubmit={(e) => {
         e.preventDefault();
         const fields = {
@@ -153,34 +178,37 @@ export function ProgramForm({
         onSave(values as ProgramValues);
       }}
     >
-      <fieldset disabled={busy} className="space-y-4">
-        {!program && (
-          <div className="space-y-2">
-            <Field label="Kode">
+      <fieldset disabled={busy} className="min-w-0 space-y-6">
+        <div className="grid gap-4 sm:grid-cols-[minmax(0,240px)_minmax(0,1fr)]">
+          {!program && (
+            <Field
+              label="Kode"
+              help="Huruf kecil, angka, dan tanda hubung. Tidak bisa diubah setelah disimpan."
+            >
               <Input
-                className="h-[44px] max-w-sm"
+                className="h-[44px] font-mono"
                 value={code}
                 maxLength={48}
                 autoComplete="off"
-                aria-describedby={codeHint}
                 onChange={(e) => setCode(e.target.value)}
               />
             </Field>
-            <p id={codeHint} className="text-label text-muted-foreground">
-              Huruf kecil, angka, dan tanda hubung. Tidak bisa diubah setelah
-              disimpan.
-            </p>
+          )}
+          <div className={program ? "sm:col-span-2" : undefined}>
+            <Field label="Nama">
+              <Input
+                className="h-[44px]"
+                value={name}
+                maxLength={120}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </Field>
           </div>
-        )}
-        <Field label="Nama">
-          <Input
-            className="h-[44px]"
-            value={name}
-            maxLength={120}
-            onChange={(e) => setName(e.target.value)}
-          />
-        </Field>
-        <Field label="Deskripsi">
+        </div>
+        <Field
+          label="Deskripsi"
+          help={`${description.length.toLocaleString("id-ID")} dari 1.000 karakter`}
+        >
           <Textarea
             value={description}
             maxLength={1000}
@@ -188,19 +216,17 @@ export function ProgramForm({
             onChange={(e) => setDescription(e.target.value)}
           />
         </Field>
-        <Field label="Jenis gap">
-          <select
-            className={`${selectClass} max-w-sm`}
-            value={gapType}
-            onChange={(e) => setGapType(e.target.value as TnaGapType)}
-          >
-            {Object.entries(gapTypeLabels).map(([id, label]) => (
-              <option key={id} value={id}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </Field>
+        <ChoiceGroup
+          legend="Jenis gap"
+          name="program-gap-type"
+          segmented
+          value={gapType}
+          onChange={(value) => setGapType(value as TnaGapType)}
+          options={Object.entries(gapTypeLabels).map(([value, label]) => ({
+            value,
+            label,
+          }))}
+        />
         <Choices
           legend="Klaster pemicu"
           hint="Program disarankan untuk kebutuhan dengan penyebab ini."
@@ -208,45 +234,63 @@ export function ProgramForm({
           labels={clusterLabels}
           selected={clusters}
           onChange={setClusters}
+          columns={2}
         />
-        <Choices
-          legend="Layanan"
-          hint="Kosongkan untuk semua layanan."
-          options={VALID_SERVICE_TYPES}
-          labels={SERVICE_LABELS}
-          selected={services}
-          onChange={setServices}
-        />
-        <Choices
-          legend="Latihan simulasi"
-          hint="Menjadi target latihan bawaan saat rencana dibuat."
-          options={practiceModules}
-          labels={practiceModuleLabels}
-          selected={modules}
-          onChange={setModules}
-        />
+        <div className="grid gap-6 sm:grid-cols-2">
+          <Choices
+            legend="Layanan"
+            hint="Kosongkan untuk semua layanan."
+            options={VALID_SERVICE_TYPES}
+            labels={SERVICE_LABELS}
+            selected={services}
+            onChange={setServices}
+          />
+          <Choices
+            legend="Latihan simulasi"
+            hint="Menjadi target latihan bawaan saat rencana dibuat."
+            options={practiceModules}
+            labels={practiceModuleLabels}
+            selected={modules}
+            onChange={setModules}
+          />
+        </div>
       </fieldset>
       {issues.length > 0 && (
-        <div role="alert" className="space-y-1 text-label text-destructive-text">
+        <div
+          role="alert"
+          className="space-y-1 text-label text-destructive-text"
+        >
           {issues.map((issue) => (
             <p key={issue}>{issue}</p>
           ))}
         </div>
       )}
-      <div className="flex flex-wrap gap-2">
-        <Button className="min-h-[44px]" type="submit" disabled={busy}>
-          {busy ? "Menyimpan…" : "Simpan program"}
-        </Button>
+      {extra}
+      <StickyBar>
+        <span className="mr-auto text-label text-muted-foreground">
+          {program
+            ? changes
+              ? `${changes} perubahan belum disimpan`
+              : "Belum ada perubahan"
+            : "Program baru belum disimpan"}
+        </span>
         <Button
           className="min-h-[44px]"
           type="button"
-          variant="outline"
+          variant="ghost"
           disabled={busy}
           onClick={onCancel}
         >
           Batal
         </Button>
-      </div>
+        <Button
+          className="min-h-[44px]"
+          type="submit"
+          disabled={busy || (program !== null && changes === 0)}
+        >
+          {busy ? "Menyimpan…" : "Simpan program"}
+        </Button>
+      </StickyBar>
     </form>
   );
 }

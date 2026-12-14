@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import type {
   TnaEffectiveness,
@@ -11,13 +11,20 @@ import { useApi } from "../../hooks/useApi";
 import { Input } from "../../components/ui/input";
 import { SERVICE_LABELS } from "../../lib/scoring";
 import type { TnaResultsSearch } from "../../router";
-import { Field, State, Surface } from "./shared";
+import {
+  ChoiceGroup,
+  DataTable,
+  Field,
+  Section,
+  State,
+  Surface,
+} from "./shared";
 import { TnaTabs } from "./TnaTabs";
 import {
   followUpLabels,
   gapTypeLabels,
   number,
-  selectClass,
+  tnaLinkClass,
   verdictLabels,
 } from "./utils";
 
@@ -102,76 +109,91 @@ function VerdictBar({
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="min-w-0 border-l-2 border-border pl-3">
-      <dt className="text-label text-muted-foreground">{label}</dt>
-      <dd className="mt-1 font-heading text-xl font-bold tabular-nums sm:text-h2">
-        {value}
-      </dd>
-    </div>
-  );
-}
-
-function GroupRow({
+function GroupRows({
   by,
   group: g,
+  open,
+  toggle,
 }: {
   by: TnaEffectivenessGroupBy;
   group: TnaEffectivenessGroup;
+  open: boolean;
+  toggle: () => void;
 }) {
+  const plansId = `tna-results-plans-${g.key}`;
   return (
-    <li className="space-y-3 py-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h3 className="font-semibold">{groupLabel(by, g)}</h3>
-        <p className="text-label text-muted-foreground">
-          <span className="tabular-nums">{g.completed}</span> selesai
-          {g.thin && " · Data sedikit (kurang dari 3 rencana)"}
-        </p>
-      </div>
-      <div className="space-y-1.5">
-        <VerdictBar verdicts={g.verdicts} completed={g.completed} />
-        <p className="text-label">
-          {countsText(
-            VERDICTS.map((v) => v.id),
-            g.verdicts,
-            verdictLabels,
+    <>
+      <tr data-group={g.key}>
+        <td>
+          <p className="font-medium">{groupLabel(by, g)}</p>
+          {g.thin && (
+            <p className="text-caption text-muted-foreground">
+              Data sedikit, kurang dari 3 rencana
+            </p>
           )}
-        </p>
-      </div>
-      <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-1 text-label sm:gap-x-6">
-        <dt className="text-muted-foreground">Tercapai penuh</dt>
-        <dd className="tabular-nums">{pct(g.fully_achieved_pct)}</dd>
-        <dt className="text-muted-foreground">Median perubahan tingkat</dt>
-        <dd className="tabular-nums">{rateChange(g.median_rate_drop)}</dd>
-        <dt className="text-muted-foreground">Median durasi</dt>
-        <dd className="tabular-nums">{duration(g.median_duration_days)}</dd>
-        <dt className="text-muted-foreground">Tindak lanjut</dt>
-        <dd>{countsText(FOLLOW_UPS, g.follow_ups, followUpLabels)}</dd>
-      </dl>
-      <details className="text-label">
-        <summary className="inline-flex min-h-[44px] cursor-pointer items-center font-medium underline-offset-4 hover:underline">
-          Lihat {g.plans.length} rencana
-        </summary>
-        <ul className="mt-1 space-y-1">
-          {g.plans.map((plan) => (
-            <li key={plan.id}>
-              <Link
-                to="/tna/rencana/$id"
-                params={{ id: plan.id }}
-                className="inline-flex min-h-[44px] flex-wrap items-center gap-x-2 underline underline-offset-4"
-              >
-                {plan.title}
-              </Link>{" "}
-              <span className="text-muted-foreground">
-                · {verdictLabels[plan.verdict]} · selesai{" "}
-                {COMPLETED_DATE.format(new Date(plan.completed_at))}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </details>
-    </li>
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={plansId}
+            onClick={toggle}
+            className="mt-1 inline-flex min-h-[44px] items-center text-caption font-medium text-fg2 underline-offset-4 hover:text-foreground hover:underline"
+          >
+            {open ? "Tutup daftar rencana" : `Lihat ${g.plans.length} rencana`}
+          </button>
+        </td>
+        <td data-label="Selesai" className="num">
+          {g.completed}
+        </td>
+        <td data-label="Hasil" className="min-w-[160px]">
+          <VerdictBar verdicts={g.verdicts} completed={g.completed} />
+          <p className="mt-1 text-caption text-fg2">
+            {countsText(
+              VERDICTS.map((v) => v.id),
+              g.verdicts,
+              verdictLabels,
+            )}
+          </p>
+        </td>
+        <td data-label="Tercapai penuh" className="num">
+          {pct(g.fully_achieved_pct)}
+        </td>
+        <td data-label="Perubahan tingkat" className="num">
+          {rateChange(g.median_rate_drop)}
+        </td>
+        <td data-label="Durasi" className="num">
+          {duration(g.median_duration_days)}
+        </td>
+        <td data-label="Tindak lanjut" className="text-caption">
+          {countsText(FOLLOW_UPS, g.follow_ups, followUpLabels) || "–"}
+        </td>
+      </tr>
+      {open && (
+        <tr id={plansId} data-plans={g.key}>
+          <td colSpan={7} data-label="" className="bg-surface-sunken">
+            <ul className="space-y-1">
+              {g.plans.map((plan) => (
+                <li
+                  key={plan.id}
+                  className="flex flex-wrap items-center justify-between gap-x-4 text-label"
+                >
+                  <Link
+                    to="/tna/rencana/$id"
+                    params={{ id: plan.id }}
+                    className={tnaLinkClass}
+                  >
+                    {plan.title}
+                  </Link>
+                  <span className="text-muted-foreground">
+                    {verdictLabels[plan.verdict]} · selesai{" "}
+                    {COMPLETED_DATE.format(new Date(plan.completed_at))}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </td>
+        </tr>
+      )}
+    </>
   );
 }
 
@@ -195,44 +217,29 @@ export default function TnaResults() {
     });
   const data = result.data;
   const filtered = !!(search.from || search.to);
+  const [open, setOpen] = useState<Record<string, boolean>>({});
+
+  const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 
   return (
     <Surface
-      title="TNA"
-      description="Hasil rencana TNA yang sudah selesai dievaluasi, dari angka yang dibekukan saat aktivasi dan saat selesai."
+      title="Hasil rencana"
+      description="Rencana yang sudah selesai dievaluasi, dari angka yang dibekukan saat rencana aktif dan saat selesai."
     >
       <TnaTabs current="hasil" />
-      <p className="max-w-[70ch] text-label text-muted-foreground">
-        Halaman ini hanya merangkum rencana TNA. Efek kelas simulasi terhadap
-        skor QA ada di{" "}
-        <Link
-          to="/tna/efek"
-          className="font-medium text-foreground underline underline-offset-4"
-        >
-          EFEK
-        </Link>
-        . Sesi kelas yang tertaut ke sebuah rencana tampil di detail rencana,
-        tanpa digabung ke angka verdict. Perbandingan bersifat indikatif, bukan
-        bukti sebab-akibat.
-      </p>
-
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Field label="Kelompokkan menurut">
-          <select
-            className={selectClass}
-            value={by}
-            onChange={(e) => {
-              const value = e.target.value as TnaEffectivenessGroupBy;
-              update({ group: value === "program" ? undefined : value });
-            }}
-          >
-            {GROUP_OPTIONS.map((option) => (
-              <option key={option.id} value={option.id}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </Field>
+      <div className="grid items-end gap-4 sm:grid-cols-[auto_minmax(0,200px)_minmax(0,200px)]">
+        <ChoiceGroup
+          legend="Kelompokkan menurut"
+          name="group_by"
+          segmented
+          value={by}
+          onChange={(value) => {
+            const next = value as TnaEffectivenessGroupBy;
+            setOpen({});
+            update({ group: next === "program" ? undefined : next });
+          }}
+          options={GROUP_OPTIONS.map((o) => ({ value: o.id, label: o.label }))}
+        />
         <Field label="Selesai dari">
           <Input
             type="date"
@@ -260,6 +267,7 @@ export default function TnaResults() {
         loading={result.loading && !data}
         error={result.error}
         retry={result.refetch}
+        skeleton={{ rows: 3, columns: 5 }}
       />
       {data &&
         !result.error &&
@@ -268,42 +276,45 @@ export default function TnaResults() {
           <p className="text-label text-muted-foreground">
             {filtered
               ? "Tidak ada rencana selesai pada rentang tanggal ini."
-              : "Belum ada rencana selesai. Dashboard terisi setelah evaluasi pertama diselesaikan."}
+              : "Belum ada rencana selesai. Halaman ini terisi setelah evaluasi pertama diselesaikan."}
           </p>
         ) : (
           <>
-            <section aria-label="Ringkasan rencana selesai">
-              <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-                <Stat
-                  label="Rencana selesai"
-                  value={String(data.summary.completed)}
-                />
-                <Stat
-                  label="Tercapai penuh"
-                  value={pct(data.summary.fully_achieved_pct)}
-                />
-                <Stat
-                  label="Median perubahan tingkat"
-                  value={rateChange(data.summary.median_rate_drop)}
-                />
-                <Stat
-                  label="Median durasi aktivasi–selesai"
-                  value={duration(data.summary.median_duration_days)}
-                />
-              </dl>
+            <section
+              aria-label="Ringkasan rencana selesai"
+              className="space-y-2"
+            >
+              <p className="max-w-[68ch] text-body leading-relaxed tabular-nums">
+                <strong>{data.summary.completed} rencana selesai</strong>,{" "}
+                <strong>
+                  {pct(data.summary.fully_achieved_pct)} tercapai penuh
+                </strong>
+                . Tingkat temuan median{" "}
+                <strong>
+                  {lower(rateChange(data.summary.median_rate_drop))}
+                </strong>
+                , dengan median{" "}
+                <strong>
+                  {lower(duration(data.summary.median_duration_days))}
+                </strong>{" "}
+                dari aktif sampai selesai.
+              </p>
+              <p className="text-caption text-muted-foreground">
+                Indikatif, bukan bukti sebab-akibat. Efek kelas terhadap skor QA
+                ada di{" "}
+                <Link to="/tna/efek" className={tnaLinkClass}>
+                  EFEK
+                </Link>
+                ; sesi kelas yang tertaut tampil di detail rencana.
+              </p>
             </section>
-            <section aria-labelledby="tna-results-groups" className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2
-                  id="tna-results-groups"
-                  className="font-heading text-xl font-bold"
-                >
-                  Per{" "}
-                  {GROUP_OPTIONS.find((o) => o.id === by)!.label.toLowerCase()}
-                </h2>
+            <Section
+              id="tna-results-groups"
+              title={`Per ${GROUP_OPTIONS.find((o) => o.id === by)!.label.toLowerCase()}`}
+              actions={
                 <ul
-                  aria-label="Keterangan verdict"
-                  className="flex flex-wrap gap-x-4 gap-y-1 text-label text-muted-foreground"
+                  aria-label="Keterangan hasil"
+                  className="flex flex-wrap gap-x-4 gap-y-1 text-caption text-muted-foreground"
                 >
                   {VERDICTS.map((v) => (
                     <li key={v.id} className="inline-flex items-center gap-2">
@@ -316,16 +327,48 @@ export default function TnaResults() {
                     </li>
                   ))}
                 </ul>
-              </div>
-              <ul
-                aria-label="Hasil per kelompok"
-                className="divide-y divide-border border-y border-border"
-              >
-                {data.groups.map((group) => (
-                  <GroupRow key={group.key} by={by} group={group} />
-                ))}
-              </ul>
-            </section>
+              }
+            >
+              <DataTable label="Hasil per kelompok">
+                <thead>
+                  <tr>
+                    <th scope="col">
+                      {GROUP_OPTIONS.find((o) => o.id === by)!.label}
+                    </th>
+                    <th scope="col" className="num">
+                      Selesai
+                    </th>
+                    <th scope="col">Hasil</th>
+                    <th scope="col" className="num">
+                      Tercapai penuh
+                    </th>
+                    <th scope="col" className="num">
+                      Perubahan tingkat
+                    </th>
+                    <th scope="col" className="num">
+                      Durasi
+                    </th>
+                    <th scope="col">Tindak lanjut</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.groups.map((group) => (
+                    <GroupRows
+                      key={group.key}
+                      by={by}
+                      group={group}
+                      open={!!open[group.key]}
+                      toggle={() =>
+                        setOpen((o) => ({ ...o, [group.key]: !o[group.key] }))
+                      }
+                    />
+                  ))}
+                </tbody>
+              </DataTable>
+              <p className="text-caption text-muted-foreground">
+                Perubahan tingkat dan durasi adalah median per kelompok.
+              </p>
+            </Section>
           </>
         ))}
     </Surface>

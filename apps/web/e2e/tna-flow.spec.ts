@@ -44,10 +44,11 @@ test("trainer: semua parameter → validasi → rencana → edit peserta → akt
   await page.getByLabel("Tampilkan semua parameter").click();
   await expect(page.getByLabel("Tampilkan semua parameter")).toBeChecked();
   await page
+    .getByRole("table", { name: "Daftar parameter" })
     .getByRole("link", { name: "Ketelitian verifikasi", exact: true })
     .click();
   await expect(
-    page.getByText("Detail parameter", { exact: true }),
+    page.getByRole("heading", { name: "Ketelitian verifikasi", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByText("Parameter ini bukan kandidat otomatis"),
@@ -73,8 +74,10 @@ test("trainer: semua parameter → validasi → rencana → edit peserta → akt
     ids.ana,
     ids.budi,
   ]);
-  await expect(page.getByText("Pratinjau — belum dibekukan")).toBeVisible();
-  await expect(page.getByText("Status: Draf", { exact: true })).toBeVisible();
+  await expect(page.getByText(/^Angka awal masih pratinjau/)).toBeVisible();
+  await expect(
+    page.getByTestId("tna-plan-status").getByText("Draf", { exact: true }),
+  ).toBeVisible();
   await page.getByLabel("Cari peserta").fill("Budi");
   await page.getByRole("button", { name: "Tambah Budi Contoh" }).click();
   const patch = page.waitForRequest((r) => r.method() === "PATCH");
@@ -85,7 +88,7 @@ test("trainer: semua parameter → validasi → rencana → edit peserta → akt
   });
   await page.getByRole("button", { name: "Aktifkan", exact: true }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("Baseline dan peserta akan dibekukan");
+  await expect(dialog).toContainText("Angka awal dan peserta akan dibekukan");
   await dialog.getByRole("button", { name: "Kembali" }).click();
   current.data = planDetail("aktif");
   await page.getByRole("button", { name: "Aktifkan", exact: true }).click();
@@ -93,7 +96,7 @@ test("trainer: semua parameter → validasi → rencana → edit peserta → akt
     .getByRole("dialog")
     .getByRole("button", { name: "Ya, aktifkan" })
     .click();
-  await expect(page.getByText("Baseline beku", { exact: true })).toBeVisible();
+  await expect(page.getByText(/^Angka awal dibekukan/)).toBeVisible();
   await expect(page.getByLabel("Cari peserta")).toHaveCount(0);
   await expect(
     page.getByRole("heading", { name: "Ringkasan TNA" }),
@@ -113,7 +116,11 @@ test("trainer: semua parameter → validasi → rencana → edit peserta → akt
     .getByRole("dialog")
     .getByRole("button", { name: "Ya, batalkan" })
     .click();
-  await expect(page.getByText("Status: Dibatalkan")).toBeVisible();
+  await expect(
+    page
+      .getByTestId("tna-plan-status")
+      .getByText("Dibatalkan", { exact: true }),
+  ).toBeVisible();
   await waitForMockedApi(audit, [
     "scope=all",
     "POST /api/v1/tna/needs",
@@ -248,10 +255,11 @@ for (const width of [1440, 390]) {
     ).toBeVisible({ timeout: 20000 });
     if (width < 1024) {
       await page.getByRole("button", { name: "Menu", exact: true }).click();
+      const drawer = page.getByRole("dialog", { name: "Menu navigasi" });
       await expect(
-        page.getByRole("link", { name: "TNA", exact: true }).last(),
+        drawer.getByRole("link", { name: "TNA", exact: true }),
       ).toHaveAttribute("aria-current", "page");
-      await page.getByRole("link", { name: "TNA", exact: true }).last().click();
+      await drawer.getByRole("link", { name: "TNA", exact: true }).click();
       await page.goto(parameterUrl);
       await expect(
         page.getByRole("heading", {
@@ -282,8 +290,8 @@ for (const width of [1440, 390]) {
       path: testInfo.outputPath(`tna-${device}-validasi.png`),
     });
     for (const [path, heading, artifact] of [
-      ["/tna", "TNA", "daftar"],
-      [`/tna/kebutuhan/${ids.need}`, "Kebutuhan pelatihan", "kebutuhan"],
+      ["/tna", "Kebutuhan pelatihan", "daftar"],
+      [`/tna/kebutuhan/${ids.need}`, "Ketelitian verifikasi", "kebutuhan"],
       [`/tna/rencana/${ids.plan}`, "Latihan verifikasi data", "rencana"],
     ]) {
       await page.goto(path);
@@ -332,7 +340,9 @@ test("memuat tetap eksplisit sebelum respons parameter tersedia", async ({
     };
   });
   const audit = await openTna(page);
-  await expect(page.getByText("Memuat data TNA…").first()).toBeVisible();
+  await expect(
+    page.getByRole("status", { name: "Memuat data TNA" }).first(),
+  ).toBeVisible();
   await page.evaluate(() =>
     (window as typeof window & { releaseTna: () => void }).releaseTna(),
   );
@@ -424,7 +434,7 @@ test("tanpa periode pembanding, keterangannya tampil sekali", async ({
     page.getByText("Tren belum dihitung; periode masih berjalan"),
   ).toBeVisible({ timeout: 20000 });
   await expect(
-    page.getByRole("heading", { name: "Periode pembanding" }),
+    page.getByRole("heading", { name: "Angka per periode" }),
   ).toBeVisible();
   await expect(page.getByText("Belum ada periode pembanding")).toHaveCount(1);
   await waitForMockedApi(running, ["/tna/parameters/detail"]);

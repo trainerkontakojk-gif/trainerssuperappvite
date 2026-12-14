@@ -84,7 +84,7 @@ test("rencana baru: target latihan dari saran program, bisa diubah, terkirim ke 
   await expect(practice.getByLabel("Telefun", { exact: true })).toBeChecked();
   await expect(practice.getByLabel("PDKT", { exact: true })).not.toBeChecked();
   await expect(practice.getByLabel("Sesi minimal KETIK")).toHaveValue("3");
-  await expect(practice.getByLabel("Sesi minimal PDKT")).toBeDisabled();
+  await expect(practice.getByLabel("Sesi minimal PDKT")).toHaveCount(0);
   await expect(
     practice.getByText("Sesi Telefun dijalankan trainer atas nama peserta", {
       exact: false,
@@ -285,7 +285,9 @@ test("selesai: progres beku diberi keterangan, rencana tanpa target tanpa bagian
 
   current.data = withPractice("aktif", null, []);
   await page.reload();
-  await expect(page.getByText("Status: Aktif", { exact: true })).toBeVisible();
+  await expect(
+    page.getByTestId("tna-plan-status").getByText("Aktif", { exact: true }),
+  ).toBeVisible();
   await expect(
     page.getByRole("region", { name: "Progres latihan simulasi" }),
   ).toHaveCount(0);

@@ -41,13 +41,11 @@ export function EfekExclusions({
     <>
       {report.analysis && (
         <section aria-label="Perbandingan analisis" className="space-y-4">
-          <h2 className="font-heading text-xl font-bold">
-            Perbandingan analisis
-          </h2>
+          <h2 className="text-h3 font-semibold">Perbandingan analisis</h2>
           <p className="text-label text-muted-foreground">
-            {report.analysis.exclusions.length} agent dikecualikan. Ringkasan
-            dan grafik di bawah menggunakan peserta yang disertakan; skor
-            individu tetap ditampilkan.
+            {report.analysis.exclusions.length} agen dikecualikan. Ringkasan dan
+            grafik di bawah menggunakan peserta yang disertakan; skor individu
+            tetap ditampilkan.
           </p>
           <div className="grid gap-6 sm:grid-cols-2">
             <div className="space-y-3">
@@ -75,9 +73,9 @@ export function EfekExclusions({
           </summary>
           <div className="mt-3 space-y-3 rounded-lg border border-border bg-card p-4">
             <p className="max-w-[70ch] text-label text-muted-foreground">
-              Kecualikan agent dari ringkasan dan grafik, bukan dari daftar
-              peserta. Berlaku untuk semua sesi agent pada filter ini, maksimal{" "}
-              {EFEK_MAX_EXCLUSIONS} agent.
+              Kecualikan agen dari ringkasan dan grafik, bukan dari daftar
+              peserta. Berlaku untuk semua sesi agen pada filter ini, maksimal{" "}
+              {EFEK_MAX_EXCLUSIONS} agen.
             </p>
             <p className="max-w-[70ch] text-label text-muted-foreground">
               Filter tersimpan di tautan ini, bukan pengaturan permanen. Alasan
@@ -97,13 +95,13 @@ export function EfekExclusions({
                 setReason("");
               }}
             >
-              <Field label="Agent">
+              <Field label="Agen">
                 <select
                   className={selectClass}
                   value={agent}
                   onChange={(e) => setAgent(e.target.value)}
                 >
-                  <option value="">Pilih agent</option>
+                  <option value="">Pilih agen</option>
                   {available.map((p) => (
                     <option key={p.peserta_id} value={p.peserta_id}>
                       {p.nama} · {p.tim ?? "Tanpa tim"}

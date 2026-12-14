@@ -950,11 +950,23 @@ const tnaResultsRoute = createRoute({
     to: calendarDay(search.to),
   }),
 });
+export interface TnaCatalogSearch {
+  ubah?: string;
+}
 const tnaCatalogRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/tna/katalog",
   component: lazy(() => import("./routes/tna/catalog")),
   beforeLoad: requireCapability("tna.read"),
+  // `ubah` opens the program workspace: "baru" for a new program, or an id.
+  validateSearch: (search: Record<string, unknown>): TnaCatalogSearch =>
+    typeof search.ubah === "string" &&
+    (search.ubah === "baru" ||
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        search.ubah,
+      ))
+      ? { ubah: search.ubah }
+      : {},
 });
 
 const programSearch = (search: Record<string, unknown>) =>
