@@ -357,8 +357,7 @@ export const PANEL_TITLES = [
   "Tren temuan",
   "Parameter teratas",
   "Posisi agen",
-  // Kuadran bawaan dengan data RANKING_DATA (Ayu di bawah target).
-  "Agen di kuadran Prioritas coaching",
+  "Peringkat agen",
   "Kapan temuan terjadi",
 ];
 

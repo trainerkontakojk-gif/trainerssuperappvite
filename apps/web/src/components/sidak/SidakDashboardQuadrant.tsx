@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useApi } from "../../hooks/useApi";
 import { formatSidakScore } from "../../utils/sidakScoreStatus";
 import SidakDashboardPanel, { panelLinkClass } from "./SidakDashboardPanel";
+import { AgentQuadrantCardBody } from "./AgentQuadrantCard";
 import {
   DEFAULT_MATRIX_SETTINGS,
   QUADRANT_COLORS,
@@ -22,21 +23,15 @@ interface Props {
   rankingUrl: string;
 }
 
-const LIST_LIMIT = 8;
 const DECIMAL = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 });
-const DESCRIBE: Record<QuadrantKey, string> = {
-  prioritas: "Skor di bawah target dan temuannya banyak. Dampingi lebih dulu.",
-  ringan: "Skor memenuhi target, tapi temuannya banyak.",
-  berat: "Temuan sedikit tapi skor rendah, biasanya karena temuan kritikal.",
-  pertahankan: "Skor memenuhi target dan temuannya sedikit.",
-};
 
 // Ukuran plot ringkas (unit viewBox); titik tetap bulat karena rasio dijaga.
 const PLOT = { width: 320, height: 200, pad: 10 };
 
 /**
- * Ringkasan matriks agen untuk dashboard: jumlah per kuadran, plot titik, dan
- * daftar agen kuadran terpilih. Garis dan kuadran sama dengan tab Matriks di
+ * Ringkasan matriks agen untuk dashboard: jumlah per kuadran, plot titik yang
+ * menampilkan rincian agen saat di-hover atau difokus (klik menahan kartu),
+ * dan peringkat semua agen. Garis dan kuadran sama dengan tab Matriks di
  * Ranking (target QA dan rata-rata temuan). Data dari seluruh ranking cakupan
  * aktif, bukan `topAgents` dashboard yang dibatasi.
  */
@@ -48,6 +43,9 @@ export default function SidakDashboardQuadrant({
     rankings: TopAgentData[];
   }>(rankingQuery ? `/sidak/ranking?${rankingQuery}` : null);
   const [selected, setSelected] = useState<QuadrantKey>("prioritas");
+  // Titik yang sedang di-hover/difokus, dan titik yang kartunya ditahan klik.
+  const [hovered, setHovered] = useState<string | null>(null);
+  const [pinned, setPinned] = useState<string | null>(null);
 
   const model = useMemo(
     () =>
@@ -70,17 +68,14 @@ export default function SidakDashboardQuadrant({
     for (const point of model?.points ?? []) result[point.quadrant] += 1;
     return result;
   }, [model]);
-  const listed = useMemo(
+  const ranked = useMemo(
     () =>
-      (model?.points ?? [])
-        .filter((point) => point.quadrant === selected)
-        .map((point) => point.agent)
-        .sort(
-          (a, b) =>
-            (a.rank ?? Number.MAX_SAFE_INTEGER) -
-            (b.rank ?? Number.MAX_SAFE_INTEGER),
-        ),
-    [model, selected],
+      [...(model?.points ?? [])].sort(
+        (a, b) =>
+          (a.agent.rank ?? Number.MAX_SAFE_INTEGER) -
+          (b.agent.rank ?? Number.MAX_SAFE_INTEGER),
+      ),
+    [model],
   );
   const dots = useMemo(() => {
     if (!model) return [];
@@ -89,15 +84,17 @@ export default function SidakDashboardQuadrant({
     const w = PLOT.width - PLOT.pad * 2;
     const h = PLOT.height - PLOT.pad * 2;
     return model.points.map((point) => ({
-      id: point.agent.agentId,
+      agent: point.agent,
       quadrant: point.quadrant,
+      y: point.y,
       cx: PLOT.pad + sx(point.x) * w,
       cy: PLOT.pad + (1 - sy(point.y)) * h,
     }));
   }, [model]);
 
-  const title = QUADRANT_TITLES[selected];
   const hasAgents = (model?.points.length ?? 0) > 0;
+  const activeId = hovered ?? pinned;
+  const activeDot = dots.find((dot) => dot.agent.agentId === activeId);
 
   return (
     <div className="grid items-stretch gap-5 @[880px]/dashboard:grid-cols-2">
@@ -173,131 +170,217 @@ export default function SidakDashboardQuadrant({
                 );
               })}
             </div>
-            <svg
-              aria-hidden="true"
-              viewBox={`0 0 ${PLOT.width} ${PLOT.height}`}
-              className="mt-4 h-auto w-full"
-            >
-              {(
-                [
-                  ["prioritas", 0, 0],
-                  ["ringan", 1, 0],
-                  ["berat", 0, 1],
-                  ["pertahankan", 1, 1],
-                ] as const
-              ).map(([key, col, row]) => (
-                <rect
-                  key={key}
-                  x={col * (PLOT.width / 2)}
-                  y={row * (PLOT.height / 2)}
-                  width={PLOT.width / 2}
-                  height={PLOT.height / 2}
-                  fill={QUADRANT_COLORS[key]}
-                  fillOpacity={key === selected ? 0.1 : 0.04}
-                />
-              ))}
-              <line
-                x1={PLOT.width / 2}
-                x2={PLOT.width / 2}
-                y1={0}
-                y2={PLOT.height}
-                stroke="var(--border)"
-                strokeDasharray="4 4"
-              />
-              <line
-                x1={0}
-                x2={PLOT.width}
-                y1={PLOT.height / 2}
-                y2={PLOT.height / 2}
-                stroke="var(--border)"
-                strokeDasharray="4 4"
-              />
-              {dots.map((dot, index) => (
-                <circle
-                  key={dot.id}
-                  className="matrix-dot"
-                  style={{ "--i": index } as CSSProperties}
-                  cx={dot.cx}
-                  cy={dot.cy}
-                  r={5}
-                  fill={QUADRANT_COLORS[dot.quadrant]}
-                  fillOpacity={dot.quadrant === selected ? 1 : 0.35}
-                  stroke="var(--card)"
-                  strokeWidth={1.5}
-                />
-              ))}
-            </svg>
+            <div className="@container/plot relative mt-4">
+              <svg
+                role="group"
+                aria-label="Plot posisi agen: skor QA dan jumlah temuan"
+                viewBox={`0 0 ${PLOT.width} ${PLOT.height}`}
+                className="h-auto w-full"
+                onClick={(event) => {
+                  if (!(event.target as Element).closest("[role=button]")) {
+                    setPinned(null);
+                  }
+                }}
+              >
+                <g aria-hidden="true">
+                  {(
+                    [
+                      ["prioritas", 0, 0],
+                      ["ringan", 1, 0],
+                      ["berat", 0, 1],
+                      ["pertahankan", 1, 1],
+                    ] as const
+                  ).map(([key, col, row]) => (
+                    <rect
+                      key={key}
+                      x={col * (PLOT.width / 2)}
+                      y={row * (PLOT.height / 2)}
+                      width={PLOT.width / 2}
+                      height={PLOT.height / 2}
+                      fill={QUADRANT_COLORS[key]}
+                      fillOpacity={key === selected ? 0.1 : 0.04}
+                    />
+                  ))}
+                  <line
+                    x1={PLOT.width / 2}
+                    x2={PLOT.width / 2}
+                    y1={0}
+                    y2={PLOT.height}
+                    stroke="var(--border)"
+                    strokeDasharray="4 4"
+                  />
+                  <line
+                    x1={0}
+                    x2={PLOT.width}
+                    y1={PLOT.height / 2}
+                    y2={PLOT.height / 2}
+                    stroke="var(--border)"
+                    strokeDasharray="4 4"
+                  />
+                </g>
+                {dots.map((dot, index) => {
+                  const id = dot.agent.agentId;
+                  const on = id === pinned;
+                  const active = id === activeId;
+                  return (
+                    <g
+                      key={id}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`${dot.agent.nama}: skor ${formatSidakScore(dot.agent.score)}, ${DECIMAL.format(dot.y)} temuan`}
+                      aria-pressed={on}
+                      style={{ "--i": index } as CSSProperties}
+                      className="cursor-pointer outline-none [&:focus-visible_circle.matrix-dot]:stroke-foreground"
+                      onClick={() => setPinned(on ? null : id)}
+                      onPointerEnter={(event) => {
+                        if (event.pointerType === "mouse") setHovered(id);
+                      }}
+                      onPointerLeave={() =>
+                        setHovered((current) =>
+                          current === id ? null : current,
+                        )
+                      }
+                      onFocus={() => setHovered(id)}
+                      onBlur={() =>
+                        setHovered((current) =>
+                          current === id ? null : current,
+                        )
+                      }
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          setPinned(on ? null : id);
+                        } else if (event.key === "Escape") {
+                          setPinned(null);
+                          setHovered(null);
+                        }
+                      }}
+                    >
+                      <circle
+                        className="matrix-dot"
+                        cx={dot.cx}
+                        cy={dot.cy}
+                        r={active ? 6.5 : 5}
+                        fill={QUADRANT_COLORS[dot.quadrant]}
+                        fillOpacity={
+                          active || dot.quadrant === selected ? 1 : 0.35
+                        }
+                        stroke={active ? "var(--fg)" : "var(--card)"}
+                        strokeWidth={active ? 2 : 1.5}
+                      />
+                      <circle
+                        cx={dot.cx}
+                        cy={dot.cy}
+                        r={9}
+                        fill="transparent"
+                      />
+                    </g>
+                  );
+                })}
+              </svg>
+              {activeDot ? (
+                <div
+                  role="group"
+                  aria-label={`Rincian ${activeDot.agent.nama}`}
+                  data-side-x={activeDot.cx > PLOT.width / 2 ? "left" : "right"}
+                  data-side-y={activeDot.cy > PLOT.height / 2 ? "up" : "down"}
+                  className="quadrant-card rounded-xl border border-border bg-card p-3.5 text-label"
+                  style={
+                    {
+                      "--card-x": `${(activeDot.cx / PLOT.width) * 100}%`,
+                      "--card-y": `${(activeDot.cy / PLOT.height) * 100}%`,
+                    } as CSSProperties
+                  }
+                >
+                  <AgentQuadrantCardBody
+                    agent={activeDot.agent}
+                    parameterName={null}
+                    showLink={activeDot.agent.agentId === pinned}
+                  />
+                </div>
+              ) : null}
+            </div>
           </>
         )}
       </SidakDashboardPanel>
 
       <SidakDashboardPanel
-        id="sidak-quadrant-agents-title"
-        title={`Agen di kuadran ${title}`}
-        description={DESCRIBE[selected]}
+        id="sidak-agent-ranking-title"
+        title="Peringkat agen"
+        description={
+          hasAgents
+            ? `Urutan sama dengan Ranking · ${ranked.length} agen`
+            : "Urutan sama dengan Ranking"
+        }
       >
         {!hasAgents ? (
           <p className="py-6 text-label text-muted-foreground">
-            Daftar agen tampil setelah posisi agen dimuat.
-          </p>
-        ) : listed.length === 0 ? (
-          <p className="py-6 text-label text-muted-foreground">
-            Tidak ada agen di kuadran ini.
+            Peringkat tampil setelah posisi agen dimuat.
           </p>
         ) : (
-          // `key` memasang ulang daftar saat kuadran diganti, jadi baris
-          // muncul berurutan lagi.
-          <ol key={selected} className="-mx-2 divide-y divide-border">
-            {listed.slice(0, LIST_LIMIT).map((agent, index) => (
-              <li
-                key={agent.agentId}
-                className="dashboard-agent-row"
-                style={{ "--i": index } as CSSProperties}
-              >
-                <Link
-                  to="/sidak/agents/$id"
-                  params={{ id: agent.agentId }}
-                  className="group grid min-h-[44px] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 rounded-md px-2 py-2.5 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate text-label font-semibold text-foreground group-hover:underline group-hover:underline-offset-4">
-                      {agent.nama}
-                    </span>
-                    <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-caption text-muted-foreground">
-                      <span className="truncate">
-                        {agent.tim || agent.batch}
+          // Di layar lebar daftar diposisikan absolut di sisa tinggi panel,
+          // jadi tingginya mengikuti panel Posisi agen (tidak ikut
+          // menentukan tinggi baris) dan bergulir sendiri; saat bertumpuk
+          // tingginya dibatasi.
+          <div className="-mx-2 @[880px]/dashboard:relative @[880px]/dashboard:min-h-[320px] @[880px]/dashboard:flex-1">
+            <div className="max-h-[420px] overflow-y-auto overscroll-contain @[880px]/dashboard:absolute @[880px]/dashboard:inset-0 @[880px]/dashboard:max-h-none">
+              <ol className="divide-y divide-border">
+                {ranked.map(({ agent, quadrant }, index) => (
+                  <li
+                    key={agent.agentId}
+                    className="dashboard-agent-row"
+                    style={{ "--i": index } as CSSProperties}
+                  >
+                    <Link
+                      to="/sidak/agents/$id"
+                      params={{ id: agent.agentId }}
+                      className="group grid min-h-[44px] grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-x-3 rounded-md px-2 py-2.5 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                    >
+                      <span className="text-label font-semibold text-muted-foreground tabular-nums">
+                        <span className="sr-only">Peringkat </span>
+                        {agent.rank ?? index + 1}
                       </span>
-                      <span aria-hidden="true">·</span>
-                      <span className="tabular-nums">
-                        Skor {formatSidakScore(agent.score)}
-                      </span>
-                      {agent.hasCritical && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span className="font-medium text-destructive-text">
-                            Ada temuan kritikal
+                      <span className="min-w-0">
+                        <span className="block truncate text-label font-semibold text-foreground group-hover:underline group-hover:underline-offset-4">
+                          {agent.nama}
+                        </span>
+                        <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-caption text-muted-foreground">
+                          <span className="inline-flex items-center gap-1.5">
+                            <span
+                              aria-hidden="true"
+                              className="size-2 shrink-0 rounded-full forced-color-adjust-none"
+                              style={{ background: QUADRANT_COLORS[quadrant] }}
+                            />
+                            {QUADRANT_TITLES[quadrant]}
                           </span>
-                        </>
-                      )}
-                    </span>
-                  </span>
-                  <span className="text-right">
-                    <span className="block font-outfit text-h3 leading-none font-bold text-foreground tabular-nums">
-                      {agent.defects}
-                    </span>
-                    <span className="text-caption text-muted-foreground">
-                      temuan
-                    </span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ol>
-        )}
-        {listed.length > LIST_LIMIT && (
-          <p className="mt-auto border-t border-border pt-3 text-label text-muted-foreground">
-            {listed.length - LIST_LIMIT} agen lain ada di Ranking.
-          </p>
+                          <span aria-hidden="true">·</span>
+                          <span className="tabular-nums">
+                            Skor {formatSidakScore(agent.score)}
+                          </span>
+                          {agent.hasCritical && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="font-medium text-destructive-text">
+                                Ada temuan kritikal
+                              </span>
+                            </>
+                          )}
+                        </span>
+                      </span>
+                      <span className="text-right">
+                        <span className="block font-outfit text-h3 leading-none font-bold text-foreground tabular-nums">
+                          {agent.defects}
+                        </span>
+                        <span className="text-caption text-muted-foreground">
+                          temuan
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </div>
         )}
       </SidakDashboardPanel>
     </div>

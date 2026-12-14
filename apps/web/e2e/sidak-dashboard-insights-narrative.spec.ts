@@ -151,11 +151,9 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
       trend.getByRole("button", { name: "Garis proyeksi" }),
     ).toHaveCount(0);
 
-    // Posisi agen: prioritas coaching menaut ke detail agen.
+    // Peringkat agen: agen prioritas menaut ke detail agen.
     await waitForMockedApi(audit, ["/sidak/ranking?"]);
-    const agents = page.getByRole("region", {
-      name: "Agen di kuadran Prioritas coaching",
-    });
+    const agents = page.getByRole("region", { name: "Peringkat agen" });
     const priorityAgent = agents.getByRole("link", { name: /Ayu Larasati/ });
     await expect(priorityAgent).toHaveAttribute(
       "href",

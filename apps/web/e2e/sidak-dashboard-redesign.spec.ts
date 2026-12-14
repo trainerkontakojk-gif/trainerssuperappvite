@@ -214,22 +214,26 @@ function mocks(): ApiMock[] {
         ),
       },
     },
-    {
-      method: "GET",
-      path: "/api/v1/sidak/ranking",
-      body: {
-        success: true,
-        data: {
-          rankings: RANKINGS,
-          periods: DASHBOARD.periods,
-          folders: DASHBOARD.folders,
-          availableYears: [YEAR],
-          comparison: null,
-          parameters: [{ name: "Akurasi Informasi", category: "critical" }],
-        },
+    rankingMock(RANKINGS),
+  ];
+}
+
+function rankingMock(rankings: readonly object[]): ApiMock {
+  return {
+    method: "GET",
+    path: "/api/v1/sidak/ranking",
+    body: {
+      success: true,
+      data: {
+        rankings,
+        periods: DASHBOARD.periods,
+        folders: DASHBOARD.folders,
+        availableYears: [YEAR],
+        comparison: null,
+        parameters: [{ name: "Akurasi Informasi", category: "critical" }],
       },
     },
-  ];
+  };
 }
 
 async function openDashboard(page: Page, search = ""): Promise<ShellAudit> {
@@ -358,30 +362,146 @@ test.describe("Redesign Dashboard SIDAK (hermetic)", () => {
       RANKINGS.length,
     );
 
-    const list = page.getByRole("region", {
-      name: "Agen di kuadran Prioritas coaching",
-    });
-    const links = list.getByRole("link");
-    await expect(links).toHaveCount(2);
+    // Panel kanan: peringkat semua agen, urut rank seperti di Ranking.
+    await expect(
+      page.getByRole("region", { name: /^Agen di kuadran/ }),
+    ).toHaveCount(0);
+    const ranking = page.getByRole("region", { name: "Peringkat agen" });
+    const links = ranking.getByRole("link");
+    await expect(links).toHaveCount(RANKINGS.length);
     await expect(links.nth(0)).toHaveAttribute("href", "/sidak/agents/agent-1");
-    await expect(links.nth(0)).toContainText("Ayu Larasati");
-    await expect(links.nth(0)).toContainText("Skor 84,5");
-    await expect(links.nth(0)).toContainText("12");
-    await expect(links.nth(0)).toContainText("Ada temuan kritikal");
-    await expect(links.nth(1)).toContainText("Bima Pratama");
+    for (const text of [
+      "1",
+      "Ayu Larasati",
+      "Prioritas coaching",
+      "Skor 84,5",
+      "12",
+      "Ada temuan kritikal",
+    ]) {
+      await expect(links.nth(0)).toContainText(text);
+    }
+    expect(await links.allInnerTexts()).toEqual(
+      RANKINGS.map((agent) => expect.stringContaining(agent.nama)),
+    );
+    await expect(links.nth(5)).toContainText("Pertahankan");
 
     await panel.getByRole("button", { name: /^Pertahankan/ }).click();
     await expect(prioritas).toHaveAttribute("aria-pressed", "false");
-    const keep = page.getByRole("region", {
-      name: "Agen di kuadran Pertahankan",
-    });
-    // Urutan mengikuti prioritas ranking (rank), bukan nama.
-    await expect(keep.getByRole("link").nth(0)).toContainText("Fikri Hasan");
-    await expect(keep.getByRole("link").nth(1)).toContainText("Eka Putri");
+    // Memilih kuadran hanya menyorot titiknya; peringkat tetap semua agen.
+    await expect(links).toHaveCount(RANKINGS.length);
 
     await expect(
       panel.getByRole("link", { name: "Lihat matriks lengkap di Ranking" }),
     ).toHaveAttribute("href", `/sidak/ranking?service_type=call&year=${YEAR}`);
+    expectHermetic(audit);
+  });
+
+  test("Posisi agen: titik menampilkan rincian agen saat di-hover, klik menahan kartu", async ({
+    page,
+  }) => {
+    const audit = await openDashboard(page);
+    const panel = quadrant(page);
+    const dot = panel.getByRole("button", {
+      name: "Ayu Larasati: skor 84,5, 12 temuan",
+    });
+    const card = panel.getByRole("group", { name: "Rincian Ayu Larasati" });
+    await expect(card).toHaveCount(0);
+
+    await dot.hover();
+    await expect(card).toBeVisible();
+    for (const text of [
+      "Tim Call",
+      "Skor QA",
+      "84,5",
+      "Total temuan",
+      "12",
+      "Paling sering",
+      "Akurasi Informasi",
+    ]) {
+      await expect(card).toContainText(text);
+    }
+    // Kartu di dalam panel, tidak keluar dari tepinya.
+    const [cardBox, panelBox] = await Promise.all([
+      card.boundingBox(),
+      panel.boundingBox(),
+    ]);
+    expect(cardBox!.x).toBeGreaterThanOrEqual(panelBox!.x);
+    expect(cardBox!.x + cardBox!.width).toBeLessThanOrEqual(
+      panelBox!.x + panelBox!.width,
+    );
+
+    await page.getByRole("heading", { name: "Posisi agen" }).hover();
+    await expect(card).toHaveCount(0);
+
+    // Klik menahan kartu supaya tautannya bisa diklik.
+    await dot.click();
+    await page.getByRole("heading", { name: "Posisi agen" }).hover();
+    await expect(card).toBeVisible();
+    await expect(dot).toHaveAttribute("aria-pressed", "true");
+    await expect(
+      card.getByRole("link", { name: "Buka detail agen" }),
+    ).toHaveAttribute("href", "/sidak/agents/agent-1");
+    await dot.press("Escape");
+    await expect(card).toHaveCount(0);
+
+    // Keyboard: fokus pada titik juga menampilkan rincian.
+    await panel
+      .getByRole("button", { name: "Bima Pratama: skor 90,2, 10 temuan" })
+      .focus();
+    await expect(
+      panel.getByRole("group", { name: "Rincian Bima Pratama" }),
+    ).toBeVisible();
+    expectHermetic(audit);
+  });
+
+  test("Peringkat agen: daftar panjang bergulir di dalam panel, setinggi Posisi agen", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const many = Array.from({ length: 15 }, (_, index) => ({
+      ...RANKINGS[index % RANKINGS.length],
+      agentId: `agent-many-${index + 1}`,
+      nama: `Agen Contoh ${index + 1}`,
+      rank: index + 1,
+    }));
+    const audit = await openHermeticShell(page, {
+      path: "/sidak/dashboard",
+      apiMocks: mocks().map((mock) =>
+        mock.path === "/api/v1/sidak/ranking" ? rankingMock(many) : mock,
+      ),
+      waitForUrl: /\/sidak\/dashboard(\?|$)/,
+    });
+    await waitForMockedApi(audit, ["/sidak/dashboard?", "/sidak/ranking?"]);
+    const ranking = page.getByRole("region", { name: "Peringkat agen" });
+    await expect(ranking.getByRole("link")).toHaveCount(15);
+
+    const position = quadrant(page);
+    const [positionBox, rankingBox] = await Promise.all([
+      position.boundingBox(),
+      ranking.boundingBox(),
+    ]);
+    expect(Math.abs(positionBox!.y - rankingBox!.y)).toBeLessThanOrEqual(1);
+    expect(
+      Math.abs(positionBox!.height - rankingBox!.height),
+    ).toBeLessThanOrEqual(1);
+    // Posisi agen yang menentukan tinggi: tidak ada ruang kosong di bawah plot.
+    const emptyBelowPlot = await position.evaluate((panel) => {
+      const content = panel.lastElementChild!;
+      return (
+        content.getBoundingClientRect().bottom -
+        content.lastElementChild!.getBoundingClientRect().bottom
+      );
+    });
+    expect(emptyBelowPlot).toBeLessThanOrEqual(1);
+    // Daftar bergulir di dalam panel.
+    const scroll = await ranking.locator("ol").evaluate((list) => {
+      const scroller = list.parentElement!;
+      return {
+        overflow: getComputedStyle(scroller).overflowY,
+        scrollable: scroller.scrollHeight > scroller.clientHeight,
+      };
+    });
+    expect(scroll).toEqual({ overflow: "auto", scrollable: true });
     expectHermetic(audit);
   });
 
@@ -477,7 +597,7 @@ test.describe("Redesign Dashboard SIDAK (hermetic)", () => {
         delay: "0.02s",
       });
       const rows = page
-        .getByRole("region", { name: "Agen di kuadran Prioritas coaching" })
+        .getByRole("region", { name: "Peringkat agen" })
         .getByRole("listitem");
       expect(await motionOf(rows.nth(0))).toMatchObject({
         name: "motion-rise",
@@ -518,7 +638,7 @@ test.describe("Redesign Dashboard SIDAK (hermetic)", () => {
       await expect(dot).toBeAttached();
       expect((await motionOf(dot)).name).toBe("none");
       const row = page
-        .getByRole("region", { name: "Agen di kuadran Prioritas coaching" })
+        .getByRole("region", { name: "Peringkat agen" })
         .getByRole("listitem")
         .first();
       expect((await motionOf(row)).name).toBe("none");

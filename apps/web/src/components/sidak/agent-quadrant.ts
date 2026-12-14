@@ -89,6 +89,23 @@ export type MatrixModel = {
   yDomain: [number, number];
 };
 
+const MATRIX_NUMBER = new Intl.NumberFormat("id-ID", {
+  maximumFractionDigits: 2,
+});
+
+/** Angka sumbu dan rincian matriks (maks. 2 desimal, format Indonesia). */
+export function formatMatrixNumber(value: number): string {
+  return MATRIX_NUMBER.format(value);
+}
+
+/** Parameter dengan temuan terbanyak milik agen, atau `null` bila tidak ada. */
+export function topAgentParameter(agent: TopAgentData): string | null {
+  const entries = Object.entries(agent.parameterFindings ?? {}).sort(
+    (x, y) => y[1] - x[1],
+  );
+  return entries[0]?.[1] ? entries[0][0] : null;
+}
+
 /** Temuan agen untuk satu parameter, atau semua parameter bila `null`. */
 export function agentFindings(
   agent: TopAgentData,

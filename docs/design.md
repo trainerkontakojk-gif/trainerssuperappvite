@@ -229,8 +229,9 @@ Kartu per entitas diperbolehkan ketika setiap kartu adalah target navigasi yang 
 - **Posisi agen** adalah ringkasan tab Matriks Ranking:
   - garis, kuadran, dan warnanya sama dengan Ranking (target QA 95, rata-rata temuan, kotak sama besar, semua parameter);
   - data dari seluruh ranking cakupan aktif (`/sidak/ranking`), bukan `topAgents` dashboard yang dibatasi;
-  - empat tombol kuadran (`aria-pressed`) berisi jumlah agen, ditambah plot titik `aria-hidden` (datanya ada di daftar);
-  - daftar "Agen di kuadran {nama}" urut prioritas ranking, maksimal 8 baris, tiap baris menaut ke detail agen.
+  - empat tombol kuadran (`aria-pressed`) berisi jumlah agen dan menyorot titik kuadran itu;
+  - tiap titik adalah tombol (`role="button"`, nama agen, skor, temuan): hover atau fokus menampilkan kartu rincian yang sama dengan Ranking (`AgentQuadrantCardBody`), klik atau Enter menahan kartu supaya tautan "Buka detail agen" bisa dipakai, Esc atau klik di luar titik menutupnya; di plot sempit (< 480px) kartu tampil di bawah grafik, di plot lebar di samping titik (`.quadrant-card`);
+  - panel "Peringkat agen" di sebelahnya memuat semua agen dengan urutan Ranking (nomor rank, kuadran, skor, temuan), tiap baris menaut ke detail agen; di layar lebar daftarnya setinggi panel Posisi agen dan bergulir sendiri, saat bertumpuk maks. 420px.
 - **Kapan temuan terjadi** punya tab Per hari / Per jam / Durasi panggilan menurut `SIDAK_TIME_SOURCE`:
 
   | Layanan | Tab |

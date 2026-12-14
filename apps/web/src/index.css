@@ -918,6 +918,34 @@
     }
   }
 
+  /* ── Kartu rincian titik Posisi agen (Dashboard SIDAK) ─────
+     Plot sempit: kartu di bawah grafik supaya tidak menutup titik. Plot
+     lebar: kartu di samping titik (`--card-x`, `--card-y` dalam persen),
+     dibalik ke kiri/atas pada separuh kanan/bawah supaya tetap di panel. */
+  .quadrant-card {
+    margin-top: 0.75rem;
+  }
+  @container plot (min-width: 480px) {
+    .quadrant-card {
+      --card-tx: 14px;
+      --card-ty: -16px;
+      position: absolute;
+      z-index: 10;
+      left: var(--card-x);
+      top: var(--card-y);
+      width: 17rem;
+      margin-top: 0;
+      translate: var(--card-tx) var(--card-ty);
+      box-shadow: var(--shadow-lg);
+    }
+    .quadrant-card[data-side-x="left"] {
+      --card-tx: calc(-100% - 14px);
+    }
+    .quadrant-card[data-side-y="up"] {
+      --card-ty: calc(-100% + 16px);
+    }
+  }
+
   /* ── Gerak bersama (Beranda, Ranking, Dashboard SIDAK) ────────────────────
      Baris yang muncul berurutan memakai `style="--i: <urutan>"`; jeda
      dibatasi supaya daftar panjang tidak menunggu. Fill `backwards` saja:

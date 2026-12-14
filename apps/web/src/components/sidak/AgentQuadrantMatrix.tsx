@@ -7,7 +7,6 @@ import {
   useState,
   type CSSProperties,
 } from "react";
-import { Link } from "@tanstack/react-router";
 import type { SidakRankingParameter, TopAgentData } from "@trainers/types";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,7 +14,6 @@ import { cn } from "@/lib/utils";
 import { FilterSelect } from "./FilterSelect";
 import {
   QUADRANT_ORDER,
-  agentFindings,
   axisTicks,
   buildMatrix,
   makeScale,
@@ -23,11 +21,13 @@ import {
   QUADRANT_COLORS,
   QUADRANT_TITLES,
   activeMatrixParameter,
+  formatMatrixNumber,
   shortAgentName,
   type MatrixSettings,
   type QuadrantKey,
 } from "./agent-quadrant";
 import { formatSidakScore } from "../../utils/sidakScoreStatus";
+import { AgentQuadrantCardBody } from "./AgentQuadrantCard";
 
 const ALL_PARAMETERS = "__all__";
 
@@ -62,8 +62,7 @@ const QUADRANTS: Record<
   },
 };
 
-const NUMBER = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 2 });
-const formatY = (value: number) => NUMBER.format(value);
+const formatY = formatMatrixNumber;
 
 function useElementWidth<T extends Element>() {
   const ref = useRef<T>(null);
@@ -328,13 +327,6 @@ export default function AgentQuadrantMatrix({
     top = Math.max(0, Math.min(top, H - ch));
     setCardPos({ left, top });
   }, [dotX, dotY, W, H, compact]);
-
-  const topParameter = (a: TopAgentData) => {
-    const entries = Object.entries(a.parameterFindings ?? {}).sort(
-      (x, y) => y[1] - x[1],
-    );
-    return entries[0]?.[1] ? entries[0][0] : null;
-  };
 
   return (
     <section aria-label="Matriks agen" className="flex flex-col gap-5">
@@ -721,59 +713,11 @@ export default function AgentQuadrantMatrix({
               compact ? undefined : { left: cardPos.left, top: cardPos.top }
             }
           >
-            <h3 className="font-display text-h3 font-bold leading-tight text-foreground">
-              {selectedAgent.agent.nama}
-            </h3>
-            <p className="mb-2 text-caption text-muted-foreground">
-              {[selectedAgent.agent.tim, selectedAgent.agent.batch]
-                .filter(Boolean)
-                .join(" · ")}
-              {selectedAgent.agent.sessions !== undefined
-                ? ` · ${selectedAgent.agent.sessions} sesi audit`
-                : ""}
-            </p>
-            <dl className="grid grid-cols-[auto_auto] gap-x-3 gap-y-0.5">
-              <dt className="text-fg2">Skor QA</dt>
-              <dd className="text-right font-semibold tabular-nums">
-                {formatSidakScore(selectedAgent.agent.score)}
-              </dd>
-              <dt className="text-fg2">Total temuan</dt>
-              <dd className="text-right font-semibold tabular-nums">
-                {selectedAgent.agent.defects}
-              </dd>
-              {parameterName ? (
-                <>
-                  <dt className="text-fg2">{parameterName}</dt>
-                  <dd className="text-right font-semibold tabular-nums">
-                    {agentFindings(selectedAgent.agent, parameterName)}
-                  </dd>
-                </>
-              ) : null}
-              {selectedAgent.agent.sessions ? (
-                <>
-                  <dt className="text-fg2">Temuan per sesi</dt>
-                  <dd className="text-right font-semibold tabular-nums">
-                    {formatY(
-                      selectedAgent.agent.defects /
-                        selectedAgent.agent.sessions,
-                    )}
-                  </dd>
-                </>
-              ) : null}
-              <dt className="text-fg2">Paling sering</dt>
-              <dd className="text-right font-semibold">
-                {topParameter(selectedAgent.agent) ?? "–"}
-              </dd>
-            </dl>
-            {selectedAgent.agent.agentId === focusAgentId ? null : (
-              <Link
-                to="/sidak/agents/$id"
-                params={{ id: selectedAgent.agent.agentId }}
-                className="mt-2.5 inline-flex min-h-[32px] items-center font-semibold text-foreground underline underline-offset-4 any-pointer-coarse:min-h-[44px]"
-              >
-                Buka detail agen
-              </Link>
-            )}
+            <AgentQuadrantCardBody
+              agent={selectedAgent.agent}
+              parameterName={parameterName}
+              showLink={selectedAgent.agent.agentId !== focusAgentId}
+            />
           </div>
         ) : null}
       </div>
