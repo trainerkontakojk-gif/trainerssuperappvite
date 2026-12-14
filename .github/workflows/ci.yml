@@ -139,6 +139,8 @@ jobs:
         run: >-
           pnpm exec playwright test
           sidak-agent-detail-matrix.spec.ts
+          sidak-agent-slide-quadrant.spec.ts
+          sidak-agent-slide-download.spec.ts
           --reporter=line
 
       # Tanda simpan berhasil di Input temuan SIDAK

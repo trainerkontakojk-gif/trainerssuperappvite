@@ -358,7 +358,10 @@ test("SIDAK slide report uses duration for Call and service hours for Chat", asy
     const endpoint = `http://local.test/v1/sidak/agents/${reportAgent}/slide-report?year=2025&startMonth=1&endMonth=12`;
     const callResponse = await app.request(`${endpoint}&service=call`);
     expect(callResponse.status).toBe(200);
-    const call: AgentReportSlide[] = (await callResponse.json()).data.slides;
+    const callReport = (await callResponse.json()).data;
+    // Browser meminta Ranking tim (slide kuadran) untuk jendela yang sama.
+    expect(callReport.period).toEqual({ year: 2025, startMonth: 1, endMonth: 12 });
+    const call: AgentReportSlide[] = callReport.slides;
     expect(call.map(({ kind }) => kind)).toContain("durationTrend");
     expect(
       call.find((slide) => slide.kind === "tickets")?.table.headers,

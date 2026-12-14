@@ -614,6 +614,7 @@ export function buildAgentSlideReport(
   ];
   return {
     photoUrl: peserta.foto_url,
+    period: { year, startMonth, endMonth },
     slides: [
       {
         kind: "cover",

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { readPdfPages } from "./helpers/pdfReadback";
@@ -11,10 +11,25 @@ import {
 
 test.beforeAll(assertLocalDevOnlyTarget);
 
+/** Jendela laporan di respons API (dipakai browser untuk Ranking tim). */
+const PERIOD = { year: 2026, startMonth: 1, endMonth: 12 };
+
+/**
+ * Staf: browser meminta Ranking tim untuk slide kuadran. Tim kosong di sini,
+ * jadi slide kuadran dilewati dan deck tetap seperti respons API (slide
+ * kuadran diuji di sidak-agent-slide-quadrant.spec.ts).
+ */
+async function openWithEmptyTeamRanking(page: Page) {
+  await openAgentDetail(page, startAudit());
+  await page.route(`${APP_ORIGIN}/api/v1/sidak/ranking?*`, (route) =>
+    route.fulfill({ json: { success: true, data: { rankings: [] } } }),
+  );
+}
+
 test("mengunduh PPTX yang bisa diedit dan PDF slide yang bisa dicari", async ({
   page,
 }, testInfo) => {
-  await openAgentDetail(page, startAudit());
+  await openWithEmptyTeamRanking(page);
   const receivedQueries: Record<string, string>[] = [];
   await page.route(
     `${APP_ORIGIN}/api/v1/sidak/agents/agent-1/slide-report?*`,
@@ -28,6 +43,7 @@ test("mengunduh PPTX yang bisa diedit dan PDF slide yang bisa dicari", async ({
           success: true,
           data: {
             photoUrl: null,
+            period: PERIOD,
             slides: [
               {
                 kind: "cover",
@@ -260,12 +276,12 @@ function yearSlides() {
 test("deck setahun memuat 12 bulan skor, tren dan durasi serta kalender satu kisi", async ({
   page,
 }, testInfo) => {
-  await openAgentDetail(page, startAudit());
+  await openWithEmptyTeamRanking(page);
   await page.route(
     `${APP_ORIGIN}/api/v1/sidak/agents/agent-1/slide-report?*`,
     (route) =>
       route.fulfill({
-        json: { success: true, data: { photoUrl: null, slides: yearSlides() } },
+        json: { success: true, data: { photoUrl: null, period: PERIOD, slides: yearSlides() } },
       }),
   );
 
@@ -328,7 +344,7 @@ test("deck setahun memuat 12 bulan skor, tren dan durasi serta kalender satu kis
 test("PPTX dan PDF Chat menampilkan jam layanan sepanjang tahun", async ({
   page,
 }, testInfo) => {
-  await openAgentDetail(page, startAudit());
+  await openWithEmptyTeamRanking(page);
   await page.getByRole("combobox", { name: "Pilihan layanan audit" }).click();
   await page.getByRole("option", { name: "Chat", exact: true }).click();
   await page.route(
@@ -342,6 +358,7 @@ test("PPTX dan PDF Chat menampilkan jam layanan sepanjang tahun", async ({
           success: true,
           data: {
             photoUrl: null,
+            period: PERIOD,
             slides: [
               {
                 kind: "serviceHours",

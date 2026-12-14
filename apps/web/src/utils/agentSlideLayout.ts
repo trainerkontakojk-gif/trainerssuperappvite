@@ -17,6 +17,7 @@ import {
   score,
   trend,
 } from "./agentSlideOverview";
+import { quadrant } from "./agentSlideQuadrant";
 
 export function layOutAgentSlide(
   canvas: SlideCanvas,
@@ -90,6 +91,9 @@ export function layOutAgentSlide(
       break;
     case "matrix":
       matrix(canvas, slide, y);
+      break;
+    case "quadrant":
+      quadrant(canvas, slide, y, name);
       break;
     case "tickets":
       dataTable(

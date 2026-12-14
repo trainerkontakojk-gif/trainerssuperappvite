@@ -593,6 +593,13 @@ export function useAgentDetail(
             const { generateAgentSlideDownload } = await import("../utils/agentSlideDownload");
             ({ binaryContent, mimeType, extension } = await generateAgentSlideDownload(
               format, agentId, selectedYear, selectedService, teamLabel,
+              // Slide kuadran memuat skor agen lain: hanya staf, seperti tab Matriks.
+              exportContext.isStaff && exportContext.quickview?.combinedTeam?.scopeId
+                ? {
+                    id: exportContext.quickview.combinedTeam.scopeId,
+                    label: exportContext.quickview.combinedTeam.scopeLabel,
+                  }
+                : null,
             ));
             break;
           }
