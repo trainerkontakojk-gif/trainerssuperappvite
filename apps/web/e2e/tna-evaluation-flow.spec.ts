@@ -58,7 +58,9 @@ for (const width of [1440, 390]) {
       expected_updated_at: current.data.plan.updated_at,
     });
     await expect(
-      page.getByText("Status: Evaluasi", { exact: true }),
+      page
+        .getByTestId("tna-plan-status")
+        .getByText("Evaluasi", { exact: true }),
     ).toBeVisible();
     await expect(
       page.getByText("Data QA periode baseline berubah sejak aktivasi", {
@@ -149,7 +151,7 @@ for (const width of [1440, 390]) {
       expected_updated_at: current.data.plan.updated_at,
     });
     await expect(
-      page.getByText("Status: Selesai", { exact: true }),
+      page.getByTestId("tna-plan-status").getByText("Selesai", { exact: true }),
     ).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Hasil evaluasi beku" }),
@@ -263,7 +265,9 @@ for (const status of [409, 422, 503]) {
       status === 409 ? "Rencana sudah berubah, muat ulang" : message,
     );
     await expect(
-      page.getByText("Status: Evaluasi", { exact: true }),
+      page
+        .getByTestId("tna-plan-status")
+        .getByText("Evaluasi", { exact: true }),
     ).toBeVisible();
     await expect(page.getByRole("alert")).toBeInViewport();
     if (status === 409) {
@@ -319,7 +323,9 @@ for (const state of ["aktif", "evaluasi"] as const) {
       expected_updated_at: current.data.plan.updated_at,
     });
     await expect(
-      page.getByText("Status: Dibatalkan", { exact: true }),
+      page
+        .getByTestId("tna-plan-status")
+        .getByText("Dibatalkan", { exact: true }),
     ).toBeVisible();
     await waitForMockedApi(audit, ["/cancel"]);
     expectHermetic(audit);
@@ -437,7 +443,7 @@ test("detail evaluasi memuat: aksi belum tersedia sebelum respons", async ({
     ).releaseEvaluation(),
   );
   await expect(
-    page.getByText("Status: Evaluasi", { exact: true }),
+    page.getByTestId("tna-plan-status").getByText("Evaluasi", { exact: true }),
   ).toBeVisible();
   await waitForMockedApi(audit, [path]);
   expectHermetic(audit);

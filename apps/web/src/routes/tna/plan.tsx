@@ -19,15 +19,27 @@ import {
   DialogDescription,
   DialogFooter,
 } from "../../components/ui/dialog";
-import { Surface, State, Metrics, MutationState } from "./shared";
 import {
+  DataTable,
+  MutationState,
+  Section,
+  State,
+  StatusDot,
+  Surface,
+} from "./shared";
+import { PersonPhoto } from "@/components/ui/person-photo";
+import { cn } from "@/lib/utils";
+import {
+  calendarDate,
   number,
   interventionLabels,
   planStatusLabels,
+  planStatusTone,
   practiceTargetsText,
   sessionDates,
   useTnaMutation,
   tnaResponse,
+  wibDate,
 } from "./utils";
 import { deltaClass, fmtDelta } from "./efek-report-format";
 import { PracticeProgress } from "./Practice";
@@ -37,29 +49,165 @@ import { Evaluation } from "./Evaluation";
 import { Textarea } from "../../components/ui/textarea";
 import { Field } from "./shared";
 
+const NOT_YET = "Belum";
+
+function planStatusLine(p: TnaPlanDetail["plan"]) {
+  switch (p.status) {
+    case "draft":
+      return "angka awal masih bisa berubah sampai diaktifkan";
+    case "aktif":
+      return `evaluasi jatuh tempo ${calendarDate(p.evaluation_due_date)}`;
+    case "evaluasi":
+      return p.evaluation_started_at
+        ? `dimulai ${wibDate(p.evaluation_started_at)}`
+        : "sedang dievaluasi";
+    case "selesai":
+      return p.completed_at ? wibDate(p.completed_at) : "";
+    case "dibatalkan":
+      return p.cancelled_at ? `dibatalkan ${wibDate(p.cancelled_at)}` : "";
+  }
+}
+
+type PlanStep = "draft" | "aktif" | "evaluasi" | "selesai";
+
+/** Draf → Aktif → Evaluasi → Selesai, dengan tanggal tiap langkah. */
+function PlanTimeline({ plan: p }: { plan: TnaPlanDetail["plan"] }) {
+  const reached = (k: PlanStep) =>
+    k === "draft"
+      ? true
+      : k === "aktif"
+        ? Boolean(p.activated_at)
+        : k === "evaluasi"
+          ? Boolean(p.evaluation_started_at)
+          : Boolean(p.completed_at);
+  const steps: { key: PlanStep; label: string; date: string }[] = [
+    { key: "draft", label: "Draf", date: `Dibuat ${wibDate(p.created_at)}` },
+    {
+      key: "aktif",
+      label: "Aktif",
+      date: p.activated_at ? wibDate(p.activated_at) : NOT_YET,
+    },
+    {
+      key: "evaluasi",
+      label: "Evaluasi",
+      date: p.evaluation_started_at
+        ? wibDate(p.evaluation_started_at)
+        : `Jatuh tempo ${calendarDate(p.evaluation_due_date)}`,
+    },
+    {
+      key: "selesai",
+      label: "Selesai",
+      date: p.completed_at ? wibDate(p.completed_at) : NOT_YET,
+    },
+  ];
+  return (
+    <ol
+      aria-label="Tahap rencana"
+      className="grid grid-cols-2 gap-x-4 gap-y-3 border-y border-border py-4 sm:grid-cols-4"
+    >
+      {steps.map((step) => {
+        const current = p.status === step.key;
+        const done = reached(step.key) && !current;
+        return (
+          <li
+            key={step.key}
+            aria-current={current ? "step" : undefined}
+            className="flex min-w-0 items-start gap-2"
+          >
+            <span
+              aria-hidden="true"
+              className={cn(
+                "mt-1.5 size-2 shrink-0 rounded-full border",
+                current
+                  ? "border-foreground bg-foreground"
+                  : done
+                    ? "border-fg2 bg-fg2"
+                    : "border-fg3",
+              )}
+            />
+            <span className="min-w-0">
+              <span
+                className={cn(
+                  "block text-label",
+                  current ? "font-semibold text-foreground" : "text-fg2",
+                )}
+              >
+                {step.label}
+                {done && <span className="sr-only"> (sudah)</span>}
+              </span>
+              <span className="block text-caption text-muted-foreground">
+                {step.date}
+              </span>
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 export default function TnaPlanPage() {
   const { id } = useParams({ from: "/tna/rencana/$id" });
   const response = useApi<TnaPlanDetail>(`/tna/plans/${id}`);
+  const d = response.data;
   return (
     <Surface
-      title={response.data?.plan.title ?? "Rencana pelatihan"}
-      description="Baseline dihitung ulang dan dibekukan oleh server saat rencana diaktifkan."
+      location={[
+        { label: "TNA", link: { to: "/tna" } },
+        { label: "Rencana" },
+        { label: d?.plan.title ?? "Rencana pelatihan" },
+      ]}
+      title={d?.plan.title ?? "Rencana pelatihan"}
+      meta={
+        d
+          ? [
+              d.program.name,
+              interventionLabels[d.plan.intervention_type],
+              sessionDates(d.plan),
+              `${d.participants.length} peserta`,
+            ].join(" · ")
+          : undefined
+      }
     >
       <State
         loading={response.loading}
         error={response.error}
         retry={response.refetch}
+        skeleton={{ rows: 4, columns: 4 }}
       />
-      {!response.loading && !response.error && response.data && (
+      {!response.loading && !response.error && d && (
         <PlanContent
-          key={`${id}/${response.data.plan.updated_at}/${response.data.plan.status}`}
-          detail={response.data}
+          key={`${id}/${d.plan.updated_at}/${d.plan.status}`}
+          detail={d}
           reload={response.refetch}
         />
       )}
     </Surface>
   );
 }
+
+function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      className="min-h-[44px]"
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(text);
+          setCopied(true);
+          window.setTimeout(() => setCopied(false), 2000);
+        } catch {
+          setCopied(false);
+        }
+      }}
+    >
+      <span aria-live="polite">{copied ? "Tersalin" : "Salin"}</span>
+    </Button>
+  );
+}
+
 function PlanContent({
   detail: d,
   reload,
@@ -95,30 +243,57 @@ function PlanContent({
     ),
     practice_targets: d.practice_targets ?? [],
   };
+  const statusLine = planStatusLine(p);
+  const lock = mutation.busy || mutation.conflict;
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1 text-label">
-          <p className="font-medium">Status: {planStatusLabels[p.status]}</p>
-          <p>
-            Program: {d.program.name}
-            {d.program.source === "snapshot" && (
-              <span className="text-muted-foreground">
-                {" "}
-                · dibekukan saat aktivasi
-              </span>
-            )}
+    <div className="space-y-10">
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-label text-muted-foreground">
+            <span data-testid="tna-plan-status">
+              <StatusDot tone={planStatusTone[p.status]}>
+                {planStatusLabels[p.status]}
+              </StatusDot>
+            </span>
+            {statusLine && ` · ${statusLine}`}
           </p>
+          <div className="flex flex-wrap gap-2">
+            {(draft || p.status === "aktif" || p.status === "evaluasi") && (
+              <Button
+                className="min-h-[44px]"
+                variant={draft ? "outline" : "ghost"}
+                disabled={lock}
+                onClick={() => setConfirm("cancel")}
+              >
+                Batalkan
+              </Button>
+            )}
+            {canExportTnaPlan(d) && (
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-[44px]"
+                onClick={() => downloadTnaPlanHtml(d)}
+              >
+                Ekspor ringkasan
+              </Button>
+            )}
+            {draft && (
+              <Button
+                className="min-h-[44px]"
+                disabled={lock}
+                onClick={() => setConfirm("activate")}
+              >
+                Aktifkan
+              </Button>
+            )}
+          </div>
         </div>
-        {canExportTnaPlan(d) && (
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-[44px]"
-            onClick={() => downloadTnaPlanHtml(d)}
-          >
-            Ekspor ringkasan
-          </Button>
+        {p.status !== "dibatalkan" && <PlanTimeline plan={p} />}
+        {d.program.source === "snapshot" && (
+          <p className="text-caption text-muted-foreground">
+            Isi program dibekukan saat rencana diaktifkan.
+          </p>
         )}
       </div>
       <div ref={mutationPanel}>
@@ -130,53 +305,119 @@ function PlanContent({
           }}
         />
       </div>
-      <section className="space-y-4">
-        <h2 className="font-heading text-xl font-bold">
-          {draft
-            ? "Pratinjau — belum dibekukan"
+      {p.cancel_reason && (
+        <p className="max-w-[70ch] whitespace-pre-wrap text-label">
+          Alasan pembatalan: {p.cancel_reason}
+        </p>
+      )}
+
+      <Section
+        id="tna-plan-target"
+        title="Target"
+        caption={
+          draft
+            ? "Angka awal masih pratinjau dan dihitung ulang saat rencana diaktifkan"
             : baseline
-              ? "Baseline beku"
-              : "Baseline belum dibekukan"}
-        </h2>
+              ? `Angka awal dibekukan ${wibDate(baseline.computed_at)}`
+              : undefined
+        }
+      >
         {baseline ? (
           <>
-            <Metrics metrics={baseline} />
-            <p className="text-label text-muted-foreground">
-              Dihitung pada{" "}
-              {new Date(baseline.computed_at).toLocaleString("id-ID")}.{" "}
-              {draft
-                ? "Angka dapat berubah sebelum aktivasi."
-                : "Angka tidak berubah setelah aktivasi."}
-            </p>
-            {baseline.insufficientData && (
-              <p className="text-label text-muted-foreground">
-                Data belum cukup untuk kesimpulan kuat.
-              </p>
-            )}
-            {(baseline.validation_drift.findings !== 0 ||
+            <DataTable label="Target rencana">
+              <thead>
+                <tr>
+                  <th scope="col">Ukuran</th>
+                  <th scope="col" className="num">
+                    Angka awal
+                  </th>
+                  <th scope="col" className="num">
+                    Target
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Tingkat per 100 sesi</td>
+                  <td data-label="Angka awal" className="num">
+                    {baseline.auditStatus === "no_audit"
+                      ? "Belum diaudit"
+                      : number(baseline.ratePer100)}
+                  </td>
+                  <td data-label="Target" className="num">
+                    ≤ {number(p.target_max_rate_per_100)}
+                  </td>
+                </tr>
+                <tr>
+                  <td>Sebaran agen</td>
+                  <td data-label="Angka awal" className="num">
+                    {baseline.auditStatus === "no_audit"
+                      ? "Belum diaudit"
+                      : `${number(baseline.spreadPct)}% (${baseline.affectedAgents} dari ${baseline.auditedAgents})`}
+                  </td>
+                  <td data-label="Target" className="num">
+                    ≤ {number(p.target_max_spread_pct)}%
+                  </td>
+                </tr>
+                <tr>
+                  <td>Latihan simulasi</td>
+                  <td data-label="Angka awal" className="num">
+                    –
+                  </td>
+                  <td data-label="Target" className="num">
+                    {practiceTargetsText(d.practice_targets ?? [])}
+                  </td>
+                </tr>
+              </tbody>
+            </DataTable>
+            {(baseline.insufficientData ||
+              baseline.validation_drift.findings !== 0 ||
               baseline.validation_drift.auditedAgents !== 0) && (
               <p role="status" className="text-label">
-                Data QA berubah sejak validasi.
+                {[
+                  baseline.validation_drift.findings !== 0 ||
+                  baseline.validation_drift.auditedAgents !== 0
+                    ? "Data QA berubah sejak validasi."
+                    : null,
+                  baseline.insufficientData
+                    ? "Data belum cukup untuk kesimpulan kuat."
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
               </p>
             )}
           </>
         ) : (
           <p className="text-label text-muted-foreground">
-            Rencana dibatalkan sebelum aktivasi; baseline belum dibekukan.
+            Rencana dibatalkan sebelum diaktifkan, jadi angka awal tidak
+            dibekukan.
           </p>
         )}
-      </section>
-      <section className="space-y-4">
-        <h2 className="font-heading text-xl font-bold">
-          {draft ? "Edit rencana" : "Rencana dan peserta terkunci"}
-        </h2>
-        {draft ? (
+      </Section>
+
+      {draft ? (
+        <Section
+          id="tna-plan-edit"
+          title="Ubah draf"
+          caption="Program tidak bisa diganti. Peserta dan target dikunci saat rencana diaktifkan."
+        >
           <PlanForm
             initial={initial}
             programs={[]}
             participants={d.participants.flatMap((a) =>
               a.peserta_id
-                ? [{ id: a.peserta_id, name: a.peserta_name_snapshot }]
+                ? [
+                    {
+                      id: a.peserta_id,
+                      name: a.peserta_name_snapshot,
+                      team: a.team_snapshot,
+                      findings:
+                        d.participant_preview?.find(
+                          (b) => b.peserta_id === a.peserta_id,
+                        )?.baseline_findings ?? undefined,
+                    },
+                  ]
                 : [],
             )}
             busy={mutation.busy}
@@ -206,57 +447,57 @@ function PlanContent({
               })
             }
           />
-        ) : (
-          <dl className="grid gap-4 text-label sm:grid-cols-2">
-            <div>
-              <dt className="text-muted-foreground">Intervensi</dt>
-              <dd>{interventionLabels[p.intervention_type]}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Jadwal</dt>
-              <dd>
-                {p.start_date} – {p.end_date}; evaluasi {p.evaluation_due_date}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Target tingkat maksimal</dt>
-              <dd>{number(p.target_max_rate_per_100)} per 100 sesi sampel</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Target sebaran maksimal</dt>
-              <dd>{number(p.target_max_spread_pct)}%</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Target latihan simulasi</dt>
-              <dd>{practiceTargetsText(d.practice_targets ?? [])}</dd>
-            </div>
-          </dl>
-        )}
-        <h3 className="font-semibold">
-          {draft ? "Pratinjau temuan per peserta" : "Peserta saat aktivasi"}
-        </h3>
-        {d.participants.map((a) => {
-          const findings = draft
-            ? (d.participant_preview?.find((b) => b.peserta_id === a.peserta_id)
-                ?.baseline_findings ?? null)
-            : a.baseline_findings;
-          return (
-            <p key={a.id} className="text-label">
-              {a.peserta_name_snapshot} · {a.team_snapshot ?? "Tanpa tim"} ·{" "}
-              {findings === null
-                ? "Temuan belum tersedia"
-                : `${findings} temuan`}
-              {!a.peserta_id && " · Profil peserta sudah tidak tersedia"}
-            </p>
-          );
-        })}
-      </section>
-      <section className="space-y-3">
-        <h2 className="font-heading text-xl font-bold">Ringkasan TNA</h2>
-        <p className="max-w-[70ch] whitespace-pre-wrap break-words text-label leading-relaxed text-muted-foreground">
-          {d.narrative}
-        </p>
-      </section>
+        </Section>
+      ) : (
+        <Section
+          id="tna-plan-participants"
+          title="Peserta"
+          caption={`${d.participants.length} peserta, dikunci saat rencana diaktifkan`}
+        >
+          <DataTable label="Peserta rencana">
+            <thead>
+              <tr>
+                <th scope="col">Peserta</th>
+                <th scope="col" className="num">
+                  Temuan awal
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {d.participants.map((a) => (
+                <tr key={a.id}>
+                  <td>
+                    <div className="flex items-center gap-3">
+                      <PersonPhoto
+                        name={a.peserta_name_snapshot}
+                        src={null}
+                        frame={null}
+                        personId={a.peserta_id ?? a.id}
+                        size="md"
+                        alt=""
+                      />
+                      <div className="min-w-0">
+                        <p className="font-medium">{a.peserta_name_snapshot}</p>
+                        <p className="text-caption text-muted-foreground">
+                          {a.team_snapshot ?? "Tanpa tim"}
+                          {!a.peserta_id &&
+                            " · profil peserta sudah tidak tersedia"}
+                        </p>
+                      </div>
+                    </div>
+                  </td>
+                  <td data-label="Temuan awal" className="num">
+                    {a.baseline_findings === null
+                      ? "Belum tersedia"
+                      : a.baseline_findings}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </DataTable>
+        </Section>
+      )}
+
       {d.practice && (d.practice_targets?.length ?? 0) > 0 && (
         <PracticeProgress
           practice={d.practice}
@@ -276,32 +517,15 @@ function PlanContent({
         />
       )}
       <Evaluation detail={d} mutation={mutation} reload={reload} />
-      {p.cancel_reason && (
-        <p className="max-w-[70ch] whitespace-pre-wrap text-label">
-          Alasan pembatalan: {p.cancel_reason}
+      <Section
+        id="tna-plan-summary"
+        title="Ringkasan TNA"
+        actions={<CopyButton text={d.narrative} />}
+      >
+        <p className="max-w-[70ch] whitespace-pre-wrap break-words text-label leading-relaxed text-fg2">
+          {d.narrative}
         </p>
-      )}
-      <div className="flex flex-wrap gap-3">
-        {draft && (
-          <Button
-            className="min-h-[44px]"
-            disabled={mutation.busy || mutation.conflict}
-            onClick={() => setConfirm("activate")}
-          >
-            Aktifkan
-          </Button>
-        )}
-        {(draft || p.status === "aktif" || p.status === "evaluasi") && (
-          <Button
-            className="min-h-[44px]"
-            variant="outline"
-            disabled={mutation.busy || mutation.conflict}
-            onClick={() => setConfirm("cancel")}
-          >
-            Batalkan
-          </Button>
-        )}
-      </div>
+      </Section>
       <Dialog
         open={confirm !== null}
         onOpenChange={(open) => {
@@ -314,8 +538,8 @@ function PlanContent({
           </DialogTitle>
           <DialogDescription>
             {confirm === "activate"
-              ? "Baseline dan peserta akan dibekukan berdasarkan data QA terbaru. Pastikan perubahan draft sudah disimpan."
-              : "Rencana tidak dapat dilanjutkan setelah dibatalkan. Baseline yang sudah beku tetap tersimpan."}
+              ? "Angka awal dan peserta akan dibekukan berdasarkan data QA terbaru. Simpan dulu perubahan draf sebelum mengaktifkan."
+              : "Rencana tidak dapat dilanjutkan setelah dibatalkan. Angka awal yang sudah dibekukan tetap tersimpan."}
           </DialogDescription>
           {confirm === "cancel" && !draft && (
             <Field label="Alasan pembatalan">
@@ -462,8 +686,8 @@ function LinkedEfekSessions({
                 </Link>
                 <p className="text-label text-muted-foreground">
                   {s.program_code.toUpperCase()} · {sessionDates(s)} ·{" "}
-                  {s.roster_overlap} dari {d.participants.length} peserta rencana
-                  ikut sesi ini
+                  {s.roster_overlap} dari {d.participants.length} peserta
+                  rencana ikut sesi ini
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-4 text-label">

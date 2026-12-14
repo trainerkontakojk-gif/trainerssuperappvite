@@ -285,7 +285,9 @@ test("selesai: progres beku diberi keterangan, rencana tanpa target tanpa bagian
 
   current.data = withPractice("aktif", null, []);
   await page.reload();
-  await expect(page.getByText("Status: Aktif", { exact: true })).toBeVisible();
+  await expect(
+    page.getByTestId("tna-plan-status").getByText("Aktif", { exact: true }),
+  ).toBeVisible();
   await expect(
     page.getByRole("region", { name: "Progres latihan simulasi" }),
   ).toHaveCount(0);

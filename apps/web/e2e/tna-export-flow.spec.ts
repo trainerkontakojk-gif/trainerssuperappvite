@@ -141,7 +141,9 @@ test("evaluasi berjalan: ringkasan evaluasi ditandai pratinjau tanpa verdict", a
 test("draf dan dibatalkan tidak punya tombol ekspor", async ({ page }) => {
   for (const status of ["draft", "dibatalkan"] as const) {
     await open(page, planDetail(status));
-    await expect(page.getByText(/^Status: /)).toBeVisible({ timeout: 20000 });
+    await expect(page.getByTestId("tna-plan-status")).toBeVisible({
+      timeout: 20000,
+    });
     await expect(
       page.getByRole("button", { name: "Ekspor ringkasan" }),
     ).toHaveCount(0);

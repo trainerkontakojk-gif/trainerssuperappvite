@@ -73,8 +73,10 @@ test("trainer: semua parameter → validasi → rencana → edit peserta → akt
     ids.ana,
     ids.budi,
   ]);
-  await expect(page.getByText("Pratinjau — belum dibekukan")).toBeVisible();
-  await expect(page.getByText("Status: Draf", { exact: true })).toBeVisible();
+  await expect(page.getByText(/^Angka awal masih pratinjau/)).toBeVisible();
+  await expect(
+    page.getByTestId("tna-plan-status").getByText("Draf", { exact: true }),
+  ).toBeVisible();
   await page.getByLabel("Cari peserta").fill("Budi");
   await page.getByRole("button", { name: "Tambah Budi Contoh" }).click();
   const patch = page.waitForRequest((r) => r.method() === "PATCH");
@@ -85,7 +87,7 @@ test("trainer: semua parameter → validasi → rencana → edit peserta → akt
   });
   await page.getByRole("button", { name: "Aktifkan", exact: true }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("Baseline dan peserta akan dibekukan");
+  await expect(dialog).toContainText("Angka awal dan peserta akan dibekukan");
   await dialog.getByRole("button", { name: "Kembali" }).click();
   current.data = planDetail("aktif");
   await page.getByRole("button", { name: "Aktifkan", exact: true }).click();
@@ -93,7 +95,7 @@ test("trainer: semua parameter → validasi → rencana → edit peserta → akt
     .getByRole("dialog")
     .getByRole("button", { name: "Ya, aktifkan" })
     .click();
-  await expect(page.getByText("Baseline beku", { exact: true })).toBeVisible();
+  await expect(page.getByText(/^Angka awal dibekukan/)).toBeVisible();
   await expect(page.getByLabel("Cari peserta")).toHaveCount(0);
   await expect(
     page.getByRole("heading", { name: "Ringkasan TNA" }),
@@ -113,7 +115,11 @@ test("trainer: semua parameter → validasi → rencana → edit peserta → akt
     .getByRole("dialog")
     .getByRole("button", { name: "Ya, batalkan" })
     .click();
-  await expect(page.getByText("Status: Dibatalkan")).toBeVisible();
+  await expect(
+    page
+      .getByTestId("tna-plan-status")
+      .getByText("Dibatalkan", { exact: true }),
+  ).toBeVisible();
   await waitForMockedApi(audit, [
     "scope=all",
     "POST /api/v1/tna/needs",
