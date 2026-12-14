@@ -4,6 +4,9 @@ Every commit that changes the repository adds one entry here, in the same commit
 
 Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scope): summary` bullet per commit. Entries before 2026-10-17 were backfilled from `git log` and carry the short commit hash.
 
+## 2026-12-15
+
+- test(e2e): pembuka ruang PDKT di E2E (`openPdktRoom` di `pdktFlowHarness.ts`, dipakai `openSubjectReview` dan dua test `pdkt-flow-navigation.spec.ts`) menunggu request `GET /api/v1/pdkt/mailbox` lewat `waitForMockedApi` sebelum assertion pertama. Sebelumnya batas 5 detik assertion ikut menanggung pemuatan graf modul Vite dev (±2,5 detik di mesin sepi); dengan CPU 3× lebih lambat (CDP) "trainer latihan ulang snapshot self tetap self" gagal persis seperti di run panjang yang sibuk, dan kini lulus sampai 4×. Tidak ada timeout yang dinaikkan
 ## 2026-12-14
 
 - chore(web): CSP `connect-src` di `vercel.json` dan `apps/web/public/serve.json` tidak lagi mengizinkan `https://*.onrender.com` dan `wss://*.onrender.com`. Render sudah tidak dipakai (dikonfirmasi Fajar 14 Des; blueprint `render.yaml` sudah dihapus), jadi origin itu hanya melonggarkan policy

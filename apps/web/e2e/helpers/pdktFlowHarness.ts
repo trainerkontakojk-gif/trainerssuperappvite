@@ -594,6 +594,24 @@ export const LEGACY_PRACTICE_SUBJECTS = [
   },
 ] as const;
 
+/**
+ * Opens the PDKT room (`/pdkt?ruang=1`) and returns once the page has asked
+ * for the mailbox. On the Vite dev server the page module graph loads first;
+ * on a busy machine that alone can outlast an assertion's 5 s budget, so the
+ * caller's first assertion starts only after the page is up and fetching.
+ */
+export async function openPdktRoom(
+  page: Page,
+  options: { auth?: { role: string }; apiMocks: readonly ApiMock[] },
+) {
+  const audit = await openHermeticShell(page, {
+    path: "/pdkt?ruang=1",
+    ...options,
+  });
+  await waitForMockedApi(audit, ["GET /api/v1/pdkt/mailbox"]);
+  return audit;
+}
+
 export async function openSubjectReview(
   page: Page,
   role: string,
@@ -616,8 +634,7 @@ export async function openSubjectReview(
         },
       ]
     : EVALUATED_HISTORY;
-  const audit = await openHermeticShell(page, {
-    path: "/pdkt?ruang=1",
+  const audit = await openPdktRoom(page, {
     auth: { role },
     apiMocks: [
       ...CREATE_MOCKS,

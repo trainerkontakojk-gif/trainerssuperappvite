@@ -28,6 +28,7 @@ import {
   HISTORY_PAGE_SESSIONS,
   workspaceMarker,
   openWorkspace,
+  openPdktRoom,
   overrideJson,
   stageNav,
   pdktNavigationMocks,
@@ -384,8 +385,7 @@ test.describe("PDKT navigation acceptance", () => {
         sessionStorage.setItem("pdkt_subject_user-1", JSON.stringify(subject)),
       SUBJECT_Y,
     );
-    const audit = await openHermeticShell(page, {
-      path: "/pdkt?ruang=1",
+    const audit = await openPdktRoom(page, {
       apiMocks: [
         ...CREATE_MOCKS,
         ...pdktNavigationMocks(EVALUATED_HISTORY, [SUBJECT_MAIL, OPEN_MAIL]),
@@ -613,8 +613,7 @@ test.describe("PDKT navigation boundaries", () => {
         },
         { state, subject: SUBJECT_Y },
       );
-      const audit = await openHermeticShell(page, {
-        path: "/pdkt?ruang=1",
+      const audit = await openPdktRoom(page, {
         apiMocks: [...CREATE_MOCKS, ...pdktNavigationMocks([], [OPEN_MAIL])],
       });
       await expect(workspaceMarker(page)).toBeVisible();
