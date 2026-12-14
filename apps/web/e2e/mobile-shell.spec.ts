@@ -198,7 +198,14 @@ test.describe("shell ponsel (redesign mobile)", () => {
     await menuButton.click();
     const menu = page.getByRole("dialog", { name: "Menu navigasi" });
     await expect(menu).toBeVisible();
-    await expect(menuButton).toHaveAttribute("aria-expanded", "true");
+    // Menu adalah dialog modal: Base UI memberi aria-hidden pada isi di
+    // luarnya, jadi tombol tidak terjangkau lewat role selama Menu terbuka.
+    // Atributnya dibaca lewat CSS, lalu dicek lagi lewat role setelah ditutup.
+    await expect(
+      page.locator('nav[aria-label="Navigasi utama"] button', {
+        hasText: "Menu",
+      }),
+    ).toHaveAttribute("aria-expanded", "true");
 
     // Chip halaman SIDAK di Menu setinggi minimal 44px.
     const chips = menu.locator(".menu-chip");
@@ -208,6 +215,10 @@ test.describe("shell ponsel (redesign mobile)", () => {
     )) {
       expect(height).toBeGreaterThanOrEqual(44);
     }
+
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+    await expect(menuButton).toHaveAttribute("aria-expanded", "false");
     expectHermetic(audit);
   });
 

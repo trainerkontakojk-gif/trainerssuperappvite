@@ -127,6 +127,7 @@ jobs:
           sidak-ranking.spec.ts
           transisi-halaman.spec.ts
           main-landmark.spec.ts
+          mobile-shell.spec.ts
           --reporter=line
 
       # Step sendiri supaya daftar spec di atas tetap milik PR lain; tetap
