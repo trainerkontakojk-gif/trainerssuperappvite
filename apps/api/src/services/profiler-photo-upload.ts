@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import sharp from "sharp";
 import { createAdminClient } from "../lib/supabase";
+import { UserFacingError } from "../lib/user-facing-error";
 import {
   authorizeProfilerPhotoAttachment,
   PROFILER_PHOTO_BUCKET,
@@ -19,14 +20,14 @@ const DATA_URL = /^data:([a-z]+\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/]*={0,2})$/i;
 const INVALID_PHOTO_MESSAGE =
   "Foto harus berupa gambar JPEG, PNG, WebP, atau GIF.";
 
-export class ProfilerPhotoValidationError extends Error {
+export class ProfilerPhotoValidationError extends UserFacingError {
   constructor(message = INVALID_PHOTO_MESSAGE) {
     super(message);
     this.name = "ProfilerPhotoValidationError";
   }
 }
 
-export class ProfilerPhotoUploadError extends Error {
+export class ProfilerPhotoUploadError extends UserFacingError {
   constructor(cause: unknown) {
     super("Foto peserta gagal diunggah. Silakan coba lagi.", { cause });
     this.name = "ProfilerPhotoUploadError";

@@ -20,6 +20,7 @@ import { generateGeminiContent } from "../../lib/gemini";
 import { resolveAiThinkingLevel } from "../../lib/ai-thinking-policy";
 import { roundTo } from "../../lib/math-utils";
 import { supabaseAdmin } from "../../lib/supabase";
+import { UserFacingError } from "../../lib/user-facing-error";
 import { fetchAllPages } from "../../lib/supabase-pagination";
 import { applyPesertaScope, pesertaScopeFromIds } from "../access/scope";
 import { getDashboardData } from "./dashboard-data";
@@ -216,7 +217,7 @@ export async function generateSidakTrendForecast(
 }
 
 /** Fewer than 2 completed periods: nothing to project for this filter. */
-export class ForecastHistoryInsufficientError extends Error {
+export class ForecastHistoryInsufficientError extends UserFacingError {
   constructor() {
     super(
       "Data historis tidak cukup untuk melakukan prediksi (minimal 2 periode QA selesai).",

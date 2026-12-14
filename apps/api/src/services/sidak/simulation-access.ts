@@ -1,5 +1,6 @@
 import { isPesertaInScope, pesertaScopeFromIds } from "../access/scope";
 import type { ServiceType, SidakSimulationModule } from "@trainers/types";
+import { UserFacingError } from "../../lib/user-facing-error";
 import { getAccessibleSidakFilters } from "./access-scope";
 import { can, normalizeRole } from "@trainers/types";
 
@@ -24,7 +25,7 @@ export interface SidakSimulationAccess {
   canPlayTelefunRecording: boolean;
 }
 
-export class SidakSimulationAccessError extends Error {
+export class SidakSimulationAccessError extends UserFacingError {
   readonly status: 403 | 503;
   readonly code: "FORBIDDEN" | "SCOPE_UNAVAILABLE";
 

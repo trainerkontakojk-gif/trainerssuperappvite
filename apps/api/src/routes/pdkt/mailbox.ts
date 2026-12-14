@@ -32,6 +32,7 @@ import {
   jsonServerError,
   resolveRequestSimulationSubject,
 } from "./route-utils";
+import { publicErrorMessage } from "../../lib/user-facing-error";
 
 const pdktMailboxBatchRequestSchema = z.union([
   pdktMailboxBatchPromptSchema,
@@ -155,7 +156,13 @@ mailbox.post(
         return c.json(
           {
             success: false,
-            error: { code: error.code, message: error.message },
+            error: {
+              code: error.code,
+              message: publicErrorMessage(
+                error,
+                "Gagal memuat data peserta. Coba lagi.",
+              ),
+            },
           },
           error.status as 400,
         );
@@ -164,21 +171,6 @@ mailbox.post(
         return jsonServerError(c, error);
       }
       console.error("[PDKT /mailbox/batch] Raw error:", error);
-      console.error("[PDKT /mailbox/batch] Error detail:", {
-        message: error instanceof Error ? error.message : String(error),
-        code:
-          typeof error === "object" && error !== null
-            ? (error as { code?: unknown }).code
-            : undefined,
-        details:
-          typeof error === "object" && error !== null
-            ? (error as { details?: unknown }).details
-            : undefined,
-        hint:
-          typeof error === "object" && error !== null
-            ? (error as { hint?: unknown }).hint
-            : undefined,
-      });
       return jsonServerError(c, error);
     }
   },
@@ -279,27 +271,18 @@ mailbox.post(
         return c.json(
           {
             success: false,
-            error: { code: error.code, message: error.message },
+            error: {
+              code: error.code,
+              message: publicErrorMessage(
+                error,
+                "Gagal memuat data peserta. Coba lagi.",
+              ),
+            },
           },
           error.status as 400,
         );
       }
       console.error("[PDKT /mailbox/reply] Raw error:", error);
-      console.error("[PDKT /mailbox/reply] Error detail:", {
-        message: error instanceof Error ? error.message : String(error),
-        code:
-          typeof error === "object" && error !== null
-            ? (error as { code?: unknown }).code
-            : undefined,
-        details:
-          typeof error === "object" && error !== null
-            ? (error as { details?: unknown }).details
-            : undefined,
-        hint:
-          typeof error === "object" && error !== null
-            ? (error as { hint?: unknown }).hint
-            : undefined,
-      });
       return jsonServerError(c, error);
     }
   },

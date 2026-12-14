@@ -3,6 +3,7 @@ import {
   normalizeSimulationSubjectSelection,
   type SimulationSubjectSnapshot,
 } from "@trainers/types";
+import { UserFacingError } from "../lib/user-facing-error";
 
 export type SimulationSubjectActor = {
   id?: string | null;
@@ -24,7 +25,7 @@ export type SimulationSubjectDeps = {
   getPesertaById?: (id: string) => Promise<SimulationSubjectPeserta | null>;
 };
 
-export class SimulationSubjectError extends Error {
+export class SimulationSubjectError extends UserFacingError {
   status: number;
   code: string;
   constructor(status: number, code: string, message: string) {

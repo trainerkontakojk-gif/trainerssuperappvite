@@ -1,4 +1,6 @@
-export class TnaServiceError extends Error {
+import { UserFacingError } from "../../lib/user-facing-error";
+
+export class TnaServiceError extends UserFacingError {
   constructor(
     public readonly code: string,
     public readonly status: 403 | 404 | 409 | 422,

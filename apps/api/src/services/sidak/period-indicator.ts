@@ -1,5 +1,6 @@
 import { supabaseAdmin } from "../../lib/supabase";
 import { createTtlCache } from "../../lib/ttl-cache";
+import { UserFacingError } from "../../lib/user-facing-error";
 import type {
   QAPeriod,
   QAPeriodUsage,
@@ -72,7 +73,7 @@ async function countPeriodUsage(
     temuanCount === null ||
     ruleCount === null
   ) {
-    throw new Error("Gagal memverifikasi status periode.");
+    throw new UserFacingError("Gagal memverifikasi status periode.");
   }
   return { temuanCount, ruleCount };
 }
@@ -89,11 +90,11 @@ export async function deletePeriod(id: string): Promise<{ success: boolean }> {
   const { temuanCount, ruleCount } = await countPeriodUsage(id);
 
   if (temuanCount > 0)
-    throw new Error(
+    throw new UserFacingError(
       "Periode ini sudah memiliki data temuan dan tidak bisa dihapus.",
     );
   if (ruleCount > 0)
-    throw new Error(
+    throw new UserFacingError(
       "Periode ini masih digunakan oleh versi aturan QA. Hapus atau pindahkan versi aturan terlebih dahulu.",
     );
 

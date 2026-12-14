@@ -5,6 +5,7 @@ import {
   type SidakAgentSlideReportQuery,
 } from "@trainers/types";
 import { supabaseAdmin } from "../../lib/supabase";
+import { UserFacingError } from "../../lib/user-facing-error";
 import { fetchAllPages } from "../../lib/supabase-pagination";
 import { applyPesertaScope, pesertaScopeFromIds } from "../access/scope";
 import {
@@ -20,7 +21,7 @@ import { buildAgentSlideReport } from "./agent-slide-model";
 import { getDashboardData } from "./dashboard-data";
 import { getPeriods } from "./period-indicator";
 
-export class AgentSlideReportError extends Error {
+export class AgentSlideReportError extends UserFacingError {
   constructor(
     message: string,
     readonly status: 400 | 403 | 404,

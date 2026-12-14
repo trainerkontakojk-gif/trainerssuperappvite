@@ -16,6 +16,7 @@ import {
   REALTIME_PRICING_COLUMNS,
   type pricingUpsertSchema,
 } from "../lib/pricing-contract";
+import { UserFacingError } from "../lib/user-facing-error";
 
 type AdminClient = ReturnType<typeof createAdminClient>;
 type RealtimeRates = Partial<
@@ -32,7 +33,7 @@ type ScheduleRow = PriceRow & { id: string; effective_from: string };
 export type PricingUpsert = z.infer<typeof pricingUpsertSchema>;
 
 /** Monitoring-facing error with a message safe to show the user. */
-export class PricingError extends Error {
+export class PricingError extends UserFacingError {
   constructor(
     readonly status: 400 | 404 | 410 | 503,
     readonly code: string,

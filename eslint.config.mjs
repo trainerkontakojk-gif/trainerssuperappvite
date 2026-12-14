@@ -206,6 +206,30 @@ export default tseslint.config(
     },
   },
 
+  // Responses never carry an error's own text: database and provider messages
+  // would reach the client. Same rule list as above plus the response guard.
+  {
+    files: [
+      'apps/api/src/app.ts',
+      'apps/api/src/routes/**/*.ts',
+      'apps/api/src/middleware/**/*.ts',
+      'apps/telefun/src/**/*.ts',
+    ],
+    ignores: ['**/*.{test,spec,e2e}.{ts,tsx}', '**/__tests__/**'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...MODEL_ID_SELECTORS,
+        {
+          selector:
+            'Property[key.name=/^(message|error)$/] MemberExpression[property.name="message"]',
+          message:
+            'Jangan kirim teks error (x.message) ke klien: pesan database/provider ikut bocor. Pakai publicErrorMessage(err, "<pesan ramah>") dari apps/api/src/lib/user-facing-error.ts, dan lempar UserFacingError untuk pesan yang memang ditulis untuk pengguna.',
+        },
+      ],
+    },
+  },
+
   // Direct Supabase table/RPC/storage access from the browser is limited to
   // the auth bootstrap files and the approved Telefun recording upload.
   {

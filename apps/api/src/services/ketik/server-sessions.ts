@@ -23,6 +23,7 @@ import { getKetikAssignment } from "./configuration-assignments";
 import { consumePracticeQuota, refundPracticeQuota } from "../practice-quota";
 import { generateConsumerResponse } from "./consumer-response";
 import { ensureKetikAttachmentParts } from "./prompt-policy";
+import { UserFacingError } from "../../lib/user-facing-error";
 
 const statuses = {
   SESSION_NOT_FOUND: 404,
@@ -33,7 +34,7 @@ const statuses = {
   SESSION_CONFIGURATION_INVALID: 400,
   SESSION_AI_FAILED: 502,
 } as const;
-export class KetikSessionError extends Error {
+export class KetikSessionError extends UserFacingError {
   readonly status;
   constructor(readonly code: keyof typeof statuses) {
     super(KETIK_SESSION_ERRORS[code]);

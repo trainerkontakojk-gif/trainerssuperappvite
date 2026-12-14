@@ -12,6 +12,7 @@ import {
   getKetikAssignment,
   KetikAssignmentError,
 } from "../services/ketik/configuration-assignments";
+import { publicErrorMessage } from "../lib/user-facing-error";
 
 type Variables = { user: User; profile: unknown };
 function failure(
@@ -21,7 +22,13 @@ function failure(
 ) {
   if (error instanceof KetikAssignmentError) {
     return c.json(
-      { success: false, error: { code: error.code, message: error.message } },
+      {
+        success: false,
+        error: {
+          code: error.code,
+          message: publicErrorMessage(error, KETIK_ERROR_MESSAGES[error.code]),
+        },
+      },
       error.status,
     );
   }

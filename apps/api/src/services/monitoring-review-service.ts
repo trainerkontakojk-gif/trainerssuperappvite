@@ -23,18 +23,19 @@ import {
   normalizeTelefunAssessmentWithHold,
   normalizeTelefunCoachingRecommendations,
 } from "./monitoring-history-service";
+import { UserFacingError } from "../lib/user-facing-error";
 
 export type MonitoringReviewDetail =
   KetikMonitoringReview | PdktMonitoringReview | TelefunMonitoringReview;
 
-export class MonitoringReviewNotFoundError extends Error {
+export class MonitoringReviewNotFoundError extends UserFacingError {
   constructor(message: string) {
     super(message);
     this.name = "MonitoringReviewNotFoundError";
   }
 }
 
-export class MonitoringReviewDataError extends Error {
+export class MonitoringReviewDataError extends UserFacingError {
   constructor(message: string) {
     super(message);
     this.name = "MonitoringReviewDataError";

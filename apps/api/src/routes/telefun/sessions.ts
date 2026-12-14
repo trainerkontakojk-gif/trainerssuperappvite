@@ -16,6 +16,10 @@ import { User } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import { createAdminClient } from "../../lib/supabase";
 import {
+  UserFacingError,
+  publicErrorMessage,
+} from "../../lib/user-facing-error";
+import {
   PracticeQuotaError,
   consumePracticeQuota,
   refundPracticeQuota,
@@ -68,7 +72,7 @@ function activeWebRtcDeleteResponse(c: {
   );
 }
 
-export class TelefunSessionValidationError extends Error {}
+export class TelefunSessionValidationError extends UserFacingError {}
 
 export class TelefunOpenAiDisabledError extends TelefunSessionValidationError {
   constructor() {
@@ -239,10 +243,10 @@ export const telefunSessionCreatePayloadSchema = z
     } catch (error) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message:
-          error instanceof Error
-            ? error.message
-            : "Konfigurasi model Telefun tidak valid.",
+        message: publicErrorMessage(
+          error,
+          "Konfigurasi model Telefun tidak valid.",
+        ),
       });
     }
   });
@@ -296,10 +300,10 @@ export const telefunSessionUpdatePayloadSchema = z
     } catch (error) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message:
-          error instanceof Error
-            ? error.message
-            : "Konfigurasi model Telefun tidak valid.",
+        message: publicErrorMessage(
+          error,
+          "Konfigurasi model Telefun tidak valid.",
+        ),
       });
     }
   });
@@ -365,12 +369,16 @@ telefunSessions.get(
           : rows,
       });
     } catch (error: any) {
+      console.error("[telefun] list sessions failed", error);
       return c.json(
         {
           success: false,
           error: {
             code: "DATABASE_ERROR",
-            message: error?.message || "Database error.",
+            message: publicErrorMessage(
+              error,
+              "Gagal memuat riwayat Telefun. Coba lagi beberapa saat lagi.",
+            ),
           },
         },
         500,
@@ -515,7 +523,13 @@ telefunSessions.post(
         return c.json(
           {
             success: false,
-            error: { code: error.code, message: error.message },
+            error: {
+              code: error.code,
+              message: publicErrorMessage(
+                error,
+                "Gagal memuat data peserta. Coba lagi.",
+              ),
+            },
           },
           error.status as 400,
         );
@@ -527,7 +541,13 @@ telefunSessions.post(
         return c.json(
           {
             success: false,
-            error: { code: "BAD_REQUEST", message: error.message },
+            error: {
+              code: "BAD_REQUEST",
+              message: publicErrorMessage(
+                error,
+                "Konfigurasi sesi Telefun tidak valid.",
+              ),
+            },
           },
           400,
         );
@@ -790,19 +810,26 @@ telefunSessions.patch(
             success: false,
             error: {
               code: "BAD_REQUEST",
-              message: error.message,
+              message: publicErrorMessage(
+                error,
+                "Lokasi rekaman tidak sesuai dengan sesi ini.",
+              ),
             },
           },
           400,
         );
       }
 
+      console.error("[telefun] update session failed", error);
       return c.json(
         {
           success: false,
           error: {
             code: "DATABASE_ERROR",
-            message: error?.message || "Database error.",
+            message: publicErrorMessage(
+              error,
+              "Gagal memperbarui sesi Telefun. Coba lagi beberapa saat lagi.",
+            ),
           },
         },
         500,
@@ -857,12 +884,16 @@ telefunSessions.get("/history/:id", async (c) => {
       data: projectTelefunHistoryRow(data),
     });
   } catch (error: any) {
+    console.error("[telefun] load session failed", error);
     return c.json(
       {
         success: false,
         error: {
           code: "DATABASE_ERROR",
-          message: error?.message || "Database error.",
+          message: publicErrorMessage(
+            error,
+            "Gagal memuat sesi Telefun. Coba lagi beberapa saat lagi.",
+          ),
         },
       },
       500,
@@ -942,12 +973,16 @@ telefunSessions.delete("/history/:id", async (c) => {
     if (isActiveWebRtcDeleteError(error)) {
       return activeWebRtcDeleteResponse(c);
     }
+    console.error("[telefun] delete session failed", error);
     return c.json(
       {
         success: false,
         error: {
           code: "DATABASE_ERROR",
-          message: error?.message || "Database error.",
+          message: publicErrorMessage(
+            error,
+            "Gagal menghapus riwayat Telefun. Coba lagi beberapa saat lagi.",
+          ),
         },
       },
       500,
@@ -1010,12 +1045,16 @@ telefunSessions.delete("/history", async (c) => {
     if (isActiveWebRtcDeleteError(error)) {
       return activeWebRtcDeleteResponse(c);
     }
+    console.error("[telefun] delete all sessions failed", error);
     return c.json(
       {
         success: false,
         error: {
           code: "DATABASE_ERROR",
-          message: error?.message || "Database error.",
+          message: publicErrorMessage(
+            error,
+            "Gagal menghapus semua riwayat Telefun. Coba lagi beberapa saat lagi.",
+          ),
         },
       },
       500,

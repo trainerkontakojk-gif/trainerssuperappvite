@@ -9,6 +9,7 @@ import { z } from "zod";
 import { zValidator } from "@hono/zod-validator";
 import { User } from "@supabase/supabase-js";
 import { createAdminClient } from "../../lib/supabase";
+import { publicErrorMessage } from "../../lib/user-facing-error";
 import type {
   TelefunRecordingReadiness,
   TelefunRecordingStatus,
@@ -452,12 +453,16 @@ telefunRecordings.get("/coaching-summary/:id", async (c) => {
     if (error) throw error;
     return c.json({ success: true, data: data || null });
   } catch (error: any) {
+    console.error("[telefun] load coaching summary failed", error);
     return c.json(
       {
         success: false,
         error: {
           code: "DATABASE_ERROR",
-          message: error?.message || "Database error.",
+          message: publicErrorMessage(
+            error,
+            "Gagal memuat ringkasan coaching. Coba lagi beberapa saat lagi.",
+          ),
         },
       },
       500,

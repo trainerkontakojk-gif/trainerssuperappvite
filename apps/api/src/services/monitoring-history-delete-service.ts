@@ -1,4 +1,5 @@
 import { createAdminClient } from "../lib/supabase";
+import { UserFacingError } from "../lib/user-facing-error";
 
 export type MonitoringHistoryModule = "ketik" | "pdkt" | "telefun";
 
@@ -15,7 +16,7 @@ const validSourcesByModule = {
   telefun: ["telefun_history", "results"],
 } as const satisfies Record<MonitoringHistoryModule, readonly string[]>;
 
-export class MonitoringHistoryDeleteError extends Error {
+export class MonitoringHistoryDeleteError extends UserFacingError {
   constructor(
     public readonly code: "NOT_FOUND" | "DELETE_FAILED",
     message: string,

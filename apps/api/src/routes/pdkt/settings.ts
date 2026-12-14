@@ -9,6 +9,7 @@ import {
 } from "../../lib/guarded-user-settings";
 import { externalizeScenarioAttachments } from "../../lib/scenario-attachments";
 import { Variables, getUserClient, jsonServerError } from "./route-utils";
+import { publicErrorMessage } from "../../lib/user-facing-error";
 
 const settings = new Hono<{ Variables: Variables }>();
 
@@ -58,7 +59,13 @@ settings.post("/", requireCapability("pdkt.settings.write"), async (c) => {
       return c.json(
         {
           success: false,
-          error: { code: "SETTINGS_CONFLICT", message: error.message },
+          error: {
+            code: "SETTINGS_CONFLICT",
+            message: publicErrorMessage(
+              error,
+              "Pengaturan berubah di tempat lain. Silakan muat ulang dan coba lagi.",
+            ),
+          },
         },
         409,
       );

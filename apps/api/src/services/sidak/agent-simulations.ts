@@ -7,6 +7,7 @@ import {
   type SidakSimulationPage,
   type SidakSimulationSummary,
 } from "@trainers/types";
+import { UserFacingError } from "../../lib/user-facing-error";
 import { createAdminClient } from "../../lib/supabase";
 import {
   asNumber,
@@ -35,7 +36,7 @@ export type SidakSimulationItemOrder = Pick<
   "occurredAt" | "module" | "historyId"
 >;
 
-export class SidakSimulationDataError extends Error {
+export class SidakSimulationDataError extends UserFacingError {
   readonly source: string;
 
   constructor(source: string, message = "Gagal memuat riwayat simulasi.") {
@@ -45,7 +46,7 @@ export class SidakSimulationDataError extends Error {
   }
 }
 
-export class SidakSimulationNotFoundError extends Error {
+export class SidakSimulationNotFoundError extends UserFacingError {
   constructor(message = "Agent atau sesi simulasi tidak ditemukan.") {
     super(message);
     this.name = "SidakSimulationNotFoundError";

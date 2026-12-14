@@ -1,8 +1,9 @@
 import { supabaseAdmin } from "../lib/supabase";
+import { UserFacingError } from "../lib/user-facing-error";
 
 export type LeaderAccessAction = "approve" | "reject" | "revoke" | "groups";
 
-export class LeaderAccessTransitionError extends Error {
+export class LeaderAccessTransitionError extends UserFacingError {
   constructor(
     message: string,
     readonly code:

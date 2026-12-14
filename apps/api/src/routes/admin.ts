@@ -9,6 +9,7 @@ import * as practiceLimits from "../services/practice-limits-service";
 import * as accountControls from "../services/account-controls-service";
 import { AdminUserError } from "../services/admin-user-service";
 import { allowedOrigins } from "../lib/allowed-origins";
+import { publicErrorMessage } from "../lib/user-facing-error";
 import { requireCapability } from "../middleware/role";
 import {
   type Role,
@@ -55,7 +56,16 @@ function actorOf(c: Context<{ Variables: Variables }>) {
 function leaderAccessFailure(c: Context, error: unknown) {
   if (error instanceof LeaderAccessTransitionError) {
     return c.json(
-      { success: false, error: { code: error.code, message: error.message } },
+      {
+        success: false,
+        error: {
+          code: error.code,
+          message: publicErrorMessage(
+            error,
+            "Perubahan akses belum tersimpan. Coba lagi beberapa saat lagi.",
+          ),
+        },
+      },
       error.status,
     );
   }
@@ -75,7 +85,16 @@ function leaderAccessFailure(c: Context, error: unknown) {
 function adminUserFailure(c: Context, error: unknown) {
   if (error instanceof AdminUserError)
     return c.json(
-      { success: false, error: { code: error.code, message: error.message } },
+      {
+        success: false,
+        error: {
+          code: error.code,
+          message: publicErrorMessage(
+            error,
+            "Terjadi kesalahan pada server. Coba lagi.",
+          ),
+        },
+      },
       error.status,
     );
   console.error("[admin] user request failed", error);
@@ -96,11 +115,18 @@ admin.get("/users", requireCapability("admin.users"), async (c) => {
   try {
     const data = await adminService.getUsers();
     return c.json({ success: true, data });
-  } catch (error: any) {
+  } catch (error) {
+    console.error("[admin] load users failed", error);
     return c.json(
       {
         success: false,
-        error: { code: "SERVER_ERROR", message: error.message },
+        error: {
+          code: "SERVER_ERROR",
+          message: publicErrorMessage(
+            error,
+            "Gagal memuat daftar pengguna. Coba lagi beberapa saat lagi.",
+          ),
+        },
       },
       500,
     );
@@ -390,11 +416,18 @@ admin.put(
         profile.role,
       );
       return c.json({ success: true, data: null });
-    } catch (error: any) {
+    } catch (error) {
+      console.error("[admin] update user status failed", error);
       return c.json(
         {
           success: false,
-          error: { code: "BAD_REQUEST", message: error.message },
+          error: {
+            code: "BAD_REQUEST",
+            message: publicErrorMessage(
+              error,
+              "Gagal mengubah status pengguna. Coba lagi beberapa saat lagi.",
+            ),
+          },
         },
         400,
       );
@@ -421,11 +454,18 @@ admin.put(
         profile.role,
       );
       return c.json({ success: true, data: null });
-    } catch (error: any) {
+    } catch (error) {
+      console.error("[admin] update user role failed", error);
       return c.json(
         {
           success: false,
-          error: { code: "BAD_REQUEST", message: error.message },
+          error: {
+            code: "BAD_REQUEST",
+            message: publicErrorMessage(
+              error,
+              "Gagal mengubah role pengguna. Coba lagi beberapa saat lagi.",
+            ),
+          },
         },
         400,
       );
@@ -446,11 +486,18 @@ admin.delete("/users/:id", requireCapability("admin.users"), async (c) => {
       profile?.role,
     );
     return c.json({ success: true, data: null });
-  } catch (error: any) {
+  } catch (error) {
+    console.error("[admin] delete user failed", error);
     return c.json(
       {
         success: false,
-        error: { code: "BAD_REQUEST", message: error.message },
+        error: {
+          code: "BAD_REQUEST",
+          message: publicErrorMessage(
+            error,
+            "Gagal menghapus pengguna. Coba lagi beberapa saat lagi.",
+          ),
+        },
       },
       400,
     );
@@ -465,11 +512,18 @@ admin.get(
     try {
       const data = await adminService.getAccessGroups();
       return c.json({ success: true, data });
-    } catch (error: any) {
+    } catch (error) {
+      console.error("[admin] load access groups failed", error);
       return c.json(
         {
           success: false,
-          error: { code: "SERVER_ERROR", message: error.message },
+          error: {
+            code: "SERVER_ERROR",
+            message: publicErrorMessage(
+              error,
+              "Gagal memuat grup akses. Coba lagi beberapa saat lagi.",
+            ),
+          },
         },
         500,
       );
@@ -489,11 +543,18 @@ admin.post(
         body.description,
       );
       return c.json({ success: true, data }, 201);
-    } catch (error: any) {
+    } catch (error) {
+      console.error("[admin] create access group failed", error);
       return c.json(
         {
           success: false,
-          error: { code: "BAD_REQUEST", message: error.message },
+          error: {
+            code: "BAD_REQUEST",
+            message: publicErrorMessage(
+              error,
+              "Gagal membuat grup akses. Coba lagi beberapa saat lagi.",
+            ),
+          },
         },
         400,
       );
@@ -511,11 +572,18 @@ admin.put(
     try {
       await adminService.updateAccessGroup(id, body);
       return c.json({ success: true, data: null });
-    } catch (error: any) {
+    } catch (error) {
+      console.error("[admin] update access group failed", error);
       return c.json(
         {
           success: false,
-          error: { code: "BAD_REQUEST", message: error.message },
+          error: {
+            code: "BAD_REQUEST",
+            message: publicErrorMessage(
+              error,
+              "Gagal menyimpan grup akses. Coba lagi beberapa saat lagi.",
+            ),
+          },
         },
         400,
       );
@@ -531,11 +599,18 @@ admin.get(
     try {
       const data = await adminService.getAccessGroupItems(id);
       return c.json({ success: true, data });
-    } catch (error: any) {
+    } catch (error) {
+      console.error("[admin] load access group items failed", error);
       return c.json(
         {
           success: false,
-          error: { code: "SERVER_ERROR", message: error.message },
+          error: {
+            code: "SERVER_ERROR",
+            message: publicErrorMessage(
+              error,
+              "Gagal memuat isi grup akses. Coba lagi beberapa saat lagi.",
+            ),
+          },
         },
         500,
       );
@@ -557,11 +632,18 @@ admin.post(
         body.fieldValue,
       );
       return c.json({ success: true, data }, 201);
-    } catch (error: any) {
+    } catch (error) {
+      console.error("[admin] add access group item failed", error);
       return c.json(
         {
           success: false,
-          error: { code: "BAD_REQUEST", message: error.message },
+          error: {
+            code: "BAD_REQUEST",
+            message: publicErrorMessage(
+              error,
+              "Gagal menambahkan isi grup akses. Coba lagi beberapa saat lagi.",
+            ),
+          },
         },
         400,
       );
@@ -577,11 +659,18 @@ admin.delete(
     try {
       await adminService.removeAccessGroupItem(itemId);
       return c.json({ success: true, data: null });
-    } catch (error: any) {
+    } catch (error) {
+      console.error("[admin] remove access group item failed", error);
       return c.json(
         {
           success: false,
-          error: { code: "BAD_REQUEST", message: error.message },
+          error: {
+            code: "BAD_REQUEST",
+            message: publicErrorMessage(
+              error,
+              "Gagal menghapus isi grup akses. Coba lagi beberapa saat lagi.",
+            ),
+          },
         },
         400,
       );
@@ -596,11 +685,18 @@ admin.get(
     try {
       const data = await adminService.getAccessScopeOptions();
       return c.json({ success: true, data });
-    } catch (error: any) {
+    } catch (error) {
+      console.error("[admin] load access scope options failed", error);
       return c.json(
         {
           success: false,
-          error: { code: "SERVER_ERROR", message: error.message },
+          error: {
+            code: "SERVER_ERROR",
+            message: publicErrorMessage(
+              error,
+              "Gagal memuat pilihan cakupan akses. Coba lagi beberapa saat lagi.",
+            ),
+          },
         },
         500,
       );
@@ -616,11 +712,18 @@ admin.get(
     try {
       const data = await adminService.getPendingLeaderRequests();
       return c.json({ success: true, data });
-    } catch (error: any) {
+    } catch (error) {
+      console.error("[admin] load pending leader requests failed", error);
       return c.json(
         {
           success: false,
-          error: { code: "SERVER_ERROR", message: error.message },
+          error: {
+            code: "SERVER_ERROR",
+            message: publicErrorMessage(
+              error,
+              "Gagal memuat permintaan akses leader. Coba lagi beberapa saat lagi.",
+            ),
+          },
         },
         500,
       );
@@ -635,11 +738,18 @@ admin.get(
     try {
       const data = await adminService.getApprovedLeaderRequests();
       return c.json({ success: true, data });
-    } catch (error: any) {
+    } catch (error) {
+      console.error("[admin] load approved leader requests failed", error);
       return c.json(
         {
           success: false,
-          error: { code: "SERVER_ERROR", message: error.message },
+          error: {
+            code: "SERVER_ERROR",
+            message: publicErrorMessage(
+              error,
+              "Gagal memuat akses leader yang disetujui. Coba lagi beberapa saat lagi.",
+            ),
+          },
         },
         500,
       );
@@ -752,11 +862,18 @@ admin.get(
     try {
       const data = await adminService.getActivityLogs();
       return c.json({ success: true, data });
-    } catch (error: any) {
+    } catch (error) {
+      console.error("[admin] load activity logs failed", error);
       return c.json(
         {
           success: false,
-          error: { code: "SERVER_ERROR", message: error.message },
+          error: {
+            code: "SERVER_ERROR",
+            message: publicErrorMessage(
+              error,
+              "Gagal memuat log aktivitas. Coba lagi beberapa saat lagi.",
+            ),
+          },
         },
         500,
       );

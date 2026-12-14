@@ -10,6 +10,7 @@ import {
   resolveFolderFiltersByIds,
 } from "../../services/sidak/access-scope";
 import { fetchAllPages } from "../../lib/supabase-pagination";
+import { validationDetails } from "../../lib/user-facing-error";
 import { getSidakHeatmap, getSidakHeatmapTimeProfile } from "../../services/sidak/heatmap-service";
 import { normalizeRole, sidakHeatmapQuerySchema, sidakHeatmapTimeProfileQuerySchema } from "@trainers/types";
 
@@ -46,10 +47,7 @@ function heatmapValidation(
         error: {
           code: "VALIDATION_ERROR",
           message: "Parameter heatmap tidak valid",
-          details: result.error.issues.map((i) => ({
-            path: i.path.join("."),
-            message: i.message,
-          })),
+          details: validationDetails(result.error),
         },
       },
       400,

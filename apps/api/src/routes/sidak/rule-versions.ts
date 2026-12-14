@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import { User } from "@supabase/supabase-js";
+import { publicErrorMessage } from "../../lib/user-facing-error";
 import { requireCapability } from "../../middleware/role";
 import * as sidakService from "../../services/sidak-service";
 import { logActivity } from "../../services/activity-log-service";
@@ -21,10 +22,17 @@ sidakRuleVersions.get(
       );
       return c.json({ success: true, data: versions });
     } catch (error: any) {
+      console.error("[sidak] list rule versions failed", error);
       return c.json(
         {
           success: false,
-          error: { code: "INTERNAL_ERROR", message: error.message },
+          error: {
+            code: "INTERNAL_ERROR",
+            message: publicErrorMessage(
+              error,
+              "Gagal memuat versi aturan. Coba lagi beberapa saat lagi.",
+            ),
+          },
         },
         500,
       );
@@ -104,10 +112,17 @@ sidakRuleVersions.post(
       );
       return c.json({ success: true, data: version }, 201);
     } catch (error: any) {
+      console.error("[sidak] create rule version failed", error);
       return c.json(
         {
           success: false,
-          error: { code: "INTERNAL_ERROR", message: error.message },
+          error: {
+            code: "INTERNAL_ERROR",
+            message: publicErrorMessage(
+              error,
+              "Gagal membuat versi aturan. Coba lagi beberapa saat lagi.",
+            ),
+          },
         },
         500,
       );
@@ -151,10 +166,17 @@ sidakRuleVersions.put(
       );
       return c.json({ success: true, data: version });
     } catch (error: any) {
+      console.error("[sidak] update rule version failed", error);
       return c.json(
         {
           success: false,
-          error: { code: "INTERNAL_ERROR", message: error.message },
+          error: {
+            code: "INTERNAL_ERROR",
+            message: publicErrorMessage(
+              error,
+              "Gagal memperbarui versi aturan. Coba lagi beberapa saat lagi.",
+            ),
+          },
         },
         500,
       );
@@ -179,13 +201,17 @@ sidakRuleVersions.delete(
       });
       return c.json({ success: true, message: "Draft berhasil dihapus" });
     } catch (error: any) {
+      console.error("[sidak] delete rule version draft failed", error);
       const isNotFound = error.message?.includes("tidak ditemukan");
       return c.json(
         {
           success: false,
           error: {
             code: isNotFound ? "NOT_FOUND" : "INTERNAL_ERROR",
-            message: error.message,
+            message: publicErrorMessage(
+              error,
+              "Gagal menghapus draft versi aturan. Coba lagi beberapa saat lagi.",
+            ),
           },
         },
         isNotFound ? 404 : 400,
@@ -240,7 +266,13 @@ sidakRuleVersions.post(
         return c.json(
           {
             success: false,
-            error: { code: error.code, message: error.message },
+            error: {
+              code: error.code,
+              message: publicErrorMessage(
+                error,
+                "Versi aturan tidak dapat diproses. Coba lagi beberapa saat lagi.",
+              ),
+            },
           },
           error.status,
         );
@@ -304,7 +336,13 @@ sidakRuleVersions.post(
         return c.json(
           {
             success: false,
-            error: { code: error.code, message: error.message },
+            error: {
+              code: error.code,
+              message: publicErrorMessage(
+                error,
+                "Versi aturan tidak dapat diproses. Coba lagi beberapa saat lagi.",
+              ),
+            },
           },
           error.status,
         );
@@ -333,10 +371,17 @@ sidakRuleVersions.get(
       const indicators = await sidakService.getRuleVersionIndicators(id);
       return c.json({ success: true, data: indicators });
     } catch (error: any) {
+      console.error("[sidak] list rule version indicators failed", error);
       return c.json(
         {
           success: false,
-          error: { code: "INTERNAL_ERROR", message: error.message },
+          error: {
+            code: "INTERNAL_ERROR",
+            message: publicErrorMessage(
+              error,
+              "Gagal memuat parameter versi aturan. Coba lagi beberapa saat lagi.",
+            ),
+          },
         },
         500,
       );
@@ -396,15 +441,25 @@ sidakRuleVersions.post(
         return c.json(
           {
             success: false,
-            error: { code: "VALIDATION_ERROR", message: error.message },
+            error: {
+              code: "VALIDATION_ERROR",
+              message: publicErrorMessage(error, "Data indikator tidak valid"),
+            },
           },
           422,
         );
       }
+      console.error("[sidak] add rule version indicator failed", error);
       return c.json(
         {
           success: false,
-          error: { code: "INTERNAL_ERROR", message: error.message },
+          error: {
+            code: "INTERNAL_ERROR",
+            message: publicErrorMessage(
+              error,
+              "Gagal menambah parameter. Coba lagi beberapa saat lagi.",
+            ),
+          },
         },
         500,
       );
@@ -429,10 +484,17 @@ sidakRuleVersions.delete(
       });
       return c.json({ success: true, message: "Indikator berhasil dihapus" });
     } catch (error: any) {
+      console.error("[sidak] delete rule version indicator failed", error);
       return c.json(
         {
           success: false,
-          error: { code: "INTERNAL_ERROR", message: error.message },
+          error: {
+            code: "INTERNAL_ERROR",
+            message: publicErrorMessage(
+              error,
+              "Gagal menghapus parameter. Coba lagi beberapa saat lagi.",
+            ),
+          },
         },
         500,
       );
@@ -477,10 +539,17 @@ sidakRuleVersions.put(
       );
       return c.json({ success: true, data: indicator });
     } catch (error: any) {
+      console.error("[sidak] update rule version indicator failed", error);
       return c.json(
         {
           success: false,
-          error: { code: "INTERNAL_ERROR", message: error.message },
+          error: {
+            code: "INTERNAL_ERROR",
+            message: publicErrorMessage(
+              error,
+              "Gagal memperbarui parameter. Coba lagi beberapa saat lagi.",
+            ),
+          },
         },
         500,
       );

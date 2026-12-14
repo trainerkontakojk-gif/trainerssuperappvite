@@ -62,13 +62,20 @@ import { TnaPracticeUnavailableError } from "../services/tna/practice";
 import { getTnaEffectiveness } from "../services/tna/effectiveness";
 import { TnaPeriodNotFoundError } from "../services/tna/metrics";
 import { efek } from "./efek";
+import { publicErrorMessage } from "../lib/user-facing-error";
 
 function tnaFailure(c: Context<{ Variables: AuthVariables }>, error: unknown) {
   if (error instanceof TnaServiceError)
     return c.json(
       {
         success: false as const,
-        error: { code: error.code, message: error.message },
+        error: {
+          code: error.code,
+          message: publicErrorMessage(
+            error,
+            "Data TNA belum dapat diproses. Silakan coba lagi.",
+          ),
+        },
       },
       error.status,
     );

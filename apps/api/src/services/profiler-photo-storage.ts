@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { env } from "../lib/env";
 import { supabaseAdmin } from "../lib/supabase";
+import { UserFacingError } from "../lib/user-facing-error";
 
 export const PROFILER_PHOTO_BUCKET = "profiler-foto";
 export const PROFILER_PHOTO_TTL_SECONDS = 300;
@@ -91,9 +92,9 @@ export async function validateProfilerPhotoUrl(
   },
 ): Promise<string | null> {
   if (value == null || value === "") return null;
-  if (typeof value !== "string") throw new Error("Referensi foto peserta tidak valid.");
+  if (typeof value !== "string") throw new UserFacingError("Referensi foto peserta tidak valid.");
   const photo = parsePhotoReference(value.trim());
-  if (!photo) throw new Error("Referensi foto peserta tidak valid.");
+  if (!photo) throw new UserFacingError("Referensi foto peserta tidak valid.");
   if ("url" in photo) return photo.url;
   const storage = supabaseAdmin.storage.from(photo.bucket);
   const canonical = storage.getPublicUrl(photo.path).data.publicUrl;
@@ -104,12 +105,12 @@ export async function validateProfilerPhotoUrl(
   if (!authorized) {
     const current = await context.currentPhoto?.();
     if (canonicalProfilerPhotoUrl(current) === canonical) return canonical;
-    throw new Error("Unggah foto peserta melalui Profiler sebelum menyimpannya.");
+    throw new UserFacingError("Unggah foto peserta melalui Profiler sebelum menyimpannya.");
   }
 
   const exists = await storage.exists(photo.path).catch(() => null);
-  if (!exists) throw new Error("Foto peserta belum dapat diperiksa. Silakan coba lagi.");
-  if (!exists.data) throw new Error("Avatar tidak ditemukan di storage");
+  if (!exists) throw new UserFacingError("Foto peserta belum dapat diperiksa. Silakan coba lagi.");
+  if (!exists.data) throw new UserFacingError("Avatar tidak ditemukan di storage");
   return canonical;
 }
 

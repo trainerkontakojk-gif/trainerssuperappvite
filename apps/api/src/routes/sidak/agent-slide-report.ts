@@ -5,6 +5,7 @@ import {
   normalizeRole,
   sidakAgentSlideReportQuerySchema,
 } from "@trainers/types";
+import { publicErrorMessage } from "../../lib/user-facing-error";
 import { requireCapability } from "../../middleware/role";
 import {
   ScopeUnavailableError,
@@ -75,7 +76,16 @@ export const sidakAgentSlideReport = new Hono<{ Variables: Variables }>().get(
           404: "NOT_FOUND",
         }[error.status];
         return c.json(
-          { success: false, error: { code, message: error.message } },
+          {
+            success: false,
+            error: {
+              code,
+              message: publicErrorMessage(
+                error,
+                "Laporan slide belum dapat dibuat. Coba lagi.",
+              ),
+            },
+          },
           error.status,
         );
       }

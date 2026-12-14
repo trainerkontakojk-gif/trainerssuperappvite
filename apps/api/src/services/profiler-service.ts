@@ -1,6 +1,7 @@
 import { supabaseAdmin } from "../lib/supabase";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchAllPages } from "../lib/supabase-pagination";
+import { UserFacingError } from "../lib/user-facing-error";
 import { normalizeRole, wibToday } from "@trainers/types";
 import {
   getLinkedPesertaId,
@@ -231,7 +232,7 @@ export async function searchPesertaOptions(
 ): Promise<ProfilerPesertaOption[]> {
   const trimmed = (search ?? "").trim();
   if (trimmed.length < 2 || trimmed.length > 100) {
-    throw new Error("Pencarian minimal 2 dan maksimal 100 karakter");
+    throw new UserFacingError("Pencarian minimal 2 dan maksimal 100 karakter");
   }
   if (
     accessibleIds !== null &&
@@ -266,7 +267,7 @@ export async function getOwnPeserta(userId: string): Promise<AgentKtpSelf> {
     .eq("id", pesertaId)
     .eq("akun_id", userId)
     .maybeSingle();
-  if (error) throw new Error("Profil peserta tidak dapat dimuat");
+  if (error) throw new UserFacingError("Profil peserta tidak dapat dimuat");
   return data
     ? { linked: true, peserta: data }
     : { linked: false, peserta: null };
@@ -281,7 +282,7 @@ export async function getPesertaById(
     accessibleIds !== undefined &&
     !accessibleIds.includes(id)
   ) {
-    throw new Error("Peserta tidak ditemukan");
+    throw new UserFacingError("Peserta tidak ditemukan");
   }
 
   const { data, error } = await supabaseAdmin
@@ -289,7 +290,7 @@ export async function getPesertaById(
     .select("*")
     .eq("id", id)
     .single();
-  if (error) throw new Error("Peserta tidak ditemukan");
+  if (error) throw new UserFacingError("Peserta tidak ditemukan");
   return data;
 }
 
@@ -346,7 +347,7 @@ export async function createPeserta(
 
     if (existingError) throw new Error(existingError.message);
     if (existing) {
-      throw new Error(
+      throw new UserFacingError(
         `Peserta dengan nama "${cleaned.nama}" sudah terdaftar di batch "${cleaned.batch_name}"`,
       );
     }
@@ -395,7 +396,7 @@ export async function createPeserta(
     return data;
   } catch (error: any) {
     if (error.code === "23505") {
-      throw new Error(
+      throw new UserFacingError(
         `Peserta dengan nama "${peserta.nama}" sudah terdaftar di batch "${peserta.batch_name}"`,
         { cause: error },
       );
@@ -446,7 +447,7 @@ export async function updatePeserta(
         nama = nama || existing?.nama || "";
         batchName = batchName || existing?.batch_name || "";
       }
-      throw new Error(
+      throw new UserFacingError(
         `Peserta dengan nama "${nama}" sudah terdaftar di batch "${batchName}"`,
         { cause: error },
       );
@@ -468,7 +469,7 @@ export async function bulkCreatePeserta(
   items: Partial<ProfilerPeserta>[],
 ): Promise<ProfilerPeserta[]> {
   if (items.length === 0) {
-    throw new Error("Tidak ada data peserta untuk diimpor");
+    throw new UserFacingError("Tidak ada data peserta untuk diimpor");
   }
 
   const batchNames = Array.from(
@@ -517,7 +518,7 @@ export async function bulkCreatePeserta(
   }
 
   if (uniqueRowsToInsert.length === 0) {
-    throw new Error(
+    throw new UserFacingError(
       "Semua peserta dalam daftar sudah terdaftar di batch masing-masing",
     );
   }
@@ -562,7 +563,7 @@ export async function bulkCreatePeserta(
 
   if (error) {
     if (error.code === "23505") {
-      throw new Error("Ada peserta yang sudah terdaftar di batch");
+      throw new UserFacingError("Ada peserta yang sudah terdaftar di batch");
     }
     throw new Error(error.message);
   }
@@ -580,7 +581,7 @@ export async function copyPesertaToFolder(
     .in("id", pesertaIds);
 
   if (!sourcePeserta || sourcePeserta.length === 0)
-    throw new Error("Peserta tidak ditemukan");
+    throw new UserFacingError("Peserta tidak ditemukan");
 
   const existingPeserta = await fetchAllPages<{ nama: string }>({
     build: ({ from, to }) =>
@@ -609,7 +610,7 @@ export async function copyPesertaToFolder(
   }
 
   if (uniqueRowsToInsert.length === 0) {
-    throw new Error(
+    throw new UserFacingError(
       `Semua peserta yang disalin sudah terdaftar di batch "${targetBatchName}"`,
     );
   }
@@ -653,7 +654,7 @@ export async function copyPesertaToFolder(
     .select();
   if (error) {
     if (error.code === "23505") {
-      throw new Error(
+      throw new UserFacingError(
         `Ada peserta yang sudah terdaftar di batch "${targetBatchName}"`,
       );
     }
@@ -670,7 +671,7 @@ function mapReorderError(message: string): Error {
     lower.includes("akses ditolak") ||
     lower.includes("permission denied")
   ) {
-    return new Error(
+    return new UserFacingError(
       "Konfigurasi reorder belum sinkron. Hubungi administrator.",
     );
   }
@@ -679,12 +680,12 @@ function mapReorderError(message: string): Error {
     lower.includes("payload reorder tidak valid") ||
     lower.includes("invalid")
   ) {
-    return new Error(
+    return new UserFacingError(
       "Payload urutan tidak valid. Muat ulang data lalu coba lagi.",
     );
   }
   if (lower.includes("tidak ditemukan") || lower.includes("tidak ter-update")) {
-    return new Error(
+    return new UserFacingError(
       "Sebagian peserta tidak ditemukan. Muat ulang folder lalu coba lagi.",
     );
   }

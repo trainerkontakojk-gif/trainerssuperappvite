@@ -32,6 +32,7 @@ import { getPracticeQuotaStatus } from "./services/practice-quota";
 import { kegiatan } from "./routes/kegiatan";
 import { publicKegiatan } from "./routes/public-kegiatan";
 import { getApiLifecycle } from "./lib/drain-state";
+import { publicErrorMessage } from "./lib/user-facing-error";
 
 
 if (env.NODE_ENV === "production" && allowedOrigins.length === 0) {
@@ -90,7 +91,16 @@ app.onError((err, c) => {
 
   if (err instanceof ScopeUnavailableError)
     return c.json(
-      { success: false, error: { code: err.code, message: err.message } },
+      {
+        success: false,
+        error: {
+          code: err.code,
+          message: publicErrorMessage(
+            err,
+            "Scope akses tidak dapat diverifikasi. Silakan coba lagi.",
+          ),
+        },
+      },
       503,
     );
 
@@ -100,7 +110,7 @@ app.onError((err, c) => {
         success: false,
         error: {
           code: err.res ? String(err.res.status) : "HTTP_ERROR",
-          message: err.message,
+          message: publicErrorMessage(err, "Permintaan tidak dapat diproses."),
         },
       },
       err.status,
@@ -163,13 +173,14 @@ const v1Api = new Hono<{ Variables: AuthVariables }>()
       try {
         const status = await getLeaderAccessStatus(user.id);
         return c.json({ success: true, data: status });
-      } catch (e: any) {
+      } catch (e) {
+        console.error("[account] load leader access status failed", e);
         return c.json(
           {
             success: false,
             error: {
               code: "SERVER_ERROR",
-              message: e.message || "Gagal memuat status akses",
+              message: publicErrorMessage(e, "Gagal memuat status akses"),
             },
           },
           500,
@@ -233,6 +244,7 @@ const v1Api = new Hono<{ Variables: AuthVariables }>()
         });
         return c.json({ success: true, data });
       } catch (error) {
+        console.error("[account] revoke own sessions failed", error);
         return c.json(
           {
             success: false,

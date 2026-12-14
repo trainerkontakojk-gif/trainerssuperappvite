@@ -18,6 +18,7 @@ import { ketikAssignments } from "./ketik-assignments";
 import { ketikSessions } from "./ketik-sessions";
 import { ketikHistory } from "./ketik-history";
 import { ketikReviews } from "./ketik-reviews";
+import { publicErrorMessage } from "../lib/user-facing-error";
 
 type Variables = { user: User; profile: any };
 
@@ -97,7 +98,13 @@ ketik.put(
         return c.json(
           {
             success: false,
-            error: { code: "SETTINGS_CONFLICT", message: err.message },
+            error: {
+              code: "SETTINGS_CONFLICT",
+              message: publicErrorMessage(
+                err,
+                "Pengaturan berubah di tempat lain. Silakan muat ulang dan coba lagi.",
+              ),
+            },
           },
           409,
         );
@@ -166,7 +173,13 @@ ketik.put(
         return c.json(
           {
             success: false,
-            error: { code: "SETTINGS_CONFLICT", message: err.message },
+            error: {
+              code: "SETTINGS_CONFLICT",
+              message: publicErrorMessage(
+                err,
+                "Pengaturan berubah di tempat lain. Silakan muat ulang dan coba lagi.",
+              ),
+            },
           },
           409,
         );

@@ -3,6 +3,7 @@ import { supabaseAdmin } from "../../lib/supabase";
 import { fetchAllPages } from "../../lib/supabase-pagination";
 import { roundTo } from "../../lib/math-utils";
 import { createTtlCache } from "../../lib/ttl-cache";
+import { UserFacingError } from "../../lib/user-facing-error";
 import {
   getYearTemuanRows,
   invalidateTemuanRowCache,
@@ -509,7 +510,7 @@ export async function getAgentDetail(
     getAllServiceWeights(),
   ]);
 
-  if (peserta.error) throw new Error("Agent tidak ditemukan");
+  if (peserta.error) throw new UserFacingError("Agent tidak ditemukan");
   if (weightsResult.error) throw new Error(weightsResult.error.message);
 
   const currentYear = year ?? new Date().getFullYear();

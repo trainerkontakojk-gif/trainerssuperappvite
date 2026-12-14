@@ -2,6 +2,10 @@ import { ScopeUnavailableError } from "../../services/access/scope";
 import { Hono } from "hono";
 import { z } from "zod";
 import { User } from "@supabase/supabase-js";
+import {
+  publicErrorMessage,
+  validationMessage,
+} from "../../lib/user-facing-error";
 import { requireCapability } from "../../middleware/role";
 import * as sidakService from "../../services/sidak-service";
 import { logActivity } from "../../services/activity-log-service";
@@ -76,15 +80,28 @@ sidakTemuan.post(
             success: false,
             error: {
               code: "INVALID_INDICATORS",
-              message: e.message,
+              message: publicErrorMessage(
+                e,
+                "Sebagian parameter tidak valid, tidak ada temuan yang disimpan.",
+              ),
               details: e.invalid,
             },
           },
           422,
         );
       }
+      console.error("[sidak] create temuan batch failed", e);
       return c.json(
-        { success: false, error: { code: "INSERT_ERROR", message: e.message } },
+        {
+          success: false,
+          error: {
+            code: "INSERT_ERROR",
+            message: publicErrorMessage(
+              e,
+              "Gagal menyimpan temuan. Coba lagi beberapa saat lagi.",
+            ),
+          },
+        },
         400,
       );
     }
@@ -115,10 +132,17 @@ sidakTemuan.post(
       return c.json({ success: true, data: result });
     } catch (e: any) {
       if (e instanceof ScopeUnavailableError) throw e;
+      console.error("[sidak] preview temuan batch failed", e);
       return c.json(
         {
           success: false,
-          error: { code: "VALIDATION_ERROR", message: e.message },
+          error: {
+            code: "VALIDATION_ERROR",
+            message: publicErrorMessage(
+              e,
+              "Gagal memvalidasi temuan. Coba lagi beberapa saat lagi.",
+            ),
+          },
         },
         400,
       );
@@ -138,7 +162,7 @@ sidakTemuan.put("/temuan/:id", requireCapability("sidak.write"), async (c) => {
         success: false,
         error: {
           code: "VALIDATION_ERROR",
-          message: parsed.error.issues[0]?.message ?? "Data tidak valid",
+          message: validationMessage(parsed.error, "Data tidak valid"),
         },
       },
       400,
@@ -149,8 +173,18 @@ sidakTemuan.put("/temuan/:id", requireCapability("sidak.write"), async (c) => {
     return c.json({ success: true, data: result });
   } catch (e: any) {
     if (e instanceof ScopeUnavailableError) throw e;
+    console.error("[sidak] update temuan failed", e);
     return c.json(
-      { success: false, error: { code: "UPDATE_ERROR", message: e.message } },
+      {
+        success: false,
+        error: {
+          code: "UPDATE_ERROR",
+          message: publicErrorMessage(
+            e,
+            "Gagal memperbarui temuan. Coba lagi beberapa saat lagi.",
+          ),
+        },
+      },
       400,
     );
   }
@@ -173,8 +207,18 @@ sidakTemuan.delete(
       return c.json({ success: true, data: null });
     } catch (e: any) {
       if (e instanceof ScopeUnavailableError) throw e;
+      console.error("[sidak] delete temuan failed", e);
       return c.json(
-        { success: false, error: { code: "DELETE_ERROR", message: e.message } },
+        {
+          success: false,
+          error: {
+            code: "DELETE_ERROR",
+            message: publicErrorMessage(
+              e,
+              "Gagal menghapus temuan. Coba lagi beberapa saat lagi.",
+            ),
+          },
+        },
         400,
       );
     }
@@ -228,8 +272,18 @@ sidakTemuan.post(
       return c.json({ success: true, data: result }, 201);
     } catch (e: any) {
       if (e instanceof ScopeUnavailableError) throw e;
+      console.error("[sidak] create perfect session failed", e);
       return c.json(
-        { success: false, error: { code: "CREATE_ERROR", message: e.message } },
+        {
+          success: false,
+          error: {
+            code: "CREATE_ERROR",
+            message: publicErrorMessage(
+              e,
+              "Gagal membuat sesi tanpa temuan. Coba lagi beberapa saat lagi.",
+            ),
+          },
+        },
         400,
       );
     }

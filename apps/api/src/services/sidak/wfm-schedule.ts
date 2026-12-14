@@ -6,6 +6,7 @@ import type {
   JadwalShiftingResponse,
   JadwalShiftingRow,
 } from "@trainers/types";
+import { UserFacingError } from "../../lib/user-facing-error";
 
 /**
  * Adapter read-only server-side untuk jadwal shifting WFM Dash Pro.
@@ -102,7 +103,7 @@ export class WfmScheduleError extends Error {
  * akan sama-sama muncul sebagai `WFM_INVALID_RESPONSE` dan pemetaan ke 400/502
  * jadi rapuh.
  */
-export class WfmScheduleInputError extends Error {
+export class WfmScheduleInputError extends UserFacingError {
   constructor(message: string) {
     super(message);
     this.name = "WfmScheduleInputError";

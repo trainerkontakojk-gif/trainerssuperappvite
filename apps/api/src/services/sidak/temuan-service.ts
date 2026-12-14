@@ -1,5 +1,6 @@
 import { applyPesertaScope, pesertaScopeFromIds } from "../access/scope";
 import { supabaseAdmin } from "../../lib/supabase";
+import { UserFacingError } from "../../lib/user-facing-error";
 import { fetchAllPages } from "../../lib/supabase-pagination";
 import { roundTo } from "../../lib/math-utils";
 import { isCountableFinding } from "./shared-constants";
@@ -109,7 +110,7 @@ export async function createPerfectScoreSession(
     .eq("service_type", service_type)
     .eq("is_phantom_padding", true);
   if ((existingCount ?? 0) > 0) {
-    throw new Error("Sesi tanpa temuan untuk periode ini sudah pernah dibuat.");
+    throw new UserFacingError("Sesi tanpa temuan untuk periode ini sudah pernah dibuat.");
   }
 
   const activeVersion = await resolveEffectiveRuleVersionForPeriod(
@@ -136,7 +137,7 @@ export async function createPerfectScoreSession(
         (ri: any) => !ri.legacy_indicator_id,
       );
       if (unlinked.length > 0) {
-        throw new Error(
+        throw new UserFacingError(
           `Parameter ${unlinked.map((ri: any) => `"${ri.name}"`).join(", ")} belum terhubung ke parameter master, sehingga sesi tanpa temuan belum bisa dibuat. Hubungi admin untuk menautkan parameter tersebut.`,
         );
       }
@@ -152,7 +153,7 @@ export async function createPerfectScoreSession(
         .eq("service_type", service_type)
         .eq("is_active", true);
       if (!inds || inds.length === 0)
-        throw new Error("Tidak ada parameter untuk tim agent ini");
+        throw new UserFacingError("Tidak ada parameter untuk tim agent ini");
       indicators = inds.map((i: any) => ({
         id: i.id,
         rule_indicator_id: null,
@@ -165,12 +166,12 @@ export async function createPerfectScoreSession(
       .eq("service_type", service_type)
       .eq("is_active", true);
     if (!inds || inds.length === 0)
-      throw new Error("Tidak ada parameter untuk tim agent ini");
+      throw new UserFacingError("Tidak ada parameter untuk tim agent ini");
     indicators = inds.map((i: any) => ({ id: i.id, rule_indicator_id: null }));
   }
 
   if (indicators.length === 0)
-    throw new Error("Tidak ada parameter untuk tim agent ini");
+    throw new UserFacingError("Tidak ada parameter untuk tim agent ini");
 
   const phantomBatchId = crypto.randomUUID();
   const PADDING_COUNT = 5;
@@ -197,7 +198,7 @@ export async function createPerfectScoreSession(
 
   if (error) {
     if (error.message.includes("foreign key")) {
-      throw new Error(
+      throw new UserFacingError(
         "Data tidak valid: pastikan agent, periode, dan indikator sudah benar",
       );
     }
@@ -345,7 +346,7 @@ export async function validateTemuanBatch(
  * Batch ditolak utuh bila ada item invalid: tidak ada baris yang disimpan,
  * sehingga kegagalan tidak pernah tampil sebagai sukses parsial (HTTP 422).
  */
-export class TemuanBatchInvalidError extends Error {
+export class TemuanBatchInvalidError extends UserFacingError {
   constructor(readonly invalid: ValidationError[]) {
     super(
       `${invalid.length} parameter tidak valid, tidak ada temuan yang disimpan. ${invalid[0]?.error ?? ""}`.trim(),
@@ -402,7 +403,7 @@ export async function createTemuanBatch(
     throw new Error(`Gagal membaca periode: ${periodError.message}`);
   }
   if (!periodInfo) {
-    throw new Error(
+    throw new UserFacingError(
       "Data tidak valid: pastikan agent, periode, dan indikator sudah benar",
     );
   }
@@ -440,7 +441,7 @@ export async function createTemuanBatch(
 
   if (error) {
     if (error.message.includes("foreign key")) {
-      throw new Error(
+      throw new UserFacingError(
         "Data tidak valid: pastikan agent, periode, dan indikator sudah benar",
       );
     }
@@ -714,10 +715,10 @@ export async function updateTemuan(id: string, updates: UpdateTemuan) {
       .select("service_type")
       .eq("id", id)
       .maybeSingle();
-    if (error) throw new Error("Gagal membaca temuan. Coba lagi sebentar.");
-    if (!row) throw new Error("Temuan tidak ditemukan.");
+    if (error) throw new UserFacingError("Gagal membaca temuan. Coba lagi sebentar.");
+    if (!row) throw new UserFacingError("Temuan tidak ditemukan.");
     const timeError = temuanTimeError(row.service_type, updates);
-    if (timeError) throw new Error(timeError);
+    if (timeError) throw new UserFacingError(timeError);
   }
 
   /**

@@ -29,13 +29,20 @@ import {
   finishServerKetikSession,
   KetikSessionError,
 } from "../services/ketik/server-sessions";
+import { publicErrorMessage } from "../lib/user-facing-error";
 
 function failure(c: Context<{ Variables: Variables }>, error: unknown) {
   if (error instanceof PracticeQuotaError)
     return c.json(error.toBody(), error.status);
   if (error instanceof KetikSessionError)
     return c.json(
-      { success: false, error: { code: error.code, message: error.message } },
+      {
+        success: false,
+        error: {
+          code: error.code,
+          message: publicErrorMessage(error, KETIK_SESSION_ERRORS[error.code]),
+        },
+      },
       error.status,
     );
   if (
@@ -47,7 +54,16 @@ function failure(c: Context<{ Variables: Variables }>, error: unknown) {
       error.status === 500)
   )
     return c.json(
-      { success: false, error: { code: error.code, message: error.message } },
+      {
+        success: false,
+        error: {
+          code: error.code,
+          message: publicErrorMessage(
+            error,
+            "Gagal memuat data peserta. Coba lagi.",
+          ),
+        },
+      },
       error.status,
     );
   console.error("[KETIK] Session operation failed", {

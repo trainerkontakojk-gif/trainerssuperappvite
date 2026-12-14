@@ -1,6 +1,7 @@
 import { supabaseAdmin } from "../../lib/supabase";
 import { fetchAllPages } from "../../lib/supabase-pagination";
 import { roundTo } from "../../lib/math-utils";
+import { UserFacingError } from "../../lib/user-facing-error";
 import { getPeriods, getIndicators } from "./period-indicator";
 import { getAllServiceWeights } from "./period-scoring-context";
 import { getScoreRows } from "./dashboard-aggregation";
@@ -77,7 +78,7 @@ export async function generateSidakAgentForecast(
       : null;
 
   if (allowedServiceTypes && !allowedServiceTypes.includes(serviceType)) {
-    throw new Error("Layanan SIDAK tidak tersedia untuk scope Anda.");
+    throw new UserFacingError("Layanan SIDAK tidak tersedia untuk scope Anda.");
   }
 
   // A window that starts in January carries the previous year as history;

@@ -1,4 +1,5 @@
 import { supabaseAdmin } from "../../lib/supabase";
+import { UserFacingError } from "../../lib/user-facing-error";
 import type {
   ServiceType,
   SidakAgentForecastEntry,
@@ -102,7 +103,7 @@ export async function getSidakAgentQuickview(
     params.accessibleAgentIds !== null &&
     !params.accessibleAgentIds.includes(params.agentId)
   ) {
-    throw new Error("Agent tidak dapat diakses.");
+    throw new UserFacingError("Agent tidak dapat diakses.");
   }
 
   const { data: participant, error } = await supabaseAdmin
@@ -112,7 +113,7 @@ export async function getSidakAgentQuickview(
     .maybeSingle();
 
   if (error) throw new Error(error.message);
-  if (!participant) throw new Error("Agent tidak ditemukan.");
+  if (!participant) throw new UserFacingError("Agent tidak ditemukan.");
 
   let leaderFolder: SidakFolderRow | null = null;
   let combinedFolder: SidakFolderRow | null = null;

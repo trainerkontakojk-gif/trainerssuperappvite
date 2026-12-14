@@ -1,5 +1,6 @@
 import type { SidakRankingParameter, TopAgentData } from "@trainers/types";
 import { supabaseAdmin } from "../lib/supabase";
+import { UserFacingError } from "../lib/user-facing-error";
 import * as sidakService from "./sidak-service";
 import { assignRanks, comparePriority } from "./sidak/agent-rank-order";
 import { applyPesertaScope, pesertaScopeFromIds } from "./access/scope";
@@ -105,7 +106,7 @@ export function periodIdsForMonths(
 }
 
 /** Input ranking yang tidak valid; route memetakannya ke 400. */
-export class RankingInputError extends Error {}
+export class RankingInputError extends UserFacingError {}
 
 function withRankChange(
   current: TopAgentData[],

@@ -9,6 +9,7 @@ import {
 import { readEffectivePricing } from "./ai-pricing-lookup";
 import { createAdminClient } from "./supabase";
 import { createTtlCache } from "./ttl-cache";
+import { UserFacingError } from "./user-facing-error";
 
 type AdminClient = ReturnType<typeof createAdminClient>;
 
@@ -28,7 +29,7 @@ interface AuditRow {
   changed_at: string;
 }
 
-export class AiModelPolicyError extends Error {
+export class AiModelPolicyError extends UserFacingError {
   constructor(
     readonly status: 400 | 403 | 404 | 500,
     readonly code: string,

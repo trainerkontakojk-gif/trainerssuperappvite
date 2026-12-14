@@ -2,6 +2,7 @@ import { ScopeUnavailableError } from "../../services/access/scope";
 import { Hono } from "hono";
 import { z } from "zod";
 import { User } from "@supabase/supabase-js";
+import { publicErrorMessage } from "../../lib/user-facing-error";
 import { requireCapability } from "../../middleware/role";
 import {
   getSidakAgentSimulationDetail,
@@ -33,7 +34,10 @@ function validationError(message: string) {
 function accessError(error: SidakSimulationAccessError) {
   return {
     success: false as const,
-    error: { code: error.code, message: error.message },
+    error: {
+      code: error.code,
+      message: publicErrorMessage(error, "Scope SIDAK tidak dapat diverifikasi."),
+    },
   };
 }
 
@@ -43,7 +47,10 @@ function dataError(error: unknown, fallback: string) {
       status: 404 as const,
       body: {
         success: false as const,
-        error: { code: "NOT_FOUND", message: error.message },
+        error: {
+          code: "NOT_FOUND",
+          message: publicErrorMessage(error, fallback),
+        },
       },
     };
   }
@@ -52,7 +59,10 @@ function dataError(error: unknown, fallback: string) {
       status: 503 as const,
       body: {
         success: false as const,
-        error: { code: "DATA_UNAVAILABLE", message: error.message },
+        error: {
+          code: "DATA_UNAVAILABLE",
+          message: publicErrorMessage(error, fallback),
+        },
       },
     };
   }

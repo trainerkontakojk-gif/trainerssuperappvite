@@ -12,6 +12,7 @@ import {
 } from "@trainers/types";
 import { createAdminClient } from "./supabase";
 import { createTtlCache } from "./ttl-cache";
+import { UserFacingError } from "./user-facing-error";
 
 type AdminClient = ReturnType<typeof createAdminClient>;
 
@@ -31,7 +32,7 @@ interface AuditRow {
   changed_at: string;
 }
 
-export class AiThinkingPolicyError extends Error {
+export class AiThinkingPolicyError extends UserFacingError {
   constructor(
     readonly status: 400 | 500,
     readonly code: string,

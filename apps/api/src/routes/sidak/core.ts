@@ -2,6 +2,7 @@ import { ScopeUnavailableError } from "../../services/access/scope";
 import { Hono } from "hono";
 import { z } from "zod";
 import { User } from "@supabase/supabase-js";
+import { publicErrorMessage } from "../../lib/user-facing-error";
 import { requireCapability } from "../../middleware/role";
 import * as sidakService from "../../services/sidak-service";
 import { logActivity } from "../../services/activity-log-service";
@@ -87,10 +88,17 @@ sidakCore.delete(
       return c.json({ success: true, data: period });
     } catch (e: any) {
       if (e instanceof ScopeUnavailableError) throw e;
+      console.error("[sidak] delete period failed", e);
       return c.json(
         {
           success: false,
-          error: { code: "DELETE_ERROR", message: e.message },
+          error: {
+            code: "DELETE_ERROR",
+            message: publicErrorMessage(
+              e,
+              "Gagal menghapus periode. Coba lagi beberapa saat lagi.",
+            ),
+          },
         },
         400,
       );
@@ -141,12 +149,16 @@ sidakCore.get(
       return c.json({ success: true, data: config });
     } catch (e: any) {
       if (e instanceof ScopeUnavailableError) throw e;
+      console.error("[sidak] resolve input config failed", e);
       return c.json(
         {
           success: false,
           error: {
             code: "INTERNAL_ERROR",
-            message: e.message,
+            message: publicErrorMessage(
+              e,
+              "Gagal memuat konfigurasi input SIDAK. Coba lagi beberapa saat lagi.",
+            ),
           },
         },
         500,

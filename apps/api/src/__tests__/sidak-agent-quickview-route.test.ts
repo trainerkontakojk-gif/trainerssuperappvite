@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Hono } from "hono";
 import * as sidakService from "../services/sidak-service";
+import { UserFacingError } from "../lib/user-facing-error";
 
 const { quickviewFixture, filterScopeFixture } = vi.hoisted(() => ({
   quickviewFixture: {
@@ -111,7 +112,7 @@ describe("Sidak Agent Quickview Route", () => {
 
   it("returns a human-readable 404 envelope when the service cannot build the quickview", async () => {
     vi.mocked(sidakService.getSidakAgentQuickview).mockRejectedValueOnce(
-      new Error("Agent tidak ditemukan."),
+      new UserFacingError("Agent tidak ditemukan."),
     );
 
     const res = await app.request(

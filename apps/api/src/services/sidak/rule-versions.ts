@@ -1,4 +1,5 @@
 import { supabaseAdmin } from "../../lib/supabase";
+import { UserFacingError } from "../../lib/user-facing-error";
 import { getPeriods, invalidateIndicators } from "./period-indicator";
 import { invalidatePublishedRuleVersions } from "./rule-version-resolver";
 import { invalidateRuleIndicatorSnapshots } from "./period-scoring-context";
@@ -109,7 +110,7 @@ export async function createRuleVersion(
       .single();
     if (verErr) throw new Error(`Source version not found: ${verErr.message}`);
     if (sourceVer.status !== "published") {
-      throw new Error(
+      throw new UserFacingError(
         "Revisi hanya bisa dibuat dari versi yang sudah dipublikasikan (published)",
       );
     }
@@ -135,7 +136,7 @@ export async function createRuleVersion(
     } else {
       const periods = await getPeriods(true);
       if (periods.length === 0) {
-        throw new Error(
+        throw new UserFacingError(
           "Belum ada periode audit. Silakan buat periode terlebih dahulu.",
         );
       }
@@ -151,7 +152,7 @@ export async function createRuleVersion(
       .maybeSingle();
 
     if (existingPublished) {
-      throw new Error(
+      throw new UserFacingError(
         "Versi published untuk periode ini sudah ada. Gunakan Create Revision.",
       );
     }
@@ -251,9 +252,9 @@ export async function deleteRuleVersionDraft(id: string): Promise<void> {
 
   if (loadError)
     throw new Error(`Gagal memuat versi aturan: ${loadError.message}`);
-  if (!existing) throw new Error("Versi aturan tidak ditemukan");
+  if (!existing) throw new UserFacingError("Versi aturan tidak ditemukan");
   if (existing.status !== "draft")
-    throw new Error("Hanya versi draft yang bisa dihapus");
+    throw new UserFacingError("Hanya versi draft yang bisa dihapus");
 
   const { error } = await supabaseAdmin
     .from("qa_service_rule_versions")
@@ -282,9 +283,9 @@ export async function updateRuleVersion(
     .eq("id", id)
     .single();
 
-  if (!existing) throw new Error("Versi aturan tidak ditemukan");
+  if (!existing) throw new UserFacingError("Versi aturan tidak ditemukan");
   if (existing.status !== "draft")
-    throw new Error("Hanya versi draft yang bisa diedit");
+    throw new UserFacingError("Hanya versi draft yang bisa diedit");
 
   const { data: result, error } = await supabaseAdmin
     .from("qa_service_rule_versions")
@@ -298,7 +299,7 @@ export async function updateRuleVersion(
   return result;
 }
 
-export class RulePublishError extends Error {
+export class RulePublishError extends UserFacingError {
   constructor(
     message: string,
     readonly code: "NOT_FOUND" | "CONFLICT" | "VALIDATION_ERROR",
@@ -436,7 +437,7 @@ export async function getRuleVersionIndicators(versionId: string) {
 }
 
 /** Penolakan input parameter yang bisa diperbaiki pengguna (HTTP 422). */
-export class RuleIndicatorInputError extends Error {}
+export class RuleIndicatorInputError extends UserFacingError {}
 
 type MasterIdentity = {
   service_type: string;

@@ -9,6 +9,7 @@ import type { Actor } from "../../middleware/role";
 import { createAdminClient } from "../../lib/supabase";
 import { ABSENT_SETTINGS_VERSION } from "../../lib/guarded-user-settings";
 import { getSettingsSnapshot } from "./settings-history";
+import { UserFacingError } from "../../lib/user-facing-error";
 
 const assignmentErrors = {
   ASSIGNMENT_CONFLICT: 409,
@@ -17,7 +18,7 @@ const assignmentErrors = {
   ASSIGNMENT_INVALID_CONFIGURATION: 400,
 } as const;
 
-export class KetikAssignmentError extends Error {
+export class KetikAssignmentError extends UserFacingError {
   readonly status;
   constructor(readonly code: keyof typeof assignmentErrors) {
     super(KETIK_ERROR_MESSAGES[code]);

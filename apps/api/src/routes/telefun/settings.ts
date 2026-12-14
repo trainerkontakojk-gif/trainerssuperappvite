@@ -12,6 +12,7 @@ import {
   normalizeTelefunLiveModelSelection,
 } from "@trainers/types";
 import { createAdminClient } from "../../lib/supabase";
+import { publicErrorMessage } from "../../lib/user-facing-error";
 
 type Variables = { user: User; profile: any };
 
@@ -150,12 +151,16 @@ telefunSettings.get("/settings", async (c) => {
       data: projected.settings,
     });
   } catch (error: any) {
+    console.error("[telefun] load settings failed", error);
     return c.json(
       {
         success: false,
         error: {
           code: "DATABASE_ERROR",
-          message: error?.message || "Database error.",
+          message: publicErrorMessage(
+            error,
+            "Gagal memuat pengaturan Telefun. Coba lagi beberapa saat lagi.",
+          ),
         },
       },
       500,
@@ -233,12 +238,16 @@ telefunSettings.put(
         message: "Pengaturan Telefun berhasil disimpan.",
       });
     } catch (error: any) {
+      console.error("[telefun] save settings failed", error);
       return c.json(
         {
           success: false,
           error: {
             code: "DATABASE_ERROR",
-            message: error?.message || "Database error.",
+            message: publicErrorMessage(
+              error,
+              "Gagal menyimpan pengaturan Telefun. Coba lagi beberapa saat lagi.",
+            ),
           },
         },
         500,

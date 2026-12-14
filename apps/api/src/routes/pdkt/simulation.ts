@@ -34,6 +34,7 @@ import {
   toPdktSimulationEmail,
   toPdktSimulationScenario,
 } from "../../services/pdkt/scenario-projections";
+import { publicErrorMessage } from "../../lib/user-facing-error";
 
 const simulation = new Hono<{ Variables: Variables }>();
 
@@ -120,7 +121,13 @@ simulation.post(
         return c.json(
           {
             success: false,
-            error: { code: error.code, message: error.message },
+            error: {
+              code: error.code,
+              message: publicErrorMessage(
+                error,
+                "Gagal memuat data peserta. Coba lagi.",
+              ),
+            },
           },
           error.status as 400,
         );
@@ -221,7 +228,13 @@ simulation.post(
         return c.json(
           {
             success: false,
-            error: { code: error.code, message: error.message },
+            error: {
+              code: error.code,
+              message: publicErrorMessage(
+                error,
+                "Gagal memuat data peserta. Coba lagi.",
+              ),
+            },
           },
           error.status as 400,
         );
@@ -294,11 +307,12 @@ simulation.post(
       );
     }
 
+    const simulationEmail = toPdktSimulationEmail(result.message);
     return c.json({
       success: true,
       data: {
         id: result.data,
-        message: toPdktSimulationEmail(result.message),
+        message: simulationEmail,
         simulationSubject,
       },
     });

@@ -9,6 +9,7 @@ import type {
 import { formatWibDay, normalizeRole, wibToday } from "@trainers/types";
 import { supabaseAdmin } from "../lib/supabase";
 import { fetchAllPages } from "../lib/supabase-pagination";
+import { UserFacingError } from "../lib/user-facing-error";
 import { logActivity } from "./activity-log-service";
 
 /**
@@ -49,7 +50,7 @@ const errorMessage: Record<keyof typeof errorStatus, string> = {
   NOT_ACTIVE: "Hanya akun yang aktif yang bisa ditangguhkan.",
 };
 
-export class AdminUserError extends Error {
+export class AdminUserError extends UserFacingError {
   readonly status;
   constructor(readonly code: keyof typeof errorStatus) {
     super(errorMessage[code]);

@@ -68,6 +68,7 @@ jobs:
         run: >-
           pnpm exec playwright test --config=playwright.api.config.ts
           --project gate-stub
+          --project error-leak-stub
           --project profiler-people-search-stub
           --project profiler-nik-check-stub
           --project profiler-folder-delete-stub

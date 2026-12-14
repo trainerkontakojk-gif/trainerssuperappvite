@@ -1,4 +1,6 @@
-export class ScopeUnavailableError extends Error {
+import { UserFacingError } from "../../lib/user-facing-error";
+
+export class ScopeUnavailableError extends UserFacingError {
   readonly code = "SCOPE_UNAVAILABLE";
   readonly status = 503;
   constructor() {

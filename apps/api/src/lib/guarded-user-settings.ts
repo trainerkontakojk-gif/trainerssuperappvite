@@ -1,8 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { UserFacingError } from "./user-facing-error";
 
 export const SETTINGS_CONFLICT_CODE = "SETTINGS_CONFLICT" as const;
 
-export class SettingsConflictError extends Error {
+export class SettingsConflictError extends UserFacingError {
   readonly code = SETTINGS_CONFLICT_CODE;
   readonly status = 409 as const;
 

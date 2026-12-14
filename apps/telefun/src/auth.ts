@@ -10,7 +10,7 @@ export async function verifyToken(token: string) {
       error,
     } = await supabase.auth.getUser(token);
     if (error || !user) {
-      return { success: false, error: error?.message || "Unauthorized" };
+      return { success: false, error: "Unauthorized" };
     }
     return { success: true, user };
   } catch {

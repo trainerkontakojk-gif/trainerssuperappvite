@@ -28,6 +28,7 @@ import {
   getEfekProgramReport,
   getEfekReport,
 } from "../services/efek/report";
+import { publicErrorMessage } from "../lib/user-facing-error";
 
 type EfekContext = Context<{ Variables: AuthVariables }>;
 
@@ -36,7 +37,13 @@ function efekFailure(c: EfekContext, error: unknown) {
     return c.json(
       {
         success: false as const,
-        error: { code: error.code, message: error.message },
+        error: {
+          code: error.code,
+          message: publicErrorMessage(
+            error,
+            "Data EFEK belum dapat diproses. Silakan coba lagi.",
+          ),
+        },
       },
       error.status,
     );

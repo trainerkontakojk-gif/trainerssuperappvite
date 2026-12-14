@@ -7,6 +7,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { User } from "@supabase/supabase-js";
 import { can, getSidakCalendarMonth, normalizeRole, serviceTypeSchema } from "@trainers/types";
+import { publicErrorMessage } from "../../lib/user-facing-error";
 import { requireCapability } from "../../middleware/role";
 import * as sidakService from "../../services/sidak-service";
 import { listEfekTrainingForAgent } from "../../services/efek/training";
@@ -147,10 +148,11 @@ sidakDashboard.get(
       return c.json({ success: true, data });
     } catch (error) {
       if (error instanceof ScopeUnavailableError) throw error;
-      const message =
-        error instanceof Error
-          ? error.message
-          : "Quickview agent tidak tersedia.";
+      console.error("[sidak] agent quickview failed", error);
+      const message = publicErrorMessage(
+        error,
+        "Quickview agent tidak tersedia.",
+      );
       return c.json(
         {
           success: false,
@@ -215,8 +217,15 @@ sidakDashboard.get(
       });
     } catch (e: any) {
       if (e instanceof ScopeUnavailableError) throw e;
+      console.error("[sidak] agent detail failed", e);
       return c.json(
-        { success: false, error: { code: "NOT_FOUND", message: e.message } },
+        {
+          success: false,
+          error: {
+            code: "NOT_FOUND",
+            message: publicErrorMessage(e, "Data agent tidak ditemukan."),
+          },
+        },
         404,
       );
     }
@@ -302,10 +311,17 @@ sidakDashboard.post(
       return c.json({ success: true, data: result });
     } catch (e: any) {
       if (e instanceof ScopeUnavailableError) throw e;
+      console.error("[sidak] refresh dashboard summary failed", e);
       return c.json(
         {
           success: false,
-          error: { code: "REFRESH_ERROR", message: e.message },
+          error: {
+            code: "REFRESH_ERROR",
+            message: publicErrorMessage(
+              e,
+              "Gagal memperbarui ringkasan dashboard. Coba lagi beberapa saat lagi.",
+            ),
+          },
         },
         400,
       );
@@ -361,10 +377,17 @@ sidakDashboard.post(
       return c.json({ success: true, data: result });
     } catch (e: any) {
       if (e instanceof ScopeUnavailableError) throw e;
+      console.error("[sidak] trend forecast failed", e);
       return c.json(
         {
           success: false,
-          error: { code: "FORECAST_ERROR", message: e.message },
+          error: {
+            code: "FORECAST_ERROR",
+            message: publicErrorMessage(
+              e,
+              "Gagal memproses prediksi tren. Coba lagi beberapa saat lagi.",
+            ),
+          },
         },
         400,
       );
@@ -425,10 +448,17 @@ sidakDashboard.post(
       return c.json({ success: true, data: result });
     } catch (e: any) {
       if (e instanceof ScopeUnavailableError) throw e;
+      console.error("[sidak] forecast refresh-all failed", e);
       return c.json(
         {
           success: false,
-          error: { code: "FORECAST_ERROR", message: e.message },
+          error: {
+            code: "FORECAST_ERROR",
+            message: publicErrorMessage(
+              e,
+              "Gagal memperbarui prediksi. Coba lagi beberapa saat lagi.",
+            ),
+          },
         },
         400,
       );
@@ -488,10 +518,17 @@ sidakDashboard.get(
       return c.json({ success: true, data: years });
     } catch (error: any) {
       if (error instanceof ScopeUnavailableError) throw error;
+      console.error("[sidak] available years failed", error);
       return c.json(
         {
           success: false,
-          error: { code: "SERVER_ERROR", message: error.message },
+          error: {
+            code: "SERVER_ERROR",
+            message: publicErrorMessage(
+              error,
+              "Gagal memuat daftar tahun. Coba lagi beberapa saat lagi.",
+            ),
+          },
         },
         500,
       );
@@ -541,10 +578,17 @@ sidakDashboard.get(
       }
     } catch (error: any) {
       if (error instanceof ScopeUnavailableError) throw error;
+      console.error("[sidak] dashboard trend failed", error);
       return c.json(
         {
           success: false,
-          error: { code: "SERVER_ERROR", message: error.message },
+          error: {
+            code: "SERVER_ERROR",
+            message: publicErrorMessage(
+              error,
+              "Gagal memuat tren dashboard. Coba lagi beberapa saat lagi.",
+            ),
+          },
         },
         500,
       );
@@ -592,8 +636,18 @@ sidakDashboard.put(
       return c.json({ success: true, data: result });
     } catch (e: any) {
       if (e instanceof ScopeUnavailableError) throw e;
+      console.error("[sidak] update service weight failed", e);
       return c.json(
-        { success: false, error: { code: "UPDATE_ERROR", message: e.message } },
+        {
+          success: false,
+          error: {
+            code: "UPDATE_ERROR",
+            message: publicErrorMessage(
+              e,
+              "Gagal memperbarui bobot layanan. Coba lagi beberapa saat lagi.",
+            ),
+          },
+        },
         400,
       );
     }
@@ -656,14 +710,27 @@ sidakDashboard.get("/ranking", requireCapability("sidak.read"), async (c) => {
     if (e instanceof ScopeUnavailableError) throw e;
     if (e instanceof RankingInputError) {
       return c.json(
-        { success: false, error: { code: "INVALID_INPUT", message: e.message } },
+        {
+          success: false,
+          error: {
+            code: "INVALID_INPUT",
+            message: publicErrorMessage(e, "Parameter peringkat tidak valid."),
+          },
+        },
         400,
       );
     }
+    console.error("[sidak] ranking failed", e);
     return c.json(
       {
         success: false,
-        error: { code: "SERVER_ERROR", message: e.message },
+        error: {
+          code: "SERVER_ERROR",
+          message: publicErrorMessage(
+            e,
+            "Gagal memuat peringkat agent. Coba lagi beberapa saat lagi.",
+          ),
+        },
       },
       500,
     );

@@ -7,6 +7,7 @@ import * as profilerService from "../services/profiler-service";
 import { logActivity } from "../services/activity-log-service";
 import { getPesertaAccount } from "../services/admin-user-service";
 import { getUserClient } from "./pdkt/route-utils";
+import { publicErrorMessage } from "../lib/user-facing-error";
 import { withProfilerPhotoUrl, withProfilerPhotoUrls } from "../services/profiler-photo-storage";
 import {
   ProfilerPhotoUploadError,
@@ -115,7 +116,13 @@ profiler.delete(
         return c.json(
           {
             success: false as const,
-            error: { code: "FOLDER_NOT_EMPTY", message: e.message },
+            error: {
+              code: "FOLDER_NOT_EMPTY",
+              message: publicErrorMessage(
+                e,
+                "Folder tahun belum dapat dihapus. Coba lagi beberapa saat lagi.",
+              ),
+            },
           },
           409,
         );
@@ -123,7 +130,7 @@ profiler.delete(
         return c.json(
           {
             success: false as const,
-            error: { code: "NOT_FOUND", message: e.message },
+            error: { code: "NOT_FOUND", message: publicErrorMessage(e, "Folder tidak ditemukan.") },
           },
           404,
         );
@@ -182,10 +189,20 @@ profiler.put("/folders/:id", requireCapability("profiler.write"), async (c) => {
   try {
     const folder = await profilerService.renameFolder(id, parsed.data.name);
     return c.json({ success: true, data: folder });
-  } catch (e: any) {
+  } catch (e) {
     if (e instanceof ScopeUnavailableError) throw e;
+    console.error("[profiler] rename folder failed", e);
     return c.json(
-      { success: false, error: { code: "UPDATE_ERROR", message: e.message } },
+      {
+        success: false,
+        error: {
+          code: "UPDATE_ERROR",
+          message: publicErrorMessage(
+            e,
+            "Gagal mengganti nama folder. Coba lagi beberapa saat lagi.",
+          ),
+        },
+      },
       400,
     );
   }
@@ -212,7 +229,13 @@ profiler.delete(
         return c.json(
           {
             success: false as const,
-            error: { code: "FOLDER_NOT_EMPTY", message: e.message },
+            error: {
+              code: "FOLDER_NOT_EMPTY",
+              message: publicErrorMessage(
+                e,
+                "Folder belum dapat dihapus. Coba lagi beberapa saat lagi.",
+              ),
+            },
           },
           409,
         );
@@ -220,7 +243,7 @@ profiler.delete(
         return c.json(
           {
             success: false as const,
-            error: { code: "NOT_FOUND", message: e.message },
+            error: { code: "NOT_FOUND", message: publicErrorMessage(e, "Folder tidak ditemukan.") },
           },
           404,
         );
@@ -255,10 +278,20 @@ profiler.post(
       );
       const participants = await withProfilerPhotoUrls(result.participants);
       return c.json({ success: true, data: { ...result, participants } }, 201);
-    } catch (e: any) {
+    } catch (e) {
       if (e instanceof ScopeUnavailableError) throw e;
+      console.error("[profiler] duplicate folder failed", e);
       return c.json(
-        { success: false, error: { code: "COPY_ERROR", message: e.message } },
+        {
+          success: false,
+          error: {
+            code: "COPY_ERROR",
+            message: publicErrorMessage(
+              e,
+              "Gagal menduplikasi folder. Coba lagi beberapa saat lagi.",
+            ),
+          },
+        },
         400,
       );
     }
@@ -455,10 +488,20 @@ profiler.get("/peserta/:id", requireCapability("profiler.read"), async (c) => {
     const scope = await resolveKtpScope(c);
     const peserta = await profilerService.getPesertaById(id, scope);
     return c.json({ success: true, data: await withProfilerPhotoUrl(peserta) });
-  } catch (e: any) {
+  } catch (e) {
     if (e instanceof ScopeUnavailableError) throw e;
+    console.error("[profiler] load peserta failed", e);
     return c.json(
-      { success: false, error: { code: "NOT_FOUND", message: e.message } },
+      {
+        success: false,
+        error: {
+          code: "NOT_FOUND",
+          message: publicErrorMessage(
+            e,
+            "Peserta tidak ditemukan.",
+          ),
+        },
+      },
       404,
     );
   }
@@ -553,10 +596,20 @@ profiler.post("/peserta", requireCapability("profiler.write"), async (c) => {
       type: "add",
     });
     return c.json({ success: true, data: await withProfilerPhotoUrl(peserta) }, 201);
-  } catch (e: any) {
+  } catch (e) {
     if (e instanceof ScopeUnavailableError) throw e;
+    console.error("[profiler] create peserta failed", e);
     return c.json(
-      { success: false, error: { code: "CREATE_ERROR", message: e.message } },
+      {
+        success: false,
+        error: {
+          code: "CREATE_ERROR",
+          message: publicErrorMessage(
+            e,
+            "Gagal menambah peserta. Coba lagi beberapa saat lagi.",
+          ),
+        },
+      },
       400,
     );
   }
@@ -580,7 +633,13 @@ profiler.post("/foto", requireCapability("profiler.write"), async (c) => {
       return c.json(
         {
           success: false,
-          error: { code: "VALIDATION_ERROR", message: e.message },
+          error: {
+            code: "VALIDATION_ERROR",
+            message: publicErrorMessage(
+              e,
+              "Foto harus berupa gambar JPEG, PNG, WebP, atau GIF.",
+            ),
+          },
         },
         400,
       );
@@ -589,7 +648,13 @@ profiler.post("/foto", requireCapability("profiler.write"), async (c) => {
     return c.json(
       {
         success: false,
-        error: { code: "PROFILER_PHOTO_UPLOAD_FAILED", message: e.message },
+        error: {
+          code: "PROFILER_PHOTO_UPLOAD_FAILED",
+          message: publicErrorMessage(
+            e,
+            "Foto peserta gagal diunggah. Silakan coba lagi.",
+          ),
+        },
       },
       503,
     );
@@ -610,10 +675,20 @@ profiler.put("/peserta/:id", requireCapability("profiler.write"), async (c) => {
       type: "edit",
     });
     return c.json({ success: true, data: await withProfilerPhotoUrl(peserta) });
-  } catch (e: any) {
+  } catch (e) {
     if (e instanceof ScopeUnavailableError) throw e;
+    console.error("[profiler] update peserta failed", e);
     return c.json(
-      { success: false, error: { code: "UPDATE_ERROR", message: e.message } },
+      {
+        success: false,
+        error: {
+          code: "UPDATE_ERROR",
+          message: publicErrorMessage(
+            e,
+            "Gagal menyimpan data peserta. Coba lagi beberapa saat lagi.",
+          ),
+        },
+      },
       400,
     );
   }
@@ -635,10 +710,20 @@ profiler.delete(
         type: "delete",
       });
       return c.json({ success: true, data: null });
-    } catch (e: any) {
+    } catch (e) {
       if (e instanceof ScopeUnavailableError) throw e;
+      console.error("[profiler] delete peserta failed", e);
       return c.json(
-        { success: false, error: { code: "DELETE_ERROR", message: e.message } },
+        {
+          success: false,
+          error: {
+            code: "DELETE_ERROR",
+            message: publicErrorMessage(
+              e,
+              "Gagal menghapus peserta. Coba lagi beberapa saat lagi.",
+            ),
+          },
+        },
         400,
       );
     }
@@ -699,12 +784,19 @@ profiler.post(
     try {
       const result = await profilerService.bulkCreatePeserta(parsed.data.items);
       return c.json({ success: true, data: result }, 201);
-    } catch (e: any) {
+    } catch (e) {
       if (e instanceof ScopeUnavailableError) throw e;
+      console.error("[profiler] bulk insert peserta failed", e);
       return c.json(
         {
           success: false,
-          error: { code: "BULK_INSERT_ERROR", message: e.message },
+          error: {
+            code: "BULK_INSERT_ERROR",
+            message: publicErrorMessage(
+              e,
+              "Gagal mengimpor peserta. Coba lagi beberapa saat lagi.",
+            ),
+          },
         },
         400,
       );
@@ -737,10 +829,20 @@ profiler.post(
         parsed.data.target_batch_name,
       );
       return c.json({ success: true, data: await withProfilerPhotoUrls(peserta) }, 201);
-    } catch (e: any) {
+    } catch (e) {
       if (e instanceof ScopeUnavailableError) throw e;
+      console.error("[profiler] copy peserta failed", e);
       return c.json(
-        { success: false, error: { code: "COPY_ERROR", message: e.message } },
+        {
+          success: false,
+          error: {
+            code: "COPY_ERROR",
+            message: publicErrorMessage(
+              e,
+              "Gagal menyalin peserta. Coba lagi beberapa saat lagi.",
+            ),
+          },
+        },
         400,
       );
     }
@@ -779,12 +881,19 @@ profiler.post(
         type: "edit",
       });
       return c.json({ success: true, data: { moved } });
-    } catch (e: any) {
+    } catch (e) {
       if (e instanceof ScopeUnavailableError) throw e;
+      console.error("[profiler] move peserta failed", e);
       return c.json(
         {
           success: false,
-          error: { code: "MOVE_ERROR", message: e.message },
+          error: {
+            code: "MOVE_ERROR",
+            message: publicErrorMessage(
+              e,
+              "Gagal memindahkan peserta. Coba lagi beberapa saat lagi.",
+            ),
+          },
         },
         400,
       );
@@ -813,12 +922,19 @@ profiler.put(
     try {
       await profilerService.reorderPeserta(parsed.data.peserta_ids);
       return c.json({ success: true, data: null });
-    } catch (e: any) {
+    } catch (e) {
       if (e instanceof ScopeUnavailableError) throw e;
+      console.error("[profiler] reorder peserta failed", e);
       return c.json(
         {
           success: false,
-          error: { code: "REORDER_ERROR", message: e.message },
+          error: {
+            code: "REORDER_ERROR",
+            message: publicErrorMessage(
+              e,
+              "Gagal menyimpan urutan peserta. Coba lagi beberapa saat lagi.",
+            ),
+          },
         },
         400,
       );
@@ -854,12 +970,19 @@ profiler.post(
     try {
       await profilerService.bulkReorderPeserta(parsed.data.updates);
       return c.json({ success: true, data: null });
-    } catch (e: any) {
+    } catch (e) {
       if (e instanceof ScopeUnavailableError) throw e;
+      console.error("[profiler] bulk reorder peserta failed", e);
       return c.json(
         {
           success: false,
-          error: { code: "REORDER_ERROR", message: e.message },
+          error: {
+            code: "REORDER_ERROR",
+            message: publicErrorMessage(
+              e,
+              "Gagal menyimpan urutan peserta. Coba lagi beberapa saat lagi.",
+            ),
+          },
         },
         400,
       );
@@ -895,10 +1018,20 @@ profiler.post("/teams", requireCapability("profiler.write"), async (c) => {
       type: "add",
     });
     return c.json({ success: true, data: team }, 201);
-  } catch (e: any) {
+  } catch (e) {
     if (e instanceof ScopeUnavailableError) throw e;
+    console.error("[profiler] create team failed", e);
     return c.json(
-      { success: false, error: { code: "CREATE_ERROR", message: e.message } },
+      {
+        success: false,
+        error: {
+          code: "CREATE_ERROR",
+          message: publicErrorMessage(
+            e,
+            "Gagal membuat tim. Coba lagi beberapa saat lagi.",
+          ),
+        },
+      },
       400,
     );
   }
@@ -920,10 +1053,20 @@ profiler.delete(
         type: "delete",
       });
       return c.json({ success: true, data: null });
-    } catch (e: any) {
+    } catch (e) {
       if (e instanceof ScopeUnavailableError) throw e;
+      console.error("[profiler] delete team failed", e);
       return c.json(
-        { success: false, error: { code: "DELETE_ERROR", message: e.message } },
+        {
+          success: false,
+          error: {
+            code: "DELETE_ERROR",
+            message: publicErrorMessage(
+              e,
+              "Gagal menghapus tim. Coba lagi beberapa saat lagi.",
+            ),
+          },
+        },
         400,
       );
     }

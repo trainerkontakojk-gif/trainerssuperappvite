@@ -53,6 +53,7 @@ import {
   readTelefunLivePolicy,
   setTelefunLivePolicy,
 } from "../lib/telefun-live-policy";
+import { publicErrorMessage } from "../lib/user-facing-error";
 
 type Variables = { user: User; profile: any };
 
@@ -252,7 +253,10 @@ ai.get(
         return c.json(
           {
             success: false,
-            error: { code: "NOT_FOUND", message: error.message },
+            error: {
+              code: "NOT_FOUND",
+              message: publicErrorMessage(error, "Sesi tidak ditemukan."),
+            },
           },
           404,
         );
@@ -261,7 +265,13 @@ ai.get(
         return c.json(
           {
             success: false,
-            error: { code: "DB_ERROR", message: error.message },
+            error: {
+              code: "DB_ERROR",
+              message: publicErrorMessage(
+                error,
+                "Gagal memuat detail review monitoring.",
+              ),
+            },
           },
           500,
         );
@@ -316,7 +326,10 @@ ai.delete(
               success: false,
               error: {
                 code: "NOT_FOUND",
-                message: error.message,
+                message: publicErrorMessage(
+                  error,
+                  "Riwayat simulasi tidak ditemukan.",
+                ),
               },
             },
             404,
@@ -328,7 +341,10 @@ ai.delete(
             success: false,
             error: {
               code: "DB_ERROR",
-              message: error.message,
+              message: publicErrorMessage(
+                error,
+                "Gagal menghapus riwayat simulasi.",
+              ),
             },
           },
           500,
@@ -550,7 +566,10 @@ function pricingErrorResponse(c: Context, scope: string, error: unknown) {
     return c.json(
       {
         success: false as const,
-        error: { code: error.code, message: error.message },
+        error: {
+          code: error.code,
+          message: publicErrorMessage(error, "Harga belum tersimpan. Coba lagi."),
+        },
       },
       error.status,
     );
@@ -635,7 +654,10 @@ function modelPolicyErrorResponse(
     return c.json(
       {
         success: false as const,
-        error: { code: error.code, message: error.message },
+        error: {
+          code: error.code,
+          message: publicErrorMessage(error, DB_ERROR_MESSAGE),
+        },
       },
       error.status,
     );
@@ -756,7 +778,10 @@ function thinkingPolicyErrorResponse(
     return c.json(
       {
         success: false as const,
-        error: { code: error.code, message: error.message },
+        error: {
+          code: error.code,
+          message: publicErrorMessage(error, DB_ERROR_MESSAGE),
+        },
       },
       error.status,
     );

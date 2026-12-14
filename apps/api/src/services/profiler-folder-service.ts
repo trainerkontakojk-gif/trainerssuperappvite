@@ -5,6 +5,7 @@
 
 import { supabaseAdmin } from "../lib/supabase";
 import { fetchAllPages } from "../lib/supabase-pagination";
+import { UserFacingError } from "../lib/user-facing-error";
 import { invalidateSidakTemuanCaches } from "./sidak/agent-directory";
 import { quotedInList } from "./postgrest-filters";
 import type {
@@ -105,7 +106,7 @@ export async function createYear(year: number): Promise<ProfilerYear> {
 }
 
 /** Folder atau tahun yang masih berisi peserta tidak boleh dihapus (keputusan Fajar 2026-12-09). */
-export class FolderNotEmptyError extends Error {
+export class FolderNotEmptyError extends UserFacingError {
   constructor(readonly pesertaCount: number, target: "folder" | "tahun") {
     super(
       `${target === "folder" ? "Folder" : "Tahun"} ini masih berisi ${pesertaCount} peserta. ` +
@@ -115,7 +116,7 @@ export class FolderNotEmptyError extends Error {
   }
 }
 
-export class FolderNotFoundError extends Error {
+export class FolderNotFoundError extends UserFacingError {
   constructor() {
     super("Folder tidak ditemukan.");
     this.name = "FolderNotFoundError";
@@ -276,7 +277,7 @@ export async function renameFolder(
     .select("name")
     .eq("id", id)
     .single();
-  if (fetchError) throw new Error("Folder tidak ditemukan");
+  if (fetchError) throw new UserFacingError("Folder tidak ditemukan");
 
   const oldName = folder.name;
 
@@ -324,7 +325,7 @@ export async function duplicateFolder(
     .select("*")
     .eq("id", folderId)
     .single();
-  if (fetchError) throw new Error("Folder tidak ditemukan");
+  if (fetchError) throw new UserFacingError("Folder tidak ditemukan");
 
   // Handle name conflict in target year
   let newName = source.name;

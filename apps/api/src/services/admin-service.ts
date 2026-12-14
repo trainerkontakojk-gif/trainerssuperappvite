@@ -1,6 +1,7 @@
 import { transitionLeaderAccess } from "./leader-access-transitions";
 import { supabaseAdmin } from "../lib/supabase";
 import { fetchAllPages } from "../lib/supabase-pagination";
+import { UserFacingError } from "../lib/user-facing-error";
 import { logActivity } from "./activity-log-service";
 import {
   AdminUserError,
@@ -106,7 +107,7 @@ export async function updateUserStatus(
   callerRole?: string,
 ): Promise<void> {
   if (user_id === callerId) {
-    throw new Error(
+    throw new UserFacingError(
       "Anda tidak dapat mengubah status akun Anda sendiri dari panel ini",
     );
   }
@@ -114,7 +115,7 @@ export async function updateUserStatus(
   if (callerRole === "trainer") {
     const targetRole = await getTargetUserRole(user_id);
     if (targetRole === "admin") {
-      throw new Error("Trainer tidak dapat mengubah akun admin");
+      throw new UserFacingError("Trainer tidak dapat mengubah akun admin");
     }
   }
 
@@ -152,7 +153,7 @@ export async function updateUserRole(
   callerRole: string,
 ): Promise<void> {
   if (user_id === callerId) {
-    throw new Error(
+    throw new UserFacingError(
       "Anda tidak dapat mengubah role akun Anda sendiri dari panel ini",
     );
   }
@@ -161,12 +162,12 @@ export async function updateUserRole(
 
   // Trainer permissions: can only manage trainer, leader, agent (cannot promote to admin)
   if (callerRole === "trainer" && normalizedRole === "admin") {
-    throw new Error("Trainer tidak dapat memberikan role admin");
+    throw new UserFacingError("Trainer tidak dapat memberikan role admin");
   }
 
   const targetRole = await getTargetUserRole(user_id);
   if (callerRole === "trainer" && targetRole === "admin") {
-    throw new Error("Trainer tidak dapat mengubah akun admin");
+    throw new UserFacingError("Trainer tidak dapat mengubah akun admin");
   }
 
   const { error } = await supabaseAdmin
@@ -228,7 +229,9 @@ export async function deleteUser(
   callerRole?: string,
 ): Promise<void> {
   if (user_id === callerId) {
-    throw new Error("Akun Anda sendiri tidak dapat dihapus dari panel ini");
+    throw new UserFacingError(
+      "Akun Anda sendiri tidak dapat dihapus dari panel ini",
+    );
   }
 
   // Trainer cannot delete admin accounts
@@ -239,7 +242,9 @@ export async function deleteUser(
       .eq("id", user_id)
       .single();
     if (target?.role === "admin") {
-      throw new Error("Anda tidak memiliki izin untuk menghapus akun admin");
+      throw new UserFacingError(
+        "Anda tidak memiliki izin untuk menghapus akun admin",
+      );
     }
   }
 

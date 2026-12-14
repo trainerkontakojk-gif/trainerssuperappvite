@@ -2,6 +2,7 @@ import { ScopeUnavailableError } from "../../services/access/scope";
 import { Hono } from "hono";
 import { z } from "zod";
 import { User } from "@supabase/supabase-js";
+import { publicErrorMessage } from "../../lib/user-facing-error";
 import { requireCapability } from "../../middleware/role";
 import { withProfilerPhotoUrls } from "../../services/profiler-photo-storage";
 import * as sidakService from "../../services/sidak-service";
@@ -96,12 +97,13 @@ sidakForecast.post(
       });
     } catch (e: any) {
       if (e instanceof ScopeUnavailableError) throw e;
+      console.error("[sidak] agent forecast failed", e);
       return c.json(
         {
           success: false,
           error: {
             code: "FORECAST_ERROR",
-            message: e.message || "Gagal memproses forecast agent.",
+            message: publicErrorMessage(e, "Gagal memproses forecast agent."),
           },
         },
         400,
