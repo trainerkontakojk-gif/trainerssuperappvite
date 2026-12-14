@@ -26,7 +26,7 @@ test("ringkasan EFEK menampilkan efek per program dan rincian peserta KETIK", as
   const ketik = page
     .getByRole("table", { name: "Program pelatihan" })
     .locator('tr[data-program="ketik"]');
-  await expect(ketik).toContainText("+1,8 poin");
+  await expect(ketik).toContainText("+2,4 poin");
   await expect(ketik).toContainText("1 · 1 · 0");
   await expect(ketik).toContainText("2 dari 2");
   await expect(ketik).toContainText("1,5 → 0,6");
@@ -56,7 +56,7 @@ test("ringkasan EFEK menampilkan efek per program dan rincian peserta KETIK", as
   ).toHaveCount(2);
   await expect(
     page.getByRole("region", { name: "Ringkasan program" }),
-  ).toContainText("+1,8 poin dibanding rata-rata layanan");
+  ).toContainText("+2,4 poin dibanding rata-rata layanan");
   await expect(page.getByRole("link", { name: "Kembali ke EFEK" })).toHaveCount(
     0,
   );

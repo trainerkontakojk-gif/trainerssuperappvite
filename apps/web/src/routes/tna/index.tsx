@@ -298,12 +298,12 @@ export default function TnaIndex() {
             {!data.items.length && (
               <StatePanel
                 type="empty"
-                title={
+                title="Tidak ada parameter untuk filter ini"
+                description={
                   search.all
-                    ? "Tidak ada parameter untuk filter ini"
-                    : "Tidak ada kandidat untuk filter ini"
+                    ? "Ganti layanan atau periode."
+                    : "Belum ada kandidat. Tampilkan semua parameter, atau ganti layanan dan periode."
                 }
-                description="Ganti layanan atau periode."
                 action={
                   search.all ? undefined : (
                     <Button

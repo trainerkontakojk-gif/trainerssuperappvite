@@ -147,7 +147,7 @@ test("unduh laporan program menghasilkan HTML siap cetak dengan teks yang di-esc
     "Δ relatif = perubahan peserta dikurangi perubahan rata-rata layanan Chat pada bulan yang sama. Rata-rata layanan mencakup semua agent yang diaudit, termasuk peserta, jadi bersifat indikatif.",
   );
   expect(html).toContain(
-    "Garis putus-putus = rata-rata semua agen Chat yang diaudit pada bulan yang sama, termasuk peserta.",
+    "Garis putus-putus = rata-rata semua agent Chat yang diaudit pada bulan yang sama, termasuk peserta.",
   );
   expect(html).not.toMatch(/agent lain/i);
   expect(html).toContain("<svg");
@@ -215,7 +215,10 @@ test("toggle proper input tersimpan di tautan, terbawa ke rincian, dan ikut eksp
       url.searchParams.get("proper_input") === "include"
     );
   });
-  await page.getByRole("link", { name: "KETIK", exact: true }).click();
+  await page
+    .getByRole("table", { name: "Program pelatihan" })
+    .getByRole("link", { name: "KETIK", exact: true })
+    .click();
   const detailApiRequest = await detailRequest;
   expect(new URL(detailApiRequest.url()).searchParams.get("proper_input")).toBe(
     "include",

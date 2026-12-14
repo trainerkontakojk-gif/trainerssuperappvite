@@ -44,6 +44,7 @@ test("trainer: semua parameter → validasi → rencana → edit peserta → akt
   await page.getByLabel("Tampilkan semua parameter").click();
   await expect(page.getByLabel("Tampilkan semua parameter")).toBeChecked();
   await page
+    .getByRole("table", { name: "Daftar parameter" })
     .getByRole("link", { name: "Ketelitian verifikasi", exact: true })
     .click();
   await expect(

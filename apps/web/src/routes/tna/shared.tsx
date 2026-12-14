@@ -1,4 +1,10 @@
-import { Fragment, type ReactNode } from "react";
+import {
+  Fragment,
+  cloneElement,
+  isValidElement,
+  useId,
+  type ReactNode,
+} from "react";
 import { Link } from "@tanstack/react-router";
 import { PageHeader } from "@/components/ui/page-header";
 import type { TnaPeriodMetrics } from "@trainers/types";
@@ -42,7 +48,7 @@ export function Location({ items }: { items: LocationItem[] }) {
                   to={item.link.to as never}
                   search={item.link.search as never}
                   params={item.link.params as never}
-                  className="inline-flex min-h-[44px] items-center underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-foreground sm:min-h-[32px]"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-foreground sm:min-h-[32px] sm:min-w-0"
                 >
                   {item.label}
                 </Link>
@@ -238,16 +244,32 @@ export function Field({
   help?: ReactNode;
   children: ReactNode;
 }) {
+  const helpId = useId();
+  // Bantuan di luar <label> supaya tidak ikut menjadi nama kontrol; kontrol
+  // membacanya lewat aria-describedby.
+  const control =
+    help && isValidElement<{ "aria-describedby"?: string }>(children)
+      ? cloneElement(children, {
+          "aria-describedby": [children.props["aria-describedby"], helpId]
+            .filter(Boolean)
+            .join(" "),
+        })
+      : children;
   return (
-    <label className="flex min-w-0 flex-col gap-2 text-label font-medium text-foreground">
-      {label}
-      {children}
+    <div className="flex min-w-0 flex-col gap-2">
+      <label className="flex min-w-0 flex-col gap-2 text-label font-medium text-foreground">
+        {label}
+        {control}
+      </label>
       {help && (
-        <span className="text-caption font-normal text-muted-foreground">
+        <span
+          id={helpId}
+          className="text-caption font-normal text-muted-foreground"
+        >
           {help}
         </span>
       )}
-    </label>
+    </div>
   );
 }
 

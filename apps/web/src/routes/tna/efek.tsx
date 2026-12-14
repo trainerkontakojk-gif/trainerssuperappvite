@@ -34,7 +34,7 @@ const sessionTone: Record<EfekSessionSummary["status"], StatusTone> = {
   sebagian: "warn",
   menunggu: "hollow",
 };
-const linkClass = `${tnaLinkClass} inline-flex min-h-[44px] items-center`;
+const linkClass = `${tnaLinkClass} inline-flex min-h-[44px] min-w-[44px] items-center`;
 
 export default function EfekIndex() {
   const search = useSearch({ from: "/tna/efek" });
@@ -287,7 +287,7 @@ export default function EfekIndex() {
                             params={{ code: s.program_code }}
                             search={{ ...filters, session: s.id }}
                             aria-label={`Rincian ${s.title}`}
-                            className="inline-flex min-h-[44px] items-center underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-foreground"
+                            className="inline-flex min-h-[44px] min-w-[44px] items-center underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-foreground"
                           >
                             {programName(s.program_code)}
                           </Link>{" "}

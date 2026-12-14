@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
   createTnaProgramSchema,
   rootCauseClusterIds,
@@ -103,7 +103,6 @@ export function ProgramForm({
   /** Isi di bawah form, di atas bilah simpan (mis. kotak nonaktifkan). */
   extra?: ReactNode;
 }) {
-  const codeHint = useId();
   const [code, setCode] = useState("");
   const [name, setName] = useState(program?.name ?? "");
   const [description, setDescription] = useState(program?.description ?? "");
@@ -184,19 +183,13 @@ export function ProgramForm({
           {!program && (
             <Field
               label="Kode"
-              help={
-                <span id={codeHint}>
-                  Huruf kecil, angka, dan tanda hubung. Tidak bisa diubah
-                  setelah disimpan.
-                </span>
-              }
+              help="Huruf kecil, angka, dan tanda hubung. Tidak bisa diubah setelah disimpan."
             >
               <Input
                 className="h-[44px] font-mono"
                 value={code}
                 maxLength={48}
                 autoComplete="off"
-                aria-describedby={codeHint}
                 onChange={(e) => setCode(e.target.value)}
               />
             </Field>

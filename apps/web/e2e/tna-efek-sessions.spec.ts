@@ -172,7 +172,7 @@ test("impor CSV mencocokkan nama, meminta pilihan, dan mengelompokkan sesi", asy
     page.getByText("1 perlu dipilih", { exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByText("1 tidak ditemukan", { exact: true }),
+    page.getByText("1 tidak ditemukan, dilewati", { exact: true }),
   ).toBeVisible();
   await expect(
     page.getByText("Tidak ada di Profiler · dilewati"),

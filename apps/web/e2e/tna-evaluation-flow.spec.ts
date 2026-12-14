@@ -40,7 +40,9 @@ for (const width of [1440, 390]) {
     await expect(
       due.getByText("Jatuh tempo 11 November 2026 (WIB)", { exact: true }),
     ).toBeVisible();
-    await due.getByRole("link", { name: /Latihan verifikasi data/ }).click();
+    await due
+      .getByRole("link", { name: "Latihan verifikasi data", exact: true })
+      .click();
     await page
       .getByRole("button", { name: "Mulai evaluasi", exact: true })
       .click();
