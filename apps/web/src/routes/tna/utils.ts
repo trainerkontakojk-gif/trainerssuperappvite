@@ -16,6 +16,7 @@ import {
   tnaPracticeModuleSchema,
 } from "@trainers/types";
 import { unwrapResponse } from "../../lib/api/unwrap-response";
+import type { StatusTone } from "./shared";
 
 class TnaConflictError extends Error {}
 // Keep typed RPC envelopes and the existing auth transport; classify actual HTTP 409.
@@ -34,6 +35,22 @@ export const planStatusLabels: Record<TnaPlanStatus, string> = {
   selesai: "Selesai",
   dibatalkan: "Dibatalkan",
 };
+/** Titik status rencana: hijau berjalan, kuning sedang dievaluasi, kosong draf. */
+export const planStatusTone: Record<TnaPlanStatus, StatusTone> = {
+  draft: "hollow",
+  aktif: "good",
+  evaluasi: "warn",
+  selesai: "neutral",
+  dibatalkan: "neutral",
+};
+/** Tanggal dari stempel waktu, dibaca di WIB. */
+export const wibDate = (iso: string) =>
+  new Date(iso).toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Asia/Jakarta",
+  });
 export const verdictLabels: Record<TnaVerdict, string> = {
   tercapai: "Tercapai",
   tercapai_sebagian: "Tercapai sebagian",
@@ -121,12 +138,14 @@ export const periodLabel = (year: number, month: number) =>
     year: "numeric",
   });
 
-export const signalLabels: Record<TnaMetricsSnapshot["signals"][number], string> =
-  {
-    tersebar: "tersebar",
-    naik: "naik",
-    kritikal: "kritikal",
-  };
+export const signalLabels: Record<
+  TnaMetricsSnapshot["signals"][number],
+  string
+> = {
+  tersebar: "tersebar",
+  naik: "naik",
+  kritikal: "kritikal",
+};
 
 /** Arah tren dalam satu-dua kata untuk kolom tabel, dengan nada titiknya. */
 export function trendShort(m: TnaMetricsSnapshot): {

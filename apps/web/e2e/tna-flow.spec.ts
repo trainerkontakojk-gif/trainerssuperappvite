@@ -284,7 +284,7 @@ for (const width of [1440, 390]) {
     });
     for (const [path, heading, artifact] of [
       ["/tna", "Kebutuhan pelatihan", "daftar"],
-      [`/tna/kebutuhan/${ids.need}`, "Kebutuhan pelatihan", "kebutuhan"],
+      [`/tna/kebutuhan/${ids.need}`, "Ketelitian verifikasi", "kebutuhan"],
       [`/tna/rencana/${ids.plan}`, "Latihan verifikasi data", "rencana"],
     ]) {
       await page.goto(path);

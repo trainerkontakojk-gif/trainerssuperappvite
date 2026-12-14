@@ -25,6 +25,7 @@ import {
   number,
   periodLabel,
   planStatusLabels,
+  planStatusTone,
   runningPeriodNotice,
   selectClass,
   signalLabels,
@@ -55,14 +56,6 @@ function compareRange(
   return `${firstText}–${periodLabel(last.year, last.month)}`;
 }
 
-const PLAN_TONE: Record<TnaPlan["status"], StatusTone> = {
-  draft: "hollow",
-  aktif: "good",
-  evaluasi: "warn",
-  selesai: "neutral",
-  dibatalkan: "neutral",
-};
-
 function needStatus(
   need: TnaNeed,
   plan: TnaPlan | undefined,
@@ -70,7 +63,10 @@ function needStatus(
   if (need.outcome !== "training")
     return { tone: "neutral", text: "Dieskalasi" };
   if (!plan) return { tone: "warn", text: "Perlu rencana" };
-  return { tone: PLAN_TONE[plan.status], text: planStatusLabels[plan.status] };
+  return {
+    tone: planStatusTone[plan.status],
+    text: planStatusLabels[plan.status],
+  };
 }
 
 export default function TnaIndex() {
