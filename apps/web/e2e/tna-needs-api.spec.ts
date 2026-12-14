@@ -85,6 +85,11 @@ test("detail reuses D2 findings across agents and excludes clean, phantom and QA
       .map((a: { peserta_id: string }) => a.peserta_id)
       .sort(),
   ).toEqual(fixture.ids.participants.slice(0, 3).sort());
+  // Redesign TNA: agen terdampak membawa foto Profiler (null bila tidak ada).
+  for (const agent of data.affected_agents) {
+    expect(agent).toHaveProperty("foto_url");
+    expect(agent).toHaveProperty("photo_frame");
+  }
   expect(data.clusters).toHaveLength(1);
   expect(data.clusters[0]).toMatchObject({
     clusterId: "kurang_menggali",

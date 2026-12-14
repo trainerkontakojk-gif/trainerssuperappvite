@@ -47,7 +47,7 @@ test("trainer: semua parameter → validasi → rencana → edit peserta → akt
     .getByRole("link", { name: "Ketelitian verifikasi", exact: true })
     .click();
   await expect(
-    page.getByText("Detail parameter", { exact: true }),
+    page.getByRole("heading", { name: "Ketelitian verifikasi", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByText("Parameter ini bukan kandidat otomatis"),
@@ -248,10 +248,11 @@ for (const width of [1440, 390]) {
     ).toBeVisible({ timeout: 20000 });
     if (width < 1024) {
       await page.getByRole("button", { name: "Menu", exact: true }).click();
+      const drawer = page.getByRole("dialog", { name: "Menu navigasi" });
       await expect(
-        page.getByRole("link", { name: "TNA", exact: true }).last(),
+        drawer.getByRole("link", { name: "TNA", exact: true }),
       ).toHaveAttribute("aria-current", "page");
-      await page.getByRole("link", { name: "TNA", exact: true }).last().click();
+      await drawer.getByRole("link", { name: "TNA", exact: true }).click();
       await page.goto(parameterUrl);
       await expect(
         page.getByRole("heading", {
@@ -282,7 +283,7 @@ for (const width of [1440, 390]) {
       path: testInfo.outputPath(`tna-${device}-validasi.png`),
     });
     for (const [path, heading, artifact] of [
-      ["/tna", "TNA", "daftar"],
+      ["/tna", "Kebutuhan pelatihan", "daftar"],
       [`/tna/kebutuhan/${ids.need}`, "Kebutuhan pelatihan", "kebutuhan"],
       [`/tna/rencana/${ids.plan}`, "Latihan verifikasi data", "rencana"],
     ]) {
@@ -332,7 +333,9 @@ test("memuat tetap eksplisit sebelum respons parameter tersedia", async ({
     };
   });
   const audit = await openTna(page);
-  await expect(page.getByText("Memuat data TNA…").first()).toBeVisible();
+  await expect(
+    page.getByRole("status", { name: "Memuat data TNA" }).first(),
+  ).toBeVisible();
   await page.evaluate(() =>
     (window as typeof window & { releaseTna: () => void }).releaseTna(),
   );
@@ -424,7 +427,7 @@ test("tanpa periode pembanding, keterangannya tampil sekali", async ({
     page.getByText("Tren belum dihitung; periode masih berjalan"),
   ).toBeVisible({ timeout: 20000 });
   await expect(
-    page.getByRole("heading", { name: "Periode pembanding" }),
+    page.getByRole("heading", { name: "Angka per periode" }),
   ).toBeVisible();
   await expect(page.getByText("Belum ada periode pembanding")).toHaveCount(1);
   await waitForMockedApi(running, ["/tna/parameters/detail"]);

@@ -346,6 +346,96 @@
   }
 }
 
+/* Tabel data TNA (docs/design.md "TNA"): angka rata kanan dan tabular, baris
+   bergaris tipis tanpa kartu. Di bawah 640px `.tna-stack` menumpuk tiap baris
+   jadi daftar dua kolom dengan label dari `data-label`, tanpa geser samping. */
+@layer components {
+  .tna-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-label);
+    color: var(--fg);
+  }
+  .tna-table th {
+    height: 40px;
+    padding: 0 12px;
+    text-align: left;
+    vertical-align: bottom;
+    padding-bottom: 8px;
+    font-size: var(--text-caption);
+    font-weight: 500;
+    color: var(--fg3);
+    white-space: nowrap;
+    border-bottom: 1px solid var(--border);
+  }
+  .tna-table td {
+    padding: 12px;
+    vertical-align: top;
+    border-bottom: 1px solid var(--border);
+  }
+  .tna-table th:first-child,
+  .tna-table td:first-child {
+    padding-left: 0;
+  }
+  .tna-table th:last-child,
+  .tna-table td:last-child {
+    padding-right: 0;
+  }
+  .tna-table .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .tna-table tr[data-current="true"] td {
+    font-weight: 600;
+  }
+  @media (max-width: 639px) {
+    .tna-table.tna-stack thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+    .tna-table.tna-stack,
+    .tna-table.tna-stack tbody {
+      display: block;
+    }
+    .tna-table.tna-stack tr {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .tna-table.tna-stack td {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 16px;
+      padding: 0;
+      border: 0;
+      text-align: right;
+    }
+    .tna-table.tna-stack td:first-child,
+    .tna-table.tna-stack td[data-label=""] {
+      display: block;
+      text-align: left;
+    }
+    .tna-table.tna-stack td[data-label]:not([data-label=""])::before {
+      content: attr(data-label);
+      flex: none;
+      color: var(--fg3);
+      font-size: var(--text-caption);
+      text-align: left;
+    }
+    .tna-table.tna-stack td.tna-desktop {
+      display: none;
+    }
+  }
+}
+
 @layer base {
   * {
     border-color: var(--border);

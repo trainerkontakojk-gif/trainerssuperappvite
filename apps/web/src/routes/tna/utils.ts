@@ -108,7 +108,51 @@ export const runningPeriodNotice = {
     "Data audit belum lengkap. Tren dan kandidat belum dihitung sampai periode selesai.",
 };
 export const selectClass =
-  "h-[44px] w-full min-w-0 rounded-md border border-border bg-background px-3 text-label text-foreground focus-visible:outline-2 focus-visible:outline-foreground";
+  "h-[44px] w-full min-w-0 rounded-[10px] border border-border bg-background px-3 text-body text-foreground any-pointer-coarse:text-[16px] focus-visible:outline-2 focus-visible:outline-foreground disabled:opacity-60";
+
+/** Tautan teks di tabel dan daftar TNA. */
+export const tnaLinkClass =
+  "font-medium text-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-foreground";
+
+/** Nama bulan dan tahun periode QA, mis. "Oktober 2026". */
+export const periodLabel = (year: number, month: number) =>
+  new Date(year, month - 1).toLocaleDateString("id-ID", {
+    month: "long",
+    year: "numeric",
+  });
+
+export const signalLabels: Record<TnaMetricsSnapshot["signals"][number], string> =
+  {
+    tersebar: "tersebar",
+    naik: "naik",
+    kritikal: "kritikal",
+  };
+
+/** Arah tren dalam satu-dua kata untuk kolom tabel, dengan nada titiknya. */
+export function trendShort(m: TnaMetricsSnapshot): {
+  tone: "good" | "warn" | "bad" | "neutral" | "hollow";
+  text: string;
+} {
+  switch (m.trendStatus) {
+    case "no_current_audit":
+      return { tone: "hollow", text: "Belum diaudit" };
+    case "no_comparison_data":
+      return { tone: "hollow", text: "Tanpa pembanding" };
+    case "new_from_zero":
+      return { tone: "warn", text: "Baru muncul" };
+    case "no_findings_both":
+      return { tone: "neutral", text: "Tanpa temuan" };
+    case "period_in_progress":
+      return { tone: "hollow", text: "Periode berjalan" };
+    case "computed": {
+      const pct = m.trendPct ?? 0;
+      if (Math.abs(pct) < 5) return { tone: "neutral", text: "Stabil" };
+      return pct > 0
+        ? { tone: "warn", text: `Naik ${number(pct)}%` }
+        : { tone: "good", text: `Turun ${number(Math.abs(pct))}%` };
+    }
+  }
+}
 export function useTnaMutation() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

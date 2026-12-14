@@ -8,6 +8,7 @@ import {
   type ServiceType,
 } from "./sidak";
 import type { EfekSessionStatus } from "./efek";
+import type { PhotoFrameValue } from "./profiler";
 
 export const tnaGapTypeSchema = z.enum([
   "knowledge",
@@ -619,6 +620,9 @@ export interface TnaParameterDetail {
     peserta_id: string;
     nama: string | null;
     tim: string | null;
+    /** Foto Profiler yang sudah ditandatangani; null bila tidak ada. */
+    foto_url: string | null;
+    photo_frame: PhotoFrameValue | null;
     findings: number;
   }>;
   clusters: RootCauseResult[];

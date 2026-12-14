@@ -63,8 +63,8 @@ export const program: TnaProgram = {
 export const detail: TnaParameterDetail = {
   metrics,
   affected_agents: [
-    { peserta_id: ids.ana, nama: "Ana Contoh", tim: "Tim A", findings: 1 },
-    { peserta_id: ids.budi, nama: "Budi Contoh", tim: "Tim A", findings: 1 },
+    { peserta_id: ids.ana, nama: "Ana Contoh", tim: "Tim A", foto_url: null, photo_frame: null, findings: 1 },
+    { peserta_id: ids.budi, nama: "Budi Contoh", tim: "Tim A", foto_url: null, photo_frame: null, findings: 1 },
   ],
   clusters: [
     {
