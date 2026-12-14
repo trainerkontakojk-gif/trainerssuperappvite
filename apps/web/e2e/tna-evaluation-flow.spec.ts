@@ -63,9 +63,12 @@ for (const width of [1440, 390]) {
         .getByText("Evaluasi", { exact: true }),
     ).toBeVisible();
     await expect(
-      page.getByText("Data QA periode baseline berubah sejak aktivasi", {
-        exact: true,
-      }),
+      page.getByText(
+        "Data QA periode angka awal berubah sejak rencana diaktifkan",
+        {
+          exact: true,
+        },
+      ),
     ).toBeVisible();
     await expect(
       page.getByText("Tidak diaudit", { exact: true }),

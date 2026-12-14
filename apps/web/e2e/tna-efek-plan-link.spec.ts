@@ -132,7 +132,7 @@ test("plan detail lists linked sessions and offers the prefilled session form", 
   await expect(section).toContainText("1 dari 1 peserta rencana ikut sesi ini");
   await expect(section).toContainText("Menunggu");
   await expect(section).toContainText(
-    "Δ EFEK informatif, tidak memengaruhi verdict.",
+    "Perubahan skor EFEK hanya informasi, tidak memengaruhi hasil evaluasi rencana.",
   );
 
   await section.getByRole("link", { name: "Catat sesi pelatihan" }).click();

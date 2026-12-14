@@ -34,7 +34,10 @@ export function PracticeProgress({
       aria-labelledby="tna-practice-heading"
       className="space-y-4 border-t border-border pt-6"
     >
-      <h2 id="tna-practice-heading" className="font-heading text-xl font-bold">
+      <h2
+        id="tna-practice-heading"
+        className="font-heading text-h3 font-semibold"
+      >
         Progres latihan simulasi
       </h2>
       <p className="text-label font-medium">

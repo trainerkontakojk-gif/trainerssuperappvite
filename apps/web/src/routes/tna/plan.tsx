@@ -10,7 +10,7 @@ import { can } from "@trainers/types";
 import { useAuthStore } from "../../store/authStore";
 import { useApi } from "../../hooks/useApi";
 import { rpcClient } from "../../lib/api/rpc-client";
-import { Button } from "../../components/ui/button";
+import { Button, buttonVariants } from "../../components/ui/button";
 import StatePanel from "@/components/ui/state-panel";
 import {
   Dialog,
@@ -642,7 +642,7 @@ function LinkedEfekSessions({
     <Link
       to="/tna/efek/sesi/baru"
       search={{ plan: d.plan.id }}
-      className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-foreground bg-foreground px-4 text-label font-medium text-background"
+      className={buttonVariants({ className: "min-h-[44px]" })}
     >
       Catat sesi pelatihan
     </Link>
@@ -650,7 +650,9 @@ function LinkedEfekSessions({
   return (
     <section className="space-y-3" aria-label="Sesi kelas EFEK">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-heading text-xl font-bold">Sesi kelas (EFEK)</h2>
+        <h2 className="font-heading text-h3 font-semibold">
+          Sesi kelas (EFEK)
+        </h2>
         {createLink}
       </div>
       {d.efek.state === "unavailable" ? (
@@ -659,7 +661,11 @@ function LinkedEfekSessions({
           title="Data sesi kelas belum bisa dimuat."
           description="Rencana tetap dapat dibaca. Coba lagi untuk memuat sesi kelas."
           action={
-            <Button variant="outline" onClick={() => retry()}>
+            <Button
+              variant="outline"
+              className="min-h-[44px]"
+              onClick={() => retry()}
+            >
               Coba lagi
             </Button>
           }
@@ -695,7 +701,7 @@ function LinkedEfekSessions({
                 <span
                   className={`font-semibold tabular-nums ${deltaClass(s.mean_delta)}`}
                 >
-                  Δ {fmtDelta(s.mean_delta)}
+                  Perubahan {fmtDelta(s.mean_delta)}
                 </span>
               </div>
             </li>
@@ -703,7 +709,8 @@ function LinkedEfekSessions({
         </ul>
       )}
       <p className="text-label text-muted-foreground">
-        Δ EFEK informatif, tidak memengaruhi verdict.
+        Perubahan skor EFEK hanya informasi, tidak memengaruhi hasil evaluasi
+        rencana.
       </p>
     </section>
   );
