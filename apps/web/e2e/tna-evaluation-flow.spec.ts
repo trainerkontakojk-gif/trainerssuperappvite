@@ -75,9 +75,13 @@ for (const width of [1440, 390]) {
     await expect(
       page.getByText("Tidak diaudit", { exact: true }),
     ).toBeVisible();
+    // Angka populasi evaluasi: label "Per 100 sesi sampel", nilainya 1.
     await expect(
-      page.getByText("1 per 100 sesi sampel", { exact: true }),
-    ).toBeVisible();
+      page
+        .locator("dl > div")
+        .filter({ hasText: "Per 100 sesi sampel" })
+        .locator("dd"),
+    ).toHaveText("1");
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
