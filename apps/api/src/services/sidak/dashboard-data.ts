@@ -59,6 +59,7 @@ import {
   type PeriodScoringContext,
   type PeriodScoringRow,
 } from "./period-scoring-context";
+import { loadSessionCutoffResolver } from "./scoring-policy";
 
 const PAGINATION_STEP = 1000;
 
@@ -316,6 +317,7 @@ export async function getDashboardData(params: {
   // 2. Resolve one canonical scoring context per (service_type, period_id).
   const scoringContextMap = new Map<string, PeriodScoringContext>();
   const scoringLoaders = createPeriodScoringLoaders(periods);
+  const sessionCutoffFor = await loadSessionCutoffResolver(periods);
   await Promise.all(
     Array.from(uniqueCombos).map(async (combo) => {
       const separator = combo.lastIndexOf(":");
@@ -403,6 +405,7 @@ export async function getDashboardData(params: {
         context.indicators,
         scoreRows,
         context.weight,
+        { excludeServiceBefore: sessionCutoffFor(pid) },
       );
 
       agentScoreSum += score.finalScore;
@@ -480,6 +483,7 @@ export async function getDashboardData(params: {
         context.indicators,
         normalizePeriodScoringRows(scoreRows, context),
         context.weight,
+        { excludeServiceBefore: sessionCutoffFor(periodId) },
       ).finalScore;
     },
   });

@@ -23,6 +23,7 @@ import {
 import { fetchAllPages } from "../../lib/supabase-pagination";
 import { getScoreRows } from "../sidak/dashboard-aggregation";
 import { getIndicators, getPeriods } from "../sidak/period-indicator";
+import { loadSessionCutoffResolver } from "../sidak/scoring-policy";
 import {
   createPeriodScoringLoaders,
   loadPeriodScoringContext,
@@ -91,6 +92,7 @@ interface TemuanRow {
   nilai: number | null;
   no_tiket: string | null;
   created_at: string;
+  tanggal_layanan: string | null;
   is_phantom_padding: boolean | null;
   is_countable: boolean;
   profiler_peserta: {
@@ -176,6 +178,7 @@ async function loadScores(
   }
   if (!periodMonth.size) return { byAgent, byMonth };
   const loaders = createPeriodScoringLoaders(periods);
+  const sessionCutoffFor = await loadSessionCutoffResolver(periods);
 
   for (const service of services) {
     const rows = await loadTemuan(supabase, service, [...periodMonth.keys()]);
@@ -218,6 +221,7 @@ async function loadScores(
               properInputIds.has(row.indicator_id) ? { ...row, nilai: 3 } : row,
             ),
         context.weight,
+        { excludeServiceBefore: sessionCutoffFor(periodId) },
       );
       if (!score.sessionCount) continue;
       const index = periodMonth.get(periodId)!;
@@ -261,7 +265,7 @@ async function loadTemuan(
     let query = supabase
       .from("qa_temuan")
       .select(
-        "id, peserta_id, period_id, indicator_id, rule_indicator_id, nilai, no_tiket, created_at, is_phantom_padding, is_countable, profiler_peserta!inner(tim, batch_name, jabatan)",
+        "id, peserta_id, period_id, indicator_id, rule_indicator_id, nilai, no_tiket, created_at, tanggal_layanan, is_phantom_padding, is_countable, profiler_peserta!inner(tim, batch_name, jabatan)",
       )
       .eq("service_type", service)
       .in("period_id", periodIds)

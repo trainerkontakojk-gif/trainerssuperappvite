@@ -4,7 +4,8 @@ import { UserFacingError } from "../../lib/user-facing-error";
 import { fetchAllPages } from "../../lib/supabase-pagination";
 import { roundTo } from "../../lib/math-utils";
 import { isCountableFinding } from "./shared-constants";
-import { getIndicators } from "./period-indicator";
+import { getIndicators, getPeriods } from "./period-indicator";
+import { loadSessionCutoffResolver } from "./scoring-policy";
 import { invalidateSidakTemuanCaches } from "./agent-directory";
 import { getScoreRows } from "./dashboard-aggregation";
 import {
@@ -592,6 +593,7 @@ export async function refreshDashboardSummary(
     string,
     Awaited<ReturnType<typeof loadPeriodScoringContext>>
   >();
+  const sessionCutoffFor = await loadSessionCutoffResolver(await getPeriods());
 
   for (const agent of auditedAgents) {
     const rawAgentService = agent.rows[0]?.service_type ?? svc;
@@ -624,6 +626,7 @@ export async function refreshDashboardSummary(
       ctx.indicators,
       normalizedRows,
       weight,
+      { excludeServiceBefore: sessionCutoffFor(periodId) },
     );
 
     const findingRows = agent.rows.filter((r) => isCountableFinding(r));

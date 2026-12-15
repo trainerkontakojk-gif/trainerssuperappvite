@@ -24,7 +24,12 @@ import {
   VALID_SERVICE_TYPES,
   isServiceType,
   resolveServiceTypeFromTeam,
+  type QAScoreOptions,
 } from "../../lib/scoring";
+import {
+  getSidakSessionSelection,
+  sessionCutoffForPeriod,
+} from "./scoring-policy";
 import {
   createPeriodScoringLoaders,
   getAllServiceWeights,
@@ -47,6 +52,7 @@ import type {
   QAIndicator,
   ServiceWeight,
   PhotoFrameValue,
+  SidakSessionSelection,
 } from "@trainers/types";
 import { formatQAIndicatorName, getSidakCalendarMonth } from "@trainers/types";
 import { toDashboardScoreRows, type DashboardTemuanRow } from "./dashboard-types";
@@ -189,9 +195,10 @@ export async function getAgentDirectorySummary(
   const services = allowedServiceTypes?.length
     ? [...allowedServiceTypes].sort()
     : undefined;
+  const selection = await getSidakSessionSelection();
   const all = await directoryCache.get(
-    `${year}|${services?.join(",") ?? "*"}`,
-    () => buildAgentDirectory(year, services),
+    `${year}|${services?.join(",") ?? "*"}|${selection}`,
+    () => buildAgentDirectory(year, services, selection),
   );
 
   const idSet = agentIds && new Set(agentIds);
@@ -331,10 +338,16 @@ function calculateDirectoryScore(
   rows: Parameters<typeof calculateQAScoreFromTemuan>[1],
   indicators: QAIndicator[],
   weight: ServiceWeight,
+  options: QAScoreOptions,
 ): number | null {
   if (indicators.length === 0) return null;
   try {
-    const { finalScore } = calculateQAScoreFromTemuan(indicators, rows, weight);
+    const { finalScore } = calculateQAScoreFromTemuan(
+      indicators,
+      rows,
+      weight,
+      options,
+    );
     return Number.isFinite(finalScore) ? finalScore : null;
   } catch {
     return null;
@@ -343,7 +356,8 @@ function calculateDirectoryScore(
 
 async function buildAgentDirectory(
   year: number,
-  allowedServiceTypes?: ServiceType[],
+  allowedServiceTypes: ServiceType[] | undefined,
+  selection: SidakSessionSelection,
 ): Promise<DirectoryRecord[]> {
   const services = allowedServiceTypes ?? VALID_SERVICE_TYPES;
   const [profiles, allTemuan, periods, indicatorLists, weights] =
@@ -448,6 +462,9 @@ async function buildAgentDirectory(
       .map(({ rows, service, periodId, ...period }): DirectoryAudit => {
         const scoringService = isServiceType(service) ? service : "call";
         const context = contexts.get(`${periodId}:${service}`);
+        const scoreOptions: QAScoreOptions = {
+          excludeServiceBefore: sessionCutoffForPeriod(period, selection),
+        };
         return {
           ...period,
           service,
@@ -456,12 +473,14 @@ async function buildAgentDirectory(
                 normalizePeriodScoringRows(getScoreRows(rows), context),
                 context.indicators,
                 context.weight,
+                scoreOptions,
               )
             : null,
           legacyScore: calculateDirectoryScore(
             toDashboardScoreRows(rows),
             indicatorsByService.get(scoringService) ?? [],
             DEFAULT_SERVICE_WEIGHTS[scoringService],
+            scoreOptions,
           ),
           findingsCount: rows.filter(
             (row) => row.is_phantom_padding !== true && row.is_countable,
@@ -582,6 +601,8 @@ export async function getAgentDetail(
         : undefined,
   });
 
+  const selection = await getSidakSessionSelection();
+
   // Resolve summaries concurrently
   const summaries: AgentPeriodSummary[] = await Promise.all(
     [...periodServiceRows.entries()].map(async ([key, periodRows]) => {
@@ -614,6 +635,7 @@ export async function getAgentDetail(
         context.indicators,
         normalizedRows,
         context.weight,
+        { excludeServiceBefore: sessionCutoffForPeriod(period, selection) },
       );
 
       const findingRows = periodRows.filter((r) => isCountableFinding(r));

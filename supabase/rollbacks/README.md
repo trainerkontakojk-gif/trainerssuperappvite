@@ -254,3 +254,8 @@ done
   Live context policy and its RPC. DATA LOSS: the saved setting and all its
   audit rows are dropped. Revert the application code first. The context cap
   returns to its enabled default.
+- `rollback_20261215100000_sidak_scoring_policy.sql` removes the SIDAK
+  session-selection setting ("Nilai terburuk riil" or "Ikuti aturan QA") and
+  its RPC. DATA LOSS: the saved setting and all its audit rows are dropped.
+  Revert the application code first. SIDAK scoring returns to its default
+  (all sessions in the period can be picked).

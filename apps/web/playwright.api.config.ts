@@ -117,6 +117,10 @@ export default defineConfig({
       name: "sidak-ranking-matrix-stub",
       testMatch: "sidak-ranking-matrix-api.spec.ts",
     },
+    {
+      name: "sidak-session-selection-stub",
+      testMatch: "sidak-session-selection-api.spec.ts",
+    },
     { name: "gate-stub", testMatch: "access-matrix-api.spec.ts" },
     { name: "error-leak-stub", testMatch: "api-error-leak-api.spec.ts" },
     {

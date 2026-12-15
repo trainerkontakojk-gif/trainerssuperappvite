@@ -111,6 +111,15 @@ vi.mock("../services/sidak/period-indicator", () => ({
   getPeriods: vi.fn().mockResolvedValue(periods),
 }));
 
+vi.mock("../services/sidak/scoring-policy", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("../services/sidak/scoring-policy")>();
+  return {
+    ...actual,
+    getSidakSessionSelection: vi.fn().mockResolvedValue("nilai_terburuk"),
+  };
+});
+
 vi.mock("../lib/scoring", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../lib/scoring")>();
   return {

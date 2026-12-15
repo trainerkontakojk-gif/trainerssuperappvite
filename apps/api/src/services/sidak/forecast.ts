@@ -4,6 +4,10 @@ import { roundTo } from "../../lib/math-utils";
 import { UserFacingError } from "../../lib/user-facing-error";
 import { getPeriods, getIndicators } from "./period-indicator";
 import { getAllServiceWeights } from "./period-scoring-context";
+import {
+  getSidakSessionSelection,
+  sessionCutoffForPeriod,
+} from "./scoring-policy";
 import { getScoreRows } from "./dashboard-aggregation";
 import {
   calculateQAScoreFromTemuan,
@@ -43,6 +47,7 @@ type ForecastRow = {
   nilai: number;
   service_type: string | null;
   no_tiket: string | null;
+  tanggal_layanan: string | null;
   is_phantom_padding: boolean | null;
   is_countable: boolean;
   profiler_peserta: {
@@ -126,7 +131,7 @@ export async function generateSidakAgentForecast(
       let query: any = supabaseAdmin
         .from("qa_temuan")
         .select(
-          "peserta_id, period_id, indicator_id, nilai, service_type, no_tiket, is_phantom_padding, is_countable, profiler_peserta!inner(id, nama, tim, batch_name, jabatan, foto_url, photo_frame)",
+          "peserta_id, period_id, indicator_id, nilai, service_type, no_tiket, tanggal_layanan, is_phantom_padding, is_countable, profiler_peserta!inner(id, nama, tim, batch_name, jabatan, foto_url, photo_frame)",
         )
         .in("tahun", years)
         .eq("service_type", serviceType)
@@ -161,6 +166,7 @@ export async function generateSidakAgentForecast(
   }
 
   const entries: SidakAgentForecastEntry[] = [];
+  const selection = await getSidakSessionSelection();
 
   for (const [agentId, agentRows] of rowsByAgent) {
     const agent = agentRows[0]?.profiler_peserta;
@@ -192,6 +198,7 @@ export async function generateSidakAgentForecast(
         indicators,
         scoreRows as any,
         activeWeight,
+        { excludeServiceBefore: sessionCutoffForPeriod(period, selection) },
       );
       if (!scoreResult) continue;
 

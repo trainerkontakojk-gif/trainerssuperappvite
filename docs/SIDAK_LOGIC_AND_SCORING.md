@@ -89,6 +89,13 @@ finalAgentScore = (s1 + s2 + s3 + s4 + s5) / 5
 
 `s1..s5` adalah lima skor sesi hasil sampling setelah padding.
 
+### Sesi yang boleh dipilih
+
+Pengaturan global "Pemilihan 5 tiket terburuk" di halaman Parameter QA (tabel `sidak_scoring_policy`, `GET/PUT /sidak/scoring-policy`) menentukan sesi mana yang masuk langkah 2:
+
+- **Nilai terburuk riil** (`nilai_terburuk`, bawaan): semua sesi di sheet periode.
+- **Ikuti aturan QA** (`aturan_qa`): sesi dengan tanggal layanan sebelum tanggal 1 bulan periode dilewati. Sesinya tetap tersimpan, tetap dihitung di jumlah sesi, dan temuannya tetap tampil di rincian parameter, tetapi tidak ikut skor akhir maupun skor kategori. Sesi tanpa tanggal layanan tetap dipilih; bila baris satu tiket bertanggal berbeda, tanggal paling akhir yang dipakai.
+
 ## Rumus Clean Session
 
 Clean session tetap dihitung sebagai audit valid, tetapi tidak menambah defect.

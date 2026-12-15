@@ -553,6 +553,11 @@ export interface QAScore {
   criticalDetail: ScoreDetail[];
   sessionCount: number;
   sessionScores: number[];
+  /**
+   * Sesi yang tidak ikut dipilih karena tanggal layanannya sebelum awal bulan
+   * periode (pengaturan `aturan_qa`). Tetap dihitung di `sessionCount`.
+   */
+  excludedSessionCount?: number;
 }
 
 export interface DashboardSummary {

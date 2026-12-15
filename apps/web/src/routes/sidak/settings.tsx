@@ -18,6 +18,7 @@ import { RuleVersionHeader } from "./settings/components/RuleVersionHeader";
 import { RuleVersionTimeline } from "./settings/components/RuleVersionList";
 import { useVersionIndicators } from "./settings/hooks/useVersionIndicators";
 import { ServiceTabs } from "./settings/components/ServiceTabs";
+import { SessionSelectionSection } from "./settings/components/SessionSelectionSection";
 import type { IndicatorFormState } from "./settings/types";
 import {
   createEmptyIndicatorForm,
@@ -536,6 +537,8 @@ export default function SidakSettingsPage() {
             eyebrow="SIDAK · Audit"
             description="Aturan penilaian per layanan. Setiap publish mengubah skor semua agen mulai periode efektifnya."
           />
+
+          <SessionSelectionSection />
 
           <ServiceTabs value={activeTeam} onChange={changeTeam} />
 

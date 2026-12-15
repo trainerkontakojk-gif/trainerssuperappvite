@@ -5,6 +5,7 @@ export * from "./sidak-heatmap-intensity";
 export * from "./sidak-agent-slide-report";
 export * from "./sidak-insight-copy";
 export * from "./sidak-schedule";
+export * from "./sidak-scoring-policy";
 export * from "./tna";
 export * from "./efek";
 export * from "./home";

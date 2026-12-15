@@ -14,7 +14,7 @@ import type { DashboardTemuanRow } from "./dashboard-types";
  * avoids rescanning unchanged rows.
  */
 export const TEMUAN_ROW_COLUMNS =
-  "id, peserta_id, period_id, indicator_id, rule_indicator_id, service_type, tahun, nilai, no_tiket, created_at, is_phantom_padding, is_countable";
+  "id, peserta_id, period_id, indicator_id, rule_indicator_id, service_type, tahun, nilai, no_tiket, created_at, tanggal_layanan, is_phantom_padding, is_countable";
 
 export type CachedTemuanRow = Omit<DashboardTemuanRow, "profiler_peserta">;
 export type CachedPeserta = NonNullable<
