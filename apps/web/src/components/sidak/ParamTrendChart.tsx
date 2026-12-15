@@ -307,6 +307,7 @@ export default function ParamTrendChart({
     to: chartData[runningIndex + 1]?.name?.toString(),
     details: getRunningForecastDetails(runningValue, typeof projectedValue === "number" ? projectedValue : null),
     value: runningValue,
+    projectedValue: typeof projectedValue === "number" ? projectedValue : null,
     range: Array.isArray(runningRow[RANGE_KEY]) ? formatRange(runningRow[RANGE_KEY]) : null,
   } : null;
 
@@ -350,7 +351,7 @@ export default function ParamTrendChart({
     >
       {running && (
         <LabelList content={({ x, y, value }) => typeof value === "number" && x != null && y != null ? (
-          <RunningCount x={Number(x)} y={Number(y)} details={running.details} />
+          <RunningCount x={Number(x)} y={Number(y)} projectedValue={running.projectedValue} details={running.details} />
         ) : null} />
       )}
     </Area>
@@ -389,17 +390,20 @@ export default function ParamTrendChart({
               shape={(geometry) => <RunningBand {...geometry} />}
             />
           )}
-          {running && typeof projectedValue === "number" && typeof runningValue === "number" && (
-            <ReferenceLine
-              className="forecast-gap-line"
-              segment={[
-                { x: running.month, y: projectedValue },
-                { x: running.month, y: runningValue },
-              ]}
-              zIndex={100}
-              shape={(geometry) => <RunningGap {...geometry} details={running.details} />}
-            />
-          )}
+          {running && typeof projectedValue === "number" && typeof runningValue === "number" &&
+            (["line", "box"] as const).map((part) => (
+              <ReferenceLine
+                key={part}
+                className={part === "line" ? "forecast-gap-line" : undefined}
+                segment={[
+                  { x: running.month, y: projectedValue },
+                  { x: running.month, y: runningValue },
+                ]}
+                // Kotak di atas seri (area/garis 100–400), di bawah titik aktif dan label.
+                zIndex={part === "line" ? 100 : 650}
+                shape={(geometry) => <RunningGap {...geometry} details={running.details} part={part} />}
+              />
+            ))}
           {running && (
             <ReferenceArea
               x1={running.from}

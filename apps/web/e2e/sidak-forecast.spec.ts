@@ -1611,6 +1611,39 @@ test("label titik grafik berhalo dan periode berjalan dibuka lewat kartu detail 
   expectHermetic(audit);
 });
 
+// 16 sedikit di atas proyeksi 14,1 (dulu bertabrakan), 2 jauh di bawahnya.
+for (const [running, gap] of [[16, "Gap: +1,9"], [2, "Gap: −12,1"]] as const) {
+  test(`desktop: label ${running} temuan berjalan tidak bertabrakan dengan kotak Gap`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.clock.setFixedTime(new Date("2026-12-07T05:00:00Z"));
+    const { audit } = await open(page, runningForecastMocks(running));
+    const plot = trendSection(page).locator(".recharts-wrapper");
+    const count = plot.getByText(`${running} temuan berjalan`, { exact: true });
+    await expect(count).toBeVisible();
+    await expect(count).toHaveAttribute("stroke", "var(--card)");
+    await expect(count).toHaveAttribute("paint-order", "stroke");
+    await expect(plot.getByText(gap, { exact: true })).toBeVisible();
+    const gapBox = (await plot.locator("rect.forecast-gap-box").boundingBox())!;
+    expect(overlaps((await count.boundingBox())!, gapBox)).toBe(false);
+    const runningDot = plot.locator("circle.sidak-chart-partial-dot");
+    expect(overlaps((await runningDot.boundingBox())!, gapBox)).toBe(false);
+    // Label juga tidak menutupi titik proyeksi di bulan yang sama.
+    const projectionDot = plot.locator(`circle[cx="${await runningDot.getAttribute("cx")}"]:not(.sidak-chart-partial-dot)`);
+    await expect(projectionDot).toHaveCount(1);
+    expect(overlaps((await count.boundingBox())!, (await projectionDot.boundingBox())!)).toBe(false);
+    // Kotak Gap digambar di depan garis proyeksi (lapisan Recharts mengikuti urutan dokumen).
+    const boxAfterForecastLine = await plot.evaluate((root) => {
+      const box = root.querySelector("rect.forecast-gap-box");
+      const lines = [...root.querySelectorAll('path.recharts-curve[stroke-dasharray="5 5"]')];
+      return box !== null && lines.length > 0 &&
+        lines.every((line) => (line.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0);
+    });
+    expect(boxAfterForecastLine).toBe(true);
+    expectHermetic(audit);
+  });
+}
+
 test("Forecast tetap menampilkan periode berjalan saat proyeksi belum tersedia", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-12-07T05:00:00Z"));
   const { audit, service } = await open(page, forecastMocks({
