@@ -169,6 +169,8 @@ export async function getRankingData(params: GetRankingDataParams): Promise<Rank
         year: period === "alltime" ? undefined : year,
         agent_ids: accessibleIds ?? undefined,
         allowedServiceTypes: filterScope?.allowedServices ?? undefined,
+        // Ranking dan matriks hanya untuk agen (CCA, CCA Senior, CSO).
+        excludeStaff: true,
         limit: 0,
       }),
       allPeriods ? Promise.resolve(allPeriods) : sidakService.getPeriods(),
@@ -238,6 +240,7 @@ export async function getRankingData(params: GetRankingDataParams): Promise<Rank
         folder_ids: folder !== "ALL" ? [folder] : undefined,
         agent_ids: accessibleIds ?? undefined,
         allowedServiceTypes: filterScope?.allowedServices ?? undefined,
+        excludeStaff: true,
         limit: 0,
       });
       finalRankings = withRankChange(
@@ -285,6 +288,7 @@ export async function getRankingData(params: GetRankingDataParams): Promise<Rank
         year,
         agent_ids: accessibleIds ?? undefined,
         allowedServiceTypes: filterScope?.allowedServices ?? undefined,
+        excludeStaff: true,
         limit: 0,
       });
 

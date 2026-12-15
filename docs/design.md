@@ -211,6 +211,7 @@ Kartu per entitas diperbolehkan ketika setiap kartu adalah target navigasi yang 
 ### Ranking: tab Matriks (SIDAK)
 
 - `/sidak/ranking` punya tab `Tabel` (bawaan) dan `Matriks` di bawah filter; keduanya memakai data dan filter yang sama.
+- Ranking dan matriks hanya memuat agen (CCA, CCA Senior, CSO): peserta yang hari ini staf SIDAK (jabatan atau folder staf, mis. QA di Tim QA) tidak ikut walau punya temuan lama di layanan itu.
 - Matriks: satu titik per agen. Mendatar skor QA (kiri rendah), tegak temuan (bawah sedikit). Kontrol: `Parameter` (Semua parameter atau satu parameter, kritikal diberi "(kritikal)"), `Hitung temuan` Jumlah / Per sesi audit, `Ukuran kotak` Sama besar (bawaan) / Skala asli, `Garis tengah` Target · rata-rata (target QA 95 dan rata-rata temuan agen) / Median, dan `Cari agen` yang meredupkan titik lain.
 - `Sama besar`: tiap sisi garis tengah punya skala linear sendiri sehingga keempat kuadran sama luas; garis tengah selalu diberi angka di sumbu.
 - Kuadran dan warnanya (titik + nama kuadran, isian kuadran hanya 6%): Prioritas coaching `--destructive-text`, Kurangi Temuan `--warning`, Tingkatkan Skor `--info`, Pertahankan `--success`. Skor tepat di garis masuk kanan; temuan tepat di garis masuk bawah.

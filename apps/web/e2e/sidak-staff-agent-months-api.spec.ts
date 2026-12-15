@@ -16,10 +16,11 @@ import {
  * Staf yang dulu agen (plan `sidak-staff-agent-months.md`).
  *
  * Kontrak: orang yang sekarang di Tim QA tetap dihitung untuk bulan-bulan
- * yang punya baris audit. Yang dimaksud adalah angka historis: dashboard,
- * ranking, dan Laporan Manajemen. Yang tetap tanpa staf karena mereka bukan
- * agen lagi: daftar agen aktif, roster Cakupan Audit, forecast per agen, dan
- * historis prediksi tren tim.
+ * yang punya baris audit. Yang dimaksud adalah angka historis: dashboard dan
+ * Laporan Manajemen. Yang tetap tanpa staf karena mereka bukan agen lagi:
+ * ranking dan matriks kuadran (hanya CCA, CCA Senior, CSO; keputusan Fajar
+ * 15 Des 2026), daftar agen aktif, roster Cakupan Audit, forecast per agen,
+ * dan historis prediksi tren tim.
  *
  * Real JWT/Hono/PostgREST/RLS, loopback saja. Fixture memakai tahun lampau
  * yang, bersama tahun sebelumnya, belum punya periode QA (forecast membaca
@@ -225,15 +226,13 @@ test("dashboard: temuan bulan saat masih agen ikut total, tren, dan tabel agen",
   );
 });
 
-test("ranking: mantan agen ikut ranking periode yang ada auditnya", async () => {
+test("ranking: staf tidak ikut ranking walau punya audit saat masih agen", async () => {
   const data = await call(
     "GET",
     `/sidak/ranking?${new URLSearchParams({ period: periodIds[1], service_type: "call", year: String(year) })}`,
   );
 
-  expect(data.rankings.map((agent: Body) => agent.agentId).sort()).toEqual(
-    [agentId, staffId].sort(),
-  );
+  expect(data.rankings.map((agent: Body) => agent.agentId)).toEqual([agentId]);
 });
 
 test("Laporan Manajemen: mantan agen dihitung, tetapi tidak masuk roster Cakupan Audit", async () => {

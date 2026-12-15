@@ -25,6 +25,14 @@ const agentB = {
   tim: "Tim Call",
   jabatan: "Agent",
 };
+// Staf QA yang pernah diaudit di layanan ini: bukan agen CCA/CCAS/CSO.
+const staffQa = {
+  id: "20000000-0000-4000-8000-00000000000c",
+  nama: "Staf QA",
+  tim: "QA",
+  batch_name: "Tim QA",
+  jabatan: "qa",
+};
 const verifikasi = {
   id: "verif",
   name: "Verifikasi data",
@@ -48,7 +56,7 @@ const period = {
 
 let seq = 0;
 const row = (
-  agent: typeof agentA,
+  agent: typeof agentA | typeof staffQa,
   indicatorId: string,
   noTiket: string,
   nilai: number,
@@ -73,6 +81,8 @@ const rows = [
   row(agentA, salam.id, "T3", 3), // sesuai: sesi dihitung, bukan temuan
   // Beta: 1 sesi, 1 temuan Salam.
   row(agentB, salam.id, "T9", 0),
+  // Staf QA: 1 sesi, 1 temuan Verifikasi — tidak ikut ranking.
+  row(staffQa, verifikasi.id, "T5", 0),
 ];
 
 type TestEnv = {
@@ -116,7 +126,7 @@ test.beforeAll(async () => {
         break;
       }
       case "/rest/v1/profiler_peserta":
-        data = url.searchParams.has("deleted_at") ? [] : [agentA, agentB];
+        data = url.searchParams.has("deleted_at") ? [] : [agentA, agentB, staffQa];
         break;
       case "/rest/v1/rpc/get_qa_temuan_year_version":
         data = 1;
@@ -195,4 +205,17 @@ test("ranking membawa sesi audit dan temuan per parameter tiap agen", async () =
     { name: "Salam", category: "non_critical" },
     { name: "Verifikasi data", category: "critical" },
   ]);
+});
+
+test("ranking dan matriks hanya memuat agen, bukan staf yang pernah diaudit", async () => {
+  const response = await app.request(
+    `/sidak/ranking?period=range&startMonth=1&endMonth=12&service_type=call&year=${year}&folder=ALL`,
+  );
+  const body = await response.json();
+  expect(response.status, JSON.stringify(body)).toBe(200);
+
+  const ids = body.data.rankings.map((agent: { agentId: string }) => agent.agentId);
+  expect(ids).toHaveLength(2);
+  expect(ids).toEqual(expect.arrayContaining([agentA.id, agentB.id]));
+  expect(ids).not.toContain(staffQa.id);
 });

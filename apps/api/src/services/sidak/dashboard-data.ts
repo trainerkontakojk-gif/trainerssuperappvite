@@ -221,10 +221,10 @@ export async function getDashboardData(params: {
   allowedServiceTypes?: ServiceType[];
   limit?: number;
   /**
-   * Drops people who are SIDAK staff today (`isAgentExcluded`). Historical
-   * numbers keep every audited row, so a staff member still counts in the
-   * months they were audited as an agent; only forward-looking callers such
-   * as the team forecast pass this.
+   * Drops people who are SIDAK staff today (`isAgentExcluded`). Dashboard
+   * totals keep every audited row, so a staff member still counts in the
+   * months they were audited as an agent; the agent ranking and the team
+   * forecast pass this.
    */
   excludeStaff?: boolean;
   /** First open QA period when loading data for the forecast. */
