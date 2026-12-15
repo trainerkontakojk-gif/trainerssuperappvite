@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import {
   AreaChart,
   Area,
@@ -20,9 +20,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import {
   RunningBand,
   RunningCount,
+  RunningDetailsCard,
   RunningDetailsSummary,
   RunningGap,
-  RunningProjectionLabel,
+  RunningHitArea,
 } from "./forecast/ForecastRunningAnnotations";
 
 interface TrendDataset {
@@ -96,6 +97,9 @@ function keyPointIndexes(rows: ChartRow[], dataKey: string) {
 /**
  * Angka di atas titik. Aktual: hanya titik kunci (lihat keyPointIndexes).
  * Proyeksi: hanya bulan mendatang; bulan terakhir sudah berlabel aktualnya.
+ * Proyeksi periode berjalan tidak diberi angka di halaman Forecast: angkanya
+ * menumpuk dengan titik berjalan, jadi tampil di kotak Gap dan kartu detail.
+ * Tepi warna kartu (halo) menjaga angka terbaca di atas pita kisaran.
  */
 function pointLabel(
   kind: "actual" | "forecast",
@@ -114,13 +118,10 @@ function pointLabel(
     if (kind === "forecast" && rows[index ?? -1]?.isForecast !== 1) return null;
     if (labelled && !labelled.has(index ?? -1)) return null;
     const isRunning = rows[index ?? -1]?.isPartial === 1;
+    if (kind === "forecast" && detailedForecast && isRunning) return null;
     const compactLabel = forecastIndexes.length > 3 && !isRunning &&
       index !== forecastIndexes[0] && index !== forecastIndexes.at(-1);
     return (
-      <g>
-        {kind === "forecast" && detailedForecast && isRunning && (
-          <RunningProjectionLabel x={Number(x)} y={Number(y)} />
-        )}
         <text
           data-chart-label={kind}
           className={compactLabel ? "hidden @min-[720px]/forecast-chart:block" : undefined}
@@ -132,10 +133,13 @@ function pointLabel(
           fill={
             kind === "actual" ? "var(--foreground)" : "var(--muted-foreground)"
           }
+          stroke="var(--card)"
+          strokeWidth={4}
+          strokeLinejoin="round"
+          paintOrder="stroke"
         >
           {VALUE_FORMAT.format(value)}
         </text>
-      </g>
     );
   };
 }
@@ -161,6 +165,8 @@ export default function ParamTrendChart({
   const [containerReady, setContainerReady] = useState(false);
   const chartContainerRef = useRef<HTMLDivElement>(null);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const [runningCardOpen, setRunningCardOpen] = useState(false);
+  const closeRunningCard = useCallback(() => setRunningCardOpen(false), []);
   useEffect(() => { setMounted(true); }, []);
   useEffect(() => {
     if (!mounted) return;
@@ -299,6 +305,7 @@ export default function ParamTrendChart({
     from: chartData[runningIndex - 1]?.name?.toString(),
     to: chartData[runningIndex + 1]?.name?.toString(),
     details: getRunningForecastDetails(runningValue, typeof projectedValue === "number" ? projectedValue : null),
+    range: Array.isArray(runningRow[RANGE_KEY]) ? formatRange(runningRow[RANGE_KEY]) : null,
   } : null;
 
   if (!mounted || !containerReady) {
@@ -354,7 +361,7 @@ export default function ParamTrendChart({
         ? "@container/forecast-chart flex h-full w-full flex-col"
         : "flex h-full w-full flex-col animate-in fade-in duration-700 motion-reduce:animate-none"}
     >
-      <div className="min-h-0 flex-1">
+      <div className="relative min-h-0 flex-1">
       <ResponsiveContainer
         width="100%"
         height="100%"
@@ -389,6 +396,17 @@ export default function ParamTrendChart({
               ]}
               zIndex={100}
               shape={(geometry) => <RunningGap {...geometry} details={running.details} />}
+            />
+          )}
+          {running && (
+            <ReferenceArea
+              x1={running.from}
+              x2={running.to}
+              zIndex={1500}
+              shape={(geometry) => (
+                <RunningHitArea {...geometry} month={running.month} open={runningCardOpen}
+                  onToggle={() => setRunningCardOpen((open) => !open)} />
+              )}
             />
           )}
           {projectionRange && !running ? (
@@ -596,6 +614,9 @@ export default function ParamTrendChart({
           })}
         </AreaChart>
       </ResponsiveContainer>
+      {running && runningCardOpen && (
+        <RunningDetailsCard month={running.month} details={running.details} range={running.range} onClose={closeRunningCard} />
+      )}
       </div>
       {running && <RunningDetailsSummary month={running.month} details={running.details} />}
       {projectionRange || hasPartial ? (

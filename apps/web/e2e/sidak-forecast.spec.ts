@@ -1430,16 +1430,20 @@ test.describe("Forecast SIDAK (hermetic)", () => {
   });
 });
 
-test("grafik layanan menyorot periode berjalan dan selisih dari proyeksi", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.clock.setFixedTime(new Date("2026-12-07T05:00:00Z"));
+async function tapCenter(page: Page, target: Locator) {
+  await target.scrollIntoViewIfNeeded();
+  const box = await target.boundingBox();
+  if (!box) throw new Error("target tidak punya bounding box");
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+}
+
+function runningForecastMocks(runningValue: number) {
   const total = SERVICE_FORECAST.snapshot.series.total;
-  const { audit } = await open(page, forecastMocks({
+  return forecastMocks({
     dashboard: dashboardData({
       paramTrend: {
         labels: ["Okt 26", "Nov 26", "Des 26"],
-        datasets: [{ label: "Total Temuan", data: [10, 12, 2], isTotal: true }],
+        datasets: [{ label: "Total Temuan", data: [10, 12, runningValue], isTotal: true }],
       },
     }),
     service: {
@@ -1471,7 +1475,14 @@ test("grafik layanan menyorot periode berjalan dan selisih dari proyeksi", async
         },
       },
     },
-  }));
+  });
+}
+
+test("grafik layanan menyorot periode berjalan dan selisih dari proyeksi", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.setFixedTime(new Date("2026-12-07T05:00:00Z"));
+  const { audit } = await open(page, runningForecastMocks(2));
 
   const chart = trendSection(page);
   await expect(chart.getByText("Periode berjalan", { exact: true })).toBeVisible();
@@ -1491,8 +1502,8 @@ test("grafik layanan menyorot periode berjalan dan selisih dari proyeksi", async
   await expect(runningBand).toBeVisible();
   const plot = chart.locator(".recharts-wrapper");
   await expect(plot.getByText("Periode berjalan (Belum final)", { exact: true })).toBeVisible();
-  await expect(plot.getByText("Proyeksi SES", { exact: true })).toBeVisible();
-  await expect(plot.locator("[data-chart-label=forecast]").filter({ hasText: /14,1/ })).toBeVisible();
+  await expect(plot.getByText("Proyeksi SES: 14,1", { exact: true })).toBeVisible();
+  await expect(plot.locator("[data-chart-label=forecast]").filter({ hasText: /14,1/ })).toHaveCount(0);
   await expect(plot.getByText("2 temuan berjalan", { exact: true })).toBeVisible();
   await expect(plot.getByText("Gap: −12,1", { exact: true })).toBeVisible();
   await expect(plot.getByText("Di bawah proyeksi", { exact: true })).toBeVisible();
@@ -1513,6 +1524,65 @@ test("grafik layanan menyorot periode berjalan dan selisih dari proyeksi", async
   await expect.poll(() => page.evaluate(() =>
     document.documentElement.scrollWidth - window.innerWidth,
   )).toBe(0);
+  expectHermetic(audit);
+});
+
+test("label titik grafik berhalo dan periode berjalan dibuka lewat kartu detail saat diklik", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.setFixedTime(new Date("2026-12-07T05:00:00Z"));
+  // Berjalan (16) di atas proyeksi (14,1): kasus yang dulu menumpuk label.
+  const { audit } = await open(page, runningForecastMocks(16));
+
+  const chart = trendSection(page);
+  const plot = chart.locator(".recharts-wrapper");
+  const runningDot = chart.locator("circle.sidak-chart-partial-dot");
+  await expect(runningDot).toBeVisible();
+  await expect(plot.locator("[data-chart-label=forecast]").filter({ hasText: /^14,1$/ })).toHaveCount(0);
+  const labels = plot.locator("[data-chart-label]");
+  await expect(labels.first()).toBeVisible();
+  for (const label of await labels.all()) {
+    await expect(label).toHaveAttribute("stroke", "var(--card)");
+    await expect(label).toHaveAttribute("paint-order", "stroke");
+  }
+
+  const card = chart.getByRole("group", { name: "Detail Des 26" });
+  await expect(card).toHaveCount(0);
+  await tapCenter(page, runningDot);
+  await expect(card).toBeVisible();
+  await expect(card).toContainText("Des 26 · Belum final");
+  await expect(card).toContainText("16 temuan berjalan");
+  await expect(card).toContainText("Proyeksi SES: 14,1");
+  await expect(card).toContainText("Kisaran perkiraan: 12,1–16,1");
+  await expect(card).toContainText("Gap: +1,9");
+  await expect(card).toContainText("Di atas proyeksi");
+  const cardBox = await card.boundingBox();
+  expect(cardBox!.x).toBeGreaterThanOrEqual(0);
+  expect(cardBox!.x + cardBox!.width).toBeLessThanOrEqual(390);
+  const close = card.getByRole("button", { name: "Tutup detail Des 26" });
+  const closeBox = await close.boundingBox();
+  expect(closeBox!.width).toBeGreaterThanOrEqual(44);
+  expect(closeBox!.height).toBeGreaterThanOrEqual(44);
+  await close.click();
+  await expect(card).toHaveCount(0);
+
+  await tapCenter(page, runningDot);
+  await expect(card).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(card).toHaveCount(0);
+
+  // Keyboard: area klik bisa difokus dan dibuka dengan Enter.
+  const trigger = plot.getByRole("button", { name: "Detail Des 26" });
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  await expect(card).toBeVisible();
+  await expect(trigger).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Escape");
+  await expect(card).toHaveCount(0);
+
+  // Klik bulan lain tidak membuka kartu.
+  await tapCenter(page, plot.locator("svg text").filter({ hasText: /^Nov 26$/ }));
+  await expect(card).toHaveCount(0);
   expectHermetic(audit);
 });
 

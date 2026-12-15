@@ -1,3 +1,5 @@
+import { X } from "lucide-react";
+import { useEffect } from "react";
 import { usePlotArea } from "recharts";
 import type { getRunningForecastDetails } from "../../../utils/forecastFormat";
 
@@ -34,7 +36,7 @@ export function RunningGap({ x1, y1, x2, y2, details }: {
   const plot = usePlotArea();
   if (!plot || x1 === undefined || y1 === undefined || x2 === undefined || y2 === undefined) return null;
   const width = 138;
-  const height = 44;
+  const height = details.projected === null ? 44 : 60;
   const x = x1 + width + 10 <= plot.x + plot.width ? x1 + 10 : x1 - width - 10;
   const y = Math.max(plot.y, Math.min((y1 + y2 - height) / 2, plot.y + plot.height - height));
 
@@ -45,6 +47,9 @@ export function RunningGap({ x1, y1, x2, y2, details }: {
         <rect x={x} y={y} width={width} height={height} rx={8} fill="var(--card)" stroke="var(--border)" />
         <text x={x + 10} y={y + 17} fontSize={12} fontWeight={600} fill="var(--foreground)">{details.gap}</text>
         <text x={x + 10} y={y + 33} fontSize={12} fill="var(--muted-foreground)">{details.direction}</text>
+        {details.projected !== null && (
+          <text x={x + 10} y={y + 49} fontSize={12} fill="var(--muted-foreground)">{METHOD_LABEL}: {details.projected}</text>
+        )}
       </g>
     </g>
   );
@@ -64,12 +69,59 @@ export function RunningCount({ x, y, details }: { x?: number; y?: number; detail
   );
 }
 
-export function RunningProjectionLabel({ x, y }: { x: number; y: number }) {
+/**
+ * Area klik transparan di kolom bulan berjalan (setengah tengah pita, di atas
+ * semua seri) yang membuka kartu detail. Bukan onClick grafik: Recharts
+ * memproses klik sebelum posisi kursor tercatat, sehingga ketukan cepat tidak
+ * membawa bulan aktif.
+ */
+export function RunningHitArea({ x, y, width, height, month, open, onToggle }: {
+  x?: number; y?: number; width?: number; height?: number;
+  month: string; open: boolean; onToggle: () => void;
+}) {
+  if (x === undefined || y === undefined || width === undefined || height === undefined) return null;
   return (
-    <text aria-hidden="true" className={DESKTOP_ANNOTATION} x={x} y={y - 26}
-      fontSize={12} fontWeight={500} textAnchor="middle" fill="var(--muted-foreground)">
-      {METHOD_LABEL}
-    </text>
+    <rect x={x + width / 4} y={y} width={width / 2} height={height}
+      fill="transparent" cursor="pointer" role="button" tabIndex={0} strokeWidth={2}
+      className="outline-none focus-visible:stroke-ring"
+      aria-label={`Detail ${month}`} aria-expanded={open} onClick={onToggle}
+      onKeyDown={(event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        onToggle();
+      }} />
+  );
+}
+
+/** Kartu detail periode berjalan; dibuka dengan klik atau ketuk pada bulannya di grafik. */
+export function RunningDetailsCard({ month, details, range, onClose }: {
+  month: string; details: RunningDetails; range: string | null; onClose: () => void;
+}) {
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
+  return (
+    <div role="group" aria-label={`Detail ${month}`}
+      className="absolute left-2 top-0 z-10 w-64 max-w-[calc(100%-1rem)] rounded-lg border border-border bg-card py-2 pl-3 pr-1 text-caption">
+      <div className="flex items-start justify-between gap-2">
+        <p className="pt-1 font-medium">{month} · Belum final</p>
+        <button type="button" aria-label={`Tutup detail ${month}`} onClick={onClose}
+          className="-my-1 inline-flex size-[44px] shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">
+          <X className="size-4" aria-hidden="true" />
+        </button>
+      </div>
+      <p className="font-semibold text-warning">{details.count}</p>
+      {details.projected !== null && <p className="text-muted-foreground">{METHOD_LABEL}: {details.projected}</p>}
+      {range && <p className="text-muted-foreground">Kisaran perkiraan: {range}</p>}
+      {details.gap && (
+        <p className="text-muted-foreground"><strong className="text-foreground">{details.gap}</strong> ({details.direction})</p>
+      )}
+    </div>
   );
 }
 
