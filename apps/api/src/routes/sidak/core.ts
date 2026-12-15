@@ -5,6 +5,7 @@ import { User } from "@supabase/supabase-js";
 import { publicErrorMessage } from "../../lib/user-facing-error";
 import { requireCapability } from "../../middleware/role";
 import * as sidakService from "../../services/sidak-service";
+import { getSidakSessionSelection } from "../../services/sidak/scoring-policy";
 import { logActivity } from "../../services/activity-log-service";
 import { serviceTypeSchema } from "@trainers/types";
 
@@ -142,11 +143,14 @@ sidakCore.get(
     }
 
     try {
-      const config = await sidakService.getResolvedInputConfig(
-        parsedService.data,
-        periodId || undefined,
-      );
-      return c.json({ success: true, data: config });
+      const [config, sessionSelection] = await Promise.all([
+        sidakService.getResolvedInputConfig(
+          parsedService.data,
+          periodId || undefined,
+        ),
+        getSidakSessionSelection(),
+      ]);
+      return c.json({ success: true, data: { ...config, sessionSelection } });
     } catch (e: any) {
       if (e instanceof ScopeUnavailableError) throw e;
       console.error("[sidak] resolve input config failed", e);

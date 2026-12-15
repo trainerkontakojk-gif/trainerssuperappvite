@@ -770,6 +770,7 @@ export async function getAgentDetail(
     rootCauses,
     personalTrend,
     scoreHistory,
+    sessionSelection: selection,
     initialYear: currentYear,
     initialService: (serviceType as ServiceType) ?? "call",
     initialTrendRange: { start: startMonth ?? 1, end: endMonth ?? 12 },

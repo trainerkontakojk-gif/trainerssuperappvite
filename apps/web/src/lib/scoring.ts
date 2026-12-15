@@ -1,8 +1,9 @@
-import type {
-  ServiceType,
-  ServiceWeight,
-  QAIndicator,
-  ScoringMode,
+import {
+  isSidakSessionBeforeCutoff,
+  type ServiceType,
+  type ServiceWeight,
+  type QAIndicator,
+  type ScoringMode,
 } from "@trainers/types";
 
 export const DEFAULT_SERVICE_WEIGHTS: Record<ServiceType, ServiceWeight> = {
@@ -143,20 +144,79 @@ export interface QAScoreResult {
   criticalScore: number;
   sessionCount: number;
   mode: ScoringMode;
+  /**
+   * Sesi yang tidak ikut dipilih karena tanggal layanannya sebelum awal
+   * periode (mode `aturan_qa`). Tetap dihitung di `sessionCount`.
+   */
+  excludedSessionCount: number;
+}
+
+type ScoringTemuan = {
+  indicator_id: string;
+  nilai: number;
+  no_tiket?: string | null;
+  tanggal_layanan?: string | null;
+};
+
+export interface QAScoreOptions {
+  /**
+   * Tanggal `YYYY-MM-DD`. Sesi yang tanggal layanannya sebelum tanggal ini
+   * tidak ikut dipilih sebagai 5 sesi terburuk (sama dengan API).
+   */
+  excludeServiceBefore?: string | null;
+}
+
+function sessionKeyOf(t: ScoringTemuan): string {
+  return t.no_tiket?.trim() || `__solo_${t.indicator_id}`;
 }
 
 export function calculateQAScoreFromTemuan(
   indicators: QAIndicator[],
-  temuan: { indicator_id: string; nilai: number; no_tiket?: string | null }[],
+  temuan: ScoringTemuan[],
   activeWeight: ServiceWeight,
+  options: QAScoreOptions = {},
 ): QAScoreResult | null {
+  const cutoff = options.excludeServiceBefore || null;
+  if (!cutoff) {
+    const result = scoreSelectableTemuan(indicators, temuan, activeWeight);
+    return result ? { ...result, excludedSessionCount: 0 } : null;
+  }
+
+  const sessions = new Map<string, ScoringTemuan[]>();
+  for (const t of temuan) {
+    const key = sessionKeyOf(t);
+    const rows = sessions.get(key);
+    if (rows) rows.push(t);
+    else sessions.set(key, [t]);
+  }
+  const selectable = [...sessions.values()].filter(
+    (rows) => !isSidakSessionBeforeCutoff(rows, cutoff),
+  );
+  const result = scoreSelectableTemuan(
+    indicators,
+    selectable.flat(),
+    activeWeight,
+  );
+  if (!result) return null;
+  return {
+    ...result,
+    sessionCount: sessions.size,
+    excludedSessionCount: sessions.size - selectable.length,
+  };
+}
+
+function scoreSelectableTemuan(
+  indicators: QAIndicator[],
+  temuan: ScoringTemuan[],
+  activeWeight: ServiceWeight,
+): Omit<QAScoreResult, "excludedSessionCount"> | null {
   if (!indicators.length) return null;
 
   const MAX_SAMPLING = 5;
 
   const sesiMap = new Map<string, { nilai: number; bobot: number }[]>();
   temuan.forEach((t) => {
-    const key = t.no_tiket?.trim() || `__solo_${t.indicator_id}`;
+    const key = sessionKeyOf(t);
     if (!sesiMap.has(key)) sesiMap.set(key, []);
     const ind = indicators.find((i) => i.id === t.indicator_id);
     sesiMap.get(key)!.push({ nilai: t.nilai, bobot: ind?.bobot ?? 1 });

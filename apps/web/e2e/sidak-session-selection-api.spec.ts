@@ -1,7 +1,12 @@
 import { createServer, type Server } from "node:http";
 import { expect, test } from "@playwright/test";
 import { Hono } from "hono";
+import { getSidakSessionCutoff, type QAIndicator } from "@trainers/types";
 import { installLoopbackFetchGuard } from "./helpers/sidakRealBackend";
+import {
+  calculateQAScoreFromTemuan as webScore,
+  DEFAULT_SERVICE_WEIGHTS,
+} from "../src/lib/scoring";
 
 /**
  * Pengaturan pemilihan 5 sesi terburuk SIDAK
@@ -132,9 +137,13 @@ test.beforeAll(async () => {
     const url = new URL(req.url ?? "/", "http://127.0.0.1");
     let data: unknown;
     switch (url.pathname) {
-      case "/rest/v1/qa_periods":
-        data = [januari, period];
+      case "/rest/v1/qa_periods": {
+        const idFilter = url.searchParams.get("id");
+        data = [januari, period].filter(
+          (p) => !idFilter?.startsWith("eq.") || `eq.${p.id}` === idFilter,
+        );
         break;
+      }
       case "/rest/v1/qa_indicators":
         data = [verifikasi, salam];
         break;
@@ -307,6 +316,68 @@ test("periode Januari mulai 16 Desember tahun sebelumnya", async () => {
     // Kalau tiket 20 Desember ikut dilewati, skornya akan sama dengan Desember
     // versi aturan QA.
     expect(januariQa).toBeLessThan(desemberQa);
+  } finally {
+    await setSelection("nilai_terburuk");
+  }
+});
+
+test("konfigurasi Input Temuan membawa pilihan yang berlaku", async () => {
+  try {
+    for (const selection of ["aturan_qa", "nilai_terburuk"]) {
+      expect((await setSelection(selection)).status).toBe(200);
+      const response = await app.request(
+        "/sidak/resolved-input-config?service_type=call",
+      );
+      const body = await response.json();
+      expect(response.status, JSON.stringify(body)).toBe(200);
+      expect(body.data.sessionSelection).toBe(selection);
+    }
+  } finally {
+    await setSelection("nilai_terburuk");
+  }
+});
+
+test("skor sementara Input Temuan melewati tiket sebelum awal periode", () => {
+  const indicators = [verifikasi, salam] as unknown as QAIndicator[];
+  const weight = DEFAULT_SERVICE_WEIGHTS.call;
+  const scoreOf = (items: typeof allRows, cutoff: string | null = null) =>
+    webScore(indicators, items, weight, { excludeServiceBefore: cutoff })!;
+
+  // Nilai terburuk riil: tidak ada batas, semua tiket dipilih.
+  expect(getSidakSessionCutoff("nilai_terburuk", period)).toBeNull();
+  expect(scoreOf(rows).excludedSessionCount).toBe(0);
+
+  // Desember: tiket 30 November tercatat, tetapi tidak dipilih.
+  const desember = scoreOf(rows, getSidakSessionCutoff("aturan_qa", period));
+  expect(desember.sessionCount).toBe(2);
+  expect(desember.excludedSessionCount).toBe(1);
+  const tanpaNovember = scoreOf(rows.filter((r) => r.no_tiket !== "T-NOV"));
+  expect(desember.finalScore).toBe(tanpaNovember.finalScore);
+  expect(desember.finalScore).toBeGreaterThan(scoreOf(rows).finalScore);
+
+  // Januari mulai 16 Desember: hanya tiket 10 Desember yang dilewati.
+  const januariSemua = [...januariRows, ...januariDesemberRows];
+  const jan = scoreOf(
+    januariSemua,
+    getSidakSessionCutoff("aturan_qa", januari),
+  );
+  expect(jan.sessionCount).toBe(3);
+  expect(jan.excludedSessionCount).toBe(1);
+  expect(jan.finalScore).toBe(scoreOf(januariRows).finalScore);
+});
+
+test("detail agen membawa pilihan yang berlaku", async () => {
+  // Web memakai pilihan ini untuk daftar 5 tiket terburuk di detail agen.
+  try {
+    for (const selection of ["aturan_qa", "nilai_terburuk"]) {
+      expect((await setSelection(selection)).status).toBe(200);
+      const response = await app.request(
+        `/sidak/agents/${agent.id}?year=${year}&service_type=call`,
+      );
+      const body = await response.json();
+      expect(response.status, JSON.stringify(body)).toBe(200);
+      expect(body.data.sessionSelection).toBe(selection);
+    }
   } finally {
     await setSelection("nilai_terburuk");
   }

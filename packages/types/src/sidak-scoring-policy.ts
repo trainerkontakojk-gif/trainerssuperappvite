@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { getSidakPeriodStartDate } from "./sidak-calendar";
 
 /**
  * Cara SIDAK memilih 5 sesi terburuk untuk nilai agen per periode.
@@ -34,4 +35,35 @@ export interface SidakScoringPolicy {
   source: "default" | "policy";
   updatedAt: string | null;
   updatedByName: string | null;
+}
+
+/**
+ * Batas tanggal layanan satu periode untuk mode `aturan_qa`: awal periode
+ * SIDAK (`getSidakPeriodStartDate`). `null` berarti semua sesi ikut dipilih.
+ * Dipakai API dan web supaya batasnya sama di semua tampilan.
+ */
+export function getSidakSessionCutoff(
+  selection: SidakSessionSelection | null | undefined,
+  period: { year: number; month: number } | null | undefined,
+): string | null {
+  if (selection !== "aturan_qa" || !period) return null;
+  return getSidakPeriodStartDate(period);
+}
+
+/**
+ * Sesi dilewati hanya bila tanggal layanannya diketahui dan sebelum batas.
+ * Kalau baris satu sesi memuat tanggal berbeda, tanggal paling akhir yang
+ * dipakai, sehingga satu baris salah ketik tidak membuat sesi dilewati.
+ */
+export function isSidakSessionBeforeCutoff(
+  rows: ReadonlyArray<{ tanggal_layanan?: string | null }>,
+  cutoff: string | null | undefined,
+): boolean {
+  if (!cutoff) return false;
+  let latest: string | null = null;
+  for (const row of rows) {
+    const date = row.tanggal_layanan?.slice(0, 10);
+    if (date && (latest === null || date > latest)) latest = date;
+  }
+  return latest !== null && latest < cutoff;
 }

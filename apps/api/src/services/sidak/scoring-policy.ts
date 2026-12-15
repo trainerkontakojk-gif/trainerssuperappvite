@@ -1,5 +1,5 @@
 import {
-  getSidakPeriodStartDate,
+  getSidakSessionCutoff,
   SIDAK_SESSION_SELECTION_DEFAULT,
   sidakSessionSelectionSchema,
   type SidakScoringPolicy,
@@ -117,8 +117,7 @@ export function sessionCutoffForPeriod(
   period: { year: number; month: number } | null | undefined,
   selection: SidakSessionSelection,
 ): string | null {
-  if (selection !== "aturan_qa" || !period) return null;
-  return getSidakPeriodStartDate(period);
+  return getSidakSessionCutoff(selection, period);
 }
 
 /**

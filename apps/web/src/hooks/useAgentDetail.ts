@@ -1,7 +1,11 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { useApi } from "./useApi";
 import { ApiError, sidakClient, unwrapResponse } from "../lib/api";
-import { VALID_SERVICE_TYPES } from "@trainers/types";
+import {
+  getSidakSessionCutoff,
+  isSidakSessionBeforeCutoff,
+  VALID_SERVICE_TYPES,
+} from "@trainers/types";
 import type {
   AgentDetailData,
   ServiceType,
@@ -338,6 +342,15 @@ export function useAgentDetail(
     const periodMonthMap = new Map(
       data.periodSummaries.map((s) => [s.id, s.month]),
     );
+    // Dengan aturan QA, tiket yang tanggal layanannya sebelum awal periode
+    // tidak ikut dipilih, sama seperti nilai agen dari API.
+    const selectedPeriodSummary = data.periodSummaries.find(
+      (s) => s.month === selectedMonth,
+    );
+    const sessionCutoff = getSidakSessionCutoff(
+      data.sessionSelection,
+      selectedPeriodSummary ?? null,
+    );
 
     const monthFindings = temuan.filter((t) => {
       if (selectedService !== "all" && t.service_type !== selectedService)
@@ -354,7 +367,11 @@ export function useAgentDetail(
         heaviestParam: string;
         maxPenaltyWeight: number;
         isSamplingQa: boolean;
-        sessionFindings: { indicator_id: string; nilai: number }[];
+        sessionFindings: {
+          indicator_id: string;
+          nilai: number;
+          tanggal_layanan: string | null;
+        }[];
       }
     > = {};
 
@@ -396,6 +413,7 @@ export function useAgentDetail(
       entry.sessionFindings.push({
         indicator_id: f.indicator_id,
         nilai,
+        tanggal_layanan: f.tanggal_layanan ?? null,
       });
 
       if (penaltyWeight > entry.maxPenaltyWeight) {
@@ -405,6 +423,10 @@ export function useAgentDetail(
     }
 
     return Object.values(ticketMap)
+      .filter(
+        (ticket) =>
+          !isSidakSessionBeforeCutoff(ticket.sessionFindings, sessionCutoff),
+      )
       .map((ticket) => {
         const sessionScore = calculateSessionScoreFromTemuan(
           serviceIndicators,

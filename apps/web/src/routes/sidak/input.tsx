@@ -4,6 +4,9 @@ import { sidakClient, unwrapResponse } from "../../lib/api";
 import { useAuthStore } from "../../store/authStore";
 import {
   formatQAIndicatorName,
+  getSidakSessionCutoff,
+  SIDAK_SESSION_SELECTION_DEFAULT,
+  type SidakSessionSelection,
   type QAIndicator,
   type QAPeriod,
   type QATemuan,
@@ -56,6 +59,10 @@ export default function SidakInputPage() {
   const [selectedPeriod, setSelectedPeriod] = useState<QAPeriod | null>(null);
   const [selectedService, setSelectedService] = useState<ServiceType | "">("");
   const [activeWeight, setActiveWeight] = useState<ServiceWeight | null>(null);
+  // Cara memilih 5 sesi terburuk yang berlaku, supaya skor live sama dengan
+  // nilai agen di dashboard.
+  const [sessionSelection, setSessionSelection] =
+    useState<SidakSessionSelection>(SIDAK_SESSION_SELECTION_DEFAULT);
   const [initialized, setInitialized] = useState(false);
 
   const profile = useAuthStore((s) => s.profile);
@@ -156,6 +163,7 @@ export default function SidakInputPage() {
   const clearResolvedConfig = useCallback(() => {
     setResolvedIndicators([]);
     setActiveWeight(null);
+    setSessionSelection(SIDAK_SESSION_SELECTION_DEFAULT);
     setRuleVersionId(null);
     setHasDraftVersion(false);
   }, []);
@@ -182,6 +190,9 @@ export default function SidakInputPage() {
         if (res) {
           setResolvedIndicators(res.indicators || []);
           setActiveWeight(res.weight || null);
+          setSessionSelection(
+            res.sessionSelection ?? SIDAK_SESSION_SELECTION_DEFAULT,
+          );
           setRuleVersionId(res.ruleVersionId || null);
           setHasDraftVersion(!!res.hasDraftVersion);
         }
@@ -502,10 +513,17 @@ export default function SidakInputPage() {
         indicator_id: t.indicator_id,
         nilai: t.nilai,
         no_tiket: t.no_tiket,
+        tanggal_layanan: t.tanggal_layanan ?? null,
       })),
       activeWeight,
+      {
+        excludeServiceBefore: getSidakSessionCutoff(
+          sessionSelection,
+          selectedPeriod,
+        ),
+      },
     );
-  }, [temuan, activeIndicators, activeWeight]);
+  }, [temuan, activeIndicators, activeWeight, sessionSelection, selectedPeriod]);
 
   // Potongan skor per tiket = 100 − skor sesi tiket itu, dengan aturan yang
   // sama seperti skor live di ringkasan sesi.
