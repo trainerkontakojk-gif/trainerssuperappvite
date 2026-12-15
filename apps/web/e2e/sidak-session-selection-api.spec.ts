@@ -383,6 +383,62 @@ test("detail agen membawa pilihan yang berlaku", async () => {
   }
 });
 
+test("skor sementara Input Temuan sama dengan nilai agen dari API", async () => {
+  const indicators = [verifikasi, salam] as unknown as QAIndicator[];
+  const weight = DEFAULT_SERVICE_WEIGHTS.call;
+  const cases = [
+    { month: 12, items: rows, period },
+    { month: 1, items: [...januariRows, ...januariDesemberRows], period: januari },
+  ];
+  try {
+    for (const selection of ["nilai_terburuk", "aturan_qa"] as const) {
+      expect((await setSelection(selection)).status).toBe(200);
+      const response = await app.request(
+        `/sidak/agents/${agent.id}?year=${year}&service_type=call`,
+      );
+      const body = await response.json();
+      expect(response.status, JSON.stringify(body)).toBe(200);
+      for (const { month, items, period: p } of cases) {
+        const api = body.data.periodSummaries.find(
+          (s: { month: number }) => s.month === month,
+        );
+        const web = webScore(indicators, items, weight, {
+          excludeServiceBefore: getSidakSessionCutoff(selection, p),
+        })!;
+        expect(web.finalScore, `${selection} bulan ${month}`).toBe(
+          Math.round(api.finalScore),
+        );
+      }
+    }
+  } finally {
+    await setSelection("nilai_terburuk");
+  }
+});
+
+test("skor sementara Input Temuan dihitung per tiket seperti API", async () => {
+  // Tiap tiket punya parameter buruk yang berbeda. Skor tiap tiket harus
+  // dihitung dari temuannya sendiri, bukan dari temuan pertama di tiket lain.
+  const { calculateQAScoreFromTemuan: apiScore } = await import(
+    "../../api/src/lib/scoring"
+  );
+  const indicators = [verifikasi, salam] as unknown as QAIndicator[];
+  const weight = DEFAULT_SERVICE_WEIGHTS.call;
+  const items = [
+    row(verifikasi.id, "T-A", 3, "2026-12-02"),
+    row(salam.id, "T-A", 0, "2026-12-02"),
+    row(verifikasi.id, "T-B", 0, "2026-12-03"),
+    row(salam.id, "T-B", 3, "2026-12-03"),
+    row(verifikasi.id, "T-C", 2, "2026-12-04"),
+    row(salam.id, "T-C", 2, "2026-12-04"),
+  ];
+  const api = apiScore(indicators, items, weight);
+  const web = webScore(indicators, items, weight)!;
+  expect(web.finalScore).toBe(Math.round(api.finalScore));
+  expect(web.nonCriticalScore).toBe(Math.round(api.nonCriticalScore));
+  expect(web.criticalScore).toBe(Math.round(api.criticalScore));
+  expect(web.sessionCount).toBe(api.sessionCount);
+});
+
 test("pilihan yang tidak dikenal ditolak", async () => {
   const before = rpcCalls.length;
   const response = await setSelection("semua");

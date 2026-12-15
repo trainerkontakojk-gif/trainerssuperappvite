@@ -514,6 +514,8 @@ export default function SidakInputPage() {
         nilai: t.nilai,
         no_tiket: t.no_tiket,
         tanggal_layanan: t.tanggal_layanan ?? null,
+        created_at: t.created_at,
+        period_id: t.period_id,
       })),
       activeWeight,
       {

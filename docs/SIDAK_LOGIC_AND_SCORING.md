@@ -98,6 +98,8 @@ Pengaturan global "Pemilihan 5 tiket terburuk" di halaman Parameter QA (tabel `s
 
 Web memakai aturan yang sama di dua tempat yang menghitung sendiri: skor sementara di Input Temuan (pilihan dikirim `GET /sidak/resolved-input-config` sebagai `sessionSelection`, ringkasan sesi menyebut jumlah tiket yang dilewati) dan daftar 5 tiket terburuk di detail agen (pilihan dikirim `GET /sidak/agents/:id` sebagai `sessionSelection`). Batas dan aturan "tanggal paling akhir" ada di `getSidakSessionCutoff` dan `isSidakSessionBeforeCutoff` (`packages/types/src/sidak-scoring-policy.ts`).
 
+Skor sementara Input Temuan (`apps/web/src/lib/scoring.ts`) memakai cara hitung yang sama dengan API: skor tiap sesi dari temuan sesi itu sendiri, rata-rata 5 sesi terendah, skor kategori dari nilai terendah tiap parameter. `sidak-session-selection-api.spec.ts` membandingkan keduanya.
+
 ## Rumus Clean Session
 
 Clean session tetap dihitung sebagai audit valid, tetapi tidak menambah defect.
