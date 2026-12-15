@@ -148,6 +148,41 @@ test("Admin and Trainer can read each other's practice history", async () => {
         expect((await request(`/${admin.id}`, viewer.token)).status).toBe(403);
       }
     }
+    // KETIK Telaah hanya-baca: sesi dan status telaah dalam bentuk yang sama
+    // dengan riwayat pemilik, hanya untuk sesi Admin/Trainer.
+    const ketikRead = (path: string, token: string) =>
+      tnaApiRequest(
+        app,
+        `http://localhost/api/v1/practice/history/ketik${path}`,
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
+    for (const [viewer, owner] of [
+      [admin, trainer],
+      [trainer, admin],
+    ]) {
+      const session = await ketikRead(`/${owner.id}/sesi`, viewer.token);
+      expect(session.status).toBe(200);
+      const detail = (await session.json()).data;
+      expect(detail.id).toBe(owner.id);
+      expect(detail.scenarioTitle).toBe(namespace);
+      expect(Array.isArray(detail.messages)).toBe(true);
+      const review = await ketikRead(`/${owner.id}/telaah`, viewer.token);
+      expect(review.status).toBe(200);
+      expect((await review.json()).data.resultReady).toBe(false);
+      for (const suffix of ["sesi", "telaah"]) {
+        expect(
+          (await ketikRead(`/${agent.id}/${suffix}`, viewer.token)).status,
+        ).toBe(404);
+      }
+    }
+    for (const viewer of [agent, leader]) {
+      for (const suffix of ["sesi", "telaah"]) {
+        expect(
+          (await ketikRead(`/${admin.id}/${suffix}`, viewer.token)).status,
+        ).toBe(403);
+      }
+    }
+
     const bySubject = await tnaApiRequest(
       app,
       `http://localhost/api/v1/practice/history/ketik?q=${encodeURIComponent(subjectName)}`,
@@ -178,6 +213,17 @@ test("Admin and Trainer can read each other's practice history", async () => {
       { headers: { Authorization: `Bearer ${admin.token}` } },
     );
     expect(afterDemotion.status).toBe(404);
+    for (const suffix of ["sesi", "telaah"]) {
+      expect(
+        (
+          await tnaApiRequest(
+            app,
+            `http://localhost/api/v1/practice/history/ketik/${trainer.id}/${suffix}`,
+            { headers: { Authorization: `Bearer ${admin.token}` } },
+          )
+        ).status,
+      ).toBe(404);
+    }
   } finally {
     for (const id of users) {
       expect((await db.auth.admin.deleteUser(id)).error).toBeNull();

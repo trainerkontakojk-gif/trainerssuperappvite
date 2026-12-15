@@ -1,4 +1,4 @@
-# Riwayat Admin & Trainer: sesi Telefun dibuka di layar Telaah
+# Riwayat Admin & Trainer: sesi dibuka di layar Telaah (Telefun, KETIK)
 
 ## Requirement
 
@@ -16,7 +16,8 @@ Penerimaan:
 - `StaffHistory` memuat sesi Telefun lewat `GET /telefun/history/:id` (`getTelefunSession` + `mapTelefunSessionRow`). Endpoint itu sudah mengizinkan peran `telefun.manage` (admin, trainer), yaitu peran yang sama dengan `practice.history.staff.read`, jadi hak akses tidak bertambah. Rekaman (`telefun.recording.read`), anotasi, dan ringkasan coaching juga sudah terbuka untuk peran yang sama.
 - Sesi itu dirender dengan `TelefunReviewStage` yang dimuat lazy, ditambah prop `readOnly` dan `backLabel`. `onPracticeAgain` dan `onWatchScoring` kini opsional.
 - `ReplayAnnotator.onAddAnnotation` dan `TelefunReviewStatus.onAnalyze` kini opsional. Bila kosong, formulir atau tombolnya tidak tampil.
-- KETIK dan PDKT masih memakai `SessionReview` (di luar cakupan perubahan ini).
+- KETIK (commit kedua): detail dan telaah KETIK hanya melayani pemilik (`read_ketik_review` dengan aktor = pemanggil), jadi `practice-history.ts` menambah `GET /history/ketik/:id/sesi` dan `GET /history/ketik/:id/telaah`. Keduanya memeriksa `practice_staff_history`, lalu membaca atas nama pemilik, pola yang sama dengan detail staf lama. `KetikReviewStage` mendapat `readOnly`, `backLabel`, `reviewReads`, dan `onPracticeAgain` opsional; `useKetikReviewStatus` menerima sumber baca.
+- PDKT masih memakai `SessionReview`. Layar Telaah PDKT ada di dalam ruang simulasi mailbox, jadi butuh rancangan sendiri.
 
 ## Tasklist
 
@@ -25,3 +26,5 @@ Penerimaan:
 - [x] `StaffHistory` membuka Telefun di layar Telaah
 - [x] Kasus Telefun di `practice-staff-history.spec.ts` dipindah ke spec baru (perilaku sengaja diubah)
 - [x] Regresi: `practice-staff-history`, `telefun-review-pdf`, `telefun-history`, `telefun-flow-telaah-recording`, `telefun-flow-telaah-analysis`, `telefun-annotation-lifecycle`
+- [x] KETIK: spec API `practice-staff-history-api.spec.ts` (RED 404 → GREEN), spec browser `practice-staff-history-ketik-review.spec.ts` (RED → GREEN), regresi `ketik-flow-telaah`, `ketik-review-pdf`, `ketik-history-browser`
+- [ ] PDKT

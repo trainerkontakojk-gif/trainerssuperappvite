@@ -34,14 +34,22 @@ function withScores(
   };
 }
 
+/** Bacaan status dan hasil telaah; Riwayat Admin & Trainer memakai jalur stafnya sendiri. */
+export type KetikReviewReads = Pick<
+  typeof ketikApi,
+  "getReviewStatus" | "getReviewDetail"
+>;
+
 /** Only server status can declare a job failed. Poll/network failures preserve the unknown state. */
 export function useKetikReviewStatus(
   session: KetikSessionHistoryItem | null,
   onSessionChange: (session: KetikSessionHistoryItem) => void,
+  reads: KetikReviewReads = ketikApi,
 ) {
   const [state, dispatch] = useReducer(reviewReducer, INITIAL_REVIEW);
   const sessionRef = useRef(session);
   const onChangeRef = useRef(onSessionChange);
+  const readsRef = useRef(reads);
   const runRef = useRef(0);
   // Same-run read fence: a response applies only while no newer read has
   // applied. A failed read only reports polling health and never supersedes,
@@ -58,6 +66,7 @@ export function useKetikReviewStatus(
   useEffect(() => {
     sessionRef.current = session;
     onChangeRef.current = onSessionChange;
+    readsRef.current = reads;
   });
   const update = useCallback((next: KetikSessionHistoryItem) => {
     sessionRef.current = next;
@@ -91,7 +100,8 @@ export function useKetikReviewStatus(
       appliedReadRef.current = read;
       dispatch({ type: "load-result" });
       try {
-        const detail = known ?? (await ketikApi.getReviewDetail(current.id));
+        const detail =
+          known ?? (await readsRef.current.getReviewDetail(current.id));
         if (!isCurrent(run, read)) return;
         requestRef.current = null;
         update(withScores(current, detail.scores));
@@ -113,7 +123,7 @@ export function useKetikReviewStatus(
       if (!current || run !== runRef.current) return;
       const read = ++issuedReadRef.current;
       try {
-        const data = await ketikApi.getReviewStatus(current.id);
+        const data = await readsRef.current.getReviewStatus(current.id);
         if (!isCurrent(run, read)) return;
         appliedReadRef.current = read;
         dispatch({ type: "poll-ok", rerunsLeft: data.rerunsLeft });

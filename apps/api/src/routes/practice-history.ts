@@ -9,6 +9,8 @@ import {
   getMonitoringReviewDetail,
   MonitoringReviewNotFoundError,
 } from "../services/monitoring-review-service";
+import { getHistoryDetail as getKetikHistoryDetail } from "../services/ketik/history-read";
+import { getKetikReviewStatus } from "../services/ketik/review-lifecycle";
 
 const moduleParam = z.enum(["ketik", "pdkt", "telefun"]);
 const params = z.object({ module: moduleParam });
@@ -33,6 +35,20 @@ const readError = {
     message: "Gagal memuat riwayat latihan.",
   },
 };
+
+type Module = z.infer<typeof moduleParam>;
+
+/** Baris sesi staf: `null` bila sesi bukan milik akun Admin/Trainer aktif. */
+async function readStaffRow(module: Module, id: string) {
+  return createAdminClient()
+    .from("practice_staff_history")
+    .select("legacy,user_id,actor_role")
+    .eq("module", module)
+    .eq("id", id)
+    .maybeSingle();
+}
+
+const ketikParams = z.object({ id: z.uuid() });
 
 export const practiceHistory = new Hono<{ Variables: AuthVariables }>()
   .use(
@@ -73,12 +89,7 @@ export const practiceHistory = new Hono<{ Variables: AuthVariables }>()
     zValidator("param", params.extend({ id: z.uuid() })),
     async (c) => {
       const { module, id } = c.req.valid("param");
-      const { data, error } = await createAdminClient()
-        .from("practice_staff_history")
-        .select("legacy,user_id")
-        .eq("module", module)
-        .eq("id", id)
-        .maybeSingle();
+      const { data, error } = await readStaffRow(module, id);
       if (error) return c.json(readError, 500);
       if (!data) return c.json(notFound, 404);
       try {
@@ -96,6 +107,48 @@ export const practiceHistory = new Hono<{ Variables: AuthVariables }>()
       } catch (error) {
         if (error instanceof MonitoringReviewNotFoundError)
           return c.json(notFound, 404);
+        return c.json(readError, 500);
+      }
+    },
+  )
+  // KETIK Telaah hanya-baca: bentuk data sama dengan riwayat pemilik, dibaca
+  // atas nama pemilik sesi setelah sesi terbukti sesi staf.
+  .get(
+    "/history/ketik/:id/sesi",
+    zValidator("param", ketikParams),
+    async (c) => {
+      const { id } = c.req.valid("param");
+      try {
+        const { data: row, error } = await readStaffRow("ketik", id);
+        if (error) return c.json(readError, 500);
+        if (!row?.user_id) return c.json(notFound, 404);
+        const detail = await getKetikHistoryDetail(row.user_id, id);
+        if (!detail) return c.json(notFound, 404);
+        return c.json({ success: true as const, data: detail });
+      } catch (error) {
+        console.error("[practice-history] KETIK session read failed", error);
+        return c.json(readError, 500);
+      }
+    },
+  )
+  .get(
+    "/history/ketik/:id/telaah",
+    zValidator("param", ketikParams),
+    async (c) => {
+      const { id } = c.req.valid("param");
+      try {
+        const { data: row, error } = await readStaffRow("ketik", id);
+        if (error) return c.json(readError, 500);
+        if (!row?.user_id) return c.json(notFound, 404);
+        const status = await getKetikReviewStatus(
+          id,
+          row.user_id,
+          row.actor_role ?? "",
+        );
+        if (!status) return c.json(notFound, 404);
+        return c.json({ success: true as const, data: status });
+      } catch (error) {
+        console.error("[practice-history] KETIK review read failed", error);
         return c.json(readError, 500);
       }
     },

@@ -3,11 +3,9 @@ import { expectHermetic, openHermeticShell } from "./helpers/hermeticShell";
 
 const id = "123e4567-e89b-12d3-a456-426614174000";
 
-// Telefun membuka layar Telaah: practice-staff-history-telefun-review.spec.ts.
-for (const [module, role, owner] of [
-  ["ketik", "admin", "trainer"],
-  ["pdkt", "trainer", "admin"],
-] as const) {
+// Telefun dan KETIK membuka layar Telaah:
+// practice-staff-history-telefun-review.spec.ts, practice-staff-history-ketik-review.spec.ts.
+for (const [module, role, owner] of [["pdkt", "trainer", "admin"]] as const) {
   test(`${role} can open staff history in ${module}`, async ({ page }) => {
     const audit = await openHermeticShell(page, {
       path: `/${module}/history?cakupan=staf&q=Latihan`,

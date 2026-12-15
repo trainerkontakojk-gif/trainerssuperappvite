@@ -10,7 +10,13 @@ import {
   type ReactNode,
 } from "react";
 import { ArrowLeft, Eye, Search } from "lucide-react";
-import { can, normalizeRole } from "@trainers/types";
+import {
+  can,
+  normalizeRole,
+  type KetikHistoryDetail,
+  type KetikReviewStatus,
+  type KetikSessionHistoryItem,
+} from "@trainers/types";
 import type { InferResponseType } from "hono/client";
 import { unwrapResponse } from "../../lib/api";
 import { practiceHistoryClient } from "../../lib/api/rpc-client";
@@ -36,6 +42,37 @@ const TelefunReviewStage = lazy(() =>
 async function fetchTelefunRecord(id: string): Promise<CallRecord> {
   return mapTelefunSessionRow(await getTelefunSession(id));
 }
+
+// Layar Telaah KETIK hanya dimuat saat sesi KETIK dibuka.
+const KetikReviewStage = lazy(() =>
+  import("../ketik/components/KetikReviewStage").then((m) => ({
+    default: m.KetikReviewStage,
+  })),
+);
+
+const staffKetik = practiceHistoryClient.history.ketik[":id"];
+
+async function fetchKetikSession(id: string): Promise<KetikHistoryDetail> {
+  return (await unwrapResponse(
+    await staffKetik.sesi.$get({ param: { id } }),
+  )) as KetikHistoryDetail;
+}
+
+async function fetchKetikReviewStatus(id: string): Promise<KetikReviewStatus> {
+  return (await unwrapResponse(
+    await staffKetik.telaah.$get({ param: { id } }),
+  )) as KetikReviewStatus;
+}
+
+/** Status dan hasil telaah KETIK lewat jalur staf (hanya baca). */
+const staffKetikReviewReads = {
+  getReviewStatus: fetchKetikReviewStatus,
+  getReviewDetail: async (id: string) => {
+    const status = await fetchKetikReviewStatus(id);
+    if (!status.detail) throw new Error("KETIK review result not ready");
+    return status.detail;
+  },
+};
 
 const list = practiceHistoryClient.history[":module"];
 type Page = InferResponseType<typeof list.$get, 200>["data"];
@@ -110,6 +147,17 @@ export function PracticeHistoryScope({
   );
 }
 
+function stageFallback(label: string) {
+  return (
+    <p
+      role="status"
+      className="mx-auto max-w-6xl px-6 py-10 text-label text-muted-foreground"
+    >
+      {label}
+    </p>
+  );
+}
+
 const scopeTabClass =
   "relative inline-flex min-h-[40px] items-center rounded-lg px-3.5 font-medium text-fg2 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 data-[selected=true]:text-foreground";
 
@@ -176,6 +224,8 @@ type Result =
   | { kind: "detail"; review: SessionReviewData }
   /** Telefun dibuka di layar Telaah yang sama dengan riwayat sendiri. */
   | { kind: "telefun"; record: CallRecord }
+  /** KETIK dibuka di layar Telaah yang sama dengan riwayat sendiri. */
+  | { kind: "ketik"; session: KetikHistoryDetail }
   | { kind: "list"; page: Page };
 
 function StaffHistory({
@@ -202,6 +252,9 @@ function StaffHistory({
     async function load(): Promise<Result> {
       if (id && module === "telefun") {
         return { kind: "telefun", record: await fetchTelefunRecord(id) };
+      }
+      if (id && module === "ketik") {
+        return { kind: "ketik", session: await fetchKetikSession(id) };
       }
       if (id) {
         return {
@@ -249,18 +302,37 @@ function StaffHistory({
     </Link>
   );
 
+  if (result.kind === "ketik") {
+    const session = result.session;
+    return (
+      <Suspense fallback={stageFallback("Memuat sesi latihan…")}>
+        <KetikReviewStage
+          key={session.id}
+          session={session}
+          previousScore={session.previousFinalScore}
+          canStartReview={false}
+          readOnly
+          backLabel="Kembali ke riwayat"
+          reviewReads={staffKetikReviewReads}
+          onBack={() => void navigate({ to, search: link("sesi") })}
+          onSessionChange={(updated: KetikSessionHistoryItem) =>
+            setResult({
+              kind: "ketik",
+              session: {
+                ...updated,
+                previousFinalScore: session.previousFinalScore,
+                attachments: session.attachments,
+              },
+            })
+          }
+        />
+      </Suspense>
+    );
+  }
+
   if (result.kind === "telefun") {
     return (
-      <Suspense
-        fallback={
-          <p
-            role="status"
-            className="mx-auto max-w-6xl px-6 py-10 text-label text-muted-foreground"
-          >
-            Memuat panggilan…
-          </p>
-        }
-      >
+      <Suspense fallback={stageFallback("Memuat panggilan…")}>
         <TelefunReviewStage
           key={result.record.id}
           record={result.record}

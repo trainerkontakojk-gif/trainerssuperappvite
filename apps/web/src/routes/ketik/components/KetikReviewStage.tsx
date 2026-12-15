@@ -3,6 +3,7 @@ import { flushSync } from "react-dom";
 import {
   ArrowLeft,
   Download,
+  Eye,
   Link2,
   PanelRightOpen,
   Play,
@@ -25,6 +26,7 @@ import { normalizeMessagesForDisplay } from "../lib/message-utils";
 import {
   useKetikReviewStatus,
   type KetikReviewFailure,
+  type KetikReviewReads,
 } from "../hooks/useKetikReviewStatus";
 import { formatKetikDate, numberMessages } from "../utils/reviewDisplay";
 import {
@@ -56,7 +58,14 @@ interface KetikReviewStageProps {
   canStartReview: boolean;
   onSessionChange: (session: KetikSessionHistoryItem) => void;
   onBack: () => void;
-  onPracticeAgain: () => void;
+  /** Label tombol kembali di kiri atas. */
+  backLabel?: string;
+  /** Hanya-baca (Riwayat Admin & Trainer): label "Hanya baca" di kepala. */
+  readOnly?: boolean;
+  /** Sumber status/hasil telaah; bawaan API riwayat sendiri. */
+  reviewReads?: KetikReviewReads;
+  /** Tombol "Latihan lagi"; tidak tampil bila kosong. */
+  onPracticeAgain?: () => void;
 }
 
 const sectionTitle =
@@ -69,9 +78,12 @@ export function KetikReviewStage({
   canStartReview,
   onSessionChange,
   onBack,
+  backLabel = "KETIK",
+  readOnly = false,
+  reviewReads,
   onPracticeAgain,
 }: KetikReviewStageProps) {
-  const review = useKetikReviewStatus(session, onSessionChange);
+  const review = useKetikReviewStatus(session, onSessionChange, reviewReads);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
   const [attachment, setAttachment] = useState<KetikHistoryAttachment | null>(
     null,
@@ -183,9 +195,15 @@ export function KetikReviewStage({
           className="min-h-[44px] gap-2 px-2 text-label text-fg2"
         >
           <ArrowLeft data-icon="inline-start" />
-          KETIK
+          {backLabel}
         </Button>
         <KetikStageNav />
+        {readOnly && (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-2.5 py-1 text-caption font-medium text-fg2">
+            <Eye aria-hidden="true" className="size-3.5" />
+            Hanya baca
+          </span>
+        )}
         {session.transcriptProvenance === "legacy" && (
           <p className="text-label text-muted-foreground">
             Transkrip lama belum terverifikasi server.
@@ -232,13 +250,15 @@ export function KetikReviewStage({
               <span className="max-sm:sr-only">Unduh </span>PDF
             </span>
           </Button>
-          <Button
-            type="button"
-            onClick={onPracticeAgain}
-            className="min-h-[44px] px-4 text-label font-semibold"
-          >
-            Latihan lagi
-          </Button>
+          {onPracticeAgain && (
+            <Button
+              type="button"
+              onClick={onPracticeAgain}
+              className="min-h-[44px] px-4 text-label font-semibold"
+            >
+              Latihan lagi
+            </Button>
+          )}
         </div>
       </header>
       <ReviewPrintHeader

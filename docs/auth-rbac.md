@@ -45,3 +45,12 @@ Usulkan pekerjaan terpisah `can_access_peserta(auth.uid(), peserta_id, module)` 
 - Batas positif yang sudah habis hari ini tetap boleh masuk, membaca, dan membalas email yang tertunda. Yang dibatasi hanya pembuatan email baru.
 - Penegakan berlapis dengan aturan batas yang sama (`resolve_practice_limit`): guard API `requirePracticeOpen("pdkt")` pada `GET /pdkt/mailbox`, `GET /pdkt/mailbox/:id`, dan `POST /pdkt/mailbox/reply` (403 `PRACTICE_NOT_ALLOWED`); policy SELECT `pdkt_mailbox_select_practice_open`; dan trigger `pdkt_mailbox_reply_requires_practice` yang menolak RPC balasan dari JWT pengguna dengan batas `0`. Migrasi `20261211120000_pdkt_mailbox_practice_access`; spec `pdkt-practice-access-api.spec.ts` dan `pdkt-flow-access.spec.ts`.
 - Izin RBAC (`pdkt.use`, `pdkt.mailbox.read`) tetap syarat terpisah; batas latihan tidak memberi izin modul.
+
+## Riwayat latihan Admin dan Trainer
+
+`practice.history.staff.read` (Admin, Trainer) membuka jalur baca hanya-baca di `apps/api/src/routes/practice-history.ts`:
+
+- `GET /v1/practice/history/:module` dan `GET /v1/practice/history/:module/:id`: daftar dan detail ringkas dari view service-role `practice_staff_history`.
+- `GET /v1/practice/history/ketik/:id/sesi` dan `GET /v1/practice/history/ketik/:id/telaah`: detail sesi dan status/hasil telaah KETIK dalam bentuk yang sama dengan riwayat pemilik, dibaca atas nama pemilik setelah sesi terbukti ada di `practice_staff_history`.
+
+Cakupan mengikuti role terkini akun pelaksana: sesi milik akun yang bukan lagi Admin/Trainer, atau yang profilnya terhapus, menjadi 404. Sesi Telefun staf dibuka lewat `GET /v1/telefun/history/:id`, yang memang sudah lintas akun untuk Admin/Trainer. Spec: `practice-staff-history-api.spec.ts`.
