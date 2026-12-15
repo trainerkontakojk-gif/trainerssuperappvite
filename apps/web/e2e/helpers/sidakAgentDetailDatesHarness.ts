@@ -11,7 +11,7 @@
  * allowlist jaringan tetap fail-closed seperti harness lain.
  */
 
-import { mockTnaDueCount } from "./hermeticShell";
+import { mockTnaDueCount, waitForMockedApi } from "./hermeticShell";
 import { type Page } from "@playwright/test";
 import { mockSupabaseAuth } from "./mockAuth";
 import { E2E_SUPABASE_URL } from "./e2eTargets";
@@ -486,6 +486,19 @@ export async function openAgentDetail(
   await page.goto(`${path}${query}`, {
     waitUntil: "domcontentloaded",
   });
+
+  // Halaman detail meminta data agen begitu modulnya selesai dimuat. Tunggu
+  // request itu supaya batas 5 detik assertion pertama di spec tidak ikut
+  // menanggung pemuatan graf modul Vite dev. Dilewati bila halaman tidak
+  // memintanya: path lain (agen diarahkan ke detailnya sendiri), leader tanpa
+  // akses SIDAK, dan agen yang tidak membuka detail miliknya.
+  const opensOwnDetail =
+    path === `/sidak/agents/${AGENT_ID}` &&
+    !(role === "leader" && sidakAccess !== "approved") &&
+    !(role === "agent" && ownPesertaId !== AGENT_ID);
+  if (opensOwnDetail) {
+    await waitForMockedApi(audit, ["agent-detail"]);
+  }
 }
 
 function isApiPath(pathname: string): boolean {
