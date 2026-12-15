@@ -13,6 +13,7 @@
 
 import { mockTnaDueCount, waitForMockedApi } from "./hermeticShell";
 import { type Page } from "@playwright/test";
+import type { AgentPeriodSummary } from "@trainers/types";
 import { mockSupabaseAuth } from "./mockAuth";
 import { E2E_SUPABASE_URL } from "./e2eTargets";
 import { emptyTimeProfile } from "./sidakTimeProfileFixture";
@@ -124,10 +125,10 @@ function agentDetailPayload() {
         nonCriticalScore: 90,
         criticalScore: 70,
         sessionCount: 2,
-        totalPenaltyWeight: 0.15,
-        isSamplingQa: false,
+        // API asli menghitung baris temuan periode ini.
+        findingsCount: row ? 1 : 0,
       },
-    ],
+    ] satisfies AgentPeriodSummary[],
     selectedPeriod: null,
     temuan: row
       ? [
