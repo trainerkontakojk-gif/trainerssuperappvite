@@ -4,10 +4,11 @@ import { z } from "zod";
  * Cara SIDAK memilih 5 sesi terburuk untuk nilai agen per periode.
  *
  * - `nilai_terburuk`: semua sesi di periode ikut dipilih (perilaku lama).
- * - `aturan_qa`: sesi yang tanggal layanannya sebelum tanggal 1 bulan
- *   periode (mis. tiket 30 November di periode Desember) tetap tersimpan dan
- *   tampil, tetapi tidak ikut dipilih. Ini mengikuti form kontrol monitoring
- *   QA, yang hanya memuat tiket mulai tanggal 1 bulan periode.
+ * - `aturan_qa`: sesi yang tanggal layanannya sebelum awal periode SIDAK
+ *   (`getSidakPeriodStartDate`: tanggal 1, Januari mulai 16 Desember tahun
+ *   sebelumnya; mis. tiket 30 November di periode Desember) tetap tersimpan
+ *   dan tampil, tetapi tidak ikut dipilih. Ini mengikuti form kontrol
+ *   monitoring QA, yang hanya memuat tiket mulai awal periode.
  */
 export const SIDAK_SESSION_SELECTIONS = [
   "nilai_terburuk",

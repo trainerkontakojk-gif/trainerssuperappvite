@@ -16,7 +16,7 @@ const DESCRIPTIONS: Record<SidakSessionSelection, string> = {
   nilai_terburuk:
     "Semua tiket di sheet periode bisa terpilih sebagai 5 tiket terburuk, termasuk tiket bulan sebelumnya.",
   aturan_qa:
-    "Tiket dengan tanggal layanan sebelum tanggal 1 bulan periode tetap tercatat, tetapi tidak ikut dipilih sebagai 5 tiket terburuk.",
+    "Tiket dengan tanggal layanan sebelum awal periode (tanggal 1, atau 16 Desember untuk periode Januari) tetap tercatat, tetapi tidak ikut dipilih sebagai 5 tiket terburuk.",
 };
 
 const UPDATED_FORMAT = new Intl.DateTimeFormat("id-ID", {
