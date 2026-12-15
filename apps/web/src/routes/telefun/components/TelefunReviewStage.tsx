@@ -10,7 +10,7 @@ import {
   useState,
 } from "react";
 import { flushSync } from "react-dom";
-import { ArrowLeft, Download, Eye, PanelRightOpen } from "lucide-react";
+import { ArrowLeft, Download, PanelRightOpen } from "lucide-react";
 import { can } from "@trainers/types";
 import type {
   TelefunCoachingSummary,
@@ -63,6 +63,7 @@ import {
 import { ReviewResult, ScoreOnly } from "./TelefunReviewResult";
 import { TelefunReviewStatus } from "./TelefunReviewStatus";
 import { TelefunStageNav } from "./TelefunStageNav";
+import { ReadOnlyBadge } from "../../../components/ReadOnlyBadge";
 
 const ReplayAnnotator = lazy(() =>
   import("./ReplayAnnotator").then((module) => ({
@@ -546,12 +547,7 @@ export function TelefunReviewStage({
           {backLabel}
         </Button>
         <TelefunStageNav />
-        {readOnly && (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-2.5 py-1 text-caption font-medium text-fg2">
-            <Eye aria-hidden="true" className="size-3.5" />
-            Hanya baca
-          </span>
-        )}
+        {readOnly && <ReadOnlyBadge />}
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <Button
             type="button"

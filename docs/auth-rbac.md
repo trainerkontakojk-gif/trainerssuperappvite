@@ -52,5 +52,6 @@ Usulkan pekerjaan terpisah `can_access_peserta(auth.uid(), peserta_id, module)` 
 
 - `GET /v1/practice/history/:module` dan `GET /v1/practice/history/:module/:id`: daftar dan detail ringkas dari view service-role `practice_staff_history`.
 - `GET /v1/practice/history/ketik/:id/sesi` dan `GET /v1/practice/history/ketik/:id/telaah`: detail sesi dan status/hasil telaah KETIK dalam bentuk yang sama dengan riwayat pemilik, dibaca atas nama pemilik setelah sesi terbukti ada di `practice_staff_history`.
+- `GET /v1/practice/history/pdkt/:id/sesi`: sesi PDKT dalam proyeksi yang sama dengan `GET /v1/pdkt/history/:id` milik pemilik (config hanya id skenario dan identitas konsumen, email tanpa `recipientContext`/`attachmentDiagnostics`, `to` email konsumen dikosongkan), `user_email` selalu `null`, dibaca setelah sesi terbukti ada di `practice_staff_history`.
 
 Cakupan mengikuti role terkini akun pelaksana: sesi milik akun yang bukan lagi Admin/Trainer, atau yang profilnya terhapus, menjadi 404. Sesi Telefun staf dibuka lewat `GET /v1/telefun/history/:id`, yang memang sudah lintas akun untuk Admin/Trainer. Spec: `practice-staff-history-api.spec.ts`.

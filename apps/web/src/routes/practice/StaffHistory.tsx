@@ -9,7 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { ArrowLeft, Eye, Search } from "lucide-react";
+import { ArrowLeft, Search } from "lucide-react";
 import {
   can,
   normalizeRole,
@@ -24,13 +24,14 @@ import { Pagination } from "../../components/ui/Pagination";
 import { Button } from "../../components/ui/button";
 import { Skeleton } from "../../components/ui/skeleton";
 import { useAuthStore } from "../../store/authStore";
-import {
-  SessionReview,
-  type SessionReviewData,
-} from "../monitoring/components/SessionReview";
+import { ReadOnlyBadge } from "../../components/ReadOnlyBadge";
 import { rowMotion } from "@/components/motion/rowMotion";
 import { getTelefunSession, mapTelefunSessionRow } from "../telefun/telefunApi";
 import type { CallRecord } from "../telefun/types";
+import type { PdktMailboxItem } from "@trainers/types";
+import { buildReplayMailboxItem } from "../pdkt/utils/replaySession";
+import { mapHistoryRow } from "../pdkt/utils/sessionHistory";
+import type { PdktEvaluationEntry } from "../pdkt/utils/usePdktEvaluations";
 
 // Layar Telaah Telefun hanya dimuat saat sesi Telefun dibuka.
 const TelefunReviewStage = lazy(() =>
@@ -73,6 +74,32 @@ const staffKetikReviewReads = {
     return status.detail;
   },
 };
+
+// Layar Telaah PDKT hanya dimuat saat sesi PDKT dibuka.
+const PdktReviewStage = lazy(() =>
+  import("../pdkt/components/PdktReviewStage").then((m) => ({
+    default: m.PdktReviewStage,
+  })),
+);
+const PdktWorkspaceHeader = lazy(() =>
+  import("../pdkt/components/PdktWorkspaceHeader").then((m) => ({
+    default: m.PdktWorkspaceHeader,
+  })),
+);
+
+type PdktReplay = { item: PdktMailboxItem; evaluation: PdktEvaluationEntry };
+
+/** Sesi PDKT staf dalam bentuk replay yang sama dengan Riwayat saya. */
+async function fetchPdktReplay(id: string): Promise<PdktReplay> {
+  const row = await unwrapResponse(
+    await practiceHistoryClient.history.pdkt[":id"].sesi.$get({
+      param: { id },
+    }),
+  );
+  const replay = buildReplayMailboxItem(mapHistoryRow(row));
+  if (!replay) throw new Error("PDKT session has no emails");
+  return replay;
+}
 
 const list = practiceHistoryClient.history[":module"];
 type Page = InferResponseType<typeof list.$get, 200>["data"];
@@ -221,11 +248,12 @@ const inputClass =
 type Result =
   | { kind: "loading" }
   | { kind: "error" }
-  | { kind: "detail"; review: SessionReviewData }
   /** Telefun dibuka di layar Telaah yang sama dengan riwayat sendiri. */
   | { kind: "telefun"; record: CallRecord }
   /** KETIK dibuka di layar Telaah yang sama dengan riwayat sendiri. */
   | { kind: "ketik"; session: KetikHistoryDetail }
+  /** PDKT dibuka di layar Telaah yang sama dengan riwayat sendiri. */
+  | { kind: "pdkt"; replay: PdktReplay }
   | { kind: "list"; page: Page };
 
 function StaffHistory({
@@ -256,13 +284,8 @@ function StaffHistory({
       if (id && module === "ketik") {
         return { kind: "ketik", session: await fetchKetikSession(id) };
       }
-      if (id) {
-        return {
-          kind: "detail",
-          review: await unwrapResponse(
-            await list[":id"].$get({ param: { module, id } }),
-          ),
-        };
+      if (id && module === "pdkt") {
+        return { kind: "pdkt", replay: await fetchPdktReplay(id) };
       }
       return {
         kind: "list",
@@ -330,6 +353,33 @@ function StaffHistory({
     );
   }
 
+  if (result.kind === "pdkt") {
+    const { item, evaluation } = result.replay;
+    const back = () => void navigate({ to, search: link("sesi") });
+    return (
+      <Suspense fallback={stageFallback("Memuat sesi latihan…")}>
+        <div className="fixed inset-0 z-[100] flex flex-col overflow-hidden bg-background text-foreground">
+          <PdktWorkspaceHeader
+            mode="focus"
+            stage="telaah"
+            item={item}
+            readOnly
+            backLabel="Kembali ke riwayat"
+            onInbox={back}
+          />
+          <PdktReviewStage
+            key={item.id}
+            item={item}
+            status={evaluation.status}
+            result={evaluation.result}
+            onInbox={back}
+            inboxLabel="Kembali ke riwayat"
+          />
+        </div>
+      </Suspense>
+    );
+  }
+
   if (result.kind === "telefun") {
     return (
       <Suspense fallback={stageFallback("Memuat panggilan…")}>
@@ -353,17 +403,8 @@ function StaffHistory({
         {backLink}
         <div className="flex max-w-[62ch] flex-col gap-2">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className={`${pageTitleClass}`}>
-              {result.kind === "detail"
-                ? result.review.header?.scenario_title || "Detail latihan"
-                : "Riwayat Admin & Trainer"}
-            </h1>
-            {id && (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-2.5 py-1 text-caption font-medium text-fg2">
-                <Eye aria-hidden="true" className="size-3.5" />
-                Hanya baca
-              </span>
-            )}
+            <h1 className={`${pageTitleClass}`}>Riwayat Admin &amp; Trainer</h1>
+            {id && <ReadOnlyBadge />}
           </div>
           {!id && (
             <p className="text-[15px] leading-6 text-fg2">
@@ -379,222 +420,217 @@ function StaffHistory({
         )}
       </header>
 
-      {result.kind === "detail" ? (
-        <SessionReview review={result.review} />
-      ) : (
-        <section
-          aria-label="Sesi Admin & Trainer"
-          className="flex flex-col gap-4"
-        >
-          {!id && (
-            <form
-              className="flex flex-col gap-3 sm:flex-row sm:items-center"
-              onSubmit={(event) => {
-                event.preventDefault();
-                const form = new FormData(event.currentTarget);
-                void navigate({
-                  to,
-                  search: {
-                    cakupan: "staf",
-                    q: String(form.get("q") ?? ""),
-                    status: String(form.get("status") ?? ""),
-                  },
-                });
-              }}
-            >
-              <label className="relative flex items-center sm:w-96">
-                <Search
-                  aria-hidden="true"
-                  className="pointer-events-none absolute left-3 size-4 text-muted-foreground"
-                />
-                <input
-                  className={`${inputClass} w-full pr-3 pl-9`}
-                  aria-label="Cari pelaksana, peserta, atau skenario"
-                  placeholder="Cari pelaksana, peserta, atau skenario"
-                  name="q"
-                  type="search"
-                  defaultValue={q}
-                  maxLength={120}
-                />
-              </label>
-              <div className="flex gap-3">
-                <select
-                  className={`${inputClass} min-w-0 flex-1 px-3 sm:w-48 sm:flex-none`}
-                  aria-label="Status telaah"
-                  name="status"
-                  defaultValue={status ?? ""}
-                >
-                  <option value="">Semua status</option>
-                  {Object.entries(statuses).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-                <Button
-                  type="submit"
-                  variant="outline"
-                  className="min-h-[44px] px-4 text-label"
-                >
-                  Cari
-                </Button>
-              </div>
-            </form>
-          )}
-
-          <div className="overflow-hidden rounded-xl border border-border bg-surface-elevated">
-            {result.kind === "loading" ? (
-              <div className="flex flex-col gap-3 p-5" aria-busy="true">
-                <span role="status" className="sr-only">
-                  Memuat riwayat…
-                </span>
-                {[0, 1, 2].map((row) => (
-                  <Skeleton key={row} className="h-12 w-full" />
-                ))}
-              </div>
-            ) : result.kind === "error" ? (
-              <div
-                role="alert"
-                className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-label text-foreground"
-              >
-                Riwayat atau sesi belum bisa dibuka.
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="min-h-[44px] px-4 text-label"
-                  onClick={() => {
-                    setResult({ kind: "loading" });
-                    setAttempt((value) => value + 1);
-                  }}
-                >
-                  Coba lagi
-                </Button>
-              </div>
-            ) : result.page.items.length === 0 ? (
-              <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-label text-foreground">
-                Tidak ada sesi yang cocok.
-                {(q || status) && (
-                  <Link
-                    to={to}
-                    search={{ cakupan: "staf" }}
-                    className="inline-flex min-h-[44px] items-center rounded-lg border border-border px-4 font-medium outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
-                  >
-                    Reset filter
-                  </Link>
-                )}
-              </div>
-            ) : (
-              <table
-                aria-label="Daftar sesi Admin & Trainer"
-                className="w-full table-fixed border-collapse text-label"
-              >
-                <thead>
-                  <tr className="text-left text-caption text-muted-foreground">
-                    <th className="border-b border-border px-4 py-3 font-medium sm:px-5">
-                      Skenario
-                    </th>
-                    <th className="hidden w-[20%] border-b border-border px-4 py-3 font-medium sm:table-cell">
-                      Pelaksana
-                    </th>
-                    <th className="hidden w-[20%] border-b border-border px-4 py-3 font-medium lg:table-cell">
-                      Peserta
-                    </th>
-                    <th className="hidden w-[14%] border-b border-border px-4 py-3 font-medium md:table-cell">
-                      Tanggal
-                    </th>
-                    <th className="w-28 border-b border-border px-4 py-3 text-right font-medium sm:w-36">
-                      Skor
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="[&>tr:not(:last-child)>td]:border-b [&>tr>td]:border-border">
-                  {result.page.items.map((item, index) => {
-                    const actor = item.actor_name || roleLabel(item.actor_role);
-                    const date = formatDate(item.occurred_at);
-                    return (
-                      <tr
-                        key={item.id}
-                        style={rowMotion(index)}
-                        className="motion-row align-top hover:bg-muted/60"
-                      >
-                        <td className="px-4 py-1.5 sm:px-5">
-                          <Link
-                            to={to}
-                            search={link("sesi", item.id)}
-                            className="inline-flex min-h-[44px] max-w-full items-center rounded-sm font-semibold text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-                          >
-                            <span className="line-clamp-2 break-words">
-                              {item.scenario_title}
-                            </span>
-                          </Link>
-                          {/* Di ponsel kolom lain disembunyikan; isinya pindah ke sini. */}
-                          <span className="-mt-1 block pb-1.5 text-caption text-muted-foreground sm:hidden">
-                            {actor} · {roleLabel(item.actor_role)}
-                            {item.subject_name &&
-                              ` · ${item.subject_name}`} · {date}
-                          </span>
-                          {item.subject_name && (
-                            <span className="-mt-1 hidden pb-1.5 text-caption text-muted-foreground sm:block lg:hidden">
-                              Peserta {item.subject_name}
-                            </span>
-                          )}
-                        </td>
-                        <td className="hidden px-4 py-3 sm:table-cell">
-                          <span className="block truncate text-foreground">
-                            {actor}
-                          </span>
-                          <span className="block text-caption text-muted-foreground">
-                            {roleLabel(item.actor_role)}
-                          </span>
-                        </td>
-                        <td className="hidden px-4 py-3 text-fg2 lg:table-cell">
-                          <span className="block truncate">
-                            {item.subject_name || "—"}
-                          </span>
-                        </td>
-                        <td className="hidden px-4 py-3 whitespace-nowrap text-muted-foreground md:table-cell">
-                          {date}
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          {item.score !== null ? (
-                            <span className="font-mono text-[15px] font-bold tabular-nums text-foreground">
-                              {item.score}
-                            </span>
-                          ) : (
-                            <span
-                              className={
-                                item.review_status === "failed"
-                                  ? "text-caption font-medium text-destructive-text"
-                                  : "text-caption text-muted-foreground"
-                              }
-                            >
-                              {statuses[
-                                item.review_status as keyof typeof statuses
-                              ] ?? "—"}
-                            </span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            )}
-          </div>
-
-          {result.kind === "list" &&
-            result.page.total > result.page.pageSize && (
-              <Pagination
-                page={result.page.page}
-                pageSize={result.page.pageSize}
-                total={result.page.total}
-                onPageChange={(next) =>
-                  void navigate({ to, search: link("halaman", String(next)) })
-                }
+      <section
+        aria-label="Sesi Admin & Trainer"
+        className="flex flex-col gap-4"
+      >
+        {!id && (
+          <form
+            className="flex flex-col gap-3 sm:flex-row sm:items-center"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const form = new FormData(event.currentTarget);
+              void navigate({
+                to,
+                search: {
+                  cakupan: "staf",
+                  q: String(form.get("q") ?? ""),
+                  status: String(form.get("status") ?? ""),
+                },
+              });
+            }}
+          >
+            <label className="relative flex items-center sm:w-96">
+              <Search
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3 size-4 text-muted-foreground"
               />
-            )}
-        </section>
-      )}
+              <input
+                className={`${inputClass} w-full pr-3 pl-9`}
+                aria-label="Cari pelaksana, peserta, atau skenario"
+                placeholder="Cari pelaksana, peserta, atau skenario"
+                name="q"
+                type="search"
+                defaultValue={q}
+                maxLength={120}
+              />
+            </label>
+            <div className="flex gap-3">
+              <select
+                className={`${inputClass} min-w-0 flex-1 px-3 sm:w-48 sm:flex-none`}
+                aria-label="Status telaah"
+                name="status"
+                defaultValue={status ?? ""}
+              >
+                <option value="">Semua status</option>
+                {Object.entries(statuses).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              <Button
+                type="submit"
+                variant="outline"
+                className="min-h-[44px] px-4 text-label"
+              >
+                Cari
+              </Button>
+            </div>
+          </form>
+        )}
+
+        <div className="overflow-hidden rounded-xl border border-border bg-surface-elevated">
+          {result.kind === "loading" ? (
+            <div className="flex flex-col gap-3 p-5" aria-busy="true">
+              <span role="status" className="sr-only">
+                Memuat riwayat…
+              </span>
+              {[0, 1, 2].map((row) => (
+                <Skeleton key={row} className="h-12 w-full" />
+              ))}
+            </div>
+          ) : result.kind === "error" ? (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-label text-foreground"
+            >
+              Riwayat atau sesi belum bisa dibuka.
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-[44px] px-4 text-label"
+                onClick={() => {
+                  setResult({ kind: "loading" });
+                  setAttempt((value) => value + 1);
+                }}
+              >
+                Coba lagi
+              </Button>
+            </div>
+          ) : result.page.items.length === 0 ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-label text-foreground">
+              Tidak ada sesi yang cocok.
+              {(q || status) && (
+                <Link
+                  to={to}
+                  search={{ cakupan: "staf" }}
+                  className="inline-flex min-h-[44px] items-center rounded-lg border border-border px-4 font-medium outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  Reset filter
+                </Link>
+              )}
+            </div>
+          ) : (
+            <table
+              aria-label="Daftar sesi Admin & Trainer"
+              className="w-full table-fixed border-collapse text-label"
+            >
+              <thead>
+                <tr className="text-left text-caption text-muted-foreground">
+                  <th className="border-b border-border px-4 py-3 font-medium sm:px-5">
+                    Skenario
+                  </th>
+                  <th className="hidden w-[20%] border-b border-border px-4 py-3 font-medium sm:table-cell">
+                    Pelaksana
+                  </th>
+                  <th className="hidden w-[20%] border-b border-border px-4 py-3 font-medium lg:table-cell">
+                    Peserta
+                  </th>
+                  <th className="hidden w-[14%] border-b border-border px-4 py-3 font-medium md:table-cell">
+                    Tanggal
+                  </th>
+                  <th className="w-28 border-b border-border px-4 py-3 text-right font-medium sm:w-36">
+                    Skor
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="[&>tr:not(:last-child)>td]:border-b [&>tr>td]:border-border">
+                {result.page.items.map((item, index) => {
+                  const actor = item.actor_name || roleLabel(item.actor_role);
+                  const date = formatDate(item.occurred_at);
+                  return (
+                    <tr
+                      key={item.id}
+                      style={rowMotion(index)}
+                      className="motion-row align-top hover:bg-muted/60"
+                    >
+                      <td className="px-4 py-1.5 sm:px-5">
+                        <Link
+                          to={to}
+                          search={link("sesi", item.id)}
+                          className="inline-flex min-h-[44px] max-w-full items-center rounded-sm font-semibold text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                        >
+                          <span className="line-clamp-2 break-words">
+                            {item.scenario_title}
+                          </span>
+                        </Link>
+                        {/* Di ponsel kolom lain disembunyikan; isinya pindah ke sini. */}
+                        <span className="-mt-1 block pb-1.5 text-caption text-muted-foreground sm:hidden">
+                          {actor} · {roleLabel(item.actor_role)}
+                          {item.subject_name &&
+                            ` · ${item.subject_name}`} · {date}
+                        </span>
+                        {item.subject_name && (
+                          <span className="-mt-1 hidden pb-1.5 text-caption text-muted-foreground sm:block lg:hidden">
+                            Peserta {item.subject_name}
+                          </span>
+                        )}
+                      </td>
+                      <td className="hidden px-4 py-3 sm:table-cell">
+                        <span className="block truncate text-foreground">
+                          {actor}
+                        </span>
+                        <span className="block text-caption text-muted-foreground">
+                          {roleLabel(item.actor_role)}
+                        </span>
+                      </td>
+                      <td className="hidden px-4 py-3 text-fg2 lg:table-cell">
+                        <span className="block truncate">
+                          {item.subject_name || "—"}
+                        </span>
+                      </td>
+                      <td className="hidden px-4 py-3 whitespace-nowrap text-muted-foreground md:table-cell">
+                        {date}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        {item.score !== null ? (
+                          <span className="font-mono text-[15px] font-bold tabular-nums text-foreground">
+                            {item.score}
+                          </span>
+                        ) : (
+                          <span
+                            className={
+                              item.review_status === "failed"
+                                ? "text-caption font-medium text-destructive-text"
+                                : "text-caption text-muted-foreground"
+                            }
+                          >
+                            {statuses[
+                              item.review_status as keyof typeof statuses
+                            ] ?? "—"}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </div>
+
+        {result.kind === "list" && result.page.total > result.page.pageSize && (
+          <Pagination
+            page={result.page.page}
+            pageSize={result.page.pageSize}
+            total={result.page.total}
+            onPageChange={(next) =>
+              void navigate({ to, search: link("halaman", String(next)) })
+            }
+          />
+        )}
+      </section>
     </div>
   );
 }

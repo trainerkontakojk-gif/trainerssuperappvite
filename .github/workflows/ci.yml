@@ -174,7 +174,8 @@ jobs:
       # Animasi Monitoring, Kegiatan dan Riwayat latihan
       # (plans/markdown/animasi-monitoring-kegiatan-riwayat.md), bersama spec
       # halaman yang sama, termasuk kegiatan.spec.ts (tes axe halaman publik
-      # Kegiatan, plans/markdown/nama-aksesibel-kegiatan.md).
+      # Kegiatan, plans/markdown/nama-aksesibel-kegiatan.md), dan Telaah
+      # hanya-baca tab Admin & Trainer (plans/markdown/staff-history-telefun-telaah.md).
       - name: Hermetic browser E2E (Monitoring, Kegiatan dan Riwayat latihan)
         if: ${{ !cancelled() }}
         working-directory: apps/web
@@ -183,7 +184,9 @@ jobs:
           motion-monitoring-kegiatan-riwayat.spec.ts
           monitoring-biaya.spec.ts
           kegiatan.spec.ts
-          practice-staff-history.spec.ts
+          practice-staff-history-telefun-review.spec.ts
+          practice-staff-history-ketik-review.spec.ts
+          practice-staff-history-pdkt-review.spec.ts
           --reporter=line
 
       # Redesign seluruh tampilan TNA dan EFEK (plans/markdown/tna-redesign.md):

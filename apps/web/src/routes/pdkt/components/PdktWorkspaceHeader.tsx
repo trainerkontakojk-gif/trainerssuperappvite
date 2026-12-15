@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import type { PdktMailboxListItem } from "@trainers/types";
 import { normalizeRoleLabel } from "../../../lib/app-config";
+import { ReadOnlyBadge } from "../../../components/ReadOnlyBadge";
 import { formatPdktSubjectLabel } from "../utils/sessionHistory";
 import { PdktStageNav, type PdktStage } from "./PdktStageNav";
 
@@ -67,6 +68,8 @@ interface FocusProps {
   onBack?: () => void;
   onSelectStage?: Partial<Record<"pahami" | "tanggapi", () => void>>;
   item: ParticipantSource;
+  /** Hanya-baca (Riwayat Admin & Trainer): label "Hanya baca" di kepala. */
+  readOnly?: boolean;
 }
 
 /** Header ruang kerja: versi kotak masuk (Pahami) atau versi fokus (Tanggapi/Telaah). */
@@ -116,6 +119,7 @@ export function PdktWorkspaceHeader(props: InboxProps | FocusProps) {
           {props.backLabel ?? "Kotak masuk"}
         </button>
         <PdktStageNav current={props.stage} onSelect={props.onSelectStage} />
+        {props.readOnly && <ReadOnlyBadge />}
         <div className="ml-auto max-lg:hidden">
           <ParticipantInfo item={props.item} />
         </div>

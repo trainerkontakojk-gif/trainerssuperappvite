@@ -67,6 +67,17 @@ test("Admin and Trainer can read each other's practice history", async () => {
                 },
               ],
             },
+            emails: [
+              {
+                id: "inbound",
+                from: "konsumen@example.test",
+                to: "cs@example.test",
+                subject: namespace,
+                body: "Mohon bantuan.",
+                isAgent: false,
+                recipientContext: "private routing",
+              },
+            ],
           })),
         )
       ).error,
@@ -183,6 +194,45 @@ test("Admin and Trainer can read each other's practice history", async () => {
       }
     }
 
+    // PDKT Telaah hanya-baca: sesi dalam proyeksi yang sama dengan riwayat
+    // pemilik (tanpa kunci jawaban dan routing penerima).
+    const pdktRead = (path: string, token: string) =>
+      tnaApiRequest(
+        app,
+        `http://localhost/api/v1/practice/history/pdkt${path}`,
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
+    for (const [viewer, owner] of [
+      [admin, trainer],
+      [trainer, admin],
+    ]) {
+      const session = await pdktRead(`/${owner.id}/sesi`, viewer.token);
+      expect(session.status).toBe(200);
+      const row = (await session.json()).data;
+      expect(row.id).toBe(owner.id);
+      expect(row.user_id).toBe(owner.userId);
+      expect(row.user_email).toBeNull();
+      expect(row.config).toEqual({ scenarios: [{ id: "fixture" }] });
+      expect(row.emails).toEqual([
+        {
+          id: "inbound",
+          from: "konsumen@example.test",
+          to: "",
+          subject: namespace,
+          body: "Mohon bantuan.",
+          isAgent: false,
+        },
+      ]);
+      expect((await pdktRead(`/${agent.id}/sesi`, viewer.token)).status).toBe(
+        404,
+      );
+    }
+    for (const viewer of [agent, leader]) {
+      expect((await pdktRead(`/${admin.id}/sesi`, viewer.token)).status).toBe(
+        403,
+      );
+    }
+
     const bySubject = await tnaApiRequest(
       app,
       `http://localhost/api/v1/practice/history/ketik?q=${encodeURIComponent(subjectName)}`,
@@ -213,12 +263,16 @@ test("Admin and Trainer can read each other's practice history", async () => {
       { headers: { Authorization: `Bearer ${admin.token}` } },
     );
     expect(afterDemotion.status).toBe(404);
-    for (const suffix of ["sesi", "telaah"]) {
+    for (const path of [
+      "ketik/{id}/sesi",
+      "ketik/{id}/telaah",
+      "pdkt/{id}/sesi",
+    ]) {
       expect(
         (
           await tnaApiRequest(
             app,
-            `http://localhost/api/v1/practice/history/ketik/${trainer.id}/${suffix}`,
+            `http://localhost/api/v1/practice/history/${path.replace("{id}", trainer.id)}`,
             { headers: { Authorization: `Bearer ${admin.token}` } },
           )
         ).status,

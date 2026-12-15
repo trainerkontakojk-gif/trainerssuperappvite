@@ -1,4 +1,8 @@
-import { can } from "@trainers/types";
+import {
+  can,
+  mapSimulationSubjectRowToSnapshot,
+  type PdktPublicSessionHistory,
+} from "@trainers/types";
 import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import { z } from "zod";
@@ -11,6 +15,7 @@ import {
 } from "../services/monitoring-review-service";
 import { getHistoryDetail as getKetikHistoryDetail } from "../services/ketik/history-read";
 import { getKetikReviewStatus } from "../services/ketik/review-lifecycle";
+import { readPdktHistoryItem } from "../services/pdkt/history-service";
 
 const moduleParam = z.enum(["ketik", "pdkt", "telefun"]);
 const params = z.object({ module: moduleParam });
@@ -48,7 +53,7 @@ async function readStaffRow(module: Module, id: string) {
     .maybeSingle();
 }
 
-const ketikParams = z.object({ id: z.uuid() });
+const sessionParams = z.object({ id: z.uuid() });
 
 export const practiceHistory = new Hono<{ Variables: AuthVariables }>()
   .use(
@@ -115,7 +120,7 @@ export const practiceHistory = new Hono<{ Variables: AuthVariables }>()
   // atas nama pemilik sesi setelah sesi terbukti sesi staf.
   .get(
     "/history/ketik/:id/sesi",
-    zValidator("param", ketikParams),
+    zValidator("param", sessionParams),
     async (c) => {
       const { id } = c.req.valid("param");
       try {
@@ -133,7 +138,7 @@ export const practiceHistory = new Hono<{ Variables: AuthVariables }>()
   )
   .get(
     "/history/ketik/:id/telaah",
-    zValidator("param", ketikParams),
+    zValidator("param", sessionParams),
     async (c) => {
       const { id } = c.req.valid("param");
       try {
@@ -149,6 +154,34 @@ export const practiceHistory = new Hono<{ Variables: AuthVariables }>()
         return c.json({ success: true as const, data: status });
       } catch (error) {
         console.error("[practice-history] KETIK review read failed", error);
+        return c.json(readError, 500);
+      }
+    },
+  )
+  // PDKT Telaah hanya-baca: proyeksi yang sama dengan `GET /pdkt/history/:id`
+  // milik pemilik (tanpa kunci jawaban, persona, dan routing penerima).
+  .get(
+    "/history/pdkt/:id/sesi",
+    zValidator("param", sessionParams),
+    async (c) => {
+      const { id } = c.req.valid("param");
+      try {
+        const { data: staff, error } = await readStaffRow("pdkt", id);
+        if (error) return c.json(readError, 500);
+        if (!staff?.user_id) return c.json(notFound, 404);
+        const row = await readPdktHistoryItem(staff.user_id, id);
+        if (!row) return c.json(notFound, 404);
+        return c.json({
+          success: true as const,
+          data: {
+            ...row,
+            user_email: null,
+            user_role: staff.actor_role ?? null,
+            simulationSubject: mapSimulationSubjectRowToSnapshot(row),
+          } as PdktPublicSessionHistory,
+        });
+      } catch (error) {
+        console.error("[practice-history] PDKT session read failed", error);
         return c.json(readError, 500);
       }
     },

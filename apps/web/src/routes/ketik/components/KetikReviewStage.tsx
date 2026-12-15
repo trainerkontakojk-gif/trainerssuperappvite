@@ -3,7 +3,6 @@ import { flushSync } from "react-dom";
 import {
   ArrowLeft,
   Download,
-  Eye,
   Link2,
   PanelRightOpen,
   Play,
@@ -51,6 +50,7 @@ import {
   KetikVerificationMarker,
   KetikVisibleConsumerData,
 } from "./KetikReviewVerification";
+import { ReadOnlyBadge } from "../../../components/ReadOnlyBadge";
 
 interface KetikReviewStageProps {
   session: KetikHistoryDetail;
@@ -198,12 +198,7 @@ export function KetikReviewStage({
           {backLabel}
         </Button>
         <KetikStageNav />
-        {readOnly && (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-2.5 py-1 text-caption font-medium text-fg2">
-            <Eye aria-hidden="true" className="size-3.5" />
-            Hanya baca
-          </span>
-        )}
+        {readOnly && <ReadOnlyBadge />}
         {session.transcriptProvenance === "legacy" && (
           <p className="text-label text-muted-foreground">
             Transkrip lama belum terverifikasi server.

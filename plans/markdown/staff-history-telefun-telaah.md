@@ -1,4 +1,4 @@
-# Riwayat Admin & Trainer: sesi dibuka di layar Telaah (Telefun, KETIK)
+# Riwayat Admin & Trainer: sesi dibuka di layar Telaah (Telefun, KETIK, PDKT)
 
 ## Requirement
 
@@ -17,7 +17,10 @@ Penerimaan:
 - Sesi itu dirender dengan `TelefunReviewStage` yang dimuat lazy, ditambah prop `readOnly` dan `backLabel`. `onPracticeAgain` dan `onWatchScoring` kini opsional.
 - `ReplayAnnotator.onAddAnnotation` dan `TelefunReviewStatus.onAnalyze` kini opsional. Bila kosong, formulir atau tombolnya tidak tampil.
 - KETIK (commit kedua): detail dan telaah KETIK hanya melayani pemilik (`read_ketik_review` dengan aktor = pemanggil), jadi `practice-history.ts` menambah `GET /history/ketik/:id/sesi` dan `GET /history/ketik/:id/telaah`. Keduanya memeriksa `practice_staff_history`, lalu membaca atas nama pemilik, pola yang sama dengan detail staf lama. `KetikReviewStage` mendapat `readOnly`, `backLabel`, `reviewReads`, dan `onPracticeAgain` opsional; `useKetikReviewStatus` menerima sumber baca.
-- PDKT masih memakai `SessionReview`. Layar Telaah PDKT ada di dalam ruang simulasi mailbox, jadi butuh rancangan sendiri.
+- PDKT (commit ketiga): detail staf lama mengembalikan `config: null` demi melindungi kunci jawaban, persona, dan routing penerima. Proyeksi pemilik (`toFullRow` di `history-service.ts`) sudah membuang ketiganya, jadi `GET /history/pdkt/:id/sesi` mengembalikan proyeksi itu lewat `readPdktHistoryItem` (dipisah dari `fetchPdktHistoryItem`), dengan `user_email: null`. `StaffHistory` membangun item replay dengan `buildReplayMailboxItem(mapHistoryRow(row))`, seperti Riwayat saya, lalu merender `PdktWorkspaceHeader` (fokus, `readOnly`) dan `PdktReviewStage` dalam lapisan layar penuh. `onRetry`, `practiceLabel`, dan `isStartingPractice` kini opsional; tanpa `onRetry` tombol Mulai telaah/Telaah ulang/Coba lagi tidak tampil. `inboxLabel` mengganti label tombol kembali.
+- Penanda "Hanya baca" kini satu komponen `apps/web/src/components/ReadOnlyBadge.tsx` untuk ketiga modul.
+- Cabang `SessionReview` di `StaffHistory` dihapus karena ketiga modul kini memakai layar Telaah. Rute `GET /practice/history/:module/:id` tidak lagi dipanggil web; dibiarkan, keputusan hapus menunggu Fajar.
+- CI: langkah hermetik "Monitoring, Kegiatan dan Riwayat latihan" dulu memanggil `practice-staff-history.spec.ts`, sehingga spec Telefun/KETIK baru tidak ikut jalan. Kini ketiga spec Telaah staf didaftarkan.
 
 ## Tasklist
 
@@ -27,4 +30,4 @@ Penerimaan:
 - [x] Kasus Telefun di `practice-staff-history.spec.ts` dipindah ke spec baru (perilaku sengaja diubah)
 - [x] Regresi: `practice-staff-history`, `telefun-review-pdf`, `telefun-history`, `telefun-flow-telaah-recording`, `telefun-flow-telaah-analysis`, `telefun-annotation-lifecycle`
 - [x] KETIK: spec API `practice-staff-history-api.spec.ts` (RED 404 → GREEN), spec browser `practice-staff-history-ketik-review.spec.ts` (RED → GREEN), regresi `ketik-flow-telaah`, `ketik-review-pdf`, `ketik-history-browser`
-- [ ] PDKT
+- [x] PDKT: spec API (RED 404 → GREEN), spec browser `practice-staff-history-pdkt-review.spec.ts` (RED di UI lama → GREEN), `practice-staff-history.spec.ts` dihapus (kasus terakhirnya dipindah, termasuk cek kolom pelaksana, filter `q`, dan kembali ke daftar), regresi `pdkt-flow-telaah`, `pdkt-flow-riwayat`, `pdkt-flow-navigation`, `pdkt-review-pdf`, `pdkt-resilience` (66 lulus)

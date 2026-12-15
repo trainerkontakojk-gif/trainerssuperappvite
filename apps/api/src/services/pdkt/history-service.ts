@@ -119,6 +119,14 @@ export async function fetchPdktHistoryItem(
     .maybeSingle();
   if (visibleError) throw visibleError;
   if (!visible) return null;
+  return readPdktHistoryItem(userId, id);
+}
+
+/**
+ * One full session in the owner's projection, read with the service role.
+ * The caller must already have authorized access to `userId`'s session.
+ */
+export async function readPdktHistoryItem(userId: string, id: string) {
   const { data, error } = await createAdminClient()
     .from("pdkt_history")
     .select(HISTORY_COLUMNS)

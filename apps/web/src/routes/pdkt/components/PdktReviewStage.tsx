@@ -51,14 +51,19 @@ interface Props {
   item: PdktMailboxDetailItem;
   status: MailboxReviewState["status"] | null;
   result: PdktEvaluationResult | null;
-  /** Memulai atau mengulang telaah yang tersedia untuk dicoba lagi. */
-  onRetry: () => void;
+  /**
+   * Memulai atau mengulang telaah yang tersedia untuk dicoba lagi. Tanpa ini
+   * (tampilan hanya-baca) tombol telaah tidak tampil.
+   */
+  onRetry?: () => void;
   onInbox: () => void;
+  /** Label tombol `onInbox` di kaki halaman. */
+  inboxLabel?: string;
   onDelete?: () => void;
   /** Tanpa `onPracticeAgain` tombol latihan lagi tidak tampil. */
   onPracticeAgain?: () => void;
-  practiceLabel: string;
-  isStartingPractice: boolean;
+  practiceLabel?: string;
+  isStartingPractice?: boolean;
   practiceUnavailableReason?: string;
 }
 
@@ -523,7 +528,9 @@ function OtherFindings({ result }: { result: PdktEvaluationResult }) {
 
       {feedback && (
         <Section title="Catatan AI">
-          <p className="text-label leading-6 text-foreground">{result.feedback}</p>
+          <p className="text-label leading-6 text-foreground">
+            {result.feedback}
+          </p>
         </Section>
       )}
     </div>
@@ -680,17 +687,19 @@ function IncompleteReviewNotice({
       <p className="max-w-prose text-label leading-6 text-foreground">
         {PDKT_INCOMPLETE_REVIEW[missing].text}
       </p>
-      <div className="col-start-2">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onRetry}
-          className="min-h-[44px] gap-1.5 text-caption"
-        >
-          <RotateCcw aria-hidden="true" />
-          Telaah ulang
-        </Button>
-      </div>
+      {onRetry && (
+        <div className="col-start-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onRetry}
+            className="min-h-[44px] gap-1.5 text-caption"
+          >
+            <RotateCcw aria-hidden="true" />
+            Telaah ulang
+          </Button>
+        </div>
+      )}
     </Alert>
   );
 }
@@ -726,18 +735,20 @@ function ReviewPending({ status, onRetry }: Pick<Props, "status" | "onRetry">) {
           </AlertDescription>
           <p className="text-caption leading-5 text-foreground">
             AI belum bisa menelaah balasan ini. Balasan Anda tetap tersimpan.
-            Coba lagi dalam beberapa saat.
+            {onRetry && " Coba lagi dalam beberapa saat."}
           </p>
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onRetry}
-          className="min-h-[44px] gap-1.5 text-caption"
-        >
-          <RotateCcw aria-hidden="true" />
-          Coba lagi
-        </Button>
+        {onRetry && (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onRetry}
+            className="min-h-[44px] gap-1.5 text-caption"
+          >
+            <RotateCcw aria-hidden="true" />
+            Coba lagi
+          </Button>
+        )}
       </Alert>
     );
   }
@@ -750,14 +761,16 @@ function ReviewPending({ status, onRetry }: Pick<Props, "status" | "onRetry">) {
         )}
       >
         <p className="text-label text-fg2">Telaah belum dimulai.</p>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onRetry}
-          className="min-h-[44px] text-caption"
-        >
-          Mulai telaah
-        </Button>
+        {onRetry && (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onRetry}
+            className="min-h-[44px] text-caption"
+          >
+            Mulai telaah
+          </Button>
+        )}
       </div>
     );
   }
@@ -770,16 +783,20 @@ function ReviewPending({ status, onRetry }: Pick<Props, "status" | "onRetry">) {
         )}
       >
         <p role="status" className="text-label text-foreground">
-          Telaah belum selesai. Anda dapat mencoba lagi.
+          {onRetry
+            ? "Telaah belum selesai. Anda dapat mencoba lagi."
+            : "Telaah belum selesai."}
         </p>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onRetry}
-          className="min-h-[44px] text-caption"
-        >
-          <RotateCcw aria-hidden="true" /> Coba lagi
-        </Button>
+        {onRetry && (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onRetry}
+            className="min-h-[44px] text-caption"
+          >
+            <RotateCcw aria-hidden="true" /> Coba lagi
+          </Button>
+        )}
       </div>
     );
   }
@@ -807,10 +824,11 @@ export function PdktReviewStage({
   result,
   onRetry,
   onInbox,
+  inboxLabel = "Kembali ke kotak masuk",
   onDelete,
   onPracticeAgain,
   practiceLabel,
-  isStartingPractice,
+  isStartingPractice = false,
   practiceUnavailableReason,
 }: Props) {
   const practiceReasonId = useId();
@@ -998,7 +1016,7 @@ export function PdktReviewStage({
               onClick={onInbox}
               className="min-h-[44px]"
             >
-              Kembali ke kotak masuk
+              {inboxLabel}
             </Button>
             {onPracticeAgain && (
               <Button
