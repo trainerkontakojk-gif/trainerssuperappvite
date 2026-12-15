@@ -120,7 +120,6 @@ test.describe("Input Temuan: satu layar kerja", () => {
   }) => {
     const audit = startAudit();
     await openInputAudit(page, audit, { initialUrl: "/sidak/input" });
-    await waitForMockedApi(audit, ["/sidak/folders"]);
 
     const guide = page.getByTestId("sidak-input-next-step");
     const expectNext = async (name: string) => {
@@ -230,7 +229,13 @@ test.describe("Input Temuan: periode, URL state, dan pencarian agen", () => {
     expect(params.get("agent_id")).toBe(FIXTURE.agent.id);
     expect(params.get("service")).toBe("call");
 
+    // Seperti `openInputAudit`: tunggu halaman yang dimuat ulang meminta
+    // folder, supaya pemuatan modul tidak memakan batas assertion.
+    const foldersReloaded = page.waitForResponse((res) =>
+      new URL(res.url()).pathname.endsWith("/sidak/folders"),
+    );
     await page.reload({ waitUntil: "domcontentloaded" });
+    await foldersReloaded;
     await expect(trigger(page, "Folder")).toContainText("Batch Uji");
     await expect(trigger(page, "Agen")).toContainText(FIXTURE.agent.nama);
     await expect(trigger(page, "Periode")).toContainText("Januari 2026");

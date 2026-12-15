@@ -11,7 +11,7 @@
  * database mana pun.
  */
 
-import { mockTnaDueCount } from "./hermeticShell";
+import { mockTnaDueCount, waitForMockedApi } from "./hermeticShell";
 import { expect, type Page, type Route } from "@playwright/test";
 import { mockSupabaseAuth } from "./mockAuth";
 import { E2E_SUPABASE_URL } from "./e2eTargets";
@@ -509,6 +509,14 @@ export async function openInputAudit(
       `/sidak/input?folder=${encodeURIComponent(fixture.folder.name)}&agent_id=${fixture.agent.id}`,
     { waitUntil: "domcontentloaded" },
   );
+
+  // Halaman meminta daftar folder begitu modulnya selesai dimuat. Tunggu
+  // request itu supaya batas 5 detik assertion pertama di spec tidak ikut
+  // menanggung pemuatan graf modul Vite dev. Leader ditolak router sebelum
+  // halaman dimuat, jadi tidak pernah meminta folder.
+  if (role !== "leader") {
+    await waitForMockedApi(audit, ["/sidak/folders"]);
+  }
 }
 
 const MONTH_NAMES = [
