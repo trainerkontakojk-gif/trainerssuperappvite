@@ -60,22 +60,54 @@ function agentMeta(agent: SidakInputAgent): string {
   return [agent.tim, agent.batch_name].filter(Boolean).join(" · ");
 }
 
+type Step = "Folder" | "Agen" | "Periode" | "Layanan";
+
+/** Kolom kosong pertama dalam urutan pengisian; `null` bila semua terisi. */
+function nextStep(
+  hasFolder: boolean,
+  hasAgent: boolean,
+  hasPeriod: boolean,
+  hasService: boolean,
+): Step | null {
+  if (!hasFolder) return "Folder";
+  if (!hasAgent) return "Agen";
+  if (!hasPeriod) return "Periode";
+  if (!hasService) return "Layanan";
+  return null;
+}
+
 function Field({
   id,
   label,
+  isNext,
   className = "",
   children,
 }: {
   id: string;
-  label: string;
+  label: Step;
+  isNext: boolean;
   className?: string;
   children: ReactNode;
 }) {
   return (
     <div className={`min-w-0 ${className}`}>
-      <Label htmlFor={id} className="mb-1.5 text-caption font-medium text-muted-foreground">
-        {label}
-      </Label>
+      <div className="mb-1.5 flex min-w-0 items-center gap-2">
+        <Label
+          htmlFor={id}
+          className="text-caption font-medium text-muted-foreground"
+        >
+          {label}
+        </Label>
+        {isNext ? (
+          <span
+            data-testid="sidak-input-next-step"
+            data-field={label}
+            className="truncate text-caption font-medium text-info"
+          >
+            ← Isi ini dulu
+          </span>
+        ) : null}
+      </div>
       {children}
     </div>
   );
@@ -113,8 +145,7 @@ export default function SidakInputContextBar({
     [],
   );
   const sortedAgents = useMemo(
-    () =>
-      [...agents].sort((a, b) => a.nama.localeCompare(b.nama, "id-ID")),
+    () => [...agents].sort((a, b) => a.nama.localeCompare(b.nama, "id-ID")),
     [agents],
   );
 
@@ -123,12 +154,26 @@ export default function SidakInputContextBar({
     ? "Memuat daftar agen…"
     : "Tidak ada agen yang cocok.";
   const serviceHintId = "sidak-input-service-hint";
+  const step = nextStep(
+    folder !== null,
+    hasAgent,
+    periodId !== null,
+    service !== "",
+  );
+  const nextAttr = (field: Step) => ({
+    "data-next-step": step === field ? "true" : "false",
+  });
 
   return (
     <fieldset className="min-w-0 space-y-3 border-0 p-0">
       <legend className="sr-only">Konteks audit</legend>
       <div className="grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,0.9fr)_minmax(0,0.7fr)]">
-        <Field id="sidak-input-folder" label="Folder" className="col-span-2 lg:col-span-1">
+        <Field
+          id="sidak-input-folder"
+          label="Folder"
+          isNext={step === "Folder"}
+          className="col-span-2 lg:col-span-1"
+        >
           <Select
             items={folderItems}
             value={folder}
@@ -139,7 +184,8 @@ export default function SidakInputContextBar({
             <SelectTrigger
               id="sidak-input-folder"
               aria-label="Folder"
-              className={triggerClassName}
+              {...nextAttr("Folder")}
+              className={`${triggerClassName} sidak-next-step`}
             >
               <SelectValue placeholder="Pilih folder" />
             </SelectTrigger>
@@ -155,7 +201,12 @@ export default function SidakInputContextBar({
           </Select>
         </Field>
 
-        <Field id="sidak-input-agent" label="Agen" className="col-span-2 lg:col-span-1">
+        <Field
+          id="sidak-input-agent"
+          label="Agen"
+          isNext={step === "Agen"}
+          className="col-span-2 lg:col-span-1"
+        >
           <Combobox
             items={sortedAgents}
             value={agent}
@@ -164,7 +215,9 @@ export default function SidakInputContextBar({
             isItemEqualToValue={(a: SidakInputAgent, b: SidakInputAgent) =>
               a.id === b.id
             }
-            itemToStringLabel={(item: SidakInputAgent | null) => item?.nama ?? ""}
+            itemToStringLabel={(item: SidakInputAgent | null) =>
+              item?.nama ?? ""
+            }
             itemToStringValue={(item: SidakInputAgent | null) => item?.id ?? ""}
             filter={(item: SidakInputAgent, query: string) =>
               normalize(
@@ -178,11 +231,12 @@ export default function SidakInputContextBar({
             <ComboboxTrigger
               id="sidak-input-agent"
               aria-label="Agen"
+              {...nextAttr("Agen")}
               render={
                 <Button
                   type="button"
                   variant="outline"
-                  className="!h-[44px] w-full justify-between px-3 font-normal"
+                  className="sidak-next-step !h-[44px] w-full justify-between px-3 font-normal"
                 />
               }
             >
@@ -195,7 +249,10 @@ export default function SidakInputContextBar({
                   <span className="truncate">
                     {agent.nama}
                     {agent.tim ? (
-                      <span className="text-muted-foreground"> · {agent.tim}</span>
+                      <span className="text-muted-foreground">
+                        {" "}
+                        · {agent.tim}
+                      </span>
                     ) : null}
                   </span>
                 ) : (
@@ -234,7 +291,11 @@ export default function SidakInputContextBar({
           </Combobox>
         </Field>
 
-        <Field id="sidak-input-period" label="Periode">
+        <Field
+          id="sidak-input-period"
+          label="Periode"
+          isNext={step === "Periode"}
+        >
           <Select
             items={periodItems}
             value={periodId}
@@ -246,7 +307,8 @@ export default function SidakInputContextBar({
             <SelectTrigger
               id="sidak-input-period"
               aria-label="Periode"
-              className={triggerClassName}
+              {...nextAttr("Periode")}
+              className={`${triggerClassName} sidak-next-step`}
             >
               <SelectValue placeholder="Pilih periode" />
             </SelectTrigger>
@@ -262,7 +324,11 @@ export default function SidakInputContextBar({
           </Select>
         </Field>
 
-        <Field id="sidak-input-service" label="Layanan">
+        <Field
+          id="sidak-input-service"
+          label="Layanan"
+          isNext={step === "Layanan"}
+        >
           <Select
             items={serviceItems}
             value={service === "" ? null : service}
@@ -275,8 +341,11 @@ export default function SidakInputContextBar({
               id="sidak-input-service"
               aria-label="Layanan"
               aria-describedby={serviceRequired ? serviceHintId : undefined}
-              aria-invalid={serviceRequired && service === "" ? true : undefined}
-              className={triggerClassName}
+              aria-invalid={
+                serviceRequired && service === "" ? true : undefined
+              }
+              {...nextAttr("Layanan")}
+              className={`${triggerClassName} sidak-next-step`}
             >
               <SelectValue placeholder="Pilih layanan" />
             </SelectTrigger>

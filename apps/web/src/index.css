@@ -1008,6 +1008,32 @@
     }
   }
 
+  /* ── Petunjuk langkah Input Temuan ─────────────────────────
+     Kolom konteks kosong pertama (Folder → Agen → Periode → Layanan)
+     diberi cincin biru yang berdenyut pelan; tanpa gerak, cincinnya diam. */
+  [data-next-step="true"].sidak-next-step {
+    border-color: var(--color-info);
+    box-shadow: 0 0 0 3px
+      color-mix(in oklab, var(--color-info) 30%, transparent);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-next-step="true"].sidak-next-step {
+      animation: sidak-next-step-glow 1.8s ease-in-out infinite;
+    }
+  }
+  @keyframes sidak-next-step-glow {
+    0%,
+    100% {
+      box-shadow: 0 0 0 3px
+        color-mix(in oklab, var(--color-info) 30%, transparent);
+    }
+    50% {
+      box-shadow:
+        0 0 0 5px color-mix(in oklab, var(--color-info) 18%, transparent),
+        0 0 16px 2px color-mix(in oklab, var(--color-info) 35%, transparent);
+    }
+  }
+
   /* ── Kartu rincian titik Posisi agen (Dashboard SIDAK) ─────
      Plot sempit: kartu di bawah grafik supaya tidak menutup titik. Plot
      lebar: kartu di samping titik (`--card-x`, `--card-y` dalam persen),

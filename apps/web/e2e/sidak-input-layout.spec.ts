@@ -12,6 +12,7 @@
 
 import { expect, test, type Page } from "@playwright/test";
 import { assertLocalDevOnlyTarget } from "./helpers/sidakJadwalShiftingHarness";
+import { waitForMockedApi } from "./helpers/hermeticShell";
 import {
   captured,
   expectIsolation,
@@ -111,6 +112,77 @@ test.describe("Input Temuan: satu layar kerja", () => {
     await expect(trigger(page, "Agen")).toBeDisabled();
     await expect(trigger(page, "Periode")).toBeDisabled();
     await expect(trigger(page, "Layanan")).toBeDisabled();
+    expectIsolation(audit);
+  });
+
+  test("petunjuk langkah menyorot kolom kosong pertama lalu pindah: Folder → Agen → Periode", async ({
+    page,
+  }) => {
+    const audit = startAudit();
+    await openInputAudit(page, audit, { initialUrl: "/sidak/input" });
+    await waitForMockedApi(audit, ["/sidak/folders"]);
+
+    const guide = page.getByTestId("sidak-input-next-step");
+    const expectNext = async (name: string) => {
+      await expect(guide).toHaveCount(1);
+      await expect(guide).toHaveAttribute("data-field", name);
+      await expect(guide).toBeVisible();
+      for (const field of ["Folder", "Agen", "Periode", "Layanan"]) {
+        await expect(trigger(page, field), field).toHaveAttribute(
+          "data-next-step",
+          field === name ? "true" : "false",
+        );
+      }
+    };
+
+    await expectNext("Folder");
+
+    await trigger(page, "Folder").click();
+    await page.getByRole("option", { name: FIXTURE.folder.name }).click();
+    await expectNext("Agen");
+
+    await trigger(page, "Agen").click();
+    await page
+      .getByRole("option", { name: new RegExp(FIXTURE.agent.nama) })
+      .click();
+    await expectNext("Periode");
+
+    await selectPeriod(page);
+    await expect(guide).toHaveCount(0);
+    await expect(trigger(page, "Periode")).toHaveAttribute(
+      "data-next-step",
+      "false",
+    );
+    expectIsolation(audit);
+  });
+
+  test("tim Mix: petunjuk langkah pindah ke Layanan setelah periode", async ({
+    page,
+  }) => {
+    const audit = startAudit();
+    await openInputAudit(page, audit, {
+      agents: [MIX_AGENT],
+      fixture: {
+        ...FIXTURE,
+        agent: MIX_AGENT,
+        indicators: [...FIXTURE.indicators],
+      },
+    });
+    // Agen dari deep link baru terpilih setelah daftar agen dimuat.
+    await waitForMockedApi(audit, ["/sidak/agents"]);
+    const guide = page.getByTestId("sidak-input-next-step");
+    await expect(guide).toHaveAttribute("data-field", "Periode");
+
+    await selectPeriod(page);
+    await expect(guide).toHaveAttribute("data-field", "Layanan");
+    await expect(trigger(page, "Layanan")).toHaveAttribute(
+      "data-next-step",
+      "true",
+    );
+
+    await trigger(page, "Layanan").click();
+    await page.getByRole("option", { name: "Call", exact: true }).click();
+    await expect(guide).toHaveCount(0);
     expectIsolation(audit);
   });
 

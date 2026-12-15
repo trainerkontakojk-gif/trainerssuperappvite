@@ -338,7 +338,7 @@ export function expectHermetic(audit: ShellAudit): void {
  * membuktikan request-nya memang terjadi lebih dulu.
  */
 export async function waitForMockedApi(
-  audit: ShellAudit,
+  audit: Pick<ShellAudit, "mockedApi">,
   expected: readonly string[],
   timeoutMs = 15000,
 ): Promise<void> {
