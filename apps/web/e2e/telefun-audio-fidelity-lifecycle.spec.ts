@@ -78,14 +78,35 @@ test.describe("Telefun audio signal fidelity (synthetic, hermetic)", () => {
         connectionCount += 1;
       },
     });
+    // LiveSession stops waiting for a resume after 1.5 s and opens the socket
+    // with playback blocked. Page time only moves in 50 ms steps until both
+    // resumes are pending and stays paused until the cancel is confirmed, so
+    // that timeout cannot settle them first however slow the run is.
+    await page.clock.install();
     const audit = await openTelefun(page);
     await mockRecordingUpload(page);
-    const call = await startRingingCall(page);
+    await page.getByRole("button", { name: /^Mulai simulasi/ }).click();
+    const picker = page.getByRole("dialog", { name: "Siapa yang berlatih?" });
+    await expect(picker.getByText("Suara Anda terdengar.")).toBeVisible({
+      timeout: 15_000,
+    });
+    const startButton = picker.getByRole("button", { name: "Mulai panggilan" });
+    await expect(startButton).toBeEnabled({ timeout: 15_000 });
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000));
+    await startButton.click();
     await expect
-      .poll(() =>
-        page.evaluate(() => (window as any).__telefunAudioProbe.resumeCalls),
+      .poll(
+        async () => {
+          await page.clock.runFor(50);
+          return page.evaluate(
+            () => (window as any).__telefunAudioProbe.resumeCalls,
+          );
+        },
+        { intervals: [50], timeout: 15_000 },
       )
       .toBeGreaterThanOrEqual(2);
+    const call = page.getByRole("region", { name: "Panggilan" });
+    await expect(call).toBeVisible();
     const pendingResumes = await page.evaluate(() => {
       const probe = (window as any).__telefunAudioProbe;
       return {
@@ -101,6 +122,8 @@ test.describe("Telefun audio signal fidelity (synthetic, hermetic)", () => {
       .getByRole("dialog", { name: "Akhiri panggilan?" })
       .getByRole("button", { name: "Akhiri panggilan", exact: true })
       .click();
+    // Cancelled: the late resume timeout and the released resumes may now run.
+    await page.clock.resume();
     await expect(
       page.getByRole("button", { name: /^Mulai simulasi/ }),
     ).toBeVisible();
