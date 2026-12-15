@@ -195,6 +195,33 @@ export function getTemuanSessionKey(
   );
 }
 
+export type QAScoreOptions = {
+  /**
+   * Tanggal `YYYY-MM-DD`. Sesi yang tanggal layanannya sebelum tanggal ini
+   * tidak ikut dipilih sebagai 5 sesi terburuk (pengaturan `aturan_qa`).
+   * `null` atau kosong: semua sesi ikut dipilih.
+   */
+  excludeServiceBefore?: string | null;
+};
+
+/**
+ * Sesi dilewati hanya bila tanggal layanannya diketahui dan sebelum batas.
+ * Satu sesi = satu tiket; kalau barisnya memuat tanggal berbeda, tanggal
+ * paling akhir yang dipakai sehingga sesi tidak dilewati karena salah ketik
+ * di satu baris.
+ */
+function isSessionBeforeCutoff(
+  rows: { tanggal_layanan?: string | null }[],
+  cutoff: string,
+): boolean {
+  let latest: string | null = null;
+  for (const row of rows) {
+    const date = row.tanggal_layanan?.slice(0, 10);
+    if (date && (latest === null || date > latest)) latest = date;
+  }
+  return latest !== null && latest < cutoff;
+}
+
 export function calculateQAScoreFromTemuan(
   indicators: QAIndicator[],
   temuan: {
@@ -203,12 +230,16 @@ export function calculateQAScoreFromTemuan(
     no_tiket?: string | null;
     created_at?: string;
     period_id?: string;
+    tanggal_layanan?: string | null;
   }[],
   serviceWeight?: ServiceWeight,
+  options: QAScoreOptions = {},
 ): QAScore {
   const weight = serviceWeight ?? DEFAULT_SERVICE_WEIGHTS["call"];
-  const sessions: Record<string, { indicator_id: string; nilai: number }[]> =
-    {};
+  const sessions: Record<
+    string,
+    { indicator_id: string; nilai: number; tanggal_layanan?: string | null }[]
+  > = {};
 
   temuan.forEach((t, i) => {
     const key = getTemuanSessionKey(t, i);
@@ -216,7 +247,13 @@ export function calculateQAScoreFromTemuan(
     sessions[key].push(t);
   });
 
-  const sessionScoresArr = Object.values(sessions).map((s) =>
+  const cutoff = options.excludeServiceBefore || null;
+  const selectable = cutoff
+    ? Object.values(sessions).filter((s) => !isSessionBeforeCutoff(s, cutoff))
+    : Object.values(sessions);
+  const excludedSessionCount = Object.keys(sessions).length - selectable.length;
+
+  const sessionScoresArr = selectable.map((s) =>
     scoreSession(indicators, s, weight),
   );
 
@@ -230,6 +267,10 @@ export function calculateQAScoreFromTemuan(
 
   const finalScore = paddedScores.reduce((a, b) => a + b, 0) / MAX_SAMPLING;
 
+  // Skor kategori memakai sesi yang sama dengan skor akhir. Rincian per
+  // parameter di bawah tetap memuat semua temuan, karena temuannya tetap ada.
+  const scoredRows = cutoff ? selectable.flat() : temuan;
+
   const calculateQuickCategoryScore = (cat: "critical" | "non_critical") => {
     if (weight.scoring_mode === "no_category") return finalScore;
     const catInds = indicators.filter((i) => i.category === cat);
@@ -237,7 +278,7 @@ export function calculateQAScoreFromTemuan(
     let totalB = 0,
       earnedB = 0;
     catInds.forEach((ind) => {
-      const tList = temuan.filter((t) => t.indicator_id === ind.id);
+      const tList = scoredRows.filter((t) => t.indicator_id === ind.id);
       const val = tList.length > 0 ? Math.min(...tList.map((t) => t.nilai)) : 3;
       totalB += ind.bobot;
       earnedB += (val / 3) * ind.bobot;
@@ -281,6 +322,7 @@ export function calculateQAScoreFromTemuan(
       weight.scoring_mode === "no_category" ? [] : buildDetail("critical"),
     sessionCount: Object.keys(sessions).length,
     sessionScores: sortedScores,
+    excludedSessionCount,
   } satisfies QAScore;
 }
 

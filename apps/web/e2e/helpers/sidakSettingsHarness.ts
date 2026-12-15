@@ -213,8 +213,17 @@ function seed() {
 }
 seed();
 
+const DEFAULT_SCORING_POLICY = {
+  sessionSelection: "nilai_terburuk",
+  source: "default",
+  updatedAt: null,
+  updatedByName: null,
+} as const;
+let scoringPolicy: Record<string, unknown> = { ...DEFAULT_SCORING_POLICY };
+
 export function resetStore(): void {
   seed();
+  scoringPolicy = { ...DEFAULT_SCORING_POLICY };
   captures = [];
   failures = new Map();
 }
@@ -297,6 +306,21 @@ function handle(
   const path = pathname.slice(API_PREFIX.length);
 
   if (method === "GET" && path === "/periods") return ok(PERIODS);
+
+  // Bagian "Pemilihan 5 tiket terburuk" di atas tab layanan (PR 209).
+  if (method === "GET" && path === "/scoring-policy") {
+    return ok(scoringPolicy);
+  }
+  if (method === "PUT" && path === "/scoring-policy") {
+    captures.push({ kind: "scoringPolicy", body });
+    scoringPolicy = {
+      sessionSelection: body.sessionSelection,
+      source: "policy",
+      updatedAt: "2026-12-15T03:00:00.000Z",
+      updatedByName: "Admin Uji",
+    };
+    return ok(scoringPolicy);
+  }
 
   if (method === "GET" && path === "/rule-versions") {
     if (shouldFail("listVersions")) return err("Gagal memuat versi aturan");

@@ -85,6 +85,15 @@ export default function SidakInputSessionSummary({
             )}
           </p>
         ) : null}
+        {liveScore && liveScore.excludedSessionCount > 0 ? (
+          <p
+            data-testid="sidak-session-summary-excluded"
+            className="text-caption text-muted-foreground"
+          >
+            {liveScore.excludedSessionCount} tiket dengan tanggal layanan
+            sebelum awal periode tidak ikut dipilih (aturan QA).
+          </p>
+        ) : null}
       </div>
       {actions ? (
         <div className="flex flex-wrap items-center gap-2">{actions}</div>

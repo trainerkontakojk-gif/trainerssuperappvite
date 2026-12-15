@@ -20,6 +20,7 @@ export type DashboardTemuanRow = {
   sebaiknya?: string | null;
   no_tiket?: string | null;
   created_at?: string;
+  tanggal_layanan?: string | null;
   is_phantom_padding?: boolean | null;
   profiler_peserta?: {
     id?: string;
@@ -71,6 +72,7 @@ export type DashboardScoreRow = {
   no_tiket?: string | null;
   created_at?: string;
   period_id?: string;
+  tanggal_layanan?: string | null;
 };
 
 export type DashboardAgentMetrics = {
@@ -106,6 +108,7 @@ export function toDashboardScoreRows(
         no_tiket: row.no_tiket ?? null,
         created_at: row.created_at,
         period_id: row.period_id,
+        tanggal_layanan: row.tanggal_layanan ?? null,
       },
     ];
   });

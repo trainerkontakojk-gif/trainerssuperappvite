@@ -21,6 +21,8 @@ import type {
   MonitoringSessionPage,
   PracticeLimitsOverview,
   PracticeModule,
+  SidakScoringPolicy,
+  SidakSessionSelection,
   SidakSimulationDetail,
   SidakSimulationModule,
   SidakSimulationPage,
@@ -408,6 +410,13 @@ type AiClient = {
 };
 
 type SidakClient = {
+  /** Cara SIDAK memilih 5 sesi terburuk per agen (global). */
+  "scoring-policy": {
+    $get(): Promise<RpcResponse<SidakScoringPolicy>>;
+    $put(args: {
+      json: { sessionSelection: SidakSessionSelection };
+    }): Promise<RpcResponse<SidakScoringPolicy>>;
+  };
   /**
    * Read-only jadwal shifting dari WFM Dash Pro.
    *

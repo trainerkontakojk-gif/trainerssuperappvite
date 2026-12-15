@@ -180,6 +180,7 @@ test.beforeAll(async () => {
         break;
       case "/rest/v1/qa_service_rule_versions":
       case "/rest/v1/qa_service_weights":
+      case "/rest/v1/sidak_scoring_policy":
       case "/rest/v1/profiler_folders":
       case "/rest/v1/ai_model_policy":
       case "/rest/v1/ai_thinking_policy":

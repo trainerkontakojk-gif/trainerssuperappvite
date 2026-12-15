@@ -77,6 +77,7 @@ describe("normalizePeriodScoringRows", () => {
         period_id: "p-jan",
         no_tiket: null,
         created_at: undefined,
+        tanggal_layanan: null,
       },
     ]);
   });

@@ -34,6 +34,7 @@ export type PeriodScoringRow = {
   no_tiket?: string | null;
   created_at?: string;
   period_id: string;
+  tanggal_layanan?: string | null;
 };
 
 export type PeriodScoringContext = {
@@ -225,6 +226,7 @@ export function normalizePeriodScoringRows(
   no_tiket?: string | null;
   created_at?: string;
   period_id?: string;
+  tanggal_layanan?: string | null;
 }[] {
   return rows.flatMap((row) => {
     if (typeof row.nilai !== "number") return [];
@@ -237,6 +239,7 @@ export function normalizePeriodScoringRows(
         no_tiket: row.no_tiket ?? null,
         created_at: row.created_at,
         period_id: row.period_id,
+        tanggal_layanan: row.tanggal_layanan ?? null,
       },
     ];
   });

@@ -89,6 +89,17 @@ finalAgentScore = (s1 + s2 + s3 + s4 + s5) / 5
 
 `s1..s5` adalah lima skor sesi hasil sampling setelah padding.
 
+### Sesi yang boleh dipilih
+
+Pengaturan global "Pemilihan 5 tiket terburuk" di halaman Parameter QA (tabel `sidak_scoring_policy`, `GET/PUT /sidak/scoring-policy`) menentukan sesi mana yang masuk langkah 2:
+
+- **Nilai terburuk riil** (`nilai_terburuk`, bawaan): semua sesi di sheet periode.
+- **Ikuti aturan QA** (`aturan_qa`): sesi dengan tanggal layanan sebelum awal periode dilewati. Awal periode adalah tanggal 1 bulan periode, kecuali Januari yang mulai 16 Desember tahun sebelumnya karena Desember ditutup tanggal 15 (`getSidakPeriodStartDate`). Jadi tiket 30 November di sheet Desember dilewati, sedangkan tiket 20 Desember di sheet Januari tetap dipilih. Belum ada batas akhir: tiket setelah tanggal 15 yang tercatat di sheet Desember tetap dipilih. Sesinya tetap tersimpan, tetap dihitung di jumlah sesi, dan temuannya tetap tampil di rincian parameter, tetapi tidak ikut skor akhir maupun skor kategori. Sesi tanpa tanggal layanan tetap dipilih; bila baris satu tiket bertanggal berbeda, tanggal paling akhir yang dipakai.
+
+Web memakai aturan yang sama di dua tempat yang menghitung sendiri: skor sementara di Input Temuan (pilihan dikirim `GET /sidak/resolved-input-config` sebagai `sessionSelection`, ringkasan sesi menyebut jumlah tiket yang dilewati) dan daftar 5 tiket terburuk di detail agen (pilihan dikirim `GET /sidak/agents/:id` sebagai `sessionSelection`). Batas dan aturan "tanggal paling akhir" ada di `getSidakSessionCutoff` dan `isSidakSessionBeforeCutoff` (`packages/types/src/sidak-scoring-policy.ts`).
+
+Skor sementara Input Temuan (`apps/web/src/lib/scoring.ts`) memakai cara hitung yang sama dengan API: skor tiap sesi dari temuan sesi itu sendiri, rata-rata 5 sesi terendah, skor kategori dari nilai terendah tiap parameter. `sidak-session-selection-api.spec.ts` membandingkan keduanya.
+
 ## Rumus Clean Session
 
 Clean session tetap dihitung sebagai audit valid, tetapi tidak menambah defect.

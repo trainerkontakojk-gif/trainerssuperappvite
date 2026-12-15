@@ -3,6 +3,10 @@ import type { EfekTrainingEntry } from "./efek";
 import type { PhotoFrameValue } from "./profiler";
 import { getSidakCalendarMonth } from "./sidak-calendar";
 import { temuanWaktuSchema } from "./sidak-time";
+import {
+  sidakSessionSelectionSchema,
+  type SidakSessionSelection,
+} from "./sidak-scoring-policy";
 export * from "./sidak-time";
 
 export const serviceTypeSchema = z.enum([
@@ -553,6 +557,11 @@ export interface QAScore {
   criticalDetail: ScoreDetail[];
   sessionCount: number;
   sessionScores: number[];
+  /**
+   * Sesi yang tidak ikut dipilih karena tanggal layanannya sebelum awal bulan
+   * periode (pengaturan `aturan_qa`). Tetap dihitung di `sessionCount`.
+   */
+  excludedSessionCount?: number;
 }
 
 export interface DashboardSummary {
@@ -1029,6 +1038,11 @@ export interface AgentDetailData {
     service_type: ServiceType;
   }[];
   rootCauses: RootCauseResult[];
+  /**
+   * Cara memilih 5 sesi terburuk yang berlaku saat data dimuat, supaya daftar
+   * tiket terburuk di web sama dengan nilai dari API. Kosong: `nilai_terburuk`.
+   */
+  sessionSelection?: SidakSessionSelection;
   initialYear: number;
   initialService: ServiceType;
   initialTrendRange: { start: number; end: number };
@@ -1069,6 +1083,8 @@ export const resolvedSidakInputConfigSchema = z.object({
   }),
   ruleVersionId: z.string().uuid().nullable(),
   hasDraftVersion: z.boolean(),
+  /** Cara memilih 5 sesi terburuk untuk skor sementara Input Temuan. */
+  sessionSelection: sidakSessionSelectionSchema.optional(),
 });
 
 export type ResolvedSidakInputConfig = z.infer<

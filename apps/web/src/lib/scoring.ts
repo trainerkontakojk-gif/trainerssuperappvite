@@ -1,8 +1,9 @@
-import type {
-  ServiceType,
-  ServiceWeight,
-  QAIndicator,
-  ScoringMode,
+import {
+  isSidakSessionBeforeCutoff,
+  type ServiceType,
+  type ServiceWeight,
+  type QAIndicator,
+  type ScoringMode,
 } from "@trainers/types";
 
 export const DEFAULT_SERVICE_WEIGHTS: Record<ServiceType, ServiceWeight> = {
@@ -143,88 +144,101 @@ export interface QAScoreResult {
   criticalScore: number;
   sessionCount: number;
   mode: ScoringMode;
+  /**
+   * Sesi yang tidak ikut dipilih karena tanggal layanannya sebelum awal
+   * periode (mode `aturan_qa`). Tetap dihitung di `sessionCount`.
+   */
+  excludedSessionCount: number;
 }
 
+type ScoringTemuan = {
+  indicator_id: string;
+  nilai: number;
+  no_tiket?: string | null;
+  tanggal_layanan?: string | null;
+  created_at?: string;
+  period_id?: string;
+};
+
+export interface QAScoreOptions {
+  /**
+   * Tanggal `YYYY-MM-DD`. Sesi yang tanggal layanannya sebelum tanggal ini
+   * tidak ikut dipilih sebagai 5 sesi terburuk (sama dengan API).
+   */
+  excludeServiceBefore?: string | null;
+}
+
+const MAX_SAMPLING = 5;
+
+/** Kunci sesi sama dengan `getTemuanSessionKey` di API. */
+function sessionKeyOf(t: ScoringTemuan, index: number): string {
+  return (
+    t.no_tiket?.trim() || `__no_ticket_${t.created_at ?? t.period_id ?? index}`
+  );
+}
+
+/**
+ * Skor QA satu agen di satu periode, dengan cara hitung yang sama dengan
+ * `calculateQAScoreFromTemuan` di API (apps/api/src/lib/scoring.ts), supaya
+ * skor sementara di Input Temuan sama dengan nilai di dashboard:
+ * skor tiap sesi dihitung dari temuan sesi itu sendiri, lalu skor akhir adalah
+ * rata-rata 5 sesi terendah (kurang dari 5 diisi 100). Skor kategori memakai
+ * nilai terendah tiap parameter dari sesi yang dipilih, seperti API.
+ */
 export function calculateQAScoreFromTemuan(
   indicators: QAIndicator[],
-  temuan: { indicator_id: string; nilai: number; no_tiket?: string | null }[],
+  temuan: ScoringTemuan[],
   activeWeight: ServiceWeight,
+  options: QAScoreOptions = {},
 ): QAScoreResult | null {
   if (!indicators.length) return null;
 
-  const MAX_SAMPLING = 5;
-
-  const sesiMap = new Map<string, { nilai: number; bobot: number }[]>();
-  temuan.forEach((t) => {
-    const key = t.no_tiket?.trim() || `__solo_${t.indicator_id}`;
-    if (!sesiMap.has(key)) sesiMap.set(key, []);
-    const ind = indicators.find((i) => i.id === t.indicator_id);
-    sesiMap.get(key)!.push({ nilai: t.nilai, bobot: ind?.bobot ?? 1 });
+  const sessions = new Map<string, ScoringTemuan[]>();
+  temuan.forEach((t, index) => {
+    const key = sessionKeyOf(t, index);
+    const rows = sessions.get(key);
+    if (rows) rows.push(t);
+    else sessions.set(key, [t]);
   });
 
-  if (sesiMap.size === 0) {
-    return {
-      finalScore: 100, nonCriticalScore: 100, criticalScore: 100,
-      sessionCount: 0, mode: activeWeight.scoring_mode,
-    };
-  }
+  const cutoff = options.excludeServiceBefore || null;
+  const selectable = [...sessions.values()].filter(
+    (rows) => !isSidakSessionBeforeCutoff(rows, cutoff),
+  );
 
-  const calcCatScore = (cat: "critical" | "non_critical"): number => {
+  const sessionScores = selectable
+    .map((rows) => scoreSession(indicators, rows, activeWeight))
+    .sort((a, b) => a - b)
+    .slice(0, MAX_SAMPLING);
+  while (sessionScores.length < MAX_SAMPLING) sessionScores.push(100);
+  const final =
+    sessionScores.reduce((sum, score) => sum + score, 0) / MAX_SAMPLING;
+
+  const scoredRows = selectable.flat();
+  const categoryScore = (cat: "critical" | "non_critical"): number => {
     const catInds = indicators.filter((i) => i.category === cat);
     if (catInds.length === 0) return 100;
-    return sesiMap.size > 0 ? (() => {
-      const catSes = Array.from(sesiMap.values()).map((items) => {
-        let totalB = 0, earnedB = 0;
-        catInds.forEach((ind) => {
-          const t = items.find((f) => {
-            const source = temuan.find((s) => s.indicator_id === ind.id);
-            return source && f === items[items.indexOf(items.find(f2 => f2 === f)!)]; 
-          });
-          const actual = temuan.find((s) => s.indicator_id === ind.id);
-          const val = actual ? actual.nilai : 3;
-          totalB += ind.bobot;
-          earnedB += (val / 3) * ind.bobot;
-        });
-        return totalB > 0 ? (earnedB / totalB) * 100 : 100;
-      });
-      const sorted = [...catSes].sort((a, b) => a - b);
-      const selected = sorted.slice(0, MAX_SAMPLING);
-      const padded = [...selected];
-      while (padded.length < MAX_SAMPLING) padded.push(100);
-      return padded.reduce((a, b) => a + b, 0) / MAX_SAMPLING;
-    })() : 100;
+    let total = 0,
+      earned = 0;
+    catInds.forEach((ind) => {
+      const values = scoredRows
+        .filter((t) => t.indicator_id === ind.id)
+        .map((t) => t.nilai);
+      const nilai = values.length > 0 ? Math.min(...values) : 3;
+      total += ind.bobot;
+      earned += (nilai / 3) * ind.bobot;
+    });
+    return total === 0 ? 100 : (earned / total) * 100;
   };
 
-  if (activeWeight.scoring_mode === "weighted") {
-    const nc = calcCatScore("non_critical");
-    const cr = calcCatScore("critical");
-    const final = nc * activeWeight.non_critical_weight + cr * activeWeight.critical_weight;
-    return {
-      finalScore: Math.round(final),
-      nonCriticalScore: Math.round(nc),
-      criticalScore: Math.round(cr),
-      sessionCount: sesiMap.size,
-      mode: "weighted",
-    };
-  }
-
-  const allScores = Array.from(sesiMap.values()).map((items) => {
-    let totalB = 0, earnedB = 0;
-    items.forEach((item) => { totalB += item.bobot; earnedB += (item.nilai / 3) * item.bobot; });
-    return totalB > 0 ? (earnedB / totalB) * 100 : 100;
-  });
-
-  const sorted = [...allScores].sort((a, b) => a - b);
-  const selected = sorted.slice(0, MAX_SAMPLING);
-  const padded = [...selected];
-  while (padded.length < MAX_SAMPLING) padded.push(100);
-  const final = padded.reduce((a, b) => a + b, 0) / MAX_SAMPLING;
-
+  const weighted = activeWeight.scoring_mode === "weighted";
   return {
     finalScore: Math.round(final),
-    nonCriticalScore: Math.round(final),
-    criticalScore: Math.round(final),
-    sessionCount: sesiMap.size,
+    // Mode flat dan tanpa kategori hanya menampilkan skor akhir.
+    nonCriticalScore: Math.round(weighted ? categoryScore("non_critical") : final),
+    criticalScore: Math.round(weighted ? categoryScore("critical") : final),
+    sessionCount: sessions.size,
+    excludedSessionCount: sessions.size - selectable.length,
     mode: activeWeight.scoring_mode,
   };
 }

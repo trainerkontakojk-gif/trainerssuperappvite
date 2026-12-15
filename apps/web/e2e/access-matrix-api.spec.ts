@@ -26,6 +26,7 @@ function slideReportFixture(url: URL): unknown {
       return [reportPeriod];
     case "/rest/v1/qa_service_rule_versions":
     case "/rest/v1/qa_service_weights":
+    case "/rest/v1/sidak_scoring_policy":
     case "/rest/v1/profiler_folders":
       return [];
     case "/rest/v1/qa_indicators":
