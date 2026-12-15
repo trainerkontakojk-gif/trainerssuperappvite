@@ -42,6 +42,12 @@ import {
   AvatarFallback,
 } from "../../../components/ui/avatar";
 import { getKetikConsumerAvatarUrl } from "../../ketik/lib/ketik-avatar";
+import {
+  CLEANUP_PENDING_MESSAGE,
+  callTrouble,
+  isEndingCall,
+  usePhoneCallLifecycle,
+} from "./phoneCallLifecycle";
 
 type TelefunEndSessionReason = "completed" | "failed" | "timeout";
 
@@ -109,8 +115,6 @@ function greetingCueReducer(
       return cue.status === "done" ? cue : { status: "done" };
   }
 }
-const CLEANUP_PENDING_MESSAGE =
-  "Panggilan belum tersimpan. Coba lagi untuk mengakhiri.";
 function getInitials(name: string): string {
   return name
     .split(/\s+/)
@@ -129,20 +133,17 @@ export const PhoneInterface: React.FC<PhoneInterfaceProps> = ({
   participantLabel = null,
   onRetry,
 }) => {
-  const [connectionState, setConnectionState] = useState("Memanggil...");
+  const { call, callRef, dispatch: dispatchCall } = usePhoneCallLifecycle();
+  // The transport's own label; the screen shows it once the phone is picked up.
+  const [transportStatus, setTransportStatus] = useState("Menghubungkan...");
   const [callDuration, setCallDuration] = useState(0);
   const callDurationRef = useRef(0);
   const [isMuted, setIsMuted] = useState(false);
   const [isAiSpeaking, setIsAiSpeaking] = useState(false);
-  const [isRinging, setIsRinging] = useState(true);
   const [agentVolume, setAgentVolume] = useState(0);
   const [activeHold, setActiveHold] = useState<ActiveHoldUi | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [isDisconnecting, setIsDisconnecting] = useState(false);
-  const [cleanupRetryable, setCleanupRetryable] = useState(false);
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
   const [playbackBlocked, setPlaybackBlocked] = useState(false);
-  const [terminalFailure, setTerminalFailure] = useState(false);
   const [confirmEndOpen, setConfirmEndOpen] = useState(false);
   // Dialog konfirmasi dirender di dalam lapisan panggilan (`fixed z-[100]`).
   const [layer, setLayer] = useState<HTMLElement | null>(null);
@@ -151,17 +152,21 @@ export const PhoneInterface: React.FC<PhoneInterfaceProps> = ({
   const holdSequenceRef = useRef(0);
 
   const sessionRef = useRef<TelefunTransportSession | null>(null);
-  const terminalFailureRef = useRef(false);
   const mountedRef = useRef(true);
 
-  // End-call idempotency refs
-  const isDisconnectingRef = useRef(false);
-  const endCallStartedRef = useRef(false);
   const cleanupRetryButtonRef = useRef<HTMLButtonElement | null>(null);
   const retryStartedRef = useRef(false);
-  // A terminal recording must not dismiss the failure/recovery screen.
+  // A terminal recording must not dismiss the failure/recovery screen; it is
+  // delivered once the failed call has ended.
   const pendingFailedRecordingRef = useRef<(() => Promise<void>) | null>(null);
-  const failedCleanupCompleteRef = useRef(false);
+
+  const trouble = callTrouble(call);
+  const isRinging = !trouble.pickedUp;
+  const isDisconnecting = isEndingCall(call);
+  const terminalFailure = trouble.terminal;
+  const error = trouble.message;
+  const cleanupRetryable = call.status === "end-retry";
+  const connectionState = isRinging ? "Memanggil..." : transportStatus;
 
   const uiAudioContextRef = useRef<AudioContext | null>(null);
   const holdMusicOscillators = useRef<OscillatorNode[]>([]);
@@ -182,10 +187,8 @@ export const PhoneInterface: React.FC<PhoneInterfaceProps> = ({
   }, [isMuted]);
 
   useEffect(() => {
-    if (cleanupRetryable && !isDisconnecting) {
-      cleanupRetryButtonRef.current?.focus();
-    }
-  }, [cleanupRetryable, isDisconnecting]);
+    if (cleanupRetryable) cleanupRetryButtonRef.current?.focus();
+  }, [cleanupRetryable]);
 
   const getUiContext = () => {
     if (
@@ -317,14 +320,16 @@ export const PhoneInterface: React.FC<PhoneInterfaceProps> = ({
     let isActive = true;
     mountedRef.current = true;
 
-    let ringing = true;
-    let latestStatus = "Menghubungkan...";
+    // A remount (StrictMode) replaces this session while the screen stays
+    // mounted; its late callbacks must not touch the new call. After a real
+    // unmount a terminal failure is still recorded, so a failed recording is
+    // held back instead of delivered.
+    const isStale = () => !isActive && mountedRef.current;
 
     const startCallSequence = async () => {
       sentTimeCues.current = new Set();
-      terminalFailureRef.current = false;
-      setTerminalFailure(false);
-      setCleanupRetryable(false);
+      dispatchCall({ type: "started" });
+      setTransportStatus("Menghubungkan...");
       setPlaybackBlocked(false);
 
       try {
@@ -340,20 +345,20 @@ export const PhoneInterface: React.FC<PhoneInterfaceProps> = ({
           };
 
           session.onStatusChange = (s) => {
-            if (s === "Gagal" || s.startsWith("Error")) {
-              terminalFailureRef.current = true;
-              if (isActive) setTerminalFailure(true);
+            if ((s === "Gagal" || s.startsWith("Error")) && !isStale()) {
+              dispatchCall({ type: "failed", message: null });
             }
+            if (!isActive) return;
             // Selama berdering layar tetap "Memanggil…"; status terakhir
             // dipakai begitu telepon diangkat.
-            latestStatus = s;
-            if (isActive && !ringing) setConnectionState(s);
+            setTransportStatus(s);
           };
           session.onStateChange = (state) => {
-            if (!isActive) return;
-            if (state === "ready") setConnectionState("Tersambung");
-            if (state === "ended" && !terminalFailureRef.current) {
-              setConnectionState("Selesai");
+            // The ringing screen keeps the last status label for pickup.
+            if (!isActive || !callTrouble(callRef.current).pickedUp) return;
+            if (state === "ready") setTransportStatus("Tersambung");
+            if (state === "ended" && !callTrouble(callRef.current).terminal) {
+              setTransportStatus("Selesai");
             }
           };
           session.onError = (e) => {
@@ -361,16 +366,9 @@ export const PhoneInterface: React.FC<PhoneInterfaceProps> = ({
             // Pending release is retryable, not evidence of capture failure.
             // The socket-close observer can run after handleEndCall's catch.
             if (message === CLEANUP_PENDING_MESSAGE) {
-              if (isActive) {
-                setCleanupRetryable(true);
-                setError(message);
-              }
-              return;
-            }
-            terminalFailureRef.current = true;
-            if (isActive) {
-              setTerminalFailure(true);
-              setError(message);
+              if (isActive) dispatchCall({ type: "cleanup-pending" });
+            } else if (!isStale()) {
+              dispatchCall({ type: "failed", message });
             }
           };
           session.onPlaybackBlocked = () => {
@@ -409,7 +407,10 @@ export const PhoneInterface: React.FC<PhoneInterfaceProps> = ({
                     async () => {
                       if (!mountedRef.current) return false;
                       await session.waitForAudioRelease();
-                      return mountedRef.current && !terminalFailureRef.current;
+                      return (
+                        mountedRef.current &&
+                        !callTrouble(callRef.current).terminal
+                      );
                     },
                   );
                 } catch (err) {
@@ -417,17 +418,16 @@ export const PhoneInterface: React.FC<PhoneInterfaceProps> = ({
                   callbackResult = undefined;
                 }
               }
-              if (mountedRef.current && !isDisconnectingRef.current) {
+              const latest = callRef.current;
+              if (mountedRef.current && !isEndingCall(latest)) {
                 onEndSessionRef.current(
-                  terminalFailureRef.current ? "failed" : "completed",
+                  callTrouble(latest).terminal ? "failed" : "completed",
                 );
               }
               return callbackResult;
             };
-            if (
-              terminalFailureRef.current &&
-              !failedCleanupCompleteRef.current
-            ) {
+            const latest = callRef.current;
+            if (callTrouble(latest).terminal && latest.status !== "ended") {
               pendingFailedRecordingRef.current = deliverRecording;
               return;
             }
@@ -436,8 +436,6 @@ export const PhoneInterface: React.FC<PhoneInterfaceProps> = ({
         };
 
         if (!isActive) return;
-        setIsRinging(true);
-        setConnectionState("Memanggil...");
         const ring = playIncomingRing();
 
         // Sambungan disiapkan selama berdering. Sesi baru merekam dan
@@ -452,33 +450,27 @@ export const PhoneInterface: React.FC<PhoneInterfaceProps> = ({
             microphoneDeviceId: config.microphoneDeviceId,
           })
           .catch((connectError: unknown) => {
-            if (terminalFailureRef.current) return;
-            terminalFailureRef.current = true;
-            if (isActive) {
-              setTerminalFailure(true);
-              setError(mapTelefunTransportError(connectError));
-            }
+            if (isStale()) return;
+            dispatchCall({
+              type: "failed",
+              message: mapTelefunTransportError(connectError),
+              ifFirst: true,
+            });
           });
 
         await ring;
-        ringing = false;
-        if (!isActive || endCallStartedRef.current) {
-          return;
-        }
-
-        setIsRinging(false);
-        setConnectionState(latestStatus);
+        // A call ended while ringing keeps its ringing screen until unmount.
+        if (!isActive || isEndingCall(callRef.current)) return;
+        dispatchCall({ type: "picked-up" });
       } catch (err: unknown) {
-        const failureAlreadyReported = terminalFailureRef.current;
-        if (!failureAlreadyReported) {
-          terminalFailureRef.current = true;
-          setTerminalFailure(true);
-        }
-        setIsRinging(false);
         console.error("[Telefun] Failed to initialize session:", err);
-        if (isActive && !failureAlreadyReported) {
-          setError(mapTelefunTransportError(err));
-        }
+        if (isStale()) return;
+        dispatchCall({
+          type: "failed",
+          message: mapTelefunTransportError(err),
+          ifFirst: true,
+        });
+        dispatchCall({ type: "picked-up" });
       }
     };
 
@@ -533,13 +525,13 @@ export const PhoneInterface: React.FC<PhoneInterfaceProps> = ({
   const isOnHold = activeHold !== null;
 
   const retryAudioPlayback = async () => {
-    if (isDisconnectingRef.current) return;
+    if (isEndingCall(callRef.current)) return;
     const didPlay = await sessionRef.current?.retryPlayback();
     if (didPlay) setPlaybackBlocked(false);
   };
 
   const toggleHold = () => {
-    if (isDisconnectingRef.current) return;
+    if (isEndingCall(callRef.current)) return;
     if (activeHold) {
       setActiveHold(null);
       stopHoldMusic();
@@ -570,10 +562,8 @@ export const PhoneInterface: React.FC<PhoneInterfaceProps> = ({
   const handleEndCall = useCallback(
     async (reason?: TelefunEndSessionReason) => {
       // Guard: prevent concurrent end-call executions
-      if (endCallStartedRef.current) return false;
-      endCallStartedRef.current = true;
-      setIsDisconnecting(true);
-      isDisconnectingRef.current = true;
+      if (isEndingCall(callRef.current)) return false;
+      dispatchCall({ type: "end-started" });
 
       stopHoldMusic();
       if (
@@ -595,34 +585,27 @@ export const PhoneInterface: React.FC<PhoneInterfaceProps> = ({
         }
       } catch (err) {
         console.error("[Telefun] disconnect error:", err);
-        if (mountedRef.current) {
-          // A 503 means the same durable finalization key still owns the
-          // attempt. Keep this component mounted and let the trainer retry.
-          setIsDisconnecting(false);
-          isDisconnectingRef.current = false;
-          endCallStartedRef.current = false;
-          setCleanupRetryable(true);
-          setError(CLEANUP_PENDING_MESSAGE);
-        }
+        // A 503 means the same durable finalization key still owns the
+        // attempt. Keep this component mounted and let the trainer retry.
+        if (mountedRef.current) dispatchCall({ type: "end-failed" });
         return false;
       }
 
-      setCleanupRetryable(false);
       // Recorder completion can fail while disconnect is awaited. Use the
       // terminal result so the deferred failed recording is delivered too.
-      const endReason = terminalFailureRef.current ? "failed" : reason;
+      const ended = dispatchCall({ type: "end-succeeded" });
+      const endReason = callTrouble(ended).terminal ? "failed" : reason;
       if (mountedRef.current) onEndSessionRef.current(endReason);
       if (endReason === "failed") {
         // Notify the route before recording delivery so it saves the failed
         // attempt without navigating to Telaah over the recovery action.
-        failedCleanupCompleteRef.current = true;
         const pending = pendingFailedRecordingRef.current;
         pendingFailedRecordingRef.current = null;
         await pending?.();
       }
       return true;
     },
-    [stopHoldMusic],
+    [callRef, dispatchCall, stopHoldMusic],
   );
 
   const retryFailedCall = async () => {
@@ -630,7 +613,9 @@ export const PhoneInterface: React.FC<PhoneInterfaceProps> = ({
     retryStartedRef.current = true;
     try {
       await onRetry(() =>
-        handleEndCall(terminalFailureRef.current ? "failed" : undefined),
+        handleEndCall(
+          callTrouble(callRef.current).terminal ? "failed" : undefined,
+        ),
       );
     } finally {
       retryStartedRef.current = false;
@@ -985,7 +970,9 @@ export const PhoneInterface: React.FC<PhoneInterfaceProps> = ({
                   disabled={isDisconnecting}
                   onClick={() =>
                     void handleEndCall(
-                      terminalFailureRef.current ? "failed" : undefined,
+                      callTrouble(callRef.current).terminal
+                        ? "failed"
+                        : undefined,
                     )
                   }
                 >
@@ -1023,7 +1010,7 @@ export const PhoneInterface: React.FC<PhoneInterfaceProps> = ({
               variant="outline"
               onClick={() =>
                 void handleEndCall(
-                  terminalFailureRef.current ? "failed" : undefined,
+                  callTrouble(callRef.current).terminal ? "failed" : undefined,
                 )
               }
               disabled={isDisconnecting}
@@ -1062,7 +1049,9 @@ export const PhoneInterface: React.FC<PhoneInterfaceProps> = ({
               variant={isMuted ? "default" : "outline"}
               size="icon-lg"
               onClick={() => {
-                if (!isDisconnectingRef.current) setIsMuted((muted) => !muted);
+                if (!isEndingCall(callRef.current)) {
+                  setIsMuted((muted) => !muted);
+                }
               }}
               disabled={isOnHold || isRinging || isDisconnecting}
               aria-label={isMuted ? "Unmute" : "Mute"}
@@ -1171,7 +1160,10 @@ function CallControl({
   return (
     <div className="flex flex-col items-center gap-1.5">
       {children}
-      <span aria-hidden="true" className="text-caption font-medium text-foreground">
+      <span
+        aria-hidden="true"
+        className="text-caption font-medium text-foreground"
+      >
         {label}
       </span>
     </div>
