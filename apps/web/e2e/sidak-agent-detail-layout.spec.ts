@@ -262,9 +262,29 @@ test.describe("Tata letak detail agent", () => {
     // Di layar setinggi ini seluruh sidebar muat, jadi ia menempel saat konten
     // kanan di-scroll.
     await expect(aside).toHaveAttribute("data-sticky", "true");
-    await page
-      .getByRole("region", { name: "Akar masalah" })
-      .scrollIntoViewIfNeeded();
+    // Gulir area konten sampai bawah. `scrollIntoViewIfNeeded` pada "Akar
+    // masalah" tidak menggulir apa pun bila bagian itu sudah terlihat penuh.
+    const content = page.getByRole("region", { name: "Konten halaman" });
+    const tabsBottom = await box(
+      page.getByRole("tablist", { name: "Bagian profil agen" }),
+    ).then((b) => b.y + b.height);
+    const contentTop = (await box(content)).y;
+    const scrollRoom = await content.evaluate(
+      (el) => el.scrollHeight - el.clientHeight,
+    );
+    expect(
+      scrollRoom,
+      "konten kanan terlalu pendek untuk menggulir daftar tab keluar layar",
+    ).toBeGreaterThan(tabsBottom - contentTop);
+    const asideTopBefore = (await box(aside)).y;
+    await content.evaluate((el) =>
+      el.scrollTo({ top: el.scrollHeight, behavior: "instant" }),
+    );
+    await expect
+      .poll(() => content.evaluate((el) => el.scrollTop))
+      .toBeGreaterThan(tabsBottom - contentTop);
+    // Menempel: sidebar tetap di tempat walau konten bergeser.
+    expect(Math.abs((await box(aside)).y - asideTopBefore)).toBeLessThanOrEqual(1);
     await expect(
       page.getByRole("tablist", { name: "Bagian profil agen" }),
     ).not.toBeInViewport();
