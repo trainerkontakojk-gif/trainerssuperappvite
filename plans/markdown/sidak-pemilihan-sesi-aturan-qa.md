@@ -6,7 +6,7 @@ Lane D (skema baru dan perubahan lintas modul skor SIDAK). Perbandingan control 
 
 - Satu pengaturan global (semua layanan, semua periode) dengan dua pilihan:
   - "Nilai terburuk riil" (`nilai_terburuk`, bawaan): semua sesi di sheet periode bisa terpilih sebagai 5 sesi terburuk. Perilaku sekarang, angka tidak berubah.
-  - "Ikuti aturan QA" (`aturan_qa`): sesi dengan tanggal layanan sebelum tanggal 1 bulan periode tetap tersimpan dan tampil, tetapi tidak ikut dipilih untuk skor agen.
+  - "Ikuti aturan QA" (`aturan_qa`): sesi dengan tanggal layanan sebelum awal periode (tanggal 1 bulan periode; Januari mulai 16 Desember tahun sebelumnya, dicek Fajar 15 Des) tetap tersimpan dan tampil, tetapi tidak ikut dipilih untuk skor agen.
 - Satu sesi (tiket) dilewati hanya bila tanggal layanannya diketahui dan sebelum batas. Bila baris satu tiket punya tanggal berbeda, tanggal paling akhir yang dipakai. Sesi tanpa tanggal layanan tetap dipilih.
 - Skor kategori (kritis dan non-kritis) memakai sesi yang sama dengan skor akhir. Rincian per parameter tetap memuat semua temuan, karena temuannya tetap ada.
 - Semua tempat API yang menghitung skor agen memakai pengaturan ini: ranking dan tren dashboard, daftar dan detail agen (termasuk slide agen), forecast, ringkasan dashboard tulis-saja, dan laporan EFEK.

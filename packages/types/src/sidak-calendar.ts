@@ -30,6 +30,16 @@ export function getSidakOpenForecastPeriod(now: Date = new Date()): SidakMonth {
     : { year, month };
 }
 
+/**
+ * First service date (YYYY-MM-DD) that belongs to a SIDAK period. January
+ * starts on 16 December of the previous year because December closes on the
+ * 15th; every other month starts on its 1st.
+ */
+export function getSidakPeriodStartDate({ year, month }: SidakMonth): string {
+  if (month === 1) return `${year - 1}-12-16`;
+  return `${year}-${String(month).padStart(2, "0")}-01`;
+}
+
 export function isBeforeSidakPeriod(
   period: SidakMonth,
   cutoff: SidakMonth,

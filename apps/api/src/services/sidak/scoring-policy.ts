@@ -1,4 +1,5 @@
 import {
+  getSidakPeriodStartDate,
   SIDAK_SESSION_SELECTION_DEFAULT,
   sidakSessionSelectionSchema,
   type SidakScoringPolicy,
@@ -107,15 +108,17 @@ export async function setSidakScoringPolicy(
 }
 
 /**
- * Batas tanggal layanan untuk satu periode: `YYYY-MM-01` bulan periode bila
- * mode `aturan_qa`, selain itu `null` (semua sesi ikut dipilih).
+ * Batas tanggal layanan untuk satu periode bila mode `aturan_qa`: tanggal awal
+ * periode SIDAK (Januari mulai 16 Desember tahun sebelumnya karena Desember
+ * ditutup tanggal 15; bulan lain tanggal 1). Selain itu `null` (semua sesi
+ * ikut dipilih).
  */
 export function sessionCutoffForPeriod(
   period: { year: number; month: number } | null | undefined,
   selection: SidakSessionSelection,
 ): string | null {
   if (selection !== "aturan_qa" || !period) return null;
-  return `${period.year}-${String(period.month).padStart(2, "0")}-01`;
+  return getSidakPeriodStartDate(period);
 }
 
 /**

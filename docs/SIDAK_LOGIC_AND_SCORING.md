@@ -94,7 +94,7 @@ finalAgentScore = (s1 + s2 + s3 + s4 + s5) / 5
 Pengaturan global "Pemilihan 5 tiket terburuk" di halaman Parameter QA (tabel `sidak_scoring_policy`, `GET/PUT /sidak/scoring-policy`) menentukan sesi mana yang masuk langkah 2:
 
 - **Nilai terburuk riil** (`nilai_terburuk`, bawaan): semua sesi di sheet periode.
-- **Ikuti aturan QA** (`aturan_qa`): sesi dengan tanggal layanan sebelum tanggal 1 bulan periode dilewati. Sesinya tetap tersimpan, tetap dihitung di jumlah sesi, dan temuannya tetap tampil di rincian parameter, tetapi tidak ikut skor akhir maupun skor kategori. Sesi tanpa tanggal layanan tetap dipilih; bila baris satu tiket bertanggal berbeda, tanggal paling akhir yang dipakai.
+- **Ikuti aturan QA** (`aturan_qa`): sesi dengan tanggal layanan sebelum awal periode dilewati. Awal periode adalah tanggal 1 bulan periode, kecuali Januari yang mulai 16 Desember tahun sebelumnya karena Desember ditutup tanggal 15 (`getSidakPeriodStartDate`). Jadi tiket 30 November di sheet Desember dilewati, sedangkan tiket 20 Desember di sheet Januari tetap dipilih. Belum ada batas akhir: tiket setelah tanggal 15 yang tercatat di sheet Desember tetap dipilih. Sesinya tetap tersimpan, tetap dihitung di jumlah sesi, dan temuannya tetap tampil di rincian parameter, tetapi tidak ikut skor akhir maupun skor kategori. Sesi tanpa tanggal layanan tetap dipilih; bila baris satu tiket bertanggal berbeda, tanggal paling akhir yang dipakai.
 
 ## Rumus Clean Session
 

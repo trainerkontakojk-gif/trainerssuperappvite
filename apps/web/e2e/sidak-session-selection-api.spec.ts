@@ -10,7 +10,9 @@ import { installLoopbackFetchGuard } from "./helpers/sidakRealBackend";
  * Backend nyata in-process dengan Supabase tiruan di loopback (tanpa database).
  * Periode Desember 2026 memuat satu tiket bertanggal layanan 30 November.
  * "Nilai terburuk riil" (bawaan) ikut memilih tiket itu; "Ikuti aturan QA"
- * tetap menyimpannya tetapi tidak memilihnya untuk skor.
+ * tetap menyimpannya tetapi tidak memilihnya untuk skor. Periode Januari mulai
+ * 16 Desember tahun sebelumnya, jadi tiket 20 Desember di sheet Januari tetap
+ * dipilih dan tiket 10 Desember tidak.
  */
 
 test.describe.configure({ mode: "serial" });
@@ -44,16 +46,24 @@ const period = {
   created_at: "2026-12-01T00:00:00Z",
 };
 
+const januari = {
+  id: "p-2026-01",
+  year,
+  month: 1,
+  created_at: "2026-01-01T00:00:00Z",
+};
+
 let seq = 0;
 const row = (
   indicatorId: string,
   noTiket: string,
   nilai: number,
   tanggalLayanan: string,
+  periodId: string = period.id,
 ) => ({
   id: `20000000-0000-4000-8000-${String(++seq).padStart(12, "0")}`,
   peserta_id: agent.id,
-  period_id: period.id,
+  period_id: periodId,
   tahun: year,
   service_type: "call",
   indicator_id: indicatorId,
@@ -72,6 +82,21 @@ const rows = [
   row(verifikasi.id, "T-DES", 3, "2026-12-05"),
   row(salam.id, "T-DES", 0, "2026-12-05"),
 ];
+// Sheet Januari 2026: tiket 20 Desember 2025 milik Januari (periode mulai
+// 16 Desember), temuan kritis, jadi sesi paling buruk.
+const januariRows = [
+  row(verifikasi.id, "T-DES20", 0, "2025-12-20", januari.id),
+  row(salam.id, "T-DES20", 3, "2025-12-20", januari.id),
+  row(verifikasi.id, "T-JAN", 3, "2026-01-05", januari.id),
+  row(salam.id, "T-JAN", 0, "2026-01-05", januari.id),
+];
+// Tiket 10 Desember 2025 milik periode Desember walaupun tercatat di sheet
+// Januari, dengan temuan kritis yang sama.
+const januariDesemberRows = [
+  row(verifikasi.id, "T-DES10", 0, "2025-12-10", januari.id),
+  row(salam.id, "T-DES10", 3, "2025-12-10", januari.id),
+];
+const allRows = [...rows, ...januariRows, ...januariDesemberRows];
 
 type Role = "trainer" | "leader";
 type TestEnv = {
@@ -108,7 +133,7 @@ test.beforeAll(async () => {
     let data: unknown;
     switch (url.pathname) {
       case "/rest/v1/qa_periods":
-        data = [period];
+        data = [januari, period];
         break;
       case "/rest/v1/qa_indicators":
         data = [verifikasi, salam];
@@ -117,7 +142,7 @@ test.beforeAll(async () => {
         const offset = Number(
           req.headers["range"]?.toString().split("-")[0] ?? 0,
         );
-        data = offset > 0 ? [] : rows;
+        data = offset > 0 ? [] : allRows;
         break;
       }
       case "/rest/v1/profiler_peserta":
@@ -204,9 +229,9 @@ test.afterAll(async () => {
   await new Promise<void>((resolve) => database.close(() => resolve()));
 });
 
-async function agentScore(): Promise<number> {
+async function agentScore(month = 12): Promise<number> {
   const response = await app.request(
-    `/sidak/ranking?period=range&startMonth=12&endMonth=12&service_type=call&year=${year}&folder=ALL`,
+    `/sidak/ranking?period=range&startMonth=${month}&endMonth=${month}&service_type=call&year=${year}&folder=ALL`,
   );
   const body = await response.json();
   expect(response.status, JSON.stringify(body)).toBe(200);
@@ -263,6 +288,28 @@ test("nilai terburuk riil ikut memilih tiket bulan sebelumnya", async () => {
   const back = await setSelection("nilai_terburuk");
   expect(back.status).toBe(200);
   expect(await agentScore()).toBe(withPreviousMonth);
+});
+
+test("periode Januari mulai 16 Desember tahun sebelumnya", async () => {
+  try {
+    expect((await setSelection("nilai_terburuk")).status).toBe(200);
+    const desemberRiil = await agentScore(12);
+    const januariRiil = await agentScore(1);
+    expect((await setSelection("aturan_qa")).status).toBe(200);
+    const desemberQa = await agentScore(12);
+    const januariQa = await agentScore(1);
+
+    // Tiket 10 Desember milik periode Desember, jadi tidak dipilih.
+    expect(januariQa).toBeGreaterThan(januariRiil);
+    // Tiket 20 Desember milik Januari, jadi tetap dipilih: sisa sesinya sama
+    // dengan Desember versi nilai terburuk riil (satu kritis, satu biasa).
+    expect(januariQa).toBe(desemberRiil);
+    // Kalau tiket 20 Desember ikut dilewati, skornya akan sama dengan Desember
+    // versi aturan QA.
+    expect(januariQa).toBeLessThan(desemberQa);
+  } finally {
+    await setSelection("nilai_terburuk");
+  }
 });
 
 test("pilihan yang tidak dikenal ditolak", async () => {
