@@ -10,7 +10,7 @@ import {
   useState,
 } from "react";
 import { flushSync } from "react-dom";
-import { ArrowLeft, Download, PanelRightOpen } from "lucide-react";
+import { ArrowLeft, Download, Eye, PanelRightOpen } from "lucide-react";
 import { can } from "@trainers/types";
 import type {
   TelefunCoachingSummary,
@@ -74,11 +74,19 @@ interface TelefunReviewStageProps {
   record: CallRecord;
   history: readonly CallRecord[];
   onBack: () => void;
-  onPracticeAgain: () => void;
+  /** Label tombol kembali di kiri atas. */
+  backLabel?: string;
+  /**
+   * Hanya-baca (tab Riwayat Admin & Trainer): rekaman, transkrip, dan unduhan
+   * tetap ada; latihan lagi, analisis, telaah ulang, dan catatan baru tidak.
+   */
+  readOnly?: boolean;
+  /** Tombol "Latihan lagi"; tidak tampil bila kosong. */
+  onPracticeAgain?: () => void;
   /** Ganti sesi di riwayat (skor, status, dan rekaman berubah bersama). */
   onRecordChange: (record: CallRecord) => void;
-  /** Minta pemantau status analisis memeriksa sesi ini. */
-  onWatchScoring: (sessionId: string) => void;
+  /** Minta pemantau status analisis memeriksa sesi ini; kosong = tidak dipantau. */
+  onWatchScoring?: (sessionId: string) => void;
   /** Baris sesi terbaru dari server; `null` bila sesi sudah tidak ada. */
   fetchDetail: (sessionId: string) => Promise<CallRecord | null>;
 }
@@ -162,6 +170,8 @@ export function TelefunReviewStage({
   record,
   history,
   onBack,
+  backLabel = "Telefun",
+  readOnly = false,
   onPracticeAgain,
   onRecordChange,
   onWatchScoring,
@@ -176,10 +186,11 @@ export function TelefunReviewStage({
   const [checking, setChecking] = useState(false);
   const [rerunOpen, setRerunOpen] = useState(false);
   // Telaah ulang memakai AI tanpa batas harian, jadi hanya trainer/admin.
-  const canRerun = can(
-    useAuthStore((s) => s.profile?.role),
-    "telefun.manage",
-  );
+  const canRerun =
+    can(
+      useAuthStore((s) => s.profile?.role),
+      "telefun.manage",
+    ) && !readOnly;
   const [rerunStartedAt, setRerunStartedAt] = useState<number | null>(null);
   const [analyzeStartedAt, setAnalyzeStartedAt] = useState<number | null>(null);
   const [rerunFailed, setRerunFailed] = useState(false);
@@ -281,7 +292,7 @@ export function TelefunReviewStage({
     if (watchedRef.current === record.id) return;
     if (state === "scored" || state === "no_recording") return;
     watchedRef.current = record.id;
-    onWatchScoring(record.id);
+    onWatchScoring?.(record.id);
   }, [record.id, state, onWatchScoring]);
 
   const annotations = useApi<TelefunReplayAnnotation[]>(
@@ -378,7 +389,7 @@ export function TelefunReviewStage({
     try {
       const fresh = await fetchDetail(record.id);
       if (fresh) onRecordChange(fresh);
-      onWatchScoring(record.id);
+      onWatchScoring?.(record.id);
     } catch {
       notify.error("Status analisis belum bisa diperiksa. Coba lagi.");
     } finally {
@@ -418,7 +429,7 @@ export function TelefunReviewStage({
         ?.details?.scoringStatus;
       if (status === "pending" || status === "processing") {
         onRecordChange({ ...record, scoringStatus: status });
-        onWatchScoring(record.id);
+        onWatchScoring?.(record.id);
       } else if (
         error instanceof ApiError &&
         error.code === "AGENT_SPEECH_TOO_SHORT"
@@ -532,9 +543,15 @@ export function TelefunReviewStage({
           className="min-h-[44px] gap-2 px-2 text-label text-fg2"
         >
           <ArrowLeft data-icon="inline-start" />
-          Telefun
+          {backLabel}
         </Button>
         <TelefunStageNav />
+        {readOnly && (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-2.5 py-1 text-caption font-medium text-fg2">
+            <Eye aria-hidden="true" className="size-3.5" />
+            Hanya baca
+          </span>
+        )}
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <Button
             type="button"
@@ -568,13 +585,15 @@ export function TelefunReviewStage({
               <span className="max-sm:sr-only">Unduh </span>PDF
             </span>
           </Button>
-          <Button
-            type="button"
-            onClick={onPracticeAgain}
-            className="min-h-[44px] px-4 text-label font-semibold"
-          >
-            Latihan lagi
-          </Button>
+          {onPracticeAgain && (
+            <Button
+              type="button"
+              onClick={onPracticeAgain}
+              className="min-h-[44px] px-4 text-label font-semibold"
+            >
+              Latihan lagi
+            </Button>
+          )}
         </div>
       </header>
       <ReviewPrintHeader
@@ -749,8 +768,10 @@ export function TelefunReviewStage({
                           void annotations.refetch();
                           void summary.refetch();
                         }}
-                        onAddAnnotation={addAnnotation}
-                        onDeleteAnnotation={deleteAnnotation}
+                        onAddAnnotation={readOnly ? undefined : addAnnotation}
+                        onDeleteAnnotation={
+                          readOnly ? undefined : deleteAnnotation
+                        }
                         sessionDurationMs={record.duration * 1000}
                         highlightedId={pointed?.id ?? null}
                         onPlayFrom={(ms) => playerRef.current?.playFrom(ms)}
@@ -768,7 +789,7 @@ export function TelefunReviewStage({
                 analyzeStartedAt={analyzeStartedAt}
                 checking={checking}
                 failureReason={analyzeFailureReason}
-                onAnalyze={() => void analyze()}
+                onAnalyze={readOnly ? undefined : () => void analyze()}
                 onCheckStatus={() => void checkStatus()}
               />
             )}

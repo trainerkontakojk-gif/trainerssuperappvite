@@ -16,7 +16,8 @@ interface TelefunReviewStatusProps {
   checking: boolean;
   /** Alasan dari server yang tidak terselesaikan dengan analisis ulang. */
   failureReason?: string | null;
-  onAnalyze: () => void;
+  /** Tombol analisis; tidak tampil bila kosong (Telaah hanya-baca). */
+  onAnalyze?: () => void;
   onCheckStatus: () => void;
 }
 
@@ -71,6 +72,20 @@ export function TelefunReviewStatus({
         <h3 className={sectionTitle}>Analisis belum berhasil</h3>
         <p className={bodyText}>
           {failureReason} Lakukan panggilan baru untuk mendapat penilaian.
+        </p>
+      </div>
+    );
+  }
+
+  if (!onAnalyze && (state === "failed" || state === "not_analyzed")) {
+    return (
+      <div className="flex flex-col items-start gap-3">
+        <h3 className={sectionTitle}>
+          {state === "failed" ? "Analisis belum berhasil" : "Belum dianalisis"}
+        </h3>
+        <p className={bodyText}>
+          Belum ada hasil telaah untuk panggilan ini. Rekaman dan transkrip
+          tetap bisa diputar dan diunduh.
         </p>
       </div>
     );

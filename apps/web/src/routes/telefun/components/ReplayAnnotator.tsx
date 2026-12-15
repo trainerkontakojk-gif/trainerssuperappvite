@@ -41,7 +41,8 @@ export interface ReplayAnnotatorProps {
   isLoading: boolean;
   error?: string;
   onRetry: () => void;
-  onAddAnnotation: (
+  /** Formulir "Tambah catatan"; tidak tampil bila kosong (hanya-baca). */
+  onAddAnnotation?: (
     annotation: Omit<ReplayAnnotationItem, "id" | "isManual" | "createdBy">,
   ) => Promise<void>;
   onDeleteAnnotation?: (annotationId: string) => Promise<void>;
@@ -156,7 +157,9 @@ function AnnotationItem({
           {annotation.moment && <span>{momentLabel(annotation.moment)}</span>}
           <span>{annotation.isManual ? "Trainer" : "AI"}</span>
         </p>
-        <p className="text-label leading-6 text-foreground">{annotation.text}</p>
+        <p className="text-label leading-6 text-foreground">
+          {annotation.text}
+        </p>
       </div>
       {annotation.isManual && onDelete && (
         <Button
@@ -262,7 +265,8 @@ export const ReplayAnnotator: React.FC<ReplayAnnotatorProps> = ({
       submitInFlight.current ||
       isSubmitting ||
       !text.trim() ||
-      charLimitReached
+      charLimitReached ||
+      !onAddAnnotation
     )
       return;
     submitInFlight.current = true;
@@ -360,125 +364,127 @@ export const ReplayAnnotator: React.FC<ReplayAnnotatorProps> = ({
         )}
       </section>
 
-      <section className="flex flex-col gap-4 border-t border-border pt-5 print:hidden">
-        <fieldset disabled={isSubmitting} className="contents">
-          <h3 className={sectionTitle}>Tambah catatan</h3>
+      {onAddAnnotation && (
+        <section className="flex flex-col gap-4 border-t border-border pt-5 print:hidden">
+          <fieldset disabled={isSubmitting} className="contents">
+            <h3 className={sectionTitle}>Tambah catatan</h3>
 
-          <label className="flex flex-col gap-1.5">
-            <span className="flex justify-between">
-              <span className={fieldLabel}>Waktu di rekaman</span>
-              <span className="font-mono text-caption text-fg2 tabular-nums">
-                {formatTimestamp(timestampMs)}
+            <label className="flex flex-col gap-1.5">
+              <span className="flex justify-between">
+                <span className={fieldLabel}>Waktu di rekaman</span>
+                <span className="font-mono text-caption text-fg2 tabular-nums">
+                  {formatTimestamp(timestampMs)}
+                </span>
               </span>
-            </span>
-            <input
-              type="range"
-              min={0}
-              max={maxTimestampMs}
-              step={1000}
-              value={timestampMs}
-              onChange={(e) =>
-                dispatch({ type: "timestamp", value: Number(e.target.value) })
-              }
-              className="min-h-[44px] w-full accent-foreground"
-            />
-          </label>
+              <input
+                type="range"
+                min={0}
+                max={maxTimestampMs}
+                step={1000}
+                value={timestampMs}
+                onChange={(e) =>
+                  dispatch({ type: "timestamp", value: Number(e.target.value) })
+                }
+                className="min-h-[44px] w-full accent-foreground"
+              />
+            </label>
 
-          <div className="flex flex-col gap-1.5">
-            <span id="annotation-category-label" className={fieldLabel}>
-              Jenis catatan
-            </span>
-            <div
-              role="radiogroup"
-              aria-labelledby="annotation-category-label"
-              className="flex flex-wrap gap-1.5"
-            >
-              {(
-                [
-                  "strength",
-                  "improvement_area",
-                  "critical_moment",
-                  "technique_used",
-                ] as const
-              ).map((item) => (
-                <Button
-                  key={item}
-                  type="button"
-                  role="radio"
-                  aria-checked={category === item}
-                  variant={category === item ? "secondary" : "ghost"}
-                  onClick={() => dispatch({ type: "category", value: item })}
-                  className="min-h-[44px] gap-2 px-3 text-label aria-checked:font-semibold"
-                >
-                  <span
-                    aria-hidden="true"
-                    className={cn("size-2 rounded-full", CATEGORY_DOT[item])}
-                  />
-                  {CATEGORY_LABELS[item]}
-                </Button>
-              ))}
+            <div className="flex flex-col gap-1.5">
+              <span id="annotation-category-label" className={fieldLabel}>
+                Jenis catatan
+              </span>
+              <div
+                role="radiogroup"
+                aria-labelledby="annotation-category-label"
+                className="flex flex-wrap gap-1.5"
+              >
+                {(
+                  [
+                    "strength",
+                    "improvement_area",
+                    "critical_moment",
+                    "technique_used",
+                  ] as const
+                ).map((item) => (
+                  <Button
+                    key={item}
+                    type="button"
+                    role="radio"
+                    aria-checked={category === item}
+                    variant={category === item ? "secondary" : "ghost"}
+                    onClick={() => dispatch({ type: "category", value: item })}
+                    className="min-h-[44px] gap-2 px-3 text-label aria-checked:font-semibold"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={cn("size-2 rounded-full", CATEGORY_DOT[item])}
+                    />
+                    {CATEGORY_LABELS[item]}
+                  </Button>
+                ))}
+              </div>
             </div>
-          </div>
 
-          <label className="flex flex-col gap-1.5">
-            <span className={fieldLabel}>Momen</span>
-            <select
-              value={moment}
-              onChange={(e) =>
-                dispatch({
-                  type: "moment",
-                  value: e.target.value as AnnotationMoment,
-                })
-              }
-              className="min-h-[44px] w-full rounded-lg border border-border bg-background px-3 text-label text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+            <label className="flex flex-col gap-1.5">
+              <span className={fieldLabel}>Momen</span>
+              <select
+                value={moment}
+                onChange={(e) =>
+                  dispatch({
+                    type: "moment",
+                    value: e.target.value as AnnotationMoment,
+                  })
+                }
+                className="min-h-[44px] w-full rounded-lg border border-border bg-background px-3 text-label text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                {(
+                  Object.entries(MOMENT_LABELS) as [AnnotationMoment, string][]
+                ).map(([key, label]) => (
+                  <option key={key} value={key}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="flex flex-col gap-1.5">
+              <span className={fieldLabel}>Catatan</span>
+              <textarea
+                value={text.slice(0, MAX_CHAR_COUNT)}
+                onChange={(e) =>
+                  dispatch({ type: "text", value: e.target.value })
+                }
+                placeholder="Tulis catatan singkat untuk momen ini"
+                className="h-24 w-full resize-none rounded-lg border border-border bg-background px-3 py-2.5 text-label text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+              />
+              <span
+                className={cn(
+                  "text-caption tabular-nums",
+                  charCount > MAX_CHAR_COUNT * 0.9
+                    ? "font-semibold text-foreground"
+                    : "text-muted-foreground",
+                )}
+              >
+                {charCount}/{MAX_CHAR_COUNT} karakter
+              </span>
+            </label>
+
+            <Button
+              type="button"
+              onClick={() => void handleSubmit()}
+              disabled={isSubmitting || !text.trim() || charLimitReached}
+              className="min-h-[44px] gap-2 self-start px-4 text-label font-semibold"
             >
-              {(
-                Object.entries(MOMENT_LABELS) as [AnnotationMoment, string][]
-              ).map(([key, label]) => (
-                <option key={key} value={key}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="flex flex-col gap-1.5">
-            <span className={fieldLabel}>Catatan</span>
-            <textarea
-              value={text.slice(0, MAX_CHAR_COUNT)}
-              onChange={(e) =>
-                dispatch({ type: "text", value: e.target.value })
-              }
-              placeholder="Tulis catatan singkat untuk momen ini"
-              className="h-24 w-full resize-none rounded-lg border border-border bg-background px-3 py-2.5 text-label text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-            />
-            <span
-              className={cn(
-                "text-caption tabular-nums",
-                charCount > MAX_CHAR_COUNT * 0.9
-                  ? "font-semibold text-foreground"
-                  : "text-muted-foreground",
+              {isSubmitting ? (
+                <Loader2 data-icon="inline-start" className="animate-spin" />
+              ) : (
+                <Plus data-icon="inline-start" />
               )}
-            >
-              {charCount}/{MAX_CHAR_COUNT} karakter
-            </span>
-          </label>
-
-          <Button
-            type="button"
-            onClick={() => void handleSubmit()}
-            disabled={isSubmitting || !text.trim() || charLimitReached}
-            className="min-h-[44px] gap-2 self-start px-4 text-label font-semibold"
-          >
-            {isSubmitting ? (
-              <Loader2 data-icon="inline-start" className="animate-spin" />
-            ) : (
-              <Plus data-icon="inline-start" />
-            )}
-            Simpan catatan
-          </Button>
-        </fieldset>
-      </section>
+              Simpan catatan
+            </Button>
+          </fieldset>
+        </section>
+      )}
     </div>
   );
 };

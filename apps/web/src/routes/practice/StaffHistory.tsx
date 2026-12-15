@@ -1,6 +1,8 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { pageTitleClass } from "@/components/ui/page-header";
 import {
+  lazy,
+  Suspense,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -21,6 +23,19 @@ import {
   type SessionReviewData,
 } from "../monitoring/components/SessionReview";
 import { rowMotion } from "@/components/motion/rowMotion";
+import { getTelefunSession, mapTelefunSessionRow } from "../telefun/telefunApi";
+import type { CallRecord } from "../telefun/types";
+
+// Layar Telaah Telefun hanya dimuat saat sesi Telefun dibuka.
+const TelefunReviewStage = lazy(() =>
+  import("../telefun/components/TelefunReviewStage").then((m) => ({
+    default: m.TelefunReviewStage,
+  })),
+);
+
+async function fetchTelefunRecord(id: string): Promise<CallRecord> {
+  return mapTelefunSessionRow(await getTelefunSession(id));
+}
 
 const list = practiceHistoryClient.history[":module"];
 type Page = InferResponseType<typeof list.$get, 200>["data"];
@@ -159,6 +174,8 @@ type Result =
   | { kind: "loading" }
   | { kind: "error" }
   | { kind: "detail"; review: SessionReviewData }
+  /** Telefun dibuka di layar Telaah yang sama dengan riwayat sendiri. */
+  | { kind: "telefun"; record: CallRecord }
   | { kind: "list"; page: Page };
 
 function StaffHistory({
@@ -183,6 +200,9 @@ function StaffHistory({
   useEffect(() => {
     let cancelled = false;
     async function load(): Promise<Result> {
+      if (id && module === "telefun") {
+        return { kind: "telefun", record: await fetchTelefunRecord(id) };
+      }
       if (id) {
         return {
           kind: "detail",
@@ -228,6 +248,32 @@ function StaffHistory({
       {id ? "Kembali ke riwayat" : moduleLabels[module]}
     </Link>
   );
+
+  if (result.kind === "telefun") {
+    return (
+      <Suspense
+        fallback={
+          <p
+            role="status"
+            className="mx-auto max-w-6xl px-6 py-10 text-label text-muted-foreground"
+          >
+            Memuat panggilan…
+          </p>
+        }
+      >
+        <TelefunReviewStage
+          key={result.record.id}
+          record={result.record}
+          history={[result.record]}
+          readOnly
+          backLabel="Kembali ke riwayat"
+          onBack={() => void navigate({ to, search: link("sesi") })}
+          onRecordChange={(record) => setResult({ kind: "telefun", record })}
+          fetchDetail={fetchTelefunRecord}
+        />
+      </Suspense>
+    );
+  }
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-6 sm:px-6 sm:py-8">
