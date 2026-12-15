@@ -1430,6 +1430,25 @@ test.describe("Forecast SIDAK (hermetic)", () => {
   });
 });
 
+type Box = { x: number; y: number; width: number; height: number };
+const overlaps = (a: Box, b: Box) =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+/** Kartu tidak menutupi titik, menempel dalam 24 px darinya, dan utuh di layar. */
+async function expectCardBesideDot(card: Locator, dot: Locator, viewportWidth: number) {
+  await expect(card).toBeVisible();
+  const cardBox = (await card.boundingBox())!;
+  const dotBox = (await dot.boundingBox())!;
+  expect(overlaps(cardBox, dotBox)).toBe(false);
+  const cx = dotBox.x + dotBox.width / 2;
+  const cy = dotBox.y + dotBox.height / 2;
+  const dx = Math.max(cardBox.x - cx, 0, cx - (cardBox.x + cardBox.width));
+  const dy = Math.max(cardBox.y - cy, 0, cy - (cardBox.y + cardBox.height));
+  expect(Math.hypot(dx, dy)).toBeLessThanOrEqual(24);
+  expect(cardBox.x).toBeGreaterThanOrEqual(0);
+  expect(cardBox.x + cardBox.width).toBeLessThanOrEqual(viewportWidth);
+}
+
 async function tapCenter(page: Page, target: Locator) {
   await target.scrollIntoViewIfNeeded();
   const box = await target.boundingBox();
@@ -1556,9 +1575,7 @@ test("label titik grafik berhalo dan periode berjalan dibuka lewat kartu detail 
   await expect(card).toContainText("Kisaran perkiraan: 12,1–16,1");
   await expect(card).toContainText("Gap: +1,9");
   await expect(card).toContainText("Di atas proyeksi");
-  const cardBox = await card.boundingBox();
-  expect(cardBox!.x).toBeGreaterThanOrEqual(0);
-  expect(cardBox!.x + cardBox!.width).toBeLessThanOrEqual(390);
+  await expectCardBesideDot(card, runningDot, 390);
   const close = card.getByRole("button", { name: "Tutup detail Des 26" });
   const closeBox = await close.boundingBox();
   expect(closeBox!.width).toBeGreaterThanOrEqual(44);
@@ -1583,6 +1600,14 @@ test("label titik grafik berhalo dan periode berjalan dibuka lewat kartu detail 
   // Klik bulan lain tidak membuka kartu.
   await tapCenter(page, plot.locator("svg text").filter({ hasText: /^Nov 26$/ }));
   await expect(card).toHaveCount(0);
+
+  // Desktop: kartu di samping titik, tidak menutupi titik maupun kotak Gap.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await tapCenter(page, runningDot);
+  await expectCardBesideDot(card, runningDot, 1440);
+  const gapBox = await plot.getByText("Gap: +1,9", { exact: true }).boundingBox();
+  const desktopCard = await card.boundingBox();
+  expect(overlaps(desktopCard!, gapBox!)).toBe(false);
   expectHermetic(audit);
 });
 

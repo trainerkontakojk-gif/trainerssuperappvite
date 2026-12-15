@@ -1,6 +1,7 @@
 import { X } from "lucide-react";
-import { useEffect } from "react";
-import { usePlotArea } from "recharts";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { useChartHeight, useChartWidth, usePlotArea, useXAxisScale, useYAxisScale } from "recharts";
 import type { getRunningForecastDetails } from "../../../utils/forecastFormat";
 
 const PERIOD_LABEL = "Periode berjalan (Belum final)";
@@ -93,10 +94,47 @@ export function RunningHitArea({ x, y, width, height, month, open, onToggle }: {
   );
 }
 
-/** Kartu detail periode berjalan; dibuka dengan klik atau ketuk pada bulannya di grafik. */
-export function RunningDetailsCard({ month, details, range, onClose }: {
-  month: string; details: RunningDetails; range: string | null; onClose: () => void;
+const CARD_GAP = 12;
+const CARD_EDGE = 8;
+
+type Size = { width: number; height: number };
+
+/**
+ * Posisi kartu terhadap titik berjalan: di kiri titik (kanan dipakai kotak Gap),
+ * lalu di kanan; bila keduanya tidak muat (layar sempit), di atas atau bawah
+ * titik. Kartu tidak pernah menutupi titiknya.
+ */
+function placeCard(dot: { x: number; y: number }, card: Size, chart: Size) {
+  const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(value, Math.max(low, high)));
+  const besideTop = clamp(dot.y - card.height / 2, 0, chart.height - card.height);
+  if (dot.x - CARD_GAP - card.width >= CARD_EDGE) return { left: dot.x - CARD_GAP - card.width, top: besideTop };
+  if (dot.x + CARD_GAP + card.width <= chart.width - CARD_EDGE) return { left: dot.x + CARD_GAP, top: besideTop };
+  const left = clamp(dot.x - card.width / 2, CARD_EDGE, chart.width - CARD_EDGE - card.width);
+  const above = dot.y - CARD_GAP - card.height;
+  return { left, top: above >= 0 ? above : dot.y + CARD_GAP };
+}
+
+/**
+ * Kartu detail periode berjalan, ditempatkan di dekat titiknya. Dirender di
+ * dalam grafik untuk membaca skala sumbu, lalu lewat portal ke lapisan HTML
+ * `overlay` yang sejajar dengan SVG grafik.
+ */
+export function RunningDetailsCard({ month, value, overlay, details, range, onClose }: {
+  month: string; value: number; overlay: HTMLElement | null;
+  details: RunningDetails; range: string | null; onClose: () => void;
 }) {
+  const xScale = useXAxisScale();
+  const yScale = useYAxisScale();
+  const chartWidth = useChartWidth();
+  const chartHeight = useChartHeight();
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState<Size | null>(null);
+
+  useLayoutEffect(() => {
+    const element = cardRef.current;
+    if (element) setSize({ width: element.offsetWidth, height: element.offsetHeight });
+  }, [details, range, chartWidth]);
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
@@ -105,9 +143,17 @@ export function RunningDetailsCard({ month, details, range, onClose }: {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [onClose]);
 
-  return (
-    <div role="group" aria-label={`Detail ${month}`}
-      className="absolute left-2 top-0 z-10 w-64 max-w-[calc(100%-1rem)] rounded-lg border border-border bg-card py-2 pl-3 pr-1 text-caption">
+  const dotX = xScale?.(month);
+  const dotY = yScale?.(value);
+  if (!overlay || dotX === undefined || dotY === undefined || !chartWidth || !chartHeight) return null;
+  const position = size
+    ? placeCard({ x: dotX, y: dotY }, size, { width: chartWidth, height: chartHeight })
+    : null;
+
+  return createPortal(
+    <div ref={cardRef} role="group" aria-label={`Detail ${month}`}
+      style={position ? { left: position.left, top: position.top } : { left: 0, top: 0, visibility: "hidden" }}
+      className="absolute z-10 w-64 max-w-[calc(100%-1rem)] rounded-lg border border-border bg-card py-2 pl-3 pr-1 text-caption">
       <div className="flex items-start justify-between gap-2">
         <p className="pt-1 font-medium">{month} · Belum final</p>
         <button type="button" aria-label={`Tutup detail ${month}`} onClick={onClose}
@@ -121,7 +167,8 @@ export function RunningDetailsCard({ month, details, range, onClose }: {
       {details.gap && (
         <p className="text-muted-foreground"><strong className="text-foreground">{details.gap}</strong> ({details.direction})</p>
       )}
-    </div>
+    </div>,
+    overlay,
   );
 }
 

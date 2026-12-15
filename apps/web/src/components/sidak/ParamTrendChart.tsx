@@ -166,6 +166,7 @@ export default function ParamTrendChart({
   const chartContainerRef = useRef<HTMLDivElement>(null);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [runningCardOpen, setRunningCardOpen] = useState(false);
+  const [chartOverlay, setChartOverlay] = useState<HTMLDivElement | null>(null);
   const closeRunningCard = useCallback(() => setRunningCardOpen(false), []);
   useEffect(() => { setMounted(true); }, []);
   useEffect(() => {
@@ -305,6 +306,7 @@ export default function ParamTrendChart({
     from: chartData[runningIndex - 1]?.name?.toString(),
     to: chartData[runningIndex + 1]?.name?.toString(),
     details: getRunningForecastDetails(runningValue, typeof projectedValue === "number" ? projectedValue : null),
+    value: runningValue,
     range: Array.isArray(runningRow[RANGE_KEY]) ? formatRange(runningRow[RANGE_KEY]) : null,
   } : null;
 
@@ -361,7 +363,7 @@ export default function ParamTrendChart({
         ? "@container/forecast-chart flex h-full w-full flex-col"
         : "flex h-full w-full flex-col animate-in fade-in duration-700 motion-reduce:animate-none"}
     >
-      <div className="relative min-h-0 flex-1">
+      <div ref={setChartOverlay} className="relative min-h-0 flex-1">
       <ResponsiveContainer
         width="100%"
         height="100%"
@@ -612,11 +614,12 @@ export default function ParamTrendChart({
               </g>
             );
           })}
+          {running && runningCardOpen && (
+            <RunningDetailsCard month={running.month} value={running.value} overlay={chartOverlay}
+              details={running.details} range={running.range} onClose={closeRunningCard} />
+          )}
         </AreaChart>
       </ResponsiveContainer>
-      {running && runningCardOpen && (
-        <RunningDetailsCard month={running.month} details={running.details} range={running.range} onClose={closeRunningCard} />
-      )}
       </div>
       {running && <RunningDetailsSummary month={running.month} details={running.details} />}
       {projectionRange || hasPartial ? (
