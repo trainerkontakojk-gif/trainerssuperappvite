@@ -221,12 +221,13 @@ Kartu per entitas diperbolehkan ketika setiap kartu adalah target navigasi yang 
 
 ### Dashboard SIDAK
 
-- **Urutan:** Kesimpulan → indikator utama → Ringkasan temuan → Tren temuan dan Parameter teratas → Posisi agen → Kapan temuan terjadi.
+- **Urutan:** Kesimpulan → indikator utama → Ringkasan temuan → Tren temuan (satu baris penuh) → Posisi agen → Parameter teratas dan Kapan temuan terjadi (sebaris di layar lebar: apa dan kapan).
 - **Tren temuan** memakai pola grafik Forecast:
   - satu seri lewat pemilih "Tampilkan" (Total temuan atau satu parameter), kembali ke total saat cakupan berubah;
   - proyeksi selalu tampil bila tersimpan;
   - anotasi periode berjalan ("Belum final", temuan berjalan, gap ke proyeksi SES).
-  - grafik minimal 340px dan mengisi sisa tinggi panel (`flex-1`), supaya saat sebaris dengan Parameter teratas yang lebih panjang tidak ada ruang kosong di bawah grafik.
+  - tinggi grafik tetap 320px dan panelnya tidak berbagi baris, supaya tinggi grafik tidak ikut panjang daftar panel lain (dulu grafik tertarik setinggi Parameter teratas sehingga naik-turun terlihat berlebihan);
+  - garis antarbulan lurus (`CURVE = "linear"` di `ParamTrendChart`, juga di Forecast dan tren agen), bukan kurva halus yang seolah punya nilai di antara bulan.
 - **Posisi agen** adalah ringkasan tab Matriks Ranking:
   - garis, kuadran, dan warnanya sama dengan Ranking (target QA 95, rata-rata temuan, kotak sama besar, semua parameter);
   - data dari seluruh ranking cakupan aktif (`/sidak/ranking`), bukan `topAgents` dashboard yang dibatasi;

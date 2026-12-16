@@ -652,87 +652,87 @@ export default function SidakDashboardPage() {
               }}
             />
 
-            <div className="grid items-stretch gap-5 @[1040px]/dashboard:grid-cols-[minmax(0,1.9fr)_minmax(320px,1fr)]">
-              <SidakDashboardPanel
-                id="sidak-trend-title"
-                title="Tren temuan"
-                action={
-                  data.insights?.focusParameter ? (
-                    <span className="max-w-full rounded-full bg-destructive/10 px-2 py-1 text-caption font-medium break-words text-destructive-text">
-                      {data.insights.focusParameter.name} +
-                      {data.insights.focusParameter.change}
-                    </span>
-                  ) : undefined
-                }
-                description="Jumlah temuan per periode · garis putus-putus = proyeksi"
-                busy={forecastLoading}
-              >
-                {!data.paramTrend || !data.paramTrend.labels?.length ? (
-                  <div className="flex h-[300px] items-center justify-center rounded-lg border border-dashed border-border">
-                    <p className="text-label text-muted-foreground">
-                      Data tren tidak tersedia untuk filter ini
-                    </p>
-                  </div>
-                ) : (
-                  <>
-                    <ForecastSeriesPicker
-                      selected={selectedSeries}
-                      parameterLabels={parameterLabels}
-                      onSelect={selectSeries}
-                    />
-                    <div className="relative mt-4 min-h-[340px] w-full flex-1">
-                      {forecastLoading && (
-                        <div className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-surface-elevated/80">
-                          <Loader2
-                            aria-hidden="true"
-                            className="size-6 text-foreground motion-safe:animate-spin"
-                          />
-                        </div>
-                      )}
-                      <ParamTrendChart
-                        forecastYear={selectedYear}
-                        labels={data.paramTrend.labels}
-                        datasets={chartDatasets}
-                        showParameters={true}
-                        forecastResults={forecastResults}
-                        parameterRange
-                        showForecastAnnotations
-                      />
-                    </div>
-                    {data.insights?.focusParameter && (
-                      <p className="mt-3 text-label leading-relaxed text-fg2">
-                        Kenaikan {data.insights.latestLabel} terutama dari{" "}
-                        {data.insights.focusParameter.name} (+
-                        {data.insights.focusParameter.change}).
-                      </p>
+            <SidakDashboardPanel
+              id="sidak-trend-title"
+              title="Tren temuan"
+              action={
+                data.insights?.focusParameter ? (
+                  <span className="max-w-full rounded-full bg-destructive/10 px-2 py-1 text-caption font-medium break-words text-destructive-text">
+                    {data.insights.focusParameter.name} +
+                    {data.insights.focusParameter.change}
+                  </span>
+                ) : undefined
+              }
+              description="Jumlah temuan per periode · garis putus-putus = proyeksi"
+              busy={forecastLoading}
+            >
+              {!data.paramTrend || !data.paramTrend.labels?.length ? (
+                <div className="flex h-[300px] items-center justify-center rounded-lg border border-dashed border-border">
+                  <p className="text-label text-muted-foreground">
+                    Data tren tidak tersedia untuk filter ini
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <ForecastSeriesPicker
+                    selected={selectedSeries}
+                    parameterLabels={parameterLabels}
+                    onSelect={selectSeries}
+                  />
+                  <div className="relative mt-4 h-[320px] w-full">
+                    {forecastLoading && (
+                      <div className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-surface-elevated/80">
+                        <Loader2
+                          aria-hidden="true"
+                          className="size-6 text-foreground motion-safe:animate-spin"
+                        />
+                      </div>
                     )}
-                  </>
-                )}
-              </SidakDashboardPanel>
-              <SidakParameterRanking
-                viewModel={paretoViewModel}
-                serviceLabel={serviceLabel}
-                insights={data.insights}
-              />
-            </div>
+                    <ParamTrendChart
+                      forecastYear={selectedYear}
+                      labels={data.paramTrend.labels}
+                      datasets={chartDatasets}
+                      showParameters={true}
+                      forecastResults={forecastResults}
+                      parameterRange
+                      showForecastAnnotations
+                    />
+                  </div>
+                  {data.insights?.focusParameter && (
+                    <p className="mt-3 text-label leading-relaxed text-fg2">
+                      Kenaikan {data.insights.latestLabel} terutama dari{" "}
+                      {data.insights.focusParameter.name} (+
+                      {data.insights.focusParameter.change}).
+                    </p>
+                  )}
+                </>
+              )}
+            </SidakDashboardPanel>
 
             <SidakDashboardQuadrant
               rankingQuery={teamReady ? rankingQuery : null}
               rankingUrl={sidakRankingUrl(selectedService, selectedYear)}
             />
 
-            <SidakDashboardHeatmap
-              year={selectedYear}
-              serviceType={heatmapServiceType}
-              serviceLabel={heatmapServiceLabel}
-              folderId={
-                selectedFolder === SIDAK_ALL_TEAMS ? null : selectedFolder
-              }
-              folderLabel={folderLabel}
-              startMonth={startMonth}
-              endMonth={endMonth}
-              onSelectService={setSelectedService}
-            />
+            <div className="grid items-stretch gap-5 @[1040px]/dashboard:grid-cols-2">
+              <SidakParameterRanking
+                viewModel={paretoViewModel}
+                serviceLabel={serviceLabel}
+                insights={data.insights}
+              />
+              <SidakDashboardHeatmap
+                year={selectedYear}
+                serviceType={heatmapServiceType}
+                serviceLabel={heatmapServiceLabel}
+                folderId={
+                  selectedFolder === SIDAK_ALL_TEAMS ? null : selectedFolder
+                }
+                folderLabel={folderLabel}
+                startMonth={startMonth}
+                endMonth={endMonth}
+                onSelectService={setSelectedService}
+              />
+            </div>
           </div>
         )}
         <button

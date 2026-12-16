@@ -505,6 +505,36 @@ test.describe("Redesign Dashboard SIDAK (hermetic)", () => {
     expectHermetic(audit);
   });
 
+  test("Tata letak: tren selebar penuh setinggi tetap, Parameter teratas di samping Kapan temuan terjadi", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const audit = await openDashboard(page);
+    const parameters = page.getByRole("region", { name: "Parameter teratas" });
+    await expect(timing(page)).toBeVisible();
+    const [trendBox, quadrantBox, paramBox, timingBox] = await Promise.all([
+      trend(page).boundingBox(),
+      quadrant(page).boundingBox(),
+      parameters.boundingBox(),
+      timing(page).boundingBox(),
+    ]);
+    // Tren punya baris sendiri: selebar Parameter + Kapan bersama jaraknya.
+    expect(trendBox!.width).toBeGreaterThanOrEqual(
+      timingBox!.x + timingBox!.width - paramBox!.x - 1,
+    );
+    // Parameter teratas di bawah Posisi agen, sebaris di kiri Kapan temuan terjadi.
+    expect(paramBox!.y).toBeGreaterThan(quadrantBox!.y + quadrantBox!.height);
+    expect(Math.abs(paramBox!.y - timingBox!.y)).toBeLessThanOrEqual(1);
+    expect(paramBox!.x + paramBox!.width).toBeLessThan(timingBox!.x);
+    // Garis antarbulan lurus: tidak ada kurva Bézier yang menebak nilai di antara bulan.
+    const curves = await trend(page)
+      .locator("path.recharts-area-curve")
+      .evaluateAll((paths) => paths.map((p) => p.getAttribute("d") ?? ""));
+    expect(curves.length).toBeGreaterThan(0);
+    for (const d of curves) expect(d).not.toMatch(/C/);
+    expectHermetic(audit);
+  });
+
   test("Posisi agen: Kurangi Temuan biru (info), Tingkatkan Skor amber (warning)", async ({
     page,
   }) => {

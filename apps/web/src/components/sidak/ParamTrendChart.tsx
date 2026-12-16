@@ -63,6 +63,9 @@ type ChartRow = Record<string, string | number | number[] | null>;
 const RANGE_KEY = "forecast_range";
 const RANGE_LABEL = "Kisaran perkiraan";
 
+/** Monthly counts: straight segments, no curve that suggests values between months. */
+const CURVE = "linear";
+
 const formatRange = (range: readonly number[]) =>
   `${VALUE_FORMAT.format(range[0])}–${VALUE_FORMAT.format(range[1])}`;
 
@@ -494,7 +497,7 @@ export default function ParamTrendChart({
                       key={`param-range-${i}`}
                       className="forecast-range-band"
                       name={RANGE_LABEL}
-                      type="monotone"
+                      type={CURVE}
                       dataKey={RANGE_KEY}
                       stroke="none"
                       fill={totalColor}
@@ -507,7 +510,7 @@ export default function ParamTrendChart({
                   <Area
                     key={`param-${i}`}
                     name={ds.label}
-                    type="monotone"
+                    type={CURVE}
                     dataKey={`actual_dataset_${i}`}
                     stroke={color}
                     strokeWidth={isFiltered ? 2.5 : 1.5}
@@ -530,7 +533,7 @@ export default function ParamTrendChart({
                     <Area
                       key={`param-forecast-${i}`}
                       name={`Prediksi ${ds.label}`}
-                      type="monotone"
+                      type={CURVE}
                       dataKey={`forecast_dataset_${i}`}
                       stroke={color}
                       strokeWidth={2.5}
@@ -564,7 +567,7 @@ export default function ParamTrendChart({
                     key={`total-range-${i}`}
                     className="forecast-range-band"
                     name={RANGE_LABEL}
-                    type="monotone"
+                    type={CURVE}
                     dataKey={RANGE_KEY}
                     stroke="none"
                     fill={totalColor}
@@ -577,7 +580,7 @@ export default function ParamTrendChart({
                 <Area
                   key={`total-${i}`}
                   name={ds.label}
-                  type="monotone"
+                  type={CURVE}
                   dataKey={`actual_dataset_${i}`}
                   stroke={totalColor}
                   strokeWidth={2.5}
@@ -599,7 +602,7 @@ export default function ParamTrendChart({
                   <Area
                     key={`total-forecast-${i}`}
                     name={`Prediksi ${ds.label}`}
-                    type="monotone"
+                    type={CURVE}
                     dataKey={`forecast_dataset_${i}`}
                     stroke={totalColor}
                     strokeWidth={2.5}

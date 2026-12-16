@@ -510,7 +510,7 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
     expectHermetic(audit);
   });
 
-  test("grafik tren mengisi tinggi panel saat Parameter teratas lebih panjang", async ({
+  test("grafik tren tetap setinggi 320px walau Parameter teratas panjang", async ({
     page,
   }) => {
     // Delapan parameter seperti di prod, jadi daftar lebih tinggi dari tren.
@@ -539,26 +539,17 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
     const parameters = page.getByRole("region", { name: "Parameter teratas" });
     await expect(trend.locator("svg.recharts-surface").first()).toBeVisible();
 
-    // Kedua panel sebaris, dan Parameter teratas yang menentukan tingginya.
+    // Tren punya baris sendiri; Parameter teratas ada di bawahnya, jadi
+    // daftar yang panjang tidak lagi menarik tinggi grafik (keluhan prod).
     const [trendBox, parameterBox] = await Promise.all([
       trend.boundingBox(),
       parameters.boundingBox(),
     ]);
-    expect(Math.abs(trendBox!.y - parameterBox!.y)).toBeLessThanOrEqual(1);
-    expect(Math.abs(trendBox!.height - parameterBox!.height)).toBeLessThanOrEqual(1);
-    // Grafik tumbuh melebihi wadah minimumnya (340px) untuk mengisi panel.
+    expect(parameterBox!.y).toBeGreaterThan(trendBox!.y + trendBox!.height);
     const chartBox = await trend.locator("svg.recharts-surface").first().boundingBox();
-    expect(chartBox!.height).toBeGreaterThan(360);
-    // Tidak ada ruang kosong di bawah isi panel Tren.
-    const emptyBelow = await trend.evaluate((panel) => {
-      const content = panel.lastElementChild!;
-      const last = content.lastElementChild!;
-      return (
-        content.getBoundingClientRect().bottom -
-        last.getBoundingClientRect().bottom
-      );
-    });
-    expect(emptyBelow).toBeLessThanOrEqual(1);
+    // Plot + legenda di dalam kotak tetap 320px (dulu > 360px karena ikut panel).
+    expect(chartBox!.height).toBeGreaterThan(240);
+    expect(chartBox!.height).toBeLessThanOrEqual(320);
     expectHermetic(audit);
   });
 
