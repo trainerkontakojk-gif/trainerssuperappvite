@@ -36,8 +36,8 @@ export const QUADRANT_SLIDE_COLOR: Record<
   { dot: string; fill: string; faint: string }
 > = {
   prioritas: { dot: "BE123C", fill: "FFF1F2", faint: "EC97A9" },
-  ringan: { dot: "B45309", fill: "FFFBEB", faint: "E2B07E" },
-  berat: { dot: "1D4ED8", fill: "EFF6FF", faint: "9DB3EE" },
+  ringan: { dot: "1D4ED8", fill: "EFF6FF", faint: "9DB3EE" },
+  berat: { dot: "B45309", fill: "FFFBEB", faint: "E2B07E" },
   pertahankan: { dot: "047857", fill: "ECFDF5", faint: "86C9AF" },
 };
 

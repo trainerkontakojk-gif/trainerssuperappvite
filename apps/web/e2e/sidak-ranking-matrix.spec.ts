@@ -333,6 +333,14 @@ test.describe("Ranking SIDAK: nama dan unduhan matriks (hermetic)", () => {
     expect(slide1).toContain("Prioritas coaching");
     expect(slide1).toContain("Kurangi Temuan");
     expect(slide1).toContain("Tingkatkan Skor");
+    // Judul kuadran berwarna sama dengan layar: Kurangi Temuan biru, Tingkatkan Skor amber.
+    const titleRun = (color: string, title: string) =>
+      new RegExp(
+        `<a:r>(?:(?!</a:r>).)*val="${color}"(?:(?!</a:r>).)*<a:t>${title}</a:t>`,
+        "s",
+      );
+    expect(slide1).toMatch(titleRun("1D4ED8", "Kurangi Temuan"));
+    expect(slide1).toMatch(titleRun("B45309", "Tingkatkan Skor"));
     // Pilihan di tab Matriks ikut ke file.
     expect(slide1).toContain("Salam");
     expect(slide1).not.toContain("<p:pic>");

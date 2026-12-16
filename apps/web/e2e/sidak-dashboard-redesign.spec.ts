@@ -505,6 +505,30 @@ test.describe("Redesign Dashboard SIDAK (hermetic)", () => {
     expectHermetic(audit);
   });
 
+  test("Posisi agen: Kurangi Temuan biru (info), Tingkatkan Skor amber (warning)", async ({
+    page,
+  }) => {
+    const audit = await openDashboard(page);
+    const swatch = (title: string) =>
+      quadrant(page)
+        .getByRole("button", { name: new RegExp(`^${title}`) })
+        .locator("span[aria-hidden='true']")
+        .first()
+        .evaluate((el) => getComputedStyle(el).backgroundColor);
+    const token = (name: string) =>
+      page.evaluate((n) => {
+        const probe = document.createElement("span");
+        probe.style.background = `var(${n})`;
+        document.body.append(probe);
+        const color = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        return color;
+      }, name);
+    expect(await swatch("Kurangi Temuan")).toBe(await token("--info"));
+    expect(await swatch("Tingkatkan Skor")).toBe(await token("--warning"));
+    expectHermetic(audit);
+  });
+
   test("Kapan temuan terjadi: Call punya tab hari dan durasi dengan filter yang sama", async ({
     page,
   }) => {

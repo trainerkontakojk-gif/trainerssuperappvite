@@ -54,8 +54,8 @@ export const QUADRANT_TITLES: Record<QuadrantKey, string> = {
 /** Warna titik dan penanda tiap kuadran (token tema). */
 export const QUADRANT_COLORS: Record<QuadrantKey, string> = {
   prioritas: "var(--destructive-text)",
-  ringan: "var(--warning)",
-  berat: "var(--info)",
+  ringan: "var(--info)",
+  berat: "var(--warning)",
   pertahankan: "var(--success)",
 };
 
