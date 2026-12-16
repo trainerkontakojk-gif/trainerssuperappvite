@@ -295,6 +295,10 @@ export default defineConfig({
       testMatch: "sidak-year-picker-api.spec.ts",
     },
     {
+      name: "sidak-period-rollover-real-backend",
+      testMatch: "sidak-period-rollover-api.spec.ts",
+    },
+    {
       name: "sidak-management-reports-real-backend",
       testMatch: "sidak-management-reports-api.spec.ts",
     },
