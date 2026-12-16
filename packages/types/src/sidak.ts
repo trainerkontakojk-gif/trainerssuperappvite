@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { EfekTrainingEntry } from "./efek";
 import type { PhotoFrameValue } from "./profiler";
-import { getSidakCalendarMonth } from "./sidak-calendar";
+import { getSidakLatestSelectableMonth } from "./sidak-calendar";
 import { temuanWaktuSchema } from "./sidak-time";
 import {
   sidakSessionSelectionSchema,
@@ -45,11 +45,7 @@ export const sidakManagementReportRequestSchema = z
     path: ["startMonth"],
     message: "Bulan awal tidak boleh setelah bulan akhir.",
   })
-  .refine((value) => {
-    const now = getSidakCalendarMonth();
-    return value.year < now.year ||
-      (value.year === now.year && value.endMonth <= now.month);
-  }, {
+  .refine((value) => value.endMonth <= getSidakLatestSelectableMonth(value.year), {
     path: ["endMonth"],
     message: "Bulan yang akan datang belum bisa dipilih.",
   });

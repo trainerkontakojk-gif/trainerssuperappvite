@@ -172,6 +172,18 @@ jobs:
           sidak-heatmap-time.spec.ts
           --reporter=line
 
+      # Pergantian tahun periode QA (Januari mulai 16 Desember): tahun depan
+      # harus bisa dipilih di Data & laporan sejak 16 Desember, di tahun
+      # berapa pun. Pasangannya di API: sidak-period-rollover-real-backend.
+      - name: Hermetic browser E2E (pergantian tahun periode SIDAK)
+        if: ${{ !cancelled() }}
+        working-directory: apps/web
+        run: >-
+          pnpm exec playwright test
+          sidak-period-rollover-web.spec.ts
+          sidak-period-rollover-defaults.spec.ts
+          --reporter=line
+
       # Animasi Monitoring, Kegiatan dan Riwayat latihan
       # (plans/markdown/animasi-monitoring-kegiatan-riwayat.md), bersama spec
       # halaman yang sama, termasuk kegiatan.spec.ts (tes axe halaman publik
@@ -313,6 +325,8 @@ jobs:
           --project activity-logs-lockdown-real-backend
           --project qa-dashboard-summary-lockdown-real-backend
           --project sidak-profiler-read-lockdown-real-backend
+          --project sidak-year-picker-real-backend
+          --project sidak-period-rollover-real-backend
 
       # Browser specs that drive the real Hono router against this replayed
       # stack (Monitoring > Model and thinking levels). playwright.config.ts

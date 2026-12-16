@@ -12,7 +12,7 @@ import {
   type SidakManagementReportTeamRow,
   type DashboardData,
   VALID_SERVICE_TYPES,
-  getSidakCalendarMonth,
+  getSidakOpenPeriod,
   isSidakActionableReportRow,
 } from "@trainers/types";
 import { DEFAULT_SERVICE_WEIGHTS, getTemuanSessionKey } from "../../lib/scoring";
@@ -344,7 +344,9 @@ export async function getSidakManagementReport(
   const startSerial = monthSerial(input.year, input.startMonth);
   const endSerial = monthSerial(input.year, input.endMonth);
   const months = Array.from({ length: endSerial - startSerial + 1 }, (_, index) => input.startMonth + index);
-  const now = getSidakCalendarMonth();
+  // "Berjalan" follows the running QA period, so January shows as berjalan
+  // from 16 December (getSidakOpenPeriod), not the calendar month.
+  const now = getSidakOpenPeriod();
   const isYearToDate = input.year === now.year &&
     input.startMonth === 1 && input.endMonth === now.month;
   const previousStart = isYearToDate

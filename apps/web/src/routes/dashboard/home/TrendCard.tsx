@@ -1,6 +1,7 @@
 import {
   formatSidakForecastPeriod,
   getSidakOpenForecastPeriod,
+  getSidakOpenPeriod,
   type SidakForecastLookupResult,
 } from "@trainers/types";
 import { Link } from "@tanstack/react-router";
@@ -59,7 +60,7 @@ function useCachedProjection(service: string, enabled: boolean) {
           await sidakClient.dashboard.forecast.$post({
             json: {
               filters: {
-                year: new Date().getFullYear(),
+                year: getSidakOpenPeriod().year,
                 serviceType: service === "all" ? undefined : service,
               },
               horizonMonths: 3,

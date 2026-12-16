@@ -6,7 +6,7 @@ import { ScopeUnavailableError } from "../../services/access/scope";
 import { Hono } from "hono";
 import { z } from "zod";
 import { User } from "@supabase/supabase-js";
-import { can, getSidakCalendarMonth, normalizeRole, serviceTypeSchema } from "@trainers/types";
+import { can, getSidakCalendarMonth, getSidakLatestSelectableMonth, normalizeRole, serviceTypeSchema } from "@trainers/types";
 import { publicErrorMessage } from "../../lib/user-facing-error";
 import { requireCapability } from "../../middleware/role";
 import * as sidakService from "../../services/sidak-service";
@@ -48,7 +48,7 @@ sidakDashboard.get("/agents", requireCapability("sidak.read"), async (c) => {
   const monthQuery = c.req.query("month");
   const year = yearQuery ? parseInt(yearQuery, 10) : current.year;
   const month = monthQuery === "latest" ? monthQuery : Number(monthQuery);
-  const maxMonth = year === current.year ? current.month : 12;
+  const maxMonth = getSidakLatestSelectableMonth(year);
   if (
     monthQuery !== undefined &&
     ((yearQuery !== undefined && !/^\d{4}$/.test(yearQuery)) ||

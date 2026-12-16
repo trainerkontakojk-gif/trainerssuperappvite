@@ -4,6 +4,8 @@ import { useApi } from "../../hooks/useApi";
 import { Eye, EyeOff, RotateCcw, Search } from "lucide-react";
 import {
   getSidakCalendarMonth,
+  getSidakOpenPeriod,
+  getSidakLatestSelectableMonth,
   type AgentDirectoryPeriodResponse,
 } from "@trainers/types";
 import { Button } from "@/components/ui/button";
@@ -85,8 +87,8 @@ export default function SidakAgentsPage() {
   // karena skor tiap agen dihitung dari layanan timnya sendiri.
   const { explicit } = useSidakScope();
   const current = getSidakCalendarMonth();
-  const year = explicit.tahun ?? current.year;
-  const maxMonth = year === current.year ? current.month : 12;
+  const year = explicit.tahun ?? getSidakOpenPeriod().year;
+  const maxMonth = getSidakLatestSelectableMonth(year);
   const month =
     routeSearch.bulan && routeSearch.bulan <= maxMonth
       ? routeSearch.bulan

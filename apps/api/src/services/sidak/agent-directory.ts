@@ -54,7 +54,7 @@ import type {
   PhotoFrameValue,
   SidakSessionSelection,
 } from "@trainers/types";
-import { formatQAIndicatorName, getSidakCalendarMonth } from "@trainers/types";
+import { formatQAIndicatorName, getSidakLatestSelectableMonth } from "@trainers/types";
 import { toDashboardScoreRows, type DashboardTemuanRow } from "./dashboard-types";
 
 const SERVICE_LABELS: Record<ServiceType, string> = {
@@ -267,8 +267,7 @@ function projectDirectoryPeriod(
   year: number,
   selection: AuditMonth,
 ): AgentDirectoryPeriodResponse {
-  const current = getSidakCalendarMonth();
-  const maxMonth = year === current.year ? current.month : 12;
+  const maxMonth = getSidakLatestSelectableMonth(year);
   const scoped = records.map(({ agent, audits }) => ({
     agent,
     audits: audits.filter(
