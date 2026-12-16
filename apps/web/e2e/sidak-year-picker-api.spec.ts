@@ -218,13 +218,11 @@ for (const year of [THIS_YEAR, NEXT_YEAR]) {
     const data = await getData(
       `/api/v1/sidak/agents/${created.pesertaId}?year=${year}&service_type=call`,
     );
-    expect(data.availableYears).toContain(NEXT_YEAR);
-    expect(data.availableYears).toContain(THIS_YEAR);
+    // Tahun berjalan hanya ada bila punya periode atau sedang dibuka, jadi
+    // yang diperiksa: tahun depan paling atas dan tahun lama tetap ada.
+    expect(data.availableYears[0]).toBe(NEXT_YEAR);
     expect(data.availableYears).toContain(NEW_YEAR);
     expect(data.availableYears).not.toContain(FAR_YEAR);
-    expect(data.availableYears.indexOf(NEXT_YEAR)).toBeLessThan(
-      data.availableYears.indexOf(THIS_YEAR),
-    );
   });
 
   test(`dashboard tahun ${year}: tahun depan yang punya periode bisa dipilih`, async () => {
