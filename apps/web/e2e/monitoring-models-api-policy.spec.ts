@@ -279,6 +279,8 @@ test("selectable pricing matches catalogs and policies without retired or realti
       "deepseek-v4.1-flash-1017",
       "claude-sonnet-5-5",
       "claude-opus-5-5",
+      "gpt-5.6-luna",
+      "gpt-5.4-mini",
     ].sort(),
   );
   expect(
@@ -290,7 +292,7 @@ test("selectable pricing matches catalogs and policies without retired or realti
 });
 
 test("retired pricing remains historical and cannot be edited or selected as fallback", async () => {
-  const modelId = "gpt-5.4-mini";
+  const modelId = "gemini-3.1-flash-lite";
   const before = await createAdmin(env)
     .from("ai_pricing_settings")
     .select("*")
@@ -554,7 +556,7 @@ test("legacy KETIK snapshots and PDKT evaluation requests cannot call retired pr
   }
 });
 
-test("Telefun assessment stays Gemini-only; SIDAK forecast also takes SumoPod", async () => {
+test("only SIDAK forecast takes direct OpenAI; Telefun assessment stays Gemini-only", async () => {
   for (const modelId of ["gpt-5.4-mini", "gpt-6-luna"]) {
     const res = await call("PUT", "/monitoring/models/telefun_assessment", {
       modelId,
@@ -570,7 +572,22 @@ test("Telefun assessment stays Gemini-only; SIDAK forecast also takes SumoPod", 
         .eligible.map((m: { provider: string }) => m.provider),
     );
   expect([...providersOf("telefun_assessment")]).toEqual(["gemini"]);
-  expect(providersOf("sidak_forecast")).toEqual(new Set(["gemini", "sumopod"]));
+  expect(providersOf("sidak_forecast")).toEqual(
+    new Set(["gemini", "sumopod", "openai"]),
+  );
+  for (const task of [
+    "ketik_review",
+    "ketik_review_fallback",
+    "telefun_coaching",
+    "default_text",
+  ]) {
+    expect(providersOf(task)).toEqual(new Set(["gemini", "sumopod"]));
+    const res = await call("PUT", `/monitoring/models/${task}`, {
+      modelId: "gpt-5.4-mini",
+    });
+    expect(res.status).toBe(400);
+    expect((await res.json()).error.code).toBe("MODEL_NOT_ELIGIBLE");
+  }
 
   // Like every task, a SumoPod model needs a price before it can be saved.
   runSql(

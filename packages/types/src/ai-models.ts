@@ -760,9 +760,17 @@ export const AI_MODELS: AiModelInfo[] = [
   ...IMAGE_GENERATION_MODELS,
 ];
 
+/**
+ * Direct OpenAI text models. Selectable (priced and listed) again, but only
+ * system tasks whose `providers` include "openai" can choose them; KETIK and
+ * PDKT stay on KETIK_PDKT_MODEL_IDS.
+ */
+export const OPENAI_TEXT_MODEL_IDS = ["gpt-5.6-luna", "gpt-5.4-mini"] as const;
+
 /** Active choices, not every model retained for legacy runtime metadata. */
 export const SELECTABLE_MODEL_IDS: readonly string[] = [
   ...KETIK_PDKT_MODEL_IDS,
+  ...OPENAI_TEXT_MODEL_IDS,
   ...TELEFUN_LIVE_MODELS.map((model) => model.id),
   ...IMAGE_GENERATION_MODELS.map((model) => model.id),
 ];
