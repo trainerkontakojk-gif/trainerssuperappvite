@@ -1599,6 +1599,10 @@ async function openAgentDetail(
   //ditebak dari isi fixture.
   const expectQuickviewRequest = options.expectQuickviewRequest ?? true;
   const auth: MockAuthOptions = { role: options.role ?? "trainer" };
+  // Fixture ini berisi data 2026 (`YEAR`). Jam browser dipatok ke 12.00 WIB,
+  // 15 Desember 2026, supaya tahun bawaan halaman (tahun periode QA berjalan)
+  // tetap 2026 dan tidak ikut jam nyata.
+  await page.clock.setFixedTime(new Date("2026-12-15T05:00:00.000Z"));
   await mockSupabaseAuth(page, auth);
   await tapSupabaseMocks(page, audit, auth);
   await mockAgentApi(page, audit);

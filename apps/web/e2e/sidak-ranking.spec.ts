@@ -18,7 +18,11 @@ import {
 import { selectTrigger, selectValue } from "./helpers/pickSelect";
 import { assertLocalDevOnlyTarget } from "./helpers/sidakJadwalShiftingHarness";
 
-const YEAR = new Date().getFullYear();
+// Jam browser dipatok ke 12.00 WIB, 15 Desember 2026 (lihat beforeEach), jadi
+// tahun dan bulan bawaan halaman tidak ikut jam nyata. Sejak 16 Desember
+// tahun bawaan SIDAK pindah ke tahun periode QA berikutnya.
+const NOW = new Date("2026-12-15T05:00:00.000Z");
+const YEAR = 2026;
 
 type RankingRow = {
   agentId: string;
@@ -33,7 +37,7 @@ type RankingRow = {
   rankChange?: number | null;
 };
 
-const MONTH = new Date().getMonth() + 1;
+const MONTH = 12;
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
 const MOVEMENT_ROWS: RankingRow[] = [
@@ -158,6 +162,10 @@ const rowFor = (page: Page, name: string) =>
   rankingTable(page)
     .getByRole("row")
     .filter({ has: page.getByRole("link", { name, exact: true }) });
+
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(NOW);
+});
 
 test.describe("Ranking agen SIDAK (hermetic)", () => {
   test.beforeAll(async () => {
