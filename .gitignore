@@ -76,6 +76,8 @@ tsconfig.tsbuildinfo
 # ── Local tool state (not tracked) ──
 supabase/.branches/
 .claude/launch.json
+# Machine-local browser verification skill (not shared)
+.claude/skills/verify-trainers-superapp/
 .impeccable/
 # Session handoff notes from the context-handoff plugin (per machine, per session)
 .handoff/
