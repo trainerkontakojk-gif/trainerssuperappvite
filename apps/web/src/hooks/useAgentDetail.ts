@@ -3,6 +3,7 @@ import { useApi } from "./useApi";
 import { ApiError, sidakClient, unwrapResponse } from "../lib/api";
 import {
   getSidakLatestSelectableMonth,
+  getSidakOpenPeriod,
   getSidakSessionCutoff,
   isSidakSessionBeforeCutoff,
   VALID_SERVICE_TYPES,
@@ -124,11 +125,10 @@ export function useAgentDetail(
   const profile = useAuthStore((s) => s.profile);
   const role = profile?.role ?? "agent";
 
-  const currentMonth = new Date().getMonth() + 1;
-
-  const [selectedYear, setSelectedYear] = useState(
-    initial.year ?? new Date().getFullYear(),
-  );
+  // Tanpa tahun dari cakupan, buka tahun periode QA berjalan (Januari tahun
+  // depan sejak 16 Desember) sampai bulan berjalannya.
+  const initialYear = initial.year ?? getSidakOpenPeriod().year;
+  const [selectedYear, setSelectedYear] = useState(initialYear);
   // Layanan tidak diambil dari cakupan bersama: cakupan itu bisa terbawa dari
   // halaman atau agen lain. Kosong berarti "pakai layanan terbaru agen".
   const [selectedService, setSelectedService] = useState("");
@@ -149,7 +149,7 @@ export function useAgentDetail(
     initial.startMonth ?? 1,
   );
   const [trendEndMonth, setTrendEndMonth] = useState(
-    initial.endMonth ?? currentMonth,
+    initial.endMonth ?? Math.max(getSidakLatestSelectableMonth(initialYear), 1),
   );
   const [editingTemuan, setEditingTemuan] = useState<TemuanDisplayItem | null>(
     null,

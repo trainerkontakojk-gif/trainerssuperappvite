@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { getSidakOpenPeriod } from "@trainers/types";
 import { sidakClient, unwrapResponse } from "../../../lib/api";
 import { SERVICE_LABELS } from "../../../lib/scoring";
 
@@ -54,14 +55,14 @@ type State =
   | { status: "ready"; trend: TrendData };
 
 /**
- * Tren temuan untuk Beranda staff: tahun berjalan, default Januari s.d. bulan
- * ini (YTD). Data lama tetap tampil selama rentang baru dimuat; respons yang
+ * Tren temuan untuk Beranda staff: tahun periode QA berjalan, default Januari
+ * s.d. bulan periode berjalan (YTD; sejak 16 Desember: Januari tahun depan). Data lama tetap tampil selama rentang baru dimuat; respons yang
  * sudah tidak sesuai rentang terakhir diabaikan.
  */
 export function useDashboardTrend() {
-  const now = new Date();
-  const year = now.getFullYear();
-  const currentMonth = now.getMonth() + 1;
+  // Tahun dan bulan periode QA berjalan: sejak 16 Desember Januari tahun
+  // depan, sama dengan bawaan halaman SIDAK.
+  const { year, month: currentMonth } = getSidakOpenPeriod();
   const [range, setRange] = useState<MonthRange>({
     start: 1,
     end: currentMonth,

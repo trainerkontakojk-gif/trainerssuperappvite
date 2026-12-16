@@ -184,7 +184,7 @@ export default function SidakReportsData() {
   const [serviceType, setServiceTypeState] = useState<string>(
     explicitScope.layanan ?? "",
   );
-  const initialYear = explicitScope.tahun && getSidakLatestSelectableMonth(explicitScope.tahun) > 0 ? explicitScope.tahun : currentYear;
+  const initialYear = explicitScope.tahun && getSidakLatestSelectableMonth(explicitScope.tahun) > 0 ? explicitScope.tahun : openPeriod.year;
   const [year, setYearState] = useState(initialYear);
   const initialMaxMonth = getSidakLatestSelectableMonth(initialYear);
   const { data: agentDirectory, loading: agentsLoading } =
@@ -192,7 +192,7 @@ export default function SidakReportsData() {
   const agents = normalizeReportAgents(agentDirectory);
   const [startMonth, setStartMonthState] = useState(Math.min(explicitScope.dari ?? 1, initialMaxMonth));
   const [endMonth, setEndMonthState] = useState(Math.min(explicitScope.sampai ?? currentMonth, initialMaxMonth));
-  const [presetMonth, setPresetMonth] = useState(currentMonth);
+  const [presetMonth, setPresetMonth] = useState(Math.min(currentMonth, initialMaxMonth));
   const [periodPreset, setPeriodPreset] = useState<"bulanan" | "kuartal" | "semester" | "tahunan" | "ytd" | "kustom">("kustom");
   // Bulan lokal ikut ditulis supaya cakupan tidak jatuh ke bawaan Jan–bulan ini.
   const localMonths = () =>

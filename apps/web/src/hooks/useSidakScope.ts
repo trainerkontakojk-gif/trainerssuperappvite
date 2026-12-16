@@ -12,7 +12,11 @@
 
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useNavigate, useRouterState, useSearch } from "@tanstack/react-router";
-import { VALID_SERVICE_TYPES, type ServiceType } from "@trainers/types";
+import {
+  getSidakOpenPeriod,
+  VALID_SERVICE_TYPES,
+  type ServiceType,
+} from "@trainers/types";
 
 /** `tim=ALL` berarti "semua tim" dipilih sengaja; kosong berarti belum dipilih. */
 export const SIDAK_ALL_TEAMS = "ALL";
@@ -95,12 +99,18 @@ function pickScope(search: Record<string, unknown>): SidakScopeSearch {
   return validateSidakScopeSearch(picked);
 }
 
+/**
+ * Cakupan bawaan: Januari s.d. bulan periode QA berjalan, di tahun periode
+ * itu. Sejak 16 Desember periode berjalan adalah Januari tahun depan
+ * (`getSidakOpenPeriod`), jadi halaman SIDAK langsung membuka tahun depan.
+ */
 export function defaultSidakScope(now = new Date()): SidakScope {
+  const open = getSidakOpenPeriod(now);
   return {
     layanan: "call",
-    tahun: now.getFullYear(),
+    tahun: open.year,
     dari: 1,
-    sampai: now.getMonth() + 1,
+    sampai: open.month,
     tim: null,
   };
 }
