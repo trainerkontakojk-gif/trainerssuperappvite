@@ -13,7 +13,12 @@ import type {
   SidakManagementReportRequest,
   SidakManagementReportResponse,
 } from "@trainers/types";
-import { getSidakCalendarMonth } from "@trainers/types";
+import {
+  getSidakCalendarMonth,
+  getSidakLatestSelectableMonth,
+  getSidakOpenPeriod,
+  getSidakSelectableYears,
+} from "@trainers/types";
 import { downloadManagementReportExcel } from "./management-report-excel";
 import { downloadSidakManagementReportPdf } from "../../utils/sidakManagementReportPdf";
 import {
@@ -166,6 +171,9 @@ function buildParameterOptions(indicators: QAIndicator[] | null): ParameterOptio
 
 export default function SidakReportsData() {
   const { year: currentYear, month: currentMonth } = getSidakCalendarMonth();
+  // Batas bulan dan tanda "berjalan" mengikuti periode QA berjalan (Januari
+  // tahun depan mulai 16 Desember), bukan bulan kalender.
+  const openPeriod = getSidakOpenPeriod();
   const { data: periods } = useApi<any[]>("/sidak/periods");
 
   const [mode, setMode] = useState<"layanan" | "individu">("layanan");
@@ -176,9 +184,9 @@ export default function SidakReportsData() {
   const [serviceType, setServiceTypeState] = useState<string>(
     explicitScope.layanan ?? "",
   );
-  const initialYear = explicitScope.tahun && explicitScope.tahun <= currentYear ? explicitScope.tahun : currentYear;
+  const initialYear = explicitScope.tahun && getSidakLatestSelectableMonth(explicitScope.tahun) > 0 ? explicitScope.tahun : currentYear;
   const [year, setYearState] = useState(initialYear);
-  const initialMaxMonth = initialYear === currentYear ? currentMonth : 12;
+  const initialMaxMonth = getSidakLatestSelectableMonth(initialYear);
   const { data: agentDirectory, loading: agentsLoading } =
     useApi<AgentDirectoryResponse>(`/sidak/agents?year=${year}`);
   const agents = normalizeReportAgents(agentDirectory);
@@ -195,7 +203,7 @@ export default function SidakReportsData() {
     setScope({ layanan, ...localMonths() });
   };
   const setYear = (next: number) => {
-    const maxMonth = next === currentYear ? currentMonth : 12;
+    const maxMonth = getSidakLatestSelectableMonth(next);
     const nextStart = Math.min(startMonth, maxMonth);
     const nextEnd = Math.min(endMonth, maxMonth);
     setYearState(next);
@@ -205,7 +213,7 @@ export default function SidakReportsData() {
     setScope({ tahun: next, ...(nextStart <= nextEnd ? { dari: nextStart, sampai: nextEnd } : {}) });
   };
   const setMonthRange = (dari: number, sampai: number) => {
-    const maxMonth = year === currentYear ? currentMonth : 12;
+    const maxMonth = getSidakLatestSelectableMonth(year);
     const clampedStart = Math.min(dari, maxMonth);
     const clampedEnd = Math.min(sampai, maxMonth);
     setStartMonthState(clampedStart);
@@ -345,10 +353,10 @@ export default function SidakReportsData() {
     setError(null);
   }, [serviceType, year, startMonth, endMonth, pesertaId, mode, activeIndicatorId]);
 
-  const availableYears = periods
-    ? [...new Set([currentYear, ...periods.map((p: any) => p.year).filter((value: number) => value <= currentYear)])].sort((a, b) => b - a)
-    : [currentYear];
-  const monthItemsForYear = MONTH_ITEMS.filter((item) => Number(item.value) <= (year === currentYear ? currentMonth : 12));
+  const availableYears = getSidakSelectableYears(
+    (periods ?? []).map((p: any) => p.year),
+  );
+  const monthItemsForYear = MONTH_ITEMS.filter((item) => Number(item.value) <= getSidakLatestSelectableMonth(year));
 
   const applyPeriodPreset = (next: typeof periodPreset) => {
     setPeriodPreset(next);
@@ -371,7 +379,7 @@ export default function SidakReportsData() {
       setMonthRange(1, 12);
       return;
     }
-    setMonthRange(1, year === currentYear ? currentMonth : 12);
+    setMonthRange(1, getSidakLatestSelectableMonth(year));
   };
 
   const fetchManagementReport = async () => {
@@ -582,7 +590,7 @@ export default function SidakReportsData() {
                       size="sm"
                       variant={periodPreset === id ? "default" : "outline"}
                       aria-pressed={periodPreset === id}
-                      disabled={id === "ytd" && year !== currentYear}
+                      disabled={id === "ytd" && year !== currentYear && year !== openPeriod.year}
                       onClick={() => applyPeriodPreset(id)}
                       className="min-h-[44px]"
                     >
@@ -590,9 +598,9 @@ export default function SidakReportsData() {
                     </Button>
                   ))}
                 </div>
-                {year === currentYear && startMonth <= currentMonth && endMonth >= currentMonth ? (
+                {year === openPeriod.year && startMonth <= openPeriod.month && endMonth >= openPeriod.month ? (
                   <p role="status" className="text-caption leading-relaxed text-fg2">
-                    {MONTH_NAMES[currentMonth - 1]} {year} · berjalan — data sementara
+                    {MONTH_NAMES[openPeriod.month - 1]} {year} · berjalan — data sementara
                   </p>
                 ) : null}
               </fieldset>

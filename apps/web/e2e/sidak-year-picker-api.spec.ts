@@ -24,10 +24,9 @@ import {
  * Fixture memakai tahun lampau 2021 dan 2022 dan folder unik per run, lalu
  * dibersihkan di `afterAll`.
  *
- * Tahun depan: periode QA Januari mulai 16 Desember tahun sebelumnya, jadi
- * di pertengahan Desember temuan tahun depan sudah masuk. Tahun depan yang
- * punya periode harus bisa dipilih. Tahun yang lebih jauh (periode salah
- * input) tidak ditawarkan kecuali sedang dibuka.
+ * Tahun depan (periode Januari mulai 16 Desember) diuji dengan jam yang
+ * dibekukan di `sidak-period-rollover-api.spec.ts`, supaya tidak bergantung
+ * pada tanggal CI dijalankan.
  */
 
 test.describe.configure({ mode: "serial" });
@@ -36,9 +35,6 @@ const env = readLoopbackEnv();
 const ns = randomUUID().slice(0, 8);
 const OLD_YEAR = 2021;
 const NEW_YEAR = 2022;
-const THIS_YEAR = new Date().getFullYear();
-const NEXT_YEAR = THIS_YEAR + 1;
-const FAR_YEAR = THIS_YEAR + 3;
 const quoted = (value: string) => `'${value.replace(/'/g, "''")}'`;
 
 let app: Hono;
@@ -50,9 +46,6 @@ const created = {
   yearCreated: false,
   pesertaId: null as string | null,
   periodIds: [] as string[],
-  /** Periode tahun depan dan tahun jauh; hanya yang dibuat spec ini dihapus. */
-  futurePeriodIds: {} as Record<number, string>,
-  createdFuturePeriodIds: [] as string[],
 };
 
 async function getData(path: string) {
@@ -99,23 +92,6 @@ test.beforeAll(async () => {
     );
   }
 
-  for (const year of [NEXT_YEAR, FAR_YEAR]) {
-    const existing = runSql(
-      env,
-      `SELECT id FROM qa_periods WHERE year=${year} AND month=1;`,
-    );
-    if (existing) {
-      created.futurePeriodIds[year] = existing;
-    } else {
-      const id = sqlOne(
-        env,
-        `INSERT INTO qa_periods (month, year) VALUES (1, ${year}) RETURNING id;`,
-      );
-      created.futurePeriodIds[year] = id;
-      created.createdFuturePeriodIds.push(id);
-    }
-  }
-
   const existingYear = runSql(
     env,
     `SELECT id FROM profiler_years WHERE year=${NEW_YEAR};`,
@@ -143,7 +119,6 @@ test.beforeAll(async () => {
   const periodByYear: [number, string][] = [
     [OLD_YEAR, created.periodIds[0]!],
     [NEW_YEAR, created.periodIds[1]!],
-    [NEXT_YEAR, created.futurePeriodIds[NEXT_YEAR]!],
   ];
   const rows = periodByYear.map(
     ([year, periodId]) =>
@@ -175,11 +150,10 @@ test.afterAll(async () => {
       env,
       `DELETE FROM profiler_years WHERE id=${quoted(created.yearId)};`,
     );
-  const periodIds = [...created.periodIds, ...created.createdFuturePeriodIds];
-  if (periodIds.length)
+  if (created.periodIds.length)
     runSql(
       env,
-      `DELETE FROM qa_periods WHERE id IN (${periodIds.map(quoted).join(",")});`,
+      `DELETE FROM qa_periods WHERE id IN (${created.periodIds.map(quoted).join(",")});`,
     );
   if (trainer) {
     const { error } = await createAdmin(env).auth.admin.deleteUser(
@@ -212,36 +186,3 @@ for (const year of [NEW_YEAR, OLD_YEAR]) {
     expect(data.availableYears).toContain(OLD_YEAR);
   });
 }
-
-for (const year of [THIS_YEAR, NEXT_YEAR]) {
-  test(`detail agent tahun ${year}: tahun depan yang punya periode bisa dipilih`, async () => {
-    const data = await getData(
-      `/api/v1/sidak/agents/${created.pesertaId}?year=${year}&service_type=call`,
-    );
-    // Tahun berjalan hanya ada bila punya periode atau sedang dibuka, jadi
-    // yang diperiksa: tahun depan paling atas dan tahun lama tetap ada.
-    expect(data.availableYears[0]).toBe(NEXT_YEAR);
-    expect(data.availableYears).toContain(NEW_YEAR);
-    expect(data.availableYears).not.toContain(FAR_YEAR);
-  });
-
-  test(`dashboard tahun ${year}: tahun depan yang punya periode bisa dipilih`, async () => {
-    const search = new URLSearchParams({
-      service_type: "call",
-      folder_ids: created.folderId!,
-      year: String(year),
-    });
-    const data = await getData(`/api/v1/sidak/dashboard?${search}`);
-    expect(data.availableYears).toContain(NEXT_YEAR);
-    expect(data.availableYears).not.toContain(FAR_YEAR);
-  });
-}
-
-test("detail agent tahun depan memuat temuan tahun depan", async () => {
-  const data = (await getData(
-    `/api/v1/sidak/agents/${created.pesertaId}?year=${NEXT_YEAR}&service_type=call`,
-  )) as unknown as { temuan: { no_tiket: string | null }[] };
-  expect(data.temuan.map((row) => row.no_tiket)).toContain(
-    `E2E-${ns}-${NEXT_YEAR}`,
-  );
-});

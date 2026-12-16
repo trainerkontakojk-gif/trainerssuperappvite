@@ -1,4 +1,5 @@
 import type { QAPeriod, DashboardData } from "@trainers/types";
+import { getSidakSelectableYears } from "@trainers/types";
 
 export const EXCLUDED_FOLDERS = [
   "tim om",
@@ -67,26 +68,22 @@ export function countFindingTickets(
 export const SIDAK_COMPLIANCE_TARGET = 95;
 
 /**
- * Years a SIDAK year picker can offer: every year that has a QA period, up to
- * the later of next year and the selected one, plus the selected year itself.
- * Built from periods, not from the rows of the selected year, so an older year
- * (such as an imported 2025) stays selectable while another year is open.
- * Next year is included because its January period starts on 16 December
- * (`getSidakPeriodStartDate`), so it holds findings before this year ends.
- * Years further out only come from a mistyped period and stay hidden.
+ * Years a SIDAK year picker can offer. Built from periods, not from the rows
+ * of the selected year, so an older year (such as an imported 2025) stays
+ * selectable while another year is open. The year rule itself lives in
+ * `getSidakSelectableYears` (packages/types/src/sidak-calendar.ts), shared
+ * with the web pickers, so next year shows from 16 December every year.
  */
 export function availableYearsFromPeriods(
   periods: Pick<QAPeriod, "year">[],
-  selectedYear: number = new Date().getFullYear(),
+  selectedYear?: number,
+  now: Date = new Date(),
 ): number[] {
-  const latest = Math.max(new Date().getFullYear() + 1, selectedYear);
-  const years = new Set<number>([selectedYear]);
-  for (const period of periods) {
-    if (Number.isInteger(period.year) && period.year <= latest) {
-      years.add(period.year);
-    }
-  }
-  return [...years].sort((a, b) => b - a);
+  return getSidakSelectableYears(
+    periods.map((period) => period.year),
+    selectedYear,
+    now,
+  );
 }
 
 export function emptyDashboardResponse(periods: QAPeriod[]): DashboardData {

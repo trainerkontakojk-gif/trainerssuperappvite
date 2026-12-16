@@ -2,6 +2,7 @@ import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { useApi } from "./useApi";
 import { ApiError, sidakClient, unwrapResponse } from "../lib/api";
 import {
+  getSidakLatestSelectableMonth,
   getSidakSessionCutoff,
   isSidakSessionBeforeCutoff,
   VALID_SERVICE_TYPES,
@@ -763,8 +764,7 @@ export function useAgentDetail(
       // Layanan terbaru dihitung ulang untuk tahun baru.
       setSelectedService("");
       setSelectedMonth(null);
-      const isCurrent = year === new Date().getFullYear();
-      const endMonth = isCurrent ? new Date().getMonth() + 1 : 12;
+      const endMonth = Math.max(getSidakLatestSelectableMonth(year), 1);
       setTrendStartMonth(1);
       setTrendEndMonth(endMonth);
       reportScope({ year, startMonth: 1, endMonth });

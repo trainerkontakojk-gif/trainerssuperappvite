@@ -4,6 +4,7 @@ import { useApi } from "../../hooks/useApi";
 import { Eye, EyeOff, RotateCcw, Search } from "lucide-react";
 import {
   getSidakCalendarMonth,
+  getSidakLatestSelectableMonth,
   type AgentDirectoryPeriodResponse,
 } from "@trainers/types";
 import { Button } from "@/components/ui/button";
@@ -86,7 +87,7 @@ export default function SidakAgentsPage() {
   const { explicit } = useSidakScope();
   const current = getSidakCalendarMonth();
   const year = explicit.tahun ?? current.year;
-  const maxMonth = year === current.year ? current.month : 12;
+  const maxMonth = getSidakLatestSelectableMonth(year);
   const month =
     routeSearch.bulan && routeSearch.bulan <= maxMonth
       ? routeSearch.bulan

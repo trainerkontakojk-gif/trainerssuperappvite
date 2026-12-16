@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Lock, Plus, Trash2 } from "lucide-react";
 import type { QAPeriod, QAPeriodUsage } from "@trainers/types";
+import { getSidakCalendarMonth, getSidakOpenPeriod } from "@trainers/types";
 import { useApi } from "../../hooks/useApi";
 import { sidakClient, unwrapResponse } from "../../lib/api";
 import { notify } from "../../lib/toast";
@@ -77,9 +78,10 @@ export default function SidakPeriodsPage() {
     () => new Map((usageRows ?? []).map((row) => [row.period_id, row])),
     [usageRows],
   );
-  const now = new Date();
-  const currentYear = now.getFullYear();
-  const currentMonth = now.getMonth() + 1;
+  const currentYear = getSidakCalendarMonth().year;
+  // Tanda "berjalan" mengikuti periode QA berjalan: Januari tahun depan mulai
+  // 16 Desember.
+  const openPeriod = getSidakOpenPeriod();
   // Bulan yang sedang disimpan ("tahun-bulan"); satu tambah dalam satu waktu.
   const [addingKey, setAddingKey] = useState<string | null>(null);
   // Tahun tanpa periode yang dibuka pengguna; hanya tampilan, belum menulis apa pun.
@@ -274,7 +276,7 @@ export default function SidakPeriodsPage() {
                       {rows.map((period, i) => {
                         const month = i + 1;
                         const label = periodLabel({ month, year });
-                        const isCurrent = year === currentYear && month === currentMonth;
+                        const isCurrent = year === openPeriod.year && month === openPeriod.month;
                         const marker = isCurrent ? (
                           <span className="inline-flex shrink-0 items-center gap-1.5 text-caption font-medium text-fg2">
                             <span

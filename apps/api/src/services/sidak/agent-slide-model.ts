@@ -1,5 +1,6 @@
 import {
   getSidakCalendarMonth,
+  getSidakOpenPeriod,
   SIDAK_QA_TARGET,
   SIDAK_QA_NEAR_TARGET,
   type AgentComparisonRow,
@@ -563,11 +564,12 @@ export function buildAgentSlideReport(
     now,
   } = input;
   const current = getSidakCalendarMonth(now);
+  const open = getSidakOpenPeriod(now);
   const openMonth =
-    year === current.year &&
-    current.month >= startMonth &&
-    current.month <= endMonth
-      ? current.month
+    year === open.year &&
+    open.month >= startMonth &&
+    open.month <= endMonth
+      ? open.month
       : null;
   const data = collectSlideData(
     input.windowDetail,

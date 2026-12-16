@@ -22,12 +22,61 @@ function getSidakCalendarDate(now: Date) {
   };
 }
 
-/** December closes at the end of the 15th WIB; January then runs through Jan 31. */
-export function getSidakOpenForecastPeriod(now: Date = new Date()): SidakMonth {
+/**
+ * The SIDAK QA period that is running now. December closes at the end of the
+ * 15th WIB; January of the next year then runs through Jan 31. This is the one
+ * rule for "the current period": year pickers, month caps and "berjalan"
+ * labels all go through it (or the helpers below), never through the calendar
+ * month, so the year rollover on 16 December works the same every year.
+ */
+export function getSidakOpenPeriod(now: Date = new Date()): SidakMonth {
   const { year, month, day } = getSidakCalendarDate(now);
   return month === 12 && day > 15
     ? { year: year + 1, month: 1 }
     : { year, month };
+}
+
+/** Same rule as `getSidakOpenPeriod`; the name forecast code already uses. */
+export const getSidakOpenForecastPeriod = getSidakOpenPeriod;
+
+/**
+ * Last month of `year` that a filter may select now: every month of a year
+ * before the running period, up to the running month in its year, and none
+ * (0) in later years.
+ */
+export function getSidakLatestSelectableMonth(
+  year: number,
+  now: Date = new Date(),
+): number {
+  const open = getSidakOpenPeriod(now);
+  if (year < open.year) return 12;
+  if (year === open.year) return open.month;
+  return 0;
+}
+
+/**
+ * Years a SIDAK year picker offers, newest first: the calendar year, the year
+ * of the running period (next year from 16 December), the selected year, and
+ * every year that has a QA period up to the running period's year. A period
+ * created ahead of time (say January next year, made on 3 December) shows from
+ * 16 December, when its findings start; years further out only come from a
+ * mistyped period. Every year listed, apart from a later selected year, has
+ * at least one selectable month.
+ */
+export function getSidakSelectableYears(
+  periodYears: Iterable<number>,
+  selectedYear?: number,
+  now: Date = new Date(),
+): number[] {
+  const calendarYear = getSidakCalendarMonth(now).year;
+  const openYear = getSidakOpenPeriod(now).year;
+  const latest = Math.max(openYear, selectedYear ?? 0);
+  const years = new Set<number>([calendarYear, openYear]);
+  if (selectedYear !== undefined && Number.isInteger(selectedYear)) years.add(selectedYear);
+  for (const year of periodYears) {
+    if (Number.isInteger(year) && year <= latest) years.add(year);
+  }
+  return [...years].sort((a, b) => b - a);
 }
 
 /**
