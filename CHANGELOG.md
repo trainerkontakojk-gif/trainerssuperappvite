@@ -4,6 +4,10 @@ Every commit that changes the repository adds one entry here, in the same commit
 
 Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scope): summary` bullet per commit. Entries before 2026-10-17 were backfilled from `git log` and carry the short commit hash.
 
+## 2026-12-16
+
+- fix(web): di unduhan PPTX/PDF matriks kuadran SIDAK (slide Ranking dan slide kuadran laporan agen), label sumbu Y kini tegak di kiri plot dan dibaca dari bawah ke atas: "Jumlah temuan -> lebih banyak" (atau "Temuan per sesi audit -> lebih banyak"), menggantikan teks mendatar "…, makin ke atas makin banyak". Label sumbu X tetap "Skor QA, makin ke kanan makin tinggi"; di slide Ranking, baris di atas plot kini hanya berisi garis sumbu Y ("Garis jumlah temuan: rata-rata 9,2"). Kanvas slide mendapat `verticalLabel`. PPTX memutar kotak teks 270°; PDF menghitung titik tengah teks yang diputar sendiri, karena `align`/`baseline` jsPDF menggeser posisi di sumbu yang tidak ikut diputar sehingga label jatuh di luar halaman (x = −33 pt). `sidak-ranking-matrix.spec.ts` dan `sidak-agent-slide-quadrant.spec.ts` memeriksa teks baru, dan helper `expectVerticalAxisLabelOnPage` di `pdfReadback.ts` memeriksa label tercetak diputar di dalam halaman (RED dengan x −33, lalu GREEN). Rencana: `plans/markdown/sidak-quadrant-axis-parity.md`
+
 ## 2026-12-15
 
 - fix(web): skor sementara di Input Temuan kini dihitung dengan cara yang sama seperti nilai agen di dashboard (`calculateQAScoreFromTemuan` API): skor tiap tiket dari temuan tiket itu sendiri, skor akhir rata-rata 5 tiket terendah, skor kategori dari nilai terendah tiap parameter, dan kunci tiket tanpa nomor sama dengan API. Sebelumnya di mode berbobot (mis. Call) skor tiap tiket memakai temuan pertama tiap parameter dari tiket mana pun, sehingga angkanya bisa beda dari dashboard (contoh uji: 70 vs 73). Tes baru di `sidak-session-selection-api.spec.ts` membandingkan skor web dengan skor API untuk data yang sama (RED dengan cara lama: 70 vs 73, lalu GREEN) dan dengan nilai agen dari `GET /sidak/agents/:id` untuk kedua pilihan

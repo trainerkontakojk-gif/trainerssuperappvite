@@ -31,10 +31,29 @@ export function makePdfCanvas(doc: jsPDF): SlideCanvas {
     },
     text(lines, x, y, width, style) {
       font(style);
+      doc.setTextColor(hex(style.color));
+      if (style.vertical) {
+        // jsPDF applies `align` and `baseline` along the unrotated axes, so a
+        // rotated label is centred here: the reading direction runs up the
+        // page (-y) and the glyphs' "down" points to +x.
+        const cx = x + width / 2;
+        const cy = y + leading(style.size) / 2;
+        const height = doc.getFontSize() / doc.internal.scaleFactor;
+        const middle = height / 2 - height * (doc.getLineHeightFactor() - 1);
+        lines.forEach((line, index) => {
+          const value = pdfSafeText(line);
+          doc.text(
+            value,
+            pt(cx + index * leading(style.size)) + middle,
+            pt(cy) + doc.getTextWidth(value) / 2,
+            { angle: 90 },
+          );
+        });
+        return;
+      }
       const align = style.align ?? "left";
       const anchor =
         x + (align === "center" ? width / 2 : align === "right" ? width : 0);
-      doc.setTextColor(hex(style.color));
       lines.forEach((line, index) => {
         doc.text(
           pdfSafeText(line),

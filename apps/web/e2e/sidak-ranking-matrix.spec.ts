@@ -8,7 +8,11 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { printedIncludes, readPdfPages } from "./helpers/pdfReadback";
+import {
+  expectVerticalAxisLabelOnPage,
+  printedIncludes,
+  readPdfPages,
+} from "./helpers/pdfReadback";
 import {
   expectHermetic,
   openHermeticShell,
@@ -332,6 +336,10 @@ test.describe("Ranking SIDAK: nama dan unduhan matriks (hermetic)", () => {
     // Pilihan di tab Matriks ikut ke file.
     expect(slide1).toContain("Salam");
     expect(slide1).not.toContain("<p:pic>");
+    expect(slide1).toMatch(/Jumlah temuan -(?:>|&gt;) lebih banyak/);
+    expect(slide1).toContain("Skor QA, makin ke kanan makin tinggi");
+    expect(slide1).toContain("Garis jumlah temuan:");
+    expect(slide1).not.toContain("makin ke atas makin banyak");
 
     const withTable = await download("PowerPoint", true);
     const slide2 = execFileSync(
@@ -346,8 +354,17 @@ test.describe("Ranking SIDAK: nama dan unduhan matriks (hermetic)", () => {
 
     const pdf = await download("PDF", true);
     expect(pdf.name).toBe(`ranking-sidak-call-${YEAR}-01-${pad2(MONTH)}.pdf`);
-    const pages = readPdfPages(readFileSync(pdf.path)).texts;
+    const read = readPdfPages(readFileSync(pdf.path));
+    const pages = read.texts;
     expect(pages).toHaveLength(2);
+    expect(pages[0]!).toContain("Jumlah temuan -> lebih banyak");
+    expectVerticalAxisLabelOnPage(
+      read.contents[0]!,
+      "Jumlah temuan -> lebih banyak",
+    );
+    expect(pages[0]!).toContain("Skor QA, makin ke kanan makin tinggi");
+    expect(pages[0]!).toContain("Garis jumlah temuan:");
+    expect(pages[0]!).not.toContain("makin ke atas makin banyak");
     for (const name of SHORT_NAMES)
       expect(printedIncludes(pages[0]!, name)).toBe(true);
     expect(printedIncludes(pages[1]!, "Kiki Jauh")).toBe(true);

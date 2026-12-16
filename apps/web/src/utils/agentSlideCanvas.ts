@@ -37,6 +37,7 @@ export interface SlideTextStyle {
   bold?: boolean;
   align?: "left" | "center" | "right";
   face?: "title" | "numbers";
+  vertical?: boolean;
 }
 
 export interface SlideTableRow {
@@ -128,6 +129,27 @@ export function label(
   const lines = fitLines(canvas, value, width, resolved, maxLines);
   canvas.text(lines, x, y, width, resolved);
   return y + lines.length * leading(resolved.size);
+}
+
+/** Label vertikal satu baris (diputar 90° berlawanan arah jarum jam, berpusat di `(cx, cy)`). */
+export function verticalLabel(
+  canvas: SlideCanvas,
+  value: string,
+  cx: number,
+  cy: number,
+  length: number,
+  style: Partial<SlideTextStyle> = {},
+): void {
+  const resolved: SlideTextStyle = {
+    size: 24,
+    color: INK,
+    align: "center",
+    ...style,
+    vertical: true,
+  };
+  const h = leading(resolved.size);
+  const lines = fitLines(canvas, value, length, resolved, 1);
+  canvas.text(lines, cx - length / 2, cy - h / 2, length, resolved);
 }
 
 const CELL_PADDING = 9;

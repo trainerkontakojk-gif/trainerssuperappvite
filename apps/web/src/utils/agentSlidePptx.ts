@@ -33,16 +33,18 @@ export function makePptxCanvas(
       return context.measureText(value).width;
     },
     text(lines, x, y, width, style) {
+      const h = leading(style.size);
       lines.forEach((line, index) => {
         slide.addText(line, {
           x: inch(x),
-          y: inch(y + index * leading(style.size)),
+          y: inch(y + index * h),
           w: inch(width),
-          h: inch(leading(style.size)),
+          h: inch(h),
           margin: 0,
           align: style.align,
           valign: "middle",
           wrap: false,
+          ...(style.vertical ? { rotate: 270 } : {}),
           fontFace: fontFace(style),
           fontSize: pt(style.size),
           color: style.color,

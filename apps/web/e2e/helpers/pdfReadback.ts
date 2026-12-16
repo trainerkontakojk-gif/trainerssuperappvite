@@ -512,3 +512,44 @@ export function expectPageFooters(pages: readonly string[]) {
     ).toBe(true);
   });
 }
+
+/**
+ * Matriks teks (`a b c d e f Tm`) yang menggambar literal `text` di content
+ * stream halaman yang sudah didekompresi (`readPdfPages().contents`), atau
+ * null bila tidak ada. Membuktikan teks benar-benar tercetak di halaman:
+ * teks yang jatuh di luar halaman tetap lolos cek isi teks biasa.
+ */
+function readPdfTextMatrix(
+  content: string,
+  text: string,
+): number[] | null {
+  const literal = `(${text.replace(/[\\()]/g, "\\$&")}) Tj`;
+  const at = content.indexOf(literal);
+  if (at < 0) return null;
+  const before = content.slice(0, at);
+  const matrices = [
+    ...before.matchAll(
+      /(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+Tm/g,
+    ),
+  ];
+  const last = matrices.at(-1);
+  return last ? last.slice(1, 7).map(Number) : null;
+}
+
+/**
+ * Label sumbu Y slide 16:9 (960 x 540 pt) dicetak diputar 90° (dibaca dari
+ * bawah ke atas) di kiri plot, di dalam halaman. jsPDF menggeser `align` dan
+ * `baseline` di sumbu yang tidak ikut diputar, jadi label yang dipusatkan
+ * dengan opsi itu jatuh di luar tepi kiri halaman.
+ */
+export function expectVerticalAxisLabelOnPage(content: string, text: string) {
+  const matrix = readPdfTextMatrix(content, text);
+  expect(matrix, `${text} tidak tercetak`).not.toBeNull();
+  const [a, b, c, d, x, y] = matrix!;
+  expect([a, b, c, d].map((v) => Math.round(v))).toEqual([0, 1, -1, 0]);
+  // Kiri plot (x plot = 99 pt) dan di dalam tinggi halaman.
+  expect(x).toBeGreaterThan(0);
+  expect(x).toBeLessThan(99);
+  expect(y).toBeGreaterThan(0);
+  expect(y).toBeLessThan(540);
+}

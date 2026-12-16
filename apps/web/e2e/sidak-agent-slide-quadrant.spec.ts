@@ -23,7 +23,10 @@ import {
   richQuickviewPayload,
 } from "./helpers/sidakAgentDetailLayoutFixture";
 import { assertLocalDevOnlyTarget } from "./helpers/sidakJadwalShiftingHarness";
-import { readPdfPages } from "./helpers/pdfReadback";
+import {
+  expectVerticalAxisLabelOnPage,
+  readPdfPages,
+} from "./helpers/pdfReadback";
 
 const APP_ORIGIN = process.env.E2E_APP_ORIGIN ?? "http://localhost:3005";
 const AGENT_NAME = "Rahmawati Kusumaningrum";
@@ -144,7 +147,8 @@ test("staf mendapat slide kuadran setelah perbandingan tim di PPTX dan PDF", asy
 
   const pdf = testInfo.outputPath("kuadran.pdf");
   await download(page, "Slide (PDF 16:9)", pdf);
-  const pages = readPdfPages(readFileSync(pdf)).texts;
+  const read = readPdfPages(readFileSync(pdf));
+  const pages = read.texts;
   expect(pages).toHaveLength(4);
   expect(pages[1]).toContain("+117%");
   const quadrant = pages[2]!;
@@ -155,6 +159,13 @@ test("staf mendapat slide kuadran setelah perbandingan tim di PPTX dan PDF", asy
   expect(quadrant).toContain("Sebaran tim (5 agen)");
   expect(quadrant).toContain("kurang 13 poin");
   expect(quadrant).toContain("rata-rata tim 9,2");
+  expect(quadrant).toContain("Jumlah temuan -> lebih banyak");
+  expectVerticalAxisLabelOnPage(
+    read.contents[2]!,
+    "Jumlah temuan -> lebih banyak",
+  );
+  expect(quadrant).toContain("Skor QA, makin ke kanan makin tinggi");
+  expect(quadrant).not.toContain("makin ke atas makin banyak");
   // Agen lain tidak bernama di slide.
   for (const { nama } of RANKING.slice(1)) expect(quadrant).not.toContain(nama);
   expect(pages[3]).toContain("T-1");
@@ -166,6 +177,8 @@ test("staf mendapat slide kuadran setelah perbandingan tim di PPTX dan PDF", asy
   });
   expect(slide3).toContain("Posisi di matriks kuadran");
   expect(slide3).toContain("Prioritas coaching");
+  expect(slide3).toMatch(/Jumlah temuan -(?:>|&gt;) lebih banyak/);
+  expect(slide3).toContain("Skor QA, makin ke kanan makin tinggi");
 
   // Ranking diminta untuk tim agen sekarang dan jendela laporan slide.
   const slideQueries = (audit.rankingQueries ?? []).map((search) =>

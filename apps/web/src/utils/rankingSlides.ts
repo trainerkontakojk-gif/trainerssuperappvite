@@ -31,6 +31,7 @@ import {
   TEXT,
   dataTable,
   label,
+  verticalLabel,
   type SlideCanvas,
 } from "./agentSlideCanvas";
 import { QUADRANT_SLIDE_COLOR } from "./agentSlideQuadrant";
@@ -110,12 +111,20 @@ function matrixSlide(
 
   label(
     canvas,
-    `${yName}, makin ke atas makin banyak · garis: ${
+    `Garis ${yName.toLocaleLowerCase("id")}: ${
       split === "median" ? "median" : "rata-rata"
     } ${NUMBER.format(Math.round(model.ySplit * 10) / 10)}`,
     LEFT,
     252,
     plot.x + plot.w - LEFT,
+    { size: 22, color: TEXT },
+  );
+  verticalLabel(
+    canvas,
+    `${yName} -> lebih banyak`,
+    86,
+    plot.y + plot.h / 2,
+    plot.h,
     { size: 22, color: TEXT },
   );
   const fills: Array<[QuadrantKey, number, number, number, number]> = [

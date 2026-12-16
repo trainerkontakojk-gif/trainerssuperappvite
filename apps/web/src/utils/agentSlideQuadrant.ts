@@ -24,6 +24,7 @@ import {
   TEXT,
   WHITE,
   label,
+  verticalLabel,
   type SlideCanvas,
 } from "./agentSlideCanvas";
 
@@ -154,9 +155,17 @@ export function quadrant(
   }
   canvas.line(px, plot.y, px, bottom, TEXT, true);
   canvas.line(plot.x, py, right, py, TEXT, true);
+  verticalLabel(
+    canvas,
+    "Jumlah temuan -> lebih banyak",
+    86,
+    plot.y + plot.h / 2,
+    plot.h,
+    { size: 22, color: TEXT },
+  );
   label(
     canvas,
-    `Skor QA, makin ke kanan makin tinggi · temuan, makin ke atas makin banyak`,
+    "Skor QA, makin ke kanan makin tinggi",
     plot.x,
     bottom + 42,
     plot.w,
