@@ -313,6 +313,7 @@ jobs:
           --project activity-logs-lockdown-real-backend
           --project qa-dashboard-summary-lockdown-real-backend
           --project sidak-profiler-read-lockdown-real-backend
+          --project sidak-year-picker-real-backend
 
       # Browser specs that drive the real Hono router against this replayed
       # stack (Monitoring > Model and thinking levels). playwright.config.ts
