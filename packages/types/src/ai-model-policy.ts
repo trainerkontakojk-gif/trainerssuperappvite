@@ -67,7 +67,6 @@ export const AI_TASK_DEFINITIONS: Record<AiTask, AiTaskDefinition> = {
   },
   sidak_forecast: {
     task: "sidak_forecast",
-    providers: ["gemini"],
     label: "Prediksi Dashboard SIDAK",
     description: "Narasi ringkasan forecast dan insight performa SIDAK.",
     codeDefault: "gemini-3.8-flash",

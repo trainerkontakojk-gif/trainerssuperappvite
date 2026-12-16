@@ -11,6 +11,8 @@ Lane D: a new AI provider, a new secret (`SUMOPOD_API_KEY`), and AI usage loggin
   `default_text`.
 - Telefun stays on Gemini Live only: the new models never appear in the Telefun
   model list, and `telefun_assessment` / `sidak_forecast` stay Gemini-only.
+  (2026-12-16: `sidak_forecast` opened to SumoPod, see
+  `plans/markdown/sidak-forecast-any-text-provider.md`.)
 - Every SumoPod call is logged with `logAiUsage()` (provider `sumopod`, the
   model id, prompt/completion tokens). No pricing row exists yet, so cost is
   zero until a price is entered in Monitoring → Harga.

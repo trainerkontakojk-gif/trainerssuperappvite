@@ -79,6 +79,8 @@ type Snapshot = {
 };
 let snapshots: Snapshot[] = [];
 let geminiCalls = 0;
+let policyRows: Array<{ task: string; model_id: string }> = [];
+let sumopodModels: string[] = [];
 
 /** PostgREST filter subset used by the forecast services. */
 function matches(row: Record<string, any>, params: URLSearchParams): boolean {
@@ -142,6 +144,7 @@ type TestEnv = {
 let database: Server;
 let app: Hono<TestEnv>;
 let guardedFetch: typeof fetch;
+let invalidateAiModelPolicyCache: () => void;
 
 test.beforeAll(async () => {
   installLoopbackFetchGuard();
@@ -177,8 +180,11 @@ test.beforeAll(async () => {
           break;
         case "/rest/v1/qa_service_rule_versions":
         case "/rest/v1/qa_service_weights":
-        case "/rest/v1/sidak_scoring_policy":
         case "/rest/v1/ai_model_policy":
+          data = policyRows;
+          break;
+        case "/rest/v1/sidak_scoring_policy":
+        case "/rest/v1/ai_usage_logs":
         case "/rest/v1/ai_thinking_policy":
           data = [];
           break;
@@ -237,8 +243,11 @@ test.beforeAll(async () => {
     GEMINI_API_KEY: "e2e-only",
     GEMINI_PROXY_URL: "",
     OPENAI_API_KEY: "e2e-only",
+    SUMOPOD_API_KEY: "e2e-only",
   });
   const { sidak } = await import("../../api/src/routes/sidak");
+  ({ invalidateAiModelPolicyCache } =
+    await import("../../api/src/lib/ai-model-policy"));
   app = new Hono<TestEnv>();
   app.use("*", async (context, next) => {
     context.set("user", { id: actorId });
@@ -251,7 +260,19 @@ test.beforeAll(async () => {
   // The provider is stubbed in-process; only the number of calls is under test.
   globalThis.fetch = async (input, init) => {
     const request = new Request(input, init);
-    if (new URL(request.url).hostname !== "generativelanguage.googleapis.com")
+    const host = new URL(request.url).hostname;
+    if (host === "ai.sumopod.com") {
+      sumopodModels.push((await request.json()).model);
+      return Response.json({
+        choices: [
+          {
+            message: { role: "assistant", content: "Narasi SumoPod." },
+            finish_reason: "stop",
+          },
+        ],
+      });
+    }
+    if (host !== "generativelanguage.googleapis.com")
       return guardedFetch(request);
     geminiCalls += 1;
     return Response.json({
@@ -274,6 +295,9 @@ test.afterAll(async () => {
 test.beforeEach(() => {
   snapshots = [];
   geminiCalls = 0;
+  policyRows = [];
+  sumopodModels = [];
+  invalidateAiModelPolicyCache();
   mock.timers.enable({ apis: ["Date"], now: new Date("2026-12-01T00:00:00Z") });
 });
 
@@ -348,4 +372,20 @@ test("satu Perbarui mengisi narasi untuk setiap layanan × tim yang punya data",
     failed: 0,
   });
   expect(geminiCalls).toBe(6);
+});
+
+test("narasi prediksi memakai model SumoPod dari kebijakan Monitoring → Model", async () => {
+  policyRows = [{ task: "sidak_forecast", model_id: "gpt-6-luna" }];
+
+  const result = await post("dashboard/forecast", {
+    filters: { year, serviceType: "call", folderIds: [timCallA.id] },
+    horizonMonths: 3,
+  });
+
+  expect(result.snapshot.insight).toEqual({
+    text: expect.stringContaining("Narasi SumoPod."),
+    status: "generated",
+  });
+  expect(sumopodModels).toEqual(["gpt-6-luna"]);
+  expect(geminiCalls).toBe(0);
 });

@@ -554,21 +554,45 @@ test("legacy KETIK snapshots and PDKT evaluation requests cannot call retired pr
   }
 });
 
-test("Gemini-only tasks reject GPT and hide it from eligible options", async () => {
-  for (const task of ["sidak_forecast", "telefun_assessment"]) {
-    for (const modelId of ["gpt-5.4-mini", "gpt-6-luna"]) {
-      const res = await call("PUT", `/monitoring/models/${task}`, { modelId });
-      expect(res.status).toBe(400);
-      expect((await res.json()).error.code).toBe("MODEL_NOT_ELIGIBLE");
-    }
+test("Telefun assessment stays Gemini-only; SIDAK forecast also takes SumoPod", async () => {
+  for (const modelId of ["gpt-5.4-mini", "gpt-6-luna"]) {
+    const res = await call("PUT", "/monitoring/models/telefun_assessment", {
+      modelId,
+    });
+    expect(res.status).toBe(400);
+    expect((await res.json()).error.code).toBe("MODEL_NOT_ELIGIBLE");
   }
   const body = await call("GET", "/monitoring/models").then((r) => r.json());
-  for (const task of ["sidak_forecast", "telefun_assessment"]) {
-    expect(
+  const providersOf = (task: string) =>
+    new Set(
       body.data.items
         .find((i: { task: string }) => i.task === task)
-        .eligible.every((m: { provider: string }) => m.provider === "gemini"),
-    ).toBe(true);
+        .eligible.map((m: { provider: string }) => m.provider),
+    );
+  expect([...providersOf("telefun_assessment")]).toEqual(["gemini"]);
+  expect(providersOf("sidak_forecast")).toEqual(new Set(["gemini", "sumopod"]));
+
+  // Like every task, a SumoPod model needs a price before it can be saved.
+  runSql(
+    env,
+    `INSERT INTO ai_pricing_schedule(model_id, effective_from, input_price_usd_per_million, output_price_usd_per_million) VALUES ('gpt-6-luna', now() - interval '1 day', 1, 2);`,
+  );
+  try {
+    expect(
+      (
+        await call("PUT", "/monitoring/models/sidak_forecast", {
+          modelId: "gpt-6-luna",
+        })
+      ).status,
+    ).toBe(200);
+  } finally {
+    runSql(
+      env,
+      "DELETE FROM ai_pricing_schedule WHERE model_id='gpt-6-luna'; DELETE FROM ai_pricing_settings WHERE model_id='gpt-6-luna';",
+    );
+    expect(
+      (await call("DELETE", "/monitoring/models/sidak_forecast")).status,
+    ).toBe(200);
   }
 });
 

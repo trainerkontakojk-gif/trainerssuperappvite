@@ -14,8 +14,10 @@ import {
   isBeforeSidakPeriod,
   VALID_SERVICE_TYPES,
 } from "@trainers/types";
-import { SIDAK_FORECAST_MODEL } from "../../lib/ai-models";
+import { resolveModelProvider } from "../../lib/ai-models";
 import { resolveTaskModel } from "../../lib/ai-model-policy";
+import { generateCompatibleContent } from "../../lib/ai-text";
+import type { UsageContext } from "../../lib/ai-usage";
 import { generateGeminiContent } from "../../lib/gemini";
 import { resolveAiThinkingLevel } from "../../lib/ai-thinking-policy";
 import { roundTo } from "../../lib/math-utils";
@@ -596,18 +598,16 @@ async function generateBatchInsight(
   userId: string,
 ): Promise<SidakBatchForecastSnapshot["insight"]> {
   const parameterSummary = buildParameterSummary(parameters);
-  const { modelId } = await resolveTaskModel("sidak_forecast");
-  const response = await generateGeminiContent({
-    model: modelId || SIDAK_FORECAST_MODEL,
-    thinkingLevel: await resolveAiThinkingLevel(
-      "sidak_forecast",
-      modelId || SIDAK_FORECAST_MODEL,
-    ),
+  const { modelId, provider } = resolveModelProvider(
+    (await resolveTaskModel("sidak_forecast")).modelId,
+  );
+  const request = {
+    model: modelId,
     userId,
     usageContext: {
       module: "qa-analyzer",
       action: "generate-trend-forecast",
-    },
+    } satisfies UsageContext,
     systemInstruction: `Anda adalah analis Quality Assurance. Jelaskan snapshot forecast SIDAK secara ringkas dalam Bahasa Indonesia.
 Semua series Total Temuan dan parameter adalah JUMLAH TEMUAN/DEFECT, bukan skor kualitas. Aturan utama: penurunan jumlah temuan berarti perbaikan; kenaikan jumlah temuan berarti peningkatan risiko.
 Susun parameter dalam tiga blok: Perbaikan Terbesar, Risiko Terbesar, dan Stabil.
@@ -624,7 +624,7 @@ Wajib menyusun keluaran dalam urutan heading berikut secara berurutan:
 4. ### **Disclaimer**`,
     contents: [
       {
-        role: "user",
+        role: "user" as const,
         parts: [
           {
             text: `Total Temuan: arah ${total.summary.direction}, delta ${formatFindingDelta(total.summary.projectedChange)} (${total.summary.projectedChangePercent ?? "N/A"}%).
@@ -634,7 +634,17 @@ ${parameterSummary || "- Tidak ada parameter."}`,
         ],
       },
     ],
-  });
+  };
+  const response =
+    provider === "gemini"
+      ? await generateGeminiContent({
+          ...request,
+          thinkingLevel: await resolveAiThinkingLevel(
+            "sidak_forecast",
+            modelId,
+          ),
+        })
+      : await generateCompatibleContent(provider, request);
 
   if (!response.success || !response.text) {
     return { text: null, status: "unavailable" };
