@@ -181,6 +181,7 @@ jobs:
         run: >-
           pnpm exec playwright test
           sidak-period-rollover-web.spec.ts
+          sidak-period-rollover-defaults.spec.ts
           --reporter=line
 
       # Animasi Monitoring, Kegiatan dan Riwayat latihan
