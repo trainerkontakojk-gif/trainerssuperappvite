@@ -335,6 +335,10 @@ export default defineConfig({
       testMatch: "telefun-coaching-annotations-lockdown-api.spec.ts",
     },
     {
+      name: "qa-sampling-lockdown-real-backend",
+      testMatch: "qa-sampling-lockdown-api.spec.ts",
+    },
+    {
       name: "sidak-profiler-read-lockdown-real-backend",
       testMatch: "sidak-profiler-read-lockdown-api.spec.ts",
     },

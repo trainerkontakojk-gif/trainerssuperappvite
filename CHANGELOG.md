@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-17
 
+- test(e2e): spec real-backend baru `qa-sampling-lockdown-api.spec.ts` (masuk job migrations CI) untuk tabel data sampling QA `qa_sampling`: tanpa privilege anon dan authenticated, RLS aktif tanpa policy, anon, agent, trainer, dan admin ditolak 42501 untuk baca dan ubah lewat PostgREST, service role bisa menulis, impor ulang baris yang sama memperbarui tanpa menggandakan, dan kanal atau status di luar daftar ditolak. Commit ini sengaja RED: tabelnya belum ada
 - feat(web): Input temuan SIDAK: opsi **Periode** kini dikelompokkan per tahun (tahun terbaru di atas), dengan label tahun dan pemisah antartahun, sehingga periode lintas tahun (mis. Januari 2027 dan Desember 2026) tidak lagi bercampur dalam satu daftar datar. `SidakInputContextBar` memakai `SelectGroup` + `SelectLabel` + `SelectSeparator` yang sudah ada. Test baru "opsi periode dikelompokkan per tahun saat lintas tahun" di `sidak-input-layout.spec.ts` (RED lalu GREEN)
 
 ## 2026-12-16

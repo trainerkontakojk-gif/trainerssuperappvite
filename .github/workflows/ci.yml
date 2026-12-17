@@ -325,6 +325,7 @@ jobs:
           --project activity-logs-lockdown-real-backend
           --project qa-dashboard-summary-lockdown-real-backend
           --project sidak-profiler-read-lockdown-real-backend
+          --project qa-sampling-lockdown-real-backend
           --project sidak-year-picker-real-backend
           --project sidak-period-rollover-real-backend
 
