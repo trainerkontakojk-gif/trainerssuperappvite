@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from "react";
+import { Fragment, useMemo, type ReactNode } from "react";
 import { Search } from "lucide-react";
 import type { QAIndicator, QAPeriod } from "@trainers/types";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,8 @@ import {
   SelectContent,
   SelectGroup,
   SelectItem,
+  SelectLabel,
+  SelectSeparator,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
@@ -140,6 +142,17 @@ export default function SidakInputContextBar({
     () => periods.map((p) => ({ value: p.id, label: periodLabel(p) })),
     [periods],
   );
+  const periodGroups = useMemo(() => {
+    const byYear = new Map<number, QAPeriod[]>();
+    for (const p of periods) {
+      const list = byYear.get(p.year);
+      if (list) list.push(p);
+      else byYear.set(p.year, [p]);
+    }
+    return Array.from(byYear.entries())
+      .sort(([a], [b]) => b - a)
+      .map(([year, items]) => ({ year, items }));
+  }, [periods]);
   const serviceItems = useMemo(
     () => SERVICE_TYPES.map((s) => ({ value: s, label: SERVICE_LABELS[s] })),
     [],
@@ -313,13 +326,19 @@ export default function SidakInputContextBar({
               <SelectValue placeholder="Pilih periode" />
             </SelectTrigger>
             <SelectContent align="start">
-              <SelectGroup>
-                {periods.map((p) => (
-                  <SelectItem key={p.id} value={p.id}>
-                    {periodLabel(p)}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
+              {periodGroups.map((group, idx) => (
+                <Fragment key={group.year}>
+                  {idx > 0 ? <SelectSeparator /> : null}
+                  <SelectGroup>
+                    <SelectLabel>{group.year}</SelectLabel>
+                    {group.items.map((p) => (
+                      <SelectItem key={p.id} value={p.id}>
+                        {periodLabel(p)}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </Fragment>
+              ))}
             </SelectContent>
           </Select>
         </Field>

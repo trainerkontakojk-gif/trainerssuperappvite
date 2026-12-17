@@ -4,6 +4,10 @@ Every commit that changes the repository adds one entry here, in the same commit
 
 Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scope): summary` bullet per commit. Entries before 2026-10-17 were backfilled from `git log` and carry the short commit hash.
 
+## 2026-12-17
+
+- feat(web): Input temuan SIDAK: opsi **Periode** kini dikelompokkan per tahun (tahun terbaru di atas), dengan label tahun dan pemisah antartahun, sehingga periode lintas tahun (mis. Januari 2027 dan Desember 2026) tidak lagi bercampur dalam satu daftar datar. `SidakInputContextBar` memakai `SelectGroup` + `SelectLabel` + `SelectSeparator` yang sudah ada. Test baru "opsi periode dikelompokkan per tahun saat lintas tahun" di `sidak-input-layout.spec.ts` (RED lalu GREEN)
+
 ## 2026-12-16
 
 - test(e2e): jam browser dipatok ke 12.00 WIB, 15 Desember 2026 di `sidak-ranking.spec.ts` dan di `openAgentDetail` kedua harness detail agen (`helpers/sidakAgentDetailDatesHarness.ts`, dengan opsi `clockTime`, dan `helpers/sidakAgentReportFixture.ts`). Fixture-nya berisi data 2026 tetapi tes memakai jam nyata, jadi sejak tahun bawaan SIDAK mengikuti tahun periode QA, 16 tes (Ranking, matriks detail agen, unduhan slide) gagal di CI pada 16 Desember 2026 karena halaman membuka 2027. Pengecekannya sendiri tidak diubah; tes ini juga akan gagal di Januari tanpa jam yang dipatok
