@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-17
 
+- test(e2e): spec hermetik baru `telefun-interruption-reaction.spec.ts` (langkah CI baru "reaksi Telefun saat dipotong") memeriksa instruksi konsumen yang dikirim aplikasi dengan model OpenAI GPT-Live 1.1: konsumen Marah dan Kritis harus menegur wajar saat agen memotong kalimatnya, satu kalimat per kejadian, tanpa memaki, dan tetap memberi giliran; tipe Ramah, Bingung, Terburu-buru, dan Pasrah tidak menegur. Commit ini sengaja RED: prompt belum punya aturan itu
 - feat(web): Input temuan SIDAK: opsi **Periode** kini dikelompokkan per tahun (tahun terbaru di atas), dengan label tahun dan pemisah antartahun, sehingga periode lintas tahun (mis. Januari 2027 dan Desember 2026) tidak lagi bercampur dalam satu daftar datar. `SidakInputContextBar` memakai `SelectGroup` + `SelectLabel` + `SelectSeparator` yang sudah ada. Test baru "opsi periode dikelompokkan per tahun saat lintas tahun" di `sidak-input-layout.spec.ts` (RED lalu GREEN)
 
 ## 2026-12-16
