@@ -199,6 +199,14 @@ for (const year of YEARS) {
         expect(dashboard[0]).toBe(next);
         expect(dashboard).toContain(year);
         expect(dashboard).not.toContain(far(year));
+
+        // Pemilih Tahun di halaman Agen memakai daftar dari respons ini.
+        const agents = await availableYears(
+          `/api/v1/sidak/agents?year=${selected}&show_all=false&month=latest`,
+        );
+        expect(agents[0]).toBe(next);
+        expect(agents).toContain(year);
+        expect(agents).not.toContain(far(year));
       }
     });
   });
@@ -241,6 +249,12 @@ for (const year of YEARS) {
       );
       expect(detail[0]).toBe(year);
       expect(detail).not.toContain(next);
+
+      const agents = await availableYears(
+        `/api/v1/sidak/agents?year=${year}&show_all=false&month=latest`,
+      );
+      expect(agents[0]).toBe(year);
+      expect(agents).not.toContain(next);
 
       const january = await call(`/api/v1/sidak/agents?year=${next}&month=1`);
       expect(january.status).toBe(400);

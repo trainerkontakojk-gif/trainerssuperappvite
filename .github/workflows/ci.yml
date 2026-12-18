@@ -174,7 +174,8 @@ jobs:
 
       # Pergantian tahun periode QA (Januari mulai 16 Desember): tahun depan
       # harus bisa dipilih di Data & laporan sejak 16 Desember, di tahun
-      # berapa pun. Pasangannya di API: sidak-period-rollover-real-backend.
+      # berapa pun, dan di pemilih Tahun halaman Agen.
+      # Pasangannya di API: sidak-period-rollover-real-backend.
       - name: Hermetic browser E2E (pergantian tahun periode SIDAK)
         if: ${{ !cancelled() }}
         working-directory: apps/web
@@ -182,6 +183,7 @@ jobs:
           pnpm exec playwright test
           sidak-period-rollover-web.spec.ts
           sidak-period-rollover-defaults.spec.ts
+          sidak-agents-year-picker.spec.ts
           --reporter=line
 
       # Animasi Monitoring, Kegiatan dan Riwayat latihan

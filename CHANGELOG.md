@@ -4,6 +4,10 @@ Every commit that changes the repository adds one entry here, in the same commit
 
 Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scope): summary` bullet per commit. Entries before 2026-10-17 were backfilled from `git log` and carry the short commit hash.
 
+## 2026-12-18
+
+- test(e2e): spec hermetik baru `sidak-agents-year-picker.spec.ts` (masuk langkah CI pergantian tahun periode SIDAK) memeriksa pemilih **Tahun** di halaman Agen SIDAK, atas permintaan Fajar: dengan jam 16 Desember 2026 dan cakupan sesi tahun 2026 (seperti setelah 2026 dipilih di Dashboard), tahun bisa diganti ke 2027, pilihan itu ikut cakupan bersama SIDAK, bulan Desember yang tidak ada di 2027 kembali ke "Audit terbaru", bulan Januari tetap dipakai saat kembali ke 2026, dan Tahun sebaris dengan filter lain di desktop tanpa overflow di 390. `sidak-period-rollover-api.spec.ts` kini juga memeriksa `availableYears` di `GET /sidak/agents` (16 Desember memuat tahun depan, 15 Desember belum). Commit ini sengaja RED: halaman Agen belum punya pemilih tahun dan API belum mengirim daftar tahun
+
 ## 2026-12-17
 
 - feat(telefun): konsumen **Marah** dan **Kritis** kini bereaksi wajar saat agen memotong kalimatnya, atas permintaan Fajar. Di `getReactionInstruction` (`apps/web/src/routes/telefun/services/promptBuilder.ts`), Marah menunjukkan kesal dalam satu kalimat pendek di awal balasan berikutnya ("Saya belum selesai ngomong, dengerin dulu dong.") dan keberatannya naik sedikit; Kritis menegur dengan tenang tapi tegas ("Maaf, saya belum selesai menjelaskan.") lalu menuntut kepastian lebih tegas. Keduanya tetap memberi giliran saat disela (aturan full duplex tidak berubah), gumaman agen seperti "iya" tidak dihitung memotong, dan teguran cukup sekali per kejadian tanpa memaki. Tipe lain tidak berubah. Prompt sama untuk semua model live, termasuk GPT-Live 1.1. `telefun-interruption-reaction.spec.ts` RED lalu GREEN
