@@ -6,6 +6,7 @@ import {
   getSidakCalendarMonth,
   getSidakOpenPeriod,
   getSidakLatestSelectableMonth,
+  getSidakSelectableYears,
   type AgentDirectoryPeriodResponse,
 } from "@trainers/types";
 import { Button } from "@/components/ui/button";
@@ -83,8 +84,9 @@ export default function SidakAgentsPage() {
   const [sort, setSort] = useState<AgentSort>("score-asc");
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
   const [showAll, setShowAll] = useState(false);
-  // Tahun mengikuti cakupan bersama SIDAK; layanan/tim tidak dipakai di sini
-  // karena skor tiap agen dihitung dari layanan timnya sendiri.
+  // Tahun mengikuti cakupan bersama SIDAK (dipilih di sini atau di halaman
+  // SIDAK lain); layanan/tim tidak dipakai di sini karena skor tiap agen
+  // dihitung dari layanan timnya sendiri.
   const { explicit } = useSidakScope();
   const current = getSidakCalendarMonth();
   const year = explicit.tahun ?? getSidakOpenPeriod().year;
@@ -103,6 +105,31 @@ export default function SidakAgentsPage() {
     refetch,
   } = useApi<AgentDirectoryPeriodResponse>(path);
   const data = dataPath === path ? result : null;
+  // Daftar tahun dari respons terakhir (juga saat tahun baru sedang dimuat),
+  // dengan aturan tahun periode QA yang sama dengan API.
+  const yearOptions = getSidakSelectableYears(
+    result?.availableYears ?? [],
+    year,
+  );
+
+  /**
+   * Ganti tahun lewat URL sekaligus: `tahun` ditulis ke cakupan bersama
+   * (useSidakScope menyimpannya ke sesi), dan `bulan` dibuang bila bulan itu
+   * belum bisa dipilih di tahun baru, sehingga kembali ke "Audit terbaru".
+   */
+  function changeYear(next: number) {
+    void navigate({
+      search: (previous) => ({
+        ...previous,
+        tahun: next,
+        bulan:
+          previous.bulan &&
+          previous.bulan <= getSidakLatestSelectableMonth(next)
+            ? previous.bulan
+            : undefined,
+      }),
+    });
+  }
   const period = data?.period;
   const failed = errorPath === path && Boolean(error);
   const monthName = period ? MONTHS[period.month - 1] : undefined;
@@ -247,6 +274,17 @@ export default function SidakAgentsPage() {
                       ]}
                     />
                   ) : null}
+                  <FilterSelect
+                    id="sidak-agent-year"
+                    label="Tahun"
+                    className="flex min-w-0 flex-col gap-1.5 lg:w-28"
+                    value={String(year)}
+                    onValueChange={(value) => changeYear(Number(value))}
+                    items={yearOptions.map((option) => ({
+                      value: String(option),
+                      label: String(option),
+                    }))}
+                  />
                   <FilterSelect
                     id="sidak-agent-month"
                     label="Periode acuan"
