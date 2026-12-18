@@ -215,7 +215,12 @@ export async function getAgentDirectorySummary(
   if (auditMonth === undefined) {
     return { agents: records.map(projectLegacyDirectoryEntry), batches };
   }
-  return projectDirectoryPeriod(records, batches, year, auditMonth);
+  // Pemilih Tahun halaman Agen: daftar dari periode QA, aturan tahun bersama.
+  const availableYears = availableYearsFromPeriods(await getPeriods(), year);
+  return {
+    ...projectDirectoryPeriod(records, batches, year, auditMonth),
+    availableYears,
+  };
 }
 
 function applyDirectoryScore(
@@ -266,7 +271,7 @@ function projectDirectoryPeriod(
   batches: string[],
   year: number,
   selection: AuditMonth,
-): AgentDirectoryPeriodResponse {
+): Omit<AgentDirectoryPeriodResponse, "availableYears"> {
   const maxMonth = getSidakLatestSelectableMonth(year);
   const scoped = records.map(({ agent, audits }) => ({
     agent,

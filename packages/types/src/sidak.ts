@@ -610,6 +610,8 @@ export interface AgentDirectoryPeriodResponse extends AgentDirectoryResponse {
     latestMonth: number | null;
     recordedAgents: number;
   };
+  /** Tahun yang bisa dipilih di halaman Agen, terbaru dulu. */
+  availableYears: number[];
 }
 
 export interface AgentPeriodSummary {
