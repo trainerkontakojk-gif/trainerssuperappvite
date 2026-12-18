@@ -223,6 +223,16 @@ jobs:
           efek-import-lifecycle.spec.ts
           --reporter=line
 
+      # Reaksi konsumen Telefun saat dipotong agen: Marah dan Kritis menegur
+      # wajar tetapi tetap memberi giliran (full duplex GPT-Live 1.1).
+      - name: Hermetic browser E2E (reaksi Telefun saat dipotong)
+        if: ${{ !cancelled() }}
+        working-directory: apps/web
+        run: >-
+          pnpm exec playwright test
+          telefun-interruption-reaction.spec.ts
+          --reporter=line
+
   changelog:
     runs-on: ubuntu-latest
     steps:

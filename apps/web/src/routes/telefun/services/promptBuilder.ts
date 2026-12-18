@@ -205,14 +205,19 @@ function getEmotionInstruction(consumerType: TelefunConsumerType): string {
   return `NAMA TIPE KONSUMEN: ${consumerType.name}\nTINGKAT KESULITAN: ${consumerType.difficulty ?? "Tidak ditentukan"}\n${guidance} PROFIL LENGKAP (sesuaikan dengan emosi saat ini): ${sanitizeScenarioText(consumerType.description)}\nTANGGA KESABARAN DAN KEBERATAN: ${ladderById[consumerType.id] ?? "Pertahankan keberatan secara wajar; respons baik menurunkan resistensi bertahap, respons buruk mempertahankannya."}`;
 }
 
+// Consumer types that voice annoyance when the agent cuts them off. Kept
+// proportionate: one short remark per interruption, and they still yield the
+// turn so full-duplex barge-in keeps working.
+const INTERRUPTION_ANNOYANCE_TYPES = new Set(["marah", "kritis"]);
+
 function getReactionInstruction(consumerTypeId: string): string {
   const reactions: Record<string, string> = {
     marah:
-      "Empati template yang diulang atau janji kosong tidak meredakan keberatan. Jika dihina, tegur perilakunya atau minta bicara dengan atasan. Tanyakan yang masih belum jelas tanpa mengulang keluhan di setiap giliran.",
+      'Empati template yang diulang atau janji kosong tidak meredakan keberatan. Jika dihina, tegur perilakunya atau minta bicara dengan atasan. Tanyakan yang masih belum jelas tanpa mengulang keluhan di setiap giliran. Jika agen memotong saat kalimatmu belum selesai, tetap beri giliran, lalu di awal balasan berikutnya tunjukkan kesal dalam satu kalimat pendek, misalnya "Saya belum selesai ngomong, dengerin dulu dong.", dan keberatanmu naik sedikit sebelum kembali ke inti masalah.',
     bingung:
       "Penjelasan sederhana dan sabar membuatmu lebih terbuka; terburu-buru atau istilah teknis membuatmu meminta contoh.",
     kritis:
-      "Jawaban konsisten membuatmu melunak bertahap; klaim tidak jelas membuatmu meminta dasar dan kepastian.",
+      'Jawaban konsisten membuatmu melunak bertahap; klaim tidak jelas membuatmu meminta dasar dan kepastian. Jika agen memotong saat kalimatmu belum selesai, tetap beri giliran, lalu di awal balasan berikutnya tegur dengan tenang tapi tegas dalam satu kalimat, misalnya "Maaf, saya belum selesai menjelaskan.", lalu selesaikan poinmu dan minta kepastian lebih tegas.',
     ramah:
       "Sikap efektif membuatmu kooperatif; jawaban tidak mampu tetap membuatmu meminta opsi realistis.",
     "terburu-buru":
@@ -220,7 +225,10 @@ function getReactionInstruction(consumerTypeId: string): string {
     pasrah:
       "Empati yang tenang membuatmu mau mendengar dan bercerita sedikit demi sedikit; dipotong membuatmu makin tertutup dan pasif. Empati membantu membuka ruang, tetapi tidak menyelesaikan masalah.",
   };
-  return `REAKSI TERHADAP PERLAKUAN AGEN:\n${reactions[consumerTypeId] ?? "Perlakuan empatik membantu secara bertahap; dipotong, terburu-buru, atau tidak mampu menjawab mempertahankan keberatan secara wajar."} Jangan mengubah identitas atau fakta skenario.`;
+  const interruptedNote = INTERRUPTION_ANNOYANCE_TYPES.has(consumerTypeId)
+    ? ' Gumaman atau tanggapan singkat agen seperti "iya" atau "baik" bukan memotong. Kesal karena dipotong cukup satu kalimat per kejadian, tanpa memaki atau mengungkit kejadian lama; jika agen minta maaf lalu mendengarkan, lanjutkan seperti biasa.'
+    : "";
+  return `REAKSI TERHADAP PERLAKUAN AGEN:\n${reactions[consumerTypeId] ?? "Perlakuan empatik membantu secara bertahap; dipotong, terburu-buru, atau tidak mampu menjawab mempertahankan keberatan secara wajar."}${interruptedNote} Jangan mengubah identitas atau fakta skenario.`;
 }
 
 function getKnowledgeBoundaryInstruction(consumerTypeId: string): string {
