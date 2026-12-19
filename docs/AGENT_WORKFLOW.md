@@ -38,6 +38,10 @@ For Lane B/C/D behaviour work, load `trainers-superapp-tdd` before the first edi
 - Focused run from the repository root: `pnpm --dir apps/web exec playwright test <spec> -g "<test name>" --reporter=line --workers=1` (API specs add `--config=playwright.api.config.ts --project <name>`). One Playwright run at a time on this machine.
 - Before running, confirm every backend, database, and provider target the spec uses is local or test-only.
 - Typecheck a workspace with its `typecheck` script; the web one also covers `tsconfig.e2e.json`.
-- CI reruns lint, typecheck, build, dependency audit, changelog, repo rules, migration replay, and the no-backend API Playwright projects. Real-backend and browser specs are local-only gates.
-- Stop at the first unexplained failure. A conditional skip that names a missing prerequisite is fine; time-based waits, unconditional skips, and retries are not.
+- Screen changes: tag at least one hermetic test `{ tag: "@hp" }` and run it with `playwright test <spec> --project=hp` (Pixel 7 size; name the spec, because some real-backend specs need the local integration env file just to load); CI runs every `@hp` test in hermetic specs. Look at its screenshot as well as the desktop one.
+- Tests whose result depends on today's date pin the clock with `page.clock.setFixedTime(...)`, so they pass in any month and year.
+- Cloud sessions that cannot start Chrome name the browser specs they could not run and leave them to the PR's CI; that is not a pass.
+- CI reruns lint, typecheck, build, dependency audit, changelog, repo rules, review dates, migration replay, the no-backend API Playwright projects, the hermetic browser specs listed in `.github/workflows/ci.yml`, and every `@hp` test. Other real-backend and browser specs are local-only gates.
+- Work reaches `main` only through a PR that Fajar merges: a push or merge to `main` deploys production through Coolify (`.github/workflows/coolify-images.yml`).
+- Stop at the first unexplained failure. A conditional skip that names a missing prerequisite is fine; time-based waits and retries are not. An unconditional skip or fixme needs Fajar's OK and a `// skip-until: YYYY-MM-DD <reason>` marker at most 90 days ahead; `scripts/check-review-dates.mjs` fails it once the date passes.
 - Remove a unit test only after an E2E proves the same contract; do not bulk-delete unrelated legacy tests. Deleting a flaky test needs Fajar's OK.

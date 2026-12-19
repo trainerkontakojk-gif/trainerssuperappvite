@@ -44,14 +44,23 @@ function changedFiles(filter, ...pathspec) {
 const flaky = [
   [/\bwaitForTimeout\s*\(/, "wait on an observable condition (expect(...).toBeVisible(), waitForResponse) instead of a fixed sleep"],
   [/\btest(\.describe)?\.only\s*\(/, "remove .only; it silently drops every other test"],
-  [/\btest(\.describe)?\.fixme\s*\(/, "fix the test or the code; a fixme hides a failing contract"],
-  [/\btest(\.describe)?\.skip\s*\(\s*["'`]/, "fix the root cause instead of skipping; only a conditional skip that names a missing prerequisite is allowed"],
+  [/\btest(\.describe)?\.fixme\s*\(/, "fix the test or the code; a fixme hides a failing contract (a dated '// skip-until: YYYY-MM-DD <reason>' marker with Fajar's OK is the only exception)"],
+  [/\btest(\.describe)?\.skip\s*\(\s*["'`]/, "fix the root cause instead of skipping; only a conditional skip that names a missing prerequisite, or one with a dated '// skip-until: YYYY-MM-DD <reason>' marker and Fajar's OK, is allowed"],
 ];
-for (const { file, line, text } of addedLines("apps/*/e2e/**", "**/*.spec.ts", "**/*.spec.tsx")) {
+// A skip or fixme with a dated `// skip-until: YYYY-MM-DD <reason>` marker on
+// the same or the previous line is allowed; scripts/check-review-dates.mjs
+// fails it once the date passes.
+const specLines = addedLines("apps/*/e2e/**", "**/*.spec.ts", "**/*.spec.tsx");
+const skipMarker = /skip-until:\s*\d{4}-\d{2}-\d{2}\s*\S/;
+specLines.forEach(({ file, line, text }, i) => {
+  const prev = specLines[i - 1];
+  const dated =
+    skipMarker.test(text) || (prev?.file === file && prev.line === line - 1 && skipMarker.test(prev.text));
   for (const [re, fix] of flaky) {
+    if (dated && /skip|fixme/.test(re.source)) continue;
     if (re.test(text)) fail("e2e-flaky-pattern", `${file}:${line}: ${text.trim()}`, fix);
   }
-}
+});
 
 // 2. Playwright never retries: a test that passes only on retry is flaky.
 for (const name of readdirSync("apps/web").filter((f) => /^playwright.*\.config\.ts$/.test(f))) {

@@ -207,7 +207,12 @@ test.describe("shell ponsel (redesign mobile)", () => {
       }),
     ).toHaveAttribute("aria-expanded", "true");
 
-    // Chip halaman SIDAK di Menu setinggi minimal 44px.
+    // Chip halaman SIDAK di Menu setinggi minimal 44px. Ukur setelah drawer
+    // selesai bergeser masuk: selama transform berjalan, tinggi terukur bisa
+    // 43.9999 karena pembulatan, bukan karena chip kurang tinggi.
+    await menu.evaluate((el) =>
+      Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)),
+    );
     const chips = menu.locator(".menu-chip");
     expect(await chips.count()).toBeGreaterThan(0);
     for (const height of await chips.evaluateAll((els) =>

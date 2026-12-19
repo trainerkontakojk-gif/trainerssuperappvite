@@ -41,6 +41,19 @@ export default defineConfig({
       // security fixes. Return to the bundled build once a release ships a patched one.
       use: { ...devices["Desktop Chrome"], channel: "chrome" },
     },
+    {
+      // Phone size. Runs only tests tagged @hp (they also run in "chromium"),
+      // so every screen change can be checked the way trainers see it on a
+      // phone. Hermetic specs only: real-backend specs are left out here.
+      name: "hp",
+      grep: /@hp/,
+      testIgnore: [
+        "**/*-api.spec.ts",
+        "**/static-security.spec.ts",
+        "**/*-real-backend.spec.ts",
+      ],
+      use: { ...devices["Pixel 7"], channel: "chrome" },
+    },
   ],
   // Web dev server only, with E2E env: never the root `pnpm dev`, whose API
   // and Telefun run against the production project from the root `.env`.

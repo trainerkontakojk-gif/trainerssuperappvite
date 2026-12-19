@@ -1,0 +1,9 @@
+# Catatan keputusan
+
+Satu baris per keputusan, terbaru di atas: tanggal, keputusannya, siapa yang memutuskan, dan alasan singkat. Untuk desain teknis yang panjang, pakai file di `docs/adr/`. Aturan yang dihapus dari `AGENTS.md` saat ditinjau juga dicatat di sini.
+
+- 2026-12-19: Agen bekerja lewat branch dan PR, tidak pernah push langsung ke `main`; Fajar yang merge. Alasannya, push ke `main` langsung men-deploy prod lewat Coolify. (Fajar)
+- 2026-12-19: Setiap aturan di `AGENTS.md` punya tanggal dibuat, alasan, dan tanggal tinjau sekitar enam bulan kemudian. CI memberi peringatan bila tanggal tinjau lewat; tes yang di-skip wajib punya tanggal `skip-until` dan CI gagal bila tanggalnya lewat. (Fajar)
+- 2026-12-19: Perubahan tampilan wajib punya minimal satu tes bertanda `@hp` yang jalan di ukuran HP (project `hp`). (Fajar)
+- 2026-12-19: Istilah QA dan SIDAK dicatat di `docs/glossary-qa.md`. (Fajar)
+- 2026-12-05: Telefun maksimal 4 orang per sesi atau per hari. (Fajar)

@@ -170,7 +170,7 @@ test.describe("Daftar agen SIDAK: pemilih tahun (hermetic)", () => {
     expectHermetic(audit);
   });
 
-  test("bulan yang masih ada di tahun baru tetap dipakai", async ({ page }) => {
+  test("bulan yang masih ada di tahun baru tetap dipakai", { tag: "@hp" }, async ({ page }) => {
     const queries = recordQueries(page);
     const audit = await openWithSessionYear(page, "/sidak/agents");
     await expect(page.getByText("Agen Desember 2026")).toBeVisible();

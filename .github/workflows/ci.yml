@@ -235,6 +235,24 @@ jobs:
           telefun-interruption-reaction.spec.ts
           --reporter=line
 
+      # Ukuran HP: project "hp" (Pixel 7) menjalankan setiap tes bertanda
+      # @hp, jadi tes HP baru ikut CI tanpa menambah daftar di sini
+      # (AGENTS.md, bagian Tests). Hanya file yang memuat @hp yang diberikan
+      # ke Playwright: beberapa spec real-backend membaca
+      # apps/api/.env.integration saat dimuat, dan file itu tidak ada di CI.
+      - name: Hermetic browser E2E (ukuran HP, semua tes @hp)
+        if: ${{ !cancelled() }}
+        working-directory: apps/web
+        run: |
+          set -euo pipefail
+          mapfile -t specs < <(grep -l '@hp' e2e/*.spec.ts | grep -v -- '-api\.spec\.ts$' | grep -v -- '-real-backend\.spec\.ts$' || true)
+          if [ "${#specs[@]}" -eq 0 ]; then
+            echo "Tidak ada tes bertanda @hp."
+            exit 0
+          fi
+          printf 'Spec dengan tes @hp: %s\n' "${specs[*]}"
+          pnpm exec playwright test "${specs[@]}" --project=hp --reporter=line
+
   changelog:
     runs-on: ubuntu-latest
     steps:

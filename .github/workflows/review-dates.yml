@@ -1,0 +1,28 @@
+name: Review dates
+
+# Rules in AGENTS.md and skipped tests carry dates (scripts/check-review-dates.mjs).
+# A skip past its skip-until date fails; a rule past its review date only
+# warns. The weekly run catches dates that pass while no PR is open.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 1 * * 1" # Monday 08:00 WIB
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  review-dates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+
+      - name: Rule review dates and skip-until dates
+        run: node scripts/check-review-dates.mjs

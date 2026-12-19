@@ -19,7 +19,7 @@ Run from the repository root, output to a scratchpad log:
 pnpm --dir apps/web exec playwright test <spec> -g "<test name>" [--config=playwright.api.config.ts --project <name>] --reporter=line --workers=1 > <scratchpad>/verify.log 2>&1; echo "exit=$?"
 ```
 
-Look at the result before trusting it: the intended test ran (title and count; `0 passed` or `skipped` is not evidence); for a UI change, open the screenshot under `apps/web/test-results/<test>/` and check it shows what the task asked for; on failure read the screenshot and trace before changing code.
+Look at the result before trusting it: the intended test ran (title and count; `0 passed` or `skipped` is not evidence); for a UI change, open the screenshot under `apps/web/test-results/<test>/` and check it shows what the task asked for, once at desktop size and once from a test tagged `@hp` run with `--project=hp` after the spec path (phone size); on failure read the screenshot and trace before changing code.
 
 Trailer, next to `Co-Authored-By:`, listing only commands that ran and passed:
 
