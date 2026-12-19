@@ -73,6 +73,15 @@ Di Supabase Postgres 17.6.1.x, memanggil fungsi yang EXECUTE-nya di-revoke dari 
 - RPC `sidak_scoring_policy_set(text,text,uuid)` (pengaturan pemilihan 5 sesi terburuk SIDAK: "Nilai terburuk riil" atau "Ikuti aturan QA") juga tercakup dalam D5.1 dan D5.9 sebagai fungsi khusus `service_role`, dan jumlah baris tabel `sidak_scoring_policy` serta auditnya ikut diperiksa.
 - Rollback `supabase/rollbacks/rollback_20261008150000_*.sql` dan `rollback_20261008150001_*.sql` mengembalikan eksposur crash; hanya dipakai dengan persetujuan Fajar.
 
+### Peringatan advisor keamanan yang sudah diterima
+
+Dua peringatan Supabase Security Advisor di production (`ruosnjmtywcrghjgqugz`) sudah diketahui dan diterima Fajar pada 2026-12-19 (`docs/decisions.md`). Saat cek keamanan, keduanya **tidak** dilaporkan sebagai temuan baru, kecuali kondisinya berubah seperti di bawah.
+
+1. **`anon_security_definer_function_executable` dan `authenticated_security_definer_function_executable`** (lint 0028/0029). Per 2026-12-19 ada 61 fungsi `SECURITY DEFINER` yang bisa dijalankan `anon` dan 65 oleh `authenticated`. Ini sesuai kontrak di atas: EXECUTE sengaja tidak dicabut karena risiko crash Postgres, dan pemanggil ditolak di dalam body. Dari 61 fungsi anon: 57 memeriksa pemanggil di dalam body, 2 adalah trigger yang tidak bisa dipanggil langsung (`rls_auto_enable`, `handle_new_user`), dan 2 wrapper balasan PDKT (`submit_pdkt_mailbox_reply`, `submit_pdkt_mailbox_reply_with_outcome`) meneruskan ke `submit_pdkt_mailbox_reply_with_subject` yang memeriksa `auth.uid()`.
+   - **Tetap laporkan** bila jumlahnya berubah dari 61/65, atau bila ada fungsi yang ditandai `LAPORKAN` oleh `scripts/sql/check-exposed-security-definer.sql` (read-only; jalankan di SQL Editor atau lewat koneksi baca). Cek pola teks ini kasar: baris `memeriksa pemanggil` hanya berarti body menyebut fungsi cek, jadi fungsi baru tetap dibaca body-nya.
+   - Mencabut EXECUTE bukan perbaikan yang disarankan untuk peringatan ini; lihat default di kontrak atas.
+2. **`auth_leaked_password_protection`** (perlindungan password bocor nonaktif). Fitur ini hanya ada di paket Supabase berbayar, jadi diterima selama proyek memakai paket sekarang. **Tetap laporkan** bila paket proyek berubah ke paket yang menyediakannya.
+
 ## Atribusi Subjek Simulasi — Arsitektur
 
 - Backend-first: validasi, auth, resolver snapshot, dan AI orchestration di `apps/api`; frontend (`apps/web`) hanya mengirim selection ID, tidak snapshot.

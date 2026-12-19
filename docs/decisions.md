@@ -2,6 +2,8 @@
 
 Satu baris per keputusan, terbaru di atas: tanggal, keputusannya, siapa yang memutuskan, dan alasan singkat. Untuk desain teknis yang panjang, pakai file di `docs/adr/`. Aturan yang dihapus dari `AGENTS.md` saat ditinjau juga dicatat di sini.
 
+- 2026-12-19: Peringatan advisor Supabase "Leaked password protection" nonaktif diterima, karena fitur itu hanya ada di paket Supabase berbayar. Tidak dilaporkan lagi saat cek keamanan kecuali paket berubah (`docs/architecture.md`, "Peringatan advisor keamanan yang sudah diterima"). (Fajar)
+- 2026-12-19: Peringatan advisor Supabase "fungsi `SECURITY DEFINER` bisa dijalankan `anon`/`authenticated`" (61 dan 65 fungsi) diterima: 57 dari 61 memeriksa pemanggil di dalam body, 2 trigger, dan 2 wrapper PDKT meneruskan ke fungsi yang memeriksa `auth.uid()`. Tidak dilaporkan lagi saat cek keamanan kecuali jumlahnya berubah atau ada fungsi baru tanpa cek pemanggil (`scripts/sql/check-exposed-security-definer.sql`). (Fajar)
 - 2026-12-19: Alamat foto peserta yang masih memakai proyek Supabase lama (`kkeiiwyyefaofljippnj`) dibaca sebagai file di bucket privat `profiler-foto` proyek sekarang dan selalu diberi link sementara; data di prod tidak diubah. (Fajar)
 - 2026-12-19: OpenAI GPT-Live 1.2 ditambahkan ke pilihan model Telefun, di samping GPT-Live 1.1. (Fajar)
 - 2026-12-19: Gemini Helium menggantikan Gemini 4 Hydrogen sebagai pilihan model, dan model OpenAI langsung memakai GPT 6 Luna dan GPT 6.1 Terra (terbaru) menggantikan GPT 5.6 Luna. Helium belum ditawarkan untuk Penilaian Telefun sampai input audionya dicek. (Fajar)
