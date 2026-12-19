@@ -16,6 +16,8 @@ Rules here are the ones no lint, type, hook, or CI job can check. Mechanical rul
 - Decisions that change how the app behaves for users, and rules removed from this file, get one dated line in `docs/decisions.md`; larger technical designs get their own file in `docs/adr/`. <!-- added: 2026-12-19; why: decisions were scattered across plans and chats; review: 2027-06-19 -->
 - Every rule in this file ends with a hidden marker `<!-- added: YYYY-MM-DD; why: <reason or PR>; review: YYYY-MM-DD -->`, review about six months after added. CI warns once the review date has passed (`scripts/check-review-dates.mjs`); then extend the date if the rule still helps, or delete it and log that in `docs/decisions.md`. <!-- added: 2026-12-19; why: stale rules piled up unnoticed; review: 2027-06-19 -->
 
+- In a security check, two Supabase advisor warnings are accepted and are not findings: SECURITY DEFINER functions executable by `anon`/`authenticated` (61/65 on 2026-12-19) and leaked password protection off (paid plan only). Report them only when the counts change, `scripts/sql/check-exposed-security-definer.sql` marks a function `LAPORKAN`, or the Supabase plan changes. Details: `docs/architecture.md`, "Peringatan advisor keamanan yang sudah diterima". <!-- added: 2026-12-19; why: Fajar accepted both, they kept coming back in every security check; review: 2027-06-19 -->
+
 ## Sessions outside this machine
 
 - A cloud session (Claude Duet, Codex cloud) that clones the repo does not load this file or `.claude/hooks/` by itself: read this file and `docs/AGENT_WORKFLOW.md` before the first edit, and run `pnpm install` so `.githooks/` apply to commits. <!-- added: 2026-12-19; why: cloud sessions do not load repo rules or hooks; review: 2027-06-19 -->
