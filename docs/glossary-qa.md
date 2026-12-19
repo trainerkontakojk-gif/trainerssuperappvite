@@ -1,0 +1,25 @@
+# Kamus istilah QA dan SIDAK
+
+Istilah bisnis yang dipakai tim QA dan trainer Kontak 157, dengan arti yang harus diikuti kode. Sumbernya keputusan Fajar (tanggal di tiap baris). Kalau kode dan kamus ini berbeda, tanyakan ke Fajar sisi mana yang benar, lalu perbaiki sisi yang salah.
+
+## Periode QA
+
+- Periode QA dinamai menurut bulan, dan biasanya sama dengan bulan kalender. Pengecualiannya Desember dan Januari: periode Desember ditutup tanggal 15 Desember, lalu periode Januari tahun berikutnya berjalan dari 16 Desember sampai 31 Januari. Contoh: 16 Desember 2026 sampai 31 Januari 2027 adalah periode Januari 2027. (Fajar, 11 Des 2026)
+- Satu-satunya aturan "periode yang sedang berjalan" di kode adalah `getSidakOpenPeriod` di `packages/types/src/sidak-calendar.ts`. Pemilih tahun, batas bulan, dan label "berjalan" memakainya, bukan bulan kalender. Karena itu tahun depan sudah bisa dipilih sejak 16 Desember.
+- Temuan yang tercatat di tab bulan tertentu pada sheet QA termasuk periode bulan itu, walaupun tanggal layanannya di luar bulan itu. (Fajar, 11 Des 2026)
+- Kebijakan nilai terburuk "Ikuti aturan QA" melewati sesi bertanggal sebelum awal periode. Batas akhirnya belum ada: tiket setelah tanggal 15 yang tercatat di sheet Desember tetap dipilih (`docs/SIDAK_LOGIC_AND_SCORING.md`).
+
+## Layanan (channel)
+
+- "Email & MIX" mencakup tiga layanan: Email, CSO (walk-in), dan Pencatatan. (Fajar, 11 Des 2026)
+- Layanan lain di data QA antara lain Call dan Chat.
+
+## Temuan dan sampling
+
+- Temuan adalah ketidaksesuaian yang ditemukan QA pada satu tiket.
+- Baris bertanda "rec" atau "rekomendasi" dihitung sebagai temuan, yaitu ketidaksesuaian yang ditolerir. Baris itu bukan data sampling. (Fajar, 17 Des 2026)
+- Data sampling QA (semua tiket yang diambil sampel, termasuk yang tanpa temuan) disimpan di Google Sheet, bukan di SIDAK. SIDAK hanya menyimpan temuan. (Fajar, 17 Des 2026)
+
+## Agen
+
+- Agen yang tidak ada di SIDAK Profiler sudah resign. Lewati baris mereka saat impor ulang temuan SIDAK; jangan membuat agen baru untuk mereka. (Fajar, 11 Des 2026)

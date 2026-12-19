@@ -2,10 +2,13 @@
 # PreToolUse Bash + remote-mutating MCP tools: production and outward actions
 # need an explicit user decision.
 #
-# Owner pre-authorization (Fajar): git push/commit/merge to THIS repo's own
-# remote and local terminal work run unattended — the push branch below logs
-# instead of asking. Production targets (remote Supabase, Vercel deploys,
-# the prod project ref, remote-mutating MCP calls) still ask.
+# Owner pre-authorization (Fajar): commits, local terminal work, and pushing a
+# work branch to THIS repo's own remote run unattended — the push branch below
+# logs instead of asking. A push to `main` asks: every push to main deploys
+# production through Coolify (.github/workflows/coolify-images.yml), and work
+# reaches main only through a PR that Fajar merges (AGENTS.md, Authority).
+# Production targets (remote Supabase, Vercel deploys, the prod project ref,
+# remote-mutating MCP calls) still ask.
 source "$(dirname "$0")/lib.sh"
 PROD_REF="ruosnjmtywcrghjgqugz"
 
@@ -46,6 +49,15 @@ re_push='(^|[;&|[:space:]])git[[:space:]]+push([[:space:]]|$)'
 re_db='supabase[[:space:]]+(db[[:space:]]+push|migration[[:space:]]+(repair|up)|link)'
 re_vercel='vercel[[:space:]]+(deploy|--prod|promote|rollback|env[[:space:]]+(add|rm))|vercel[[:space:]].*--prod'
 if [[ "$cmd" =~ $re_push ]]; then
+  # A push that names main as its target, or a bare `git push` / `git push
+  # origin` while main is checked out, deploys production: ask.
+  push_args=$(printf '%s' "$cmd" | sed -E 's/.*git[[:space:]]+push//; s/[;&|].*$//')
+  re_main_ref='(^|[[:space:]:+])(refs/heads/)?main([[:space:]]|$)'
+  branch=$(git -C "${CLAUDE_PROJECT_DIR:-$PWD}" rev-parse --abbrev-ref HEAD 2>/dev/null)
+  positional=$(printf '%s\n' $push_args | grep -cv '^-' || true)
+  if [[ "$push_args" =~ $re_main_ref ]] || [[ "$branch" == main && "$positional" -le 1 ]]; then
+    ask "Push to main deploys production through Coolify. Work reaches main only through a PR that Fajar merges (AGENTS.md, Authority); push a work branch and open a PR instead."
+  fi
   # Pre-authorized: audit line instead of a prompt. Pushes to deploy-named
   # branches and anything carrying a release payload are still judged by the
   # auto-mode classifier on their own content.

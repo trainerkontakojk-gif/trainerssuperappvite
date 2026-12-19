@@ -2,6 +2,8 @@
 
 > **Telefun provider status:** GPT/OpenAI Realtime Telefun work is concluded and permanently disabled for all users. Deployments must not enable a new WebSocket, WebRTC, sideband, or OpenAI scoring path. Historical rows and owner-bound DELETE cleanup remain available. The optional Telefun cleanup reference key is not a feature flag. `OPENAI_API_KEY` remains required for direct OpenAI text operations in the API, outside Telefun. Do not use paid/provider smoke calls as evidence for this change.
 
+> **Status hosting (19 Desember 2026):** web, API, dan Telefun produksi berjalan di VPS lewat Coolify. Setiap push atau merge ke `main` membangun image dan meminta Coolify men-deploy ulang (`.github/workflows/coolify-images.yml`), jadi merge ke `main` sama dengan deploy ke prod. Vercel hanya cadangan untuk web. Bagian Railway di bawah adalah catatan lama: Railway tidak lagi melayani produksi.
+
 ## Coolify (VPS) Environment Variables
 
 Templat per service ada di `deploy/coolify/`: `api.env.example`, `telefun.env.example`, `web.env.example`. Tempel isinya di Coolify (Environment Variables → Developer view) lalu ganti setiap nilai `GANTI_...`. Variabel `VITE_*` web tidak dibaca dari Coolify; nilainya ditanam saat image dibangun dari GitHub Actions Variables.
@@ -38,7 +40,9 @@ caddy_0.handle_path.0_reverse_proxy.health_timeout=2s
 - Cek setelah deploy: `docker exec <container caddy> cat /config/caddy/Caddyfile.autosave` menunjukkan kedua container di `reverse_proxy` selama pergantian, dan `/traffic/access.log` di container Caddy tidak berisi status 502 selama deploy.
 - Selama pergantian, versi lama dan baru berjalan bersamaan dengan satu database Supabase. Migration harus tetap cocok untuk kode lama: tambah kolom/tabel dulu (nullable atau ber-default), pindahkan kode, baru hapus atau ganti nama kolom lama di deploy berikutnya. Worker penilaian Telefun dan review KETIK juga sempat berjalan dua kali beberapa detik; klaimnya memakai lease, jadi tidak diproses ganda.
 
-## Railway Environment Variables
+## Railway Environment Variables (lama)
+
+> Catatan lama. Railway tidak lagi melayani produksi; aturan `VITE_API_URL` di bawah tetap berlaku untuk API di Coolify.
 
 ### Catatan Penting: VITE_API_URL
 
@@ -109,8 +113,8 @@ Access-Control-Allow-Credentials: true
 
 ### Catatan
 
-- `VITE_API_URL` di Vercel harus menunjuk ke Railway API, bukan Vercel. **Suffix `/api/v1` wajib.**
+- `VITE_API_URL` di Vercel cadangan harus menunjuk ke API produksi di Coolify, bukan Vercel. **Suffix `/api/v1` wajib.**
 - Setiap ganti `VITE_*` di Vercel Dashboard, **wajib redeploy** (Vite inline nilai saat build time, tidak runtime).
 - Hapus API-only vars (`GEMINI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL`) dari Vercel env.
-- Web produksi utama berjalan di VPS (Coolify, `https://trainerssuperapp.my.id`). Vercel hanya cadangan bila VPS terganggu; dalam keadaan normal `vercel.json` mengalihkan `trainers-superapp.vercel.app` ke domain utama (307). Web mana pun tetap tidak berfungsi bila Railway API atau Telefun down.
+- Web produksi utama berjalan di VPS (Coolify, `https://trainerssuperapp.my.id`). Vercel hanya cadangan bila VPS terganggu; dalam keadaan normal `vercel.json` mengalihkan `trainers-superapp.vercel.app` ke domain utama (307). Web mana pun tetap tidak berfungsi bila API atau Telefun di Coolify down.
 - Custom domain direkomendasikan untuk production yang stabil.
