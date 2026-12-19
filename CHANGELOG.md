@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-19
 
+- test(e2e): `sidak-forecast-refresh-all-api.spec.ts` (CI `sidak-forecast-refresh-all-stub`) kini memeriksa Prediksi SIDAK dengan GPT 6 Luna langsung dari OpenAI (id registry `openai-gpt-6-luna`, nama yang dikirim ke OpenAI `gpt-6-luna`) dan GPT 6.1 Terra, menggantikan kasus GPT 5.6 Luna, atas permintaan Fajar. Commit ini sengaja RED: kedua model belum ada di registry
 - test(e2e): `mobile-shell.spec.ts` ("target 44px") kini menunggu animasi drawer Menu selesai sebelum mengukur tinggi chip. Di CI PR 217 tes ini sekali gagal dengan tinggi 43.99993px: drawer masih bergeser masuk (transform 0.32 detik), sehingga tinggi terukur meleset karena pembulatan, bukan karena chip kurang tinggi. Dua run sebelumnya lulus
 - fix(ci): langkah CI "ukuran HP" menulis `--project=hp` setelah daftar spec. Dengan `--project hp <spec>`, Playwright membaca nama file spec sebagai nama project kedua dan berhenti sebelum menjalankan tes. Petunjuk di `docs/AGENT_WORKFLOW.md` dan skill `verify` disamakan
 - fix(ci): langkah CI "ukuran HP" kini hanya memberi Playwright spec yang memuat `@hp`. Sebelumnya `--project hp` memuat semua spec browser, dan beberapa spec real-backend gagal dimuat karena `apps/api/.env.integration` tidak ada di CI, walau tes `@hp` sendiri lulus di ukuran HP. Kamus QA kini mencatat konfirmasi Fajar (19 Des) bahwa hanya Januari yang mulai tanggal 16 bulan sebelumnya
