@@ -379,9 +379,17 @@ test("satu Perbarui mengisi narasi untuk setiap layanan × tim yang punya data",
   expect(geminiCalls).toBe(6);
 });
 
-for (const { modelId, host, text } of [
+// `wireModel` is the name the vendor receives; the direct OpenAI Luna entry
+// has its own registry id because SumoPod already owns "gpt-6-luna".
+for (const { modelId, host, text, wireModel = modelId } of [
   { modelId: "gpt-6-luna", host: "ai.sumopod.com", text: "Narasi SumoPod." },
-  { modelId: "gpt-5.6-luna", host: "api.openai.com", text: "Narasi OpenAI." },
+  {
+    modelId: "openai-gpt-6-luna",
+    wireModel: "gpt-6-luna",
+    host: "api.openai.com",
+    text: "Narasi OpenAI.",
+  },
+  { modelId: "gpt-6.1-terra", host: "api.openai.com", text: "Narasi OpenAI." },
 ]) {
   test(`narasi prediksi memakai ${modelId} dari kebijakan Monitoring → Model`, async () => {
     policyRows = [{ task: "sidak_forecast", model_id: modelId }];
@@ -395,7 +403,7 @@ for (const { modelId, host, text } of [
       text: expect.stringContaining(text),
       status: "generated",
     });
-    expect(compatibleCalls).toEqual([{ host, model: modelId }]);
+    expect(compatibleCalls).toEqual([{ host, model: wireModel }]);
     expect(geminiCalls).toBe(0);
   });
 }

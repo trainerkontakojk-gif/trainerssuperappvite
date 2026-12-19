@@ -926,17 +926,17 @@ test.describe("PDKT pilihan model AI (hermetic)", () => {
       .getByRole("radiogroup", { name: "Model AI" })
       .getByRole("radio");
     await expect(models).toHaveText([
+      /^Gemini Helium/,
       /^Gemini 4 Neon/,
       /^Claude Sonnet 5\.5/,
       /^Claude Opus 5\.5/,
       /^GPT 6 Luna/,
       /^DeepSeek V4\.1 Flash/,
-      /^Gemini 4 Hydrogen/,
       /^Gemini 3\.8 Flash/,
       /^Gemini 3\.5 Flash Lite/,
     ]);
     await expect(
-      models.filter({ hasText: "Gemini 4 Hydrogen" }),
+      models.filter({ hasText: "Gemini Helium" }),
     ).toHaveAttribute("aria-checked", "false");
     await expect(
       models.filter({ hasText: "Gemini 3.8 Flash" }),

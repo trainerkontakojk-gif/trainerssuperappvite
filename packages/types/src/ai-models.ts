@@ -50,6 +50,12 @@ export interface AiModelInfo {
   capabilities?: AiModelCapabilities;
   availableModules?: readonly AiModelModule[];
   realtime?: AiModelRealtimeMetadata;
+  /**
+   * The vendor's own model name, when the registry id must differ from it
+   * (two providers serve the same name). Sent on the wire; `id` stays the key
+   * for pricing, policy and usage logs.
+   */
+  providerModelId?: string;
   /** False when the vendor API rejects or does not honor temperature. */
   supportsTemperature?: boolean;
   /** Explicit Gemini GenerateContent levels verified for this model. */
@@ -169,6 +175,18 @@ export const TELEFUN_RELAY_OPENAI_TRANSCRIPTION_MODEL_ID = "gpt-live-transcribe"
 
 /** Non-Google realtime models the Telefun server relays over WebSocket. */
 export const TELEFUN_RELAY_LIVE_MODELS = [
+  relayLiveModel({
+    // https://developers.openai.com/api/docs/changelog (2026-12-18) and
+    // pricing, checked 2026-12-19: same protocol and $0.05 per active voice
+    // minute as 1.1; its extra video rate never applies, Telefun sends audio.
+    id: "openai-gpt-live-1.2",
+    name: "OpenAI GPT-Live 1.2",
+    description:
+      "Model suara OpenAI terbaru yang bisa mendengar sambil bicara (full duplex); bahasa Indonesia belum resmi didukung.",
+    provider: "openai",
+    providerModelId: "gpt-live-1.2",
+    protocol: "gpt-live",
+  }),
   relayLiveModel({
     id: "openai-gpt-live-1.1",
     name: "OpenAI GPT-Live 1.1",
@@ -563,6 +581,26 @@ export const TEXT_MODELS: AiModelInfo[] = [
     disableCacheWrites: true,
   },
   {
+    // https://aistudio.google.com/docs/pricing#gemini-helium, checked
+    // 2026-12-19: same Standard rates as Hydrogen and "five configurable
+    // thinking levels" (MINIMAL to XHIGH; XHIGH is not in AI_THINKING_LEVELS).
+    // Audio input stays off until a real Telefun audio call is checked.
+    id: "gemini-helium",
+    name: "Gemini Helium",
+    description:
+      "Model Gemini pengganti Hydrogen untuk percakapan, penalaran, dan analisis multimodal.",
+    provider: "gemini",
+    timeoutMs: 180_000,
+    capabilities: {
+      supportsText: true,
+      supportsImage: true,
+    },
+    supportedThinkingLevels: ["MINIMAL", "LOW", "MEDIUM", "HIGH"],
+    supportsTemperature: false,
+    disableCacheWrites: true,
+  },
+  {
+    // Replaced by Gemini Helium on 2026-12-19; kept for usage history.
     id: "gemini-4-hydrogen",
     name: "Gemini 4 Hydrogen",
     description:
@@ -603,6 +641,29 @@ export const TEXT_MODELS: AiModelInfo[] = [
     supportedThinkingLevels: ["MINIMAL", "LOW", "MEDIUM", "HIGH"],
   },
   {
+    // https://developers.openai.com/api/docs/pricing, checked 2026-12-19.
+    // SumoPod already owns the registry id "gpt-6-luna", so the direct
+    // OpenAI entry has its own id and sends providerModelId on the wire.
+    id: "openai-gpt-6-luna",
+    providerModelId: "gpt-6-luna",
+    name: "GPT 6 Luna (OpenAI)",
+    description: "Model OpenAI hemat untuk analisis dan generasi teks.",
+    provider: "openai",
+    timeoutMs: 180_000,
+    capabilities: { supportsText: true, supportsImage: false },
+    supportsTemperature: false,
+  },
+  {
+    id: "gpt-6.1-terra",
+    name: "GPT 6.1 Terra",
+    description: "Model OpenAI kelas menengah untuk analisis yang lebih dalam.",
+    provider: "openai",
+    timeoutMs: 180_000,
+    capabilities: { supportsText: true, supportsImage: false },
+    supportsTemperature: false,
+  },
+  {
+    // Replaced by GPT 6 Luna (OpenAI) on 2026-12-19; kept for usage history.
     id: "gpt-5.6-luna",
     name: "GPT 5.6 Luna",
     description: "Model OpenAI untuk analisis dan generasi teks.",
@@ -711,7 +772,7 @@ export const TEXT_MODELS: AiModelInfo[] = [
 /** Explicit choices for KETIK and PDKT simulations. */
 export const KETIK_PDKT_MODEL_IDS = [
   "gemini-4-neon",
-  "gemini-4-hydrogen",
+  "gemini-helium",
   "gemini-3.8-flash",
   "gemini-3.5-flash-lite",
   "gpt-6-luna",
@@ -725,14 +786,16 @@ export const KETIK_PDKT_MODELS: AiModelInfo[] = TEXT_MODELS.filter((model) =>
 );
 
 /**
- * Maps a stored or requested KETIK/PDKT model to an allowed one. Older
- * Flash-Lite choices stay on Flash-Lite; everything else uses the default.
+ * Maps a stored or requested KETIK/PDKT model to an allowed one. Hydrogen
+ * moves to its replacement Helium, older Flash-Lite choices stay on
+ * Flash-Lite, and everything else uses the default.
  */
 export function coerceKetikPdktModelId(modelId: unknown): string {
   if (typeof modelId === "string") {
     if ((KETIK_PDKT_MODEL_IDS as readonly string[]).includes(modelId)) {
       return modelId;
     }
+    if (modelId === "gemini-4-hydrogen") return "gemini-helium";
     if (modelId.includes("flash-lite")) return "gemini-3.5-flash-lite";
   }
   return DEFAULT_AI_MODEL_ID;
@@ -765,7 +828,11 @@ export const AI_MODELS: AiModelInfo[] = [
  * system tasks whose `providers` include "openai" can choose them; KETIK and
  * PDKT stay on KETIK_PDKT_MODEL_IDS.
  */
-export const OPENAI_TEXT_MODEL_IDS = ["gpt-5.6-luna", "gpt-5.4-mini"] as const;
+export const OPENAI_TEXT_MODEL_IDS = [
+  "openai-gpt-6-luna",
+  "gpt-6.1-terra",
+  "gpt-5.4-mini",
+] as const;
 
 /** Active choices, not every model retained for legacy runtime metadata. */
 export const SELECTABLE_MODEL_IDS: readonly string[] = [
@@ -790,6 +857,9 @@ export const TEXT_SIMULATION_MODELS = TEXT_MODELS.filter(
 
 // Newest first, based on when each model became available in the app.
 const MODEL_IDS_NEWEST_FIRST = [
+  "gemini-helium",
+  "openai-gpt-6-luna",
+  "gpt-6.1-terra",
   "gemini-4-neon",
   "gemini-4-live",
   "claude-sonnet-5-5",

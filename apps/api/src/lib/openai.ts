@@ -2,6 +2,7 @@ import { randomUUID } from "crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import {
   DEFAULT_OPENAI_MODEL_ID,
+  getProviderModelId,
   resolveModelProvider,
   supportsTemperature,
 } from "./ai-models";
@@ -151,7 +152,7 @@ export async function generateOpenAIContent(options: {
     input.push({ role, content: content.parts.map((part) => part.text).join(" ") });
   }
   const body: Record<string, unknown> = {
-    model: modelId,
+    model: getProviderModelId(modelId),
     instructions: options.systemInstruction,
     input,
     store: false,

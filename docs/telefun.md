@@ -30,7 +30,8 @@
 > logged at $0.08 per connected minute with `token_cost_included: false`.
 > Optional `ELEVENLABS_REALTIME_VOICE_MALE`/`_FEMALE` pick the voice ids.
 >
-> OpenAI GPT-Live (`openai-gpt-live-1.1`, full duplex) uses the same
+> OpenAI GPT-Live (`openai-gpt-live-1.2` and `openai-gpt-live-1.1`, full
+> duplex; 1.2 added 2026-12-19 with the same protocol and audio rate) uses the same
 > `OPENAI_API_KEY` but its own protocol at `/v1/live/sessions`, handled by
 > `GptLiveRelayAdapter.ts`: a strict `session.start` (model, instructions,
 > 24 kHz PCM, voice, `delegation: client` = no backend model), runtime cues

@@ -685,19 +685,19 @@ test.describe("KETIK pilihan model AI (hermetic)", () => {
       .getByRole("radiogroup", { name: "Model AI" })
       .getByRole("radio");
     await expect(models).toHaveText([
+      /^Gemini Helium/,
       /^Gemini 4 Neon/,
       /^Claude Sonnet 5\.5/,
       /^Claude Opus 5\.5/,
       /^GPT 6 Luna/,
       /^DeepSeek V4\.1 Flash/,
-      /^Gemini 4 Hydrogen/,
       /^Gemini 3\.8 Flash/,
       /^Gemini 3\.5 Flash Lite/,
     ]);
-    const hydrogen = models.filter({ hasText: "Gemini 4 Hydrogen" });
+    const helium = models.filter({ hasText: "Gemini Helium" });
     const flash = models.filter({ hasText: "Gemini 3.8 Flash" });
     const lite = models.filter({ hasText: "Gemini 3.5 Flash Lite" });
-    await expect(hydrogen).toHaveAttribute("aria-checked", "false");
+    await expect(helium).toHaveAttribute("aria-checked", "false");
     await expect(flash).toHaveAttribute("aria-checked", "true");
     await expect(lite).toHaveAttribute("aria-checked", "false");
 

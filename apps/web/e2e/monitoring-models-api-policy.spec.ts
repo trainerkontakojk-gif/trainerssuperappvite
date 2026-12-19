@@ -272,14 +272,15 @@ test("selectable pricing matches catalogs and policies without retired or realti
   ).toEqual(
     [
       "gemini-4-neon",
-      "gemini-4-hydrogen",
+      "gemini-helium",
       "gemini-3.8-flash",
       "gemini-3.5-flash-lite",
       "gpt-6-luna",
       "deepseek-v4.1-flash-1017",
       "claude-sonnet-5-5",
       "claude-opus-5-5",
-      "gpt-5.6-luna",
+      "openai-gpt-6-luna",
+      "gpt-6.1-terra",
       "gpt-5.4-mini",
     ].sort(),
   );
