@@ -235,6 +235,14 @@ jobs:
           telefun-interruption-reaction.spec.ts
           --reporter=line
 
+      # Ukuran HP: project "hp" (Pixel 7) menjalankan setiap tes bertanda
+      # @hp, dari spec mana pun, jadi tes HP baru ikut CI tanpa menambah
+      # daftar di sini (AGENTS.md, bagian Tests).
+      - name: Hermetic browser E2E (ukuran HP, semua tes @hp)
+        if: ${{ !cancelled() }}
+        working-directory: apps/web
+        run: pnpm exec playwright test --project hp --reporter=line
+
   changelog:
     runs-on: ubuntu-latest
     steps:
