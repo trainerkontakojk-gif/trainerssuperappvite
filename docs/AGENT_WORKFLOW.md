@@ -38,7 +38,7 @@ For Lane B/C/D behaviour work, load `trainers-superapp-tdd` before the first edi
 - Focused run from the repository root: `pnpm --dir apps/web exec playwright test <spec> -g "<test name>" --reporter=line --workers=1` (API specs add `--config=playwright.api.config.ts --project <name>`). One Playwright run at a time on this machine.
 - Before running, confirm every backend, database, and provider target the spec uses is local or test-only.
 - Typecheck a workspace with its `typecheck` script; the web one also covers `tsconfig.e2e.json`.
-- Screen changes: tag at least one hermetic test `{ tag: "@hp" }` and run it with `--project hp` (Pixel 7 size); CI runs every `@hp` test. Look at its screenshot as well as the desktop one.
+- Screen changes: tag at least one hermetic test `{ tag: "@hp" }` and run it with `--project hp <spec>` (Pixel 7 size; name the spec, because some real-backend specs need the local integration env file just to load); CI runs every `@hp` test in hermetic specs. Look at its screenshot as well as the desktop one.
 - Tests whose result depends on today's date pin the clock with `page.clock.setFixedTime(...)`, so they pass in any month and year.
 - Cloud sessions that cannot start Chrome name the browser specs they could not run and leave them to the PR's CI; that is not a pass.
 - CI reruns lint, typecheck, build, dependency audit, changelog, repo rules, review dates, migration replay, the no-backend API Playwright projects, the hermetic browser specs listed in `.github/workflows/ci.yml`, and every `@hp` test. Other real-backend and browser specs are local-only gates.
