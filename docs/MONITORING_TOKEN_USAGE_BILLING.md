@@ -178,7 +178,7 @@ Aturan penting:
 
 This subsection covers reconciliation of stored `ai_usage_logs` and pricing
 snapshots for the retired `gpt-realtime-*` model IDs. Current Telefun OpenAI
-relay calls use the distinct `openai-gpt-live-1.1`, `openai-realtime-2.1`, and
+relay calls use the distinct `openai-gpt-live-1.2`, `openai-gpt-live-1.1`, `openai-realtime-2.1`, and
 `openai-realtime-2.1-mini` IDs. Pricing for retired IDs remains read-only.
 
 - A stored terminal `response.done` usage snapshot is deduplicated by its

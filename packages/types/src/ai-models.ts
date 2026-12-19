@@ -176,6 +176,18 @@ export const TELEFUN_RELAY_OPENAI_TRANSCRIPTION_MODEL_ID = "gpt-live-transcribe"
 /** Non-Google realtime models the Telefun server relays over WebSocket. */
 export const TELEFUN_RELAY_LIVE_MODELS = [
   relayLiveModel({
+    // https://developers.openai.com/api/docs/changelog (2026-12-18) and
+    // pricing, checked 2026-12-19: same protocol and $0.05 per active voice
+    // minute as 1.1; its extra video rate never applies, Telefun sends audio.
+    id: "openai-gpt-live-1.2",
+    name: "OpenAI GPT-Live 1.2",
+    description:
+      "Model suara OpenAI terbaru yang bisa mendengar sambil bicara (full duplex); bahasa Indonesia belum resmi didukung.",
+    provider: "openai",
+    providerModelId: "gpt-live-1.2",
+    protocol: "gpt-live",
+  }),
+  relayLiveModel({
     id: "openai-gpt-live-1.1",
     name: "OpenAI GPT-Live 1.1",
     description:
