@@ -50,7 +50,7 @@ for (const viewport of [
   { width: 1280, height: 720 },
   { width: 390, height: 844 },
 ]) {
-  test(`trainer chooses Hydrogen alongside Flash and resets through the real backend (${viewport.width})`, async ({
+  test(`trainer chooses Helium alongside Flash and resets through the real backend (${viewport.width})`, async ({
     page,
   }) => {
     await page.setViewportSize(viewport);
@@ -94,12 +94,12 @@ for (const viewport of [
     await expect(
       page.locator("label", { hasText: "Gemini 3.8 Flash" }),
     ).toBeVisible();
-    await page.locator("label", { hasText: "Gemini 4 Hydrogen" }).click();
+    await page.locator("label", { hasText: "Gemini Helium" }).click();
     await expect(
       page.getByRole("button", { name: "Simpan Perubahan" }),
     ).toBeInViewport();
     await page.screenshot({
-      path: `/tmp/hydrogen-model-dialog-${viewport.width}.png`,
+      path: `/tmp/helium-model-dialog-${viewport.width}.png`,
     });
     await page.getByRole("button", { name: "Simpan Perubahan" }).click();
     await expect(row.getByText("Kustom (Database)")).toBeVisible();
@@ -108,7 +108,7 @@ for (const viewport of [
         env,
         "SELECT model_id FROM ai_model_policy WHERE task='sidak_forecast'",
       ),
-    ).toBe("gemini-4-hydrogen");
+    ).toBe("gemini-helium");
     await expect(page.getByText("E2E trainer", { exact: true })).toBeVisible();
     await row.getByRole("button", { name: "Bawaan" }).click();
     await page.getByRole("button", { name: "Kembalikan", exact: true }).click();
