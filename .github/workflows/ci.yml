@@ -251,7 +251,7 @@ jobs:
             exit 0
           fi
           printf 'Spec dengan tes @hp: %s\n' "${specs[*]}"
-          pnpm exec playwright test --project hp "${specs[@]}" --reporter=line
+          pnpm exec playwright test "${specs[@]}" --project=hp --reporter=line
 
   changelog:
     runs-on: ubuntu-latest
