@@ -2,6 +2,7 @@
 
 Satu baris per keputusan, terbaru di atas: tanggal, keputusannya, siapa yang memutuskan, dan alasan singkat. Untuk desain teknis yang panjang, pakai file di `docs/adr/`. Aturan yang dihapus dari `AGENTS.md` saat ditinjau juga dicatat di sini.
 
+- 2026-12-19: Alamat foto peserta yang masih memakai proyek Supabase lama (`kkeiiwyyefaofljippnj`) dibaca sebagai file di bucket privat `profiler-foto` proyek sekarang dan selalu diberi link sementara; data di prod tidak diubah. (Fajar)
 - 2026-12-19: OpenAI GPT-Live 1.2 ditambahkan ke pilihan model Telefun, di samping GPT-Live 1.1. (Fajar)
 - 2026-12-19: Gemini Helium menggantikan Gemini 4 Hydrogen sebagai pilihan model, dan model OpenAI langsung memakai GPT 6 Luna dan GPT 6.1 Terra (terbaru) menggantikan GPT 5.6 Luna. Helium belum ditawarkan untuk Penilaian Telefun sampai input audionya dicek. (Fajar)
 - 2026-12-19: Agen bekerja lewat branch dan PR, tidak pernah push langsung ke `main`; Fajar yang merge. Alasannya, push ke `main` langsung men-deploy prod lewat Coolify. (Fajar)

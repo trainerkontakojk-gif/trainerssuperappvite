@@ -182,6 +182,23 @@ test("trainer uploads a photo through the API and gets a signed URL", async () =
   const { data: legacyPhoto } = (await updated.json()) as { data: { foto_url: string } };
   expect(new URL(legacyPhoto.foto_url).pathname).toContain(`/object/sign/${BUCKET}/${legacy}`);
   expect((await fetch(legacyPhoto.foto_url)).ok).toBe(true);
+
+  // Most prod rows still carry the old Supabase project's public address for a
+  // file that now lives at the same path in this project's private bucket.
+  const oldProjectUrl =
+    `https://kkeiiwyyefaofljippnj.supabase.co/storage/v1/object/public/${BUCKET}/${legacy}`;
+  const movedProject = await createAdmin(env).from("profiler_peserta")
+    .update({ foto_url: oldProjectUrl }).eq("id", saved.id);
+  expect(movedProject.error).toBeNull();
+  const reread = await app.request(`http://localhost/api/v1/profiler/peserta/${saved.id}`, {
+    headers: { authorization: `Bearer ${trainer.token}` },
+  });
+  expect(reread.status).toBe(200);
+  const { data: oldProjectPhoto } = (await reread.json()) as { data: { foto_url: string } };
+  const resigned = new URL(oldProjectPhoto.foto_url);
+  expect(resigned.origin).toBe(env.apiUrl);
+  expect(resigned.pathname).toContain(`/object/sign/${BUCKET}/${legacy}`);
+  expect((await fetch(oldProjectPhoto.foto_url)).ok).toBe(true);
 });
 
 test("a role without profiler.write cannot upload", async () => {
