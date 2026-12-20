@@ -9,6 +9,10 @@
  * counted as background work with no account. Only admin and trainer can read
  * the summary at GET /v1/ai/monitoring/account-usage.
  *
+ * Each request also adds how long it took, and whether it took a second or
+ * more, so the speed of every module can be compared before and after a change
+ * (plans/markdown/ukur-kecepatan-api.md).
+ *
  * Runs the real API app (`apps/api/src/app.ts`) in-process. Supabase is a
  * loopback stub with synthetic tokens and profiles; fetch is guarded to
  * loopback only. The SQL side is checked by the migrations job and the
@@ -70,6 +74,8 @@ let sentBytes = 0;
 let summaryDays: unknown[] = [];
 let recorded: { p_instance: string; p_rows: UsageRow[] }[] = [];
 let failRecord = false;
+/** Delay before the stub answers the summary, to make one request slow. */
+let summaryDelayMs = 0;
 
 test.describe.configure({ mode: "serial" });
 
@@ -134,6 +140,10 @@ test.beforeAll(async () => {
       }
       if (url.pathname === "/rest/v1/rpc/get_api_usage_summary") {
         summaryDays.push(JSON.parse(raw || "{}").p_days);
+        if (summaryDelayMs > 0) {
+          setTimeout(() => send(200, SUMMARY), summaryDelayMs);
+          return;
+        }
         return send(200, SUMMARY);
       }
       if (url.pathname === "/rest/v1/rpc/record_api_usage") {
@@ -170,6 +180,7 @@ test.beforeEach(() => {
   summaryDays = [];
   recorded = [];
   failRecord = false;
+  summaryDelayMs = 0;
 });
 
 test.afterAll(async () => {
@@ -268,4 +279,40 @@ test("the summary is sent in one batch and kept when sending fails", async () =>
     counted,
   );
   expect(meter.takePendingUsage()).toEqual([]);
+});
+
+test("each request adds how long it took, and a slow one is counted as slow", async () => {
+  const fast = await get("/ai/monitoring/account-usage", "token-trainer");
+  expect(fast.status).toBe(200);
+  let rows = meter.takePendingUsage();
+  const quick = rowFor(rows, TRAINER, "ai");
+  expect(quick).toMatchObject({ requests: 1, slow_requests: 0 });
+  expect(quick!.duration_ms).toBeGreaterThanOrEqual(0);
+  expect(quick!.duration_ms).toBeLessThan(1000);
+
+  summaryDelayMs = 1100;
+  const slow = await get("/ai/monitoring/account-usage", "token-trainer");
+  expect(slow.status).toBe(200);
+  summaryDelayMs = 0;
+  await get("/ai/monitoring/account-usage", "token-trainer");
+
+  rows = meter.takePendingUsage();
+  const both = rowFor(rows, TRAINER, "ai");
+  expect(both).toMatchObject({ requests: 2, slow_requests: 1 });
+  expect(both!.duration_ms).toBeGreaterThanOrEqual(1100);
+});
+
+test("durations are sent with the summary and kept when sending fails", async () => {
+  summaryDelayMs = 1100;
+  await get("/ai/monitoring/account-usage", "token-trainer");
+  summaryDelayMs = 0;
+
+  failRecord = true;
+  expect((await meter.flushApiUsage(admin, "e2e-server")).ok).toBe(false);
+  failRecord = false;
+  expect((await meter.flushApiUsage(admin, "e2e-server")).ok).toBe(true);
+
+  const trainer = rowFor(recorded[0].p_rows, TRAINER, "ai");
+  expect(trainer).toMatchObject({ requests: 1, slow_requests: 1 });
+  expect(trainer!.duration_ms).toBeGreaterThanOrEqual(1100);
 });
