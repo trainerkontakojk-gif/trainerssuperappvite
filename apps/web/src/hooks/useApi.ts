@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { fetchOrNetworkError } from "../lib/api/network-error";
+import { readRecentData, saveRecentData } from "../lib/api/recent-data";
 
 const API_BASE = (import.meta as any).env?.VITE_API_URL || "/api/v1";
 
@@ -39,8 +40,24 @@ export async function fetchApi<T>(
   return json.data;
 }
 
-export function useApi<T>(path: string | null) {
-  const [result, setResult] = useState<{ path: string; data: T } | null>(null);
+export type UseApiOptions = {
+  /**
+   * Show the data this account loaded for the same path in the last
+   * 10 minutes at once, then refresh it in the background
+   * (`plans/markdown/pindah-halaman-cepat.md`). Only for pages that display
+   * data: a form that copies the data into its fields must not start from an
+   * older copy.
+   */
+  reuseRecent?: boolean;
+};
+
+export function useApi<T>(path: string | null, options: UseApiOptions = {}) {
+  const reuseRecent = options.reuseRecent === true;
+  const [result, setResult] = useState<{ path: string; data: T } | null>(() => {
+    if (!reuseRecent || !path) return null;
+    const recent = readRecentData<T>(path);
+    return recent === undefined ? null : { path, data: recent };
+  });
   const [loading, setLoading] = useState(false);
   const [failure, setFailure] = useState<{
     path: string;
@@ -56,10 +73,18 @@ export function useApi<T>(path: string | null) {
       setLoading(false);
       return;
     }
-    setLoading(true);
+    const recent = reuseRecent ? readRecentData<T>(path) : undefined;
+    if (recent === undefined) {
+      setLoading(true);
+    } else {
+      // Shown at once; the request below replaces it when it arrives.
+      setResult({ path, data: recent });
+      setLoading(false);
+    }
     setFailure(null);
     try {
       const data = await fetchApi<T>(path);
+      saveRecentData(path, data);
       if (requestGeneration === requestGenerationRef.current) {
         setResult({ path, data });
       }
@@ -72,7 +97,7 @@ export function useApi<T>(path: string | null) {
         setLoading(false);
       }
     }
-  }, [path]);
+  }, [path, reuseRecent]);
 
   useEffect(() => {
     refetch();

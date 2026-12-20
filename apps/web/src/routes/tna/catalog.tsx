@@ -49,8 +49,11 @@ export default function TnaCatalog() {
   const navigate = useNavigate({ from: "/tna/katalog" });
   const programs = useApi<TnaCatalogProgram[]>(
     "/tna/programs?include_inactive=1",
+    { reuseRecent: true },
   );
-  const coverage = useApi<TnaProgramCoverage>("/tna/programs/coverage");
+  const coverage = useApi<TnaProgramCoverage>("/tna/programs/coverage", {
+    reuseRecent: true,
+  });
   const mutation = useTnaMutation();
   const [confirming, setConfirming] = useState(false);
   const reload = () => Promise.all([programs.refetch(), coverage.refetch()]);

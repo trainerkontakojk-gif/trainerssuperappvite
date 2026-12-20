@@ -49,6 +49,7 @@ export default function EfekProgramPage() {
   const { program: _program, ...filters } = search;
   const report = useApi<EfekProgramReport>(
     `/tna/efek/report/${code}${reportQuery(filters)}`,
+    { reuseRecent: true },
   );
   // Never present/export the previous cohort as the new filter's result.
   const data = report.loading || report.error ? null : report.data;

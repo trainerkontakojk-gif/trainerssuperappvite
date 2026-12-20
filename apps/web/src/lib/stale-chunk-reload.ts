@@ -33,8 +33,27 @@ function rememberReloadedBuild(build: string): boolean {
   }
 }
 
+/**
+ * Downloads started by pointing at a link (`preloadOnIntent.ts`). A stale
+ * chunk found that way must not reload the page under the user's cursor; the
+ * click that follows hits the same 404 and reloads then.
+ */
+let intentPreloads = 0;
+
+export async function preloadWithoutReload(
+  load: () => Promise<unknown>,
+): Promise<void> {
+  intentPreloads += 1;
+  try {
+    await load();
+  } finally {
+    intentPreloads -= 1;
+  }
+}
+
 export function installStaleChunkReload(): void {
   window.addEventListener("vite:preloadError", (event) => {
+    if (intentPreloads > 0) return;
     const build = currentBuild();
     if (!build || readReloadedBuild() === build) return;
     // Without storage the guard cannot hold, so do not risk a reload loop.

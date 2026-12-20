@@ -1,5 +1,5 @@
 import { createRootRoute } from "@tanstack/react-router";
-import { lazy } from "react";
+import { lazyPage as lazy } from "../lib/lazyPage";
 import { DashboardLayout } from "../components/Layout";
 
 const NotFoundPage = lazy(() => import("../routes/not-found"));

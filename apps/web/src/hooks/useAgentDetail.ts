@@ -176,6 +176,7 @@ export function useAgentDetail(
 
   const { data, loading, refetch } = useApi<AgentDetailData>(
     `/sidak/agents/${agentId}?${queryParams}`,
+    { reuseRecent: true },
   );
   const periodSummaries = data?.periodSummaries;
   const temuan = data?.temuan;

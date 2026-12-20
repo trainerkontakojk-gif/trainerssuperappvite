@@ -45,8 +45,9 @@ export default function TnaParameter() {
   const search = useSearch({ from: "/tna/parameter" });
   const response = useApi<TnaParameterDetail>(
     `/tna/parameters/detail?${parameterQuery(search.service, search.period, search.indicator, search.compare)}`,
+    { reuseRecent: true },
   );
-  const periods = useApi<QAPeriod[]>("/sidak/periods");
+  const periods = useApi<QAPeriod[]>("/sidak/periods", { reuseRecent: true });
   const periodName = (id: string) => {
     const p = periods.data?.find((item) => item.id === id);
     return p ? periodLabel(p.year, p.month) : null;

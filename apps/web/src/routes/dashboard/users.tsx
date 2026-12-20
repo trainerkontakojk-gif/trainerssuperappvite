@@ -70,7 +70,9 @@ export default function UsersPage() {
     "practice.limits.manage",
   );
 
-  const { data, loading, refetch } = useApi<ManagedUser[]>("/admin/users");
+  const { data, loading, refetch } = useApi<ManagedUser[]>("/admin/users", {
+    reuseRecent: true,
+  });
   const users = data ?? [];
 
   const [searchTerm, setSearchTerm] = useState("");

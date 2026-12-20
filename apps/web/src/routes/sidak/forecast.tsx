@@ -102,6 +102,7 @@ export default function SidakForecastPage() {
     refetch,
   } = useApi<DashboardData>(
     teamReady ? `/sidak/dashboard?${dashboardQuery}` : null,
+    { reuseRecent: true },
   );
   // Memilih tim bawaan bagian dari pemuatan pertama, bukan keadaan "kosong".
   const loading = dataLoading || !teamReady;
