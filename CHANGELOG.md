@@ -4,6 +4,10 @@ Every commit that changes the repository adds one entry here, in the same commit
 
 Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scope): summary` bullet per commit. Entries before 2026-10-17 were backfilled from `git log` and carry the short commit hash.
 
+## 2026-12-20
+
+- test(e2e): spec hermetik baru `pindah-halaman-cepat.spec.ts` (langkah CI baru "pindah halaman lebih cepat") untuk rencana percepatan yang dipilih Fajar (20 Des, langkah 3 dan 4): halaman Periode QA yang sudah dimuat harus langsung tampil saat dibuka lagi walau permintaan barunya ditahan (juga di ukuran HP, `@hp`), hover tautan menu Heatmap harus mengunduh kode halamannya tanpa pindah halaman dan tanpa membaca profil atau API, dan pindah halaman dua kali tidak boleh membaca `profiles` dari Supabase lagi. Plan `plans/markdown/pindah-halaman-cepat.md`. Commit ini sengaja RED: data belum disimpan, kode halaman baru diunduh setelah klik, dan penjaga route membaca profil di setiap perpindahan
+
 ## 2026-12-19
 
 - docs(security): dua peringatan Supabase Security Advisor dicatat sebagai sudah diterima, atas permintaan Fajar, supaya tidak muncul lagi sebagai temuan di setiap cek keamanan: fungsi `SECURITY DEFINER` yang bisa dijalankan `anon`/`authenticated` (61 dan 65 di prod per 19 Des; 57 memeriksa pemanggil, 2 trigger, 2 wrapper PDKT yang meneruskan ke fungsi dengan cek `auth.uid()`), dan leaked password protection nonaktif (fitur paket berbayar). Tetap dilaporkan bila jumlahnya berubah, ada fungsi tanpa cek pemanggil, atau paket Supabase berubah. Ditambah: aturan di `AGENTS.md`, bagian baru di `docs/architecture.md`, dua baris `docs/decisions.md`, catatan di `docs/handoff.md`, dan cek read-only `scripts/sql/check-exposed-security-definer.sql` (dijalankan di prod 19 Des: 0 fungsi `LAPORKAN`). Tidak ada perubahan database
