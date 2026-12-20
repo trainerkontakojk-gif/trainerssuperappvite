@@ -38,8 +38,9 @@ const MOCKS: ApiMock[] = [
   {
     method: "GET",
     path: "/api/v1/sidak/periods/usage",
+    // Juga untuk periode yang baru tiba, supaya tombol hapusnya tampil.
     body: ok(
-      PERIODS.map((p) => ({
+      PERIODS_AFTER.map((p) => ({
         period_id: p.id,
         temuan_count: 0,
         rule_version_count: 0,
@@ -51,6 +52,16 @@ const MOCKS: ApiMock[] = [
     method: "GET",
     path: /^\/api\/v1\/sidak\/rule-versions(\?|$)/,
     body: ok([]),
+  },
+  {
+    method: "GET",
+    path: "/api/v1/sidak/scoring-policy",
+    body: ok({
+      sessionSelection: "nilai_terburuk",
+      source: "default",
+      updatedAt: null,
+      updatedByName: null,
+    }),
   },
   {
     method: "GET",
