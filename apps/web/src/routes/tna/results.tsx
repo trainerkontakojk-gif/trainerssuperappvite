@@ -209,6 +209,7 @@ export default function TnaResults() {
   const qs = query.toString();
   const result = useApi<TnaEffectiveness>(
     badRange ? null : `/tna/effectiveness${qs ? `?${qs}` : ""}`,
+    { reuseRecent: true },
   );
   const update = (next: Partial<TnaResultsSearch>) =>
     navigate({

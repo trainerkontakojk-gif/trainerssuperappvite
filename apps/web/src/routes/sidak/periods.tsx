@@ -66,14 +66,16 @@ export default function SidakPeriodsPage() {
     loading,
     error,
     refetch,
-  } = useApi<QAPeriod[]>("/sidak/periods");
+  } = useApi<QAPeriod[]>("/sidak/periods", { reuseRecent: true });
   // Pemakaian dimuat terpisah: periode tetap tampil bila hitungan gagal,
   // dan penghapusan tetap dicek backend saat dikonfirmasi.
   const {
     data: usageRows,
     error: usageError,
     refetch: refetchUsage,
-  } = useApi<QAPeriodUsage[]>("/sidak/periods/usage");
+  } = useApi<QAPeriodUsage[]>("/sidak/periods/usage", {
+    reuseRecent: true,
+  });
   const usageById = useMemo(
     () => new Map((usageRows ?? []).map((row) => [row.period_id, row])),
     [usageRows],

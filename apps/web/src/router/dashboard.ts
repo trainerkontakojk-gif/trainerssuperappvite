@@ -1,5 +1,5 @@
 import { createRoute } from "@tanstack/react-router";
-import { lazy } from "react";
+import { lazyPage as lazy } from "../lib/lazyPage";
 import { rootRoute } from "./root";
 import { guardStaffHome, requireCapability } from "./guards";
 

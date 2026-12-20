@@ -235,6 +235,17 @@ jobs:
           telefun-interruption-reaction.spec.ts
           --reporter=line
 
+      # Pindah halaman lebih cepat (plans/markdown/pindah-halaman-cepat.md):
+      # data terakhir tampil saat halaman dibuka lagi, kode halaman diunduh
+      # saat tautan menu di-hover, profil tidak dibaca ulang tiap pindah.
+      - name: Hermetic browser E2E (pindah halaman lebih cepat)
+        if: ${{ !cancelled() }}
+        working-directory: apps/web
+        run: >-
+          pnpm exec playwright test
+          pindah-halaman-cepat.spec.ts
+          --reporter=line
+
       # Ukuran HP: project "hp" (Pixel 7) menjalankan setiap tes bertanda
       # @hp, jadi tes HP baru ikut CI tanpa menambah daftar di sini
       # (AGENTS.md, bagian Tests). Hanya file yang memuat @hp yang diberikan

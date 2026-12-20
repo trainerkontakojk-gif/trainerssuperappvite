@@ -68,7 +68,7 @@ export default function AgentMatrixPosition({
   }, [startMonth, endMonth, service, year, folder]);
   // Tunggu tim agen diketahui supaya ranking tidak diminta dua kali.
   const path = folder === null ? null : `/sidak/ranking?${query}`;
-  const result = useApi<RankingResponse>(path);
+  const result = useApi<RankingResponse>(path, { reuseRecent: true });
   const { loading, error, refetch } = result;
   // Data rentang/layanan sebelumnya tidak ditampilkan dengan kalimat baru.
   const data = result.dataPath === path ? result.data : null;

@@ -134,6 +134,7 @@ export default function SidakDashboardPage() {
     refetch,
   } = useApi<DashboardData>(
     teamReady ? `/sidak/dashboard?${queryParams}` : null,
+    { reuseRecent: true },
   );
   // Memilih tim bawaan bagian dari pemuatan pertama, bukan keadaan "kosong".
   const loading = dataLoading || !teamReady;

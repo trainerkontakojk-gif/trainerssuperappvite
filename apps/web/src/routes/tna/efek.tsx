@@ -40,7 +40,9 @@ export default function EfekIndex() {
   const search = useSearch({ from: "/tna/efek" });
   const navigate = useNavigate();
   const { session: _session, program: _program, ...filters } = search;
-  const report = useApi<EfekReport>(`/tna/efek/report${reportQuery(filters)}`);
+  const report = useApi<EfekReport>(`/tna/efek/report${reportQuery(filters)}`, {
+    reuseRecent: true,
+  });
   const data = report.data;
   const programName = (code: string) =>
     data?.programs.find((p) => p.code === code)?.name ?? code;

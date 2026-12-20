@@ -6,7 +6,10 @@ import {
   type Capability,
 } from "@trainers/types";
 import { supabase } from "../lib/supabase";
-import { fetchAuthProfile } from "../lib/fetchAuthProfile";
+import {
+  fetchAuthProfile,
+  fetchRecentAuthProfile,
+} from "../lib/fetchAuthProfile";
 import { signOutLocalSession } from "../lib/session-logout";
 import { fetchApi } from "../hooks/useApi";
 import { getHomePath } from "../lib/app-config";
@@ -83,7 +86,7 @@ export function requireAuth() {
       data: { session },
     } = await supabase.auth.getSession();
     if (!session) throw redirect({ to: "/" });
-    await requireActiveProfile(await fetchAuthProfile(session.user.id));
+    await requireActiveProfile(await fetchRecentAuthProfile(session.user.id));
   };
 }
 
@@ -95,7 +98,7 @@ export function guardStaffHome() {
     } = await supabase.auth.getSession();
     if (!session) throw redirect({ to: "/" });
     const profile = await requireActiveProfile(
-      await fetchAuthProfile(session.user.id),
+      await fetchRecentAuthProfile(session.user.id),
     );
     const home = getHomePath(profile.role);
     if (home !== "/dashboard") throw redirect({ to: home, replace: true });
@@ -110,7 +113,7 @@ export function requireCapability(capability: Capability) {
     if (!session) throw redirect({ to: "/" });
     try {
       const profile = await requireActiveProfile(
-        await fetchAuthProfile(session.user.id),
+        await fetchRecentAuthProfile(session.user.id),
       );
       if (!can(profile.role, capability))
         throw redirect({ to: "/unauthorized" });
