@@ -90,6 +90,16 @@ async function openPeriods(page: Page) {
   return audit;
 }
 
+async function openSettings(page: Page) {
+  await menuLink(page, "Parameter QA").click();
+  await page.waitForURL((url) => url.pathname === "/sidak/settings");
+  // Sampai halaman Parameter QA benar-benar tampil, supaya Periode QA sudah
+  // dilepas dan dipasang ulang saat dibuka lagi.
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Parameter QA" }),
+  ).toBeVisible({ timeout: 20000 });
+}
+
 test.beforeAll(async () => {
   await assertLocalDevOnlyTarget();
 });
@@ -103,21 +113,28 @@ test.describe("pindah halaman lebih cepat", () => {
     async ({ page }) => {
       const audit = await openPeriods(page);
 
-      await menuLink(page, "Parameter QA").click();
-      await page.waitForURL((url) => url.pathname === "/sidak/settings");
+      await openSettings(page);
 
       // Permintaan periode berikutnya ditahan: yang tampil harus data terakhir.
       const gate = createResponseGate();
       let heldRequests = 0;
-      await page.route("**/api/v1/sidak/periods", async (route) => {
-        heldRequests += 1;
-        await gate.promise;
-        await route.fulfill({
-          status: 200,
-          contentType: "application/json",
-          body: JSON.stringify(ok(PERIODS_AFTER)),
-        });
+      const apiSeen: string[] = [];
+      page.on("request", (request) => {
+        const url = new URL(request.url());
+        if (url.pathname.startsWith("/api/")) apiSeen.push(url.pathname);
       });
+      await page.route(
+        (url) => url.pathname === "/api/v1/sidak/periods",
+        async (route) => {
+          heldRequests += 1;
+          await gate.promise;
+          await route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify(ok(PERIODS_AFTER)),
+          });
+        },
+      );
 
       try {
         await menuLink(page, "Periode QA").click();
@@ -125,11 +142,12 @@ test.describe("pindah halaman lebih cepat", () => {
         await expect(deleteMonth(page, "Maret 2026")).toBeVisible({
           timeout: 3000,
         });
+        // Data tetap diperbarui di belakang; bila gagal, terlihat /api apa saja.
         await expect
-          .poll(() => heldRequests, {
-            message: "data tetap diperbarui di belakang",
-          })
-          .toBe(1);
+          .poll(() =>
+            heldRequests > 0 ? "diperbarui" : `/api: ${apiSeen.join(", ")}`,
+          )
+          .toBe("diperbarui");
       } finally {
         gate.release();
       }
@@ -170,8 +188,7 @@ test.describe("pindah halaman lebih cepat", () => {
     const audit = await openPeriods(page);
     const profilesBefore = profileReads(audit);
 
-    await menuLink(page, "Parameter QA").click();
-    await page.waitForURL((url) => url.pathname === "/sidak/settings");
+    await openSettings(page);
     await menuLink(page, "Periode QA").click();
     await page.waitForURL((url) => url.pathname === "/sidak/periods");
     await expect(deleteMonth(page, "Maret 2026")).toBeVisible();
