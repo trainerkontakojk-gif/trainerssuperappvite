@@ -12,6 +12,10 @@
  * satu baris per klik. Bacaan di luar permintaan user (pekerja latar seperti
  * KETIK review dan Telefun scoring) dicatat tanpa akun dengan modul
  * `latar_belakang`.
+ *
+ * Setiap permintaan juga menambah lamanya (`duration_ms`) dan, bila butuh 1
+ * detik atau lebih, satu `slow_requests`, supaya kecepatan tiap modul bisa
+ * dibandingkan sebelum dan sesudah perubahan (plans/markdown/ukur-kecepatan-api.md).
  */
 
 import { AsyncLocalStorage } from "node:async_hooks";
@@ -20,6 +24,8 @@ export const BACKGROUND_MODULE = "latar_belakang";
 const MAX_MODULE_LENGTH = 40;
 /** Batas jumlah kunci di memori kalau flush gagal berkali-kali. */
 const MAX_PENDING_KEYS = 5_000;
+/** Permintaan selama ini atau lebih dihitung lambat. */
+export const SLOW_REQUEST_MS = 1_000;
 
 interface RequestMeter {
   module: string;
@@ -35,6 +41,8 @@ interface Bucket {
   module: string;
   requests: number;
   bytes: number;
+  durationMs: number;
+  slowRequests: number;
   lastSeenAt: string;
 }
 
@@ -44,6 +52,8 @@ export interface UsageRow {
   module: string;
   requests: number;
   bytes: number;
+  duration_ms: number;
+  slow_requests: number;
   last_seen_at: string;
 }
 
@@ -66,14 +76,18 @@ function add(
   module: string,
   requests: number,
   bytes: number,
+  durationMs = 0,
   now = new Date(),
 ) {
   const day = wibDay(now);
   const key = `${day}|${userId ?? ""}|${module}`;
+  const slow = requests > 0 && durationMs >= SLOW_REQUEST_MS ? 1 : 0;
   const bucket = pending.get(key);
   if (bucket) {
     bucket.requests += requests;
     bucket.bytes += bytes;
+    bucket.durationMs += durationMs;
+    bucket.slowRequests += slow;
     bucket.lastSeenAt = now.toISOString();
     return;
   }
@@ -84,6 +98,8 @@ function add(
     module,
     requests,
     bytes,
+    durationMs,
+    slowRequests: slow,
     lastSeenAt: now.toISOString(),
   });
 }
@@ -117,12 +133,14 @@ export async function meterRequest(
     bytes: 0,
     closed: false,
   };
+  const startedAt = performance.now();
   try {
     await storage.run(meter, next);
   } finally {
     meter.userId = resolveUser();
     meter.closed = true;
-    add(meter.userId, meter.module, 1, meter.bytes);
+    const durationMs = Math.max(0, Math.round(performance.now() - startedAt));
+    add(meter.userId, meter.module, 1, meter.bytes, durationMs);
   }
 }
 
@@ -167,6 +185,8 @@ export function takePendingUsage(): UsageRow[] {
     module: bucket.module,
     requests: bucket.requests,
     bytes: bucket.bytes,
+    duration_ms: bucket.durationMs,
+    slow_requests: bucket.slowRequests,
     last_seen_at: bucket.lastSeenAt,
   }));
   pending = new Map();
@@ -180,6 +200,8 @@ function restore(rows: UsageRow[]) {
     if (bucket) {
       bucket.requests += row.requests;
       bucket.bytes += row.bytes;
+      bucket.durationMs += row.duration_ms;
+      bucket.slowRequests += row.slow_requests;
     } else if (pending.size < MAX_PENDING_KEYS) {
       pending.set(key, {
         day: row.day,
@@ -187,6 +209,8 @@ function restore(rows: UsageRow[]) {
         module: row.module,
         requests: row.requests,
         bytes: row.bytes,
+        durationMs: row.duration_ms,
+        slowRequests: row.slow_requests,
         lastSeenAt: row.last_seen_at,
       });
     }

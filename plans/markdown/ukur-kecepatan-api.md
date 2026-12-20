@@ -20,6 +20,6 @@ Kode boleh di-merge sebelum atau sesudah migration: fungsi lama mengabaikan kunc
 ## Tasklist
 
 - [x] RED: `monitoring-account-usage-api.spec.ts` (project `monitoring-account-usage-stub`, sudah di CI): permintaan menambah `duration_ms`, permintaan 1 detik atau lebih dihitung `slow_requests`, dan keduanya ikut dikirim dan tidak hilang saat kirim gagal.
-- [ ] GREEN: meter + migration + rollback.
+- [x] GREEN: meter + migration + rollback.
 - [ ] API typecheck, lint; migration replay di CI.
 - [ ] Pasang migration di prod setelah OK Fajar.

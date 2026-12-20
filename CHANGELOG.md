@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-20
 
+- perf(api): lama permintaan API kini dicatat per hari, akun, dan modul, langkah 1 rencana percepatan yang dipilih Fajar (20 Des), supaya kecepatan SIDAK, Beranda, dan modul lain bisa dibandingkan dengan angka prod sebelum dan sesudah tiap perbaikan. `meterRequest` (`apps/api/src/lib/usage-meter.ts`) menambah `duration_ms` dan `slow_requests` (1 detik atau lebih) ke ringkasan yang sudah dikirim tiap 5 menit, jadi tidak ada permintaan database tambahan. Migration `20261220090000_api_usage_duration.sql` (dengan rollback) menambah dua kolom itu ke `api_usage_daily` dan menjumlahkannya di `record_api_usage`; baris dari API lama dihitung 0, jadi urutan deploy dan migration tidak penting. Belum ditampilkan di Monitoring. Docs `docs/MONITORING_TOKEN_USAGE_BILLING.md`, plan `plans/markdown/ukur-kecepatan-api.md`. `monitoring-account-usage-api.spec.ts` RED lalu GREEN
 - test(e2e): `monitoring-account-usage-api.spec.ts` kini memeriksa lama permintaan untuk langkah 1 rencana percepatan yang dipilih Fajar (20 Des): setiap permintaan menambah `duration_ms` di ringkasan pemakaian, permintaan yang butuh 1 detik atau lebih dihitung `slow_requests`, dan keduanya ikut dikirim ke `record_api_usage` dan tetap tersimpan saat pengiriman gagal. Plan `plans/markdown/ukur-kecepatan-api.md`. Commit ini sengaja RED: meter belum mencatat lama permintaan
 
 ## 2026-12-19
