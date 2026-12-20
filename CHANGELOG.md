@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-20
 
+- test(e2e): `pindah-halaman-cepat.spec.ts` menunggu judul halaman Parameter QA tampil sebelum kembali ke Periode QA (bukti RED untuk PR 221)
 - test(e2e): spec hermetik baru `pindah-halaman-cepat.spec.ts` (langkah CI baru "pindah halaman lebih cepat") untuk rencana percepatan yang dipilih Fajar (20 Des, langkah 3 dan 4): halaman Periode QA yang sudah dimuat harus langsung tampil saat dibuka lagi walau permintaan barunya ditahan (juga di ukuran HP, `@hp`), hover tautan menu Heatmap harus mengunduh kode halamannya tanpa pindah halaman dan tanpa membaca profil atau API, dan pindah halaman dua kali tidak boleh membaca `profiles` dari Supabase lagi. Plan `plans/markdown/pindah-halaman-cepat.md`. Commit ini sengaja RED: data belum disimpan, kode halaman baru diunduh setelah klik, dan penjaga route membaca profil di setiap perpindahan
 
 ## 2026-12-19
