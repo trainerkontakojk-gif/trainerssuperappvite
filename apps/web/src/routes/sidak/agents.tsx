@@ -103,7 +103,7 @@ export default function SidakAgentsPage() {
     error,
     errorPath,
     refetch,
-  } = useApi<AgentDirectoryPeriodResponse>(path);
+  } = useApi<AgentDirectoryPeriodResponse>(path, { reuseRecent: true });
   const data = dataPath === path ? result : null;
   // Daftar tahun dari respons terakhir (juga saat tahun baru sedang dimuat),
   // dengan aturan tahun periode QA yang sama dengan API.

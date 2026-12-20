@@ -26,6 +26,7 @@ export function useSidakDefaultTeam(
   const unresolved = scope.tim === null;
   const { data: folders, error } = useApi<SidakFolderOption[]>(
     unresolved ? "/sidak/folders" : null,
+    { reuseRecent: true },
   );
   const [resolvedService, setResolvedService] = useState<string | null>(null);
 

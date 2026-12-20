@@ -19,6 +19,6 @@ Lane C (perilaku web lintas file, tanpa skema, tanpa perubahan API). Sumber: ren
 
 ## Tasklist
 
-- [ ] RED: spec hermetik `pindah-halaman-cepat.spec.ts` (langkah CI hermetik baru): data Periode QA tampil saat dibuka lagi walau permintaan barunya ditahan (@hp); hover tautan menu mengunduh kode halaman tanpa membaca profil; pindah halaman dua kali tidak membaca profil lagi.
-- [ ] GREEN: implementasi 1 sampai 5.
-- [ ] `pnpm --filter @trainers/web lint`, `typecheck`, `build`; spec dijalankan CI (Chrome tidak bisa dijalankan di sesi cloud).
+- [x] RED: spec hermetik `pindah-halaman-cepat.spec.ts` (langkah CI hermetik baru): data Periode QA tampil saat dibuka lagi walau permintaan barunya ditahan (@hp); hover tautan menu mengunduh kode halaman tanpa membaca profil; pindah halaman dua kali tidak membaca profil lagi.
+- [x] GREEN: implementasi 1 sampai 5. Opsi `reuseRecent` dipasang di SIDAK (Periode QA, Dashboard, Ranking, Forecast, Agen, detail agen, Laporan data, daftar tim), TNA (beranda, katalog, hasil, parameter, EFEK) dan admin (Pengguna, Aktivitas, Grup Akses, Persetujuan Akses). Tidak dipasang di form dan halaman yang menyalin data ke isian. Monitoring tetap memakai `React.lazy` biasa karena komponennya pembungkus, jadi belum ikut diunduh saat hover.
+- [x] `pnpm --filter @trainers/web lint` (0 error, 40 peringatan sama dengan main), `typecheck`, `build`. Spec dijalankan CI (Chrome tidak bisa diunduh di sesi cloud).

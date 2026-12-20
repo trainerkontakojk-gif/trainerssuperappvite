@@ -57,7 +57,7 @@ export default function ActivitiesPage() {
     data: logs,
     loading,
     refetch,
-  } = useApi<ActivityLog[]>("/admin/activity-logs");
+  } = useApi<ActivityLog[]>("/admin/activity-logs", { reuseRecent: true });
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedActionType, setSelectedActionType] = useState("ALL");
   const [page, setPage] = useState(1);

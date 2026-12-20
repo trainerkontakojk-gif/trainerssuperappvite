@@ -95,46 +95,50 @@ test.beforeAll(async () => {
 });
 
 test.describe("pindah halaman lebih cepat", () => {
-  test("periode yang sudah dimuat langsung tampil saat halaman dibuka lagi", {
-    tag: "@hp",
-  }, async ({ page }) => {
-    const audit = await openPeriods(page);
+  test(
+    "periode yang sudah dimuat langsung tampil saat halaman dibuka lagi",
+    {
+      tag: "@hp",
+    },
+    async ({ page }) => {
+      const audit = await openPeriods(page);
 
-    await menuLink(page, "Parameter QA").click();
-    await page.waitForURL((url) => url.pathname === "/sidak/settings");
+      await menuLink(page, "Parameter QA").click();
+      await page.waitForURL((url) => url.pathname === "/sidak/settings");
 
-    // Permintaan periode berikutnya ditahan: yang tampil harus data terakhir.
-    const gate = createResponseGate();
-    let heldRequests = 0;
-    await page.route("**/api/v1/sidak/periods", async (route) => {
-      heldRequests += 1;
-      await gate.promise;
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify(ok(PERIODS_AFTER)),
+      // Permintaan periode berikutnya ditahan: yang tampil harus data terakhir.
+      const gate = createResponseGate();
+      let heldRequests = 0;
+      await page.route("**/api/v1/sidak/periods", async (route) => {
+        heldRequests += 1;
+        await gate.promise;
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify(ok(PERIODS_AFTER)),
+        });
       });
-    });
 
-    try {
-      await menuLink(page, "Periode QA").click();
-      await page.waitForURL((url) => url.pathname === "/sidak/periods");
-      await expect(deleteMonth(page, "Maret 2026")).toBeVisible({
-        timeout: 3000,
-      });
-      await expect
-        .poll(() => heldRequests, {
-          message: "data tetap diperbarui di belakang",
-        })
-        .toBe(1);
-    } finally {
-      gate.release();
-    }
+      try {
+        await menuLink(page, "Periode QA").click();
+        await page.waitForURL((url) => url.pathname === "/sidak/periods");
+        await expect(deleteMonth(page, "Maret 2026")).toBeVisible({
+          timeout: 3000,
+        });
+        await expect
+          .poll(() => heldRequests, {
+            message: "data tetap diperbarui di belakang",
+          })
+          .toBe(1);
+      } finally {
+        gate.release();
+      }
 
-    // Data baru menimpa data lama begitu tiba.
-    await expect(deleteMonth(page, "April 2026")).toBeVisible();
-    expectHermetic(audit);
-  });
+      // Data baru menimpa data lama begitu tiba.
+      await expect(deleteMonth(page, "April 2026")).toBeVisible();
+      expectHermetic(audit);
+    },
+  );
 
   test("hover tautan menu mengunduh kode halaman tanpa pindah halaman", async ({
     page,
@@ -155,9 +159,7 @@ test.describe("pindah halaman lebih cepat", () => {
     expect(profileReads(audit), "hover tidak membaca profil").toBe(
       profilesBefore,
     );
-    expect(audit.mockedApi.length, "hover tidak memanggil API").toBe(
-      apiBefore,
-    );
+    expect(audit.mockedApi.length, "hover tidak memanggil API").toBe(apiBefore);
     expectHermetic(audit);
   });
 

@@ -72,7 +72,9 @@ function needStatus(
 export default function TnaIndex() {
   const search = useSearch({ from: "/tna" });
   const navigate = useNavigate();
-  const periods = useApi<TnaPeriodOption[]>("/tna/periods");
+  const periods = useApi<TnaPeriodOption[]>("/tna/periods", {
+    reuseRecent: true,
+  });
   const period =
     search.period || periods.data?.find((p) => p.is_default)?.id || "";
   const query = new URLSearchParams({
@@ -83,12 +85,18 @@ export default function TnaIndex() {
   });
   const parameters = useApi<TnaParametersResponse>(
     period ? `/tna/parameters?${query}` : null,
+    { reuseRecent: true },
   );
   const needs = useApi<{ items: TnaNeed[] }>(
     `/tna/needs?service_type=${search.service}`,
+    { reuseRecent: true },
   );
-  const plans = useApi<{ items: TnaPlan[] }>("/tna/plans");
-  const duePlans = useApi<{ items: TnaPlan[] }>("/tna/plans?due=1");
+  const plans = useApi<{ items: TnaPlan[] }>("/tna/plans", {
+    reuseRecent: true,
+  });
+  const duePlans = useApi<{ items: TnaPlan[] }>("/tna/plans?due=1", {
+    reuseRecent: true,
+  });
   const update = (next: Partial<typeof search>) =>
     navigate({
       to: "/tna",

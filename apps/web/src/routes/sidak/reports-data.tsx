@@ -174,7 +174,7 @@ export default function SidakReportsData() {
   // Batas bulan dan tanda "berjalan" mengikuti periode QA berjalan (Januari
   // tahun depan mulai 16 Desember), bukan bulan kalender.
   const openPeriod = getSidakOpenPeriod();
-  const { data: periods } = useApi<any[]>("/sidak/periods");
+  const { data: periods } = useApi<any[]>("/sidak/periods", { reuseRecent: true });
 
   const [mode, setMode] = useState<"layanan" | "individu">("layanan");
   // Layanan, tahun, dan bulan diisi dari cakupan bersama SIDAK; perubahan di
@@ -188,7 +188,9 @@ export default function SidakReportsData() {
   const [year, setYearState] = useState(initialYear);
   const initialMaxMonth = getSidakLatestSelectableMonth(initialYear);
   const { data: agentDirectory, loading: agentsLoading } =
-    useApi<AgentDirectoryResponse>(`/sidak/agents?year=${year}`);
+    useApi<AgentDirectoryResponse>(`/sidak/agents?year=${year}`, {
+      reuseRecent: true,
+    });
   const agents = normalizeReportAgents(agentDirectory);
   const [startMonth, setStartMonthState] = useState(Math.min(explicitScope.dari ?? 1, initialMaxMonth));
   const [endMonth, setEndMonthState] = useState(Math.min(explicitScope.sampai ?? currentMonth, initialMaxMonth));
