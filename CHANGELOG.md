@@ -4,6 +4,10 @@ Every commit that changes the repository adds one entry here, in the same commit
 
 Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scope): summary` bullet per commit. Entries before 2026-10-17 were backfilled from `git log` and carry the short commit hash.
 
+## 2026-12-22
+
+- docs(agents): skill `ui-ux-pro-max` kini menjelaskan kapan agen harus bertanya ke Fajar sebelum menambah pola visual baru, atas permintaan Fajar. Kalimat lama ("a new design indicator needs approval") tidak menyebut siapa yang menyetujui dan apa yang dimaksud
+
 ## 2026-12-20
 
 - perf(api): lama permintaan API kini dicatat per hari, akun, dan modul, langkah 1 rencana percepatan yang dipilih Fajar (20 Des), supaya kecepatan SIDAK, Beranda, dan modul lain bisa dibandingkan dengan angka prod sebelum dan sesudah tiap perbaikan. `meterRequest` (`apps/api/src/lib/usage-meter.ts`) menambah `duration_ms` dan `slow_requests` (1 detik atau lebih) ke ringkasan yang sudah dikirim tiap 5 menit, jadi tidak ada permintaan database tambahan. Migration `20261220090000_api_usage_duration.sql` (dengan rollback) menambah dua kolom itu ke `api_usage_daily` dan menjumlahkannya di `record_api_usage`; baris dari API lama dihitung 0, jadi urutan deploy dan migration tidak penting. Belum ditampilkan di Monitoring. Docs `docs/MONITORING_TOKEN_USAGE_BILLING.md`, plan `plans/markdown/ukur-kecepatan-api.md`. `monitoring-account-usage-api.spec.ts` RED lalu GREEN
