@@ -13,6 +13,7 @@ const actorId = "10000000-0000-4000-8000-000000000078";
 let database: Server;
 let guardedFetch: typeof globalThis.fetch;
 let geminiBodies: Array<Record<string, unknown>> = [];
+let geminiPaths: string[] = [];
 let generateGeminiContent: typeof import("../../api/src/lib/gemini").generateGeminiContent;
 
 test.beforeAll(async () => {
@@ -60,8 +61,10 @@ test.beforeAll(async () => {
   guardedFetch = globalThis.fetch;
   globalThis.fetch = async (input, init) => {
     const request = new Request(input, init);
-    if (new URL(request.url).hostname !== "generativelanguage.googleapis.com")
+    const url = new URL(request.url);
+    if (url.hostname !== "generativelanguage.googleapis.com")
       return guardedFetch(request);
+    geminiPaths.push(url.pathname);
     geminiBodies.push((await request.json()) as Record<string, unknown>);
     return Response.json({
       candidates: [
@@ -82,6 +85,7 @@ test.beforeAll(async () => {
 
 test.beforeEach(() => {
   geminiBodies = [];
+  geminiPaths = [];
 });
 
 test.afterAll(async () => {
@@ -117,4 +121,13 @@ for (const model of ["gemini-helium", "gemini-4-hydrogen", "gemini-4-neon"]) {
 test("gemini-3.8-flash: permintaan tidak membawa pengaturan cache", async () => {
   const body = await callGemini("gemini-3.8-flash");
   expect(body).not.toHaveProperty("cacheControl");
+});
+
+// @google/genai 3.x defaults to the v1 API, which lacks some models and
+// features that v1beta serves, so the client has to name v1beta itself.
+test("permintaan Gemini memakai API v1beta", async () => {
+  await callGemini("gemini-helium");
+  expect(geminiPaths).toEqual([
+    "/v1beta/models/gemini-helium:generateContent",
+  ]);
 });
