@@ -8,7 +8,7 @@ if (!apiKey) {
   process.exit(2);
 }
 
-const ai = new GoogleGenAI({ apiKey });
+const ai = new GoogleGenAI({ apiKey, apiVersion: "v1beta" });
 
 try {
   const response = await ai.models.generateContent({

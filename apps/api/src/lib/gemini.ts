@@ -27,15 +27,17 @@ function getGeminiClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new Error("GEMINI_API_KEY is not set");
   const fetch = getGeminiProxyFetch();
-  return new GoogleGenAI(
-    fetch ? { apiKey, httpOptions: { fetch } } : { apiKey },
-  );
+  return new GoogleGenAI({
+    apiKey,
+    // SDK 3.x defaults to v1, which does not serve every model and feature.
+    apiVersion: "v1beta",
+    ...(fetch ? { httpOptions: { fetch } } : {}),
+  });
 }
 
 /**
  * Gemini 4 bills cache writes from 2027-01-12 (AiModelInfo.disableCacheWrites).
- * Cache reads stay allowed. SDK 2.x has no `cacheControl` config, so the field
- * goes in the request body.
+ * Cache reads stay allowed. The field goes in the request body.
  */
 function geminiCacheWriteOptions(modelName: string) {
   if (!disablesGeminiCacheWrites(modelName)) return {};
