@@ -20,5 +20,5 @@ Lane D (keamanan, perilaku layanan publik). Sumber: Fajar bertanya di chat (20 D
 
 - [x] RED: `cloudflare-worker-guard-api.spec.ts` (project `cloudflare-worker-guard`, masuk langkah CI API tanpa backend).
 - [x] GREEN: helper, middleware API, cek Telefun.
-- [ ] typecheck, lint, build; CI PR.
+- [x] typecheck dan lint workspace yang berubah; build dan sisa CI di PR.
 - [ ] Merge oleh Fajar.

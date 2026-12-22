@@ -82,6 +82,10 @@ Dua peringatan Supabase Security Advisor di production (`ruosnjmtywcrghjgqugz`) 
    - Mencabut EXECUTE bukan perbaikan yang disarankan untuk peringatan ini; lihat default di kontrak atas.
 2. **`auth_leaked_password_protection`** (perlindungan password bocor nonaktif). Fitur ini hanya ada di paket Supabase berbayar, jadi diterima selama proyek memakai paket sekarang. **Tetap laporkan** bila paket proyek berubah ke paket yang menyediakannya.
 
+### Permintaan lewat Cloudflare Worker ditolak
+
+Cloudflare menambahkan header `CF-Worker: <zona>` ke setiap permintaan yang dibuat Worker, dan Worker tidak bisa menghapusnya. Situs tiruan sering memakai Worker gratis sebagai perantara di depan situs asli. Karena itu API (`apps/api/src/middleware/cloudflareWorkerGuard.ts`, dipasang paling awal di host Hono) dan Telefun (awal handler HTTP dan `verifyClient` WebSocket di `apps/telefun/src/server.ts`) menjawab setiap permintaan ber-header itu dengan 403 `WORKER_PROXY_BLOCKED`, tanpa header CORS. Health check Coolify/Caddy, robots.txt, panggilan internal API ke Telefun, dan browser biasa tidak mengirim header itu, jadi tidak terpengaruh. Helper bersama: `packages/types/src/cloudflare-worker-guard.ts`; bila SuperApp sengaja dipasang di belakang Worker sendiri, izinkan zona Worker itu di sana dulu. Bukti: `apps/web/e2e/cloudflare-worker-guard-api.spec.ts`.
+
 ## Atribusi Subjek Simulasi — Arsitektur
 
 - Backend-first: validasi, auth, resolver snapshot, dan AI orchestration di `apps/api`; frontend (`apps/web`) hanya mengirim selection ID, tidak snapshot.

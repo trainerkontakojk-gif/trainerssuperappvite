@@ -37,3 +37,4 @@ export * from "./ketik-history";
 export * from "./ketik-review";
 export * from "./dev-database-guard";
 export * from "./kegiatan";
+export * from "./cloudflare-worker-guard";
