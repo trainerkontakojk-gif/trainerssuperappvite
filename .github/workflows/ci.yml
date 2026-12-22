@@ -86,6 +86,7 @@ jobs:
           --project telefun-coaching-model-stub
           --project dev-database-guard
           --project subdomain-robots
+          --project cloudflare-worker-guard
           --project gemini-egress-proxy
           --project service-stop-signal
           --project service-rolling-drain
