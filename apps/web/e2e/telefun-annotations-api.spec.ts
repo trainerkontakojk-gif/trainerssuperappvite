@@ -145,7 +145,7 @@ test.beforeAll(async () => {
   ).toBeNull();
   runSql(
     env,
-    `INSERT INTO ai_model_policy(task,model_id,updated_by) VALUES ('telefun_assessment','gemini-4-hydrogen','${actor.userId}');`,
+    `INSERT INTO ai_model_policy(task,model_id,updated_by) VALUES ('telefun_assessment','gemini-4-neon','${actor.userId}');`,
   );
   app = (await import("../../api/src/app")).default as unknown as Hono;
 });
@@ -226,11 +226,11 @@ test.afterAll(async () => {
   ).toBeNull();
 });
 
-test("Hydrogen annotation request uses a compact schema and persists usage, annotations and coaching", async () => {
+test("Gemini 4 annotation request uses a compact schema and persists usage, annotations and coaching", async () => {
   const response = await generate();
   expect(response.status, await response.clone().text()).toBe(200);
   expect(providerCalls).toBe(1);
-  expect(requestPath).toContain("/models/gemini-4-hydrogen:generateContent");
+  expect(requestPath).toContain("/models/gemini-4-neon:generateContent");
   const schema = requestPayload.generationConfig.responseSchema;
   expect(JSON.stringify(schema)).not.toMatch(
     /"(?:maxItems|maxLength|minimum|maximum)"/,
@@ -256,7 +256,7 @@ test("Hydrogen annotation request uses a compact schema and persists usage, anno
   expect(logs.error).toBeNull();
   expect(logs.data).toEqual([
     expect.objectContaining({
-      model_id: "gemini-4-hydrogen",
+      model_id: "gemini-4-neon",
       input_tokens: 12,
       output_tokens: 8,
       action: "replay-annotation-generation",

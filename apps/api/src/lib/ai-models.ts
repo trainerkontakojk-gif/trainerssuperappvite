@@ -109,6 +109,18 @@ export function resolveModelProvider(modelId?: string | null): {
   };
 }
 
+/**
+ * The model name the vendor receives. Equals the registry id unless the
+ * registry sets `providerModelId` (direct OpenAI GPT 6 Luna shares its vendor
+ * name with the SumoPod entry, so its registry id differs).
+ */
+export function getProviderModelId(modelId: string): string {
+  return (
+    MODEL_REGISTRY.find((model) => model.id === modelId)?.providerModelId ??
+    modelId
+  );
+}
+
 /** Gemini 4 GenerateContent calls turn off paid cache writes (see AiModelInfo). */
 export function disablesGeminiCacheWrites(modelId?: string | null): boolean {
   const normalized = normalizeModelId(modelId);

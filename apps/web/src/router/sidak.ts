@@ -1,8 +1,8 @@
 import { createRoute, redirect } from "@tanstack/react-router";
-import { lazy } from "react";
+import { lazyPage as lazy } from "../lib/lazyPage";
 import { can, type AgentKtpSelf } from "@trainers/types";
 import { supabase } from "../lib/supabase";
-import { fetchAuthProfile } from "../lib/fetchAuthProfile";
+import { fetchRecentAuthProfile } from "../lib/fetchAuthProfile";
 import { fetchApi } from "../hooks/useApi";
 import {
   validateSidakScopeSearch,
@@ -40,7 +40,7 @@ async function guardAgentDetail(id: string) {
     data: { session },
   } = await supabase.auth.getSession();
   if (!session) throw redirect({ to: "/" });
-  const profile = await fetchAuthProfile(session.user.id);
+  const profile = await fetchRecentAuthProfile(session.user.id);
   if (!can(profile?.role, "sidak.self.read"))
     return requireCapability("sidak.view")();
   await requireCapability("sidak.self.read")();

@@ -709,6 +709,7 @@ test.describe("Telefun Pengaturan (hermetic)", () => {
       /^Gemini 4 Live/,
       /^Gemini 3\.8 Live/,
       /^Gemini 3\.1 Flash Live/,
+      /^OpenAI GPT-Live 1\.2/,
       /^OpenAI GPT-Live 1\.1/,
       /^OpenAI Realtime 2\.1(?! Mini)/,
       /^OpenAI Realtime 2\.1 Mini/,

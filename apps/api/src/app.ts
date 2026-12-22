@@ -12,6 +12,7 @@ import {
   userRateLimitMiddleware,
 } from "./middleware/rateLimit";
 import { requestLogger } from "./middleware/requestLogger";
+import { cloudflareWorkerGuard } from "./middleware/cloudflareWorkerGuard";
 import {
   applySecurityHeaders,
   securityHeadersMiddleware,
@@ -34,7 +35,6 @@ import { publicKegiatan } from "./routes/public-kegiatan";
 import { getApiLifecycle } from "./lib/drain-state";
 import { publicErrorMessage } from "./lib/user-facing-error";
 
-
 if (env.NODE_ENV === "production" && allowedOrigins.length === 0) {
   console.warn(
     "[API] ⚠️  ALLOWED_ORIGINS is empty in production. CORS will block all cross-origin requests.",
@@ -47,6 +47,9 @@ if (env.NODE_ENV === "production" && allowedOrigins.length === 0) {
 // The API host has no crawlable content. robots.txt must sit at the host root,
 // outside /api; basePath() clones share one router, so app.fetch serves it.
 const host = new Hono();
+// Before every route, robots.txt included: requests forwarded by a Cloudflare
+// Worker are refused (middleware/cloudflareWorkerGuard.ts).
+host.use("*", cloudflareWorkerGuard);
 host.on(["GET", "HEAD"], "/robots.txt", (c) => {
   applySecurityHeaders(c.res.headers);
   return c.text("User-agent: *\nDisallow: /\n");
@@ -281,8 +284,10 @@ app
   .route("/v1", v1Api);
 
 export type AppType = typeof _allRoutes;
-export type SidakManagementReportRoute = import("./routes/sidak/reports").SidakManagementReportRoute;
-export type SidakHeatmapRoute = typeof import("./routes/sidak/heatmap").sidakHeatmap;
+export type SidakManagementReportRoute =
+  import("./routes/sidak/reports").SidakManagementReportRoute;
+export type SidakHeatmapRoute =
+  typeof import("./routes/sidak/heatmap").sidakHeatmap;
 export type SidakAgentSlideReportRoute =
   typeof import("./routes/sidak/agent-slide-report").sidakAgentSlideReport;
 export type KetikRouteType = typeof ketik;

@@ -170,6 +170,10 @@ export default defineConfig({
     },
     { name: "subdomain-robots", testMatch: "subdomain-robots-api.spec.ts" },
     {
+      name: "cloudflare-worker-guard",
+      testMatch: "cloudflare-worker-guard-api.spec.ts",
+    },
+    {
       name: "pdkt-consumer-email-stub",
       testMatch: "pdkt-consumer-email-api.spec.ts",
     },
@@ -293,6 +297,10 @@ export default defineConfig({
     {
       name: "sidak-year-picker-real-backend",
       testMatch: "sidak-year-picker-api.spec.ts",
+    },
+    {
+      name: "sidak-period-rollover-real-backend",
+      testMatch: "sidak-period-rollover-api.spec.ts",
     },
     {
       name: "sidak-management-reports-real-backend",

@@ -286,7 +286,7 @@ test("coaching follows its own model policy while assessment stays on Gemini", a
 
 test("without a coaching policy the summary uses the Gemini code default", async () => {
   // The assessment policy no longer decides the coaching model.
-  reset([{ task: "telefun_assessment", model_id: "gemini-4-hydrogen" }]);
+  reset([{ task: "telefun_assessment", model_id: "gemini-4-neon" }]);
   await score();
 
   expect(sumopodCalls).toEqual([]);

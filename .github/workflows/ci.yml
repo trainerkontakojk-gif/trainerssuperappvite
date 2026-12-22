@@ -86,6 +86,7 @@ jobs:
           --project telefun-coaching-model-stub
           --project dev-database-guard
           --project subdomain-robots
+          --project cloudflare-worker-guard
           --project gemini-egress-proxy
           --project service-stop-signal
           --project service-rolling-drain
@@ -172,6 +173,20 @@ jobs:
           sidak-heatmap-time.spec.ts
           --reporter=line
 
+      # Pergantian tahun periode QA (Januari mulai 16 Desember): tahun depan
+      # harus bisa dipilih di Data & laporan sejak 16 Desember, di tahun
+      # berapa pun, dan di pemilih Tahun halaman Agen.
+      # Pasangannya di API: sidak-period-rollover-real-backend.
+      - name: Hermetic browser E2E (pergantian tahun periode SIDAK)
+        if: ${{ !cancelled() }}
+        working-directory: apps/web
+        run: >-
+          pnpm exec playwright test
+          sidak-period-rollover-web.spec.ts
+          sidak-period-rollover-defaults.spec.ts
+          sidak-agents-year-picker.spec.ts
+          --reporter=line
+
       # Animasi Monitoring, Kegiatan dan Riwayat latihan
       # (plans/markdown/animasi-monitoring-kegiatan-riwayat.md), bersama spec
       # halaman yang sama, termasuk kegiatan.spec.ts (tes axe halaman publik
@@ -210,6 +225,45 @@ jobs:
           tna-efek-plan-link.spec.ts
           efek-import-lifecycle.spec.ts
           --reporter=line
+
+      # Reaksi konsumen Telefun saat dipotong agen: Marah dan Kritis menegur
+      # wajar tetapi tetap memberi giliran (full duplex GPT-Live 1.1).
+      - name: Hermetic browser E2E (reaksi Telefun saat dipotong)
+        if: ${{ !cancelled() }}
+        working-directory: apps/web
+        run: >-
+          pnpm exec playwright test
+          telefun-interruption-reaction.spec.ts
+          --reporter=line
+
+      # Pindah halaman lebih cepat (plans/markdown/pindah-halaman-cepat.md):
+      # data terakhir tampil saat halaman dibuka lagi, kode halaman diunduh
+      # saat tautan menu di-hover, profil tidak dibaca ulang tiap pindah.
+      - name: Hermetic browser E2E (pindah halaman lebih cepat)
+        if: ${{ !cancelled() }}
+        working-directory: apps/web
+        run: >-
+          pnpm exec playwright test
+          pindah-halaman-cepat.spec.ts
+          --reporter=line
+
+      # Ukuran HP: project "hp" (Pixel 7) menjalankan setiap tes bertanda
+      # @hp, jadi tes HP baru ikut CI tanpa menambah daftar di sini
+      # (AGENTS.md, bagian Tests). Hanya file yang memuat @hp yang diberikan
+      # ke Playwright: beberapa spec real-backend membaca
+      # apps/api/.env.integration saat dimuat, dan file itu tidak ada di CI.
+      - name: Hermetic browser E2E (ukuran HP, semua tes @hp)
+        if: ${{ !cancelled() }}
+        working-directory: apps/web
+        run: |
+          set -euo pipefail
+          mapfile -t specs < <(grep -l '@hp' e2e/*.spec.ts | grep -v -- '-api\.spec\.ts$' | grep -v -- '-real-backend\.spec\.ts$' || true)
+          if [ "${#specs[@]}" -eq 0 ]; then
+            echo "Tidak ada tes bertanda @hp."
+            exit 0
+          fi
+          printf 'Spec dengan tes @hp: %s\n' "${specs[*]}"
+          pnpm exec playwright test "${specs[@]}" --project=hp --reporter=line
 
   changelog:
     runs-on: ubuntu-latest
@@ -313,6 +367,8 @@ jobs:
           --project activity-logs-lockdown-real-backend
           --project qa-dashboard-summary-lockdown-real-backend
           --project sidak-profiler-read-lockdown-real-backend
+          --project sidak-year-picker-real-backend
+          --project sidak-period-rollover-real-backend
 
       # Browser specs that drive the real Hono router against this replayed
       # stack (Monitoring > Model and thinking levels). playwright.config.ts

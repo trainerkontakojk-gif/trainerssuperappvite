@@ -129,6 +129,7 @@ describe("RLS Verification Test Suite", () => {
     });
   });
 
+  // skip-until: 2027-03-19 legacy: live RLS check waits for a seeded harness; the RLS catalog E2E in CI covers policies meanwhile
   describe.skip("Live RLS policy verification", () => {
     it("requires a dedicated seeded Supabase integration harness", () => {
       throw new Error("Skipped until the harness creates role-scoped users and cleanup data.");

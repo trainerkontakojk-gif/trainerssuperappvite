@@ -61,11 +61,15 @@ export default function AccessApprovalPage() {
 
   const pending = useApi<PendingLeaderRequest[]>(
     activeTab === "pending" ? "/admin/leader-requests/pending" : null,
+    { reuseRecent: true },
   );
   const approved = useApi<ApprovedLeaderAccess[]>(
     activeTab === "approved" ? "/admin/leader-requests/approved" : null,
+    { reuseRecent: true },
   );
-  const { data: groups } = useApi<AccessGroup[]>("/admin/access-groups");
+  const { data: groups } = useApi<AccessGroup[]>("/admin/access-groups", {
+    reuseRecent: true,
+  });
   const active = activeTab === "pending" ? pending : approved;
 
   const [selectedLeaderUserId, setSelectedLeaderUserId] = useState<

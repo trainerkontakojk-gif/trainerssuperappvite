@@ -718,3 +718,5 @@ supabase db advisors --linked --type security --output json
 ```
 
 Perintah advisor adalah inventory read-only. Jangan otomatis menerapkan remediation hanya karena finding muncul.
+
+Dua peringatan advisor sudah diterima (2026-12-19) dan bukan temuan baru: fungsi `SECURITY DEFINER` yang bisa dijalankan `anon`/`authenticated`, dan leaked password protection nonaktif. Kapan keduanya tetap dilaporkan: `docs/architecture.md`, "Peringatan advisor keamanan yang sudah diterima".

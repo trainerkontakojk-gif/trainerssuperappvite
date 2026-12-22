@@ -42,7 +42,7 @@ const gemini4StandardRates: Partial<
     { input: number; output: number; cachedInput: number; fixtureCost: number }
   >
 > = {
-  "gemini-4-hydrogen": {
+  "gemini-helium": {
     input: 1.5,
     output: 7.5,
     cachedInput: 0.075,
@@ -191,7 +191,7 @@ for (const selectedModel of [
         expect(
           (
             await call("PUT", "/monitoring/models/ketik_review_fallback", {
-              modelId: "gemini-4-hydrogen",
+              modelId: "gemini-helium",
             })
           ).status,
         ).toBe(200);
@@ -333,7 +333,7 @@ test("KETIK claims use the configured fallback timeout for the lease", async () 
     expect(
       (
         await call("PUT", "/monitoring/models/ketik_review_fallback", {
-          modelId: "gemini-4-hydrogen",
+          modelId: "gemini-helium",
         })
       ).status,
     ).toBe(200);
@@ -382,7 +382,7 @@ test("KETIK claims use the configured fallback timeout for the lease", async () 
   }
 });
 
-test("Neon and Hydrogen are additive in model catalogs and system-task policy options", async () => {
+test("Neon and Helium are in model catalogs and system-task policy options", async () => {
   for (const module of ["ketik", "pdkt", "qa-analyzer"]) {
     const res = await call("GET", `/models?module=${module}`);
     expect(res.status).toBe(200);
@@ -390,14 +390,17 @@ test("Neon and Hydrogen are additive in model catalogs and system-task policy op
     expect(body.data.map((model: { id: string }) => model.id)).toEqual(
       expect.arrayContaining([
         "gemini-4-neon",
-        "gemini-4-hydrogen",
+        "gemini-helium",
         "gemini-3.8-flash",
         "gemini-3.5-flash-lite",
       ]),
     );
     expect(
+      body.data.map((model: { id: string }) => model.id),
+    ).not.toContain("gemini-4-hydrogen");
+    expect(
       body.data.find(
-        (model: { id: string }) => model.id === "gemini-4-hydrogen",
+        (model: { id: string }) => model.id === "gemini-helium",
       ),
     ).toMatchObject({
       provider: "gemini",
@@ -427,11 +430,18 @@ test("Neon and Hydrogen are additive in model catalogs and system-task policy op
       AI_TASK_DEFINITIONS[item.task as keyof typeof AI_TASK_DEFINITIONS]
         .codeDefault,
     );
+    // Helium's audio input is not verified, so Telefun assessment (audio)
+    // does not offer it; Hydrogen is no longer offered anywhere.
+    expect(
+      item.eligible.some(
+        (model: { id: string }) => model.id === "gemini-helium",
+      ),
+    ).toBe(item.task !== "telefun_assessment");
     expect(
       item.eligible.some(
         (model: { id: string }) => model.id === "gemini-4-hydrogen",
       ),
-    ).toBe(true);
+    ).toBe(false);
     const neon = item.eligible.find(
       (model: { id: string }) => model.id === "gemini-4-neon",
     );
@@ -439,7 +449,7 @@ test("Neon and Hydrogen are additive in model catalogs and system-task policy op
   }
 });
 
-test("KETIK settings and sessions retain Neon, Hydrogen, and Flash", async () => {
+test("KETIK settings and sessions retain Neon, Helium, and Flash", async () => {
   const request = (path: string, method = "GET", body?: unknown) =>
     tnaApiRequest(app, `http://localhost/api/v1/ketik${path}`, {
       method,
@@ -451,7 +461,7 @@ test("KETIK settings and sessions retain Neon, Hydrogen, and Flash", async () =>
     });
   for (const model of [
     "gemini-4-neon",
-    "gemini-4-hydrogen",
+    "gemini-helium",
     "gemini-3.8-flash",
   ]) {
     expect(
@@ -598,12 +608,12 @@ for (const modelId of Object.keys(gemini4StandardRates)) {
     verifyMissingGemini4Pricing(modelId));
 }
 
-test("Telefun policy can select verified Hydrogen while retaining Flash default", async () => {
+test("Telefun policy can select verified Neon, not Helium, while retaining Flash default", async () => {
   const db = createAdmin(env);
   const previous = await db
     .from("ai_pricing_settings")
     .select("*")
-    .eq("model_id", "gemini-4-hydrogen")
+    .eq("model_id", "gemini-4-neon")
     .maybeSingle();
   expect(previous.error).toBeNull();
   try {
@@ -611,10 +621,10 @@ test("Telefun policy can select verified Hydrogen while retaining Flash default"
       (
         await db.from("ai_pricing_settings").upsert(
           {
-            model_id: "gemini-4-hydrogen",
-            input_price_usd_per_million: 1.5,
-            output_price_usd_per_million: 7.5,
-            cached_input_text_price_usd_per_million: 0.075,
+            model_id: "gemini-4-neon",
+            input_price_usd_per_million: 3,
+            output_price_usd_per_million: 15,
+            cached_input_text_price_usd_per_million: 0.15,
           },
           { onConflict: "model_id" },
         )
@@ -623,7 +633,7 @@ test("Telefun policy can select verified Hydrogen while retaining Flash default"
     const response = await call(
       "PUT",
       "/monitoring/models/telefun_assessment",
-      { modelId: "gemini-4-hydrogen" },
+      { modelId: "gemini-4-neon" },
     );
     expect(response.status, await response.clone().text()).toBe(200);
     const list = await call("GET", "/monitoring/models").then((r) => r.json());
@@ -631,13 +641,16 @@ test("Telefun policy can select verified Hydrogen while retaining Flash default"
       (row: { task: string }) => row.task === "telefun_assessment",
     );
     expect(item).toMatchObject({
-      modelId: "gemini-4-hydrogen",
+      modelId: "gemini-4-neon",
       source: "policy",
       codeDefault: "gemini-3.8-flash",
     });
     expect(item.eligible.map((model: { id: string }) => model.id)).toEqual(
-      expect.arrayContaining(["gemini-4-hydrogen", "gemini-3.8-flash"]),
+      expect.arrayContaining(["gemini-4-neon", "gemini-3.8-flash"]),
     );
+    expect(
+      item.eligible.map((model: { id: string }) => model.id),
+    ).not.toContain("gemini-helium");
   } finally {
     runSql(
       env,
@@ -653,7 +666,7 @@ test("Telefun policy can select verified Hydrogen while retaining Flash default"
           await db
             .from("ai_pricing_settings")
             .delete()
-            .eq("model_id", "gemini-4-hydrogen")
+            .eq("model_id", "gemini-4-neon")
         ).error,
       ).toBeNull();
     (

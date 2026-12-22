@@ -581,8 +581,8 @@ test("unsupported level is omitted for the effective Gemini model", async () => 
   );
 });
 
-test("Hydrogen sends its supported levels and omits MINIMAL", async () => {
-  const modelPolicy = await setTelefunAssessmentModel("gemini-4-hydrogen");
+test("Gemini 4 Neon sends its supported levels and omits MINIMAL", async () => {
+  const modelPolicy = await setTelefunAssessmentModel("gemini-4-neon");
   expect(modelPolicy.status).toBe(200);
   const transcriptionPolicy = await setThinkingPolicy(
     "telefun_transcription",
@@ -603,8 +603,8 @@ test("Hydrogen sends its supported levels and omits MINIMAL", async () => {
     expect(requestedModelUrls).toHaveLength(3);
     // Transcription and assessment follow telefun_assessment; coaching has
     // its own telefun_coaching policy (code default gemini-3.8-flash).
-    expect(requestedModelUrls[0]).toContain("gemini-4-hydrogen");
-    expect(requestedModelUrls[1]).toContain("gemini-4-hydrogen");
+    expect(requestedModelUrls[0]).toContain("gemini-4-neon");
+    expect(requestedModelUrls[1]).toContain("gemini-4-neon");
     expect(requestedModelUrls[2]).toContain("gemini-3.8-flash");
     expect(
       providerCalls[0]!.payload.generationConfig.thinkingConfig.thinkingLevel,

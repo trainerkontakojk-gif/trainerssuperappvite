@@ -120,6 +120,7 @@ export default function SidakRankingPage() {
   const teamReady = useSidakDefaultTeam(scope, setScope);
   const { data, loading: dataLoading } = useApi<RankingResponse>(
     teamReady ? `/sidak/ranking?${queryParams}` : null,
+    { reuseRecent: true },
   );
   // Memilih tim bawaan bagian dari pemuatan pertama, bukan keadaan "kosong".
   const loading = dataLoading || !teamReady;

@@ -79,7 +79,7 @@ export default function AccessGroupsPage() {
     data: groups,
     loading: loadingGroups,
     refetch: refetchGroups,
-  } = useApi<AccessGroupRow[]>("/admin/access-groups");
+  } = useApi<AccessGroupRow[]>("/admin/access-groups", { reuseRecent: true });
   const { data: scopeOptions } = useApi<AccessScopeOptions>(
     "/admin/access-scope-options",
   );

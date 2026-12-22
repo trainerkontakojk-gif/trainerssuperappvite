@@ -178,6 +178,8 @@ function agentDetailPayload() {
 }
 
 export type OpenAgentOptions = {
+  /** Jam browser; bawaan `AGENT_FIXTURE_NOW` (fixture berisi data 2026). */
+  clockTime?: Date;
   role?: string;
   /** Bila true, PUT temuan membalas 500 supaya error bisa diuji. */
   failUpdate?: boolean;
@@ -225,6 +227,9 @@ export type OpenAgentOptions = {
   rankingFailStatus?: number;
 };
 
+/** 12.00 WIB, 15 Desember 2026: masih periode Desember 2026. */
+export const AGENT_FIXTURE_NOW = new Date("2026-12-15T05:00:00.000Z");
+
 export async function openAgentDetail(
   page: Page,
   audit: AgentAudit,
@@ -248,7 +253,12 @@ export async function openAgentDetail(
     path = `/sidak/agents/${AGENT_ID}`,
     rankingAgents = [],
     rankingFailStatus,
+    clockTime = AGENT_FIXTURE_NOW,
   } = opts;
+
+  // Fixture ini berisi data 2026. Jam browser dipatok supaya tahun bawaan
+  // halaman (tahun periode QA berjalan) tetap 2026, tidak ikut jam nyata.
+  await page.clock.setFixedTime(clockTime);
 
   if (ownPesertaId !== undefined)
     await page.route(`${APP_ORIGIN}/api/v1/profiler/me`, async (route) => {

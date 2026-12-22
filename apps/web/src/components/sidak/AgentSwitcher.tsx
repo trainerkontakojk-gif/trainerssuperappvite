@@ -40,6 +40,7 @@ export default function AgentSwitcher({
   const [requested, setRequested] = useState(false);
   const { data, loading, error } = useApi<AgentDirectoryResponse>(
     requested ? `/sidak/agents?year=${year}&show_all=true` : null,
+    { reuseRecent: true },
   );
 
   const agents = useMemo<AgentDirectoryEntry[]>(

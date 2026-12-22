@@ -58,6 +58,7 @@ test.describe("Auth — Magic Link (real)", () => {
 
     if (!res.ok()) {
       const body = await res.text();
+      // skip-until: 2027-03-19 legacy: a generateLink failure should fail, not skip; fix or delete by then
       test.skip(true, `generateLink failed [${res.status()}] ${body.slice(0, 300)}`);
       return;
     }
@@ -66,6 +67,7 @@ test.describe("Auth — Magic Link (real)", () => {
     const actionLink: string | undefined = json?.properties?.action_link ?? json?.action_link;
 
     if (!actionLink) {
+      // skip-until: 2027-03-19 legacy: a missing action_link should fail, not skip; fix or delete by then
       test.skip(true, "No action_link returned from generateLink");
       return;
     }

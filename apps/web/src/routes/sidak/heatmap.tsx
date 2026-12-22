@@ -18,6 +18,7 @@ import { SidakPageHeader } from "../../components/sidak/SidakPageHeader";
 import { useSidakScope } from "../../hooks/useSidakScope";
 import { Button } from "@/components/ui/button";
 import {
+  getSidakCalendarMonth,
   VALID_SERVICE_TYPES,
   type SidakHeatmapCountBy,
   type SidakHeatmapMode,
@@ -50,7 +51,9 @@ export default function SidakHeatmap() {
   // Tahun dan layanan mengikuti cakupan bersama SIDAK. Layanan hanya diambil
   // bila cakupan memilihnya; tanpa itu Heatmap tetap "Semua layanan".
   const { scope, explicit, setScope } = useSidakScope();
-  const year = scope.tahun;
+  // Heatmap memakai tanggal layanan, jadi tanpa tahun yang dipilih ia tetap
+  // di tahun kalender: temuan periode Januari bertanggal 16-31 Desember.
+  const year = explicit.tahun ?? getSidakCalendarMonth().year;
   const [serviceType, setServiceTypeState] = useState<ServiceType | "">(
     explicit.layanan ?? "",
   );

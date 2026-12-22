@@ -112,9 +112,12 @@ export async function logAiUsage(options: {
     // Standard (Paid Tier, Global) unless noted. Gemini Live keeps its own realtime rates.
     const pricingByModel: Record<string, { input: number; output: number }> = {
       // New models retain token evidence at zero cost without DB pricing
-      // (AGENTS.md); do not estimate Gemini 4 at legacy Flash rates.
+      // (AGENTS.md); do not estimate Gemini 4, Helium or GPT 6 at legacy rates.
       "gemini-4-neon": { input: 0, output: 0 },
+      "gemini-helium": { input: 0, output: 0 },
       "gemini-4-hydrogen": { input: 0, output: 0 },
+      "openai-gpt-6-luna": { input: 0, output: 0 },
+      "gpt-6.1-terra": { input: 0, output: 0 },
       "gemini-3.8-flash": { input: 0.75, output: 3.75 },
       "gemini-3.5-flash": { input: 1.5, output: 9.0 },
       "gemini-3.5-flash-lite": { input: 0.30, output: 2.50 },

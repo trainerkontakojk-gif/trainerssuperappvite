@@ -22,9 +22,11 @@ import {
  * (mis. impor Rekap QA 2025) tetap bisa dipilih, dan sebaliknya.
  *
  * Fixture memakai tahun lampau 2021 dan 2022 dan folder unik per run, lalu
- * dibersihkan di `afterAll`. Tahunnya harus lampau: pilihan tahun hanya
- * memuat tahun sampai tahun ini atau tahun yang dibuka, mana yang lebih akhir,
- * sehingga tahun lama tidak bisa menawarkan tahun di masa depan.
+ * dibersihkan di `afterAll`.
+ *
+ * Tahun depan (periode Januari mulai 16 Desember) diuji dengan jam yang
+ * dibekukan di `sidak-period-rollover-api.spec.ts`, supaya tidak bergantung
+ * pada tanggal CI dijalankan.
  */
 
 test.describe.configure({ mode: "serial" });
@@ -114,9 +116,13 @@ test.beforeAll(async () => {
      RETURNING id;`,
   );
 
-  const rows = [OLD_YEAR, NEW_YEAR].map(
-    (year, index) =>
-      `(${quoted(created.pesertaId!)},${quoted(created.periodIds[index]!)},${quoted(indicator)},'call',${quoted(`E2E-${ns}-${year}`)},false,0,'E2E temuan',${year})`,
+  const periodByYear: [number, string][] = [
+    [OLD_YEAR, created.periodIds[0]!],
+    [NEW_YEAR, created.periodIds[1]!],
+  ];
+  const rows = periodByYear.map(
+    ([year, periodId]) =>
+      `(${quoted(created.pesertaId!)},${quoted(periodId)},${quoted(indicator)},'call',${quoted(`E2E-${ns}-${year}`)},false,0,'E2E temuan',${year})`,
   );
   runSql(
     env,

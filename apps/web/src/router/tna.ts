@@ -1,5 +1,5 @@
 import { createRoute } from "@tanstack/react-router";
-import { lazy } from "react";
+import { lazyPage as lazy } from "../lib/lazyPage";
 import { VALID_SERVICE_TYPES, type ServiceType } from "@trainers/types";
 import { rootRoute } from "./root";
 import { requireCapability } from "./guards";

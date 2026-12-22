@@ -16,6 +16,10 @@ import { tnaApiRequest } from "./helpers/tnaApi";
 // four requests with synthetic WebM only. A failure is readiness evidence;
 // this test does not enable production registry eligibility.
 const LIVE_HYDROGEN = process.env.E2E_HYDROGEN_LIVE_SMOKE === "1";
+// Hydrogen left the model choices on 2026-12-19 (replaced by Gemini Helium,
+// whose audio input is not verified yet). The same audio flow now runs on
+// Neon; switch MODEL_ID to Helium once a live smoke proves its audio input.
+const MODEL_ID = "gemini-4-neon";
 const MAX_LIVE_CALLS = Number(process.env.E2E_HYDROGEN_MAX_CALLS ?? 4);
 if (MAX_LIVE_CALLS !== 1 && MAX_LIVE_CALLS !== 4)
   throw new Error(
@@ -157,9 +161,9 @@ test.beforeAll(async () => {
       if (LIVE_HYDROGEN) {
         if (
           req.method !== "POST" ||
-          !url.pathname.endsWith("/models/gemini-4-hydrogen:generateContent")
+          !url.pathname.endsWith(`/models/${MODEL_ID}:generateContent`)
         )
-          throw new Error("Live smoke permits only Hydrogen GenerateContent");
+          throw new Error(`Live smoke permits only ${MODEL_ID} GenerateContent`);
         if (++liveProviderCalls > MAX_LIVE_CALLS)
           throw new Error("Live smoke provider-call budget exhausted");
         payload.generationConfig = {
@@ -233,7 +237,7 @@ test.afterAll(async () => {
   ).toBeNull();
   expect((await db.auth.admin.deleteUser(agent.userId)).error).toBeNull();
 });
-test("Hydrogen policy supports transcription, scoring, coaching and replay annotations", async () => {
+test("Gemini 4 policy supports transcription, scoring, coaching and replay annotations", async () => {
   test.skip(
     MAX_LIVE_CALLS !== 4,
     "Full audio diagnostic requires a four-call budget",
@@ -251,7 +255,7 @@ test("Hydrogen policy supports transcription, scoring, coaching and replay annot
           Authorization: `Bearer ${agent.token}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ modelId: "gemini-4-hydrogen" }),
+        body: JSON.stringify({ modelId: MODEL_ID }),
       },
     );
     expect(policy.status, await policy.clone().text()).toBe(200);
@@ -295,14 +299,14 @@ test("Hydrogen policy supports transcription, scoring, coaching and replay annot
     ]);
     expect(requestedModelUrls).toHaveLength(4);
     expect(
-      requestedModelUrls.every((url) => url.includes("gemini-4-hydrogen")),
+      requestedModelUrls.every((url) => url.includes(MODEL_ID)),
     ).toBe(true);
     await expect.poll(async () => (await usageLogs()).length).toBe(4);
     const logs = await usageLogs();
     expect(
       logs.every(
         (row) =>
-          row.model_id === "gemini-4-hydrogen" &&
+          row.model_id === MODEL_ID &&
           row.input_tokens > 0 &&
           row.output_tokens > 0,
       ),
@@ -329,7 +333,7 @@ test("Hydrogen policy supports transcription, scoring, coaching and replay annot
       expect(
         liveProviderEvidence.every(
           (call) =>
-            call.status === 200 && call.modelVersion?.includes("hydrogen"),
+            call.status === 200 && call.modelVersion?.includes(MODEL_ID),
         ),
       ).toBe(true);
     }
@@ -374,7 +378,7 @@ test("Hydrogen policy supports transcription, scoring, coaching and replay annot
   }
 });
 
-test("Hydrogen replay annotations succeed with one provider request", async () => {
+test("Gemini 4 replay annotations succeed with one provider request", async () => {
   test.skip(
     MAX_LIVE_CALLS !== 1,
     "Annotation-only diagnostic requires a one-call budget",
@@ -390,7 +394,7 @@ test("Hydrogen replay annotations succeed with one provider request", async () =
           Authorization: `Bearer ${agent.token}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ modelId: "gemini-4-hydrogen" }),
+        body: JSON.stringify({ modelId: MODEL_ID }),
       },
     );
     expect(policy.status, await policy.clone().text()).toBe(200);
@@ -427,7 +431,7 @@ test("Hydrogen replay annotations succeed with one provider request", async () =
       expect.objectContaining({
         kind: "annotations",
         status: 200,
-        modelVersion: "gemini-4-hydrogen",
+        modelVersion: MODEL_ID,
       }),
     ]);
     const db = createAdmin(env);
@@ -449,7 +453,7 @@ test("Hydrogen replay annotations succeed with one provider request", async () =
     expect(logs).toEqual([
       expect.objectContaining({
         action: "replay-annotation-generation",
-        model_id: "gemini-4-hydrogen",
+        model_id: MODEL_ID,
       }),
     ]);
     expect(logs[0].input_tokens).toBeGreaterThan(0);

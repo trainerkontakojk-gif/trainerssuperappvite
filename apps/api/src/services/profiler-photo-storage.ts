@@ -6,6 +6,14 @@ import { UserFacingError } from "../lib/user-facing-error";
 export const PROFILER_PHOTO_BUCKET = "profiler-foto";
 export const PROFILER_PHOTO_TTL_SECONDS = 300;
 const STORAGE_ORIGIN = new URL(env.VITE_SUPABASE_URL).origin;
+/**
+ * Proyek Supabase lama sebelum pindah ke proyek prod sekarang. Sebagian besar
+ * foto_url peserta masih memakai alamat proyek ini, padahal file fotonya sudah
+ * ada di bucket proyek sekarang dengan path yang sama. Alamat ini dibaca sebagai
+ * referensi bucket kita (lalu diberi signed URL), bukan diteruskan apa adanya.
+ */
+const LEGACY_STORAGE_ORIGINS = ["https://kkeiiwyyefaofljippnj.supabase.co"];
+const KNOWN_STORAGE_ORIGINS = new Set([STORAGE_ORIGIN, ...LEGACY_STORAGE_ORIGINS]);
 const STORAGE_PHOTO_PATH =
   /^\/storage\/v1\/object\/(?:public|sign)\/(profiler-foto|foto-avatar)\/(.+)$/;
 const SIGN_BATCH_SIZE = 100;
@@ -25,7 +33,8 @@ function parsePhotoReference(value: string): PhotoReference | null {
         !["https:", "http:"].includes(url.protocol) || url.username || url.password
       )
         return null;
-      const object = url.origin === STORAGE_ORIGIN && url.pathname.match(STORAGE_PHOTO_PATH);
+      const object =
+        KNOWN_STORAGE_ORIGINS.has(url.origin) && url.pathname.match(STORAGE_PHOTO_PATH);
       if (!object) return { url: url.href };
       bucket = object[1];
       path = decodeURIComponent(object[2]);

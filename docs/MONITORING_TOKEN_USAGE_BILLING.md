@@ -45,6 +45,7 @@ Tab `Pemakaian akun` (`/monitoring/pemakaian`):
 - pekerjaan tanpa akun (proses latar belakang seperti polling antrean, rute publik) tampil satu baris per server (`instance`: `coolify`, `railway`, atau `API_USAGE_INSTANCE`)
 - cara menghitung: semua klien Supabase di `apps/api/src/lib/supabase.ts` memakai `meteredFetch` (`apps/api/src/lib/usage-meter.ts`), yang menghitung `content-length` respons atau, bila tidak ada, byte isi respons saat dibaca. `requestLogger` menjalankan tiap permintaan di dalam meteran (AsyncLocalStorage) dan menetapkan akunnya setelah auth. Angka dikumpulkan di memori dan dikirim ke RPC `record_api_usage` setiap 5 menit dan saat server berhenti; bila gagal, angka disimpan untuk percobaan berikutnya
 - tabel `api_usage_daily` (satu baris per hari WIB, akun, menu, server; disimpan 90 hari) hanya bisa dibaca dan ditulis `service_role`; `GET /ai/monitoring/account-usage?days=1..90` memanggil RPC `get_api_usage_summary`
+- kecepatan: setiap baris juga menyimpan `duration_ms` (jumlah lama semua permintaan, dari masuk sampai jawaban selesai dibuat di API) dan `slow_requests` (permintaan yang butuh 1 detik atau lebih), sejak migration `20261220090000_api_usage_duration.sql` (rencana percepatan, `plans/markdown/ukur-kecepatan-api.md`). Rata-rata per modul: `sum(duration_ms) / sum(requests)` dari `api_usage_daily`; belum ditampilkan di Monitoring. Lama ini tidak termasuk perjalanan jaringan antara browser dan server
 - angka mendekati, tidak sama persis, dengan egress di dashboard Supabase: foto dan file yang dibuka langsung dari browser, server Telefun (`apps/telefun`), dan skrip di luar API tidak terhitung
 
 #### Kontrak UI Monitoring
@@ -178,7 +179,7 @@ Aturan penting:
 
 This subsection covers reconciliation of stored `ai_usage_logs` and pricing
 snapshots for the retired `gpt-realtime-*` model IDs. Current Telefun OpenAI
-relay calls use the distinct `openai-gpt-live-1.1`, `openai-realtime-2.1`, and
+relay calls use the distinct `openai-gpt-live-1.2`, `openai-gpt-live-1.1`, `openai-realtime-2.1`, and
 `openai-realtime-2.1-mini` IDs. Pricing for retired IDs remains read-only.
 
 - A stored terminal `response.done` usage snapshot is deduplicated by its
@@ -232,7 +233,7 @@ Catatan:
 
 Editor pricing selalu dibangun dari dua sumber:
 
-- `SELECTABLE_MODELS` di `packages/types/src/ai-models.ts`, diekspor melalui `apps/api/src/lib/ai-models.ts`: diturunkan dari pilihan KETIK/PDKT (Hydrogen, Flash 3.8, Flash Lite 3.5), registry `TELEFUN_LIVE_MODELS`, dan model gambar PDKT. `TEXT_MODELS`/`AI_MODELS` tetap menyimpan metadata legacy; penambahan metadata saja tidak menambah baris harga aktif. `/ai/models` dan pilihan kebijakan tugas memakai allowlist yang sama; tugas GenerateContent mengecualikan Live.
+- `SELECTABLE_MODELS` di `packages/types/src/ai-models.ts`, diekspor melalui `apps/api/src/lib/ai-models.ts`: diturunkan dari pilihan KETIK/PDKT (`KETIK_PDKT_MODEL_IDS`), model teks OpenAI langsung (`OPENAI_TEXT_MODEL_IDS`: GPT 6 Luna (OpenAI) dengan id registry `openai-gpt-6-luna` karena id `gpt-6-luna` sudah dipakai SumoPod, GPT 6.1 Terra, dan GPT 5.4 Mini; `providerModelId` di registry adalah nama model yang dikirim ke OpenAI), registry `TELEFUN_LIVE_MODELS`, dan model gambar PDKT. Model OpenAI langsung hanya bisa dipilih oleh tugas yang `providers`-nya memuat `openai` (saat ini hanya `sidak_forecast`); tugas KETIK, `telefun_coaching`, dan `default_text` dibatasi ke Gemini dan SumoPod. `TEXT_MODELS`/`AI_MODELS` tetap menyimpan metadata legacy; penambahan metadata saja tidak menambah baris harga aktif. `/ai/models` dan pilihan kebijakan tugas memakai allowlist yang sama; tugas GenerateContent mengecualikan Live.
 - row yang sudah tersimpan di `ai_pricing_settings`
 
 Perilaku editor:
@@ -253,9 +254,9 @@ Baseline OpenAI resmi (USD per satu juta token):
 | `gpt-realtime-2.1`      |       4.00 |              0.40 |       24.00 |       32.00 |               0.40 |        64.00 |
 | `gpt-realtime-2.1-mini` |       0.60 |              0.06 |        2.40 |       10.00 |               0.30 |        20.00 |
 
-Historical seed rates are retained for display and reconciliation only; they are not an enablement path and cannot be edited. Stored usage rows keep their original modality snapshots. Direct OpenAI text pricing is historical/read-only because those models are outside the active allowlist.
+Historical seed rates are retained for display and reconciliation only; they are not an enablement path and cannot be edited. Stored usage rows keep their original modality snapshots. Direct OpenAI text pricing (`gpt-5.6-luna`, `gpt-5.4-mini`) is active and editable again since 2026-12-16, because both models rejoined the allowlist for the SIDAK forecast task. Since 2026-12-19 the allowlist has `openai-gpt-6-luna` and `gpt-6.1-terra` in place of `gpt-5.6-luna` (short-context rates only; OpenAI bills requests above 272K input tokens at the Long rate), and `gemini-helium` replaces `gemini-4-hydrogen` as a choice; Hydrogen and GPT 5.6 Luna stay as legacy metadata for old usage rows.
 
-Cache Gemini 4: mulai 2027-01-12 Google menagih penulisan cache Gemini 4 sebesar 1,25x harga input, sedangkan baca cache tetap 0,05x. Panggilan GenerateContent SuperApp tidak mendapat baca cache (0 token cache di `ai_usage_logs` November–Desember 2026), jadi model yang ditandai `disableCacheWrites` di `packages/types/src/ai-models.ts` (Gemini 4 Neon dan Hydrogen) mengirim `cacheControl: { mode: "OFF" }` di setiap permintaan (`apps/api/src/lib/gemini.ts`). Karena itu biaya input tetap dihitung 1,0x dan Monitoring tidak perlu tarif tulis cache. Telefun Live (`gemini-4-live`) tidak lewat jalur ini dan tidak diubah.
+Cache Gemini 4: mulai 2027-01-12 Google menagih penulisan cache Gemini 4 sebesar 1,25x harga input, sedangkan baca cache tetap 0,05x. Panggilan GenerateContent SuperApp tidak mendapat baca cache (0 token cache di `ai_usage_logs` November–Desember 2026), jadi model yang ditandai `disableCacheWrites` di `packages/types/src/ai-models.ts` (Gemini 4 Neon, Hydrogen, dan Helium) mengirim `cacheControl: { mode: "OFF" }` di setiap permintaan (`apps/api/src/lib/gemini.ts`). Karena itu biaya input tetap dihitung 1,0x dan Monitoring tidak perlu tarif tulis cache. Telefun Live (`gemini-4-live`) tidak lewat jalur ini dan tidak diubah.
 
 ### Kurs USD/IDR
 

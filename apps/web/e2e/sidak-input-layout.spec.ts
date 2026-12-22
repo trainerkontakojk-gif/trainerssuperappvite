@@ -293,6 +293,40 @@ test.describe("Input Temuan: periode, URL state, dan pencarian agen", () => {
     expectIsolation(audit);
   });
 
+  test("opsi periode dikelompokkan per tahun saat lintas tahun", async ({
+    page,
+  }) => {
+    const period2027 = {
+      id: "33333333-3333-4000-8000-000000000027",
+      month: 1,
+      year: 2027,
+    };
+    const audit = startAudit();
+    await openInputAudit(page, audit, {
+      periods: [FIXTURE.period, FEB_PERIOD, period2027],
+    });
+
+    await trigger(page, "Periode").click();
+
+    const group2027 = page.getByRole("group", { name: "2027" });
+    const group2026 = page.getByRole("group", { name: "2026" });
+    await expect(group2027).toBeVisible();
+    await expect(group2026).toBeVisible();
+    await expect(
+      group2027.getByRole("option", { name: "Januari 2027" }),
+    ).toBeVisible();
+    await expect(
+      group2026.getByRole("option", { name: "Februari 2026" }),
+    ).toBeVisible();
+    await expect(
+      group2026.getByRole("option", { name: "Januari 2026" }),
+    ).toBeVisible();
+
+    await group2027.getByRole("option", { name: "Januari 2027" }).click();
+    await expect(trigger(page, "Periode")).toContainText("Januari 2027");
+    expectIsolation(audit);
+  });
+
   test("mengganti agen mempertahankan periode yang masih valid", async ({
     page,
   }) => {

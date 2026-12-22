@@ -107,7 +107,7 @@ async function callGemini(model: string) {
   return geminiBodies[0];
 }
 
-for (const model of ["gemini-4-hydrogen", "gemini-4-neon"]) {
+for (const model of ["gemini-helium", "gemini-4-hydrogen", "gemini-4-neon"]) {
   test(`${model}: permintaan mematikan tulis cache`, async () => {
     const body = await callGemini(model);
     expect(body.cacheControl).toEqual({ mode: "OFF" });

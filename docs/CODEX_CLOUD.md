@@ -1,5 +1,7 @@
 # Codex Cloud — environment setup
 
+> **Hosting status (2026-12-19):** production web, API, and Telefun run on Coolify; a push or merge to `main` deploys them. Railway no longer serves production and Vercel is only a web fallback, so the Railway and Vercel steps below are historical. Work reaches `main` only through a PR that Fajar merges (`AGENTS.md`, Authority).
+
 How the Codex cloud container connects to Supabase, Vercel, and Railway. Companion to
 [`AGENTS.md`](../AGENTS.md); the production-authorization rules there still apply
 (`--prod` deploy, Railway prod, remote Supabase mutations stay gated on Fajar's approval).

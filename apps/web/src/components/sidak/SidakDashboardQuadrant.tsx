@@ -41,7 +41,9 @@ export default function SidakDashboardQuadrant({
 }: Props) {
   const { data, loading, error, refetch } = useApi<{
     rankings: TopAgentData[];
-  }>(rankingQuery ? `/sidak/ranking?${rankingQuery}` : null);
+  }>(rankingQuery ? `/sidak/ranking?${rankingQuery}` : null, {
+    reuseRecent: true,
+  });
   const [selected, setSelected] = useState<QuadrantKey>("prioritas");
   // Titik yang sedang di-hover/difokus, dan titik yang kartunya ditahan klik.
   const [hovered, setHovered] = useState<string | null>(null);

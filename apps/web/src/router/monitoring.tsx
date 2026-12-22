@@ -2,7 +2,7 @@ import { createRoute, redirect } from "@tanstack/react-router";
 import { lazy } from "react";
 import { can } from "@trainers/types";
 import { supabase } from "../lib/supabase";
-import { fetchAuthProfile } from "../lib/fetchAuthProfile";
+import { fetchRecentAuthProfile } from "../lib/fetchAuthProfile";
 import { validateHistorySearch } from "../routes/monitoring/history-search";
 import { validateBiayaSearch } from "../routes/monitoring/biaya-search";
 import { rootRoute } from "./root";
@@ -56,7 +56,9 @@ const monitoringPricingRoute = createRoute({
     const {
       data: { session },
     } = await supabase.auth.getSession();
-    const profile = session ? await fetchAuthProfile(session.user.id) : null;
+    const profile = session
+      ? await fetchRecentAuthProfile(session.user.id)
+      : null;
     if (!profile || !can(profile.role, "monitoring.pricing.read")) {
       throw redirect({ to: "/monitoring", replace: true });
     }
@@ -72,7 +74,9 @@ const monitoringModelsRoute = createRoute({
     const {
       data: { session },
     } = await supabase.auth.getSession();
-    const profile = session ? await fetchAuthProfile(session.user.id) : null;
+    const profile = session
+      ? await fetchRecentAuthProfile(session.user.id)
+      : null;
     if (!profile || !can(profile.role, "monitoring.models.read")) {
       throw redirect({ to: "/monitoring", replace: true });
     }
@@ -88,7 +92,9 @@ const monitoringAccountUsageRoute = createRoute({
     const {
       data: { session },
     } = await supabase.auth.getSession();
-    const profile = session ? await fetchAuthProfile(session.user.id) : null;
+    const profile = session
+      ? await fetchRecentAuthProfile(session.user.id)
+      : null;
     if (!profile || !can(profile.role, "monitoring.accountUsage.read")) {
       throw redirect({ to: "/monitoring", replace: true });
     }

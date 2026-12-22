@@ -54,7 +54,7 @@ import type {
   PhotoFrameValue,
   SidakSessionSelection,
 } from "@trainers/types";
-import { formatQAIndicatorName, getSidakCalendarMonth } from "@trainers/types";
+import { formatQAIndicatorName, getSidakLatestSelectableMonth } from "@trainers/types";
 import { toDashboardScoreRows, type DashboardTemuanRow } from "./dashboard-types";
 
 const SERVICE_LABELS: Record<ServiceType, string> = {
@@ -215,7 +215,12 @@ export async function getAgentDirectorySummary(
   if (auditMonth === undefined) {
     return { agents: records.map(projectLegacyDirectoryEntry), batches };
   }
-  return projectDirectoryPeriod(records, batches, year, auditMonth);
+  // Pemilih Tahun halaman Agen: daftar dari periode QA, aturan tahun bersama.
+  const availableYears = availableYearsFromPeriods(await getPeriods(), year);
+  return {
+    ...projectDirectoryPeriod(records, batches, year, auditMonth),
+    availableYears,
+  };
 }
 
 function applyDirectoryScore(
@@ -266,9 +271,8 @@ function projectDirectoryPeriod(
   batches: string[],
   year: number,
   selection: AuditMonth,
-): AgentDirectoryPeriodResponse {
-  const current = getSidakCalendarMonth();
-  const maxMonth = year === current.year ? current.month : 12;
+): Omit<AgentDirectoryPeriodResponse, "availableYears"> {
+  const maxMonth = getSidakLatestSelectableMonth(year);
   const scoped = records.map(({ agent, audits }) => ({
     agent,
     audits: audits.filter(

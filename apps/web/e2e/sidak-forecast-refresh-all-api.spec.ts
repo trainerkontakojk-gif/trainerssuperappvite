@@ -80,7 +80,7 @@ type Snapshot = {
 let snapshots: Snapshot[] = [];
 let geminiCalls = 0;
 let policyRows: Array<{ task: string; model_id: string }> = [];
-let sumopodModels: string[] = [];
+let compatibleCalls: Array<{ host: string; model: string }> = [];
 
 /** PostgREST filter subset used by the forecast services. */
 function matches(row: Record<string, any>, params: URLSearchParams): boolean {
@@ -261,16 +261,21 @@ test.beforeAll(async () => {
   globalThis.fetch = async (input, init) => {
     const request = new Request(input, init);
     const host = new URL(request.url).hostname;
-    if (host === "ai.sumopod.com") {
-      sumopodModels.push((await request.json()).model);
-      return Response.json({
-        choices: [
-          {
-            message: { role: "assistant", content: "Narasi SumoPod." },
-            finish_reason: "stop",
-          },
-        ],
-      });
+    if (host === "ai.sumopod.com" || host === "api.openai.com") {
+      compatibleCalls.push({ host, model: (await request.json()).model });
+      return host === "ai.sumopod.com"
+        ? Response.json({
+            choices: [
+              {
+                message: { role: "assistant", content: "Narasi SumoPod." },
+                finish_reason: "stop",
+              },
+            ],
+          })
+        : Response.json({
+            status: "completed",
+            output_text: "Narasi OpenAI.",
+          });
     }
     if (host !== "generativelanguage.googleapis.com")
       return guardedFetch(request);
@@ -296,7 +301,7 @@ test.beforeEach(() => {
   snapshots = [];
   geminiCalls = 0;
   policyRows = [];
-  sumopodModels = [];
+  compatibleCalls = [];
   invalidateAiModelPolicyCache();
   mock.timers.enable({ apis: ["Date"], now: new Date("2026-12-01T00:00:00Z") });
 });
@@ -374,18 +379,31 @@ test("satu Perbarui mengisi narasi untuk setiap layanan × tim yang punya data",
   expect(geminiCalls).toBe(6);
 });
 
-test("narasi prediksi memakai model SumoPod dari kebijakan Monitoring → Model", async () => {
-  policyRows = [{ task: "sidak_forecast", model_id: "gpt-6-luna" }];
+// `wireModel` is the name the vendor receives; the direct OpenAI Luna entry
+// has its own registry id because SumoPod already owns "gpt-6-luna".
+for (const { modelId, host, text, wireModel = modelId } of [
+  { modelId: "gpt-6-luna", host: "ai.sumopod.com", text: "Narasi SumoPod." },
+  {
+    modelId: "openai-gpt-6-luna",
+    wireModel: "gpt-6-luna",
+    host: "api.openai.com",
+    text: "Narasi OpenAI.",
+  },
+  { modelId: "gpt-6.1-terra", host: "api.openai.com", text: "Narasi OpenAI." },
+]) {
+  test(`narasi prediksi memakai ${modelId} dari kebijakan Monitoring → Model`, async () => {
+    policyRows = [{ task: "sidak_forecast", model_id: modelId }];
 
-  const result = await post("dashboard/forecast", {
-    filters: { year, serviceType: "call", folderIds: [timCallA.id] },
-    horizonMonths: 3,
-  });
+    const result = await post("dashboard/forecast", {
+      filters: { year, serviceType: "call", folderIds: [timCallA.id] },
+      horizonMonths: 3,
+    });
 
-  expect(result.snapshot.insight).toEqual({
-    text: expect.stringContaining("Narasi SumoPod."),
-    status: "generated",
+    expect(result.snapshot.insight).toEqual({
+      text: expect.stringContaining(text),
+      status: "generated",
+    });
+    expect(compatibleCalls).toEqual([{ host, model: wireModel }]);
+    expect(geminiCalls).toBe(0);
   });
-  expect(sumopodModels).toEqual(["gpt-6-luna"]);
-  expect(geminiCalls).toBe(0);
-});
+}
