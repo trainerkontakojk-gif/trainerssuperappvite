@@ -170,6 +170,10 @@ export default defineConfig({
     },
     { name: "subdomain-robots", testMatch: "subdomain-robots-api.spec.ts" },
     {
+      name: "cloudflare-worker-guard",
+      testMatch: "cloudflare-worker-guard-api.spec.ts",
+    },
+    {
       name: "pdkt-consumer-email-stub",
       testMatch: "pdkt-consumer-email-api.spec.ts",
     },

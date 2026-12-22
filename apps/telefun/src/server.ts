@@ -2,7 +2,10 @@ import { createServer, type IncomingMessage, type ServerResponse } from "http";
 import { randomUUID } from "crypto";
 import { WebSocketServer, WebSocket } from "ws";
 import {
+  CLOUDFLARE_WORKER_BLOCKED_BODY,
+  CLOUDFLARE_WORKER_HEADER,
   DEFAULT_TELEFUN_LIVE_MODEL_ID,
+  isCloudflareWorkerRequest,
   getTelefunLiveModel,
   isGptLiveModel,
   TELEFUN_GEMINI_4_LIVE_MODEL_ID,
@@ -121,6 +124,17 @@ const openAIWebRtcHandler = createOpenAIWebRtcHttpHandler({
 });
 
 const server = createServer((req, res) => {
+  // A request forwarded by a Cloudflare Worker is refused before any route
+  // (packages/types cloudflare-worker-guard.ts); the WebSocket upgrade is
+  // refused the same way in verifyClient below.
+  if (isCloudflareWorkerRequest(req.headers[CLOUDFLARE_WORKER_HEADER])) {
+    res.writeHead(403, {
+      "Content-Type": "application/json",
+      "X-Content-Type-Options": "nosniff",
+    });
+    res.end(JSON.stringify(CLOUDFLARE_WORKER_BLOCKED_BODY));
+    return;
+  }
   if (isOpenAIWebRtcRequest(req)) {
     runHttpHandler(openAIWebRtcHandler, req, res);
     return;
@@ -211,6 +225,13 @@ function runHttpHandler(
 const wss = new WebSocketServer({
   server,
   ...TELEFUN_WEBSOCKET_SERVER_OPTIONS,
+  verifyClient: (info, done) => {
+    if (isCloudflareWorkerRequest(info.req.headers[CLOUDFLARE_WORKER_HEADER])) {
+      done(false, 403, "Forbidden", { "Content-Type": "text/plain" });
+      return;
+    }
+    done(true);
+  },
 });
 
 // Rolling deploys (SHUTDOWN_DRAIN_DELAY_MS, TELEFUN_DRAIN_TIMEOUT_MS): every
