@@ -13,7 +13,8 @@ overrides:
   dompurify: 3.5.0
   protobufjs: ^7.6.6
   # Security: transitive-only advisories (no upstream patched parent release)
-  hono: ^4.13.16
+  # GHSA-fchq-xxfc-3c5m: hono >=4.13.26.
+  hono: ^4.13.26
   "@hono/node-server": ^2.1.6
   "@modelcontextprotocol/sdk": ^1.31.0 # advisory >=1.31.0; found by pnpm 12 audit, missed by pnpm 11
   seroval: 1.6.11
@@ -40,6 +41,8 @@ overrides:
   ws@^8: 8.23.1
   # cross-spawn <7.1.0 advisory; reached only via serve>clipboardy>execa.
   cross-spawn@^7: 7.1.2
+  # GHSA-mc5p-3gj7-h877: es-toolkit >=1.53.1 (recharts transitive).
+  es-toolkit: ^1.53.1
   # GHSA-2756-j7rr-9464: unzipper >=0.12.4 (exceljs 4.4.0 pins ^0.10; Vite ships its prebuilt browser bundle).
   unzipper: 0.12.5
 

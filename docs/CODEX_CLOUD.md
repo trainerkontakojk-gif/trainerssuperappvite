@@ -97,7 +97,7 @@ API for data work and apply migrations from a machine or CI that can reach the D
 
 ## 3. What the setup script does
 
-1. `corepack prepare pnpm@12.9.1` (from `packageManager`), installs `supabase`, `vercel`,
+1. `corepack prepare pnpm@12.10.1` (from `packageManager`), installs `supabase`, `vercel`,
    `@railway/cli` globally when missing.
 2. `pnpm install --frozen-lockfile`.
 3. Renders `.env` + `.env.local` from `.env.example` order, filled from env/secrets (mode 0600).
@@ -116,7 +116,7 @@ shell exports — `.env`/`.env.local` are what Vite picks up for `apps/web`.
 ## 4. Verify inside a Codex task
 
 ```
-node -v && pnpm -v                  # 22.x, 12.9.1
+node -v && pnpm -v                  # 22.x, 12.10.1
 supabase projects list              # access token works
 vercel whoami && vercel project ls  # token + team scope
 railway status                      # linked project, else: railway link

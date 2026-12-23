@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-23
 
+- chore(deps): perbarui pnpm ke 12.10.1, es-toolkit ke minimal 1.53.1 dan Hono ke minimal 4.13.26 untuk menutup tiga temuan audit produksi.
 - feat(web): filter kartu "Tren temuan QA" di Beranda kini sama gayanya dengan Forecast, atas permintaan Fajar: Layanan, Tahun, dan satu pemilih rentang Bulan, masing-masing berlabel; di HP jadi satu tombol yang membuka lembar filter. Pilihan Tahun baru di Beranda, karena sejak 16 Desember kartu itu terkunci di Januari 2027 dan data 2026 tidak bisa dibuka. Bawaannya tetap periode berjalan; ganti tahun membuka seluruh bulan yang sudah berjalan di tahun itu, bulan yang belum berjalan nonaktif (`maxMonth` baru di `MonthRangePicker`), dan "Temuan per layanan" serta tautan ke SIDAK ikut tahun yang dipilih. `GET /sidak/dashboard/trend` dengan `year` kini juga mengembalikan `availableYears` dari periode QA, tanpa query tambahan. Plan `plans/markdown/beranda-filter-gaya-forecast.md`. `home-staff.spec.ts`, `dashboard-trend-forecast.spec.ts`, dan `motion-beranda-ranking.spec.ts` RED lalu GREEN; `sidak-period-rollover-api.spec.ts` ditambah pemeriksaan daftar tahun tren. Jam di `dashboard-trend-forecast.spec.ts` dipatok, karena satu tesnya memakai tahun kalender dan gagal sejak 16 Desember. Subjudul kartu Tren dan Temuan per layanan di HP kini rata kiri
 
 ## 2026-12-22
