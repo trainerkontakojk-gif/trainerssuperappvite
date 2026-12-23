@@ -4,6 +4,10 @@ Every commit that changes the repository adds one entry here, in the same commit
 
 Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scope): summary` bullet per commit. Entries before 2026-10-17 were backfilled from `git log` and carry the short commit hash.
 
+## 2026-12-24
+
+- docs(db): migration `20261223110000_profiler_employment.sql` diterapkan ke prod 2026-12-24 atas permintaan Fajar ("Terapkan migrasi"), sebelum PR 231 di-merge. Lima migration lama punya nomor versi berbeda di prod dari nama filenya (`20261213093207`, `20261213093215`, `20261215142844`, `20261219121733`, `20261220032306` untuk `20261213160000`, `20261213161500`, `20261215100000`, `20261219120000`, `20261220090000`), jadi riwayat versinya disamakan dulu dengan `supabase migration repair` — hanya tabel riwayat migrasi yang berubah, isi SQL tidak. Sesudahnya `db push --remote --dry-run` hanya menyisakan migration ini. Hasil di prod: `profiler_resignations` dan `profiler_employment_events` 0 baris, `profiler_peserta` 143 baris dan `qa_temuan` 20.358 baris seperti sebelum migrasi, `get_profiler_folder_counts` mengembalikan 14 folder berjumlah 143 (tidak ada peserta tanpa folder). Belum ada resignasi yang dijadwalkan, jadi tiga trigger baru belum mengubah perilaku apa pun selain hapus peserta bertemuan QA yang kini ditolak
+
 ## 2026-12-23
 
 - feat(profiler): jadwalkan resign dan aktivasi kembali dari profil peserta, dengan filter Aktif, Akan Resign, Resign, dan Semua. Riwayat SIDAK tetap dihitung di tim asal, target audit mengikuti masa kerja, dan input pada periode parsial wajib bertanggal layanan. Peserta yang punya temuan QA tidak bisa dihapus lagi. Plan `plans/markdown/profiler-sidak-status-kepegawaian.md`. Perlu migrasi `20261223110000_profiler_employment.sql` sebelum API dirilis
