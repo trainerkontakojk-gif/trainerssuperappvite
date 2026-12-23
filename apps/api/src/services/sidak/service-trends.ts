@@ -5,6 +5,7 @@ import {
   PARALLEL_PAGE_CONCURRENCY,
 } from "../../lib/supabase-pagination";
 import { getPeriods, getIndicators } from "./period-indicator";
+import { availableYearsFromPeriods } from "./shared-constants";
 import { getYearTemuanRows, pesertaScopeFilter } from "./temuan-row-cache";
 import { formatQAIndicatorName, type QAPeriod } from "@trainers/types";
 
@@ -281,6 +282,7 @@ export async function getServiceTrendForDashboardByRange(
   service_type?: string,
 ) {
   const allPeriods = await getPeriods();
+  const availableYears = availableYearsFromPeriods(allPeriods, year);
   const sortedPeriods = allPeriods
     .filter(
       (p) => p.year === year && p.month >= startMonth && p.month <= endMonth,
@@ -303,6 +305,7 @@ export async function getServiceTrendForDashboardByRange(
       },
       periodStats: [],
       topParameters: {},
+      availableYears,
     };
   }
 
@@ -312,7 +315,10 @@ export async function getServiceTrendForDashboardByRange(
   }
   const topParameters = await calculateTopParameters(temuan);
 
-  return buildTrendResult(sortedPeriods, temuan, topParameters);
+  return {
+    ...buildTrendResult(sortedPeriods, temuan, topParameters),
+    availableYears,
+  };
 }
 
 export function sliceTrendData(data: any, months: number) {

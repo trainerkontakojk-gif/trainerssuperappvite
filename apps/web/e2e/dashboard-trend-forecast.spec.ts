@@ -21,8 +21,13 @@ import {
 import { findLowContrastText, setDocumentTheme } from "./helpers/textContrast";
 import { MIN_TEXT_PX, findTextBelowFloor } from "./helpers/typographyFloor";
 import { assertLocalDevOnlyTarget } from "./helpers/sidakJadwalShiftingHarness";
+import { monthRangeTrigger, pickMonthRange } from "./helpers/pickMonthRange";
+import { pickFromTrigger, selectTrigger } from "./helpers/pickSelect";
 
-const YEAR = new Date().getFullYear();
+const YEAR = 2026;
+// Jam dipatok: tahun bawaan Beranda mengikuti periode QA, yang sejak 16
+// Desember sudah memakai Januari tahun depan.
+const NOW = new Date("2026-10-05T05:00:00Z");
 const FORECAST_PATH = "/api/v1/sidak/dashboard/forecast";
 
 const trend = (labels: string[], totals: number[]) => ({
@@ -162,6 +167,10 @@ test.describe("Proyeksi tren di Beranda (hermetic)", () => {
     await assertLocalDevOnlyTarget();
   });
 
+  test.beforeEach(async ({ page }) => {
+    await page.clock.setFixedTime(NOW);
+  });
+
   test("proyeksi tersimpan tampil putus-putus; Beranda tidak memaksa refresh", async ({
     page,
   }) => {
@@ -196,17 +205,12 @@ test.describe("Proyeksi tren di Beranda (hermetic)", () => {
   test("rentang yang tidak sampai bulan ini: proyeksi tidak disambung", async ({
     page,
   }) => {
-    // Oktober, supaya ada bulan akhir sebelum bulan ini. Jam sengaja di masa
-    // lalu agar sesi mock tetap sah.
-    await page.clock.setFixedTime(new Date("2026-10-05T05:00:00Z"));
     const { audit } = await openDashboard(page, TWO_MONTHS, FRESH);
     await expect(
       card(page).getByText("Proyeksi", { exact: true }),
     ).toBeVisible();
 
-    await card(page)
-      .getByRole("combobox", { name: "Bulan akhir" })
-      .selectOption({ label: "Feb" });
+    await pickMonthRange(monthRangeTrigger(card(page)), "Januari", "Februari");
     await expect(card(page).getByText("Proyeksi", { exact: true })).toHaveCount(
       0,
     );
@@ -236,9 +240,7 @@ test.describe("Proyeksi tren di Beranda (hermetic)", () => {
     const { audit, bodies } = await openDashboard(page, TWO_MONTHS, MISSING);
     await expect.poll(() => bodies.length).toBeGreaterThan(0);
 
-    await card(page)
-      .getByRole("combobox", { name: "Layanan" })
-      .selectOption({ label: "Layanan Call" });
+    await pickFromTrigger(selectTrigger(card(page), "Layanan"), "Call");
     await expect
       .poll(() => bodies.some((b) => b.filters.serviceType === "call"))
       .toBe(true);

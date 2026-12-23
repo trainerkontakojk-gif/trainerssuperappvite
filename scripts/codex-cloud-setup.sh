@@ -43,7 +43,7 @@ if [ "$SKIP_INSTALL" != "1" ]; then
   fi
 
   corepack enable >/dev/null 2>&1 || true
-  corepack prepare pnpm@12.9.1 --activate >/dev/null
+  corepack prepare pnpm@12.10.1 --activate >/dev/null
 
   missing=0
   for bin in supabase vercel railway; do

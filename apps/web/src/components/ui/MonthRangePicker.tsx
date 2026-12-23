@@ -32,6 +32,8 @@ interface MonthRangePickerProps {
   className?: string;
   /** Awalan nama aksesibel pemicu; bawaan "Rentang bulan". */
   ariaLabel?: string;
+  /** Bulan terakhir yang bisa dipilih (1–12); bulan sesudahnya nonaktif. */
+  maxMonth?: number;
 }
 
 /** Teks rentang di pemicu: "Januari – Oktober", "Oktober", atau "Semua bulan". */
@@ -57,6 +59,7 @@ export function MonthRangePicker({
   id,
   className,
   ariaLabel = "Rentang bulan",
+  maxMonth = 12,
 }: MonthRangePickerProps) {
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState<number | null>(null);
@@ -125,6 +128,7 @@ export function MonthRangePicker({
                 type="button"
                 variant={active ? "default" : "ghost"}
                 aria-pressed={active}
+                disabled={value > maxMonth}
                 onClick={() => pick(value)}
                 className={cn("h-[44px] px-2", !active && "text-fg2")}
               >

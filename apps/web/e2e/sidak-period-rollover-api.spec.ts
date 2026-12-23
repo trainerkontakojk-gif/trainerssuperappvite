@@ -207,6 +207,14 @@ for (const year of YEARS) {
         expect(agents[0]).toBe(next);
         expect(agents).toContain(year);
         expect(agents).not.toContain(far(year));
+
+        // Pemilih Tahun di kartu tren Beranda.
+        const trend = await availableYears(
+          `/api/v1/sidak/dashboard/trend?year=${selected}&startMonth=1&endMonth=1`,
+        );
+        expect(trend[0]).toBe(next);
+        expect(trend).toContain(year);
+        expect(trend).not.toContain(far(year));
       }
     });
   });
@@ -255,6 +263,12 @@ for (const year of YEARS) {
       );
       expect(agents[0]).toBe(year);
       expect(agents).not.toContain(next);
+
+      const trend = await availableYears(
+        `/api/v1/sidak/dashboard/trend?year=${year}&startMonth=1&endMonth=12`,
+      );
+      expect(trend[0]).toBe(year);
+      expect(trend).not.toContain(next);
 
       const january = await call(`/api/v1/sidak/agents?year=${next}&month=1`);
       expect(january.status).toBe(400);

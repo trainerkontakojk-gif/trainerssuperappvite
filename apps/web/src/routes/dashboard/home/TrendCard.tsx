@@ -1,13 +1,19 @@
 import {
   formatSidakForecastPeriod,
+  getSidakLatestSelectableMonth,
   getSidakOpenForecastPeriod,
   getSidakOpenPeriod,
+  getSidakSelectableYears,
   type SidakForecastLookupResult,
 } from "@trainers/types";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, ChevronDown } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { CountUp } from "@/components/motion/CountUp";
+import { FilterSelect } from "@/components/sidak/FilterSelect";
+import { FilterSheet } from "@/components/ui/filter-sheet";
+import { Label } from "@/components/ui/label";
+import { MonthRangePicker } from "@/components/ui/MonthRangePicker";
 import { sidakClient, unwrapResponse } from "../../../lib/api";
 import {
   formatTrendNumber,
@@ -18,8 +24,8 @@ import {
 import { TrendChart, type ChartPoint } from "./TrendChart";
 import {
   serviceLabel,
-  type MonthRange,
   type TrendData,
+  type TrendScope,
 } from "./useDashboardTrend";
 
 const MONTHS = [
@@ -103,61 +109,25 @@ function Delta({ last, prev }: { last: number; prev: number }) {
   );
 }
 
-function MonthSelect({
-  id,
-  label,
-  value,
-  from,
-  to,
-  onChange,
-}: {
-  id: string;
-  label: string;
-  value: number;
-  from: number;
-  to: number;
-  onChange: (month: number) => void;
-}) {
-  return (
-    <>
-      <label className="sr-only" htmlFor={id}>
-        {label}
-      </label>
-      <span className="home-select home-select-month">
-        <select
-          id={id}
-          value={value}
-          onChange={(event) => onChange(Number(event.target.value))}
-        >
-          {MONTHS.slice(from - 1, to).map((name, i) => (
-            <option key={name} value={from + i}>
-              {name}
-            </option>
-          ))}
-        </select>
-        <ChevronDown aria-hidden="true" />
-      </span>
-    </>
-  );
-}
-
 /**
- * Kartu "Tren temuan QA": rentang bulan tahun berjalan (default YTD), filter
- * layanan, ringkasan, dan grafik. Bulan awal tidak bisa melewati bulan akhir.
+ * Kartu "Tren temuan QA": filter layanan, tahun, dan rentang bulan (bawaan:
+ * periode berjalan, YTD) dengan kontrol yang sama seperti Forecast, lalu
+ * ringkasan dan grafik. Di HP filternya satu tombol yang membuka lembar.
  */
 export function TrendCard({
   trend,
-  year,
-  currentMonth,
-  range,
-  onRangeChange,
+  trendYear,
+  scope,
+  onYearChange,
+  onMonthsChange,
   pending,
 }: {
   trend: TrendData;
-  year: number;
-  currentMonth: number;
-  range: MonthRange;
-  onRangeChange: (range: MonthRange) => void;
+  /** Tahun milik `trend`; beda dari `scope.year` selama tahun baru dimuat. */
+  trendYear: number;
+  scope: TrendScope;
+  onYearChange: (year: number) => void;
+  onMonthsChange: (start: number | null, end: number | null) => void;
   pending: boolean;
 }) {
   const [service, setService] = useState("all");
@@ -176,11 +146,23 @@ export function TrendCard({
     value: values[i] ?? 0,
     partial: label.replace(/^Agt /, "Agu ") === openPeriod,
   }));
-  // Proyeksi hanya relevan bila rentang mencakup batas bulan kalender saat ini.
+  const current = getSidakOpenPeriod();
+  const years = getSidakSelectableYears(trend.availableYears ?? [], scope.year);
+  const scopeText = `${MONTHS[scope.start - 1]}${
+    scope.end !== scope.start ? `–${MONTHS[scope.end - 1]}` : ""
+  } ${scope.year}`;
+  const serviceItems = [
+    { value: "all", label: "Semua layanan" },
+    ...services.map((key) => ({ value: key, label: serviceLabel(key) })),
+  ];
+  // Proyeksi hanya relevan bila rentang mencakup periode QA berjalan.
   // Kartu ringkasan tetap memakai angka aktual sesuai rentang yang dipilih.
   const projection = useCachedProjection(
     service,
-    range.end === currentMonth && points.length >= 2,
+    trendYear === current.year &&
+      scope.year === current.year &&
+      scope.end === current.month &&
+      points.length >= 2,
   );
   const total = values.reduce((sum, v) => sum + v, 0);
   const last = points.at(-1);
@@ -228,7 +210,7 @@ export function TrendCard({
   // bulan kalender berjalan yang belum tentu sudah memiliki audit.
   const causeSearch = {
     ...(service === "all" ? {} : { layanan: service }),
-    tahun: year,
+    tahun: trendYear,
     dari: latestMonth,
     sampai: latestMonth,
   };
@@ -239,60 +221,57 @@ export function TrendCard({
       className="home-panel home-trend"
       aria-busy={pending || undefined}
     >
-      <div className="home-trend-head">
-        <div>
-          <h2 id="home-trend-title" className="home-section-title">
-            Tren temuan QA
-          </h2>
-          <p className="home-section-sub">
-            Jumlah temuan per bulan, {MONTHS[range.start - 1]}
-            {range.end !== range.start ? `–${MONTHS[range.end - 1]}` : ""}{" "}
-            {year}
-            {points.some((point) => point.partial) ? " · titik kosong = periode berjalan" : ""}
-            {projection ? " · garis putus-putus = proyeksi" : ""}
-          </p>
-        </div>
-        <div className="home-trend-controls">
-          <div className="home-month-range" role="group" aria-label="Rentang">
-            <MonthSelect
-              id="home-trend-start"
-              label="Bulan awal"
-              value={range.start}
-              from={1}
-              to={currentMonth}
-              onChange={(start) =>
-                onRangeChange({ start, end: Math.max(start, range.end) })
-              }
-            />
-            <span aria-hidden="true">–</span>
-            <MonthSelect
-              id="home-trend-end"
-              label="Bulan akhir"
-              value={range.end}
-              from={range.start}
-              to={currentMonth}
-              onChange={(end) => onRangeChange({ ...range, end })}
-            />
-          </div>
-          <label className="sr-only" htmlFor="home-trend-service">
-            Layanan
-          </label>
-          <span className="home-select">
-            <select
+      <h2 id="home-trend-title" className="home-section-title">
+        Tren temuan QA
+      </h2>
+      <p className="home-section-sub">
+        Jumlah temuan per bulan, {scopeText}
+        {points.some((point) => point.partial) ? " · titik kosong = periode berjalan" : ""}
+        {projection ? " · garis putus-putus = proyeksi" : ""}
+      </p>
+
+      <div className="mt-3">
+        <FilterSheet
+          summary={`${service === "all" ? "Semua layanan" : serviceLabel(service)} · ${scopeText}`}
+        >
+          <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-end">
+            <FilterSelect
               id="home-trend-service"
+              label="Layanan"
               value={service}
-              onChange={(event) => setService(event.target.value)}
-            >
-              <option value="all">Semua layanan</option>
-              {services.map((key) => (
-                <option key={key} value={key}>
-                  Layanan {serviceLabel(key)}
-                </option>
-              ))}
-            </select>
-            <ChevronDown aria-hidden="true" />
-          </span>
-        </div>
+              onValueChange={setService}
+              items={serviceItems}
+              className="flex min-w-0 flex-col gap-1.5 lg:w-[10rem]"
+            />
+            <FilterSelect
+              id="home-trend-year"
+              label="Tahun"
+              value={String(scope.year)}
+              onValueChange={(value) => onYearChange(Number(value))}
+              items={years.map((year) => ({
+                value: String(year),
+                label: String(year),
+              }))}
+              className="flex min-w-0 flex-col gap-1.5 lg:w-[7rem]"
+            />
+            <div className="flex min-w-0 flex-col gap-1.5 lg:w-[13rem]">
+              <Label
+                htmlFor="home-trend-months"
+                className="text-caption font-medium text-fg2"
+              >
+                Bulan
+              </Label>
+              <MonthRangePicker
+                id="home-trend-months"
+                selectedYear={scope.year}
+                startMonth={scope.start}
+                endMonth={scope.end}
+                maxMonth={getSidakLatestSelectableMonth(scope.year)}
+                onRangeChange={onMonthsChange}
+              />
+            </div>
+          </div>
+        </FilterSheet>
       </div>
 
       <dl className="home-stats">

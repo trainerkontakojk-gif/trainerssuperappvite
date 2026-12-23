@@ -6,6 +6,7 @@ import {
   type ApiMock,
 } from "./helpers/hermeticShell";
 import { assertLocalDevOnlyTarget } from "./helpers/sidakJadwalShiftingHarness";
+import { monthRangeTrigger, pickMonthRange } from "./helpers/pickMonthRange";
 
 /**
  * Animasi Beranda dan Ranking (rencana `plans/markdown/animasi-beranda-ranking.md`).
@@ -302,7 +303,11 @@ test.describe("Animasi Beranda dan Ranking (hermetic)", () => {
       const line = card.locator(".home-chart-line");
       await expect(line).toHaveCount(1);
       await line.evaluate((el) => el.setAttribute("data-old-line", ""));
-      await card.getByLabel("Bulan awal").selectOption("9");
+      await card.getByRole("button", { name: /^Ubah filter:/ }).click();
+      const sheet = page.getByRole("dialog", { name: "Filter" });
+      await pickMonthRange(monthRangeTrigger(sheet), "September", "Oktober");
+      await sheet.getByRole("button", { name: "Selesai" }).click();
+      await expect(sheet).toBeHidden();
       await expect(total).toHaveText("30");
       await expect(card.locator(".home-chart-line")).toHaveCount(1);
       await expect(card.locator(".home-chart-line[data-old-line]")).toHaveCount(

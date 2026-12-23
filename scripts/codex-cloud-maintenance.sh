@@ -11,7 +11,7 @@ cd "$ROOT"
 log() { printf '[codex-maint] %s\n' "$*"; }
 
 corepack enable >/dev/null 2>&1 || true
-corepack prepare pnpm@12.9.1 --activate >/dev/null 2>&1 || true
+corepack prepare pnpm@12.10.1 --activate >/dev/null 2>&1 || true
 
 log "pnpm install --frozen-lockfile"
 pnpm install --frozen-lockfile
