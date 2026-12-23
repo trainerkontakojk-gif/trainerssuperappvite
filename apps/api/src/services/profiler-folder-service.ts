@@ -319,7 +319,11 @@ export async function deleteFolder(id: string): Promise<void> {
 export async function duplicateFolder(
   folderId: string,
   targetYearId: string,
-): Promise<{ folder: ProfilerFolder; participants: ProfilerPeserta[] }> {
+): Promise<{
+  folder: ProfilerFolder;
+  participants: ProfilerPeserta[];
+  skipped: number;
+}> {
   const { data: source, error: fetchError } = await supabaseAdmin
     .from("profiler_folders")
     .select("*")
@@ -347,11 +351,11 @@ export async function duplicateFolder(
   if (error) throw new Error(error.message);
 
   // Copy participants
-  const participants = await fetchAllPages<any>({
+  const candidates = await fetchAllPages<any>({
     build: ({ from, to }) =>
       supabaseAdmin
         .from("profiler_peserta")
-        .select("*")
+        .select("*,exits:profiler_resignations(status)")
         .eq("batch_name", source.name)
         .order("nomor_urut", { ascending: true })
         .order("nama", { ascending: true })
@@ -359,6 +363,9 @@ export async function duplicateFolder(
         .range(from, to),
   });
 
+  const participants = candidates.filter(
+    (p) => !p.exits?.some((x: { status: string }) => x.status === "open"),
+  );
   const newParticipants: ProfilerPeserta[] = [];
   if (participants.length > 0) {
     const rows = participants.map((p) => ({
@@ -397,13 +404,21 @@ export async function duplicateFolder(
       .from("profiler_peserta")
       .insert(rows)
       .select();
-    if (!insErr && inserted) {
+    if (insErr)
+      throw new UserFacingError(
+        "Folder dibuat, tetapi penyalinan peserta gagal.",
+      );
+    if (inserted) {
       newParticipants.push(...inserted);
     }
   }
   invalidateSidakTemuanCaches();
 
-  return { folder, participants: newParticipants };
+  return {
+    folder,
+    participants: newParticipants,
+    skipped: candidates.length - participants.length,
+  };
 }
 
 // ── Counts ───────────────────────────────────────────────

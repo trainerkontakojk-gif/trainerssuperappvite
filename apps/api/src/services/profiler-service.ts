@@ -1,3 +1,4 @@
+import { historyFields, withEmployment, type History } from "./employment";
 import { supabaseAdmin } from "../lib/supabase";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchAllPages } from "../lib/supabase-pagination";
@@ -45,7 +46,10 @@ export async function getPeserta(
 ): Promise<{ data: ProfilerPeserta[]; total: number }> {
   let query = supabaseAdmin
     .from("profiler_peserta")
-    .select("*", { count: "exact" });
+    .select("*, departed:profiler_resignations()", { count: "exact" })
+    .eq("departed.status", "open")
+    .lt("departed.last_working_date", wibToday())
+    .is("departed", null);
 
   if (accessibleIds !== null && accessibleIds !== undefined) {
     if (accessibleIds.length === 0) return { data: [], total: 0 };
@@ -81,7 +85,7 @@ export const PESERTA_SEARCH_LIMIT = 20;
  * `accessibleIds` (scope leader) membatasi siapa yang boleh muncul.
  */
 export async function searchPeserta(
-  params: { q: string; yearId: string },
+  params: { q: string; yearId: string; employment?: string },
   accessibleIds?: string[] | null,
 ): Promise<ProfilerPesertaSearchResult> {
   const empty = { items: [], total: 0 };
@@ -95,9 +99,56 @@ export async function searchPeserta(
   const names = (folders ?? []).map((folder) => folder.name as string);
   if (names.length === 0) return empty;
 
+  // Tanpa pilihan status, hanya peserta yang masih bekerja (kueri di bawah).
+  if (params.employment && params.employment !== "active") {
+    const people = await fetchAllPages<
+      History & {
+        id: string;
+        nama: string;
+        jabatan: string | null;
+        batch_name: string;
+      }
+    >({
+      build: ({ from, to }) => {
+        let q = supabaseAdmin
+          .from("profiler_peserta")
+          .select(`id,nama,jabatan,batch_name,${historyFields}`)
+          .filter("batch_name", "in", quotedInList(names))
+          .order("nama")
+          .order("id")
+          .range(from, to);
+        if (params.q) q = q.ilike("nama", `%${escapeLike(params.q)}%`);
+        if (accessibleIds) q = q.in("id", accessibleIds);
+        return q;
+      },
+    });
+    const filtered = people
+      .map(withEmployment)
+      .filter(
+        ({ employment: { status } }) =>
+          params.employment === "all" || status === params.employment,
+      );
+    return {
+      items: (params.q ? filtered.slice(0, PESERTA_SEARCH_LIMIT) : filtered).map(
+        ({ id, nama, jabatan, batch_name }) => ({
+          id,
+          nama,
+          jabatan: jabatan ?? "",
+          batch_name,
+        }),
+      ),
+      total: filtered.length,
+    };
+  }
   let query = supabaseAdmin
     .from("profiler_peserta")
-    .select("id, nama, jabatan, batch_name", { count: "exact" })
+    .select(
+      "id, nama, jabatan, batch_name, departed:profiler_resignations()",
+      { count: "exact" },
+    )
+    .eq("departed.status", "open")
+    .lt("departed.last_working_date", wibToday())
+    .is("departed", null)
     .filter("batch_name", "in", quotedInList(names))
     .ilike("nama", `%${escapeLike(params.q)}%`);
   if (accessibleIds) query = query.in("id", accessibleIds);
@@ -163,7 +214,12 @@ export async function getUpcomingBirthdays(
     build: ({ from, to }) => {
       let q = supabaseAdmin
         .from("profiler_peserta")
-        .select("id, nama, tgl_lahir, batch_name")
+        .select(
+          "id, nama, tgl_lahir, batch_name, departed:profiler_resignations()",
+        )
+        .eq("departed.status", "open")
+        .lt("departed.last_working_date", wibToday())
+        .is("departed", null)
         .not("tgl_lahir", "is", null)
         .order("batch_name")
         .order("nama")
@@ -287,22 +343,22 @@ export async function getPesertaById(
 
   const { data, error } = await supabaseAdmin
     .from("profiler_peserta")
-    .select("*")
+    .select(`*,${historyFields}`)
     .eq("id", id)
     .single();
   if (error) throw new UserFacingError("Peserta tidak ditemukan");
-  return data;
+  return withEmployment(data as ProfilerPeserta & History);
 }
 
 export async function getPesertaByBatch(
   batchName: string,
   accessibleIds?: string[] | null,
 ): Promise<ProfilerPeserta[]> {
-  return fetchAllPages<ProfilerPeserta>({
+  const members = await fetchAllPages<ProfilerPeserta & History>({
     build: ({ from, to }) => {
       let q = supabaseAdmin
         .from("profiler_peserta")
-        .select("*")
+        .select(`*,${historyFields}`)
         .eq("batch_name", batchName)
         .order("nomor_urut")
         .order("nama")
@@ -319,6 +375,7 @@ export async function getPesertaByBatch(
       return q;
     },
   });
+  return members.map(withEmployment);
 }
 
 function cleanEmptyStrings(obj: any) {
@@ -413,6 +470,7 @@ export async function updatePeserta(
   // Identity and account-link columns are never editable through the KTP
   // form; the account link changes only through the admin user endpoints.
   const {
+    employment: _employment,
     id: _id,
     akun_id: _akunId,
     trainer_id: _trainerId,
@@ -433,11 +491,11 @@ export async function updatePeserta(
       .from("profiler_peserta")
       .update(cleaned)
       .eq("id", id)
-      .select()
+      .select(`*,${historyFields}`)
       .single();
     if (error) throw error;
     invalidateSidakTemuanCaches();
-    return data;
+    return withEmployment(data as ProfilerPeserta & History);
   } catch (error: any) {
     if (error.code === "23505") {
       let nama = updates.nama;
@@ -461,7 +519,10 @@ export async function deletePeserta(id: string): Promise<void> {
     .from("profiler_peserta")
     .delete()
     .eq("id", id);
-  if (error) throw new Error(error.message);
+  if (error)
+    throw new UserFacingError(
+      "Peserta tidak dapat dihapus. Pertahankan riwayat QA dan gunakan Tandai Resign.",
+    );
   invalidateSidakTemuanCaches();
 }
 
@@ -577,8 +638,16 @@ export async function copyPesertaToFolder(
 ): Promise<ProfilerPeserta[]> {
   const { data: sourcePeserta } = await supabaseAdmin
     .from("profiler_peserta")
-    .select("*")
+    .select(`*,${historyFields}`)
     .in("id", pesertaIds);
+  if (
+    sourcePeserta?.some((person) =>
+      person.exits.some((x: { status: string }) => x.status === "open"),
+    )
+  )
+    throw new UserFacingError(
+      "Peserta resign atau terjadwal resign tidak dapat disalin.",
+    );
 
   if (!sourcePeserta || sourcePeserta.length === 0)
     throw new UserFacingError("Peserta tidak ditemukan");
@@ -740,7 +809,9 @@ export async function getGlobalPesertaPool(
     build: ({ from, to }) => {
       let q = supabaseAdmin
         .from("profiler_peserta")
-        .select("*")
+        .select("*, departed:profiler_resignations()")
+        .eq("departed.status", "open")
+        .is("departed", null)
         .order("batch_name")
         .order("nama")
         .order("id", { ascending: true })

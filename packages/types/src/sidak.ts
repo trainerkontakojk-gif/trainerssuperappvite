@@ -179,6 +179,8 @@ export interface SidakManagementReportCoverage {
     team: string;
     batchName: string;
     monthlySessions: Partial<Record<number, number>>;
+    requiredMonths?: number[];
+    partialMonths?: number[];
     monthsAtTarget: number;
   }>;
 }
@@ -572,6 +574,11 @@ export interface DashboardSummary {
 }
 
 export interface AgentDirectoryEntry {
+  lastWorkingDate?: string | null;
+  excludedMonths?: number[];
+  excludedPeriods?: string[];
+  /** Periode yang hanya sebagian dijalani; input barunya wajib bertanggal layanan. */
+  partialPeriods?: string[];
   id: string;
   nama: string;
   tim: string;

@@ -1,3 +1,4 @@
+import { periodDuty, type History } from "../employment";
 import type {
   ServiceType,
   SidakManagementReportCoverage,
@@ -9,7 +10,7 @@ import { getAgents, isAgentExcluded } from "./agent-directory";
 
 const TARGET_SESSIONS_PER_MONTH = 5;
 
-type ReportRosterAgent = {
+type ReportRosterAgent = History & {
   id: string;
   nama: string;
   tim: string | null;
@@ -50,8 +51,14 @@ async function loadSoftDeletedAgentIds(agentIds: string[] | null): Promise<Set<s
 }
 
 export async function buildAuditCoverage({
-  agentIds, showArchived, services, periods, sessionsByAgentPeriod,
+  year,
+  agentIds,
+  showArchived,
+  services,
+  periods,
+  sessionsByAgentPeriod,
 }: {
+  year: number;
   agentIds: string[] | null;
   showArchived?: boolean;
   services: ServiceType[];
@@ -66,13 +73,20 @@ export async function buildAuditCoverage({
   const agents = roster.filter(({ id }) => !deletedIds.has(id))
     .map((agent) => {
       const monthlySessions: Partial<Record<number, number>> = {};
+      const requiredMonths: number[] = [];
+      const partialMonths: number[] = [];
       let monthsAtTarget = 0;
       for (const { month, periodId } of periods) {
+        const duty = periodDuty(agent, year, month);
+        if (duty === "none") continue;
+        if (duty === "partial") partialMonths.push(month);
+        else requiredMonths.push(month);
         if (!periodId) continue;
         const sessions = services.reduce((total, service) =>
           total + (sessionsByAgentPeriod.get(`${service}:${periodId}:${agent.id}`) ?? 0), 0);
         if (sessions > 0) monthlySessions[month] = sessions;
-        if (sessions >= TARGET_SESSIONS_PER_MONTH) monthsAtTarget++;
+        if (duty === "full" && sessions >= TARGET_SESSIONS_PER_MONTH)
+          monthsAtTarget++;
       }
       return {
         agentId: agent.id,
@@ -80,14 +94,19 @@ export async function buildAuditCoverage({
         team: agent.tim?.trim() || "Tanpa tim",
         batchName: agent.batch_name?.trim() || "Tanpa batch",
         monthlySessions,
+        requiredMonths,
+        partialMonths,
         monthsAtTarget,
       };
-    });
-  const activeAgents = agents.length;
+    })
+    .filter((a) => a.requiredMonths.length + a.partialMonths.length > 0);
   const monthly = periods.map(({ month }) => {
+    let activeAgents = 0;
     let auditedAgents = 0;
     let agentsAtTarget = 0;
-    for (const { monthlySessions } of agents) {
+    for (const { monthlySessions, requiredMonths } of agents) {
+      if (!requiredMonths.includes(month)) continue;
+      activeAgents++;
       const sessions = monthlySessions[month] ?? 0;
       if (sessions > 0) auditedAgents++;
       if (sessions >= TARGET_SESSIONS_PER_MONTH) agentsAtTarget++;
@@ -96,7 +115,9 @@ export async function buildAuditCoverage({
       month,
       activeAgents,
       auditedAgents,
-      coverageRate: activeAgents ? Math.round(auditedAgents / activeAgents * 10000) / 100 : null,
+      coverageRate: activeAgents
+        ? Math.round((auditedAgents / activeAgents) * 10000) / 100
+        : null,
       agentsAtTarget,
       agentsBelowTarget: auditedAgents - agentsAtTarget,
       unauditedAgents: activeAgents - auditedAgents,

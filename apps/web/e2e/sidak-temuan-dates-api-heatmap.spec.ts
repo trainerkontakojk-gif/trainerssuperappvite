@@ -93,10 +93,12 @@ test.describe("Heatmap agregasi", () => {
   test.afterAll(async () => {
     if (otherPesertaId) {
       sql(
-        `DELETE FROM public.profiler_peserta WHERE id = '${otherPesertaId}';`,
+        `DELETE FROM public.qa_temuan WHERE peserta_id = '${otherPesertaId}';
+         DELETE FROM public.profiler_peserta WHERE id = '${otherPesertaId}';`,
       );
     }
     if (fx?.pesertaId) {
+      sql(`DELETE FROM public.qa_temuan WHERE peserta_id = '${fx.pesertaId}';`);
       sql(`DELETE FROM public.profiler_peserta WHERE id = '${fx.pesertaId}';`);
       sql(
         `DELETE FROM public.profiler_folders WHERE name = '${fx.folderName}';`,

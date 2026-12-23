@@ -95,6 +95,7 @@ const FORMATS: { id: Format; tag: string; title: string; desc: string }[] = [
 ];
 
 interface ProfilerExportPanelProps {
+  employmentFilter: string;
   batchName: string;
   peserta: ProfilerPeserta[];
   folders: ProfilerFolder[];
@@ -110,6 +111,7 @@ interface ProfilerExportPanelProps {
  * ikut secara default (keputusan Fajar 2026-12-09) dan bisa dilepas.
  */
 export default function ProfilerExportPanel({
+  employmentFilter,
   batchName,
   peserta,
   folders,
@@ -159,7 +161,11 @@ export default function ProfilerExportPanel({
     dispatchTeam({ type: "load" });
     const others = teamKey
       .split("\u0000")
-      .filter((name) => name !== batchName && (counts[name] ?? 0) > 0);
+      .filter(
+        (name) =>
+          name !== batchName &&
+          (employmentFilter !== "active" || (counts[name] ?? 0) > 0),
+      );
     Promise.all(others.map((name) => profilerApi.getPesertaByBatch(name)))
       .then((lists) => {
         if (cancelled) return;
@@ -167,7 +173,15 @@ export default function ProfilerExportPanel({
         const all = teamKey
           .split("\u0000")
           .flatMap((name) =>
-            name === batchName ? peserta : (byName.get(name) ?? []),
+            name === batchName
+              ? peserta
+              : (byName.get(name) ?? []).filter(
+                  (p) =>
+                    employmentFilter === "all" ||
+                    (employmentFilter === "active"
+                      ? p.employment?.status !== "resigned"
+                      : p.employment?.status === employmentFilter),
+                ),
           );
         dispatchTeam({ type: "loaded", peserta: all });
       })
@@ -177,7 +191,15 @@ export default function ProfilerExportPanel({
     return () => {
       cancelled = true;
     };
-  }, [scope, teamKey, batchName, peserta, counts, teamReloadKey]);
+  }, [
+    scope,
+    teamKey,
+    batchName,
+    peserta,
+    counts,
+    teamReloadKey,
+    employmentFilter,
+  ]);
 
   const rows: ProfilerPeserta[] | null =
     scope === "folder"
@@ -252,7 +274,7 @@ export default function ProfilerExportPanel({
             >
               Seluruh {teamFolder.name}{" "}
               <span className="text-fg2">
-                · {teamTotal} peserta, {teamSubfolders} folder
+                · {employmentFilter === "active" ? `${teamTotal} peserta, ` : team.status === "ready" ? `${team.peserta.length} peserta, ` : ""}{teamSubfolders} folder
               </span>
             </Choice>
           ) : null}

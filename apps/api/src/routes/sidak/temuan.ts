@@ -237,6 +237,7 @@ sidakTemuan.post(
         peserta_id: z.string().uuid(),
         period_id: z.string().uuid(),
         service_type: z.string(),
+        tanggal_layanan: z.string().date().optional(),
       })
       .safeParse(body);
     if (!parsed.success) {
@@ -253,6 +254,7 @@ sidakTemuan.post(
         parsed.data.peserta_id,
         parsed.data.period_id,
         parsed.data.service_type as any,
+        parsed.data.tanggal_layanan,
       );
       await logActivity({
         user_id: user.id,

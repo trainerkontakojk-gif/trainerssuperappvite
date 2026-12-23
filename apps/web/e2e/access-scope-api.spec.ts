@@ -94,7 +94,8 @@ test.afterAll(async () => {
   if (participantIds.length)
     runSql(
       env,
-      `DELETE FROM profiler_peserta WHERE id IN (${participantIds.map((id) => `'${id}'`).join(",")});`,
+      `DELETE FROM qa_temuan WHERE peserta_id IN (${participantIds.map((id) => `'${id}'`).join(",")});
+       DELETE FROM profiler_peserta WHERE id IN (${participantIds.map((id) => `'${id}'`).join(",")});`,
     );
   if (indicatorId)
     runSql(env, `DELETE FROM qa_indicators WHERE id='${indicatorId}';`);

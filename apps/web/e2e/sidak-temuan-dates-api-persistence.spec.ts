@@ -61,9 +61,10 @@ test.describe("Persistence tanggal (route nyata + DB disposable)", () => {
 
   test.afterAll(() => {
     if (!persistence.fx?.pesertaId) return;
-    // ON DELETE CASCADE ikut menghapus qa_temuan milik peserta ini.
+    // Peserta yang masih punya temuan tidak bisa dihapus, jadi temuannya dulu.
     sql(
-      `DELETE FROM public.profiler_peserta WHERE id = '${persistence.fx.pesertaId}';`,
+      `DELETE FROM public.qa_temuan WHERE peserta_id = '${persistence.fx.pesertaId}';
+       DELETE FROM public.profiler_peserta WHERE id = '${persistence.fx.pesertaId}';`,
     );
     sql(
       `DELETE FROM public.profiler_folders WHERE name = '${persistence.fx.folderName}';`,

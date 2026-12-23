@@ -3,6 +3,7 @@ import { useApi } from "../../hooks/useApi";
 import { sidakClient, unwrapResponse } from "../../lib/api";
 import { useAuthStore } from "../../store/authStore";
 import {
+  getSidakOpenPeriod,
   formatQAIndicatorName,
   getSidakSessionCutoff,
   SIDAK_SESSION_SELECTION_DEFAULT,
@@ -328,7 +329,7 @@ export default function SidakInputPage() {
 
   const fetchFolderAgents = useCallback(
     async (folder: string): Promise<SidakInputAgent[]> => {
-      const year = new Date().getFullYear();
+      const { year } = getSidakOpenPeriod();
       const result = await unwrapResponse(
         await sidakClient.agents.$get({ query: { year: String(year) } }),
       );
@@ -404,6 +405,12 @@ export default function SidakInputPage() {
     if (!period || period.id === selectedPeriod?.id) return;
     closeWorkspaceUi();
     setSelectedPeriod(period);
+    if (selectedAgent?.excludedPeriods?.includes(period.id)) {
+      setSelectedAgent(null);
+      setSelectedService("");
+      void loadWorkspace(null, period, "");
+      return;
+    }
     void loadWorkspace(selectedAgent, period, selectedService);
   };
 
@@ -442,7 +449,11 @@ export default function SidakInputPage() {
         if (seq !== agentsSeq.current) return;
         setAgents(folderAgents);
         const found = agentId
-          ? folderAgents.find((a) => a.id === agentId)
+          ? folderAgents.find(
+              (a) =>
+                a.id === agentId &&
+                !(periodId && a.excludedPeriods?.includes(periodId)),
+            )
           : undefined;
         if (agentId && !found) {
           setErrorMsg("Agen tidak ditemukan. Silakan pilih manual.");
@@ -572,6 +583,14 @@ export default function SidakInputPage() {
         exit: { opacity: 0, height: 0 },
       };
 
+  const needsServiceDate = Boolean(
+    selectedPeriod && selectedAgent?.partialPeriods?.includes(selectedPeriod.id),
+  );
+  const availableAgents = agents.filter((a) =>
+    selectedPeriod
+      ? !a.excludedPeriods?.includes(selectedPeriod.id)
+      : !a.excludedMonths?.includes(getSidakOpenPeriod().month),
+  );
   const renderEmptyContext = () => {
     if (folders && folders.length === 0) {
       return (
@@ -591,7 +610,12 @@ export default function SidakInputPage() {
         />
       );
     }
-    if (selectedFolder && !loadingAgents && agents.length === 0 && !errorMsg) {
+    if (
+      selectedFolder &&
+      !loadingAgents &&
+      availableAgents.length === 0 &&
+      !errorMsg
+    ) {
       return (
         <StatePanel
           type="empty"
@@ -624,7 +648,7 @@ export default function SidakInputPage() {
             folders={folderOptions}
             folder={selectedFolder}
             onFolderChange={handleFolderChange}
-            agents={agents}
+            agents={availableAgents}
             agent={selectedAgent}
             loadingAgents={loadingAgents}
             onAgentChange={handleAgentChange}
@@ -707,13 +731,31 @@ export default function SidakInputPage() {
                 actions={
                   role !== "leader" ? (
                     <>
+                      {needsServiceDate && !formHook.showForm && !importHook.showImport && (
+                        <label className="grid gap-1 text-label">
+                          Tanggal layanan sesi tanpa temuan
+                          <input
+                            className="min-h-11 rounded-md border bg-background px-2"
+                            type="date"
+                            required
+                            value={formHook.tanggalLayanan}
+                            onChange={(e) =>
+                              formHook.setTanggalLayanan(e.target.value)
+                            }
+                          />
+                        </label>
+                      )}
                       {!formHook.showForm && !importHook.showImport && (
                         <Button
                           type="button"
                           variant="outline"
                           className="h-[44px] px-4"
                           onClick={formHook.handlePerfectScore}
-                          disabled={formHook.saving || formHook.hasBadFindings}
+                          disabled={
+                            formHook.saving ||
+                            formHook.hasBadFindings ||
+                            (needsServiceDate && !formHook.tanggalLayanan)
+                          }
                           title={
                             formHook.hasBadFindings
                               ? "Sesi tanpa temuan hanya bisa dibuat jika belum ada laporan temuan buruk."

@@ -59,7 +59,13 @@ export default function ProfilerYearOverview({
   const [query, setQuery] = useState("");
   const needle = query.trim().toLowerCase();
   const [retryKey, setRetryKey] = useState(0);
-  const people = useProfilerPersonSearch(query, selectedYearId, retryKey);
+  const [employment, setEmployment] = useState("active");
+  const people = useProfilerPersonSearch(
+    query,
+    selectedYearId,
+    retryKey,
+    employment,
+  );
   const pathOf = useFolderPath(folders);
 
   const sortedYears = useMemo(
@@ -111,7 +117,9 @@ export default function ProfilerYearOverview({
   );
   const maxTotal = Math.max(0, ...allRows.map((row) => row.total));
 
-  const searchingPeople = needle.length >= MIN_PERSON_QUERY;
+  const archive = ["scheduled", "resigned"].includes(employment);
+  const searchingPeople =
+    needle.length >= MIN_PERSON_QUERY || (archive && !needle);
   const personItems = people.status === "done" ? people.items : [];
   const personTotal = people.status === "done" ? people.total : 0;
   const noPeople = people.status === "done" && personItems.length === 0;
@@ -194,6 +202,24 @@ export default function ProfilerYearOverview({
           )}
         </div>
 
+        {selectedYearId && (
+          <label className="flex flex-wrap items-center gap-2 text-label">
+            Status peserta
+            <select
+              className="min-h-11 rounded-md border bg-background px-3"
+              value={employment}
+              onChange={(e) => setEmployment(e.target.value)}
+            >
+              <option value="active">Aktif</option>
+              <option value="scheduled">Akan Resign</option>
+              <option value="resigned">Resign</option>
+              <option value="all">Semua</option>
+            </select>
+          </label>
+        )}
+        {archive && noPeople && (
+          <p role="status">Tidak ada peserta dengan status ini.</p>
+        )}
         {selectedYearId && allRows.length > 0 && (
           <div className="relative">
             <Search
@@ -239,66 +265,69 @@ export default function ProfilerYearOverview({
         <>
           {searchingPeople &&
             (people.status === "error" || personItems.length > 0) && (
-            <section
-              aria-labelledby="profiler-people-title"
-              className="flex flex-col gap-3"
-            >
-              <h2
-                id="profiler-people-title"
-                className="font-outfit text-body font-semibold text-foreground"
+              <section
+                aria-labelledby="profiler-people-title"
+                className="flex flex-col gap-3"
               >
-                {people.status === "done"
-                  ? `Peserta cocok (${personTotal})`
-                  : "Peserta cocok"}
-              </h2>
-              {people.status === "error" ? (
-                <div className="flex flex-wrap items-center gap-3">
-                  <p role="alert" className="text-label text-destructive-text">
-                    Pencarian nama gagal.
-                  </p>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="lg"
-                    onClick={() => setRetryKey((key) => key + 1)}
-                    className="min-h-11"
-                  >
-                    Coba lagi
-                  </Button>
-                </div>
-              ) : (
-                <>
-                  <ul className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-2">
-                    {personItems.map((peserta) => (
-                      <li key={peserta.id} className="flex">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onOpenPeserta(peserta.batch_name, peserta.id)
-                          }
-                          className="flex min-h-14 w-full min-w-0 flex-col items-start gap-0.5 rounded-xl border border-border bg-surface-elevated px-3.5 py-2.5 text-left outline-none transition-[background-color,border-color,scale] duration-150 ease-[cubic-bezier(.23,1,.32,1)] hover:border-fg3/40 hover:bg-muted active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
-                        >
-                          <span className="w-full truncate text-label font-semibold text-foreground">
-                            {peserta.nama}
-                          </span>
-                          <span className="w-full truncate text-caption text-fg3">
-                            {labelJabatan[peserta.jabatan ?? ""] ?? "Peserta"} ·{" "}
-                            {pathOf(peserta.batch_name)}
-                          </span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                  {personTotal > personItems.length && (
-                    <p role="status" className="text-caption text-fg3">
-                      Menampilkan {personItems.length} dari {personTotal}.
-                      Ketik nama lebih lengkap untuk mempersempit.
+                <h2
+                  id="profiler-people-title"
+                  className="font-outfit text-body font-semibold text-foreground"
+                >
+                  {people.status === "done"
+                    ? `Peserta cocok (${personTotal})`
+                    : "Peserta cocok"}
+                </h2>
+                {people.status === "error" ? (
+                  <div className="flex flex-wrap items-center gap-3">
+                    <p
+                      role="alert"
+                      className="text-label text-destructive-text"
+                    >
+                      Pencarian nama gagal.
                     </p>
-                  )}
-                </>
-              )}
-            </section>
-          )}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="lg"
+                      onClick={() => setRetryKey((key) => key + 1)}
+                      className="min-h-11"
+                    >
+                      Coba lagi
+                    </Button>
+                  </div>
+                ) : (
+                  <>
+                    <ul className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-2">
+                      {personItems.map((peserta) => (
+                        <li key={peserta.id} className="flex">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onOpenPeserta(peserta.batch_name, peserta.id)
+                            }
+                            className="flex min-h-14 w-full min-w-0 flex-col items-start gap-0.5 rounded-xl border border-border bg-surface-elevated px-3.5 py-2.5 text-left outline-none transition-[background-color,border-color,scale] duration-150 ease-[cubic-bezier(.23,1,.32,1)] hover:border-fg3/40 hover:bg-muted active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+                          >
+                            <span className="w-full truncate text-label font-semibold text-foreground">
+                              {peserta.nama}
+                            </span>
+                            <span className="w-full truncate text-caption text-fg3">
+                              {labelJabatan[peserta.jabatan ?? ""] ?? "Peserta"}{" "}
+                              · {pathOf(peserta.batch_name)}
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                    {personTotal > personItems.length && (
+                      <p role="status" className="text-caption text-fg3">
+                        Menampilkan {personItems.length} dari {personTotal}.
+                        Ketik nama lebih lengkap untuk mempersempit.
+                      </p>
+                    )}
+                  </>
+                )}
+              </section>
+            )}
 
           {/* Tetap terpasang selama mencari agar tidak memuat ulang saat kotak dikosongkan. */}
           <div hidden={needle.length > 0}>

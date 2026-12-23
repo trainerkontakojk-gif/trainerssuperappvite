@@ -26,12 +26,17 @@ export function useProfilerPersonSearch(
   query: string,
   selectedYearId: string | null,
   retryKey = 0,
+  employment = "active",
 ): PersonSearchState {
   const term = query.trim();
   const [state, setState] = useState<PersonSearchState>({ status: "idle" });
 
   useEffect(() => {
-    if (term.length < MIN_PERSON_QUERY || !selectedYearId) {
+    if (
+      (term.length < MIN_PERSON_QUERY &&
+        (term || !["resigned", "scheduled"].includes(employment))) ||
+      !selectedYearId
+    ) {
       setState({ status: "idle" });
       return;
     }
@@ -39,7 +44,7 @@ export function useProfilerPersonSearch(
     setState({ status: "loading" });
     const timer = window.setTimeout(() => {
       profilerApi
-        .searchPeserta(term, selectedYearId)
+        .searchPeserta(term, selectedYearId, employment)
         .then(({ items, total }) => {
           if (!cancelled) setState({ status: "done", items, total });
         })
@@ -51,7 +56,7 @@ export function useProfilerPersonSearch(
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [term, selectedYearId, retryKey]);
+  }, [term, selectedYearId, retryKey, employment]);
 
   return state;
 }

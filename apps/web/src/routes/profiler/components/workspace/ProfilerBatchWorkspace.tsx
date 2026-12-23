@@ -54,6 +54,7 @@ interface ProfilerBatchWorkspaceProps {
   batchName: string;
   teamName: string | null;
   /** Tab aktif dari `?view=`; `null` = daftar peserta. */
+  employmentFilter: string;
   view: ProfilerBatchView | null;
   participantId: string | null;
   /** `?layout=tabel` di tab Peserta. */
@@ -84,6 +85,7 @@ export default function ProfilerBatchWorkspace({
   participantId,
   layout,
   editing,
+  employmentFilter,
   peserta,
   folders,
   years,
@@ -314,6 +316,7 @@ export default function ProfilerBatchWorkspace({
             />
           ) : (
             <ProfilerExportPanel
+              employmentFilter={employmentFilter}
               batchName={batchName}
               peserta={peserta}
               folders={folders}

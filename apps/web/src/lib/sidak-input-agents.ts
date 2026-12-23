@@ -1,4 +1,8 @@
 export interface SidakInputAgent {
+  excludedMonths?: number[];
+  excludedPeriods?: string[];
+  partialPeriods?: string[];
+  lastWorkingDate?: string | null;
   id: string;
   nama: string;
   batch_name?: string | null;

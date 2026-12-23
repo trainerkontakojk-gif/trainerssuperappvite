@@ -122,8 +122,8 @@ export default function DeleteFolderDialog({
               <DialogDescription>
                 <strong>{folder?.name}</strong>
                 {subfolderCount > 0 ? " dan subfoldernya" : ""} masih berisi{" "}
-                {pesertaCount} peserta. Pindahkan atau hapus pesertanya dulu,
-                karena menghapus peserta juga menghapus temuan QA mereka.
+                {pesertaCount} peserta aktif. Pindahkan pesertanya dulu. Peserta
+                yang punya temuan QA tidak bisa dihapus.
               </DialogDescription>
             </DialogHeader>
             <DialogFooter>

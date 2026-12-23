@@ -1,3 +1,4 @@
+import { historyFields, periodDuty, type History } from "../employment";
 import { supabaseAdmin } from "../../lib/supabase";
 import { fetchAllPages } from "../../lib/supabase-pagination";
 import { roundTo } from "../../lib/math-utils";
@@ -50,7 +51,7 @@ type ForecastRow = {
   tanggal_layanan: string | null;
   is_phantom_padding: boolean | null;
   is_countable: boolean;
-  profiler_peserta: {
+  profiler_peserta: History & {
     id: string;
     nama: string | null;
     tim: string | null;
@@ -131,7 +132,7 @@ export async function generateSidakAgentForecast(
       let query: any = supabaseAdmin
         .from("qa_temuan")
         .select(
-          "peserta_id, period_id, indicator_id, nilai, service_type, no_tiket, tanggal_layanan, is_phantom_padding, is_countable, profiler_peserta!inner(id, nama, tim, batch_name, jabatan, foto_url, photo_frame)",
+          `peserta_id, period_id, indicator_id, nilai, service_type, no_tiket, tanggal_layanan, is_phantom_padding, is_countable, profiler_peserta!inner(id, nama, tim, batch_name, jabatan, foto_url, photo_frame,${historyFields})`,
         )
         .in("tahun", years)
         .eq("service_type", serviceType)
@@ -171,6 +172,16 @@ export async function generateSidakAgentForecast(
   for (const [agentId, agentRows] of rowsByAgent) {
     const agent = agentRows[0]?.profiler_peserta;
     if (!agent) continue;
+    // Agents who will not work in the projected period have no forecast.
+    if (
+      latestPeriod &&
+      periodDuty(
+        agent,
+        latestPeriod.month === 12 ? latestPeriod.year + 1 : latestPeriod.year,
+        (latestPeriod.month % 12) + 1,
+      ) === "none"
+    )
+      continue;
     // People who are SIDAK staff today are no longer audited as agents.
     if (isAgentExcluded(agent.tim, agent.batch_name, agent.jabatan)) continue;
 

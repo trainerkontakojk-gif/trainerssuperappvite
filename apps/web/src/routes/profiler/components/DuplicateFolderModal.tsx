@@ -54,6 +54,10 @@ export default function DuplicateFolderModal({
     setLoading(true);
     try {
       const result = await profilerApi.duplicateFolder(folder.id, targetYearId);
+      if (result.skipped)
+        notify.success(
+          `${result.skipped} peserta resign atau terjadwal resign dilewati.`,
+        );
       setSuccess(true);
       setTimeout(() => {
         onSuccess(result.folder, result.participants);

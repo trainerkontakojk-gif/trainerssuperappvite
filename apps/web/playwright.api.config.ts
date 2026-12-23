@@ -243,6 +243,7 @@ export default defineConfig({
       name: "db-guard-real-backend",
       testMatch: [
         "exposed-function-guard-api.spec.ts",
+        "profiler-sidak-employment-api.spec.ts",
         "leader-scope-repair-api.spec.ts",
       ],
     },

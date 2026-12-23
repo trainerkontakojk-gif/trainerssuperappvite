@@ -1,3 +1,4 @@
+import { EmploymentActions } from "./EmploymentActions";
 import { useEffect, useState, type ReactNode } from "react";
 import { pageTitleClass } from "@/components/ui/page-header";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -306,6 +307,14 @@ export default function ProfilerParticipantDetail({
               ) : null}
             </div>
           </header>
+
+          <div className="flex flex-wrap items-center gap-2 empty:hidden">
+            <EmploymentActions
+              key={participant.id}
+              person={participant}
+              readOnly={isReadOnly}
+            />
+          </div>
 
           <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <ProfileFields p={participant} folderPath={folderPath} />

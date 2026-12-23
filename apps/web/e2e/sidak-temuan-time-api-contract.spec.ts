@@ -17,7 +17,8 @@ test.beforeAll(() => {
 test.afterAll(() => {
   const fx = persistence.fx;
   if (!fx) return;
-  sql(`DELETE FROM profiler_peserta WHERE id = '${fx.pesertaId}';
+  sql(`DELETE FROM qa_temuan WHERE peserta_id = '${fx.pesertaId}';
+       DELETE FROM profiler_peserta WHERE id = '${fx.pesertaId}';
        DELETE FROM profiler_folders WHERE name = '${fx.folderName}';`);
   cleanupSlikRuleFixture(sql, fx.slik);
   sql(`DELETE FROM qa_indicators WHERE id = '${fx.pesertaId}';`);

@@ -48,12 +48,20 @@ export const profilerApi = {
   duplicateFolder: (
     folder_id: string,
     target_year_id: string,
-  ): Promise<{ folder: ProfilerFolder; participants: ProfilerPeserta[] }> =>
+  ): Promise<{
+    folder: ProfilerFolder;
+    participants: ProfilerPeserta[];
+    skipped?: number;
+  }> =>
     unwrapResponse(
       profilerClient.folders.duplicate.$post({
         json: { folder_id, target_year_id },
       }),
-    ) as Promise<{ folder: ProfilerFolder; participants: ProfilerPeserta[] }>,
+    ) as Promise<{
+      folder: ProfilerFolder;
+      participants: ProfilerPeserta[];
+      skipped?: number;
+    }>,
 
   // Counts
   getFolderCounts: (): Promise<Record<string, number>> =>
@@ -72,9 +80,17 @@ export const profilerApi = {
   searchPeserta: (
     q: string,
     yearId: string,
+    employment = "active",
   ): Promise<ProfilerPesertaSearchResult> =>
     unwrapResponse(
-      profilerClient.peserta.search.$get({ query: { q, year_id: yearId } }),
+      profilerClient.peserta.search.$get({
+        query: {
+          q,
+          year_id: yearId,
+          // Backend menampilkan yang masih bekerja bila status tidak dikirim.
+          ...(employment === "active" ? {} : { employment }),
+        },
+      }),
     ) as Promise<ProfilerPesertaSearchResult>,
   /** Peserta lain di tahun itu dengan NIK OJK yang sama (peringatan di form Edit). */
   checkNik: (params: {

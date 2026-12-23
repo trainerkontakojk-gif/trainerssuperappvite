@@ -1,6 +1,6 @@
 import { Fragment, useMemo, type ReactNode } from "react";
 import { Search } from "lucide-react";
-import type { QAIndicator, QAPeriod } from "@trainers/types";
+import { formatWibDay, type QAIndicator, type QAPeriod } from "@trainers/types";
 import { Button } from "@/components/ui/button";
 import {
   Combobox,
@@ -292,6 +292,9 @@ export default function SidakInputContextBar({
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">
                         {item.nama}
+                        {item.lastWorkingDate
+                          ? ` · Hari terakhir ${formatWibDay(item.lastWorkingDate)}`
+                          : ""}
                       </span>
                       <span className="mt-0.5 block truncate text-caption text-muted-foreground">
                         {agentMeta(item) || "-"}
@@ -312,7 +315,7 @@ export default function SidakInputContextBar({
           <Select
             items={periodItems}
             value={periodId}
-            disabled={!hasAgent}
+            disabled={!folder || loadingAgents}
             onValueChange={(value) => {
               if (value !== null) onPeriodChange(value);
             }}

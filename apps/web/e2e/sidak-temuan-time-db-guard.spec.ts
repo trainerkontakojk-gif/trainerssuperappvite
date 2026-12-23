@@ -17,7 +17,8 @@ test.beforeAll(() => {
 
 test.afterAll(() => {
   if (!fixture) return;
-  sql(`DELETE FROM profiler_peserta WHERE id = '${fixture.pesertaId}';
+  sql(`DELETE FROM qa_temuan WHERE peserta_id = '${fixture.pesertaId}';
+       DELETE FROM profiler_peserta WHERE id = '${fixture.pesertaId}';
        DELETE FROM profiler_folders WHERE name = '${fixture.folderName}';`);
   cleanupSlikRuleFixture(sql, fixture.slik);
 });

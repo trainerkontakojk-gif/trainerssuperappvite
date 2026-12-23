@@ -23,3 +23,5 @@ Istilah bisnis yang dipakai tim QA dan trainer Kontak 157, dengan arti yang haru
 ## Agen
 
 - Agen yang tidak ada di SIDAK Profiler sudah resign. Lewati baris mereka saat impor ulang temuan SIDAK; jangan membuat agen baru untuk mereka. (Fajar, 11 Des 2026)
+
+- Untuk peserta yang masih ada di Profiler, hari terakhir bekerja inklusif dalam WIB. Periode yang hanya sebagian dijalani tetap menerima audit selama masa kerja dan bebas target lima sesi. Tanggal layanan wajib untuk input baru pada periode parsial, termasuk sesi tanpa temuan. Periode tetap berasal dari tab QA. Riwayat sebelum resign tetap dihitung meski login dinonaktifkan. (Fajar, 23 Des 2026)

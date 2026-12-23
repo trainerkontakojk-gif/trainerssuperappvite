@@ -103,6 +103,10 @@ function writeKpis(pdf: PdfDocument, data: SidakManagementReportResponse): void 
 
 function writeCoverage(pdf: PdfDocument, { coverage }: SidakManagementReportResponse): void {
   pdf.heading("Cakupan Audit", undefined, 22);
+  if (coverage.agents.some((a) => a.partialMonths?.length))
+    pdf.paragraph(
+      "Agen yang bekerja sebagian periode tetap masuk rekap kinerja dan dibebaskan dari target audit bulan itu.",
+    );
   pdf.table({
     columns: [
       { header: "Bulan", weight: 1.2, minWidth: 26 },

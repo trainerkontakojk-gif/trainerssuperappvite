@@ -1,3 +1,6 @@
+import { employmentChangeSchema } from "@trainers/types";
+import { changeEmployment } from "../services/employment";
+import { invalidateSidakTemuanCaches } from "../services/sidak/agent-directory";
 import { ScopeUnavailableError } from "../services/access/scope";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -346,10 +349,28 @@ profiler.get(
           .string()
           .max(100)
           .transform((value) => value.replace(/\*/g, "").trim())
-          .pipe(z.string().min(2)),
+          .pipe(
+            z
+              .string()
+              .refine(
+                (q) =>
+                  q.length >= 2 ||
+                  (!q &&
+                    ["resigned", "scheduled"].includes(
+                      c.req.query("employment") ?? "",
+                    )),
+              ),
+          ),
+        employment: z
+          .enum(["active", "scheduled", "resigned", "all"])
+          .optional(),
         year_id: z.string().uuid(),
       })
-      .safeParse({ q: c.req.query("q"), year_id: c.req.query("year_id") });
+      .safeParse({
+        q: c.req.query("q"),
+        employment: c.req.query("employment"),
+        year_id: c.req.query("year_id"),
+      });
     if (!parsed.success)
       return c.json(
         {
@@ -363,7 +384,11 @@ profiler.get(
       );
     const scope = await resolveKtpScope(c);
     const result = await profilerService.searchPeserta(
-      { q: parsed.data.q, yearId: parsed.data.year_id },
+      {
+        q: parsed.data.q,
+        yearId: parsed.data.year_id,
+        employment: parsed.data.employment,
+      },
       scope,
     );
     return c.json({ success: true as const, data: result });
@@ -661,6 +686,61 @@ profiler.post("/foto", requireCapability("profiler.write"), async (c) => {
   }
 });
 
+profiler.post(
+  "/peserta/:id/employment",
+  requireCapability("profiler.write"),
+  async (c) => {
+    const id = c.req.param("id");
+    const parsed = employmentChangeSchema.safeParse(await c.req.json());
+    if (!parsed.success || !z.string().uuid().safeParse(id).success)
+      return c.json(
+        {
+          success: false,
+          error: {
+            code: "VALIDATION_ERROR",
+            message: "Periksa tanggal dan catatan.",
+          },
+        },
+        400,
+      );
+    const scope = await resolveKtpScope(c);
+    if (scope && !scope.includes(id))
+      return c.json(
+        {
+          success: false,
+          error: { code: "FORBIDDEN", message: "Peserta tidak dapat diakses." },
+        },
+        403,
+      );
+    try {
+      const result = await changeEmployment(id, parsed.data, c.get("user").id);
+      if (result === "conflict")
+        return c.json(
+          {
+            success: false,
+            error: {
+              code: "CONFLICT",
+              message: "Data telah berubah. Muat ulang profil.",
+            },
+          },
+          409,
+        );
+      invalidateSidakTemuanCaches();
+      return c.json({ success: true, data: { saved: true } });
+    } catch (e) {
+      return c.json(
+        {
+          success: false,
+          error: {
+            code: "EMPLOYMENT_ERROR",
+            message: publicErrorMessage(e, "Status gagal disimpan."),
+          },
+        },
+        400,
+      );
+    }
+  },
+);
 profiler.put("/peserta/:id", requireCapability("profiler.write"), async (c) => {
   const id = c.req.param("id");
   const body = await c.req.json();
