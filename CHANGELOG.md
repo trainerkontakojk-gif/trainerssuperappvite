@@ -4,6 +4,10 @@ Every commit that changes the repository adds one entry here, in the same commit
 
 Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scope): summary` bullet per commit. Entries before 2026-10-17 were backfilled from `git log` and carry the short commit hash.
 
+## 2026-12-23
+
+- feat(web): filter kartu "Tren temuan QA" di Beranda kini sama gayanya dengan Forecast, atas permintaan Fajar: Layanan, Tahun, dan satu pemilih rentang Bulan, masing-masing berlabel; di HP jadi satu tombol yang membuka lembar filter. Pilihan Tahun baru di Beranda, karena sejak 16 Desember kartu itu terkunci di Januari 2027 dan data 2026 tidak bisa dibuka. Bawaannya tetap periode berjalan; ganti tahun membuka seluruh bulan yang sudah berjalan di tahun itu, bulan yang belum berjalan nonaktif (`maxMonth` baru di `MonthRangePicker`), dan "Temuan per layanan" serta tautan ke SIDAK ikut tahun yang dipilih. `GET /sidak/dashboard/trend` dengan `year` kini juga mengembalikan `availableYears` dari periode QA, tanpa query tambahan. Plan `plans/markdown/beranda-filter-gaya-forecast.md`. `home-staff.spec.ts`, `dashboard-trend-forecast.spec.ts`, dan `motion-beranda-ranking.spec.ts` RED lalu GREEN; `sidak-period-rollover-api.spec.ts` ditambah pemeriksaan daftar tahun tren. Jam di `dashboard-trend-forecast.spec.ts` dipatok, karena satu tesnya memakai tahun kalender dan gagal sejak 16 Desember. Subjudul kartu Tren dan Temuan per layanan di HP kini rata kiri
+
 ## 2026-12-22
 
 - fix(api): panggilan Gemini lewat `@google/genai` dikunci ke API `v1beta`, atas permintaan Fajar, bersama kenaikan SDK dari 2.30.0 ke 3.9.0 (PR 212). SDK 3.x memakai `v1` sebagai default, dan sebagian model serta fitur hanya ada di `v1beta`; tanpa kunci ini semua panggilan teks Gemini dari API (KETIK, PDKT, dan lainnya) pindah versi. Diubah: `apps/api/src/lib/gemini.ts`, `scripts/ai/smoke-gemini-model.mjs`. `gemini-cache-writes-api.spec.ts` kini memeriksa alamat permintaan, RED lalu GREEN

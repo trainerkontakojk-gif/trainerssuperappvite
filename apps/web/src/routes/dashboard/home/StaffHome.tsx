@@ -97,10 +97,10 @@ export function StaffHome({
         <div className="home-grid">
           <TrendCard
             trend={trend.trend}
-            year={trend.year}
-            currentMonth={trend.currentMonth}
-            range={trend.range}
-            onRangeChange={trend.setRange}
+            trendYear={trend.trendYear}
+            scope={trend.scope}
+            onYearChange={trend.setYear}
+            onMonthsChange={trend.setMonths}
             pending={trend.pending}
           />
           <ServiceBreakdown trend={trend.trend} />

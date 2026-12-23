@@ -7,6 +7,17 @@ import {
 import { assertLocalDevOnlyTarget } from "./helpers/sidakJadwalShiftingHarness";
 import { findLowContrastText, setDocumentTheme } from "./helpers/textContrast";
 import { settleFiniteAnimations } from "./helpers/settleAnimations";
+import {
+  monthRangeTrigger,
+  openMonthRange,
+  pickMonthRange,
+} from "./helpers/pickMonthRange";
+import {
+  pickFromTrigger,
+  selectOptionLabels,
+  selectTrigger,
+  selectValue,
+} from "./helpers/pickSelect";
 
 /**
  * Beranda staff (admin/trainer/leader) — hermetic.
@@ -133,9 +144,9 @@ const RANGES: [number, number][] = [
   [7, 10],
   [7, 8],
 ];
-const trendQuery = (start: number, end: number) =>
+const trendQuery = (start: number, end: number, year = 2026) =>
   new RegExp(
-    `^/api/v1/sidak/dashboard/trend\\?(?=.*\\byear=2026\\b)(?=.*\\bstartMonth=${start}\\b)(?=.*\\bendMonth=${end}\\b)`,
+    `^/api/v1/sidak/dashboard/trend\\?(?=.*\\byear=${year}\\b)(?=.*\\bstartMonth=${start}\\b)(?=.*\\bendMonth=${end}\\b)`,
   );
 
 const ATTENTION_ITEMS = [
@@ -215,6 +226,41 @@ function mocks(
       path: "/api/v1/sidak/dashboard/forecast",
       body: { success: true, data: { status: "missing", snapshot: null } },
     },
+  ];
+}
+
+/** 10.00 WIB, 16 Desember 2026: periode Januari 2027 sudah berjalan. */
+const DEC_16 = new Date("2026-12-16T03:00:00.000Z");
+const JANUARY_2027: PeriodRow = {
+  month: 1,
+  label: "Jan 27",
+  call: 80,
+  chat: 54,
+  audited: 61,
+  callAudited: 40,
+  chatAudited: 21,
+};
+
+/** Beranda sejak 16 Desember: tren 2027 (Januari saja) dan 2026. */
+function rolloverMocks(): ApiMock[] {
+  const trend = (
+    year: number,
+    start: number,
+    end: number,
+    rows: unknown,
+  ): ApiMock => ({
+    method: "GET",
+    path: trendQuery(start, end, year),
+    body: {
+      success: true,
+      data: { ...(rows as object), availableYears: [2027, 2026, 2025] },
+    },
+  });
+  return [
+    trend(2027, 1, 1, seriesFrom([JANUARY_2027])),
+    trend(2026, 1, 12, series(1, 12)),
+    trend(2026, 7, 12, series(7, 12)),
+    ...mocks(ok([])),
   ];
 }
 
@@ -455,19 +501,41 @@ test.describe("Beranda staff", () => {
       apiMocks: mocks(ok([])),
     });
     const card = trendCard(page);
-    const range = card.getByRole("group", { name: "Rentang" });
-    const start = range.getByRole("combobox", { name: "Bulan awal" });
-    const end = range.getByRole("combobox", { name: "Bulan akhir" });
-    await expect(start).toHaveValue("1", { timeout: 20000 });
-    await expect(end).toHaveValue("10");
+    const range = monthRangeTrigger(card);
+    const service = selectTrigger(card, "Layanan");
+    await expect(range).toHaveText("Januari – Oktober", { timeout: 20000 });
+    await expect(selectValue(service)).toHaveText("Semua layanan");
+    await expect(selectValue(selectTrigger(card, "Tahun"))).toHaveText("2026");
+    // Label terlihat di atas tiap filter, seperti di Forecast.
+    for (const label of ["Layanan", "Tahun", "Bulan"]) {
+      await expect(
+        card.locator("label").getByText(label, { exact: true }),
+      ).toBeVisible();
+    }
+    // Ketiga kotak filter sejajar.
+    const tops = await Promise.all(
+      [service, selectTrigger(card, "Tahun"), range].map(
+        async (control) => (await control.boundingBox())!.y,
+      ),
+    );
+    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(1);
     // Hanya bulan yang sudah berjalan tahun ini.
-    await expect(end.locator("option")).toHaveCount(10);
-    await expect(end.locator("option").last()).toHaveText("Okt");
+    const picker = await openMonthRange(range);
+    await expect(
+      picker.getByRole("button", { name: "Oktober", exact: true }),
+    ).toBeEnabled();
+    for (const month of ["November", "Desember"]) {
+      await expect(
+        picker.getByRole("button", { name: month, exact: true }),
+      ).toBeDisabled();
+    }
+    await page.keyboard.press("Escape");
+    await expect(picker).toBeHidden();
     await expect(card).toContainText("Jan–Okt 2026");
-    // Pilihan 3/6/12 bulan dan kontrol detail SIDAK tidak ada di Beranda.
+    // Pilihan 3/6/12 bulan, tim, dan prediksi tetap hanya ada di SIDAK.
     await expect(card.getByRole("button", { name: /bln/ })).toHaveCount(0);
     await expect(card.getByRole("button", { name: /Prediksi/ })).toHaveCount(0);
-    await expect(card.getByRole("combobox", { name: /Tahun/ })).toHaveCount(0);
+    await expect(card.getByRole("combobox", { name: /Tim/ })).toHaveCount(0);
 
     const stats = card.locator("dl");
     await expect(stat(stats, "Temuan 6 bulan")).toHaveText("254");
@@ -478,17 +546,19 @@ test.describe("Beranda staff", () => {
     await expect(stat(stats, "Layanan aktif")).toHaveText("2");
     await expect(chartRows(card)).toHaveCount(6);
 
-    await start.selectOption({ label: "Jul" });
+    // Urutan klik bebas: bulan akhir tidak pernah sebelum bulan awal.
+    await pickMonthRange(range, "Oktober", "Juli");
+    await expect(range).toHaveText("Juli – Oktober");
     await expect(stat(stats, "Temuan 3 bulan")).toHaveText("113");
     await expect(chartRows(card)).toHaveCount(3);
     await expect(card).toContainText("Jul–Okt 2026");
-    // Bulan akhir tidak bisa sebelum bulan awal.
-    await expect(end.locator("option")).toHaveCount(4);
-    await expect(end.locator("option").first()).toHaveText("Jul");
 
-    await card
-      .getByRole("combobox", { name: "Layanan" })
-      .selectOption({ label: "Layanan Chat" });
+    expect(await selectOptionLabels(service)).toEqual([
+      "Semua layanan",
+      "Call",
+      "Chat",
+    ]);
+    await pickFromTrigger(service, "Chat");
     await expect(stat(stats, "Temuan 3 bulan")).toHaveText("43");
     await expect(stat(stats, "Sep 26 vs Agu 26")).toHaveText("−20% turun");
     // Volume turun tidak otomatis berarti baik: laju per agen justru naik.
@@ -497,6 +567,13 @@ test.describe("Beranda staff", () => {
     ).toHaveCount(0);
     // Layanan terpilih memakai agen diaudit layanan itu: 12/6 vs 15/15.
     await expect(stat(stats, "Per agen diaudit")).toHaveText("2 naik");
+
+    // "Semua bulan" berarti semua bulan yang sudah berjalan, bukan 12 bulan.
+    await (await openMonthRange(range))
+      .getByRole("button", { name: "Semua bulan" })
+      .click();
+    await expect(range).toHaveText("Januari – Oktober");
+    await expect(chartRows(card)).toHaveCount(6);
     expect(audit.mockedApi).toEqual(
       expect.arrayContaining([
         expect.stringMatching(/startMonth=1&endMonth=10/),
@@ -514,7 +591,7 @@ test.describe("Beranda staff", () => {
       apiMocks: mocks(ok([]), 200),
     });
     const card = trendCard(page);
-    const range = card.getByRole("group", { name: "Rentang" });
+    const range = monthRangeTrigger(card);
     const link = card.getByRole("link", { name: "Lihat penyebab di SIDAK" });
 
     // Turun ≥5% dan per agen diaudit juga turun (40/20 → 30/28).
@@ -532,22 +609,16 @@ test.describe("Beranda staff", () => {
     expect(await link.getAttribute("href")).toContain("sampai=9");
 
     // Turun 20% tetapi per agen diaudit naik (15/15 → 12/6): ikut jumlah audit.
-    await card
-      .getByRole("combobox", { name: "Layanan" })
-      .selectOption({ label: "Layanan Chat" });
+    await pickFromTrigger(selectTrigger(card, "Layanan"), "Chat");
     await expect(card).toContainText(
       "Rata-rata temuan per agen diaudit tidak turun (1 → 2). Penurunan ini karena lebih sedikit agen diaudit, belum tentu kualitas membaik.",
     );
     expect(await link.getAttribute("href")).toContain("layanan=chat");
 
-    await range
-      .getByRole("combobox", { name: "Bulan awal" })
-      .selectOption({ label: "Jul" });
+    await pickMonthRange(range, "Juli", "Oktober");
     await expect(card).toContainText("Jul–Okt 2026");
     expect(await link.getAttribute("href")).toContain("dari=9");
-    await range
-      .getByRole("combobox", { name: "Bulan akhir" })
-      .selectOption({ label: "Agu" });
+    await pickMonthRange(range, "Juli", "Agustus");
     await expect(card).toContainText("Jul–Agu 2026");
     // Label rentang langsung berganti, tautan menunggu data tren baru.
     await expect(link).toHaveAttribute("href", /dari=8/);
@@ -578,6 +649,99 @@ test.describe("Beranda staff", () => {
     expectHermetic(audit);
   });
 
+  test("16 Desember: tahun lalu bisa dibuka lewat pilihan Tahun", async ({
+    page,
+  }, testInfo) => {
+    await page.clock.setFixedTime(DEC_16);
+    const audit = await openHermeticShell(page, {
+      path: "/dashboard",
+      apiMocks: rolloverMocks(),
+    });
+    const card = trendCard(page);
+    const services = page.getByRole("region", { name: "Temuan per layanan" });
+    const year = selectTrigger(card, "Tahun");
+    const range = monthRangeTrigger(card);
+    const link = card.getByRole("link", { name: "Lihat penyebab di SIDAK" });
+
+    // Bawaan: periode berjalan, Januari 2027; bulan sesudahnya belum bisa.
+    await expect(selectValue(year)).toHaveText("2027", { timeout: 20000 });
+    await expect(range).toHaveText("Januari");
+    await expect(card).toContainText("Jan 2027");
+    await expect(chartRows(card)).toHaveCount(1);
+    await expect(content(page)).toContainText("Periode QA terakhir: Jan 27");
+    const picker = await openMonthRange(range);
+    await expect(
+      picker.getByRole("button", { name: "Februari", exact: true }),
+    ).toBeDisabled();
+    await page.keyboard.press("Escape");
+    await expect(picker).toBeHidden();
+    // Daftar tahun dari API, terbaru di atas.
+    expect(await selectOptionLabels(year)).toEqual(["2027", "2026", "2025"]);
+
+    // Tahun lalu terbuka penuh; layanan dan tautan ikut tahun itu.
+    await pickFromTrigger(year, "2026");
+    await expect(range).toHaveText("Semua bulan");
+    await expect(card).toContainText("Jan–Des 2026");
+    await expect(chartRows(card)).toHaveCount(6);
+    await expect(services).toContainText("Sep 26 · 30 temuan");
+    await expect(link).toHaveAttribute("href", /tahun=2026&dari=9&sampai=9/);
+    // Header tetap menyebut periode terakhir yang sebenarnya.
+    await expect(content(page)).toContainText("Periode QA terakhir: Jan 27");
+    await page.screenshot({
+      path: testInfo.outputPath("trend-tahun-lalu-1440.png"),
+    });
+
+    // Kembali ke tahun berjalan: rentang kembali ke Januari.
+    await pickFromTrigger(year, "2027");
+    await expect(range).toHaveText("Januari");
+    await expect(chartRows(card)).toHaveCount(1);
+    await expect(link).toHaveAttribute("href", /tahun=2027&dari=1&sampai=1/);
+    expectHermetic(audit);
+  });
+
+  test(
+    "HP: filter tren jadi satu tombol yang membuka lembar",
+    { tag: "@hp" },
+    async ({ page }, testInfo) => {
+      await page.clock.setFixedTime(DEC_16);
+      await page.setViewportSize({ width: 390, height: 844 });
+      const audit = await openHermeticShell(page, {
+        path: "/dashboard",
+        apiMocks: rolloverMocks(),
+      });
+      const card = trendCard(page);
+      const trigger = card.getByRole("button", { name: /^Ubah filter:/ });
+      await expect(trigger).toContainText("Semua layanan · Jan 2027", {
+        timeout: 20000,
+      });
+      await expect(selectTrigger(card, "Layanan")).toHaveCount(0);
+      // Subjudul berada di bawah judul, jadi rata kiri seperti judulnya.
+      await expect(card.getByText("Jumlah temuan per bulan")).not.toHaveCSS(
+        "text-align",
+        "right",
+      );
+
+      await trigger.click();
+      const sheet = page.getByRole("dialog", { name: "Filter" });
+      await pickFromTrigger(selectTrigger(sheet, "Tahun"), "2026");
+      await pickMonthRange(monthRangeTrigger(sheet), "Juli", "Desember");
+      await page.screenshot({ path: testInfo.outputPath("tren-lembar.png") });
+      await sheet.getByRole("button", { name: "Selesai" }).click();
+      await expect(sheet).toBeHidden();
+
+      await expect(trigger).toContainText("Semua layanan · Jul–Des 2026");
+      await expect(chartRows(card)).toHaveCount(3);
+      await card.scrollIntoViewIfNeeded();
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+      await page.screenshot({ path: testInfo.outputPath("tren-hp.png") });
+      expectHermetic(audit);
+    },
+  );
+
   test("temuan per layanan: periode terakhir, porsi, perubahan, tautan SIDAK", async ({
     page,
   }) => {
@@ -600,16 +764,12 @@ test.describe("Beranda staff", () => {
     ).toHaveAttribute("href", "/sidak");
     await expect(content(page)).toContainText("Periode QA terakhir: Sep 26");
 
-    const range = trendCard(page).getByRole("group", { name: "Rentang" });
-    await range
-      .getByRole("combobox", { name: "Bulan awal" })
-      .selectOption({ label: "Jul" });
+    const range = monthRangeTrigger(trendCard(page));
+    await pickMonthRange(range, "Juli", "Oktober");
     // Juli–Okt: periode terakhirnya tetap September.
     await expect(card).toContainText("Sep 26 · 30 temuan");
 
-    await range
-      .getByRole("combobox", { name: "Bulan akhir" })
-      .selectOption({ label: "Agu" });
+    await pickMonthRange(range, "Juli", "Agustus");
     await expect(card).toContainText("Agu 26 · 40 temuan");
     await expect(rows.nth(0)).toHaveText(/Call\s*25\s*63%\s*−7%/);
     await expect(rows.nth(1)).toHaveText(/Chat\s*15\s*38%\s*−6%/);
