@@ -28,10 +28,10 @@
     "optimize:kegiatan-images": "tsx src/scripts/optimize-kegiatan-images.ts"
   },
   "dependencies": {
-    "@google/genai": "^3.9.0",
-    "@hono/node-server": "^2.1.11",
+    "@google/genai": "^3.12.0",
+    "@hono/node-server": "^2.1.13",
     "@hono/zod-validator": "^0.9.1",
-    "@supabase/supabase-js": "^2.120.0",
+    "@supabase/supabase-js": "^2.120.1",
     "@trainers/types": "workspace:*",
     "hono": "^4.13.26",
     "sharp": "0.35.6",
