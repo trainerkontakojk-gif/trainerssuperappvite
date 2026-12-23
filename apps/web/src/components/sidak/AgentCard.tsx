@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, Minus, TrendingDown, TrendingUp } from "lucide-react";
-import type { AgentDirectoryPeriodEntry } from "@trainers/types";
+import { formatWibDay, type AgentDirectoryPeriodEntry } from "@trainers/types";
 import { cn } from "@/lib/utils";
 import { PersonPhoto } from "@/components/ui/person-photo";
 import { titleize } from "../../lib/humanize";
@@ -75,6 +75,9 @@ export default function AgentCard({ agent, month, yearLabel }: AgentCardProps) {
               {agentName}
             </p>
             <div className="mt-1 flex min-w-0 flex-col gap-0.5 text-caption font-medium text-muted-foreground">
+              {agent.lastWorkingDate && (
+                <span>Hari terakhir {formatWibDay(agent.lastWorkingDate)}</span>
+              )}
               <span className="truncate">Tim: {titleize(agent.tim)}</span>
               {agent.batch ? (
                 <span className="truncate">Batch: {titleize(agent.batch)}</span>

@@ -1,3 +1,4 @@
+import { periodDuty } from "../employment";
 import {
   formatQAIndicatorName,
   type QAPeriod,
@@ -821,7 +822,11 @@ export async function getSidakManagementReport(
   const leaderPesertaIds = new Set(visibleLeaders.flatMap((leader) =>
     leader.pesertaIds.filter((id) => scope.agentIds === null || scope.agentIds.includes(id)),
   ));
-  const eligibleLeaderAgents = await getEligibleReportAgents([...leaderPesertaIds], input.showArchived);
+  const eligibleLeaderAgents = (
+    await getEligibleReportAgents([...leaderPesertaIds], input.showArchived)
+  ).filter((a) =>
+    months.some((month) => periodDuty(a, input.year, month) !== "none"),
+  );
   const eligibleLeaderPesertaIds = new Set(eligibleLeaderAgents.map((agent) => agent.id));
   const rowsForLeader = [...sourceRows, ...previousSourceRows];
   for (const leader of visibleLeaders) {
@@ -909,6 +914,7 @@ export async function getSidakManagementReport(
     services, months, year: input.year, sourceRows, periodByYearMonth, agentCache, contextFor, indicators,
   });
   const coverage = await buildAuditCoverage({
+    year: input.year,
     agentIds: scopedAgentIds,
     showArchived: input.showArchived,
     services,

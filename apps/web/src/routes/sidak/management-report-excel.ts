@@ -77,9 +77,19 @@ function appendCoverage(
   ]);
   for (const agent of agents) {
     sheet.addRow([
-      agent.name, agent.team, agent.batchName,
-      ...monthly.map(({ month }) => asBlank(agent.monthlySessions[month])),
-      `${agent.monthsAtTarget}/${monthly.length}`,
+      agent.name,
+      agent.team,
+      agent.batchName,
+      ...monthly.map(({ month }) =>
+        agent.partialMonths?.includes(month)
+          ? `${agent.monthlySessions[month] ?? 0} (parsial)`
+          : agent.requiredMonths && !agent.requiredMonths.includes(month)
+            ? "Tidak aktif"
+            : asBlank(agent.monthlySessions[month]),
+      ),
+      agent.requiredMonths?.length === 0
+        ? "–"
+        : `${agent.monthsAtTarget}/${agent.requiredMonths?.length ?? monthly.length}`,
     ]);
   }
   const columnCount = Math.max(7, monthly.length + 4);

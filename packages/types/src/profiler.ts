@@ -21,6 +21,7 @@ export interface PhotoFrameValue {
 }
 
 export interface ProfilerPeserta {
+  employment?: import("./employment").Employment;
   id: string;
   trainer_id?: string | null;
   /** App account linked to this participant; written only by the admin API. */

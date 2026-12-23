@@ -234,13 +234,16 @@ export function useTemuanForm({
     if (!selectedAgent || !selectedPeriod) return;
     setSaving(true);
     try {
-      const res = await unwrapResponse(await sidakClient.temuan["perfect-session"].$post({
-        json: {
-          peserta_id: selectedAgent.id,
-          period_id: selectedPeriod.id,
-          service_type: selectedService,
-        },
-      }));
+      const res = await unwrapResponse(
+        await sidakClient.temuan["perfect-session"].$post({
+          json: {
+            tanggal_layanan: tanggalLayanan || undefined,
+            peserta_id: selectedAgent.id,
+            period_id: selectedPeriod.id,
+            service_type: selectedService,
+          },
+        }),
+      );
       if ((res as any[])?.length > 0) {
         setTemuan((prev) => [...(res as any[]).reverse(), ...prev]);
       }

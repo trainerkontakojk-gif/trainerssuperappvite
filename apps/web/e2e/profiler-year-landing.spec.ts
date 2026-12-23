@@ -178,7 +178,7 @@ test.describe("Beranda KTP Varian B (hermetic)", () => {
 
     // Satu kotak cari saja di beranda.
     await expect(searchBox(page)).toBeVisible();
-    await expect(page.getByRole("combobox")).toHaveCount(0);
+    await expect(page.getByRole("combobox", { name: /cari/i })).toHaveCount(0);
     await expect(
       page.getByRole("searchbox", { name: "Cari tim atau folder" }),
     ).toHaveCount(0);

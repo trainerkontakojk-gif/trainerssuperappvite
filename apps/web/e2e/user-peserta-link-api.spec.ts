@@ -90,7 +90,11 @@ test.afterAll(async () => {
       .map((u) => `'${u.userId}'`)
       .join(",")});`,
   );
-  runSql(env, `DELETE FROM profiler_peserta WHERE batch_name='${batch}';`);
+  runSql(
+    env,
+    `DELETE FROM qa_temuan WHERE peserta_id IN (SELECT id FROM profiler_peserta WHERE batch_name='${batch}');
+     DELETE FROM profiler_peserta WHERE batch_name='${batch}';`,
+  );
   if (indicatorId)
     runSql(env, `DELETE FROM qa_indicators WHERE id='${indicatorId}';`);
   if (createdPeriod)

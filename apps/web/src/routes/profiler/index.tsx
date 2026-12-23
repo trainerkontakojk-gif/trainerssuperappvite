@@ -1,3 +1,4 @@
+import { wibToday } from "@trainers/types";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { profilerApi } from "../../lib/profilerService";
@@ -293,7 +294,41 @@ function ProfilerWorkspacePage() {
       selectBatch("", { replace: true });
   };
 
-  const batchPeserta = activeFolder ? pesertaMap[activeFolder.name] : undefined;
+  const [employmentFilter, setEmploymentFilter] = useState("active");
+  const allMembers = activeFolder ? pesertaMap[activeFolder.name] : undefined;
+  const batchPeserta = useMemo(
+    () =>
+      queryParams.participant && !queryParams.view
+        ? allMembers
+        : allMembers?.filter((person) => {
+            const status = person.employment?.status ?? "active";
+            return (
+              employmentFilter === "all" ||
+              (employmentFilter === "active"
+                ? status !== "resigned"
+                : status === employmentFilter)
+            );
+          }),
+    [allMembers, employmentFilter, queryParams.participant, queryParams.view],
+  );
+  useEffect(() => {
+    let day = wibToday();
+    function refresh() {
+      if (wibToday() === day) return;
+      day = wibToday();
+      setPesertaReloadKey((k) => k + 1);
+      void profilerApi
+        .getFolderCounts()
+        .then(setCounts)
+        .catch(() => notify.error("Gagal memperbarui jumlah peserta."));
+    }
+    const timer = window.setInterval(refresh, 60000);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+    };
+  }, []);
 
   // Tambah dan Impor dibuka di area utama; leader tidak punya keduanya, dan
   // Impor butuh folder yang sudah dipilih.
@@ -319,7 +354,11 @@ function ProfilerWorkspacePage() {
   const handlePesertaChange = useCallback(
     (batchName: string, next: ProfilerPeserta[]) => {
       setPesertaMap((prev) => ({ ...prev, [batchName]: next }));
-      setCounts((prev) => ({ ...prev, [batchName]: next.length }));
+      setCounts((prev) => ({
+        ...prev,
+        [batchName]: next.filter((p) => p.employment?.status !== "resigned")
+          .length,
+      }));
     },
     [],
   );
@@ -346,7 +385,10 @@ function ProfilerWorkspacePage() {
     [],
   );
   const upcomingBirthdays = useMemo(
-    () => getUpcomingBirthdays(batchPeserta ?? []),
+    () =>
+      getUpcomingBirthdays(
+        (batchPeserta ?? []).filter((p) => p.employment?.status !== "resigned"),
+      ),
     [batchPeserta],
   );
   const activeTeamName = useMemo(() => {
@@ -416,11 +458,27 @@ function ProfilerWorkspacePage() {
           <div className="flex flex-col gap-3 border-b border-border px-4 py-3 md:px-8">
             {folders.length > 0 && !task && (
               <ProfilerPersonSearch
+                employment={employmentFilter}
                 yearLabel={activeYearLabel}
                 selectedYearId={selectedYearId}
                 folders={folders}
                 onOpenPeserta={openPeserta}
               />
+            )}
+            {activeFolder && !task && !queryParams.participant && (
+              <label className="flex flex-wrap items-center gap-2 text-label">
+                Status kepegawaian
+                <select
+                  className="min-h-11 rounded-md border bg-background px-3"
+                  value={employmentFilter}
+                  onChange={(e) => setEmploymentFilter(e.target.value)}
+                >
+                  <option value="active">Aktif</option>
+                  <option value="scheduled">Akan Resign</option>
+                  <option value="resigned">Resign</option>
+                  <option value="all">Semua</option>
+                </select>
+              </label>
             )}
             <ProfilerTeamSwitcher
               folders={folders}
@@ -529,7 +587,8 @@ function ProfilerWorkspacePage() {
               />
             ) : activeFolder ? (
               <ProfilerBatchWorkspace
-                key={activeFolder.name}
+                employmentFilter={employmentFilter}
+                key={activeFolder.name + ":" + employmentFilter}
                 batchName={activeFolder.name}
                 teamName={activeTeamName}
                 view={activeView}
@@ -541,7 +600,12 @@ function ProfilerWorkspacePage() {
                 years={years}
                 counts={counts}
                 onPesertaChange={(next) =>
-                  handlePesertaChange(activeFolder.name, next)
+                  handlePesertaChange(activeFolder.name, [
+                    ...next,
+                    ...(allMembers ?? []).filter(
+                      (p) => !batchPeserta?.includes(p),
+                    ),
+                  ])
                 }
                 onMoved={(ids, target) =>
                   handleMoved(activeFolder.name, ids, target)

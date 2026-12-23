@@ -353,6 +353,7 @@ test.describe("Integrasi heatmap end-to-end (route nyata + JWT/RLS + DB lokal)",
 
   test.afterAll(async () => {
     if (pesertaId) {
+      sql(`DELETE FROM public.qa_temuan WHERE peserta_id='${pesertaId}';`);
       sql(`DELETE FROM public.profiler_peserta WHERE id='${pesertaId}';`);
       sql(`DELETE FROM public.profiler_folders WHERE name='${folderName}';`);
     }

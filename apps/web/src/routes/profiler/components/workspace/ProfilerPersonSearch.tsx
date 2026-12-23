@@ -24,6 +24,7 @@ import {
 const NO_SELECTION = null as ProfilerPesertaSearchItem | null;
 
 interface ProfilerPersonSearchProps {
+  employment?: string;
   yearLabel: string | null;
   selectedYearId: string | null;
   folders: ProfilerFolder[];
@@ -39,6 +40,7 @@ interface ProfilerPersonSearchProps {
  * melihat timnya), dan hanya mengirim id, nama, jabatan, dan folder.
  */
 export default function ProfilerPersonSearch({
+  employment,
   yearLabel,
   selectedYearId,
   folders,
@@ -50,7 +52,12 @@ export default function ProfilerPersonSearch({
   const [open, setOpen] = useState(false);
   // Naik saat popup dibuka lagi setelah gagal, supaya "Coba lagi" benar-benar mengulang.
   const [retryKey, setRetryKey] = useState(0);
-  const state = useProfilerPersonSearch(query, selectedYearId, retryKey);
+  const state = useProfilerPersonSearch(
+    query,
+    selectedYearId,
+    retryKey,
+    employment,
+  );
   const pathOf = useFolderPath(folders);
   const term = query.trim();
 

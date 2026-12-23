@@ -1,3 +1,9 @@
+import {
+  periodDuty,
+  historyFields,
+  employment,
+  type History,
+} from "../employment";
 import { applyPesertaScope, pesertaScopeFromIds } from "../access/scope";
 import { supabaseAdmin } from "../../lib/supabase";
 import { fetchAllPages } from "../../lib/supabase-pagination";
@@ -84,23 +90,30 @@ export function isAgentExcluded(
 
 export async function getSoftDeletedPesertaIds(): Promise<string[]> {
   type AccountStatus = { is_deleted: boolean; status: string };
-  const participants = await fetchAllPages<{
-    id: string;
-    akun: AccountStatus | AccountStatus[] | null;
-  }>({
+  const participants = await fetchAllPages<
+    History & {
+      id: string;
+      akun: AccountStatus | AccountStatus[] | null;
+    }
+  >({
     build: ({ from, to }) =>
       supabaseAdmin
         .from("profiler_peserta")
-        .select("id, akun:profiles!akun_id(is_deleted, status)")
+        .select(
+          `id, akun:profiles!akun_id(is_deleted, status),${historyFields}`,
+        )
         .order("id", { ascending: true })
         .range(from, to),
   });
 
   return participants
-    .filter(({ akun }) => {
+    .filter(({ akun, exits }) => {
       const accounts = Array.isArray(akun) ? akun : akun ? [akun] : [];
       return accounts.some(
-        (account) => account.is_deleted || account.status === "inactive",
+        (account) =>
+          account.is_deleted ||
+          (account.status === "inactive" &&
+            !exits?.some((x) => x.status !== "cancelled")),
       );
     })
     .map(({ id }) => id);
@@ -121,7 +134,9 @@ export async function getAgents(params: {
     build: ({ from, to }) => {
       let q = supabaseAdmin
         .from("profiler_peserta")
-        .select("id, nama, tim, batch_name, foto_url, photo_frame, jabatan")
+        .select(
+          `id, nama, tim, batch_name, foto_url, photo_frame, jabatan,${historyFields}`,
+        )
         .order("nama")
         .order("id", { ascending: true })
         .range(from, to);
@@ -285,38 +300,44 @@ function projectDirectoryPeriod(
       0,
     ) || null;
   const month = selection === "latest" ? (latestMonth ?? maxMonth) : selection;
-  const agents = scoped.map(({ agent, audits }): AgentDirectoryPeriodEntry => {
-    const audit = audits.find((entry) => entry.month === month);
-    const earlier = audits.filter((entry) => entry.month < month);
-    const comparison =
-      audit && earlier.find((entry) => entry.service === audit.service);
-    const previousScore = !audit
-      ? earlier.find((entry) => entry.score !== null)
-      : undefined;
-    const scored = applyDirectoryScore(
-      agent,
-      audit,
-      audit?.score ?? null,
-      comparison?.score ?? null,
-    );
-    return {
-      ...scored,
-      periodMonth: audit?.month ?? null,
-      hasAuditRecord: Boolean(audit),
-      hasAuditHistory: audits.length > 0,
-      lastAuditMonth: earlier[0]?.month ?? null,
-      previousAuditScore:
-        previousScore?.score != null
-          ? {
-              month: previousScore.month,
-              score: Math.round(previousScore.score * 100) / 100,
-            }
-          : null,
-      trendMonth:
-        scored.trendValue === null ? null : (comparison?.month ?? null),
-      findingsCount: audit?.findingsCount ?? null,
-    };
-  });
+  const agents = scoped
+    .filter(
+      ({ agent, audits }) =>
+        !agent.excludedMonths?.includes(month) ||
+        audits.some((a) => a.month === month),
+    )
+    .map(({ agent, audits }): AgentDirectoryPeriodEntry => {
+      const audit = audits.find((entry) => entry.month === month);
+      const earlier = audits.filter((entry) => entry.month < month);
+      const comparison =
+        audit && earlier.find((entry) => entry.service === audit.service);
+      const previousScore = !audit
+        ? earlier.find((entry) => entry.score !== null)
+        : undefined;
+      const scored = applyDirectoryScore(
+        agent,
+        audit,
+        audit?.score ?? null,
+        comparison?.score ?? null,
+      );
+      return {
+        ...scored,
+        periodMonth: audit?.month ?? null,
+        hasAuditRecord: Boolean(audit),
+        hasAuditHistory: audits.length > 0,
+        lastAuditMonth: earlier[0]?.month ?? null,
+        previousAuditScore:
+          previousScore?.score != null
+            ? {
+                month: previousScore.month,
+                score: Math.round(previousScore.score * 100) / 100,
+              }
+            : null,
+        trendMonth:
+          scored.trendValue === null ? null : (comparison?.month ?? null),
+        findingsCount: audit?.findingsCount ?? null,
+      };
+    });
 
   return {
     agents,
@@ -366,19 +387,23 @@ async function buildAgentDirectory(
   const services = allowedServiceTypes ?? VALID_SERVICE_TYPES;
   const [profiles, allTemuan, periods, indicatorLists, weights] =
     await Promise.all([
-      fetchAllPages<{
-        id: string;
-        nama: string;
-        tim: string | null;
-        batch_name: string | null;
-        foto_url: string | null;
-        photo_frame: PhotoFrameValue | null;
-        jabatan: string | null;
-      }>({
+      fetchAllPages<
+        History & {
+          id: string;
+          nama: string;
+          tim: string | null;
+          batch_name: string | null;
+          foto_url: string | null;
+          photo_frame: PhotoFrameValue | null;
+          jabatan: string | null;
+        }
+      >({
         build: ({ from, to }) =>
           supabaseAdmin
             .from("profiler_peserta")
-            .select("id, nama, tim, batch_name, foto_url, photo_frame, jabatan")
+            .select(
+              `id, nama, tim, batch_name, foto_url, photo_frame, jabatan,${historyFields}`,
+            )
             .order("nama")
             .order("id", { ascending: true })
             .range(from, to),
@@ -498,8 +523,23 @@ async function buildAgentDirectory(
           Number(b.service === primary) - Number(a.service === primary) ||
           b.service.localeCompare(a.service),
       );
+    const { exits, ...identity } = profile;
+    const periodIdsByDuty = (duty: "none" | "partial") =>
+      exits?.length
+        ? periods
+            .filter((p) => periodDuty({ exits }, p.year, p.month) === duty)
+            .map((p) => p.id)
+        : [];
     const agent: AgentDirectoryEntry = {
-      ...profile,
+      ...identity,
+      lastWorkingDate: employment({ exits }).lastWorkingDate,
+      excludedPeriods: periodIdsByDuty("none"),
+      partialPeriods: periodIdsByDuty("partial"),
+      excludedMonths: exits?.length
+        ? Array.from({ length: 12 }, (_, i) => i + 1).filter(
+            (m) => periodDuty({ exits }, year, m) === "none",
+          )
+        : [],
       tim: profile.tim ?? "",
       batch: profile.batch_name ?? "",
       batch_name: profile.batch_name ?? "",

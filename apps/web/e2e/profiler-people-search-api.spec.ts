@@ -158,8 +158,11 @@ test("admin: kolom ringkas, hanya folder tahun itu, dibatasi 20 baris dengan tot
   const [query] = pesertaQueries();
   expect(pesertaQueries()).toHaveLength(1);
   expect(query?.searchParams.get("select")?.replace(/\s/g, "")).toBe(
-    "id,nama,jabatan,batch_name",
+    "id,nama,jabatan,batch_name,departed:profiler_resignations()",
   );
+  // Peserta yang sudah lewat hari terakhirnya tidak ikut hasil bawaan.
+  expect(query?.searchParams.get("departed")).toBe("is.null");
+  expect(query?.searchParams.get("departed.status")).toBe("eq.open");
   expect(query?.searchParams.get("batch_name")).toBe(
     'in.("Tim Call","Batch Pagi")',
   );

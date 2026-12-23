@@ -1,3 +1,4 @@
+import { validateWorkDates } from "../employment";
 import { applyPesertaScope, pesertaScopeFromIds } from "../access/scope";
 import { supabaseAdmin } from "../../lib/supabase";
 import { UserFacingError } from "../../lib/user-facing-error";
@@ -95,7 +96,9 @@ export async function createPerfectScoreSession(
   peserta_id: string,
   period_id: string,
   service_type: ServiceType,
+  tanggal_layanan?: string,
 ): Promise<QATemuan[]> {
+  await validateWorkDates(peserta_id, period_id, [tanggal_layanan]);
   const { data: periodInfo } = await supabaseAdmin
     .from("qa_periods")
     .select("year")
@@ -187,6 +190,7 @@ export async function createPerfectScoreSession(
       no_tiket: `__PHANTOM__${phantomBatchId}_${sessionIdx + 1}`,
       nilai: 3,
       service_type,
+      tanggal_layanan: tanggal_layanan ?? null,
       is_phantom_padding: true,
       phantom_batch_id: phantomBatchId,
     })),
@@ -226,6 +230,11 @@ function temuanTimeError(service: ServiceType, time: TemuanWaktu): string | null
 export async function validateTemuanBatch(
   items: CreateTemuanBatch,
 ): Promise<PreviewResult> {
+  await validateWorkDates(
+    items.peserta_id,
+    items.period_id,
+    items.items.map((i) => i.tanggal_layanan),
+  );
   const [activeVersion, validIndicators, existing] = await Promise.all([
     resolveEffectiveRuleVersionForPeriod(
       items.service_type,
@@ -712,14 +721,22 @@ export async function refreshDashboardSummary(
 }
 
 export async function updateTemuan(id: string, updates: UpdateTemuan) {
-  if (updates.jam_layanan != null || updates.durasi_detik != null) {
+  if (
+    updates.tanggal_layanan !== undefined ||
+    updates.jam_layanan != null ||
+    updates.durasi_detik != null
+  ) {
     const { data: row, error } = await supabaseAdmin
       .from("qa_temuan")
-      .select("service_type")
+      .select("service_type,peserta_id,period_id")
       .eq("id", id)
       .maybeSingle();
     if (error) throw new UserFacingError("Gagal membaca temuan. Coba lagi sebentar.");
     if (!row) throw new UserFacingError("Temuan tidak ditemukan.");
+    if (updates.tanggal_layanan !== undefined)
+      await validateWorkDates(row.peserta_id, row.period_id, [
+        updates.tanggal_layanan,
+      ]);
     const timeError = temuanTimeError(row.service_type, updates);
     if (timeError) throw new UserFacingError(timeError);
   }
