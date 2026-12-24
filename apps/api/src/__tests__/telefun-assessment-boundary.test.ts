@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   parseTelefunScoreResult,
   parseVoiceQualityAssessment,
-  TELEFUN_VOICE_ASSESSMENT_JSON_SCHEMA,
 } from "@trainers/types";
 
 const validAssessment = {
@@ -97,24 +96,5 @@ describe("parseTelefunScoreResult", () => {
         assessment: { ...validAssessment, overallScore: 7 },
       }),
     ).toBeNull();
-  });
-});
-
-describe("TELEFUN_VOICE_ASSESSMENT_JSON_SCHEMA", () => {
-  it("exports the complete provider-neutral voice assessment schema", () => {
-    expect(TELEFUN_VOICE_ASSESSMENT_JSON_SCHEMA.required).toEqual([
-      "overallScore",
-      "speakingRate",
-      "intonation",
-      "articulation",
-      "fillerWords",
-      "emotionalTone",
-      "transcript",
-      "highlights",
-      "strengths",
-    ]);
-    expect(
-      TELEFUN_VOICE_ASSESSMENT_JSON_SCHEMA.properties.fillerWords.required,
-    ).toContain("count");
   });
 });

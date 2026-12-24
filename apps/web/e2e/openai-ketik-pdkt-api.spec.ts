@@ -17,6 +17,7 @@ import { installLoopbackFetchGuard } from "./helpers/sidakRealBackend";
 test.describe.configure({ mode: "serial" });
 
 const LUNA = "openai-gpt-6-luna";
+const SUMOPOD_LUNA = "gpt-6-luna";
 const TERRA = "gpt-6.1-terra";
 const userId = "10000000-0000-4000-8000-000000000091";
 const usageContext = { module: "ketik", action: "chat_response" } as const;
@@ -58,6 +59,7 @@ let policyRows: Array<{ task: string; model_id: string }> = [];
 let thinkingRows: Array<{ scope: string; thinking_level: string | null }> = [];
 let openAiCalls: OpenAiBody[] = [];
 let geminiCalls: Array<{ model: string; system: string; prompt: string }> = [];
+let sumopodSystems: string[] = [];
 let usage: Record<string, unknown>[] = [];
 let settled: Record<string, unknown>[] = [];
 let reply = "";
@@ -70,6 +72,7 @@ function reset(
   thinkingRows = thinking;
   openAiCalls = [];
   geminiCalls = [];
+  sumopodSystems = [];
   usage = [];
   settled = [];
   invalidatePolicies();
@@ -198,6 +201,7 @@ test.beforeAll(async () => {
     SUPABASE_SERVICE_ROLE_KEY: "e2e-only",
     GEMINI_API_KEY: "e2e-only",
     OPENAI_API_KEY: "e2e-only",
+    SUMOPOD_API_KEY: "e2e-only",
     GEMINI_PROXY_URL: "",
   });
   installLoopbackFetchGuard();
@@ -216,6 +220,22 @@ test.beforeAll(async () => {
           output_tokens: 100,
           total_tokens: 5100,
         },
+      });
+    }
+    if (url.hostname === "ai.sumopod.com") {
+      const body = await request.json();
+      sumopodSystems.push(body.messages[0].content);
+      return Response.json({
+        id: "chatcmpl-e2e",
+        object: "chat.completion",
+        choices: [
+          {
+            index: 0,
+            finish_reason: "stop",
+            message: { role: "assistant", content: reply },
+          },
+        ],
+        usage: { prompt_tokens: 100, completion_tokens: 40, total_tokens: 140 },
       });
     }
     if (url.hostname === "generativelanguage.googleapis.com") {
@@ -410,7 +430,7 @@ test("review KETIK: skema ketat, tingkat berpikir dari Monitoring, hasil ringkas
 
   reset();
   await review.processKetikReviewJob("s1", "token");
-  expect(geminiCalls[0]!.system).not.toContain("BATAS PANJANG");
+  expect(geminiCalls[0]!.system).toContain("BATAS PANJANG");
 });
 
 async function evaluate(selectedModel: string) {
@@ -447,5 +467,22 @@ test("penilaian PDKT: model sendiri dari Monitoring, atau mengikuti model simula
   await evaluate("gemini-3.5-flash-lite");
   expect(openAiCalls).toEqual([]);
   expect(geminiCalls[0]!.model).toBe("gemini-3.5-flash-lite");
-  expect(geminiCalls[0]!.system).not.toContain("BATAS PANJANG");
+  expect(geminiCalls[0]!.system).toContain("BATAS PANJANG");
+});
+
+test("penilaian lewat SumoPod juga dibatasi panjangnya", async () => {
+  reset([
+    { task: "ketik_review", model_id: SUMOPOD_LUNA },
+    { task: "pdkt_evaluation", model_id: SUMOPOD_LUNA },
+  ]);
+  reply = JSON.stringify(REVIEW);
+  const result = await review.processKetikReviewJob("s1", "token");
+  expect(result).toMatchObject({ status: "completed" });
+  await evaluate("gemini-3.8-flash");
+
+  expect(geminiCalls).toEqual([]);
+  expect(openAiCalls).toEqual([]);
+  expect(sumopodSystems).toHaveLength(2);
+  for (const system of sumopodSystems)
+    expect(system).toContain("BATAS PANJANG");
 });

@@ -15,33 +15,39 @@ dicek dengan panggilan nyata.
 [Bukti audio Hydrogen](archive/plans/telefun-hydrogen-annotations-fix.md)
 memakai audio sintetis; bukti tersebut bukan evaluasi menyeluruh akurasi penilaian.
 
-### Jalur OpenAI (GPT 6.3 Astra)
+### Alur penilaian
 
-Sejak 2026-12-24 GPT 6.3 Astra bisa dipilih untuk `telefun_assessment`. Bentuk
-hasilnya sama dengan jalur Gemini, tetapi cara kerjanya dibuat lebih hemat:
+Sejak 2026-12-24 Gemini dan OpenAI memakai satu alur hemat yang sama
+(`apps/api/src/lib/telefun-scoring.ts`):
 
 1. Server mengukur lama bicara agen dengan FFmpeg (jeda sunyi minimal 0,6 detik
    tidak dihitung; ambang sunyi mengikuti kebisingan latar dan keras suara
-   rekaman itu sendiri) dan membuat MP3 tanpa jeda itu. Bicara kurang dari 5 detik ditolak sebelum ada panggilan AI.
-2. Astra mendengar MP3 itu satu kali dan memberi skor intonasi, artikulasi,
-   nada emosional, bukti singkat, serta daftar kata pengisi yang terdengar.
-3. GPT 6.1 Terra (tetap, `TELEFUN_OPENAI_REPORT_MODEL`) menulis verdict,
-   feedback, highlights, strengths, dan catatan isi dari hasil Astra dan
-   transkrip. Terra tidak mendengar rekaman dan tidak bisa mengubah skor Astra.
+   rekaman itu sendiri) dan membuat MP3 tanpa jeda itu. Bicara kurang dari 5
+   detik ditolak sebelum ada panggilan AI.
+2. Model terpilih mendengar MP3 itu satu kali dan memberi skor intonasi,
+   artikulasi, nada emosional, bukti singkat, serta daftar kata pengisi yang
+   terdengar.
+3. Satu panggilan teks menulis verdict, feedback, highlights, strengths, dan
+   catatan isi dari hasil langkah 2 dan transkrip. Panggilan ini tidak mendengar
+   rekaman dan tidak bisa mengubah skor langkah 2. Untuk Gemini modelnya sama
+   dengan langkah 2; untuk Astra selalu GPT 6.1 Terra
+   (`TELEFUN_OPENAI_REPORT_MODEL`), karena teks Astra 8x lebih mahal.
 
-Teks agen berasal dari transkrip panggilan (`messages`), sehingga
-`reviewTranscript` bernilai `null` dan salah dengar pada panggilan tidak
-dikoreksi seperti di jalur Gemini. Astra menulis transkrip sendiri hanya bila
-transkrip panggilan kosong. WPM adalah jumlah kata transkrip dibagi lama bicara
-terukur. Kegagalan tidak berpindah ke Gemini. Anotasi mengirim rekaman utuh ke
-Astra karena membutuhkan waktu kejadian. Tingkat berpikir yang tidak diatur
-dikirim sebagai `low`. Akurasi Astra untuk nada Bahasa Indonesia belum diuji
-dengan rekaman nyata.
+Teks agen berasal dari transkrip panggilan (`messages`), jadi `reviewTranscript`
+hasil baru bernilai `null` dan salah dengar pada panggilan tidak dikoreksi. Hasil
+lama yang menyimpan `reviewTranscript` tetap ditampilkan. Model menulis transkrip
+sendiri hanya bila transkrip panggilan kosong. WPM adalah jumlah kata transkrip
+dibagi lama bicara terukur. Pada 19 sesi prod November–Desember 2026, median
+jumlah kata transkrip panggilan 94–99% dari transkrip rekaman, tergantung model
+panggilan. Kegagalan tidak berpindah ke provider lain. Anotasi memakai rekaman
+utuh karena membutuhkan waktu kejadian. Tingkat berpikir `telefun_assessment`
+yang tidak diatur atau tidak didukung model dikirim sebagai `LOW`. Akurasi nada
+Bahasa Indonesia dengan alur ini belum diuji dengan rekaman nyata.
 
 Ringkasan coaching setelah penilaian (3–5 rekomendasi teks) memakai tugas
 terpisah `telefun_coaching`. Tugas ini hanya butuh teks, jadi semua model teks
 boleh dipilih, termasuk OpenAI langsung atau GPT 6 Luna lewat SumoPod;
-bawaan kode Gemini 3.8 Flash. Transkripsi, penilaian audio, dan anotasi tetap
+bawaan kode Gemini 3.8 Flash. Penilaian audio dan anotasi tetap
 mengikuti `telefun_assessment`. Semua provider membalas dalam bentuk
 `{"recommendations": [{text, priority}]}`; balasan yang tidak sesuai dianggap
 gagal dan tidak menyimpan ringkasan.
@@ -102,10 +108,9 @@ mengubah skor suara atau rumus radar, dan tidak menambah panggilan AI; field
 ini dihasilkan oleh panggilan assessment yang sudah ada. Ketepatan informasi
 hanya dinilai sejauh dapat dibuktikan oleh konteks; tidak ada sumber aturan
 eksternal baru. Intonasi, artikulasi, dan nada emosional tetap dinilai dari audio.
-Untuk penilaian baru/Telaah ulang di jalur Gemini, transkripsi agen terpisah menjadi sumber teks,
-WPM, dan hitungan kata pengisi; detail alur/clamp/batasnya ada di
-[Scoring runtime](telefun.md#scoring-runtime). Anotasi isi tetap memakai transkrip
-dua arah `messages` dan tidak menambah panggilan tersendiri. Keandalan klasifikasi
+Sumber teks agen, WPM, dan hitungan kata pengisi dijelaskan di
+[Alur penilaian](#alur-penilaian). Anotasi isi memakai transkrip dua arah
+`messages` dan tidak menambah panggilan tersendiri. Keandalan klasifikasi
 semantik tetap bergantung pada model.
 
 Backend mencocokkan kutipan dengan ucapan pembicara yang benar. Field opsional

@@ -2,6 +2,7 @@
 
 Satu baris per keputusan, terbaru di atas: tanggal, keputusannya, siapa yang memutuskan, dan alasan singkat. Untuk desain teknis yang panjang, pakai file di `docs/adr/`. Aturan yang dihapus dari `AGENTS.md` saat ditinjau juga dicatat di sini.
 
+- 2026-12-24: Gemini dan SumoPod tetap dipakai sebagai cadangan, dan penilaiannya ikut dibuat hemat. Telefun memakai alur yang sama dengan Astra (rekaman didengar satu kali tanpa jeda sunyi, transkrip dari panggilan), jadi kata yang salah dengar saat panggilan tidak dikoreksi lagi. Hasil review KETIK dan penilaian PDKT dibatasi panjangnya untuk semua model; contoh balasan PDKT tetap utuh. (Fajar)
 - 2026-12-24: Pengaturan KETIK, PDKT, dan Telefun memakai susunan dan cara simpan yang sama. Skenario, karakter, dan template disimpan atau dihapus langsung dari editornya, dan "Pulihkan bawaan" langsung menyimpan di ketiganya. (Fajar)
 - 2026-12-24: Pengaturan PDKT memakai tiga tab (Skenario, Konsumen, AI & gambar) tanpa pengaturan baru. Menyimpan atau menghapus skenario dan karakter dari editornya langsung berlaku; perubahan lain tetap menunggu tombol Simpan. (Fajar)
 - 2026-12-23: Fajar memilih resign berdasarkan hari terakhir bekerja di Profiler. SIDAK mempertahankan riwayat pada tim asal, membebaskan target bulan parsial dan mewajibkan tanggal layanan untuk input baru bulan itu. Peserta yang punya temuan QA tidak bisa dihapus.

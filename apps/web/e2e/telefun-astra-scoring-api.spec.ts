@@ -4,10 +4,21 @@ import { expect, test } from "@playwright/test";
 import { eligibleModelsForTask } from "@trainers/types";
 import { Hono } from "hono";
 import { installLoopbackFetchGuard } from "./helpers/sidakRealBackend";
+import {
+  TELEFUN_HEARING as HEARING,
+  TELEFUN_REPORT as REPORT,
+  agentWebm as webm,
+  geminiAudio,
+  geminiCallKind,
+  geminiPrompt,
+  geminiReply,
+  type GeminiPayload,
+} from "./helpers/telefunScoringFixtures";
 
 /**
- * Penilaian Telefun lewat OpenAI: Astra mendengar rekaman satu kali tanpa jeda
- * sunyi, Terra menulis penjelasannya. Route, analisis, dan ffmpeg asli;
+ * Penilaian Telefun: rekaman didengar satu kali tanpa jeda sunyi, lalu satu
+ * panggilan teks menulis penjelasannya. OpenAI memakai Astra lalu Terra, Gemini
+ * memakai model yang dipilih untuk keduanya. Route, analisis, dan ffmpeg asli;
  * database, storage, dan penyedia AI ditiru di dalam worker ini.
  */
 test.describe.configure({ mode: "serial" });
@@ -25,40 +36,6 @@ const messages = [
 /** 26 kata dalam 12 detik bicara. */
 const EXPECTED_WPM = 130;
 
-const HEARING = {
-  intonation: { score: 6, evidence: "Nada datar saat menyebut tagihan." },
-  articulation: { score: 8, evidence: "Kata pelunasan terdengar jelas." },
-  emotionalTone: {
-    score: 7,
-    dominant: "tenang",
-    evidence: "Sabar saat meminta konsumen menunggu.",
-  },
-  fillers: ["eh", "anu", "eh"],
-};
-const text = (label: string) => ({
-  verdict: `${label} sudah cukup baik namun masih bisa ditingkatkan lagi.`,
-  feedback: `${label} terdengar cukup baik bagi konsumen, tetapi perlu latihan singkat setiap hari.`,
-});
-const REPORT = {
-  speakingRate: { score: 2, ...text("Kecepatan") },
-  intonation: text("Intonasi"),
-  articulation: text("Artikulasi"),
-  fillerWords: { score: 10, ...text("Kata pengisi") },
-  emotionalTone: text("Nada emosional"),
-  highlights: [
-    "Agen membuka pemeriksaan dengan sopan.",
-    "Agen menjelaskan status data pelunasan.",
-    "Agen menutup dengan janji tindak lanjut.",
-  ],
-  strengths: [
-    "Meminta izin sebelum memeriksa.",
-    "Menyebut data pelunasan dengan jelas.",
-    "Memberi kepastian waktu tindak lanjut.",
-  ],
-  caseCore: "Tagihan belum berubah setelah dilunasi.",
-  consumerPoints: [],
-  agentNotes: [],
-};
 const ANNOTATIONS = {
   annotations: [
     {
@@ -81,11 +58,13 @@ interface OpenAiBody {
   input: Array<{
     role: string;
     content:
-      | string
-      | Array<{ type: string; text?: string; audio_url?: string }>;
+      string | Array<{ type: string; text?: string; audio_url?: string }>;
   }>;
   text?: {
-    format: { strict?: boolean; schema?: { properties: Record<string, unknown> } };
+    format: {
+      strict?: boolean;
+      schema?: { properties: Record<string, unknown> };
+    };
   };
 }
 
@@ -96,27 +75,13 @@ let invalidatePolicy: () => void;
 let row: Record<string, unknown>;
 let policyRows: Array<{ task: string; model_id: string }>;
 let openAiCalls: OpenAiBody[];
-let geminiCalls: number;
+let geminiCalls: Array<{ model: string; payload: GeminiPayload }>;
 let failReport: boolean;
 let storedRecommendations: unknown[] | undefined;
 let storedAnnotations: unknown[] | undefined;
 let usage: Record<string, unknown>[];
 let recording: Buffer;
 let speech: Buffer;
-
-/** 30 detik: tiga kali 4 detik bersuara lalu 6 detik nyaris sunyi. */
-function webm(volume: string, seconds: number): Buffer {
-  return execFileSync(
-    "ffmpeg",
-    [
-      ...["-loglevel", "error", "-f", "lavfi"],
-      ...["-i", `sine=frequency=300:duration=${seconds}`],
-      ...["-af", `volume='${volume}':eval=frame`],
-      ...["-c:a", "libopus", "-f", "webm", "pipe:1"],
-    ],
-    { maxBuffer: 16 * 1024 * 1024 },
-  );
-}
 
 function audioOf(call: OpenAiBody): Buffer | null {
   for (const item of call.input) {
@@ -152,6 +117,11 @@ function mp3Seconds(audio: Buffer): number {
   return pcm.length / 2 / 8000;
 }
 
+const hearingFor = (fields: Record<string, unknown>) => ({
+  ...HEARING,
+  ...("transcript" in fields ? { transcript: AGENT_TEXT } : {}),
+});
+
 function reset(overrides: Record<string, unknown> = {}) {
   policyRows = [
     { task: "telefun_assessment", model_id: ASTRA },
@@ -159,7 +129,7 @@ function reset(overrides: Record<string, unknown> = {}) {
   ];
   invalidatePolicy();
   openAiCalls = [];
-  geminiCalls = 0;
+  geminiCalls = [];
   failReport = false;
   storedRecommendations = undefined;
   storedAnnotations = undefined;
@@ -188,6 +158,7 @@ const post = (path: string) =>
   app.request(`http://localhost${path}/${sessionId}`, { method: "POST" });
 
 test.beforeAll(async () => {
+  // 30 detik: tiga kali 4 detik bersuara lalu 6 detik nyaris sunyi.
   speech = webm("if(lt(mod(t,10),4),0.5,0.0005)", 30);
   database = createServer(async (req, res) => {
     const url = new URL(req.url!, "http://127.0.0.1");
@@ -258,10 +229,23 @@ test.beforeAll(async () => {
   guardedFetch = globalThis.fetch;
   globalThis.fetch = async (input, init) => {
     const request = new Request(input, init);
-    const { hostname } = new URL(request.url);
+    const { hostname, pathname } = new URL(request.url);
     if (hostname === "generativelanguage.googleapis.com") {
-      geminiCalls += 1;
-      return new Response("{}", { status: 400 });
+      const payload = (await request.json()) as GeminiPayload;
+      geminiCalls.push({
+        model: pathname.split("/models/")[1]!.split(":")[0]!,
+        payload,
+      });
+      const kind = geminiCallKind(payload);
+      if (kind === "report" && failReport)
+        return Response.json({ error: { message: "bad" } }, { status: 400 });
+      return geminiReply(
+        kind === "hearing"
+          ? hearingFor(payload.generationConfig.responseSchema!.properties)
+          : kind === "report"
+            ? REPORT
+            : COACHING,
+      );
     }
     if (hostname !== "api.openai.com") return guardedFetch(request);
     const body = (await request.json()) as OpenAiBody;
@@ -271,10 +255,7 @@ test.beforeAll(async () => {
       return Response.json({ error: { message: "bad" } }, { status: 400 });
     const result =
       "fillers" in fields
-        ? {
-            ...HEARING,
-            ...("transcript" in fields ? { transcript: AGENT_TEXT } : {}),
-          }
+        ? hearingFor(fields)
         : "highlights" in fields
           ? REPORT
           : "annotations" in fields
@@ -325,9 +306,11 @@ test("Astra mendengar satu kali tanpa jeda sunyi dan Terra menulis penjelasannya
   reset();
   const response = await post("/score");
   expect(response.status, await response.clone().text()).toBe(200);
-  await expect.poll(() => storedRecommendations).toEqual(COACHING.recommendations);
+  await expect
+    .poll(() => storedRecommendations)
+    .toEqual(COACHING.recommendations);
 
-  expect(geminiCalls).toBe(0);
+  expect(geminiCalls).toEqual([]);
   expect(openAiCalls.map((call) => call.model)).toEqual([ASTRA, TERRA, TERRA]);
   const [hearing, report] = openAiCalls as [OpenAiBody, OpenAiBody];
 
@@ -424,24 +407,109 @@ test("kegagalan OpenAI tidak pindah diam-diam ke Gemini dan tidak menyimpan hasi
   const response = await post("/score");
   expect(response.status).toBe(500);
   expect(openAiCalls.map((call) => call.model)).toEqual([ASTRA, TERRA]);
-  expect(geminiCalls).toBe(0);
+  expect(geminiCalls).toEqual([]);
   expect(row.voice_assessment).toBeNull();
 
   reset();
   recording = Buffer.from("bukan rekaman");
   expect((await post("/score")).status).toBe(500);
   expect(openAiCalls).toEqual([]);
-  expect(geminiCalls).toBe(0);
+  expect(geminiCalls).toEqual([]);
 });
 
 test("anotasi memakai rekaman utuh supaya waktu kejadiannya cocok", async () => {
   reset();
   const response = await post("/annotations/generate");
   expect(response.status, await response.clone().text()).toBe(200);
-  expect(geminiCalls).toBe(0);
+  expect(geminiCalls).toEqual([]);
   expect(openAiCalls).toHaveLength(1);
   expect(openAiCalls[0]!.model).toBe(ASTRA);
   expect(openAiCalls[0]!.reasoning).toEqual({ effort: "low" });
   expect(mp3Seconds(audioOf(openAiCalls[0]!)!)).toBeGreaterThan(29);
   expect(storedAnnotations).toMatchObject([{ timestamp_ms: 1200 }]);
+});
+
+const FLASH = "gemini-3.8-flash";
+const NEON = "gemini-4-neon";
+const geminiPolicy = (model_id: string) => [
+  { task: "telefun_assessment", model_id },
+  { task: "telefun_coaching", model_id: TERRA },
+];
+
+for (const model of [FLASH, NEON])
+  test(`${model} mendengar satu kali tanpa jeda sunyi lalu menulis penjelasannya`, async () => {
+    reset();
+    policyRows = geminiPolicy(model);
+    const response = await post("/score");
+    expect(response.status, await response.clone().text()).toBe(200);
+    await expect.poll(() => storedRecommendations).toBeDefined();
+
+    expect(geminiCalls.map((call) => call.model)).toEqual([model, model]);
+    const [hearing, report] = geminiCalls.map((call) => call.payload) as [
+      GeminiPayload,
+      GeminiPayload,
+    ];
+    const audio = geminiAudio(hearing)!;
+    expect(audio.mimeType).toBe("audio/mpeg");
+    const seconds = mp3Seconds(Buffer.from(audio.data, "base64"));
+    expect(seconds).toBeGreaterThan(11.5);
+    expect(seconds).toBeLessThan(15);
+    // Transkrip panggilan sudah ada, jadi tidak dibayar untuk ditulis ulang.
+    expect(
+      hearing.generationConfig.responseSchema!.properties,
+    ).not.toHaveProperty("transcript");
+    expect(geminiAudio(report)).toBeUndefined();
+    expect(geminiPrompt(report)).toContain("Nada datar saat menyebut tagihan.");
+    expect(geminiPrompt(report)).toContain(AGENT_TEXT);
+    for (const payload of [hearing, report])
+      expect(payload.generationConfig.thinkingConfig).toEqual({
+        thinkingLevel: "LOW",
+      });
+
+    const assessment = row.voice_assessment as Record<string, any>;
+    expect(assessment.intonation).toEqual({ score: 6, ...REPORT.intonation });
+    expect(
+      Math.abs(assessment.speakingRate.wordsPerMinute - EXPECTED_WPM),
+    ).toBeLessThanOrEqual(3);
+    expect(assessment.fillerWords).toMatchObject({ count: 3, score: 6 });
+    expect(assessment.transcript).toBe(AGENT_TEXT);
+    expect(assessment.contentReview.caseCore).toBe(REPORT.caseCore);
+    expect(assessment.reviewTranscript).toBeNull();
+    expect(
+      usage
+        .filter((log) => log.action !== "coaching_summary")
+        .map((log) => [log.action, log.model_id]),
+    ).toEqual([
+      ["voice_assessment", model],
+      ["voice_assessment_report", model],
+    ]);
+  });
+
+test("Gemini menulis transkrip hanya bila transkrip panggilan kosong", async () => {
+  reset({ messages: [] });
+  policyRows = geminiPolicy(FLASH);
+  const response = await post("/score");
+  expect(response.status, await response.clone().text()).toBe(200);
+  await expect.poll(() => storedRecommendations).toBeDefined();
+  expect(
+    geminiCalls[0]!.payload.generationConfig.responseSchema!.properties,
+  ).toHaveProperty("transcript");
+  expect((row.voice_assessment as Record<string, any>).transcript).toBe(
+    AGENT_TEXT,
+  );
+});
+
+test("Gemini: bicara terlalu pendek tanpa biaya, kegagalan tidak pindah ke OpenAI", async () => {
+  reset();
+  policyRows = geminiPolicy(FLASH);
+  recording = webm("if(lt(t,3),0.5,0.0005)", 20);
+  expect((await post("/score")).status).toBe(422);
+  expect(geminiCalls).toEqual([]);
+
+  reset();
+  policyRows = geminiPolicy(FLASH);
+  failReport = true;
+  expect((await post("/score")).status).toBe(500);
+  expect(openAiCalls).toEqual([]);
+  expect(row.voice_assessment).toBeNull();
 });
