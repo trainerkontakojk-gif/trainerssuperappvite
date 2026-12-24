@@ -281,6 +281,7 @@ test("selectable pricing matches catalogs and policies without retired or realti
       "claude-opus-5-5",
       "openai-gpt-6-luna",
       "gpt-6.1-terra",
+      "gpt-6.3-astra",
       "gpt-5.4-mini",
     ].sort(),
   );

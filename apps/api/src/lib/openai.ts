@@ -19,8 +19,21 @@ export interface OpenAIResponse {
 
 type Content = { role: string; parts: { text: string }[] };
 
+/** A recording as OpenAI's `input_audio` accepts it (max 20 min, 50 MiB). */
+export interface OpenAIAudio {
+  mimeType: "audio/mpeg";
+  data: Buffer;
+}
+
 type InputMessage =
   | { role: "user" | "assistant"; content: string }
+  | {
+      role: "user";
+      content: Array<
+        | { type: "input_text"; text: string }
+        | { type: "input_audio"; audio_url: string }
+      >;
+    }
   | {
       role: "developer";
       content: Array<{
@@ -124,6 +137,8 @@ export async function generateOpenAIContent(options: {
   /** Level from `resolveAiThinkingLevel`; undefined keeps the model default. */
   thinkingLevel?: AiThinkingLevel;
   contents: Content[];
+  /** Heard with the last message. Only models with `supportsAudioInput`. */
+  audio?: OpenAIAudio;
   temperature?: number;
   responseMimeType?: string;
   responseSchema?: unknown;
@@ -204,6 +219,25 @@ export async function generateOpenAIContent(options: {
       return { success: false, error };
     }
     input.push({ role, content: content.parts.map((part) => part.text).join(" ") });
+  }
+  if (options.audio) {
+    const last = input.pop();
+    if (last?.role !== "user" || typeof last.content !== "string") {
+      const error = "Format pesan AI tidak didukung.";
+      await logTerminal("failed", {}, error);
+      return { success: false, error };
+    }
+    const { mimeType, data } = options.audio;
+    input.push({
+      role: "user",
+      content: [
+        { type: "input_text", text: last.content },
+        {
+          type: "input_audio",
+          audio_url: `data:${mimeType};base64,${data.toString("base64")}`,
+        },
+      ],
+    });
   }
   const body: Record<string, unknown> = {
     model: getProviderModelId(modelId),

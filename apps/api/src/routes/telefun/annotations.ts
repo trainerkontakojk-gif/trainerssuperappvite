@@ -10,7 +10,10 @@ import { zValidator } from "@hono/zod-validator";
 import { User } from "@supabase/supabase-js";
 import { createAdminClient } from "../../lib/supabase";
 import { generateGeminiContent } from "../../lib/gemini";
-import { TELEFUN_ASSESSMENT_MODEL } from "../../lib/ai-models";
+import { generateOpenAIContent } from "../../lib/openai";
+import { toOpenAIJsonSchema } from "../../lib/openai-json-schema";
+import { convertToMp3 } from "../../lib/telefun-ffmpeg";
+import { getProviderFromModelId } from "../../lib/ai-models";
 import { resolveTaskModel } from "../../lib/ai-model-policy";
 import { resolveAiThinkingLevel } from "../../lib/ai-thinking-policy";
 
@@ -436,11 +439,9 @@ telefunAnnotations.post(
         );
       }
 
-      const base64Audio = Buffer.from(await audioData.arrayBuffer()).toString(
-        "base64",
-      );
+      const recording = Buffer.from(await audioData.arrayBuffer());
 
-      // 3. Call Gemini for annotations
+      // 3. Ask the assessment model for annotations
       const prompt = `Analisis rekaman telepon simulasi layanan konsumen berikut.
 Skenario: ${session.scenario_title || "Tidak diketahui"}
 Konsumen: ${session.consumer_name || "Tidak diketahui"}
@@ -462,36 +463,52 @@ Berikan maksimal 30 anotasi dan 5 rekomendasi coaching. Deskripsi maksimal 500 k
 Gunakan timestamp_ms berupa bilangan bulat minimal 0 dan priority berupa bilangan bulat 1 sampai 5.`;
 
       const { modelId } = await resolveTaskModel("telefun_assessment");
-      const result = await generateGeminiContent({
-        model: modelId || TELEFUN_ASSESSMENT_MODEL,
+      const request = {
+        model: modelId,
         thinkingLevel: await resolveAiThinkingLevel(
           "telefun_assessment",
-          modelId || TELEFUN_ASSESSMENT_MODEL,
+          modelId,
         ),
         systemInstruction:
           "Anda adalah pelatih komunikasi profesional. Analisis rekaman telepon dan berikan catatan objektif dalam format JSON. Gunakan Bahasa Indonesia.",
-        contents: [
-          {
-            role: "user",
-            parts: [
-              { text: prompt },
-              {
-                inlineData: {
-                  mimeType: "audio/webm",
-                  data: base64Audio,
-                },
-              },
-            ],
-          },
-        ],
         responseMimeType: "application/json",
-        responseSchema: REPLAY_ANNOTATION_SCHEMA,
         usageContext: {
           module: "telefun",
           action: "replay-annotation-generation",
         },
         userId: user.id,
-      });
+      } as const;
+      // The whole recording, silence included: annotations carry timestamps.
+      const result =
+        getProviderFromModelId(modelId) === "openai"
+          ? await generateOpenAIContent({
+              ...request,
+              thinkingLevel: request.thinkingLevel ?? "LOW",
+              contents: [{ role: "user", parts: [{ text: prompt }] }],
+              audio: {
+                mimeType: "audio/mpeg",
+                data: await convertToMp3(recording),
+              },
+              responseSchema: toOpenAIJsonSchema(REPLAY_ANNOTATION_SCHEMA),
+            })
+          : await generateGeminiContent({
+              ...request,
+              contents: [
+                {
+                  role: "user",
+                  parts: [
+                    { text: prompt },
+                    {
+                      inlineData: {
+                        mimeType: "audio/webm",
+                        data: recording.toString("base64"),
+                      },
+                    },
+                  ],
+                },
+              ],
+              responseSchema: REPLAY_ANNOTATION_SCHEMA,
+            });
 
       if (!result.success) {
         return c.json(

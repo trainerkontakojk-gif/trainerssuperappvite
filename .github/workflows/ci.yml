@@ -63,6 +63,9 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      # telefun-astra-scoring-stub runs the real FFmpeg audio preparation.
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+
       - name: Playwright API projects (no backend)
         working-directory: apps/web
         run: >-
@@ -84,6 +87,7 @@ jobs:
           --project pdkt-consumer-email-stub
           --project telefun-language-evidence-stub
           --project telefun-coaching-model-stub
+          --project telefun-astra-scoring-stub
           --project openai-ketik-pdkt-stub
           --project dev-database-guard
           --project subdomain-robots

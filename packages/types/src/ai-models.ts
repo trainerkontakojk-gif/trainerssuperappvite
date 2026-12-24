@@ -680,6 +680,25 @@ export const TEXT_MODELS: AiModelInfo[] = [
     explicitPromptCache: true,
   },
   {
+    // https://developers.openai.com/api/docs/models/gpt-6.3-astra, checked
+    // 2026-12-24: the only OpenAI model that hears recordings; efforts low to
+    // max (no "none").
+    id: "gpt-6.3-astra",
+    name: "GPT 6.3 Astra",
+    description:
+      "Model OpenAI terkuat, satu-satunya yang bisa mendengar rekaman.",
+    provider: "openai",
+    timeoutMs: 180_000,
+    capabilities: {
+      supportsText: true,
+      supportsImage: false,
+      supportsAudioInput: true,
+    },
+    supportedThinkingLevels: ["LOW", "MEDIUM", "HIGH"],
+    supportsTemperature: false,
+    explicitPromptCache: true,
+  },
+  {
     // Replaced by GPT 6 Luna (OpenAI) on 2026-12-19; kept for usage history.
     id: "gpt-5.6-luna",
     name: "GPT 5.6 Luna",
@@ -849,6 +868,7 @@ export const AI_MODELS: AiModelInfo[] = [
 export const OPENAI_TEXT_MODEL_IDS = [
   "openai-gpt-6-luna",
   "gpt-6.1-terra",
+  "gpt-6.3-astra",
   "gpt-5.4-mini",
 ] as const;
 
@@ -875,6 +895,7 @@ export const TEXT_SIMULATION_MODELS = TEXT_MODELS.filter(
 
 // Newest first, based on when each model became available in the app.
 const MODEL_IDS_NEWEST_FIRST = [
+  "gpt-6.3-astra",
   "gemini-helium",
   "openai-gpt-6-luna",
   "gpt-6.1-terra",

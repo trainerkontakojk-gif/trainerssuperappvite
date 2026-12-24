@@ -36,6 +36,21 @@ export const TELEFUN_FILLER_PATTERNS = [
   "e{2,}",
 ] as const;
 
+export function countTelefunFillers(text: string) {
+  const fillers = [
+    ...text.matchAll(
+      new RegExp(
+        `(?<![\\p{L}\\p{N}_])(?:${TELEFUN_FILLER_PATTERNS.join("|")})(?![\\p{L}\\p{N}_])`,
+        "giu",
+      ),
+    ),
+  ].map((match) => match[0]);
+  return {
+    fillerCount: fillers.length,
+    fillerExamples: [...new Set(fillers)].slice(0, 10),
+  };
+}
+
 export function computeTelefunSpeechMetrics(segments: TelefunAgentSegment[]) {
   const transcript = segments.map((segment) => segment.text).join(" ");
   const audibleText = transcript.replace(/\[tidak jelas\]/giu, " ");
@@ -45,14 +60,6 @@ export function computeTelefunSpeechMetrics(segments: TelefunAgentSegment[]) {
     (sum, segment) => sum + segment.endSec - segment.startSec,
     0,
   );
-  const fillers = [
-    ...audibleText.matchAll(
-      new RegExp(
-        `(?<![\\p{L}\\p{N}_])(?:${TELEFUN_FILLER_PATTERNS.join("|")})(?![\\p{L}\\p{N}_])`,
-        "giu",
-      ),
-    ),
-  ].map((match) => match[0]);
   return {
     transcript,
     wordCount,
@@ -61,8 +68,7 @@ export function computeTelefunSpeechMetrics(segments: TelefunAgentSegment[]) {
       speakingSeconds < 5
         ? null
         : Math.round((wordCount * 60) / speakingSeconds),
-    fillerCount: fillers.length,
-    fillerExamples: [...new Set(fillers)].slice(0, 10),
+    ...countTelefunFillers(audibleText),
   };
 }
 export type TelefunSpeechMetrics = ReturnType<
