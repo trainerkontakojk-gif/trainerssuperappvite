@@ -288,6 +288,17 @@ jobs:
           pindah-halaman-cepat.spec.ts
           --reporter=line
 
+      # Pengaturan PDKT tiga tab (plans/markdown/pdkt-pengaturan-tiga-tab.md):
+      # simpan sekali dari editor tanpa menghilangkan perubahan lain.
+      - name: Hermetic browser E2E (Pengaturan PDKT)
+        if: ${{ !cancelled() }}
+        working-directory: apps/web
+        run: >-
+          pnpm exec playwright test
+          pdkt-pengaturan-tiga-tab.spec.ts
+          --project=chromium
+          --reporter=line
+
       # Ukuran HP: project "hp" (Pixel 7) menjalankan setiap tes bertanda
       # @hp, jadi tes HP baru ikut CI tanpa menambah daftar di sini
       # (AGENTS.md, bagian Tests). Hanya file yang memuat @hp yang diberikan

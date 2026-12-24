@@ -3,7 +3,7 @@ import type { PdktScenario } from "@trainers/types";
 import { ConfirmDialog } from "../../../../components/ConfirmDialog";
 import { useCrudForm } from "../../../../hooks/useCrudForm";
 import { notify } from "../../../../lib/toast";
-import type { PdktAppSettings as AppSettings } from "../../pdktSettings";
+import { upsertById, type usePdktSettingsDraft } from "./usePdktSettingsDraft";
 import {
   findInvalidPdktRecipientEmails,
   normalizePdktScenarioDraft,
@@ -21,7 +21,11 @@ interface Props {
   confirmContainer?: HTMLElement | null;
   scenarios: PdktScenario[];
   scenarioForm: ReturnType<typeof useCrudForm<PdktScenario>>;
-  setLocalSettings: React.Dispatch<React.SetStateAction<AppSettings>>;
+  /** Perubahan daftar yang menunggu tombol Simpan (aktif/nonaktif). */
+  onScenariosChange: (scenarios: PdktScenario[]) => void;
+  /** Simpan atau hapus satu skenario langsung ke server. */
+  persistItem: ReturnType<typeof usePdktSettingsDraft>["persistItem"];
+  isSaving: boolean;
 }
 
 type ErrorKey = ScenarioValidationErrorKey;
@@ -44,7 +48,9 @@ export function PdktScenariosTab({
   confirmContainer,
   scenarios,
   scenarioForm,
-  setLocalSettings,
+  onScenariosChange,
+  persistItem,
+  isSaving,
 }: Props) {
   const [pendingConfirm, setPendingConfirm] = useState<
     { kind: "discard" } | { kind: "delete"; id: string } | null
@@ -113,19 +119,18 @@ export function PdktScenariosTab({
     closeEditor();
   };
 
-  const requestDelete = (id: string) => {
-    setPendingConfirm({ kind: "delete", id });
-  };
-
-  const confirmPending = () => {
+  const confirmPending = async () => {
     if (!pendingConfirm) return;
     if (pendingConfirm.kind === "delete") {
       const { id } = pendingConfirm;
-      setLocalSettings((previous) => ({
-        ...previous,
-        scenarios: previous.scenarios.filter((scenario) => scenario.id !== id),
-      }));
-      if (scenarioForm.isOpen && scenarioForm.editingId === id) closeEditor();
+      const deleted = await persistItem(
+        (current) => ({
+          ...current,
+          scenarios: current.scenarios.filter((scenario) => scenario.id !== id),
+        }),
+        "Skenario dihapus.",
+      );
+      if (deleted) closeEditor();
     } else {
       closeEditor();
     }
@@ -139,21 +144,23 @@ export function PdktScenariosTab({
       {...(pendingConfirm?.kind === "discard"
         ? {
             title: "Buang perubahan skenario?",
-            description: "Perubahan yang belum diterapkan akan hilang.",
+            description: "Perubahan yang belum disimpan akan hilang.",
             cancelLabel: "Lanjut mengubah",
             confirmLabel: "Buang perubahan",
           }
         : {
             title: "Hapus skenario ini?",
-            description: "Perubahan berlaku setelah Anda memilih Simpan.",
+            description:
+              "Skenario langsung dihapus dan tidak bisa dikembalikan.",
             confirmLabel: "Hapus skenario",
           })}
-      onConfirm={confirmPending}
+      busy={isSaving}
+      onConfirm={() => void confirmPending()}
       onCancel={() => setPendingConfirm(null)}
     />
   );
 
-  const applyScenario = () => {
+  const saveScenario = async () => {
     if (pendingAttachmentReads > 0) return;
     // Urutan sesuai tampilan editor: judul, kategori, isi kasus, lalu email
     // identitas di Opsi tambahan.
@@ -193,11 +200,21 @@ export function PdktScenariosTab({
         (creationMode === "manual" ? manualEmailBody : ""),
       alwaysUseSampleEmail: creationMode === "manual",
     });
-    setLocalSettings((previous) => ({
-      ...previous,
-      scenarios: scenarioForm.save(previous.scenarios, normalized),
-    }));
-    closeEditor();
+    const { editingId } = scenarioForm;
+    const item = scenarioForm
+      .save(scenarios, normalized)
+      .find((scenario, index) =>
+        editingId ? scenario.id === editingId : index === scenarios.length,
+      );
+    if (!item) return;
+    const stored = await persistItem(
+      (current) => ({
+        ...current,
+        scenarios: upsertById(current.scenarios, item),
+      }),
+      "Skenario tersimpan.",
+    );
+    if (stored) closeEditor();
   };
 
   const updateIdentity = (
@@ -323,56 +340,40 @@ export function PdktScenariosTab({
             pendingReads: pendingAttachmentReads,
           }}
           onCancel={cancel}
-          onApply={applyScenario}
-          onDelete={editingId ? () => requestDelete(editingId) : undefined}
+          onSave={() => void saveScenario()}
+          isSaving={isSaving}
+          onDelete={
+            editingId
+              ? () => setPendingConfirm({ kind: "delete", id: editingId })
+              : undefined
+          }
+          dropdownContainer={confirmContainer}
         />
         {confirmDialog}
       </>
     );
   }
 
-  const activeCount = scenarios.filter((scenario) => scenario.isActive).length;
+  const setAllActive = (isActive: boolean) =>
+    onScenariosChange(scenarios.map((scenario) => ({ ...scenario, isActive })));
+
   return (
-    <>
-      <ScenarioList
-        scenarios={scenarios}
-        activeCount={activeCount}
-        totalScenarios={scenarios.length}
-        allSelected={activeCount === scenarios.length && scenarios.length > 0}
-        noneSelected={activeCount === 0}
-        onSelectAll={() =>
-          setLocalSettings((previous) => ({
-            ...previous,
-            scenarios: previous.scenarios.map((scenario) => ({
-              ...scenario,
-              isActive: true,
-            })),
-          }))
-        }
-        onUnselectAll={() =>
-          setLocalSettings((previous) => ({
-            ...previous,
-            scenarios: previous.scenarios.map((scenario) => ({
-              ...scenario,
-              isActive: false,
-            })),
-          }))
-        }
-        onToggleScenario={(id) =>
-          setLocalSettings((previous) => ({
-            ...previous,
-            scenarios: previous.scenarios.map((scenario) =>
-              scenario.id === id
-                ? { ...scenario, isActive: !scenario.isActive }
-                : scenario,
-            ),
-          }))
-        }
-        onEdit={openEditor}
-        onDelete={requestDelete}
-        onAdd={() => openEditor(null)}
-      />
-      {confirmDialog}
-    </>
+    <ScenarioList
+      dropdownContainer={confirmContainer}
+      scenarios={scenarios}
+      onSelectAll={() => setAllActive(true)}
+      onUnselectAll={() => setAllActive(false)}
+      onToggleScenario={(id) =>
+        onScenariosChange(
+          scenarios.map((scenario) =>
+            scenario.id === id
+              ? { ...scenario, isActive: !scenario.isActive }
+              : scenario,
+          ),
+        )
+      }
+      onEdit={openEditor}
+      onAdd={() => openEditor(null)}
+    />
   );
 }
