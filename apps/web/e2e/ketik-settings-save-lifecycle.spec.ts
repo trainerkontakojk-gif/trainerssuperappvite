@@ -92,6 +92,7 @@ test("KETIK settings blocks double save and reset while a save is in flight", as
     await menu.getByRole("button", { name: /^Pengaturan/ }).click();
     const dialog = page.getByRole("dialog", { name: "Pengaturan KETIK" });
     await expect(dialog).toBeVisible({ timeout: 20000 });
+    await dialog.getByRole("switch").first().click();
     const save = dialog.getByRole("button", { name: "Simpan", exact: true });
     await save.dblclick();
     await expect.poll(() => settingsWrites).toBe(1);
@@ -114,128 +115,107 @@ test("KETIK settings blocks double save and reset while a save is in flight", as
     release();
   }
 });
-for (const contract of [
-  "partial result",
-  "retry",
-  "reopen",
-  "next revision",
-] as const) {
-  test(`KETIK global-personal save ${contract} acknowledges the completed stage`, async ({
-    page,
-  }) => {
-    let globalWrites = 0;
-    let personalWrites = 0;
-    const personalVersions: string[] = [];
-    const templateVersions: string[] = [];
-    const audit = await openHermeticShell(page, {
-      path: "/ketik",
-      auth: { role: "admin" },
-      expectedThirdPartyHosts: ["randomuser.me"],
-      apiMocks: mocks,
-      beforeNavigate: async () => {
-        await page.route("**/api/v1/ketik/templates", async (route) => {
-          globalWrites++;
-          templateVersions.push(
-            route.request().headers()["x-ketik-templates-version"] ?? "",
-          );
-          expect(route.request().postDataJSON().templates[0].content).toBe(
-            globalWrites === 1
-              ? "Salam standar yang diperbarui."
-              : "Revisi template berikutnya.",
-          );
-          await route.fulfill({
-            json: ok(null),
-            headers: {
-              "x-ketik-templates-version": "2026-11-08T01:01:00.000Z",
-            },
-          });
-        });
-        await page.route("**/api/v1/ketik/settings", async (route) => {
-          if (route.request().method() !== "PUT") return route.fallback();
-          personalWrites++;
-          personalVersions.push(
-            route.request().headers()["x-settings-version"] ?? "",
-          );
-          await route.fulfill(
-            personalWrites === 1
-              ? {
-                  status: 500,
-                  json: {
-                    success: false,
-                    error: {
-                      code: "SETTINGS_SAVE_FAILED",
-                      message: "Pengaturan pribadi belum tersimpan.",
-                    },
+
+test("KETIK template standar disimpan sekali dari editornya, tanpa menulis pengaturan pribadi", async ({
+  page,
+}) => {
+  const templateVersions: string[] = [];
+  const contents: string[] = [];
+  let personalWrites = 0;
+  const audit = await openHermeticShell(page, {
+    path: "/ketik",
+    auth: { role: "admin" },
+    expectedThirdPartyHosts: ["randomuser.me"],
+    apiMocks: mocks,
+    beforeNavigate: async () => {
+      await page.route("**/api/v1/ketik/templates", async (route) => {
+        const request = route.request();
+        templateVersions.push(
+          request.headers()["x-ketik-templates-version"] ?? "",
+        );
+        contents.push(request.postDataJSON().templates[0].content);
+        await route.fulfill(
+          contents.length === 1
+            ? {
+                status: 500,
+                json: {
+                  success: false,
+                  error: {
+                    code: "TEMPLATES_SAVE_FAILED",
+                    message: "Template standar belum tersimpan.",
                   },
-                }
-              : {
-                  json: ok(null),
-                  headers: { "x-settings-version": "2026-11-08T01:02:00.000Z" },
                 },
-          );
+              }
+            : {
+                json: ok(null),
+                headers: {
+                  "x-ketik-templates-version": "2026-11-08T01:01:00.000Z",
+                },
+              },
+        );
+      });
+      await page.route("**/api/v1/ketik/settings", async (route) => {
+        if (route.request().method() !== "PUT") return route.fallback();
+        personalWrites++;
+        await route.fulfill({
+          json: ok(null),
+          headers: { "x-settings-version": "2026-11-08T01:02:00.000Z" },
         });
-      },
-    });
-    const menu = page.getByRole("navigation", { name: "Menu KETIK" });
-    await expect(menu).toBeVisible({ timeout: 20000 });
-    await menu.getByRole("button", { name: /^Pengaturan/ }).click();
-    const dialog = page.getByRole("dialog", { name: "Pengaturan KETIK" });
-    await expect(dialog).toBeVisible({ timeout: 20000 });
-    await dialog.getByRole("tab", { name: /Template cepat/ }).click();
-    await dialog
-      .getByRole("button", { name: "Ubah template salam", exact: true })
-      .click();
-    await dialog
-      .getByRole("textbox", { name: "Isi template", exact: true })
-      .fill("Salam standar yang diperbarui.");
-    await dialog.getByRole("button", { name: "Terapkan", exact: true }).click();
-    await dialog.getByRole("button", { name: "Simpan", exact: true }).click();
-    await expect.poll(() => personalWrites).toBe(1);
-    await expect(
-      dialog.getByRole("button", { name: "Simpan", exact: true }),
-    ).toBeEnabled();
-    expect(globalWrites).toBe(1);
-    if (contract === "partial result") {
-      await expect(dialog.getByRole("alert")).toContainText(
-        /Template standar sudah tersimpan.*pengaturan pribadi/is,
-      );
-      await expect(
-        dialog.getByText("Salam standar yang diperbarui.", { exact: true }),
-      ).toBeVisible();
-    } else {
-      if (contract === "reopen") {
-        await dialog
-          .getByRole("button", { name: "Tutup pengaturan", exact: true })
-          .click();
-        await expect(dialog).toBeHidden();
-        await menu.getByRole("button", { name: /^Pengaturan/ }).click();
-        await dialog.getByRole("tab", { name: /Template cepat/ }).click();
-        await expect(
-          dialog.getByText("Salam standar yang diperbarui.", { exact: true }),
-        ).toBeVisible();
-      }
-      if (contract === "next revision") {
-        await dialog
-          .getByRole("button", { name: "Ubah template salam", exact: true })
-          .click();
-        await dialog
-          .getByRole("textbox", { name: "Isi template", exact: true })
-          .fill("Revisi template berikutnya.");
-        await dialog
-          .getByRole("button", { name: "Terapkan", exact: true })
-          .click();
-      }
-      await dialog.getByRole("button", { name: "Simpan", exact: true }).click();
-      await expect(dialog).toBeHidden();
-      expect(personalWrites).toBe(2);
-      expect(globalWrites).toBe(contract === "next revision" ? 2 : 1);
-      expect(templateVersions).toEqual(
-        contract === "next revision"
-          ? [version, "2026-11-08T01:01:00.000Z"]
-          : [version],
-      );
-      expect(personalVersions).toEqual([version, version]);
-    }
-    expectHermetic(audit);
+      });
+    },
   });
-}
+  const menu = page.getByRole("navigation", { name: "Menu KETIK" });
+  await expect(menu).toBeVisible({ timeout: 20000 });
+  await menu.getByRole("button", { name: /^Pengaturan/ }).click();
+  const dialog = page.getByRole("dialog", { name: "Pengaturan KETIK" });
+  await expect(dialog).toBeVisible({ timeout: 20000 });
+  // Perubahan lain yang belum disimpan harus tetap menunggu.
+  await dialog.getByRole("switch").first().click();
+  await dialog.getByRole("tab", { name: /^Template/ }).click();
+
+  const editor = page.getByRole("dialog", { name: "Ubah template standar" });
+  const content = editor.getByRole("textbox", { name: /^Isi template/ });
+  const save = editor.getByRole("button", { name: "Simpan template" });
+  const edit = dialog.getByRole("button", { name: "Ubah template salam" });
+
+  await edit.click();
+  await content.fill("Salam standar yang diperbarui.");
+  await save.click();
+  // Gagal: isian tetap ada dan bisa dicoba lagi.
+  await expect(page.locator("[data-sonner-toast]")).toBeVisible();
+  await expect(content).toHaveValue("Salam standar yang diperbarui.");
+  await save.click();
+  await expect(
+    dialog.getByText("Salam standar yang diperbarui.", { exact: true }),
+  ).toBeVisible();
+
+  await edit.click();
+  await content.fill("Revisi template berikutnya.");
+  await save.click();
+  await expect(
+    dialog.getByText("Revisi template berikutnya.", { exact: true }),
+  ).toBeVisible();
+  expect(contents).toEqual([
+    "Salam standar yang diperbarui.",
+    "Salam standar yang diperbarui.",
+    "Revisi template berikutnya.",
+  ]);
+  expect(templateVersions).toEqual([
+    version,
+    version,
+    "2026-11-08T01:01:00.000Z",
+  ]);
+  expect(personalWrites).toBe(0);
+  await expect(dialog.getByText("Belum disimpan")).toBeVisible();
+
+  // Buang perubahan lain, buka lagi: template baru tetap tampil.
+  await dialog.getByRole("button", { name: "Tutup pengaturan" }).click();
+  await page.getByRole("button", { name: "Buang perubahan" }).click();
+  await expect(dialog).toHaveCount(0);
+  await menu.getByRole("button", { name: /^Pengaturan/ }).click();
+  await dialog.getByRole("tab", { name: /^Template/ }).click();
+  await expect(
+    dialog.getByText("Revisi template berikutnya.", { exact: true }),
+  ).toBeVisible();
+  expectHermetic(audit);
+});

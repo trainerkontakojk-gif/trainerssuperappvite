@@ -354,7 +354,7 @@ test.describe("KETIK NIK dan email konsumen (hermetic)", () => {
     page,
   }) => {
     const { audit, dialog } = await openKetikSettings(page);
-    await dialog.getByRole("tab", { name: /^Identitas konsumen/ }).click();
+    await dialog.getByRole("tab", { name: /^Konsumen/ }).click();
 
     // Contoh dari pool latihan: NIK 16 digit berakhiran 0000, email gmail.
     const example = dialog.getByRole("region", {
@@ -369,6 +369,8 @@ test.describe("KETIK NIK dan email konsumen (hermetic)", () => {
     );
     await expect(example).toContainText("150 konsumen latihan");
 
+    await dialog.getByRole("combobox", { name: "Identitas konsumen" }).click();
+    await page.getByRole("option", { name: "Tentukan sendiri" }).click();
     const nik = dialog.getByRole("textbox", { name: /^NIK/ });
     const email = dialog.getByRole("textbox", { name: /^Alamat email/ });
     const city = dialog.getByRole("textbox", { name: /^Kota asal/ });

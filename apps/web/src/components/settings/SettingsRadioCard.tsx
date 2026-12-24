@@ -5,7 +5,7 @@ interface SettingsRadioCardProps {
   name: string;
   title: string;
   meta?: string;
-  description: string;
+  description?: string;
   selected: boolean;
   onSelect: () => void;
   /** Isi tambahan di bawah keterangan, misalnya contoh tulisan. */
@@ -49,9 +49,11 @@ export function SettingsRadioCard({
               <span className="text-caption font-normal text-fg2">{meta}</span>
             )}
           </span>
-          <span className="line-clamp-3 text-caption leading-[18px] text-fg2">
-            {description}
-          </span>
+          {description && (
+            <span className="line-clamp-3 text-caption leading-[18px] text-fg2">
+              {description}
+            </span>
+          )}
           {children}
         </span>
       </label>

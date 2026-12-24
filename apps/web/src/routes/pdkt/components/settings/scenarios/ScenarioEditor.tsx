@@ -1,13 +1,12 @@
 import type React from "react";
 import { PDKT_PROMPT_INPUT_LIMITS, type PdktScenario } from "@trainers/types";
-import { Button } from "../../../../../components/ui/button";
 import {
   SettingsField,
   SettingsInput,
   SettingsTextarea,
 } from "@/components/settings/SettingsPrimitives";
-import { SettingsDropdown } from "@/components/settings/SettingsDropdown";
-import { SettingsEditorShell } from "../SettingsEditorShell";
+import { SettingsCategoryField } from "@/components/settings/SettingsScenarioFields";
+import { SettingsItemEditor } from "@/components/settings/SettingsItemEditor";
 import { ScenarioAttachments } from "./ScenarioAttachments";
 import { ScenarioModeField } from "./ScenarioModeField";
 import { ScenarioRecipientsField } from "./ScenarioRecipientsField";
@@ -18,21 +17,16 @@ import type {
 } from "./ScenarioCreationValidation";
 import { getReplyDirection } from "./replyDirections";
 
-const NEW_CATEGORY = "NEW";
-
 type IdentityKey = "name" | "bodyName" | "email" | "city";
 
 interface Props {
   isNew: boolean;
+  isDirty: boolean;
   draft: Partial<PdktScenario>;
   onDraftChange: (updates: Partial<PdktScenario>) => void;
   creationMode: ScenarioCreationMode;
   onModeChange: (mode: ScenarioCreationMode) => void;
   categories: string[];
-  newCategory: string;
-  newCategoryMode: boolean;
-  onNewCategoryChange: (value: string) => void;
-  onNewCategoryModeChange: (value: boolean) => void;
   /** Pesan galat yang sudah boleh tampil (setelah pengguna mencoba menyimpan). */
   errors: Partial<Record<ScenarioValidationErrorKey, string>>;
   advancedOpen: boolean;
@@ -44,12 +38,12 @@ interface Props {
     fileInputRef: React.RefObject<HTMLInputElement | null>;
     pendingReads: number;
   };
-  onCancel: () => void;
+  onClose: () => void;
   onSave: () => void;
   isSaving: boolean;
-  onDelete?: () => void;
-  /** Tempat daftar dropdown dirender (wadah dialog Pengaturan). */
-  dropdownContainer?: HTMLElement | null;
+  onDelete: () => Promise<boolean>;
+  /** Tempat dropdown dan konfirmasi dirender (wadah dialog Pengaturan). */
+  container?: HTMLElement | null;
 }
 
 function SectionHeading({
@@ -89,40 +83,38 @@ function SectionHeading({
  */
 export function ScenarioEditor({
   isNew,
+  isDirty,
   draft,
   onDraftChange,
   creationMode,
   onModeChange,
   categories,
-  newCategory,
-  newCategoryMode,
-  onNewCategoryChange,
-  onNewCategoryModeChange,
   errors,
   advancedOpen,
   onAdvancedOpenChange,
   onIdentityChange,
   attachments,
-  onCancel,
+  onClose,
   onSave,
   isSaving,
   onDelete,
-  dropdownContainer,
+  container,
 }: Props) {
   const hiddenOjkRequest = getReplyDirection(draft) === "ojk_request_in_body";
   const descriptionLength = (draft.description || "").length;
 
   return (
-    <SettingsEditorShell
+    <SettingsItemEditor
       id="scenario-form"
-      title={isNew ? "Skenario baru" : "Ubah skenario"}
-      backLabel="Semua skenario"
-      saveLabel="Simpan skenario"
+      noun="skenario"
+      isNew={isNew}
+      isDirty={isDirty}
       saveDisabled={attachments.pendingReads > 0}
       isSaving={isSaving}
       onSave={onSave}
-      onCancel={onCancel}
-      deletion={onDelete && { label: "Hapus skenario", onDelete }}
+      onDelete={onDelete}
+      onClose={onClose}
+      container={container}
     >
       <div className="flex max-w-3xl flex-col gap-7">
         <section
@@ -152,75 +144,14 @@ export function ScenarioEditor({
                 }
               />
             </SettingsField>
-            <SettingsField
-              label="Kategori"
-              id={
-                newCategoryMode ? "scenario-category-new" : "scenario-category"
-              }
-              required
+            <SettingsCategoryField
+              id="scenario-category"
+              value={draft.category || ""}
+              categories={categories}
+              onChange={(category) => onDraftChange({ category })}
               error={errors.category}
-            >
-              {newCategoryMode ? (
-                <div className="flex gap-2">
-                  <SettingsInput
-                    className="min-h-[44px]"
-                    id="scenario-category-new"
-                    required
-                    value={newCategory}
-                    placeholder="Nama kategori baru"
-                    aria-invalid={Boolean(errors.category)}
-                    aria-describedby={
-                      errors.category
-                        ? "scenario-category-new-error"
-                        : undefined
-                    }
-                    onChange={(event) => {
-                      onNewCategoryChange(event.target.value);
-                      onDraftChange({ category: event.target.value });
-                    }}
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => {
-                      onNewCategoryModeChange(false);
-                      onNewCategoryChange("");
-                      onDraftChange({ category: "" });
-                    }}
-                    className="min-h-[44px] px-3 text-caption"
-                  >
-                    Batal
-                  </Button>
-                </div>
-              ) : (
-                <SettingsDropdown
-                  id="scenario-category"
-                  label="Kategori"
-                  container={dropdownContainer}
-                  required
-                  value={draft.category || null}
-                  placeholder="Pilih kategori"
-                  options={[
-                    ...categories.map((item) => ({
-                      value: item,
-                      label: item,
-                    })),
-                    { value: NEW_CATEGORY, label: "+ Kategori baru" },
-                  ]}
-                  invalid={Boolean(errors.category)}
-                  describedBy={
-                    errors.category ? "scenario-category-error" : undefined
-                  }
-                  onValueChange={(value) => {
-                    if (value === NEW_CATEGORY) {
-                      onNewCategoryModeChange(true);
-                      onNewCategoryChange("");
-                      onDraftChange({ category: "" });
-                    } else onDraftChange({ category: value });
-                  }}
-                />
-              )}
-            </SettingsField>
+              container={container}
+            />
           </div>
 
           <ScenarioModeField value={creationMode} onChange={onModeChange} />
@@ -413,6 +344,6 @@ export function ScenarioEditor({
           </div>
         </details>
       </div>
-    </SettingsEditorShell>
+    </SettingsItemEditor>
   );
 }
