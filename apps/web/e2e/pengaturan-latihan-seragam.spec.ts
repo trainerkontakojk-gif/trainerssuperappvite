@@ -207,6 +207,10 @@ test.describe("Pengaturan KETIK dan Telefun seragam dengan PDKT", () => {
     const withScenario = await putBy<Saved>(page, "telefun/settings", () =>
       button(editor, "Simpan skenario").click(),
     );
+    await expect(
+      dialog.getByRole("status").filter({ hasText: "Skenario tersimpan." }),
+    ).toBeVisible();
+    await button(dialog, "Tutup pengaturan").click({ trial: true });
     expect(withScenario.scenarios.at(-1)).toMatchObject({
       title: "Tagihan ganda",
       category: "Tagihan",
@@ -273,6 +277,57 @@ test.describe("Pengaturan KETIK dan Telefun seragam dengan PDKT", () => {
     ["KETIK", openKetikSettings, 4],
     ["Telefun", openTelefunSettings, 3],
   ] as const) {
+    test(
+      `HP: ukuran kontrol dan isian ${module}`,
+      { tag: "@hp" },
+      async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        const { dialog, audit } = await open(page);
+        const touch = await page.evaluate(
+          () => matchMedia("(any-pointer: coarse)").matches,
+        );
+        const checkFont = async (field: Locator) => {
+          await expect(field).toBeVisible();
+          if (touch) {
+            expect
+              .soft(await field.evaluate((el) => getComputedStyle(el).fontSize))
+              .toBe("16px");
+          }
+        };
+        await checkFont(
+          dialog.getByRole("searchbox", { name: "Cari skenario" }),
+        );
+        await dialog.getByRole("tab", { name: /^Sesi & AI/ }).click();
+        await dialog.getByRole("radio", { name: "Kustom" }).check();
+        await checkFont(dialog.getByLabel(/^Durasi kustom/));
+        await dialog.getByRole("tab", { name: /^Skenario/ }).click();
+        const more = button(dialog, "Tindakan lainnya");
+        await more.click();
+        const reset = page.getByRole("menuitem", { name: "Pulihkan bawaan" });
+        await expect(reset).toBeVisible();
+        for (const control of [more, reset]) {
+          const box = await control.boundingBox();
+          expect.soft(box!.width).toBeGreaterThanOrEqual(44);
+          expect.soft(box!.height).toBeGreaterThanOrEqual(44);
+        }
+        await page.keyboard.press("Escape");
+        await button(dialog, "Skenario baru").click();
+        const editor = page.getByRole("dialog", { name: "Skenario baru" });
+        for (const field of [
+          editor.locator("input").first(),
+          editor.locator("textarea").first(),
+        ]) {
+          await checkFont(field);
+          expect
+            .soft(
+              await field.evaluate((el) => el.getBoundingClientRect().height),
+            )
+            .toBeGreaterThanOrEqual(44);
+        }
+        expectHermetic(audit);
+      },
+    );
+
     test(
       `HP: semua tab ${module} muat dan dropdown tampil di dalam layar`,
       { tag: "@hp" },

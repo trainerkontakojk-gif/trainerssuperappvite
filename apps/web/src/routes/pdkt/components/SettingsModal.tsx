@@ -33,6 +33,7 @@ export function SettingsModal(props: SettingsModalProps) {
     hasUnsavedChanges,
     isSaving,
     saveError,
+    itemSaved,
     discardUnsavedChanges,
   } = usePdktSettingsDraft(props);
 
@@ -56,6 +57,7 @@ export function SettingsModal(props: SettingsModalProps) {
       editorOpen={scenarioForm.isOpen || consumerForm.isOpen}
       isSaving={isSaving}
       saveError={saveError}
+      itemSaved={itemSaved}
       hasUnsavedChanges={hasUnsavedChanges}
       onSave={() => void handleSave()}
       onDiscard={discardUnsavedChanges}

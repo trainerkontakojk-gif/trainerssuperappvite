@@ -42,6 +42,7 @@ interface SettingsDialogProps<T extends string> {
   editorOpen: boolean;
   isSaving: boolean;
   saveError: string | null;
+  itemSaved: string | null;
   hasUnsavedChanges: boolean;
   onSave: () => void;
   /** Buang draft lalu tutup. */
@@ -62,6 +63,7 @@ export function SettingsDialog<T extends string>({
   editorOpen,
   isSaving,
   saveError,
+  itemSaved,
   hasUnsavedChanges,
   onSave,
   onDiscard,
@@ -131,6 +133,12 @@ export function SettingsDialog<T extends string>({
                   <DialogDescription className="text-caption text-muted-foreground">
                     {description}
                   </DialogDescription>
+                  <p
+                    role="status"
+                    className="text-caption font-medium text-foreground empty:hidden"
+                  >
+                    {itemSaved}
+                  </p>
                 </div>
                 <Button
                   type="button"
@@ -238,7 +246,7 @@ export function SettingsDialog<T extends string>({
                         variant="ghost"
                         type="button"
                         aria-label="Tindakan lainnya"
-                        className="size-11 -ml-2"
+                        className="size-[44px] -ml-2"
                       />
                     }
                   >
@@ -246,7 +254,7 @@ export function SettingsDialog<T extends string>({
                   </DropdownMenuTrigger>
                   <DropdownMenuContent>
                     <DropdownMenuItem
-                      className="min-h-11"
+                      className="min-h-[44px]"
                       onClick={() => setPendingConfirm("reset")}
                     >
                       Pulihkan bawaan

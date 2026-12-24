@@ -129,7 +129,7 @@ export function SettingsDurationField({
               aria-describedby={
                 validationError ? "settings-custom-duration-error" : undefined
               }
-              className="min-h-[44px] bg-background pr-14 text-right"
+              className="min-h-[44px] bg-background pr-14 text-right any-pointer-coarse:text-[16px]"
             />
             <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-caption font-medium text-muted-foreground">
               menit

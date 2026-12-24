@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-24
 
+- fix(web): Perbesar target sentuh dan teks isian Pengaturan latihan di HP, lalu tampilkan konfirmasi simpan item di dalam dialog.
 - fix(telefun): Kembalikan hasil AI yang tidak valid ke antrean penilaian dengan batas tiga percobaan.
 - test(api): Tetapkan Gemini 3.8 Flash pada fixture proxy Gemini agar ketiga mode koneksi tetap menguji Gemini saat bawaan penilaian Telefun memakai OpenAI.
 - fix(telefun): Astra dan Terra menjadi bawaan penilaian dan coaching. Periksa harga dan transkrip, batasi output serta percobaan, gabungkan coaching yang cocok, pakai ulang anotasi tervalidasi dan catat token OpenAI meski hasil gagal. Perbarui kontrak E2E untuk bawaan baru dan pilihan Gemini eksplisit.

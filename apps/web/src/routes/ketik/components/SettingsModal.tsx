@@ -43,6 +43,7 @@ export function SettingsModal({
     hasUnsavedChanges,
     isSaving,
     saveError,
+    itemSaved,
     discardUnsavedChanges,
   } = useKetikSettingsDraft(props);
 
@@ -69,6 +70,7 @@ export function SettingsModal({
       }
       isSaving={isSaving}
       saveError={saveError}
+      itemSaved={itemSaved}
       hasUnsavedChanges={hasUnsavedChanges}
       onSave={() => void handleSave()}
       onDiscard={discardUnsavedChanges}

@@ -2,6 +2,7 @@
 
 Satu baris per keputusan, terbaru di atas: tanggal, keputusannya, siapa yang memutuskan, dan alasan singkat. Untuk desain teknis yang panjang, pakai file di `docs/adr/`. Aturan yang dihapus dari `AGENTS.md` saat ditinjau juga dicatat di sini.
 
+- 2026-12-24: Pengaturan KETIK, Telefun, dan PDKT menampilkan konfirmasi simpan item di kepala dialog agar tombol tutup tetap terlihat. Isian mengikuti ukuran layar sentuh pada panduan desain. (Fajar, tindak lanjut audit Impeccable)
 - 2026-12-24: Telefun dapat mencoba kembali hasil AI yang tidak valid karena respons berikutnya bisa lengkap. Batas tetap tiga percobaan dan rekaman terlalu pendek tetap keluar dari antrean. (Codex, perbaikan sesuai kontrak E2E)
 - 2026-12-24: Astra dan Terra menjadi bawaan penilaian dan coaching Telefun menggantikan keputusan Gemini sebelumnya. Kebijakan tersimpan dan model percakapan tetap berlaku. Gabungkan coaching Terra bila kebijakan sesuai, periksa transkrip parsial dan pertahankan pemakaian OpenAI meskipun hasil gagal. (Fajar)
 - 2026-12-24: Pada HP, Pengaturan memindahkan Pulihkan bawaan ke Tindakan lainnya, meringkas nilai tab dan menampilkan empat tab KETIK dalam dua baris di bawah 360 px agar semua bisa dijangkau. (Fajar)
