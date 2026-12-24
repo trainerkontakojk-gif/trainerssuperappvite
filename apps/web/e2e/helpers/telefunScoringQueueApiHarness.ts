@@ -1,4 +1,5 @@
 // Shared by the telefun-scoring-queue-api-*.spec.ts files.
+import { agentSpeechWebm } from "./telefunScoringFixtures";
 import { randomUUID } from "node:crypto";
 import { expect } from "@playwright/test";
 import type { Hono } from "hono";
@@ -282,6 +283,7 @@ export async function setupTelefunScoringQueueSuite() {
     GEMINI_PROXY_URL: "",
     OPENAI_API_KEY: "e2e-only",
   });
+  const agentRecording = agentSpeechWebm(6);
   installLoopbackFetchGuard();
   guardedFetch = globalThis.fetch;
   globalThis.fetch = async (input, init) => {
@@ -298,11 +300,7 @@ export async function setupTelefunScoringQueueSuite() {
         suite.providerGate.signalEntered();
         await suite.providerGate.response;
       }
-      const payload = await new Request(input, init).json();
-      const prompt =
-        payload.contents[0].parts.find((part: { text?: string }) => part.text)
-          ?.text ?? "";
-      return providerResponse(prompt);
+      return providerResponse(await new Request(input, init).json());
     }
     if (
       url.origin === new URL(env.apiUrl).origin &&
@@ -362,7 +360,7 @@ export async function setupTelefunScoringQueueSuite() {
         objectPath &&
         storagePaths.has(objectPath)
       ) {
-        return new Response(Buffer.from(`local synthetic ${objectPath}`), {
+        return new Response(new Uint8Array(agentRecording), {
           status: 200,
           headers: { "Content-Type": "audio/webm" },
         });

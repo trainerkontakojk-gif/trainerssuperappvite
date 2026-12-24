@@ -11,6 +11,7 @@ import {
   runSql,
 } from "./helpers/sidakRealBackend";
 import { tnaApiRequest } from "./helpers/tnaApi";
+import { geminiCallKind } from "./helpers/telefunScoringFixtures";
 
 // Opt-in live diagnostic: real local API/Postgres and real Hydrogen, at most
 // four requests with synthetic WebM only. A failure is readiness evidence;
@@ -147,15 +148,14 @@ test.beforeAll(async () => {
       const parts = payload.contents[0].parts;
       const prompt =
         parts.find((part: { text?: string }) => part.text)?.text ?? "";
-      const kind = prompt.includes("TUGAS: TRANSKRIPSI VERBATIM AGEN")
-        ? "transcription"
-        : prompt.includes(
-              "Analisis rekaman telepon simulasi layanan konsumen berikut.",
-            )
-          ? "annotations"
-          : parts.some((part: { inlineData?: unknown }) => part.inlineData)
-            ? "assessment"
-            : "coaching";
+      const scoringKind = geminiCallKind(payload);
+      const kind = prompt.includes(
+        "Analisis rekaman telepon simulasi layanan konsumen berikut.",
+      )
+        ? "annotations"
+        : scoringKind === "other"
+          ? "coaching"
+          : scoringKind;
       providerCalls.push({ kind });
       requestedModelUrls.push(url.pathname);
       if (LIVE_HYDROGEN) {
@@ -237,7 +237,7 @@ test.afterAll(async () => {
   ).toBeNull();
   expect((await db.auth.admin.deleteUser(agent.userId)).error).toBeNull();
 });
-test("Gemini 4 policy supports transcription, scoring, coaching and replay annotations", async () => {
+test("Gemini 4 policy supports scoring, coaching and replay annotations", async () => {
   test.skip(
     MAX_LIVE_CALLS !== 4,
     "Full audio diagnostic requires a four-call budget",
@@ -292,8 +292,8 @@ test("Gemini 4 policy supports transcription, scoring, coaching and replay annot
     const annotations = (await annotationResponse.json()).data.annotations;
     expect(annotations.length).toBeGreaterThan(0);
     expect(providerCalls.map((call) => call.kind)).toEqual([
-      "transcription",
-      "assessment",
+      "hearing",
+      "report",
       "coaching",
       "annotations",
     ]);

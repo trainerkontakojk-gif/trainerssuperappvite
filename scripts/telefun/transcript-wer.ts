@@ -6,7 +6,8 @@
  *   - live:  Gemini Live input transcription (`telefun_history.messages`,
  *            speaker "agent")
  *   - batch: post-call transcription of the agent-only recording
- *            (`telefun_history.voice_assessment.transcript`)
+ *            (`telefun_history.voice_assessment.transcript`); only results scored
+ *            before 2026-12-24 have one, later ones store the live transcript
  *
  * No network, database, or provider call. Usage:
  *   pnpm exec tsx scripts/telefun/transcript-wer.ts --rows <rows.json> --refs <dir> [--init] [--json]
@@ -26,7 +27,7 @@ import { parseTelefunTranscript } from "../../packages/types/src/telefun-transcr
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const FILLER_SOURCE = join(
   REPO_ROOT,
-  "apps/api/src/lib/telefun-transcription.ts",
+  "apps/api/src/lib/telefun-speech-metrics.ts",
 );
 
 const EXPORT_SQL = `select json_agg(t order by t.created_at)

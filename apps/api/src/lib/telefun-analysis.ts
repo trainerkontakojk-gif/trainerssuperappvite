@@ -13,10 +13,11 @@ import {
 import type { VoiceQualityAssessment } from "@trainers/types";
 import { isRetiredTelefunOpenAiRealtimeSelection } from "@trainers/types";
 import { parseJsonFromModelText } from "./ai-json";
-import { applyTelefunSpeechMetrics } from "./telefun-transcription";
-import { TELEFUN_INVALID_ASSESSMENT_ERROR } from "./telefun-scoring-provider";
-import { scoreTelefunWithGemini } from "./telefun-scoring-gemini";
-import { scoreTelefunWithOpenAI } from "./telefun-scoring-openai";
+import { applyTelefunSpeechMetrics } from "./telefun-speech-metrics";
+import {
+  TELEFUN_INVALID_ASSESSMENT_ERROR,
+  scoreTelefunRecording,
+} from "./telefun-scoring";
 import {
   normalizeTelefunHoldMetrics,
   evaluateTelefunHoldAssessment,
@@ -251,29 +252,23 @@ export async function analyzeVoiceQuality(
       return "Scoring claim is no longer active";
     return null;
   };
-  const transcriptionAdmissionError = await providerAdmissionError();
-  if (transcriptionAdmissionError)
-    return { success: false, error: transcriptionAdmissionError };
+  const preparationAdmissionError = await providerAdmissionError();
+  if (preparationAdmissionError)
+    return { success: false, error: preparationAdmissionError };
 
-  // 4. Let the chosen provider hear the recording. A failure fails the scoring
+  // 4. Let the chosen model hear the recording. A failure fails the scoring
   // claim through the existing retry path; no other provider is tried.
-  const scoreWithProvider =
-    getProviderFromModelId(modelId) === "openai"
-      ? scoreTelefunWithOpenAI
-      : scoreTelefunWithGemini;
-  const scoring = await scoreWithProvider({
+  const transcript = parseTelefunTranscript(row.messages);
+  const scoring = await scoreTelefunRecording({
     modelId,
     userId,
-    sessionId,
     scenarioTitle: row.scenario_title ?? "",
     recording,
-    liveTranscript: parseTelefunTranscript(row.messages),
-    signal,
+    liveTranscript: transcript,
     admissionError: providerAdmissionError,
   });
   if (!scoring.success) return scoring;
-  const { rawAssessment, speechMetrics, transcript, reviewTranscript } =
-    scoring;
+  const { rawAssessment, speechMetrics } = scoring;
 
   // 5. Measured facts and hold results override the model's own numbers.
   try {
@@ -295,7 +290,8 @@ export async function analyzeVoiceQuality(
             normalizeTelefunContentReview(rawAssessment, transcript),
           )
         : null,
-      reviewTranscript,
+      // The call transcript is what was reviewed; nothing corrects it.
+      reviewTranscript: null,
       holdManagement: holdAssessment,
       overallScore: Math.round(adjustedOverallScore * 10) / 10,
     });

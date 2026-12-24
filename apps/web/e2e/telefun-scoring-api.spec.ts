@@ -10,12 +10,23 @@ import {
 } from "./helpers/sidakRealBackend";
 import { tnaApiRequest } from "./helpers/tnaApi";
 import { fetchOwnedTelefunQueueJobs } from "./helpers/telefunScoringQueueHarness";
+import {
+  TELEFUN_HEARING,
+  TELEFUN_REPORT,
+  agentSpeechWebm,
+  geminiAudio,
+  geminiCallKind,
+  geminiReply,
+  type GeminiPayload,
+} from "./helpers/telefunScoringFixtures";
 
 /**
  * Telefun — `POST /telefun/score/:id` pada backend lokal sungguhan.
  *
- * JWT, Hono, PostgREST/RPC dan logging sungguhan; audio/provider adalah fixture
- * fail-closed. Transkripsi harus mendahului assessment; coaching tetap terpisah.
+ * JWT, Hono, PostgREST/RPC, logging, dan FFmpeg sungguhan; rekaman/provider
+ * adalah fixture. Rekaman didengar sekali, lalu satu panggilan teks menulis
+ * penjelasannya; coaching tetap terpisah. Isi permintaan ke provider diuji di
+ * `telefun-astra-scoring-api.spec.ts`.
  */
 
 const env = readLoopbackEnv();
@@ -24,43 +35,33 @@ let agent: Awaited<ReturnType<typeof createUserWithJwt>>;
 let adminUser: Awaited<ReturnType<typeof createUserWithJwt>>;
 let app: Hono;
 let guardedFetch: typeof fetch;
-const providerCalls: { kind: string; prompt: string; payload: any }[] = [];
+const providerCalls: { kind: string; payload: GeminiPayload }[] = [];
 const sessionIds: string[] = [];
 const claimTimeouts: number[] = [];
-let segments: { startSec: number; endSec: number; text: string }[];
-let transcriptionText: string | undefined;
+/** Agent words; the fixture sessions have no call transcript of their own. */
+let transcript: string;
+let fillers: string[];
+/** Replaces the whole hearing reply. */
+let hearingText: string | undefined;
+let recording: Buffer;
 let releaseCoaching: (() => void) | undefined;
 let holdCoaching = false;
 let coachingWrites = 0;
 let providerScores = { rate: 9.9, fillers: 9.9 };
-let assessmentExtra: Record<string, unknown> = {};
-let changePolicyAfterTranscription = false;
+let changePolicyAfterHearing = false;
 const requestedModelUrls: string[] = [];
-let abortAfterTranscription: AbortController | undefined;
-const TRANSCRIPT_SEGMENTS = [
-  {
-    startSec: 1,
-    endSec: 6,
-    text: "Eh, selamat siang, saya hm dari OJK, anu saya cek gitu.",
-  },
-  {
-    startSec: 20,
-    endSec: 25,
-    text: "Apa ya, eee, begitu hmm, emmm, eeeh, eh. [tidak jelas]",
-  },
-];
+let abortAfterHearing: AbortController | undefined;
+/** 28 words over 12 s = 140 WPM. */
+const SPEECH_SECONDS = 12;
+const speech = agentSpeechWebm(SPEECH_SECONDS);
+const wordsFor = (wordsPerMinute: number) =>
+  Array<string>(Math.round((wordsPerMinute * SPEECH_SECONDS) / 60))
+    .fill("layanan")
+    .join(" ");
 
-function providerResponse(text: string) {
-  return Response.json({
-    candidates: [
-      { content: { role: "model", parts: [{ text }] }, finishReason: "STOP" },
-    ],
-    usageMetadata: {
-      promptTokenCount: 10,
-      candidatesTokenCount: 5,
-      totalTokenCount: 15,
-    },
-  });
+/** Measured speech time may differ from the tone by a frame or two. */
+function expectWpm(actual: number, expected: number) {
+  expect(Math.abs(actual - expected)).toBeLessThanOrEqual(3);
 }
 
 async function createSession(overrides: Record<string, unknown> = {}) {
@@ -166,7 +167,6 @@ async function clearThinkingPoliciesIfAvailable() {
     "ketik_review",
     "pdkt_reply",
     "pdkt_evaluation",
-    "telefun_transcription",
     "telefun_assessment",
     "telefun_coaching",
     "sidak_forecast",
@@ -239,17 +239,12 @@ test.beforeAll(async () => {
     const url = new URL(request.url);
     if (url.hostname === "generativelanguage.googleapis.com") {
       requestedModelUrls.push(url.pathname);
-      const payload = await request.json();
-      const parts = payload.contents[0].parts;
-      const prompt = parts.find((p: { text?: string }) => p.text)?.text ?? "";
-      const kind = prompt.includes("TUGAS: TRANSKRIPSI VERBATIM AGEN")
-        ? "transcription"
-        : parts.some((p: { inlineData?: unknown }) => p.inlineData)
-          ? "assessment"
-          : "coaching";
-      providerCalls.push({ kind, prompt, payload });
-      if (kind === "transcription") {
-        if (changePolicyAfterTranscription) {
+      const payload = (await request.json()) as GeminiPayload;
+      const scoringKind = geminiCallKind(payload);
+      const kind = scoringKind === "other" ? "coaching" : scoringKind;
+      providerCalls.push({ kind, payload });
+      if (kind === "hearing") {
+        if (changePolicyAfterHearing) {
           runSql(
             env,
             "INSERT INTO ai_model_policy(task,model_id) VALUES ('telefun_assessment','gemini-3.5-flash-lite') ON CONFLICT(task) DO UPDATE SET model_id=EXCLUDED.model_id;",
@@ -258,9 +253,9 @@ test.beforeAll(async () => {
             await import("../../api/src/lib/ai-model-policy")
           ).invalidateAiModelPolicyCache();
         }
-        abortAfterTranscription?.abort();
-        return providerResponse(
-          transcriptionText ?? JSON.stringify({ segments }),
+        abortAfterHearing?.abort();
+        return geminiReply(
+          hearingText ?? { ...TELEFUN_HEARING, fillers, transcript },
         );
       }
       if (kind === "coaching") {
@@ -268,43 +263,33 @@ test.beforeAll(async () => {
           await new Promise<void>((resolve) => {
             releaseCoaching = resolve;
           });
-        return providerResponse(
-          JSON.stringify({
-            recommendations: [
-              {
-                text: "Jelaskan langkah pemeriksaan secara runtut.",
-                priority: 3,
-              },
-            ],
-          }),
-        );
+        return geminiReply({
+          recommendations: [
+            {
+              text: "Jelaskan langkah pemeriksaan secara runtut.",
+              priority: 3,
+            },
+          ],
+        });
       }
-      return providerResponse(
-        JSON.stringify({
-          ...CACHED_ASSESSMENT,
-          overallScore: 9.9,
-          speakingRate: {
-            ...ASPECT,
-            score: providerScores.rate,
-            wordsPerMinute: 999,
-          },
-          fillerWords: {
-            ...ASPECT,
-            score: providerScores.fillers,
-            count: 99,
-            examples: ["salah"],
-          },
-          transcript: "Transkrip model penilaian yang salah.",
-          ...assessmentExtra,
-        }),
-      );
+      return geminiReply({
+        ...TELEFUN_REPORT,
+        speakingRate: {
+          ...TELEFUN_REPORT.speakingRate,
+          score: providerScores.rate,
+        },
+        fillerWords: {
+          ...TELEFUN_REPORT.fillerWords,
+          score: providerScores.fillers,
+        },
+      });
     }
     if (
       url.origin === new URL(env.apiUrl).origin &&
       url.pathname.startsWith("/storage/v1/object/") &&
       request.method === "GET"
     ) {
-      return new Response(Buffer.from("synthetic-agent-audio"), {
+      return new Response(new Uint8Array(recording), {
         headers: { "Content-Type": "audio/webm" },
       });
     }
@@ -337,15 +322,16 @@ test.beforeEach(async () => {
   providerCalls.length = 0;
   requestedModelUrls.length = 0;
   claimTimeouts.length = 0;
-  segments = structuredClone(TRANSCRIPT_SEGMENTS);
-  transcriptionText = undefined;
+  transcript = wordsFor(140);
+  fillers = [];
+  hearingText = undefined;
+  recording = speech;
   holdCoaching = false;
   coachingWrites = 0;
   providerScores = { rate: 9.9, fillers: 9.9 };
-  assessmentExtra = {};
-  abortAfterTranscription = undefined;
+  abortAfterHearing = undefined;
   releaseCoaching = undefined;
-  changePolicyAfterTranscription = false;
+  changePolicyAfterHearing = false;
   await resetTelefunAssessmentModel();
   await clearThinkingPoliciesIfAvailable();
   const deleted = await createAdmin(env)
@@ -357,7 +343,7 @@ test.beforeEach(async () => {
 
 test.afterEach(async () => {
   const expectedCoaching =
-    providerCalls.filter((call) => call.kind === "assessment").length +
+    providerCalls.filter((call) => call.kind === "report").length +
     (holdCoaching ? 1 : 0);
   // The response can return before the fire-and-forget coaching request starts.
   // Join its DB write as well as usage before deleting/resetting this run's data.
@@ -453,77 +439,54 @@ test("the score returns without waiting for the coaching summary", async () => {
   await expect.poll(() => providerCalls.length).toBeGreaterThan(0);
 });
 
-test("new scoring transcribes first and persists computed speech facts and clamped scores", async () => {
+test("new scoring hears the recording once and persists measured speech facts and clamped scores", async () => {
+  fillers = ["Eh", "hm", "anu"];
   const id = await createSession();
   const response = await score(id);
   const body = await response.json();
   expect(response.status, JSON.stringify(body)).toBe(200);
-  await expect.poll(() => providerCalls.length).toBe(3); // transcription, assessment, async coaching
+  await expect.poll(() => providerCalls.length).toBe(3);
   expect(providerCalls.map((c) => c.kind)).toEqual([
-    "transcription",
-    "assessment",
+    "hearing",
+    "report",
     "coaching",
   ]);
+  expect(
+    providerCalls.map((call) => Boolean(geminiAudio(call.payload))),
+  ).toEqual([true, false, false]);
   // Two serial 180s provider budgets must fit inside the actual RPC claim lease.
   expect(claimTimeouts[0]).toBeGreaterThan(360);
-  for (const call of providerCalls.slice(0, 2)) {
-    expect(
-      call.payload.contents[0].parts.some(
-        (p: { inlineData?: unknown }) => p.inlineData,
-      ),
-    ).toBe(true);
-    expect(call.payload.generationConfig).not.toHaveProperty("temperature");
-  }
-  expect(
-    providerCalls[0]!.payload.generationConfig.thinkingConfig.thinkingLevel,
-  ).toBe("LOW");
-  const transcript = TRANSCRIPT_SEGMENTS.map((s) => s.text).join(" ");
-  const assessmentCall = providerCalls[1]!;
-  expect(assessmentCall.prompt).toContain(transcript);
-  expect(assessmentCall.prompt).toContain('"wordsPerMinute":114');
-  expect(assessmentCall.prompt).toContain('"fillerCount":10');
-  expect(assessmentCall.prompt).toContain('"speakingSeconds":10');
-  expect(assessmentCall.prompt).not.toContain(
-    "TRANSKRIP VERBATIM LENGKAP 100%",
-  );
   const stored = await readSession(id);
   expect(stored.scoring_status).toBe("completed");
   expect(stored.voice_assessment).toEqual(body.data.assessment);
   expect(stored.voice_assessment).toMatchObject({
     transcript,
-    speakingRate: { wordsPerMinute: 114, score: 6 },
-    fillerWords: {
-      count: 10,
-      score: 3,
-      examples: [
-        "Eh",
-        "hm",
-        "anu",
-        "gitu",
-        "Apa ya",
-        "eee",
-        "hmm",
-        "emmm",
-        "eeeh",
-        "eh",
-      ],
-    },
-    overallScore: 6.8,
+    speakingRate: { score: 9.9 },
+    intonation: { score: 6 },
+    articulation: { score: 8 },
+    emotionalTone: { score: 7, dominant: "tenang" },
+    fillerWords: { count: 3, score: 6, examples: ["Eh", "hm", "anu"] },
+    overallScore: 7.4,
+    reviewTranscript: null,
   });
+  expectWpm(stored.voice_assessment.speakingRate.wordsPerMinute, 140);
   const metrics = stored.voice_assessment.communicationProfile.metrics;
   expect(
     metrics.find((m: { key: string }) => m.key === "speakingRate"),
-  ).toMatchObject({ rawValue: 114, score: 6 });
+  ).toMatchObject({
+    rawValue: stored.voice_assessment.speakingRate.wordsPerMinute,
+    score: 9.9,
+  });
   expect(
     metrics.find((m: { key: string }) => m.key === "fillers"),
-  ).toMatchObject({ rawValue: 10, score: 3 });
+  ).toMatchObject({ rawValue: 3, score: 6 });
   const logs = await usageLogs();
   expect(
     logs
       .filter((l) => l.action !== "coaching_summary")
       .map((l) => l.action)
       .sort(),
-  ).toEqual(["voice_assessment", "voice_transcription"]);
+  ).toEqual(["voice_assessment", "voice_assessment_report"]);
   expect(
     logs.every(
       (l) =>
@@ -535,90 +498,46 @@ test("new scoring transcribes first and persists computed speech facts and clamp
   ).toBe(true);
   const { getUsageActionDefinition } =
     await import("../../api/src/lib/ai-usage-categories");
-  expect(getUsageActionDefinition("voice_transcription")).toMatchObject({
-    category: "review",
-    itemKey: "telefun_assessment",
-  });
+  // Rows logged before 2026-12-24 keep their category.
+  for (const action of ["voice_assessment_report", "voice_transcription"])
+    expect(getUsageActionDefinition(action)).toMatchObject({
+      category: "review",
+      itemKey: "telefun_assessment",
+    });
 });
 
-test("configured thinking levels are sent per Telefun scope; model default is omitted", async () => {
-  const transcriptionPolicy = await setThinkingPolicy(
-    "telefun_transcription",
-    "MEDIUM",
+const thinkingLevels = () =>
+  providerCalls.map(
+    (call) => call.payload.generationConfig.thinkingConfig?.thinkingLevel,
   );
-  expect(transcriptionPolicy.status).toBe(200);
-  const assessmentPolicy = await setThinkingPolicy("telefun_assessment", null);
-  expect(assessmentPolicy.status).toBe(200);
-  const coachingPolicy = await setThinkingPolicy("telefun_coaching", "HIGH");
-  expect(coachingPolicy.status).toBe(200);
 
-  const id = await createSession();
-  const response = await score(id);
-  expect(response.status).toBe(200);
+test("configured thinking levels are sent per Telefun scope", async () => {
+  expect((await setThinkingPolicy("telefun_assessment", "MEDIUM")).status).toBe(
+    200,
+  );
+  expect((await setThinkingPolicy("telefun_coaching", "HIGH")).status).toBe(
+    200,
+  );
+  expect((await score(await createSession())).status).toBe(200);
   await expect.poll(() => providerCalls.length).toBe(3);
-  expect(
-    providerCalls[0]!.payload.generationConfig.thinkingConfig.thinkingLevel,
-  ).toBe("MEDIUM");
-  expect(providerCalls[1]!.payload.generationConfig).not.toHaveProperty(
-    "thinkingConfig",
-  );
-  expect(
-    providerCalls[2]!.payload.generationConfig.thinkingConfig.thinkingLevel,
-  ).toBe("HIGH");
+  expect(thinkingLevels()).toEqual(["MEDIUM", "MEDIUM", "HIGH"]);
 });
 
-test("unsupported level is omitted for the effective Gemini model", async () => {
-  const policy = await setThinkingPolicy("telefun_assessment", "MINIMAL");
-  expect(policy.status).toBe(200);
-
-  const id = await createSession();
-  const response = await score(id);
-  expect(response.status).toBe(200);
-  await expect.poll(() => providerCalls.length).toBe(3);
-  expect(requestedModelUrls[1]).toContain("gemini-3.8-flash");
-  expect(providerCalls[1]!.payload.generationConfig).not.toHaveProperty(
-    "thinkingConfig",
-  );
-});
-
-test("Gemini 4 Neon sends its supported levels and omits MINIMAL", async () => {
-  const modelPolicy = await setTelefunAssessmentModel("gemini-4-neon");
-  expect(modelPolicy.status).toBe(200);
-  const transcriptionPolicy = await setThinkingPolicy(
-    "telefun_transcription",
-    "HIGH",
-  );
-  expect(transcriptionPolicy.status).toBe(200);
+test("a level the model does not support falls back to LOW, never to the model default", async () => {
+  expect((await setTelefunAssessmentModel("gemini-4-neon")).status).toBe(200);
   // Gemini 4 models do not support MINIMAL.
-  const assessmentPolicy = await setThinkingPolicy(
-    "telefun_assessment",
-    "MINIMAL",
-  );
-  expect(assessmentPolicy.status).toBe(200);
-
-  try {
-    const id = await createSession();
-    expect((await score(id)).status).toBe(200);
-    await expect.poll(() => providerCalls.length).toBe(3);
-    expect(requestedModelUrls).toHaveLength(3);
-    // Transcription and assessment follow telefun_assessment; coaching has
-    // its own telefun_coaching policy (code default gemini-3.8-flash).
-    expect(requestedModelUrls[0]).toContain("gemini-4-neon");
-    expect(requestedModelUrls[1]).toContain("gemini-4-neon");
-    expect(requestedModelUrls[2]).toContain("gemini-3.8-flash");
-    expect(
-      providerCalls[0]!.payload.generationConfig.thinkingConfig.thinkingLevel,
-    ).toBe("HIGH");
-    expect(providerCalls[1]!.payload.generationConfig).not.toHaveProperty(
-      "thinkingConfig",
-    );
-    // telefun_coaching keeps its MEDIUM code default.
-    expect(
-      providerCalls[2]!.payload.generationConfig.thinkingConfig.thinkingLevel,
-    ).toBe("MEDIUM");
-  } finally {
-    await resetTelefunAssessmentModel();
-  }
+  expect(
+    (await setThinkingPolicy("telefun_assessment", "MINIMAL")).status,
+  ).toBe(200);
+  expect((await score(await createSession())).status).toBe(200);
+  await expect.poll(() => providerCalls.length).toBe(3);
+  // Both scoring calls follow telefun_assessment; coaching has its own
+  // telefun_coaching policy (code default gemini-3.8-flash, MEDIUM).
+  expect(requestedModelUrls).toHaveLength(3);
+  expect(requestedModelUrls[0]).toContain("gemini-4-neon");
+  expect(requestedModelUrls[1]).toContain("gemini-4-neon");
+  expect(requestedModelUrls[2]).toContain("gemini-3.8-flash");
+  expect(thinkingLevels()).toEqual(["LOW", "LOW", "MEDIUM"]);
 });
 
 test("cached historical scoring remains unchanged without any provider request", async () => {
@@ -641,35 +560,20 @@ for (const invalid of [
   {
     name: "malformed JSON",
     text: "{rusak",
-    error: "Transkrip rekaman agen gagal dibuat.",
+    error: "Format hasil analisis tidak valid.",
   },
   {
-    name: "empty segments",
-    text: JSON.stringify({ segments: [] }),
-    error: "Transkrip rekaman agen gagal dibuat.",
+    name: "missing indicator",
+    text: JSON.stringify({ ...TELEFUN_HEARING, intonation: undefined }),
+    error: "Format hasil analisis tidak valid.",
   },
   {
-    name: "reversed interval",
-    text: JSON.stringify({
-      segments: [{ startSec: 10, endSec: 2, text: "eh" }],
-    }),
-    error: "Transkrip rekaman agen gagal dibuat.",
-  },
-  {
-    name: "overlapping intervals",
-    text: JSON.stringify({
-      segments: [
-        { startSec: 0, endSec: 10, text: "halo" },
-        { startSec: 9, endSec: 12, text: "eh" },
-      ],
-    }),
+    name: "empty transcript",
+    text: JSON.stringify({ ...TELEFUN_HEARING, transcript: "" }),
     error: "Transkrip rekaman agen gagal dibuat.",
   },
   {
     name: "short speech",
-    text: JSON.stringify({
-      segments: [{ startSec: 0, endSec: 4, text: "eh halo" }],
-    }),
     error:
       "Rekaman bicara agen terlalu pendek untuk dinilai (minimal 5 detik).",
     // The reason is the user's to act on: a new call, not a retry.
@@ -683,13 +587,14 @@ for (const invalid of [
   },
 ] as {
   name: string;
-  text: string;
+  text?: string;
   error: string;
   permanent?: boolean;
   response?: { status: number; code: string; message: string };
 }[]) {
-  test(`transcription failure: ${invalid.name} stops assessment and ${invalid.permanent ? "leaves" : "retains"} the retry queue`, async () => {
-    transcriptionText = invalid.text;
+  test(`hearing failure: ${invalid.name} stops scoring and ${invalid.permanent ? "leaves" : "retains"} the retry queue`, async () => {
+    hearingText = invalid.text;
+    if (invalid.permanent) recording = agentSpeechWebm(3);
     const id = await createSession();
     const response = await score(id);
     const expected = invalid.response ?? {
@@ -702,7 +607,10 @@ for (const invalid of [
       code: expected.code,
       message: expected.message,
     });
-    expect(providerCalls.map((c) => c.kind)).toEqual(["transcription"]);
+    // Too little speech is measured locally, before any paid call.
+    expect(providerCalls.map((c) => c.kind)).toEqual(
+      invalid.permanent ? [] : ["hearing"],
+    );
     const stored = await readSession(id);
     expect(stored.voice_assessment).toBeNull();
     expect(stored.score).toBeNull();
@@ -710,8 +618,7 @@ for (const invalid of [
     expect(stored.scoring_last_error).toBe(invalid.error);
     // Manual failures have a null retry date: production treats null as due.
     // Prove actual queue eligibility rather than requiring worker-only backoff.
-    // A permanent failure must leave the queue: retrying it repeats a paid
-    // transcription that cannot succeed.
+    // A permanent failure must leave the queue: retrying it cannot succeed.
     const service =
       await import("../../api/src/services/telefun-scoring-service");
     const queued = await fetchOwnedTelefunQueueJobs(
@@ -727,13 +634,11 @@ for (const invalid of [
     if (invalid.permanent) {
       // An explicit user retry still runs, and a later transient failure
       // re-enters the queue: the permanent marker does not outlive its claim.
-      transcriptionText = "{rusak";
+      recording = speech;
+      hearingText = "{rusak";
       const retried = await score(id);
       expect(retried.status).toBe(500);
-      expect(providerCalls.map((call) => call.kind)).toEqual([
-        "transcription",
-        "transcription",
-      ]);
+      expect(providerCalls.map((call) => call.kind)).toEqual(["hearing"]);
       const requeued = await fetchOwnedTelefunQueueJobs(
         env,
         agent.userId,
@@ -768,8 +673,8 @@ for (const invalid of [
       });
       expect((await readSession(id)).scoring_next_attempt_at).not.toBeNull();
       expect(providerCalls.map((call) => call.kind)).toEqual([
-        "transcription",
-        "transcription",
+        "hearing",
+        "hearing",
       ]);
       // Advance only this fixture's due date, not the provider/backoff clock.
       const due = await createAdmin(env)
@@ -817,12 +722,12 @@ for (const invalid of [
       );
       expect(stopped).toMatchObject({ processed: 0, completed: 0 });
       expect(providerCalls.map((call) => call.kind)).toEqual([
-        "transcription",
-        "transcription",
-        "transcription",
+        "hearing",
+        "hearing",
+        "hearing",
       ]);
       // Explicit user retry remains available even when automatic retry stops.
-      transcriptionText = undefined;
+      hearingText = undefined;
       const manualRetry = await score(id);
       expect(manualRetry.status).toBe(200);
       expect((await readSession(id)).scoring_status).toBe("completed");
@@ -830,28 +735,18 @@ for (const invalid of [
   });
 }
 
-test("rubric boundaries use counted words and fillers, including exactly six and hold normalization", async () => {
-  for (const boundary of [
-    { wpm: 119, fillers: 0, rateScore: 6, fillerScore: 9.9 },
-    { wpm: 120, fillers: 1, rateScore: 8, fillerScore: 8 },
-    { wpm: 129, fillers: 2, rateScore: 8, fillerScore: 8 },
-    { wpm: 130, fillers: 3, rateScore: 9.9, fillerScore: 6 },
-    { wpm: 150, fillers: 6, rateScore: 9.9, fillerScore: 6 },
-    { wpm: 151, fillers: 7, rateScore: 8, fillerScore: 3 },
-    { wpm: 165, fillers: 0, rateScore: 8, fillerScore: 9.9 },
-    { wpm: 166, fillers: 0, rateScore: 6, fillerScore: 9.9 },
+test("rubric bands follow the measured rate and counted fillers, with hold normalization", async () => {
+  for (const band of [
+    { wpm: 110, fillers: 0, rateScore: 6, fillerScore: 9.9 },
+    { wpm: 125, fillers: 1, rateScore: 8, fillerScore: 8 },
+    { wpm: 125, fillers: 2, rateScore: 8, fillerScore: 8 },
+    { wpm: 140, fillers: 3, rateScore: 9.9, fillerScore: 6 },
+    { wpm: 140, fillers: 6, rateScore: 9.9, fillerScore: 6 },
+    { wpm: 160, fillers: 7, rateScore: 8, fillerScore: 3 },
+    { wpm: 175, fillers: 0, rateScore: 6, fillerScore: 9.9 },
   ]) {
-    // 60 seconds of agent speech; the 300-second call duration is irrelevant.
-    segments = [
-      {
-        startSec: 0,
-        endSec: 60,
-        text: [
-          ...Array<string>(boundary.fillers).fill("eh"),
-          ...Array<string>(boundary.wpm - boundary.fillers).fill("layanan"),
-        ].join(" "),
-      },
-    ];
+    transcript = wordsFor(band.wpm);
+    fillers = Array<string>(band.fillers).fill("eh");
     const id = await createSession({
       session_metrics: {
         hold: {
@@ -861,22 +756,19 @@ test("rubric boundaries use counted words and fillers, including exactly six and
     });
     const response = await score(id);
     const body = await response.json();
-    expect(response.status, JSON.stringify(boundary)).toBe(200);
+    expect(response.status, JSON.stringify(band)).toBe(200);
     const assessment = body.data.assessment;
-    expect(assessment.speakingRate).toMatchObject({
-      wordsPerMinute: boundary.wpm,
-      score: boundary.rateScore,
-    });
+    expectWpm(assessment.speakingRate.wordsPerMinute, band.wpm);
+    expect(assessment.speakingRate.score).toBe(band.rateScore);
     expect(assessment.fillerWords).toMatchObject({
-      count: boundary.fillers,
-      score: boundary.fillerScore,
-      examples: boundary.fillers ? ["eh"] : [],
+      count: band.fillers,
+      score: band.fillerScore,
+      examples: band.fillers ? ["eh"] : [],
     });
-    const expected =
-      Math.round(
-        ((boundary.rateScore + boundary.fillerScore + 8.3 * 3 + 10) / 6) * 10,
-      ) / 10;
-    expect(assessment.overallScore).toBe(expected);
+    // Heard scores 6, 8 and 7, plus 10 for the hold.
+    expect(assessment.overallScore).toBe(
+      Math.round(((band.rateScore + band.fillerScore + 21 + 10) / 6) * 10) / 10,
+    );
     await expect
       .poll(async () => (await usageLogs()).length)
       .toBe(providerCalls.length);
@@ -885,13 +777,6 @@ test("rubric boundaries use counted words and fillers, including exactly six and
 
 test("fresh rerun replaces old transcript and clamps low provider scores upward", async () => {
   providerScores = { rate: 0, fillers: 0 };
-  segments = [
-    {
-      startSec: 0,
-      endSec: 6,
-      text: Array<string>(14).fill("layanan").join(" "),
-    },
-  ];
   const id = await createSession({
     scoring_status: "completed",
     score: 8.3,
@@ -908,18 +793,18 @@ test("fresh rerun replaces old transcript and clamps low provider scores upward"
   const body = await response.json();
   expect(response.status, JSON.stringify(body)).toBe(200);
   expect(body.data.assessment).toMatchObject({
-    transcript: segments[0]!.text,
-    speakingRate: { wordsPerMinute: 140, score: 9 },
+    transcript,
+    speakingRate: { score: 9 },
     fillerWords: { count: 0, examples: [], score: 9 },
-    overallScore: 8.6,
+    overallScore: 7.8,
   });
   expect((await readSession(id)).voice_assessment).toEqual(
     body.data.assessment,
   );
   await expect.poll(() => providerCalls.length).toBe(3);
   expect(providerCalls.map((call) => call.kind)).toEqual([
-    "transcription",
-    "assessment",
+    "hearing",
+    "report",
     "coaching",
   ]);
 });
@@ -940,7 +825,7 @@ test("filler examples retain actual spellings but are capped at ten unique match
     "apa ya",
     "eee",
   ];
-  segments = [{ startSec: 0, endSec: 10, text: examples.join(", ") + ", eh." }];
+  fillers = [...examples, "eh"];
   const response = await score(await createSession());
   expect(response.status).toBe(200);
   const body = await response.json();
@@ -951,148 +836,8 @@ test("filler examples retain actual spellings but are capped at ten unique match
   });
 });
 
-/** Live mishears key terms; the agent recording hears them correctly. */
-const MISHEARD_LIVE_MESSAGES = [
-  {
-    speaker: "consumer",
-    text: "Halo, saya mau lapor pinjol yang menagih kasar.",
-    startMs: 2000,
-  },
-  {
-    speaker: "agent",
-    text: "Selamat siang, dengan Kontak Gojek 157, ada yang bisa dibantu?",
-    startMs: 5000,
-  },
-  {
-    speaker: "consumer",
-    text: "Iya, debt collectornya kasar sekali.",
-    startMs: 12000,
-  },
-  {
-    speaker: "agent",
-    text: "Silakan lapor ke YSC melalui iasj ojk go id ya Pak.",
-    startMs: 18000,
-  },
-];
-const RECORDING_SEGMENTS = [
-  {
-    startSec: 0,
-    endSec: 4,
-    text: "Selamat siang, dengan Kontak OJK 157, ada yang bisa dibantu?",
-  },
-  {
-    startSec: 12,
-    endSec: 17,
-    text: "Ee silakan lapor ke IASC melalui iasc.ojk.go.id ya Pak.",
-  },
-];
-
-test("content review reads agent turns from the recording and stores the merged transcript", async () => {
-  segments = structuredClone(RECORDING_SEGMENTS);
-  assessmentExtra = {
-    caseCore: "Konsumen melaporkan penagihan pinjol yang kasar.",
-    consumerPoints: [],
-    agentNotes: [
-      {
-        line: 4,
-        quote: "lapor ke IASC melalui iasc.ojk.go.id",
-        category: "accuracy",
-        verdict: "good",
-        note: "Kanal pengaduan disebut lengkap.",
-        example: null,
-        relatedLine: null,
-        relatedQuote: null,
-      },
-    ],
-  };
-  const id = await createSession({ messages: MISHEARD_LIVE_MESSAGES });
-  const response = await score(id);
-  expect(response.status, JSON.stringify(await response.clone().json())).toBe(
-    200,
-  );
-  await expect.poll(() => providerCalls.length).toBe(3);
-  const prompt = providerCalls[1]!.prompt;
-  expect(prompt).toContain(
-    "[1] Konsumen: Halo, saya mau lapor pinjol yang menagih kasar.",
-  );
-  expect(prompt).toContain(
-    "[2] Agen: Selamat siang, dengan Kontak OJK 157, ada yang bisa dibantu?",
-  );
-  expect(prompt).toContain(
-    "[3] Konsumen: Iya, debt collectornya kasar sekali.",
-  );
-  expect(prompt).toContain(
-    "[4] Agen: Ee silakan lapor ke IASC melalui iasc.ojk.go.id ya Pak.",
-  );
-  expect(prompt).not.toContain("Gojek");
-  expect(prompt).not.toContain("YSC");
-
-  const stored = (await readSession(id)).voice_assessment;
-  expect(stored.reviewTranscript).toEqual([
-    MISHEARD_LIVE_MESSAGES[0],
-    { ...MISHEARD_LIVE_MESSAGES[1], text: RECORDING_SEGMENTS[0]!.text },
-    MISHEARD_LIVE_MESSAGES[2],
-    { ...MISHEARD_LIVE_MESSAGES[3], text: RECORDING_SEGMENTS[1]!.text },
-  ]);
-  // Quotes are checked against the merged lines, so this one survives.
-  expect(stored.contentReview.agentNotes).toEqual([
-    expect.objectContaining({
-      startMs: 18000,
-      quote: "lapor ke IASC melalui iasc.ojk.go.id",
-    }),
-  ]);
-  // The coaching prompt gets assessment facts, not a second transcript copy.
-  expect(providerCalls[2]!.prompt).not.toContain("reviewTranscript");
-});
-
-test("a recording that does not match Live keeps the Live transcript for review", async () => {
-  const messages = [
-    {
-      speaker: "consumer",
-      text: "Saya mau tanya soal asuransi.",
-      startMs: 1000,
-    },
-    {
-      speaker: "agent",
-      text: "Terima kasih sudah menunggu, data Bapak sudah dicatat.",
-      startMs: 4000,
-    },
-  ];
-  const id = await createSession({ messages });
-  const response = await score(id);
-  expect(response.status).toBe(200);
-  await expect.poll(() => providerCalls.length).toBe(3);
-  expect(providerCalls[1]!.prompt).toContain(
-    "[2] Agen: Terima kasih sudah menunggu, data Bapak sudah dicatat.",
-  );
-  expect((await readSession(id)).voice_assessment.reviewTranscript).toBeNull();
-});
-
-test("a standalone ee counts as a filler word", async () => {
-  segments = [
-    {
-      startSec: 0,
-      endSec: 10,
-      text: "Ee, baik Pak, ee saya cek dulu ya, kemudian saya jelaskan.",
-    },
-  ];
-  const response = await score(await createSession());
-  expect(response.status).toBe(200);
-  const body = await response.json();
-  expect(body.data.assessment.fillerWords).toMatchObject({
-    count: 2,
-    examples: ["Ee", "ee"],
-  });
-});
-
 test("outside-range rate keeps severe scores but never falls between rubric bands", async () => {
-  segments = [
-    {
-      startSec: 0,
-      endSec: 60,
-      text: Array<string>(90).fill("layanan").join(" "),
-    },
-  ];
+  transcript = wordsFor(90);
   for (const [raw, expected] of [
     [2, 2],
     [3.5, 4],
@@ -1106,10 +851,10 @@ test("outside-range rate keeps severe scores but never falls between rubric band
   }
 });
 
-test("worker abort during transcription does not admit assessment or persist guessed results", async () => {
+test("worker abort while hearing does not admit the report or persist guessed results", async () => {
   const id = await createSession();
   const controller = new AbortController();
-  abortAfterTranscription = controller;
+  abortAfterHearing = controller;
   const service =
     await import("../../api/src/services/telefun-scoring-service");
   const worker = await import("../../api/src/workers/telefun-scoring-worker");
@@ -1129,14 +874,12 @@ test("worker abort during transcription does not admit assessment or persist gue
     { batchSize: 1, signal: controller.signal },
   );
   expect(result).toMatchObject({ processed: 1, rescheduled: 1, completed: 0 });
-  expect(providerCalls.map((call) => call.kind)).toEqual(["transcription"]);
+  expect(providerCalls.map((call) => call.kind)).toEqual(["hearing"]);
   expect((await readSession(id)).voice_assessment).toBeNull();
 });
 
-test("worker permanent failure leaves the retry queue after one paid transcription", async () => {
-  transcriptionText = JSON.stringify({
-    segments: [{ startSec: 0, endSec: 4, text: "eh halo" }],
-  });
+test("worker permanent failure leaves the retry queue without a paid call", async () => {
+  recording = agentSpeechWebm(3);
   const id = await createSession();
   const service =
     await import("../../api/src/services/telefun-scoring-service");
@@ -1167,10 +910,10 @@ test("worker permanent failure leaves the retry queue after one paid transcripti
     { batchSize: 1 },
   );
   expect(second).toMatchObject({ processed: 0, completed: 0 });
-  expect(providerCalls.map((call) => call.kind)).toEqual(["transcription"]);
+  expect(providerCalls).toEqual([]);
 });
 
-test("one scoring unit keeps its resolved model after policy changes during transcription", async () => {
+test("one scoring unit keeps its resolved model after policy changes while hearing", async () => {
   // Only one production model currently supports audio. Temporarily add audio
   // capability to the second model in this local provider fixture so a policy
   // change is genuinely eligible; restore the registry after this test.
@@ -1180,7 +923,7 @@ test("one scoring unit keeps its resolved model after policy changes during tran
   )!;
   const originalAudioCapability = alternate.capabilities!.supportsAudioInput;
   alternate.capabilities!.supportsAudioInput = true;
-  changePolicyAfterTranscription = true;
+  changePolicyAfterHearing = true;
   requestedModelUrls.length = 0;
   try {
     const id = await createSession();
@@ -1191,7 +934,7 @@ test("one scoring unit keeps its resolved model after policy changes during tran
       requestedModelUrls.every((url) => url.includes("gemini-3.8-flash")),
     ).toBe(true);
   } finally {
-    changePolicyAfterTranscription = false;
+    changePolicyAfterHearing = false;
     alternate.capabilities!.supportsAudioInput = originalAudioCapability;
     runSql(env, "DELETE FROM ai_model_policy WHERE task='telefun_assessment';");
     (

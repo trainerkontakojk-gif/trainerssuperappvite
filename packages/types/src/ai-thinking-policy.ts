@@ -9,7 +9,6 @@ export const AI_THINKING_SCOPES = [
   "pdkt_reply",
   "pdkt_evaluation",
   TELEFUN_LIVE_THINKING_SCOPE,
-  "telefun_transcription",
   "telefun_assessment",
   "telefun_coaching",
   "sidak_forecast",
@@ -56,12 +55,6 @@ export const AI_THINKING_SCOPE_DEFINITIONS: Record<
     label: "Simulasi suara Telefun",
     description: "Berlaku untuk panggilan baru yang memakai Gemini 4 Live.",
     codeDefault: null,
-  },
-  telefun_transcription: {
-    scope: "telefun_transcription",
-    label: "Transkripsi Telefun",
-    description: "Transkripsi verbatim suara agen dari rekaman Telefun.",
-    codeDefault: "LOW",
   },
   telefun_assessment: {
     scope: "telefun_assessment",

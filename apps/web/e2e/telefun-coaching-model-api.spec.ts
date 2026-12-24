@@ -2,7 +2,13 @@ import { expect, test } from "@playwright/test";
 import { Hono } from "hono";
 import { createServer, type Server } from "node:http";
 import { installLoopbackFetchGuard } from "./helpers/sidakRealBackend";
-import { voiceAssessment } from "./helpers/telefunFixtures";
+import {
+  TELEFUN_HEARING,
+  TELEFUN_REPORT,
+  agentSpeechWebm,
+  geminiCallKind,
+  geminiReply,
+} from "./helpers/telefunScoringFixtures";
 
 // Real score route, analysis, model policy and provider clients. Only the
 // database/storage and provider HTTP transports are local fixtures.
@@ -26,6 +32,8 @@ const RECOMMENDATIONS = [
     priority: 2,
   },
 ];
+
+const recording = agentSpeechWebm(6);
 
 let app: Hono;
 let database: Server;
@@ -98,7 +106,7 @@ test.beforeAll(async () => {
       url.pathname.startsWith("/storage/v1/object/")
     ) {
       res.writeHead(200, { "content-type": "audio/webm" });
-      res.end(Buffer.from("local-audio-fixture"));
+      res.end(recording);
       return;
     }
     if (url.pathname === "/rest/v1/rpc/claim_telefun_scoring") {
@@ -183,59 +191,17 @@ test.beforeAll(async () => {
       return guardedFetch(request);
     const payload = await request.json();
     const model = url.pathname.split("/models/")[1]?.split(":")[0] ?? "";
-    const text =
-      payload.contents[0].parts.find((p: { text?: string }) => p.text)?.text ??
-      "";
-    const hasAudio = payload.contents[0].parts.some(
-      (p: { inlineData?: unknown }) => p.inlineData,
-    );
-    let result: unknown;
-    if (text.includes("TUGAS: TRANSKRIPSI VERBATIM AGEN")) {
-      geminiCalls.push({ model, kind: "transcription" });
-      result = {
-        segments: [{ startSec: 0, endSec: 10, text: messages[1]!.text }],
-      };
-    } else if (hasAudio) {
-      geminiCalls.push({ model, kind: "assessment" });
-      result = {
-        ...voiceAssessment(),
-        caseCore: "Tagihan belum berubah.",
-        consumerPoints: [],
-        agentNotes: [],
-      };
-    } else {
-      geminiCalls.push({
-        model,
-        kind: "coaching",
-        schema: payload.generationConfig?.responseSchema,
-      });
-      return Response.json({
-        candidates: [
-          {
-            content: { role: "model", parts: [{ text: coachingReply }] },
-            finishReason: "STOP",
-          },
-        ],
-        usageMetadata: {
-          promptTokenCount: 10,
-          candidatesTokenCount: 5,
-          totalTokenCount: 15,
-        },
-      });
+    const kind = geminiCallKind(payload);
+    if (kind !== "other") {
+      geminiCalls.push({ model, kind });
+      return geminiReply(kind === "hearing" ? TELEFUN_HEARING : TELEFUN_REPORT);
     }
-    return Response.json({
-      candidates: [
-        {
-          content: { role: "model", parts: [{ text: JSON.stringify(result) }] },
-          finishReason: "STOP",
-        },
-      ],
-      usageMetadata: {
-        promptTokenCount: 10,
-        candidatesTokenCount: 5,
-        totalTokenCount: 15,
-      },
+    geminiCalls.push({
+      model,
+      kind: "coaching",
+      schema: payload.generationConfig?.responseSchema,
     });
+    return geminiReply(coachingReply);
   };
   ({ invalidateAiModelPolicyCache: invalidatePolicy } =
     await import("../../api/src/lib/ai-model-policy"));
@@ -267,8 +233,8 @@ test("coaching follows its own model policy while assessment stays on Gemini", a
   await score();
 
   expect(geminiCalls.map((call) => call.kind)).toEqual([
-    "transcription",
-    "assessment",
+    "hearing",
+    "report",
   ]);
   expect(sumopodCalls).toHaveLength(1);
   expect(sumopodCalls[0]!.model).toBe("gpt-6-luna");
