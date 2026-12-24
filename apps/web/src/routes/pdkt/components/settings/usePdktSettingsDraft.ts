@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PdktScenario, PdktConsumerType } from "@trainers/types";
 import type { PdktAppSettings as AppSettings } from "../../pdktSettings";
 import { useCrudForm } from "../../../../hooks/useCrudForm";
@@ -57,6 +57,58 @@ export function buildPdktSettingsForSave(params: {
   };
 }
 
+/** Semua yang bisa diubah di dialog Pengaturan. */
+export interface PdktSettingsDraft extends PdktSystemDraft {
+  scenarios: PdktScenario[];
+  consumerTypes: PdktConsumerType[];
+}
+
+export type PdktSettingsTab = "scenarios" | "consumers" | "system";
+
+const EMPTY_IDENTITY: PdktSystemDraft["customIdentity"] = {
+  senderName: "",
+  bodyName: "",
+  email: "",
+  city: "",
+};
+
+function toDraft(settings: AppSettings): PdktSettingsDraft {
+  return {
+    scenarios: settings.scenarios.map(normalizePdktScenarioForSave),
+    consumerTypes: settings.consumerTypes,
+    enableImageGeneration: settings.enableImageGeneration ?? true,
+    globalConsumerTypeId: settings.globalConsumerTypeId || "random",
+    selectedModel: coercePdktModelId(settings.selectedModel),
+    consumerNameMentionPattern: settings.consumerNameMentionPattern || "random",
+    writingStyleMode: settings.writingStyleMode || "training",
+    customIdentity: {
+      senderName: settings.customIdentity?.senderName || "",
+      bodyName: settings.customIdentity?.bodyName || "",
+      email: settings.customIdentity?.email || "",
+      city: settings.customIdentity?.city || "",
+    },
+  };
+}
+
+function toSettings(
+  localSettings: AppSettings,
+  draft: PdktSettingsDraft,
+): AppSettings {
+  return buildPdktSettingsForSave({
+    localSettings,
+    scenarios: draft.scenarios,
+    consumerTypes: draft.consumerTypes,
+    system: draft,
+  });
+}
+
+/** Ganti item dengan id yang sama, atau tambahkan di akhir. */
+export function upsertById<T extends { id: string }>(items: T[], item: T): T[] {
+  return items.some((current) => current.id === item.id)
+    ? items.map((current) => (current.id === item.id ? item : current))
+    : [...items, item];
+}
+
 export function usePdktSettingsDraft({
   settings,
   isOpen,
@@ -65,47 +117,19 @@ export function usePdktSettingsDraft({
   defaultScenarios,
   defaultConsumerTypes,
 }: UsePdktSettingsDraftProps) {
-  const [activeTab, setActiveTab] = useState<
-    "scenarios" | "consumers" | "identity" | "system"
-  >("scenarios");
+  const [activeTab, setActiveTab] = useState<PdktSettingsTab>("scenarios");
   const [isSaving, setIsSaving] = useState(false);
   const saveInFlightRef = useRef(false);
-  const [localSettings, setLocalSettings] = useState<AppSettings>(() => ({
-    ...settings,
-    selectedModel: coercePdktModelId(settings.selectedModel),
-  }));
+  /** Pengaturan yang baru dikirim `persistItem`; draft sudah memuatnya. */
+  const persistedRef = useRef<AppSettings | null>(null);
+  const saved = useMemo(() => toDraft(settings), [settings]);
+  const [draft, setDraft] = useState<PdktSettingsDraft>(saved);
 
-  // Identity Form State
-  const [customSenderName, setCustomSenderName] = useState(
-    localSettings.customIdentity?.senderName || "",
+  const updateDraft = useCallback(
+    (patch: Partial<PdktSettingsDraft>) =>
+      setDraft((previous) => ({ ...previous, ...patch })),
+    [],
   );
-  const [customBodyName, setCustomBodyName] = useState(
-    localSettings.customIdentity?.bodyName || "",
-  );
-  const [customEmail, setCustomEmail] = useState(
-    localSettings.customIdentity?.email || "",
-  );
-  const [customCity, setCustomCity] = useState(
-    localSettings.customIdentity?.city || "",
-  );
-
-  // Global Settings
-  const [enableImageGeneration, setEnableImageGeneration] = useState(
-    localSettings.enableImageGeneration ?? true,
-  );
-  const [globalConsumerTypeId, setGlobalConsumerTypeId] = useState(
-    localSettings.globalConsumerTypeId || "random",
-  );
-  const [selectedModel, setSelectedModel] = useState(
-    coercePdktModelId(localSettings.selectedModel || DEFAULT_PDKT_MODEL_ID),
-  );
-
-  const [consumerNameMentionPattern, setConsumerNameMentionPattern] = useState(
-    localSettings.consumerNameMentionPattern || "random",
-  );
-  const [writingStyleMode, setWritingStyleMode] = useState<
-    "realistic" | "training"
-  >(localSettings.writingStyleMode || "training");
 
   const scenarioDefaultValues = useMemo(
     () => ({
@@ -159,168 +183,70 @@ export function usePdktSettingsDraft({
   const closeScenarioForm = scenarioForm.close;
   const closeConsumerForm = consumerForm.close;
 
-  // Sync state when modal opens to ensure fresh data
-  useEffect(() => {
-    if (isOpen) {
-      const nextSelectedModel = coercePdktModelId(settings.selectedModel);
-      setLocalSettings({ ...settings, selectedModel: nextSelectedModel });
-      setCustomSenderName(settings.customIdentity?.senderName || "");
-      setCustomBodyName(settings.customIdentity?.bodyName || "");
-      setCustomEmail(settings.customIdentity?.email || "");
-      setCustomCity(settings.customIdentity?.city || "");
-      setEnableImageGeneration(settings.enableImageGeneration ?? true);
-      setGlobalConsumerTypeId(settings.globalConsumerTypeId || "random");
-      setSelectedModel(nextSelectedModel);
-      setConsumerNameMentionPattern(
-        settings.consumerNameMentionPattern || "random",
-      );
-      setWritingStyleMode(settings.writingStyleMode || "training");
-
+  const resetDraft = useCallback(
+    (next: PdktSettingsDraft) => {
+      setDraft(next);
       closeScenarioForm();
       closeConsumerForm();
-    }
-  }, [isOpen, settings, closeScenarioForm, closeConsumerForm]);
+    },
+    [closeScenarioForm, closeConsumerForm],
+  );
 
-  const handleSave = async () => {
-    if (saveInFlightRef.current) return;
-    const scenarioDirty = scenarioForm.isDirty(localSettings.scenarios);
-    const consumerDirty = consumerForm.isDirty(localSettings.consumerTypes);
+  // Muat ulang draft saat dialog dibuka atau pengaturan tersimpan berganti,
+  // kecuali bila pergantian itu berasal dari `persistItem`: draft masih memuat
+  // perubahan lain yang belum disimpan.
+  useEffect(() => {
+    if (!isOpen) return;
+    const ownSave = persistedRef.current === settings;
+    persistedRef.current = null;
+    if (!ownSave) resetDraft(saved);
+  }, [isOpen, settings, saved, resetDraft]);
 
-    if (scenarioDirty && !scenarioForm.isValid()) {
-      setActiveTab("scenarios");
-      setTimeout(() => {
-        document
-          .getElementById("scenario-form")
-          ?.scrollIntoView({ behavior: "smooth" });
-      }, 100);
-      notify.warning(
-        "Skenario baru belum lengkap. Isi judul dan ringkasan masalah, atau pilih Batal.",
-      );
-      return;
-    }
-
-    if (
-      scenarioForm.draft.alwaysUseSampleEmail &&
-      !scenarioForm.draft.sampleEmailTemplate?.body?.trim()
-    ) {
-      setActiveTab("scenarios");
-      setTimeout(() => {
-        document
-          .getElementById("scenario-form")
-          ?.scrollIntoView({ behavior: "smooth" });
-      }, 100);
-      notify.warning("Isi email tetap belum diisi.");
-      return;
-    }
-
-    if (consumerDirty && !consumerForm.isValid()) {
-      setActiveTab("consumers");
-      setTimeout(() => {
-        document
-          .getElementById("consumer-form")
-          ?.scrollIntoView({ behavior: "smooth" });
-      }, 100);
-      notify.warning(
-        "Karakter baru belum lengkap. Isi nama dan deskripsi, atau pilih Batal.",
-      );
-      return;
-    }
-
-    const nextScenarios = scenarioDirty
-      ? scenarioForm.save(localSettings.scenarios)
-      : localSettings.scenarios;
-    const nextConsumerTypes = consumerDirty
-      ? consumerForm.save(localSettings.consumerTypes)
-      : localSettings.consumerTypes;
-
-    const settingsToSave = buildPdktSettingsForSave({
-      localSettings,
-      scenarios: nextScenarios,
-      consumerTypes: nextConsumerTypes,
-      system: {
-        enableImageGeneration,
-        globalConsumerTypeId,
-        selectedModel,
-        consumerNameMentionPattern,
-        writingStyleMode,
-        customIdentity: {
-          senderName: customSenderName,
-          bodyName: customBodyName,
-          email: customEmail,
-          city: customCity,
-        },
-      },
-    });
-
+  /** Kirim ke server; galat ditampilkan di sini. True bila tersimpan. */
+  const send = async (next: AppSettings): Promise<boolean> => {
+    if (saveInFlightRef.current) return false;
     saveInFlightRef.current = true;
     setIsSaving(true);
     try {
-      await onSave(settingsToSave);
-      if (scenarioDirty) scenarioForm.close();
-      if (consumerDirty) consumerForm.close();
-      onClose();
+      await onSave(next);
+      return true;
     } catch (e) {
       console.error(e);
       notify.error(pdktSettingsSaveErrorMessage(e));
+      return false;
     } finally {
       saveInFlightRef.current = false;
       setIsSaving(false);
     }
   };
 
-  // Settings bisa memuat lampiran base64; bandingkan hanya saat salah satu
-  // sisi berubah, bukan di setiap render (footer membaca status ini terus).
-  const settingsChanged = useMemo(
-    () =>
-      JSON.stringify(localSettings) !==
-      JSON.stringify({
-        ...settings,
-        selectedModel: coercePdktModelId(settings.selectedModel),
-      }),
-    [localSettings, settings],
-  );
-
-  const hasUnsavedChanges = () => {
-    const baselineModel = coercePdktModelId(settings.selectedModel);
-    return (
-      settingsChanged ||
-      customSenderName !== (settings.customIdentity?.senderName || "") ||
-      customBodyName !== (settings.customIdentity?.bodyName || "") ||
-      customEmail !== (settings.customIdentity?.email || "") ||
-      customCity !== (settings.customIdentity?.city || "") ||
-      enableImageGeneration !== (settings.enableImageGeneration ?? true) ||
-      globalConsumerTypeId !== (settings.globalConsumerTypeId || "random") ||
-      selectedModel !== baselineModel ||
-      consumerNameMentionPattern !==
-        (settings.consumerNameMentionPattern || "random") ||
-      writingStyleMode !== (settings.writingStyleMode || "training") ||
-      scenarioForm.isDirty(localSettings.scenarios) ||
-      consumerForm.isDirty(localSettings.consumerTypes)
-    );
+  const handleSave = async () => {
+    if (await send(toSettings(settings, draft))) onClose();
   };
 
-  const discardUnsavedChanges = () => {
-    const normalizedModel = coercePdktModelId(settings.selectedModel);
-    setLocalSettings({ ...settings, selectedModel: normalizedModel });
-    setCustomSenderName(settings.customIdentity?.senderName || "");
-    setCustomBodyName(settings.customIdentity?.bodyName || "");
-    setCustomEmail(settings.customIdentity?.email || "");
-    setCustomCity(settings.customIdentity?.city || "");
-    setEnableImageGeneration(settings.enableImageGeneration ?? true);
-    setGlobalConsumerTypeId(settings.globalConsumerTypeId || "random");
-    setSelectedModel(normalizedModel);
-    setConsumerNameMentionPattern(
-      settings.consumerNameMentionPattern || "random",
-    );
-    setWritingStyleMode(settings.writingStyleMode || "training");
-    scenarioForm.close();
-    consumerForm.close();
+  /**
+   * Simpan satu perubahan dari editor skenario atau karakter. `edit` diterapkan
+   * ke pengaturan tersimpan terakhir, jadi perubahan lain yang belum disimpan
+   * tidak ikut terkirim, lalu ke draft supaya perubahan itu tetap ada.
+   */
+  const persistItem = async (
+    edit: (current: PdktSettingsDraft) => PdktSettingsDraft,
+    successMessage: string,
+  ): Promise<boolean> => {
+    const next = toSettings(settings, edit(saved));
+    persistedRef.current = next;
+    if (!(await send(next))) {
+      persistedRef.current = null;
+      return false;
+    }
+    setDraft(edit);
+    notify.success(successMessage);
+    return true;
   };
 
   /** Pulihkan bawaan dan langsung simpan; konfirmasi ada di pemanggil. */
   const handleResetDefaults = async () => {
-    if (saveInFlightRef.current) return;
-    const defaultSettings: AppSettings = {
+    const defaults: AppSettings = {
       scenarios: defaultScenarios,
       consumerTypes: defaultConsumerTypes,
       enableImageGeneration: true,
@@ -328,69 +254,36 @@ export function usePdktSettingsDraft({
       selectedModel: DEFAULT_PDKT_MODEL_ID,
       consumerNameMentionPattern: "random",
       writingStyleMode: "training",
-      customIdentity: {
-        senderName: "",
-        email: "",
-        city: "",
-        bodyName: "",
-      },
+      customIdentity: EMPTY_IDENTITY,
     };
-
-    saveInFlightRef.current = true;
-    setIsSaving(true);
-    try {
-      await onSave(defaultSettings);
-      setLocalSettings(defaultSettings);
-      setEnableImageGeneration(true);
-      setGlobalConsumerTypeId("random");
-      setSelectedModel(DEFAULT_PDKT_MODEL_ID);
-      setConsumerNameMentionPattern("random");
-      setWritingStyleMode("training");
-      setCustomSenderName("");
-      setCustomBodyName("");
-      setCustomEmail("");
-      setCustomCity("");
-      scenarioForm.close();
-      consumerForm.close();
-      onClose();
-    } catch (e) {
-      console.error(e);
-      notify.error(pdktSettingsSaveErrorMessage(e));
-    } finally {
-      saveInFlightRef.current = false;
-      setIsSaving(false);
-    }
+    if (await send(defaults)) onClose();
   };
+
+  // Skenario bisa memuat lampiran base64: dibandingkan hanya saat daftarnya
+  // berubah, bukan di setiap render atau ketikan.
+  const scenariosChanged = useMemo(
+    () => JSON.stringify(draft.scenarios) !== JSON.stringify(saved.scenarios),
+    [draft.scenarios, saved.scenarios],
+  );
+  const hasUnsavedChanges =
+    scenariosChanged ||
+    JSON.stringify({ ...draft, scenarios: null }) !==
+      JSON.stringify({ ...saved, scenarios: null }) ||
+    scenarioForm.isDirty(draft.scenarios) ||
+    consumerForm.isDirty(draft.consumerTypes);
 
   return {
     activeTab,
     setActiveTab,
-    localSettings,
-    setLocalSettings,
+    draft,
+    updateDraft,
     scenarioForm,
     consumerForm,
-    customSenderName,
-    setCustomSenderName,
-    customBodyName,
-    setCustomBodyName,
-    customEmail,
-    setCustomEmail,
-    customCity,
-    setCustomCity,
-    enableImageGeneration,
-    setEnableImageGeneration,
-    globalConsumerTypeId,
-    setGlobalConsumerTypeId,
-    selectedModel,
-    setSelectedModel,
-    consumerNameMentionPattern,
-    setConsumerNameMentionPattern,
-    writingStyleMode,
-    setWritingStyleMode,
     handleSave,
+    persistItem,
     handleResetDefaults,
     isSaving,
     hasUnsavedChanges,
-    discardUnsavedChanges,
+    discardUnsavedChanges: () => resetDraft(saved),
   };
 }

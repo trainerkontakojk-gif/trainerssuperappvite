@@ -154,6 +154,7 @@ Satu komponen untuk foto orang di seluruh aplikasi: `PersonPhoto` (`apps/web/src
 - Label di atas kolom (`font-medium`), bantuan di bawah kolom, galat di bawah kolom dengan kalimat yang bisa diperbaiki ("NIK OJK berisi 8 angka"), dihubungkan lewat `aria-describedby`.
 - Teks isian 16px di layar sentuh agar iPhone tidak memperbesar halaman.
 - Formulir panjang tampil di halaman area kerja, bukan dialog.
+- Dropdown di dialog Pengaturan memakai `SettingsDropdown` (`ui/select`, tinggi 44px): panah berjarak dari tepi dan daftar menempel di kolomnya. Isi `container` dengan wadah dialog supaya daftar tidak tertutup lapisan ruang kerja.
 
 ### Muat, kosong, gagal
 

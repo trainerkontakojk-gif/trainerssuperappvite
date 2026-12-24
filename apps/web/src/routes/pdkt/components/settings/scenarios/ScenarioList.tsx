@@ -1,26 +1,25 @@
 import { useState } from "react";
-import { Plus, Search, Trash2 } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { PdktScenario } from "@trainers/types";
 import { Button } from "../../../../../components/ui/button";
 import { SettingsSwitch } from "../../../../../components/settings/SettingsSwitch";
+import { SettingsDropdown } from "../../../../../components/settings/SettingsDropdown";
 import { REPLY_DIRECTIONS, getReplyDirection } from "./replyDirections";
 
 interface ScenarioListProps {
   scenarios: PdktScenario[];
-  activeCount: number;
-  totalScenarios: number;
-  allSelected: boolean;
-  noneSelected: boolean;
   onSelectAll: () => void;
   onUnselectAll: () => void;
   onToggleScenario: (id: string) => void;
   onEdit: (scenario: PdktScenario) => void;
-  onDelete: (id: string) => void;
   onAdd: () => void;
+  /** Tempat daftar dropdown dirender (wadah dialog Pengaturan). */
+  dropdownContainer?: HTMLElement | null;
 }
 
-const ALL_CATEGORIES = "";
+/** Bukan nama kategori: Base UI memakai nilai kosong untuk "belum dipilih". */
+const ALL_CATEGORIES = "__semua__";
 
 /** Penanda arah balasan di baris skenario; "Jebakan" memakai warna modul. */
 const DIRECTION_DOT: Record<string, string> = {
@@ -31,17 +30,14 @@ const DIRECTION_DOT: Record<string, string> = {
 
 export function ScenarioList({
   scenarios,
-  activeCount,
-  totalScenarios,
-  allSelected,
-  noneSelected,
   onSelectAll,
   onUnselectAll,
   onToggleScenario,
   onEdit,
-  onDelete,
   onAdd,
+  dropdownContainer,
 }: ScenarioListProps) {
+  const activeCount = scenarios.filter((scenario) => scenario.isActive).length;
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState(ALL_CATEGORIES);
   const categories = Array.from(
@@ -53,7 +49,8 @@ export function ScenarioList({
   const needle = query.trim().toLowerCase();
   const visible = scenarios.filter(
     (scenario) =>
-      (!activeCategory || scenario.category === activeCategory) &&
+      (activeCategory === ALL_CATEGORIES ||
+        scenario.category === activeCategory) &&
       (!needle ||
         `${scenario.title} ${scenario.description}`
           .toLowerCase()
@@ -64,9 +61,7 @@ export function ScenarioList({
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex max-w-[60ch] flex-col gap-1">
-          <h3 className="font-display text-xl font-bold tracking-tight text-foreground">
-            Skenario
-          </h3>
+          <h3 className="text-h3 font-semibold text-foreground">Skenario</h3>
           <p className="text-label leading-5 text-fg2">
             Kasus yang menjadi dasar email konsumen. Hanya skenario aktif yang
             bisa dipilih saat membuat email.
@@ -91,31 +86,18 @@ export function ScenarioList({
           />
         </label>
         {categories.length > 1 && (
-          <div
-            role="group"
-            aria-label="Filter kategori"
-            className="flex max-w-full gap-0.5 overflow-x-auto rounded-lg bg-muted p-[3px] text-caption font-medium"
-          >
-            {[ALL_CATEGORIES, ...categories].map((item) => {
-              const selected = item === activeCategory;
-              return (
-                <button
-                  key={item || "semua"}
-                  type="button"
-                  aria-pressed={selected}
-                  onClick={() => setCategory(item)}
-                  className={cn(
-                    "min-h-[44px] shrink-0 rounded-md px-3 whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring",
-                    selected
-                      ? "bg-background text-foreground shadow-sm"
-                      : "text-fg2 hover:text-foreground",
-                  )}
-                >
-                  {item || "Semua"}
-                </button>
-              );
-            })}
-          </div>
+          <SettingsDropdown
+            id="scenario-filter-category"
+            label="Kategori"
+            container={dropdownContainer}
+            value={activeCategory}
+            options={[
+              { value: ALL_CATEGORIES, label: "Semua kategori" },
+              ...categories.map((item) => ({ value: item, label: item })),
+            ]}
+            onValueChange={setCategory}
+            className="sm:w-[220px]"
+          />
         )}
       </div>
 
@@ -193,17 +175,6 @@ export function ScenarioList({
                 >
                   Ubah
                 </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-lg"
-                  onClick={() => onDelete(scenario.id)}
-                  aria-label={`Hapus ${scenario.title}`}
-                  title="Hapus"
-                  className="min-h-[44px] min-w-[44px] shrink-0 text-muted-foreground hover:text-destructive-text"
-                >
-                  <Trash2 data-icon="inline" />
-                </Button>
               </li>
             );
           })}
@@ -212,8 +183,8 @@ export function ScenarioList({
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-caption text-muted-foreground">
         <p>
-          {activeCount} dari {totalScenarios} skenario aktif. Skenario nonaktif
-          tetap tersimpan.
+          {activeCount} dari {scenarios.length} skenario aktif. Skenario
+          nonaktif tetap tersimpan.
         </p>
         <div className="flex gap-1">
           <Button
@@ -221,7 +192,7 @@ export function ScenarioList({
             variant="ghost"
             size="sm"
             onClick={onSelectAll}
-            disabled={allSelected}
+            disabled={activeCount === scenarios.length}
             className="min-h-[44px]"
           >
             Aktifkan semua
@@ -231,7 +202,7 @@ export function ScenarioList({
             variant="ghost"
             size="sm"
             onClick={onUnselectAll}
-            disabled={noneSelected}
+            disabled={activeCount === 0}
             className="min-h-[44px]"
           >
             Nonaktifkan semua

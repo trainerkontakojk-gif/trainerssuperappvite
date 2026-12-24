@@ -1,164 +1,66 @@
-import { cn } from "@/lib/utils";
 import { sortModelOptionsByRecency } from "@trainers/types";
-import { Button } from "../../../../components/ui/button";
+import { SettingsDropdown } from "@/components/settings/SettingsDropdown";
+import { SettingsSwitch } from "@/components/settings/SettingsSwitch";
 import { DEFAULT_PDKT_MODEL_ID, TEXT_MODELS } from "../../pdktSettings";
-import { SettingsRadioIndicator } from "../../../../components/settings/SettingsChoices";
-import { SettingsSwitch } from "../../../../components/settings/SettingsSwitch";
 
 export interface PdktSystemTabProps {
-  writingStyleMode: "realistic" | "training";
-  setWritingStyleMode: React.Dispatch<
-    React.SetStateAction<"realistic" | "training">
-  >;
   selectedModel: string;
-  setSelectedModel: React.Dispatch<React.SetStateAction<string>>;
+  onModelChange: (model: string) => void;
   enableImageGeneration: boolean;
-  setEnableImageGeneration: (value: boolean) => void;
+  onImageGenerationChange: (enabled: boolean) => void;
+  /** Tempat daftar dropdown dirender (wadah dialog Pengaturan). */
+  dropdownContainer?: HTMLElement | null;
 }
 
-const writingStyles = [
-  {
-    id: "realistic" as const,
-    label: "Realistis",
-    description:
-      "Seperti email sungguhan: ada salah ketik, huruf kapital, dan bahasa tidak baku.",
-    sample: "sy udh LUNAS dr tgl 2 tp msh d tagih trs!!",
-  },
-  {
-    id: "training" as const,
-    label: "Rapi",
-    description:
-      "Bahasa baku dan tertata. Cocok untuk peserta yang baru mulai.",
-    sample: "Saya sudah melunasi pinjaman sejak 2 September.",
-  },
-];
+const MODEL_OPTIONS = sortModelOptionsByRecency(TEXT_MODELS).map((model) => ({
+  value: model.id,
+  label:
+    model.id === DEFAULT_PDKT_MODEL_ID ? `${model.name} (bawaan)` : model.name,
+}));
 
 export function PdktSystemTab({
-  writingStyleMode,
-  setWritingStyleMode,
   selectedModel,
-  setSelectedModel,
+  onModelChange,
   enableImageGeneration,
-  setEnableImageGeneration,
+  onImageGenerationChange,
+  dropdownContainer,
 }: PdktSystemTabProps) {
   return (
-    <div className="flex flex-col gap-8">
-      <div className="flex flex-col gap-1">
-        <h3 className="font-display text-xl font-bold tracking-tight text-foreground">
-          Gaya &amp; AI
-        </h3>
-        <p className="text-label leading-5 text-fg2">
-          Atur gaya tulisan konsumen dan AI yang membuat email konsumen dan
-          menelaah balasan.
-        </p>
-      </div>
-
+    <div className="flex flex-col gap-7">
       <section className="flex flex-col gap-3">
-        <h4 className="text-[15px] font-semibold text-foreground">
-          Gaya tulisan konsumen
-        </h4>
-
-        <div
-          className="grid grid-cols-1 gap-3 md:grid-cols-2"
-          role="radiogroup"
-          aria-label="Gaya tulisan konsumen"
-        >
-          {writingStyles.map((style) => {
-            const isSelected = writingStyleMode === style.id;
-            return (
-              <Button
-                key={style.id}
-                type="button"
-                variant="outline"
-                role="radio"
-                aria-checked={isSelected}
-                onClick={() => setWritingStyleMode(style.id)}
-                className={cn(
-                  "h-auto min-h-32 w-full flex-col items-stretch justify-start gap-2 rounded-xl p-4 text-left whitespace-normal",
-                  isSelected
-                    ? "border-primary/50 bg-primary/5 hover:bg-primary/5"
-                    : "border-border bg-card hover:bg-muted/40",
-                )}
-              >
-                <span className="flex items-center justify-between gap-2">
-                  <span className="text-label font-semibold tracking-tight text-foreground">
-                    {style.label}
-                  </span>
-                  <SettingsRadioIndicator isSelected={isSelected} />
-                </span>
-                <span className="text-caption leading-relaxed font-normal text-fg2">
-                  {style.description}
-                </span>
-                <span className="rounded-md bg-muted px-2.5 py-2 text-caption leading-relaxed font-normal italic text-fg2">
-                  {style.sample}
-                </span>
-              </Button>
-            );
-          })}
-        </div>
-      </section>
-
-      <section className="flex flex-col gap-3">
-        <div>
-          <h4 className="text-[15px] font-semibold text-foreground">
-            Model AI
-          </h4>
-          <p className="mt-1 text-label leading-5 text-fg2">
-            Model yang dipakai untuk membuat email konsumen dan menelaah
-            balasan.
+        <div className="flex max-w-[60ch] flex-col gap-1">
+          <h3 className="text-h3 font-semibold text-foreground">Model AI</h3>
+          <p className="text-label leading-5 text-fg2">
+            Dipakai untuk membuat email konsumen dan menelaah balasan.
           </p>
         </div>
-
-        <div
-          className="grid grid-cols-1 gap-2.5"
-          role="radiogroup"
-          aria-label="Model AI"
-        >
-          {sortModelOptionsByRecency(TEXT_MODELS).map((model) => {
-            const isSelected = selectedModel === model.id;
-            return (
-              <Button
-                key={model.id}
-                type="button"
-                variant="outline"
-                role="radio"
-                aria-checked={isSelected}
-                onClick={() => setSelectedModel(model.id)}
-                className={cn(
-                  "h-auto min-h-16 w-full items-center justify-between gap-3 rounded-xl p-4 text-left whitespace-normal",
-                  isSelected
-                    ? "border-primary/50 bg-primary/5 hover:bg-primary/5"
-                    : "border-border bg-card hover:bg-muted/40",
-                )}
-              >
-                <span className="flex min-w-0 items-baseline gap-2">
-                  <span className="truncate text-label font-semibold tracking-tight text-foreground">
-                    {model.name}
-                  </span>
-                  {model.id === DEFAULT_PDKT_MODEL_ID && (
-                    <span className="shrink-0 text-caption font-normal text-fg2">
-                      Bawaan
-                    </span>
-                  )}
-                </span>
-                <SettingsRadioIndicator isSelected={isSelected} />
-              </Button>
-            );
-          })}
-        </div>
+        <SettingsDropdown
+          id="pdkt-model"
+          label="Model AI"
+          container={dropdownContainer}
+          value={selectedModel}
+          options={MODEL_OPTIONS}
+          onValueChange={onModelChange}
+          className="sm:max-w-sm"
+        />
       </section>
-      <section className="flex items-center gap-3.5 rounded-xl border border-border p-4">
-        <span className="flex flex-1 flex-col gap-0.5">
-          <span className="font-semibold text-foreground">Gambar lampiran</span>
-          <span className="text-caption leading-[18px] text-muted-foreground">
+
+      <div aria-hidden="true" className="h-px bg-border" />
+
+      <section className="flex items-start justify-between gap-4">
+        <div className="flex max-w-[60ch] flex-col gap-1">
+          <h3 className="text-h3 font-semibold text-foreground">
+            Gambar lampiran
+          </h3>
+          <p className="text-label leading-5 text-fg2">
             AI membuat gambar pendukung, seperti bukti transfer, bila kasusnya
             perlu. Biaya per sesi jadi lebih tinggi.
-          </span>
-        </span>
+          </p>
+        </div>
         <SettingsSwitch
           label="Gambar lampiran"
           checked={enableImageGeneration}
-          onCheckedChange={setEnableImageGeneration}
+          onCheckedChange={onImageGenerationChange}
         />
       </section>
     </div>
