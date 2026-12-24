@@ -20,6 +20,10 @@ import { createAdminClient } from "../../lib/supabase";
 import { resolveModelProvider } from "../../lib/ai-models";
 import { getSettingsSnapshot } from "./settings-history";
 import { getKetikAssignment } from "./configuration-assignments";
+import {
+  getAssignedKetikConfiguration,
+  resolveAssignedParticipantId,
+} from "../simulation-assignments";
 import { consumePracticeQuota, refundPracticeQuota } from "../practice-quota";
 import { generateConsumerResponse } from "./consumer-response";
 import { ensureKetikAttachmentParts } from "./prompt-policy";
@@ -255,18 +259,26 @@ export async function startServerKetikSession(
     return rowToSession(row);
   }
   const source = await getSettingsSnapshot(actor.id);
-  const assignment =
-    actor.role === "agent" || actor.role === "leader"
+  // The participant's assignment wins over anything set on this account.
+  const assigned = await getAssignedKetikConfiguration(
+    await resolveAssignedParticipantId(actor, simulationSubject.participantId),
+  );
+  const needsAssignment = actor.role === "agent" || actor.role === "leader";
+  const accountAssignment =
+    needsAssignment && !assigned
       ? (await getKetikAssignment(actor, actor.id)).assignment
       : null;
-  if ((actor.role === "agent" || actor.role === "leader") && !assignment)
+  const assignmentVersion =
+    assigned?.version ?? accountAssignment?.version ?? null;
+  if (needsAssignment && !assignmentVersion)
     throw new KetikSessionError("ASSIGNMENT_REQUIRED");
-  const scenarios = source.settings.scenarios.filter((s) => s.isActive);
-  const consumers = source.settings.consumerTypes;
+  const training = assigned?.configuration ?? source.settings;
+  const scenarios = training.scenarios.filter((s) => s.isActive);
+  const consumers = training.consumerTypes;
   const consumerType =
-    source.settings.activeConsumerTypeId === "random"
+    training.activeConsumerTypeId === "random"
       ? consumers[randomInt(consumers.length || 1)]
-      : consumers.find((c) => c.id === source.settings.activeConsumerTypeId);
+      : consumers.find((c) => c.id === training.activeConsumerTypeId);
   if (!scenarios.length || !consumerType)
     throw new KetikSessionError("SESSION_CONFIGURATION_INVALID");
   const scenario = scenarios[randomInt(scenarios.length)];
@@ -277,9 +289,9 @@ export async function startServerKetikSession(
       source.settings.identitySettings,
       randomInt(1_000_000),
     ),
-    selectedModel: coerceKetikPdktModelId(source.settings.selectedModel),
-    simulationDuration: Math.round(source.settings.simulationDuration),
-    responsePacingMode: source.settings.responsePacingMode,
+    selectedModel: coerceKetikPdktModelId(training.selectedModel),
+    simulationDuration: Math.round(training.simulationDuration),
+    responsePacingMode: training.responsePacingMode,
   };
   const counted = await consumePracticeQuota(actor.id, "ketik", requestId);
   try {
@@ -290,10 +302,11 @@ export async function startServerKetikSession(
         config,
         scenario,
         simulationSubject,
-        assignmentVersion: assignment?.version ?? null,
+        assignmentVersion,
       },
       p_settings_version: source.version,
-      p_assignment_version: assignment?.version ?? null,
+      // The database re-checks the version for agents and leaders only.
+      p_assignment_version: needsAssignment ? assignmentVersion : null,
     });
     return rowToSession(row);
   } catch (error) {

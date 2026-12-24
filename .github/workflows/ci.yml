@@ -155,6 +155,17 @@ jobs:
           sidak-temuan-dates.spec.ts
           --reporter=line
 
+      # Penugasan melekat ke peserta resmi
+      # (plans/markdown/penugasan-peserta-resmi.md); ukuran HP lewat @hp.
+      - name: Hermetic browser E2E (penugasan peserta)
+        if: ${{ !cancelled() }}
+        working-directory: apps/web
+        run: >-
+          pnpm exec playwright test
+          penugasan-peserta.spec.ts
+          --project=chromium
+          --reporter=line
+
   web-e2e-hermetic-2:
     name: web-e2e-hermetic (2/3, SIDAK dan Monitoring)
     runs-on: ubuntu-latest
@@ -450,6 +461,7 @@ jobs:
           pnpm exec playwright test --config=playwright.api.config.ts
           --project db-guard-real-backend
           --project rls-fixture-catalog-real-backend
+          --project simulation-assignments-real-backend
           --project merged-permissive-policies-real-backend
           --project activity-logs-lockdown-real-backend
           --project qa-dashboard-summary-lockdown-real-backend

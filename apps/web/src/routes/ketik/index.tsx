@@ -13,7 +13,6 @@ import type {
   KetikAppSettings,
   KetikSessionHistoryItem,
   KetikHistorySummaryItem,
-  KetikAssignmentSnapshot,
   SimulationSubjectSelection,
 } from "@trainers/types";
 import { DEFAULT_KETIK_SETTINGS, KETIK_ERROR_MESSAGES } from "@trainers/types";
@@ -54,6 +53,9 @@ import { QuotaLine } from "../../components/simulation/QuotaLine";
 import { formatUsageDeltaLabel } from "../../lib/usage-snapshot";
 import { useKetikUsageDelta } from "./hooks/useKetikUsageDelta";
 import { KetikAssignmentDialog } from "./components/KetikAssignmentDialog";
+import { SimulationAssignmentDialog } from "../../components/simulation/assignment/SimulationAssignmentDialog";
+import { simulationAssignmentsApi } from "../../lib/simulation-assignments";
+import { describeKetikTraining } from "./trainingSummary";
 
 /** Kepanjangan KETIK dari metadata modul kanonik (`lib/app-config.ts`). */
 const KETIK_EXPANDED_TITLE =
@@ -118,29 +120,39 @@ export default function KetikLanding() {
   const [assignment, setAssignment] = useState<{
     userId: string | undefined;
     state: KetikLoadState;
-    data: KetikAssignmentSnapshot | null;
-  }>({ userId, state: "loading", data: null });
+    /** A scenario is ready: from the linked participant or the account. */
+    assigned: boolean;
+  }>({ userId, state: "loading", assigned: false });
   const [assignmentAttempt, setAssignmentAttempt] = useState(0);
-  const [assignmentOpen, setAssignmentOpen] = useState(false);
+  const [assignmentDialog, setAssignmentDialog] = useState<
+    "closed" | "participants" | "accounts"
+  >("closed");
   const needsAssignment =
     normalizedRole === "agent" || normalizedRole === "leader";
   const assignmentState =
     assignment.userId === userId ? assignment.state : "loading";
   const assignmentBlocked =
-    needsAssignment &&
-    (assignmentState !== "ready" || !assignment.data?.assignment);
+    needsAssignment && (assignmentState !== "ready" || !assignment.assigned);
   const quota = usePracticeQuota("ketik");
   useEffect(() => {
     if (!needsAssignment) return;
     let cancelled = false;
-    setAssignment({ userId, state: "loading", data: null });
-    void ketikApi
-      .getAssignment()
-      .then((data) => {
-        if (!cancelled) setAssignment({ userId, state: "ready", data });
+    setAssignment({ userId, state: "loading", assigned: false });
+    void Promise.all([
+      simulationAssignmentsApi.isAssigned("ketik", null),
+      ketikApi.getAssignment(),
+    ])
+      .then(([participant, account]) => {
+        if (!cancelled)
+          setAssignment({
+            userId,
+            state: "ready",
+            assigned: participant || Boolean(account.assignment),
+          });
       })
       .catch(() => {
-        if (!cancelled) setAssignment({ userId, state: "error", data: null });
+        if (!cancelled)
+          setAssignment({ userId, state: "error", assigned: false });
       });
     return () => {
       cancelled = true;
@@ -148,7 +160,7 @@ export default function KetikLanding() {
   }, [userId, needsAssignment, assignmentAttempt]);
   useEffect(() => {
     transitionSession({ type: "reset" });
-    setAssignmentOpen(false);
+    setAssignmentDialog("closed");
     startRequest.current = null;
   }, [userId, transitionSession]);
   useEffect(() => {
@@ -400,7 +412,7 @@ export default function KetikLanding() {
                     type="button"
                     variant="ghost"
                     className={landingNavButtonClass}
-                    onClick={() => setAssignmentOpen(true)}
+                    onClick={() => setAssignmentDialog("participants")}
                     disabled={settingsState !== "ready"}
                   >
                     <ClipboardList data-icon="inline-start" />
@@ -539,12 +551,12 @@ export default function KetikLanding() {
                       ? "Memuat penugasan…"
                       : assignmentState === "error"
                         ? "Penugasan belum bisa dimuat. Coba lagi."
-                        : assignment.data?.assignment
+                        : assignment.assigned
                           ? "Skenario sudah ditugaskan. Pengaturan pribadi dapat Anda sesuaikan."
                           : "Belum ada penugasan. Hubungi trainer untuk mendapatkan skenario latihan."}
                     {(assignmentState === "error" ||
                       (assignmentState === "ready" &&
-                        !assignment.data?.assignment)) && (
+                        !assignment.assigned)) && (
                       <Button
                         type="button"
                         variant="outline"
@@ -671,10 +683,29 @@ export default function KetikLanding() {
           ))}
       </AnimatePresence>
 
-      {assignmentOpen && (
+      {assignmentDialog === "participants" && (
+        <SimulationAssignmentDialog
+          key={`peserta-${userId}`}
+          module="ketik"
+          scenarios={settings.scenarios}
+          copiedSettings={describeKetikTraining(settings)}
+          onAssign={(participantIds, scenarioIds) =>
+            simulationAssignmentsApi.assignKetik({
+              participantIds,
+              scenarioIds,
+            })
+          }
+          onClose={() => setAssignmentDialog("closed")}
+          extraAction={{
+            label: "Ke akun user",
+            onClick: () => setAssignmentDialog("accounts"),
+          }}
+        />
+      )}
+      {assignmentDialog === "accounts" && (
         <KetikAssignmentDialog
           key={userId}
-          onClose={() => setAssignmentOpen(false)}
+          onClose={() => setAssignmentDialog("closed")}
         />
       )}
       <SettingsModal
@@ -689,6 +720,7 @@ export default function KetikLanding() {
         <SimulationSubjectPicker
           accountKey={accountKey}
           canPickParticipant={canPickParticipant}
+          module="ketik"
           onConfirm={(selection) => void startSimulation(selection)}
           onCancel={() => transitionSession({ type: "cancel-pick" })}
         />

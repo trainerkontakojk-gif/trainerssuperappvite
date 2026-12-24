@@ -53,6 +53,8 @@ export interface ManagedUserDetail {
     approved_at: string | null;
     group_names: string[];
   }[];
+  /** May read every PDKT email, without answering for a participant. */
+  pdkt_monitor: boolean;
   history: UserHistoryEntry[];
   practice_limits: UserPracticeLimit[];
 }
@@ -153,6 +155,10 @@ export const approveUserSchema = z.object({
 
 export const linkUserPesertaSchema = z.object({
   peserta_id: z.string().uuid(),
+});
+
+export const setPdktMonitorSchema = z.object({
+  enabled: z.boolean(),
 });
 
 export const updateUserRoleSchema = z.object({

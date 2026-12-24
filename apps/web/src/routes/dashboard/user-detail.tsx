@@ -152,12 +152,22 @@ export default function UserDetailPage() {
     );
   }
 
-  const { peserta, ketik_assignment, leader_access, history, practice_limits } =
-    data;
+  const {
+    peserta,
+    ketik_assignment,
+    leader_access,
+    pdkt_monitor,
+    history,
+    practice_limits,
+  } = data;
   const account = data.user;
   const name = account.full_name || "Tanpa nama";
   const status = normalizeStatus(account.status);
   const shownStatus = STATUS_PRESENTATION[displayStatus(account)];
+  const readsAllPdkt = can(
+    normalizeRole(account.role),
+    "pdkt.mailbox.manageAll",
+  );
   const isSelf = account.id === currentProfile?.id;
   const manageable =
     !isSelf && (normalizeRole(account.role) !== "admin" || canManageAdmins);
@@ -544,6 +554,43 @@ export default function UserDetailPage() {
               }
             />
           </Panel>
+
+          {!readsAllPdkt ? (
+            <Panel
+              title="Pantau email PDKT"
+              action={
+                manageable ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="min-h-11 sm:min-h-8"
+                    disabled={busy}
+                    onClick={() =>
+                      void mutate(
+                        () =>
+                          adminClient.users[":id"]["pdkt-monitor"].$put({
+                            param: { id: account.id },
+                            json: { enabled: !pdkt_monitor },
+                          }),
+                        pdkt_monitor
+                          ? "Izin pantau dicabut"
+                          : `${name} bisa memantau semua email PDKT`,
+                        "Izin pantau belum tersimpan.",
+                      )
+                    }
+                  >
+                    {pdkt_monitor ? "Cabut izin" : "Izinkan"}
+                  </Button>
+                ) : null
+              }
+            >
+              <p className="py-3 text-label text-muted-foreground">
+                {pdkt_monitor
+                  ? "Akun ini bisa membaca semua email PDKT beserta balasan dan telaahnya, tetapi tidak bisa membalas email milik peserta lain."
+                  : "Akun ini tidak bisa membuka email PDKT milik peserta lain. Izinkan untuk akun pemantau, misalnya Tim QA."}
+              </p>
+            </Panel>
+          ) : null}
 
           {normalizeRole(account.role) === "leader" ? (
             <Panel

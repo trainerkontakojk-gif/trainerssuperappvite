@@ -21,6 +21,7 @@ import {
   setPracticeOverrideSchema,
   practiceModuleParamSchema,
   setActiveUntilSchema,
+  setPdktMonitorSchema,
   bulkUserIdsSchema,
   bulkApproveSchema,
   bulkActiveUntilSchema,
@@ -236,6 +237,24 @@ admin.put(
         actorOf(c),
         c.req.param("id"),
         c.req.valid("json").active_until,
+      );
+      return c.json({ success: true, data: null });
+    } catch (error) {
+      return adminUserFailure(c, error);
+    }
+  },
+);
+
+admin.put(
+  "/users/:id/pdkt-monitor",
+  requireCapability("admin.users"),
+  zValidator("json", setPdktMonitorSchema),
+  async (c) => {
+    try {
+      await adminUserService.setPdktMonitor(
+        actorOf(c),
+        c.req.param("id"),
+        c.req.valid("json").enabled,
       );
       return c.json({ success: true, data: null });
     } catch (error) {

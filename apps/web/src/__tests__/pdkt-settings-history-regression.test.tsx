@@ -69,6 +69,8 @@ describe("PDKT settings and riwayat dialog shell", () => {
         isOpen
         onClose={() => {}}
         scenarios={[]}
+        canPickParticipants={false}
+        defaultRecipientIds={[]}
         onCreate={() => {}}
         isLoading={false}
       />,

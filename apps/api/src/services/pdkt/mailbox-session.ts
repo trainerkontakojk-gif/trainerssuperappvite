@@ -15,6 +15,8 @@ import {
   resolvePdktGenerationConfig,
   PDKT_SESSION_AI_ERROR,
 } from "../pdkt-service";
+import { supabaseAdmin } from "../../lib/supabase";
+import { externalizeScenarioAttachments } from "../../lib/scenario-attachments";
 import { createMailboxItem } from "./mailbox-service";
 import { createPdktMailboxRetryDraft } from "./mailbox-retry";
 
@@ -36,28 +38,18 @@ type MailboxSessionPayload = {
   simulationSubjectSnapshot?: SimulationSubjectSnapshot;
 };
 
-type MailboxSaveFailure = {
+type GenerationFailure = {
   success: false;
-  message?: EmailMessage;
+  code: string;
+  status: number;
   error: string;
-  status?: number;
-  code?: string;
-  retryDraft?: ReturnType<typeof createPdktMailboxRetryDraft>;
 };
 
-export async function createMailboxSession(
-  supabaseClient: SupabaseClient,
+/** One AI email, ready to save; nothing is stored yet. */
+async function generateMailboxBatch(
   payload: MailboxSessionPayload,
   userId: string,
-): Promise<
-  | {
-      success: true;
-      data: string;
-      message: EmailMessage;
-      retryDraft?: undefined;
-    }
-  | MailboxSaveFailure
-> {
+): Promise<{ success: true; batch: PdktMailboxBatch } | GenerationFailure> {
   let configInfo;
   try {
     configInfo = resolvePdktGenerationConfig(payload);
@@ -83,20 +75,125 @@ export async function createMailboxSession(
   }
 
   const inboundMessage = sessionResult.message;
-  // Give retries a stable idempotency key even for legacy callers that did not
-  // send client_request_id. The generated message is the same write attempt.
-  const clientRequestId = payload.client_request_id || `pdkt-${randomUUID()}`;
-  const batch: PdktMailboxBatch = {
-    client_request_id: clientRequestId,
-    sender_name: config.identity.name,
-    sender_email: config.identity.email,
-    subject: inboundMessage.subject,
-    snippet: inboundMessage.body.substring(0, 100),
-    scenario_snapshot: scenario,
-    config_snapshot: config,
-    inbound_email: inboundMessage,
-    simulationSubject: payload.simulationSubject ?? { type: "self" },
+  return {
+    success: true,
+    batch: {
+      // Give retries a stable idempotency key even for legacy callers that did
+      // not send client_request_id. The generated message is the same write
+      // attempt.
+      client_request_id: payload.client_request_id || `pdkt-${randomUUID()}`,
+      sender_name: config.identity.name,
+      sender_email: config.identity.email,
+      subject: inboundMessage.subject,
+      snippet: inboundMessage.body.substring(0, 100),
+      scenario_snapshot: scenario,
+      config_snapshot: config,
+      inbound_email: inboundMessage,
+      simulationSubject: payload.simulationSubject ?? { type: "self" },
+    },
   };
+}
+
+export type MailboxRecipient = {
+  requestKey: string;
+  participantId: string;
+  snapshot: SimulationSubjectSnapshot;
+};
+
+const SAVE_CONCURRENCY = 10;
+
+/**
+ * One AI email copied to several participants, one mailbox item each. A copy
+ * that could not be saved is reported, never hidden behind the others.
+ */
+export async function createMailboxSessionForParticipants(
+  supabaseClient: SupabaseClient,
+  payload: MailboxSessionPayload,
+  recipients: MailboxRecipient[],
+  userId: string,
+): Promise<
+  | {
+      success: true;
+      created: { recipient: MailboxRecipient; id: string }[];
+      failed: MailboxRecipient[];
+    }
+  | GenerationFailure
+> {
+  const generated = await generateMailboxBatch(payload, userId);
+  if (!generated.success) return generated;
+  // Upload attachments once; every copy then stores the same links.
+  const batch = {
+    ...generated.batch,
+    ...(await externalizeScenarioAttachments(
+      {
+        scenario_snapshot: generated.batch.scenario_snapshot,
+        config_snapshot: generated.batch.config_snapshot,
+        inbound_email: generated.batch.inbound_email,
+      },
+      supabaseAdmin,
+    )),
+  };
+
+  const created: { recipient: MailboxRecipient; id: string }[] = [];
+  const failed: MailboxRecipient[] = [];
+  for (let i = 0; i < recipients.length; i += SAVE_CONCURRENCY) {
+    const chunk = recipients.slice(i, i + SAVE_CONCURRENCY);
+    const results = await Promise.allSettled(
+      chunk.map((recipient) =>
+        createMailboxItem(
+          supabaseClient,
+          {
+            ...batch,
+            client_request_id: recipient.requestKey,
+            simulationSubject: {
+              type: "participant",
+              participantId: recipient.participantId,
+            },
+            simulationSubjectSnapshot: recipient.snapshot,
+          },
+          userId,
+        ),
+      ),
+    );
+    results.forEach((result, index) => {
+      const recipient = chunk[index]!;
+      if (result.status === "fulfilled")
+        created.push({ recipient, id: result.value });
+      else {
+        console.error("[PDKT] Saving a copied email failed:", result.reason);
+        failed.push(recipient);
+      }
+    });
+  }
+  return { success: true, created, failed };
+}
+
+type MailboxSaveFailure = {
+  success: false;
+  message?: EmailMessage;
+  error: string;
+  status?: number;
+  code?: string;
+  retryDraft?: ReturnType<typeof createPdktMailboxRetryDraft>;
+};
+
+export async function createMailboxSession(
+  supabaseClient: SupabaseClient,
+  payload: MailboxSessionPayload,
+  userId: string,
+): Promise<
+  | {
+      success: true;
+      data: string;
+      message: EmailMessage;
+      retryDraft?: undefined;
+    }
+  | MailboxSaveFailure
+> {
+  const generated = await generateMailboxBatch(payload, userId);
+  if (!generated.success) return generated;
+  const { batch } = generated;
+  const inboundMessage = batch.inbound_email;
 
   try {
     const mailboxId = await createMailboxItem(

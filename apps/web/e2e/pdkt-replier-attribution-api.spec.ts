@@ -299,11 +299,20 @@ test("reply selection denies unauthorized, malformed and missing participants be
 test("trainer and admin reply attribution is canonical across retries without changing creator metadata", async () => {
   for (const role of ["trainer", "admin"] as const) {
     const mailboxId = await mailbox();
-    const response = await api(actors[role]!, "/pdkt/mailbox/reply", {
+    // Sejak 2026-12-24 email melekat ke pesertanya: nama lain ditolak
+    // (plans/markdown/penugasan-peserta-resmi.md).
+    const other = await api(actors[role]!, "/pdkt/mailbox/reply", {
       mailboxId,
       reply,
       timeTaken: 30,
       simulationSubject: { type: "participant", participantId: replierId },
+    });
+    expect(other.status).toBe(403);
+    const response = await api(actors[role]!, "/pdkt/mailbox/reply", {
+      mailboxId,
+      reply,
+      timeTaken: 30,
+      simulationSubject: { type: "participant", participantId: creatorId },
       simulationSubjectSnapshot: { displayName: "Forged" },
     });
     expect(response.status).toBe(200);
@@ -332,8 +341,8 @@ test("trainer and admin reply attribution is canonical across retries without ch
     expect(history.error).toBeNull();
     expect(history.data).toMatchObject({
       user_id: actors[role]!.userId,
-      simulation_subject_peserta_id: replierId,
-      simulation_subject_name: `Replier ${ns}`,
+      simulation_subject_peserta_id: creatorId,
+      simulation_subject_name: `Creator ${ns}`,
       time_taken: 30,
     });
     expect(history.data!.emails.at(-1).body).toBe(reply.body);
@@ -373,6 +382,15 @@ test("trainer and admin reply attribution is canonical across retries without ch
 
 test("omitted reply selection records verified replier self, never creator participant", async () => {
   const mailboxId = await mailbox();
+  // Akun agen hanya membalas email untuk peserta yang tertaut dengannya.
+  expect(
+    (
+      await createAdmin(env)
+        .from("profiler_peserta")
+        .update({ akun_id: actors.agent!.userId })
+        .eq("id", creatorId)
+    ).error,
+  ).toBeNull();
   const response = await api(actors.agent!, "/pdkt/mailbox/reply", {
     mailboxId,
     reply,

@@ -1,10 +1,45 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useSimulationSubject } from "./useSimulationSubject";
-import type { SimulationSubjectSelection } from "@trainers/types";
+import type {
+  AssignableModule,
+  SimulationSubjectSelection,
+} from "@trainers/types";
+import {
+  useAssignmentStatus,
+  type AssignmentStatus,
+} from "./useAssignmentStatus";
+
+/** What the picked participant gets; never names the scenario. */
+const PARTICIPANT_NOTES: Record<
+  AssignmentStatus | "pdkt",
+  { title: string; detail: string }
+> = {
+  loading: {
+    title: "Memeriksa penugasan…",
+    detail: "Sebentar, skenario peserta sedang dicek.",
+  },
+  assigned: {
+    title: "Skenario sudah disiapkan trainer",
+    detail: "Tidak perlu membuka Pengaturan. Tinggal tekan Mulai.",
+  },
+  none: {
+    title: "Belum ada penugasan",
+    detail: "Sesi ini memakai pengaturan akun di perangkat, seperti sekarang.",
+  },
+  error: {
+    title: "Penugasan belum bisa diperiksa",
+    detail: "Sesi tetap memakai penugasan peserta ini kalau ada.",
+  },
+  pdkt: {
+    title: "Hanya email Anda yang terbuka",
+    detail: "Email peserta lain terkunci.",
+  },
+};
 
 export function SimulationSubjectPicker({
   accountKey,
   canPickParticipant,
+  module,
   onConfirm,
   onCancel,
   title = "Mulai Simulasi",
@@ -15,7 +50,12 @@ export function SimulationSubjectPicker({
 }: {
   accountKey: string | null;
   canPickParticipant: boolean;
-  onConfirm: (selection: SimulationSubjectSelection) => void | Promise<void>;
+  module: AssignableModule | "pdkt";
+  onConfirm: (
+    selection: SimulationSubjectSelection,
+    /** Name of the picked participant; null for "Diri sendiri". */
+    participantName: string | null,
+  ) => void | Promise<void>;
   onCancel: () => void;
   title?: string;
   description?: string;
@@ -26,6 +66,12 @@ export function SimulationSubjectPicker({
   children?: ReactNode;
 }) {
   const subject = useSimulationSubject(accountKey);
+  const picked = subject.mode === "participant" ? subject.selected : null;
+  const assignment = useAssignmentStatus(
+    module === "pdkt" ? null : module,
+    picked?.id ?? null,
+  );
+  const note = PARTICIPANT_NOTES[module === "pdkt" ? "pdkt" : assignment];
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -102,7 +148,7 @@ export function SimulationSubjectPicker({
     submittingRef.current = true;
     setSubmitting(true);
     try {
-      void Promise.resolve(onConfirm(subject.selection))
+      void Promise.resolve(onConfirm(subject.selection, picked?.nama ?? null))
         .catch((error) => {
           console.error(
             "[SimulationSubjectPicker] Failed to confirm subject:",
@@ -122,7 +168,7 @@ export function SimulationSubjectPicker({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-4 sm:items-center"
+      className="fixed inset-0 z-[110] flex items-end justify-center bg-black/60 p-4 sm:items-center"
       role="presentation"
       onClick={() => onCancelRef.current()}
     >
@@ -181,7 +227,9 @@ export function SimulationSubjectPicker({
                 onChange={() => subject.setMode("participant")}
               />
               <span>
-                <span className="block text-label font-medium">Peserta resmi</span>
+                <span className="block text-label font-medium">
+                  Peserta resmi
+                </span>
                 <span className="block text-caption text-[var(--fg2)]">
                   Pilih dari hasil resmi. Mengetik nama saja tidak cukup.
                 </span>
@@ -208,7 +256,10 @@ export function SimulationSubjectPicker({
               style={{ borderColor: "var(--border)" }}
               aria-describedby="sim-subject-hint"
             />
-            <p id="sim-subject-hint" className="mt-1 text-caption text-[var(--fg2)]">
+            <p
+              id="sim-subject-hint"
+              className="mt-1 text-caption text-[var(--fg2)]"
+            >
               {subject.search.trim().length < 2
                 ? "Ketik minimal 2 huruf untuk mencari."
                 : subject.loading
@@ -242,7 +293,9 @@ export function SimulationSubjectPicker({
                 subject.search.trim().length >= 2 &&
                 !subject.loading &&
                 subject.options.length === 0 && (
-                  <p className="text-label text-[var(--fg2)]">Tidak ada hasil.</p>
+                  <p className="text-label text-[var(--fg2)]">
+                    Tidak ada hasil.
+                  </p>
                 )}
               {subject.options.map((o) => (
                 <button
@@ -280,6 +333,17 @@ export function SimulationSubjectPicker({
                   ? ` — ${[subject.selected.batch_name, subject.selected.tim].filter(Boolean).join(" · ")}`
                   : ""}
               </p>
+            )}
+            {picked && (
+              <div
+                role="status"
+                className="mt-3 rounded-md border border-border bg-muted px-3 py-2.5"
+              >
+                <p className="text-label font-semibold text-foreground">
+                  {note.title}
+                </p>
+                <p className="text-caption text-fg2">{note.detail}</p>
+              </div>
             )}
           </div>
         )}

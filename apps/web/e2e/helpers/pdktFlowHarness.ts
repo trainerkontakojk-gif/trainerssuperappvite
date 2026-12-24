@@ -568,9 +568,9 @@ export async function requestNewEmail(page: Page) {
     .getByRole("button", { name: "Email baru", exact: true })
     .first()
     .click();
-  const dialog = page.getByRole("dialog");
+  const dialog = page.getByRole("dialog", { name: "Buat email baru" });
   await dialog
-    .getByRole("button", { name: new RegExp(SCENARIO.title) })
+    .getByRole("button", { name: /^(Buat email|Buat untuk \d+ peserta)$/ })
     .click();
   return (await request).postDataJSON();
 }

@@ -2,7 +2,12 @@ import { can, TELEFUN_GEMINI_LIVE_TRANSPORT } from "@trainers/types";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowRight, History, SlidersHorizontal } from "lucide-react";
+import {
+  ArrowRight,
+  ClipboardList,
+  History,
+  SlidersHorizontal,
+} from "lucide-react";
 import type {
   SessionMetrics,
   SimulationSubjectSelection,
@@ -17,6 +22,12 @@ import {
   landingPressClass,
 } from "../../components/simulation/landing/LandingParts";
 import { SimulationSubjectPicker } from "../../components/simulation/SimulationSubjectPicker";
+import { SimulationAssignmentDialog } from "../../components/simulation/assignment/SimulationAssignmentDialog";
+import { simulationAssignmentsApi } from "../../lib/simulation-assignments";
+import {
+  buildTelefunTraining,
+  describeTelefunTraining,
+} from "./trainingAssignment";
 import { UsagePopover } from "../../components/simulation/UsagePopover";
 import { ApiError } from "../../lib/api";
 import { formatSimulationSubjectLabel } from "../../lib/simulation-subject-display";
@@ -114,6 +125,7 @@ export default function TelefunLanding() {
   );
   const [settingsLoading, setSettingsLoading] = useState(true);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isAssignmentOpen, setIsAssignmentOpen] = useState(false);
   const [showSubjectPicker, setShowSubjectPicker] = useState(false);
   const [micStatus, setMicStatus] = useState<MicCheckStatus>("asking");
   const [microphoneDeviceId, setMicrophoneDeviceId] = useState<string>();
@@ -275,7 +287,28 @@ export default function TelefunLanding() {
       return;
     }
 
-    const activeScenarios = settings.scenarios.filter((s) => s.isActive);
+    // The participant's assignment replaces this account's training settings.
+    // Only admins and trainers practise as themselves without a participant.
+    let training = settings;
+    if (
+      !retryConfig &&
+      (selection.type === "participant" || !canPickParticipant)
+    ) {
+      try {
+        const assigned = await simulationAssignmentsApi.telefunConfiguration(
+          selection.type === "participant" ? selection.participantId : null,
+        );
+        if (assigned)
+          training = parseTelefunSettings({ ...settings, ...assigned });
+      } catch {
+        notify.error(
+          "Penugasan belum bisa diperiksa, jadi panggilan belum dimulai. Coba lagi.",
+        );
+        return;
+      }
+    }
+
+    const activeScenarios = training.scenarios.filter((s) => s.isActive);
     if (!retryConfig && activeScenarios.length === 0) {
       notify.warning("Aktifkan minimal satu skenario di Pengaturan.");
       setIsSettingsOpen(true);
@@ -284,20 +317,20 @@ export default function TelefunLanding() {
     const scenario = retryConfig?.activeScenario ?? pickRandom(activeScenarios);
     const consumerType =
       retryConfig?.activeConsumerType ??
-      (settings.preferredConsumerTypeId === "random"
-        ? pickRandom(settings.consumerTypes)
-        : (settings.consumerTypes.find(
-            (ct) => ct.id === settings.preferredConsumerTypeId,
-          ) ?? settings.consumerTypes[0]));
+      (training.preferredConsumerTypeId === "random"
+        ? pickRandom(training.consumerTypes)
+        : (training.consumerTypes.find(
+            (ct) => ct.id === training.preferredConsumerTypeId,
+          ) ?? training.consumerTypes[0]));
 
     const normalizedSelection = normalizeTelefunBrowserSelection(
-      settings.telefunModelId,
-      settings.telefunTransport,
+      training.telefunModelId,
+      training.telefunTransport,
     );
     const identity =
       retryConfig?.resolvedIdentity ??
       resolveFinalIdentity(
-        settings.identitySettings,
+        training.identitySettings,
         normalizedSelection.model.id,
       );
     const sessionIdentity = retryConfig
@@ -314,7 +347,7 @@ export default function TelefunLanding() {
     const config: ActiveTelefunSessionConfig = retryConfig
       ? { ...retryConfig }
       : {
-          ...settings,
+          ...training,
           microphoneDeviceId,
           telefunModelId: normalizedSelection.model.id,
           telefunTransport: TELEFUN_GEMINI_LIVE_TRANSPORT,
@@ -323,7 +356,7 @@ export default function TelefunLanding() {
           scenarioTitle: scenario.title,
           consumerName: sessionIdentity.name,
           consumerGender: sessionIdentity.gender,
-          voiceName: sessionIdentity.voiceName || settings.voiceName,
+          voiceName: sessionIdentity.voiceName || training.voiceName,
           resolvedIdentity: sessionIdentity,
         };
 
@@ -609,6 +642,18 @@ export default function TelefunLanding() {
                   <History data-icon="inline-start" />
                   <span className={landingNavLabelClass}>Riwayat</span>
                 </Button>
+                {can(authProfile?.role, "simulation.assignments.write") && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => setIsAssignmentOpen(true)}
+                    disabled={settingsLoading}
+                    className={landingNavButtonClass}
+                  >
+                    <ClipboardList data-icon="inline-start" />
+                    <span className={landingNavLabelClass}>Penugasan</span>
+                  </Button>
+                )}
                 <UsagePopover
                   module="telefun"
                   labelClassName={landingNavLabelClass}
@@ -801,6 +846,21 @@ export default function TelefunLanding() {
         settings={settings}
         onSave={handleSaveSettings}
       />
+      {isAssignmentOpen && (
+        <SimulationAssignmentDialog
+          key={accountKey}
+          module="telefun"
+          scenarios={settings.scenarios}
+          copiedSettings={describeTelefunTraining(settings)}
+          onAssign={(participantIds, scenarioIds) =>
+            simulationAssignmentsApi.assignTelefun({
+              participantIds,
+              configuration: buildTelefunTraining(settings, scenarioIds),
+            })
+          }
+          onClose={() => setIsAssignmentOpen(false)}
+        />
+      )}
       {showSubjectPicker && (
         <SimulationSubjectPicker
           accountKey={accountKey}
@@ -809,6 +869,7 @@ export default function TelefunLanding() {
           description="Pilih peserta latihan dan pastikan mikrofon siap. Batal tidak membuat sesi atau memicu AI."
           confirmLabel="Mulai panggilan"
           confirmDisabled={micStatus !== "ready"}
+          module="telefun"
           onConfirm={(selection) => startCall(selection)}
           onCancel={() => setShowSubjectPicker(false)}
         >

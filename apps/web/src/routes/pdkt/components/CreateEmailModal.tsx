@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { X, AlertCircle, Loader2 } from "lucide-react";
 import type { PdktScenario } from "@trainers/types";
+import { CreateEmailForm, describeScenarioSource } from "./CreateEmailForm";
 import { Button } from "../../../components/ui/button";
 import {
   Dialog,
@@ -22,7 +23,11 @@ interface CreateEmailModalProps {
   isOpen: boolean;
   onClose: () => void;
   scenarios: PdktScenario[];
-  onCreate: (scenario: PdktScenario) => void;
+  /** Admin and trainer: choose who receives the email. */
+  canPickParticipants: boolean;
+  defaultRecipientIds: readonly string[];
+  /** No recipients: the email is for the account itself. */
+  onCreate: (scenario: PdktScenario, recipientIds: string[]) => void;
   isLoading: boolean;
 }
 
@@ -30,6 +35,8 @@ export const CreateEmailModal: React.FC<CreateEmailModalProps> = ({
   isOpen,
   onClose,
   scenarios,
+  canPickParticipants,
+  defaultRecipientIds,
   onCreate,
   isLoading,
 }) => {
@@ -66,7 +73,9 @@ export const CreateEmailModal: React.FC<CreateEmailModalProps> = ({
                   Buat email baru
                 </DialogTitle>
                 <DialogDescription className="mt-1 text-label">
-                  Pilih skenario. Email konsumen baru masuk ke kotak masuk Anda.
+                  {canPickParticipants
+                    ? "Satu email dibuat AI, lalu disalin ke tiap peserta."
+                    : "Pilih skenario. Email konsumen baru masuk ke kotak masuk Anda."}
                 </DialogDescription>
               </div>
               <Button
@@ -82,70 +91,80 @@ export const CreateEmailModal: React.FC<CreateEmailModalProps> = ({
             </div>
           </DialogHeader>
 
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">
-            {activeScenarios.length === 0 ? (
-              <Empty className="border">
-                <EmptyHeader>
-                  <AlertCircle aria-hidden="true" />
-                  <EmptyTitle>Tidak ada skenario aktif</EmptyTitle>
-                  <EmptyDescription>
-                    Aktifkan minimal satu skenario pada menu Pengaturan sebelum
-                    membuat email baru.
-                  </EmptyDescription>
-                </EmptyHeader>
-              </Empty>
-            ) : (
-              <ul className="flex flex-col gap-2.5">
-                {activeScenarios.map((scenario) => {
-                  // Email tetap: isi email sama untuk semua peserta. Ringkasannya
-                  // disalin dari isi email itu, jadi tidak boleh tampil di sini.
-                  const isFixedEmail = Boolean(scenario.alwaysUseSampleEmail);
-                  const meta = [
-                    scenario.category,
-                    isFixedEmail ? "Email tetap" : "Dibuat AI",
-                  ]
-                    .filter(Boolean)
-                    .join(" · ");
+          {canPickParticipants && activeScenarios.length > 0 ? (
+            <CreateEmailForm
+              scenarios={activeScenarios}
+              defaultRecipientIds={defaultRecipientIds}
+              isLoading={isLoading}
+              onCreate={onCreate}
+              onClose={onClose}
+              container={dialogContainer}
+            />
+          ) : (
+            <>
+              <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">
+                {activeScenarios.length === 0 ? (
+                  <Empty className="border">
+                    <EmptyHeader>
+                      <AlertCircle aria-hidden="true" />
+                      <EmptyTitle>Tidak ada skenario aktif</EmptyTitle>
+                      <EmptyDescription>
+                        Aktifkan minimal satu skenario pada menu Pengaturan
+                        sebelum membuat email baru.
+                      </EmptyDescription>
+                    </EmptyHeader>
+                  </Empty>
+                ) : (
+                  <ul className="flex flex-col gap-2.5">
+                    {activeScenarios.map((scenario) => {
+                      // Email tetap: isi email sama untuk semua peserta. Ringkasannya
+                      // disalin dari isi email itu, jadi tidak boleh tampil di sini.
+                      const isFixedEmail = Boolean(
+                        scenario.alwaysUseSampleEmail,
+                      );
+                      const meta = describeScenarioSource(scenario);
 
-                  return (
-                    <li key={scenario.id}>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => onCreate(scenario)}
-                        disabled={isLoading}
-                        className="h-auto min-h-20 w-full flex-col items-stretch justify-start gap-1.5 whitespace-normal px-4 py-3 text-left"
-                      >
-                        <span className="truncate text-label font-medium text-foreground">
-                          {scenario.title}
-                        </span>
-                        <span className="text-caption font-normal text-fg2">
-                          {meta}
-                        </span>
-                        {!isFixedEmail && scenario.description && (
-                          <span className="line-clamp-2 text-caption leading-relaxed font-normal text-muted-foreground">
-                            {scenario.description}
-                          </span>
-                        )}
-                      </Button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </div>
+                      return (
+                        <li key={scenario.id}>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => onCreate(scenario, [])}
+                            disabled={isLoading}
+                            className="h-auto min-h-20 w-full flex-col items-stretch justify-start gap-1.5 whitespace-normal px-4 py-3 text-left"
+                          >
+                            <span className="truncate text-label font-medium text-foreground">
+                              {scenario.title}
+                            </span>
+                            <span className="text-caption font-normal text-fg2">
+                              {meta}
+                            </span>
+                            {!isFixedEmail && scenario.description && (
+                              <span className="line-clamp-2 text-caption leading-relaxed font-normal text-muted-foreground">
+                                {scenario.description}
+                              </span>
+                            )}
+                          </Button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
 
-          <Separator />
-          <DialogFooter className="mx-0 mb-0 shrink-0 flex-row items-center justify-end rounded-none border-0 bg-card px-5 py-4 sm:px-6">
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={onClose}
-              className="min-h-[44px]"
-            >
-              Batal
-            </Button>
-          </DialogFooter>
+              <Separator />
+              <DialogFooter className="mx-0 mb-0 shrink-0 flex-row items-center justify-end rounded-none border-0 bg-card px-5 py-4 sm:px-6">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={onClose}
+                  className="min-h-[44px]"
+                >
+                  Batal
+                </Button>
+              </DialogFooter>
+            </>
+          )}
 
           {isLoading && (
             <div

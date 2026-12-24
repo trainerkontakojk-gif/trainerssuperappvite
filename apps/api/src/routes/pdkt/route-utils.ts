@@ -1,6 +1,13 @@
 import { Context, Hono } from "hono";
 import { User } from "@supabase/supabase-js";
-import { UserProfile, type SimulationSubjectSnapshot } from "@trainers/types";
+import {
+  can,
+  normalizeRole,
+  UserProfile,
+  type SimulationSubjectSnapshot,
+} from "@trainers/types";
+import { HTTPException } from "hono/http-exception";
+import { z } from "zod";
 import { createUserClient } from "../../lib/supabase";
 import { resolveSimulationSubjectSnapshot } from "../../services/simulation-subject-service";
 
@@ -57,6 +64,25 @@ export async function resolveRequestSimulationSubject(
       },
     },
   );
+}
+
+/**
+ * `?peserta=<id>`: the participant practising on an admin/trainer account, who
+ * then sees only their own emails. Agent and leader accounts never send it;
+ * RLS already limits them to their linked participant.
+ */
+export function getMailboxParticipantId(c: Context): string | null {
+  const raw = c.req.query("peserta");
+  if (raw === undefined) return null;
+  const role = normalizeRole((c.get("profile") as UserProfile)?.role);
+  if (!can(role, "simulation.subject.select"))
+    throw new HTTPException(403, {
+      message: "Hanya admin/trainer yang dapat memilih peserta.",
+    });
+  const parsed = z.uuid().safeParse(raw);
+  if (!parsed.success)
+    throw new HTTPException(400, { message: "Pilihan peserta tidak valid." });
+  return parsed.data;
 }
 
 function errorText(err: unknown): string | null {
@@ -163,6 +189,8 @@ export function pdktErrorMessage(err: unknown): string {
     msg.includes("email tidak ditemukan")
   )
     return "Email tidak ditemukan.";
+  if (msg.includes("untuk peserta lain"))
+    return "Email ini untuk peserta lain.";
   if (msg.includes("participant reply requires"))
     return "Hanya admin/trainer yang dapat membalas email bertarget peserta.";
   if (msg.includes("participant attribution requires"))

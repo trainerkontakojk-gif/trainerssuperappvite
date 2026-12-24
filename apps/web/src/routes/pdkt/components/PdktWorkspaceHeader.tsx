@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import type { PdktMailboxListItem } from "@trainers/types";
+import { Button } from "../../../components/ui/button";
 import { normalizeRoleLabel } from "../../../lib/app-config";
 import { ReadOnlyBadge } from "../../../components/ReadOnlyBadge";
 import { formatPdktSubjectLabel } from "../utils/sessionHistory";
@@ -58,6 +60,8 @@ interface InboxProps {
    */
   hideBackOnMobile?: boolean;
   item?: ParticipantSource | null;
+  /** Peserta yang sedang memakai ruang ini; hanya admin dan trainer. */
+  participant?: { name: string; onChange: () => void };
 }
 
 interface FocusProps {
@@ -101,8 +105,33 @@ export function PdktWorkspaceHeader(props: InboxProps | FocusProps) {
           Simulasi PDKT
         </h1>
         {props.item && (
-          <div className="ml-auto max-md:hidden">
+          <div className="ml-auto max-lg:hidden">
             <ParticipantInfo item={props.item} />
+          </div>
+        )}
+        {props.participant && (
+          <div
+            className={cn(
+              "ml-auto flex min-w-0 items-center gap-2",
+              props.item && "lg:ml-0",
+              props.hideBackOnMobile && "max-md:hidden",
+            )}
+          >
+            <p className="min-w-0 truncate text-caption text-fg2">
+              Peserta:{" "}
+              <strong className="font-semibold text-foreground">
+                {props.participant.name}
+              </strong>
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={props.participant.onChange}
+              aria-label="Ganti peserta"
+              className="min-h-[44px] px-3 text-caption font-semibold"
+            >
+              Ganti
+            </Button>
           </div>
         )}
       </>

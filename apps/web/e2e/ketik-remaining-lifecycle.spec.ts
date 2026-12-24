@@ -183,6 +183,10 @@ test("late recipient lookup cannot replace the version snapshot used to assign a
   });
   try {
     await page.getByRole("button", { name: "Penugasan", exact: true }).click();
+    // Penugasan ke akun user kini lewat dialog penugasan peserta.
+    await page
+      .getByRole("button", { name: "Ke akun user", exact: true })
+      .click();
     const dialog = page.getByRole("dialog", { name: "Penugasan KETIK" });
     const recipient = dialog.getByRole("combobox", {
       name: "Penerima",

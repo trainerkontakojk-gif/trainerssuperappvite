@@ -311,8 +311,8 @@ for (const width of [390, 1280]) {
         request.method() === "POST",
     );
     await page
-      .getByRole("dialog")
-      .getByRole("button", { name: new RegExp(scenario.title) })
+      .getByRole("dialog", { name: "Buat email baru" })
+      .getByRole("button", { name: "Buat email", exact: true })
       .click();
     expect((await request).postDataJSON().enableImageGeneration).toBe(false);
     await waitForMockedApi(audit, ["POST /api/v1/pdkt/session/create"]);
@@ -462,8 +462,8 @@ test("a new email refused by the daily limit shows the server's reason", async (
   });
   await page.getByRole("button", { name: "Email baru", exact: true }).click();
   await page
-    .getByRole("dialog")
-    .getByRole("button", { name: new RegExp(scenario.title) })
+    .getByRole("dialog", { name: "Buat email baru" })
+    .getByRole("button", { name: "Buat email", exact: true })
     .click();
   await expect(page.getByText(message)).toBeVisible();
   await waitForMockedApi(audit, ["POST /api/v1/pdkt/session/create"]);

@@ -27,6 +27,7 @@ export * from "./ai-thinking-policy";
 export * from "./telefun-communication-profile";
 export * from "./monitoring";
 export * from "./simulation-subject";
+export * from "./simulation-assignments";
 export * from "./sidak-simulations";
 export * from "./ai-pricing";
 export * from "./practice-quota";

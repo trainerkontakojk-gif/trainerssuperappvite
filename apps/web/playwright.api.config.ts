@@ -440,6 +440,10 @@ export default defineConfig({
       testMatch: "pdkt-mailbox-privacy-api.spec.ts",
     },
     {
+      name: "simulation-assignments-real-backend",
+      testMatch: "simulation-assignments-api.spec.ts",
+    },
+    {
       name: "pdkt-practice-access-real-backend",
       testMatch: "pdkt-practice-access-api.spec.ts",
     },

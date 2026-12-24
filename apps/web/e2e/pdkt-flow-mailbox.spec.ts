@@ -246,17 +246,12 @@ test.describe("PDKT (hermetic)", () => {
 
     // Skenario email tetap: judul dan kategori saja. Ringkasannya disalin dari
     // isi email, jadi peserta tidak boleh membacanya sebelum mulai.
-    const fixed = dialog.getByRole("button", {
-      name: new RegExp(OJK_SCENARIO.title),
-    });
-    await expect(fixed).toContainText("Asuransi · Email tetap");
+    await expect(dialog.getByText("Pembiayaan · Dibuat AI")).toBeVisible();
+    await expect(dialog.getByText(COMPANY_SCENARIO.description)).toBeVisible();
+    await dialog.getByRole("combobox", { name: "Skenario" }).click();
+    await page.getByRole("option", { name: OJK_SCENARIO.title }).click();
+    await expect(dialog.getByText("Asuransi · Email tetap")).toBeVisible();
     await expect(dialog.getByText(OJK_SCENARIO.description)).toHaveCount(0);
-
-    const generated = dialog.getByRole("button", {
-      name: new RegExp(COMPANY_SCENARIO.title),
-    });
-    await expect(generated).toContainText("Pembiayaan · Dibuat AI");
-    await expect(generated).toContainText(COMPANY_SCENARIO.description);
     expectHermetic(audit);
   });
 

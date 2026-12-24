@@ -4,6 +4,7 @@ import { SupabaseClient } from "@supabase/supabase-js";
 import {
   mapSimulationSubjectRowToSnapshot,
   type PdktMailboxDetailItem,
+  type PdktLockedMailboxItem,
   type PdktMailboxListItem,
   PdktMailboxBatch,
   PdktMailboxReply,
@@ -136,6 +137,30 @@ export function toMailboxListRow(
   return listRow as PdktMailboxListItem;
 }
 
+/**
+ * Whether the reply guard in the database accepts this account's answer, so
+ * the page can hide the button. Mirrors app_internal.guard_pdkt_mailbox_reply.
+ */
+async function canReplyChecker(
+  actor: MailboxActor,
+): Promise<(item: Record<string, any>) => boolean> {
+  if (can(normalizeRole(actor.role), "pdkt.mailbox.manageAll"))
+    return () => true;
+  const { data, error } = await supabaseAdmin
+    .from("profiler_peserta")
+    .select("id")
+    .eq("akun_id", actor.id)
+    .maybeSingle();
+  if (error) throw error;
+  const linkedId: string | null = data?.id ?? null;
+  return (item) =>
+    item.user_id === actor.id ||
+    item.created_by_user_id === actor.id ||
+    (linkedId
+      ? item.simulation_subject_peserta_id === linkedId
+      : item.simulation_subject_type !== "participant");
+}
+
 type MailboxActor = { id: string; role: string };
 
 // Keep the list query scalar-only. The four JSON snapshots contain duplicated
@@ -203,6 +228,8 @@ async function decorateMailboxRows(
     }
   }
 
+  const canReply = await canReplyChecker(actor);
+
   return rows.map((item: any) => {
     const creatorId = item.created_by_user_id || item.user_id;
     const profile = profilesMap.get(creatorId);
@@ -216,6 +243,7 @@ async function decorateMailboxRows(
 
     const permissions = {
       can_delete: canDeletePdktMailboxItem(actor, item),
+      can_reply: canReply(item),
     };
 
     return {
@@ -232,10 +260,13 @@ async function decorateMailboxRows(
  * Aligned with shared mailbox policy: returns canonical rows (is_shared_copy=false/null),
  * status !== 'deleted', and appends creator profile metadata and delete permission.
  * Heavy JSON snapshots are omitted; use `fetchMailboxItemById` for the full row.
+ * RLS decides what the account may read. `participantId` narrows an admin or
+ * trainer account to the emails of the participant practising on it.
  */
 export async function fetchMailboxItems(
   supabaseClient: SupabaseClient,
   actorOrId: string | { id: string; role: string },
+  participantId?: string | null,
 ): Promise<PdktMailboxListItem[]> {
   const actor =
     typeof actorOrId === "string"
@@ -246,11 +277,14 @@ export async function fetchMailboxItems(
     // Profile decoration also uses an `in` URL; keep that batch gateway-safe.
     pageSize: 100,
     build: async ({ from, to }) => {
-      const { data, error } = await supabaseClient
+      let query = supabaseClient
         .from("pdkt_mailbox_items")
         .select(MAILBOX_LIST_COLUMNS)
         .neq("status", "deleted")
-        .or("is_shared_copy.eq.false,is_shared_copy.is.null")
+        .or("is_shared_copy.eq.false,is_shared_copy.is.null");
+      if (participantId)
+        query = query.eq("simulation_subject_peserta_id", participantId);
+      const { data, error } = await query
         .order("last_activity_at", { ascending: false })
         .order("id", { ascending: false })
         .range(from, to);
@@ -259,6 +293,54 @@ export async function fetchMailboxItems(
       return { data: decorated.map(toMailboxListRow), error: null };
     },
   });
+}
+
+const LOCKED_LIMIT = 50;
+
+/**
+ * Unanswered emails that are not for this participant: only who each one is
+ * for, never its sender, subject, or text.
+ */
+export async function fetchLockedMailboxItems(
+  supabaseClient: SupabaseClient,
+  participantId: string,
+): Promise<PdktLockedMailboxItem[]> {
+  const { data, error } = await supabaseClient
+    .from("pdkt_mailbox_items")
+    .select("id,simulation_subject_type,simulation_subject_name")
+    .eq("status", "open")
+    .or("is_shared_copy.eq.false,is_shared_copy.is.null")
+    .or(
+      `simulation_subject_peserta_id.is.null,simulation_subject_peserta_id.neq.${participantId}`,
+    )
+    .order("last_activity_at", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(LOCKED_LIMIT);
+  if (error) throw error;
+  return data.map((row) => ({
+    id: row.id,
+    participantName:
+      row.simulation_subject_type === "participant"
+        ? row.simulation_subject_name
+        : null,
+  }));
+}
+
+/** On an admin/trainer account a participant answers only their own email. */
+export async function assertMailboxItemForParticipant(
+  supabaseClient: SupabaseClient,
+  id: string,
+  participantId: string,
+): Promise<void> {
+  const { data, error } = await supabaseClient
+    .from("pdkt_mailbox_items")
+    .select("simulation_subject_peserta_id")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) throw statusError(404, "Email tidak ditemukan.");
+  if (data.simulation_subject_peserta_id !== participantId)
+    throw statusError(403, "Email ini untuk peserta lain.");
 }
 
 /**
@@ -275,19 +357,22 @@ export async function fetchMailboxItemById(
   supabaseClient: SupabaseClient,
   actorOrId: string | { id: string; role: string },
   id: string,
+  participantId?: string | null,
 ): Promise<PdktMailboxDetailItem | null> {
   const actor =
     typeof actorOrId === "string"
       ? { id: actorOrId, role: "agent" }
       : actorOrId;
 
-  const { data, error } = await supabaseClient
+  let query = supabaseClient
     .from("pdkt_mailbox_items")
     .select(MAILBOX_LIST_COLUMNS)
     .eq("id", id)
     .neq("status", "deleted")
-    .or("is_shared_copy.eq.false,is_shared_copy.is.null")
-    .maybeSingle();
+    .or("is_shared_copy.eq.false,is_shared_copy.is.null");
+  if (participantId)
+    query = query.eq("simulation_subject_peserta_id", participantId);
+  const { data, error } = await query.maybeSingle();
 
   if (error) {
     console.error("[PDKT] Mailbox item fetch failed:", error);

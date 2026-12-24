@@ -104,13 +104,13 @@ export const OWNER_ONLY_TABLES: TableRLSConfig[] = [
     accessPattern: "owner-only",
     policies: [
       {
-        // Shared mailbox: any authenticated account whose PDKT practice is
-        // open reads the column-level granted columns
-        // (20261211120000_pdkt_mailbox_practice_access.sql).
+        // An email belongs to its participant: with PDKT practice open, admins
+        // and trainers read every email, others their own and those for their
+        // linked participant (20261224160000_simulation_assignments.sql).
         operation: "SELECT",
         allowedRoles: ["authenticated"],
         deniedRoles: ["anon"],
-        policyName: "pdkt_mailbox_select_practice_open",
+        policyName: "pdkt_mailbox_select_assigned",
         ownershipField: "user_id",
       },
       {

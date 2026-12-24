@@ -4,21 +4,51 @@ import {
   type SimulationSubjectSelection,
 } from "@trainers/types";
 
+/** Picked subject plus the name shown in the room header. */
+interface PdktSubject {
+  selection: SimulationSubjectSelection;
+  participantName: string | null;
+}
+
+const SELF: PdktSubject = {
+  selection: { type: "self" },
+  participantName: null,
+};
+
+/** The id of the picked participant, or null for "Diri sendiri". */
+export function pdktParticipantId(
+  selection: SimulationSubjectSelection,
+): string | null {
+  return selection.type === "participant" ? selection.participantId : null;
+}
+
+/** The mailbox as this participant sees it; without one, the whole mailbox. */
+export function pdktMailboxPath(selection: SimulationSubjectSelection): string {
+  const participantId = pdktParticipantId(selection);
+  return participantId
+    ? `/pdkt/mailbox?peserta=${participantId}`
+    : "/pdkt/mailbox";
+}
+
 function readSubject(
   accountKey: string | null,
   canPickParticipant: boolean,
-): SimulationSubjectSelection {
-  if (!accountKey || !canPickParticipant) return { type: "self" };
+): PdktSubject {
+  if (!accountKey || !canPickParticipant) return SELF;
   try {
     const saved = sessionStorage.getItem(`pdkt_subject_${accountKey}`);
-    const parsed = simulationSubjectSelectionSchema.safeParse(
-      saved ? JSON.parse(saved) : null,
-    );
-    if (parsed.success) return parsed.data;
+    const { participantName, ...selection } = saved ? JSON.parse(saved) : {};
+    const parsed = simulationSubjectSelectionSchema.safeParse(selection);
+    if (parsed.success)
+      return {
+        selection: parsed.data,
+        participantName:
+          typeof participantName === "string" ? participantName : null,
+      };
   } catch {
     /* Storage dapat diblokir atau berisi data lama. */
   }
-  return { type: "self" };
+  return SELF;
 }
 
 /** Pilihan untuk email baru, terpisah dari snapshot peserta email yang dibuka. */
@@ -28,23 +58,23 @@ export function usePdktSubject(
 ) {
   const [stored, setStored] = useState(() => ({
     accountKey,
-    selection: readSubject(accountKey, canPickParticipant),
+    subject: readSubject(accountKey, canPickParticipant),
   }));
   useEffect(() => {
     setStored({
       accountKey,
-      selection: readSubject(accountKey, canPickParticipant),
+      subject: readSubject(accountKey, canPickParticipant),
     });
   }, [accountKey, canPickParticipant]);
   const selectSubject = useCallback(
-    (selection: SimulationSubjectSelection) => {
-      const next = canPickParticipant ? selection : { type: "self" as const };
-      setStored({ accountKey, selection: next });
+    (selection: SimulationSubjectSelection, participantName: string | null) => {
+      const next = canPickParticipant ? { selection, participantName } : SELF;
+      setStored({ accountKey, subject: next });
       if (!accountKey) return;
       try {
         sessionStorage.setItem(
           `pdkt_subject_${accountKey}`,
-          JSON.stringify(next),
+          JSON.stringify({ ...next.selection, participantName }),
         );
       } catch {
         /* Pilihan tetap berlaku selama komponen terpasang. */
@@ -52,9 +82,9 @@ export function usePdktSubject(
     },
     [accountKey, canPickParticipant],
   );
-  const selection: SimulationSubjectSelection =
+  const subject =
     stored.accountKey === accountKey && canPickParticipant
-      ? stored.selection
-      : { type: "self" };
-  return [selection, selectSubject] as const;
+      ? stored.subject
+      : SELF;
+  return { ...subject, selectSubject };
 }

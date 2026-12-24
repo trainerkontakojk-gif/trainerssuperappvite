@@ -26,6 +26,7 @@ import {
 } from "../../services/practice-quota";
 import {
   Variables,
+  getMailboxParticipantId,
   getUserClient,
   jsonAiError,
   jsonNotFound,
@@ -58,12 +59,35 @@ mailbox.get(
     const user = c.get("user");
     const profile = c.get("profile");
     const userClient = getUserClient(c);
+    const participantId = getMailboxParticipantId(c);
 
     try {
-      const data = await pdktService.fetchMailboxItems(userClient, {
-        id: user.id,
-        role: profile.role,
-      });
+      const data = await pdktService.fetchMailboxItems(
+        userClient,
+        { id: user.id, role: profile.role },
+        participantId,
+      );
+      return c.json({ success: true, data });
+    } catch (error: unknown) {
+      return jsonServerError(c, error);
+    }
+  },
+);
+
+// Registered before "/:id". Without a participant nothing is locked.
+mailbox.get(
+  "/locked",
+  requireCapability("pdkt.mailbox.read"),
+  requirePdktOpen,
+  async (c) => {
+    const participantId = getMailboxParticipantId(c);
+    try {
+      const data = participantId
+        ? await pdktService.fetchLockedMailboxItems(
+            getUserClient(c),
+            participantId,
+          )
+        : [];
       return c.json({ success: true, data });
     } catch (error: unknown) {
       return jsonServerError(c, error);
@@ -80,6 +104,7 @@ mailbox.get(
     const user = c.get("user");
     const profile = c.get("profile");
     const userClient = getUserClient(c);
+    const participantId = getMailboxParticipantId(c);
 
     try {
       // Detail rows keep inline attachments; the list stays text-only so
@@ -88,6 +113,7 @@ mailbox.get(
         userClient,
         { id: user.id, role: profile.role },
         id,
+        participantId,
       );
 
       if (!data) {
@@ -233,6 +259,12 @@ mailbox.post(
         c,
         body.simulationSubject,
       );
+      if (simulationSubject.participantId)
+        await pdktService.assertMailboxItemForParticipant(
+          userClient,
+          body.mailboxId,
+          simulationSubject.participantId,
+        );
       await ensurePdktReplyCounted(c.get("user").id, body.mailboxId);
       const reply = await pdktService.submitMailboxReplyWithOutcome(
         userClient,

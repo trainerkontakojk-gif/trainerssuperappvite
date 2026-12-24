@@ -7,6 +7,7 @@ The most recently applied migration is rolled back first, and `000_profiles_core
 
 | #      | Rollback Script                                                                    | Dependency                                                                                                                                                                                                              |
 | ------ | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| New | `rollback_20261224160000_simulation_assignments.sql` | DATA LOSS: drops every scenario assigned to a participant (KETIK, Telefun). Revert API and web first. Also reopens every PDKT email to all accounts with PDKT access. |
 | New | `rollback_20261223110000_profiler_employment.sql` | DATA LOSS: removes resignation history and audit events. Export first and revert API and web before rollback. |
 | New    | `rollback_20261213161500_internalize_leader_scope_checks.sql` | No data loss. Restores public functions without active role guard. Roll back both leader migrations together in one transaction to avoid exposing them. |
 | New    | `rollback_20261213160000_repair_leader_scope_references.sql` | No data loss. Restores legacy leader references, including error 42883 while the helper is internal. |
@@ -263,3 +264,7 @@ done
 - `rollback_20261224120000_add_gpt63_astra_pricing.sql` removes only the
   unchanged GPT 6.3 Astra pricing row. Reset any Monitoring model policy that
   uses it first; the rollback refuses otherwise. Usage history stays.
+- `rollback_20261224170000_pdkt_mailbox_monitors.sql` removes the "Pantau email
+  PDKT" permission. DATA LOSS: every granted permission is dropped, and those
+  accounts lose sight of emails for other participants. Revert the API and web
+  first: the user page reads this table.
