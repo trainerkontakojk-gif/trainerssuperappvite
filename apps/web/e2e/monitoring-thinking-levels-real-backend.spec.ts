@@ -19,7 +19,6 @@ const thinkingScopes = [
   "ketik_review",
   "pdkt_reply",
   "pdkt_evaluation",
-  "telefun_transcription",
   "telefun_assessment",
   "telefun_coaching",
   "sidak_forecast",

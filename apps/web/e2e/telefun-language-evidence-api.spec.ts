@@ -2,7 +2,14 @@ import { expect, test } from "@playwright/test";
 import { Hono } from "hono";
 import { createServer, type Server } from "node:http";
 import { installLoopbackFetchGuard } from "./helpers/sidakRealBackend";
-import { voiceAssessment } from "./helpers/telefunFixtures";
+import {
+  TELEFUN_HEARING,
+  TELEFUN_REPORT,
+  agentSpeechWebm,
+  geminiCallKind,
+  geminiPrompt,
+  geminiReply,
+} from "./helpers/telefunScoringFixtures";
 
 // Real score route, analysis, shared parser and usage logger. Only external
 // database/storage/provider HTTP transports are fixtures. No live DB or AI.
@@ -23,6 +30,8 @@ const messages = [
   },
   { speaker: "agent", text: "Mohon tunggu. Mohon tunggu.", startMs: 4000 },
 ];
+/** 21 words over 10 s = 126 WPM. */
+const recording = agentSpeechWebm(10);
 let app: Hono;
 let database: Server;
 let guardedFetch: typeof fetch;
@@ -96,7 +105,7 @@ test.beforeAll(async () => {
       url.pathname.startsWith("/storage/v1/object/")
     ) {
       res.writeHead(200, { "content-type": "audio/webm" });
-      res.end(Buffer.from("local-audio-fixture"));
+      res.end(recording);
       return;
     }
     if (url.pathname === "/rest/v1/rpc/claim_telefun_scoring") {
@@ -156,58 +165,22 @@ test.beforeAll(async () => {
     if (new URL(request.url).hostname !== "generativelanguage.googleapis.com")
       return guardedFetch(request);
     const payload = await request.json();
-    const isAssessment = payload.contents[0].parts.some(
-      (p: { inlineData?: unknown }) => p.inlineData,
-    );
+    const kind = geminiCallKind(payload);
+    if (kind === "hearing")
+      return geminiReply({ ...TELEFUN_HEARING, fillers: [] });
+    if (kind === "report") {
+      prompt = geminiPrompt(payload);
+      responseSchema = JSON.stringify(payload.generationConfig.responseSchema);
+      return geminiReply({ ...TELEFUN_REPORT, agentNotes: rawNotes });
+    }
     // Coaching replies with the shared {recommendations} object shape.
-    let result: unknown = {
+    return geminiReply({
       recommendations: [
         {
           text: "Minta nomor tiket di awal agar pemeriksaan lebih cepat.",
           priority: 4,
         },
       ],
-    };
-    const requestPrompt =
-      payload.contents[0].parts.find((p: { text?: string }) => p.text)?.text ??
-      "";
-    if (requestPrompt.includes("TUGAS: TRANSKRIPSI VERBATIM AGEN")) {
-      result = {
-        segments: [
-          {
-            startSec: 0,
-            endSec: 10,
-            text: messages
-              .filter((message) => message.speaker === "agent")
-              .map((message) => message.text)
-              .join(" "),
-          },
-        ],
-      };
-    } else if (isAssessment) {
-      prompt = payload.contents[0].parts.find(
-        (p: { text?: string }) => p.text,
-      ).text;
-      responseSchema = JSON.stringify(payload.generationConfig.responseSchema);
-      result = {
-        ...voiceAssessment(),
-        caseCore: "Tagihan belum berubah.",
-        consumerPoints: [],
-        agentNotes: rawNotes,
-      };
-    }
-    return Response.json({
-      candidates: [
-        {
-          content: { role: "model", parts: [{ text: JSON.stringify(result) }] },
-          finishReason: "STOP",
-        },
-      ],
-      usageMetadata: {
-        promptTokenCount: 10,
-        candidatesTokenCount: 5,
-        totalTokenCount: 15,
-      },
     });
   };
   const { scoreRecording } =
@@ -258,13 +231,13 @@ test("scoring persists categorized repetition with both quotes and effectiveness
     quote: "Untuk dapat bisa memeriksa",
   });
   expect(storedAssessment).toEqual(assessment);
-  // 21 transcribed words / 10s = 126 WPM; zero fillers clamps to 9.
-  expect(assessment.overallScore).toBe(8.2);
+  // 126 WPM clamps to 7, zero fillers keeps 10; heard: 6, 8, 7.
+  expect(assessment.overallScore).toBe(7.6);
   expect(prompt).toContain("konfirmasi");
   expect(prompt).toContain("repetition");
   expect(prompt).toContain("effectiveness");
   expect(responseSchema).toContain("relatedQuote");
-  expect(usage).toHaveLength(3); // Transcription + assessment + coaching; annotations add no call.
+  expect(usage).toHaveLength(3); // Hearing + report + coaching; annotations add no call.
   expect(usage.every((log) => log.user_id === actorId)).toBe(true);
 });
 
@@ -308,8 +281,8 @@ test("invalid repetition evidence is discarded while necessary confirmation and 
       (note: { comparison?: unknown }) => !note.comparison,
     ),
   ).toBe(true);
-  // 21 transcribed words / 10s = 126 WPM; zero fillers clamps to 9.
-  expect(assessment.overallScore).toBe(8.2);
+  // 126 WPM clamps to 7, zero fillers keeps 10; heard: 6, 8, 7.
+  expect(assessment.overallScore).toBe(7.6);
 });
 
 test("same-line repetitions retain distinct exact offsets and the stored note list is bounded at sixteen", async () => {

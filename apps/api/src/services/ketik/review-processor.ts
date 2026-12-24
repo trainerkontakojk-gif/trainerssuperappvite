@@ -64,7 +64,7 @@ async function callKetikReviewModel(
   const payload = {
     model: modelId,
     thinkingLevel: await resolveAiThinkingLevel("ketik_review", modelId),
-    systemInstruction: request.systemInstruction,
+    systemInstruction: `${request.systemInstruction}\n\n${KETIK_CONCISE_REVIEW_INSTRUCTION}`,
     contents: request.contents,
     responseMimeType: "application/json",
     usageContext,
@@ -85,7 +85,6 @@ async function callKetikReviewModel(
   if (provider === "openai") {
     return generateCompatibleContent(provider, {
       ...payload,
-      systemInstruction: `${request.systemInstruction}\n\n${KETIK_CONCISE_REVIEW_INSTRUCTION}`,
       responseSchema: toOpenAIJsonSchema(
         buildKetikReviewSchema(request.hasVerification),
       ),

@@ -18,7 +18,6 @@ import {
 import { UsageContext } from "../../lib/ai-usage";
 import { createAdminClient } from "../../lib/supabase";
 import { parseJsonFromModelText } from "../../lib/ai-json";
-import { getProviderFromModelId } from "../../lib/ai-models";
 import { resolveTaskModel } from "../../lib/ai-model-policy";
 import { sanitizeAiResponse } from "../../lib/ai-sanitize";
 import { callAI, isTransientAiError } from "./shared-utils";
@@ -644,7 +643,6 @@ export async function evaluateAgentResponse(
       ...(expectedAnswer ? { expectedAnswer } : {}),
       recipientContext,
       conflictHints,
-      concise: getProviderFromModelId(modelId) === "openai",
     });
 
   // Log context for observability (no body content logged)

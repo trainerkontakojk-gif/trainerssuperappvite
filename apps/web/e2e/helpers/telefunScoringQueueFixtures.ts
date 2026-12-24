@@ -1,5 +1,12 @@
 import { expect } from "@playwright/test";
 import { createAdmin, runSql, type LoopbackEnv } from "./sidakRealBackend";
+import {
+  TELEFUN_HEARING,
+  TELEFUN_REPORT,
+  geminiCallKind,
+  geminiReply,
+  type GeminiPayload,
+} from "./telefunScoringFixtures";
 
 // Synthetic assessment/audio transport controls, never real model output.
 export const telefunQueueAssessment = {
@@ -53,30 +60,13 @@ export const telefunQueueAssessment = {
   holdManagement: null,
 };
 
-export function telefunQueueProviderResponse(prompt = ""): Response {
-  const result = prompt.includes("TUGAS: TRANSKRIPSI VERBATIM AGEN")
-    ? {
-        segments: [
-          { startSec: 0, endSec: 5, text: telefunQueueAssessment.transcript },
-        ],
-      }
-    : telefunQueueAssessment;
-  return Response.json({
-    candidates: [
-      {
-        content: {
-          role: "model",
-          parts: [{ text: JSON.stringify(result) }],
-        },
-        finishReason: "STOP",
-      },
-    ],
-    usageMetadata: {
-      promptTokenCount: 10,
-      candidatesTokenCount: 5,
-      totalTokenCount: 15,
-    },
-  });
+export function telefunQueueProviderResponse(payload: GeminiPayload): Response {
+  // Queue sessions have no call transcript, so the listener writes one.
+  return geminiReply(
+    geminiCallKind(payload) === "hearing"
+      ? { ...TELEFUN_HEARING, transcript: telefunQueueAssessment.transcript }
+      : TELEFUN_REPORT,
+  );
 }
 
 /** Delete only run-owned fixtures and require exact zero-row readback. */
