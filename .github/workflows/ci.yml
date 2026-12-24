@@ -304,6 +304,19 @@ jobs:
           --project=chromium
           --reporter=line
 
+      # Pengaturan KETIK dan Telefun seragam dengan PDKT
+      # (plans/markdown/pengaturan-latihan-seragam.md).
+      - name: Hermetic browser E2E (Pengaturan KETIK dan Telefun)
+        if: ${{ !cancelled() }}
+        working-directory: apps/web
+        run: >-
+          pnpm exec playwright test
+          pengaturan-latihan-seragam.spec.ts
+          ketik-settings-save-lifecycle.spec.ts
+          ketik-scenario-editor-lifecycle.spec.ts
+          --project=chromium
+          --reporter=line
+
       # Ukuran HP: project "hp" (Pixel 7) menjalankan setiap tes bertanda
       # @hp, jadi tes HP baru ikut CI tanpa menambah daftar di sini
       # (AGENTS.md, bagian Tests). Hanya file yang memuat @hp yang diberikan

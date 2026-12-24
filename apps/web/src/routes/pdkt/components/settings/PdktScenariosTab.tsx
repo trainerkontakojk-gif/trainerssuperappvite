@@ -1,14 +1,15 @@
 import React, { useEffect, useRef, useState } from "react";
 import type { PdktScenario } from "@trainers/types";
-import { ConfirmDialog } from "../../../../components/ConfirmDialog";
+import { SettingsScenarioList } from "../../../../components/settings/SettingsScenarioList";
 import { useCrudForm } from "../../../../hooks/useCrudForm";
 import { notify } from "../../../../lib/toast";
-import { upsertById, type usePdktSettingsDraft } from "./usePdktSettingsDraft";
+import { upsertById } from "../../../../hooks/useSettingsDraft";
+import type { PersistPdktItem } from "./usePdktSettingsDraft";
 import {
   findInvalidPdktRecipientEmails,
   normalizePdktScenarioDraft,
 } from "./pdktDraftNormalizers";
-import { ScenarioList } from "./scenarios/ScenarioList";
+import { ScenarioDirection } from "./scenarios/ScenarioDirection";
 import { ScenarioEditor } from "./scenarios/ScenarioEditor";
 import {
   getScenarioCreationValidation,
@@ -17,14 +18,14 @@ import {
 } from "./scenarios/ScenarioCreationValidation";
 
 interface Props {
-  /** Tempat dialog konfirmasi dirender (wadah dialog Pengaturan). */
-  confirmContainer?: HTMLElement | null;
+  /** Tempat dropdown dan konfirmasi dirender (wadah dialog Pengaturan). */
+  container?: HTMLElement | null;
   scenarios: PdktScenario[];
   scenarioForm: ReturnType<typeof useCrudForm<PdktScenario>>;
   /** Perubahan daftar yang menunggu tombol Simpan (aktif/nonaktif). */
   onScenariosChange: (scenarios: PdktScenario[]) => void;
   /** Simpan atau hapus satu skenario langsung ke server. */
-  persistItem: ReturnType<typeof usePdktSettingsDraft>["persistItem"];
+  persistItem: PersistPdktItem;
   isSaving: boolean;
 }
 
@@ -45,19 +46,14 @@ function inferScenarioCreationMode(
 }
 
 export function PdktScenariosTab({
-  confirmContainer,
+  container,
   scenarios,
   scenarioForm,
   onScenariosChange,
   persistItem,
   isSaving,
 }: Props) {
-  const [pendingConfirm, setPendingConfirm] = useState<
-    { kind: "discard" } | { kind: "delete"; id: string } | null
-  >(null);
   const [creationMode, setCreationMode] = useState<ScenarioCreationMode>("ai");
-  const [newCategory, setNewCategory] = useState("");
-  const [newCategoryMode, setNewCategoryMode] = useState(false);
   const [attempted, setAttempted] = useState(false);
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [pendingAttachmentReads, setPendingAttachmentReads] = useState(0);
@@ -75,9 +71,7 @@ export function PdktScenariosTab({
   const categories = Array.from(
     new Set(scenarios.map((scenario) => scenario.category).filter(Boolean)),
   );
-  const category = (
-    newCategoryMode ? newCategory : draft.category || ""
-  ).trim();
+  const category = (draft.category || "").trim();
   const { errors, manualEmailBody } = getScenarioCreationValidation({
     draft,
     category,
@@ -98,10 +92,6 @@ export function PdktScenariosTab({
   const openEditor = (editing: PdktScenario | null) => {
     resetEditorState();
     setCreationMode(editing ? inferScenarioCreationMode(editing) : "ai");
-    setNewCategory(editing?.category ?? "");
-    setNewCategoryMode(
-      Boolean(editing?.category) && !categories.includes(editing!.category),
-    );
     if (editing) scenarioForm.openEdit(editing);
     else scenarioForm.openAdd();
   };
@@ -111,65 +101,13 @@ export function PdktScenariosTab({
     scenarioForm.close();
   };
 
-  const cancel = () => {
-    if (scenarioForm.isDirty(scenarios)) {
-      setPendingConfirm({ kind: "discard" });
-      return;
-    }
-    closeEditor();
-  };
-
-  const confirmPending = async () => {
-    if (!pendingConfirm) return;
-    if (pendingConfirm.kind === "delete") {
-      const { id } = pendingConfirm;
-      const deleted = await persistItem(
-        (current) => ({
-          ...current,
-          scenarios: current.scenarios.filter((scenario) => scenario.id !== id),
-        }),
-        "Skenario dihapus.",
-      );
-      if (deleted) closeEditor();
-    } else {
-      closeEditor();
-    }
-    setPendingConfirm(null);
-  };
-
-  const confirmDialog = (
-    <ConfirmDialog
-      open={pendingConfirm !== null}
-      container={confirmContainer}
-      {...(pendingConfirm?.kind === "discard"
-        ? {
-            title: "Buang perubahan skenario?",
-            description: "Perubahan yang belum disimpan akan hilang.",
-            cancelLabel: "Lanjut mengubah",
-            confirmLabel: "Buang perubahan",
-          }
-        : {
-            title: "Hapus skenario ini?",
-            description:
-              "Skenario langsung dihapus dan tidak bisa dikembalikan.",
-            confirmLabel: "Hapus skenario",
-          })}
-      busy={isSaving}
-      onConfirm={() => void confirmPending()}
-      onCancel={() => setPendingConfirm(null)}
-    />
-  );
-
   const saveScenario = async () => {
     if (pendingAttachmentReads > 0) return;
     // Urutan sesuai tampilan editor: judul, kategori, isi kasus, lalu email
     // identitas di Opsi tambahan.
     const fields: Array<[ErrorKey, string]> = [
       ["title", "scenario-title"],
-      [
-        "category",
-        newCategoryMode ? "scenario-category-new" : "scenario-category",
-      ],
+      ["category", "scenario-category"],
       creationMode === "manual"
         ? ["manualEmail", "scenario-template-body"]
         : ["description", "scenario-description"],
@@ -200,12 +138,7 @@ export function PdktScenariosTab({
         (creationMode === "manual" ? manualEmailBody : ""),
       alwaysUseSampleEmail: creationMode === "manual",
     });
-    const { editingId } = scenarioForm;
-    const item = scenarioForm
-      .save(scenarios, normalized)
-      .find((scenario, index) =>
-        editingId ? scenario.id === editingId : index === scenarios.length,
-      );
+    const item = scenarioForm.toItem(scenarios, normalized);
     if (!item) return;
     const stored = await persistItem(
       (current) => ({
@@ -310,70 +243,67 @@ export function PdktScenariosTab({
   };
 
   if (scenarioForm.isOpen) {
-    const editingId = scenarioForm.editingId;
+    const { editingId } = scenarioForm;
     return (
-      <>
-        <ScenarioEditor
-          isNew={!editingId}
-          draft={draft}
-          onDraftChange={(updates) => scenarioForm.setDraft(updates)}
-          creationMode={creationMode}
-          onModeChange={setCreationMode}
-          categories={categories}
-          newCategory={newCategory}
-          newCategoryMode={newCategoryMode}
-          onNewCategoryChange={setNewCategory}
-          onNewCategoryModeChange={setNewCategoryMode}
-          errors={visibleErrors}
-          advancedOpen={advancedOpen}
-          onAdvancedOpenChange={setAdvancedOpen}
-          onIdentityChange={updateIdentity}
-          attachments={{
-            onUpload: uploadAttachment,
-            onRemove: (index) =>
-              scenarioForm.setDraft({
-                attachmentImages: (draft.attachmentImages || []).filter(
-                  (_, current) => current !== index,
-                ),
-              }),
-            fileInputRef,
-            pendingReads: pendingAttachmentReads,
-          }}
-          onCancel={cancel}
-          onSave={() => void saveScenario()}
-          isSaving={isSaving}
-          onDelete={
-            editingId
-              ? () => setPendingConfirm({ kind: "delete", id: editingId })
-              : undefined
-          }
-          dropdownContainer={confirmContainer}
-        />
-        {confirmDialog}
-      </>
+      <ScenarioEditor
+        isNew={!editingId}
+        isDirty={scenarioForm.isDirty(scenarios)}
+        draft={draft}
+        onDraftChange={(updates) => scenarioForm.setDraft(updates)}
+        creationMode={creationMode}
+        onModeChange={setCreationMode}
+        categories={categories}
+        errors={visibleErrors}
+        advancedOpen={advancedOpen}
+        onAdvancedOpenChange={setAdvancedOpen}
+        onIdentityChange={updateIdentity}
+        attachments={{
+          onUpload: uploadAttachment,
+          onRemove: (index) =>
+            scenarioForm.setDraft({
+              attachmentImages: (draft.attachmentImages || []).filter(
+                (_, current) => current !== index,
+              ),
+            }),
+          fileInputRef,
+          pendingReads: pendingAttachmentReads,
+        }}
+        onClose={closeEditor}
+        onSave={() => void saveScenario()}
+        isSaving={isSaving}
+        onDelete={() =>
+          persistItem(
+            (current) => ({
+              ...current,
+              scenarios: current.scenarios.filter(
+                (scenario) => scenario.id !== editingId,
+              ),
+            }),
+            "Skenario dihapus.",
+          )
+        }
+        container={container}
+      />
     );
   }
 
-  const setAllActive = (isActive: boolean) =>
-    onScenariosChange(scenarios.map((scenario) => ({ ...scenario, isActive })));
-
   return (
-    <ScenarioList
-      dropdownContainer={confirmContainer}
+    <SettingsScenarioList
+      description="Kasus yang menjadi dasar email konsumen. Hanya skenario aktif yang bisa dipilih saat membuat email."
+      container={container}
       scenarios={scenarios}
-      onSelectAll={() => setAllActive(true)}
-      onUnselectAll={() => setAllActive(false)}
-      onToggleScenario={(id) =>
-        onScenariosChange(
-          scenarios.map((scenario) =>
-            scenario.id === id
-              ? { ...scenario, isActive: !scenario.isActive }
-              : scenario,
-          ),
-        )
-      }
+      onScenariosChange={onScenariosChange}
       onEdit={openEditor}
       onAdd={() => openEditor(null)}
+      searchText={(scenario) => scenario.description}
+      renderMeta={(scenario) => (
+        <>
+          <ScenarioDirection scenario={scenario} />
+          <span className="whitespace-nowrap">
+            {scenario.alwaysUseSampleEmail ? "Email tetap" : "Dibuat AI"}
+          </span>
+        </>
+      )}
     />
   );
 }

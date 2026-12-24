@@ -1,47 +1,59 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Plus, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { PdktScenario } from "@trainers/types";
-import { Button } from "../../../../../components/ui/button";
-import { SettingsSwitch } from "../../../../../components/settings/SettingsSwitch";
-import { SettingsDropdown } from "../../../../../components/settings/SettingsDropdown";
-import { REPLY_DIRECTIONS, getReplyDirection } from "./replyDirections";
+import { Button } from "@/components/ui/button";
+import { SettingsDropdown } from "./SettingsDropdown";
+import { SettingsSection } from "./SettingsSection";
+import { SettingsSwitch } from "./SettingsSwitch";
 
-interface ScenarioListProps {
-  scenarios: PdktScenario[];
-  onSelectAll: () => void;
-  onUnselectAll: () => void;
-  onToggleScenario: (id: string) => void;
-  onEdit: (scenario: PdktScenario) => void;
+interface SettingsScenario {
+  id: string;
+  title: string;
+  category?: string;
+  isActive: boolean;
+}
+
+interface SettingsScenarioListProps<T extends SettingsScenario> {
+  description: string;
+  scenarios: T[];
+  /** Perubahan aktif/nonaktif; menunggu tombol Simpan dialog. */
+  onScenariosChange: (scenarios: T[]) => void;
+  onEdit: (scenario: T) => void;
   onAdd: () => void;
+  /** Isi kasus yang ikut dicari selain judul. */
+  searchText: (scenario: T) => string;
+  /** Keterangan singkat setelah kategori. */
+  renderMeta: (scenario: T) => ReactNode;
   /** Tempat daftar dropdown dirender (wadah dialog Pengaturan). */
-  dropdownContainer?: HTMLElement | null;
+  container?: HTMLElement | null;
 }
 
 /** Bukan nama kategori: Base UI memakai nilai kosong untuk "belum dipilih". */
 const ALL_CATEGORIES = "__semua__";
 
-/** Penanda arah balasan di baris skenario; "Jebakan" memakai warna modul. */
-const DIRECTION_DOT: Record<string, string> = {
-  cc_only: "bg-muted-foreground",
-  ojk_request_in_body: "bg-module-pdkt",
-  ojk: "bg-foreground",
-};
-
-export function ScenarioList({
+/** Daftar skenario dengan saklar, pencarian, dan filter kategori. */
+export function SettingsScenarioList<T extends SettingsScenario>({
+  description,
   scenarios,
-  onSelectAll,
-  onUnselectAll,
-  onToggleScenario,
+  onScenariosChange,
   onEdit,
   onAdd,
-  dropdownContainer,
-}: ScenarioListProps) {
+  searchText,
+  renderMeta,
+  container,
+}: SettingsScenarioListProps<T>) {
+  const setActive = (isActive: (scenario: T) => boolean) =>
+    onScenariosChange(
+      scenarios.map((scenario) => ({
+        ...scenario,
+        isActive: isActive(scenario),
+      })),
+    );
   const activeCount = scenarios.filter((scenario) => scenario.isActive).length;
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState(ALL_CATEGORIES);
   const categories = Array.from(
-    new Set(scenarios.map((scenario) => scenario.category).filter(Boolean)),
+    new Set(scenarios.flatMap(({ category }) => (category ? [category] : []))),
   );
   const activeCategory = categories.includes(category)
     ? category
@@ -52,26 +64,28 @@ export function ScenarioList({
       (activeCategory === ALL_CATEGORIES ||
         scenario.category === activeCategory) &&
       (!needle ||
-        `${scenario.title} ${scenario.description}`
+        `${scenario.title} ${searchText(scenario)}`
           .toLowerCase()
           .includes(needle)),
   );
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex max-w-[60ch] flex-col gap-1">
-          <h3 className="text-h3 font-semibold text-foreground">Skenario</h3>
-          <p className="text-label leading-5 text-fg2">
-            Kasus yang menjadi dasar email konsumen. Hanya skenario aktif yang
-            bisa dipilih saat membuat email.
-          </p>
-        </div>
-        <Button type="button" onClick={onAdd} className="min-h-[44px] shrink-0">
-          <Plus data-icon="inline-start" />
-          Skenario baru
-        </Button>
-      </div>
+      <SettingsSection
+        id="settings-scenarios"
+        title="Skenario"
+        description={description}
+        action={
+          <Button
+            type="button"
+            onClick={onAdd}
+            className="min-h-[44px] shrink-0"
+          >
+            <Plus data-icon="inline-start" />
+            Skenario baru
+          </Button>
+        }
+      />
 
       <div className="flex flex-wrap items-center gap-2">
         <label className="flex min-h-[44px] min-w-[200px] flex-1 items-center gap-2 rounded-lg border border-border px-3 text-muted-foreground focus-within:border-foreground">
@@ -89,7 +103,7 @@ export function ScenarioList({
           <SettingsDropdown
             id="scenario-filter-category"
             label="Kategori"
-            container={dropdownContainer}
+            container={container}
             value={activeCategory}
             options={[
               { value: ALL_CATEGORIES, label: "Semua kategori" },
@@ -110,9 +124,6 @@ export function ScenarioList({
       ) : (
         <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border">
           {visible.map((scenario) => {
-            const direction = REPLY_DIRECTIONS.find(
-              (item) => item.id === getReplyDirection(scenario),
-            )!;
             return (
               <li
                 key={scenario.id}
@@ -121,7 +132,11 @@ export function ScenarioList({
                 <SettingsSwitch
                   label={`${scenario.isActive ? "Nonaktifkan" : "Aktifkan"} ${scenario.title}`}
                   checked={scenario.isActive}
-                  onCheckedChange={() => onToggleScenario(scenario.id)}
+                  onCheckedChange={() =>
+                    setActive((item) =>
+                      item.id === scenario.id ? !item.isActive : item.isActive,
+                    )
+                  }
                 />
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
                   <span
@@ -141,28 +156,7 @@ export function ScenarioList({
                         {scenario.category}
                       </span>
                     )}
-                    <span
-                      className={cn(
-                        "inline-flex items-center gap-1.5",
-                        direction.id === "ojk_request_in_body"
-                          ? "text-module-pdkt"
-                          : "text-fg2",
-                      )}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className={cn(
-                          "size-1.5 shrink-0 rounded-full",
-                          DIRECTION_DOT[direction.id],
-                        )}
-                      />
-                      {direction.title}
-                    </span>
-                    <span className="whitespace-nowrap">
-                      {scenario.alwaysUseSampleEmail
-                        ? "Email tetap"
-                        : "Dibuat AI"}
-                    </span>
+                    {renderMeta(scenario)}
                   </span>
                 </span>
                 <Button
@@ -191,7 +185,7 @@ export function ScenarioList({
             type="button"
             variant="ghost"
             size="sm"
-            onClick={onSelectAll}
+            onClick={() => setActive(() => true)}
             disabled={activeCount === scenarios.length}
             className="min-h-[44px]"
           >
@@ -201,7 +195,7 @@ export function ScenarioList({
             type="button"
             variant="ghost"
             size="sm"
-            onClick={onUnselectAll}
+            onClick={() => setActive(() => false)}
             disabled={activeCount === 0}
             className="min-h-[44px]"
           >

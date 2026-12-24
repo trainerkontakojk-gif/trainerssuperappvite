@@ -14,7 +14,6 @@ import type {
   KetikSessionHistoryItem,
   KetikHistorySummaryItem,
   KetikAssignmentSnapshot,
-  KetikQuickTemplate,
   SimulationSubjectSelection,
 } from "@trainers/types";
 import { DEFAULT_KETIK_SETTINGS, KETIK_ERROR_MESSAGES } from "@trainers/types";
@@ -352,8 +351,9 @@ export default function KetikLanding() {
     setSettings(newSettings);
   };
 
-  const handleSaveTemplates = async (templates: KetikQuickTemplate[]) => {
-    await ketikApi.saveTemplates(templates);
+  const handleSaveTemplates = async (newSettings: KetikAppSettings) => {
+    await ketikApi.saveTemplates(newSettings.globalQuickTemplates ?? []);
+    setSettings(newSettings);
   };
 
   const hasSessionDelta = Boolean(

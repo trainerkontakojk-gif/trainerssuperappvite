@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_KETIK_SETTINGS } from "@trainers/types";
 import {
-  buildKetikSettingsForSave,
-  coerceKetikModelId,
   getKetikTemplateLayers,
 } from "../routes/ketik/components/settings/useKetikSettingsDraft";
 import { coercePdktModelId } from "../routes/pdkt/pdktSettings";
@@ -12,27 +10,6 @@ import { DEFAULT_TELEFUN_SETTINGS } from "../routes/telefun/telefunSettings";
 import type { PdktAppSettings } from "../routes/pdkt/pdktSettings";
 
 describe("settings draft commit helpers", () => {
-  it("buildKetikSettingsForSave returns a new object and does not mutate localSettings", () => {
-    const original = {
-      ...DEFAULT_KETIK_SETTINGS,
-      scenarios: [
-        { ...DEFAULT_KETIK_SETTINGS.scenarios[0], title: "Original" },
-      ],
-    };
-    const nextScenarios = [{ ...original.scenarios[0], title: "Changed" }];
-
-    const result = buildKetikSettingsForSave({
-      localSettings: original,
-      scenarios: nextScenarios,
-      consumerTypes: original.consumerTypes,
-      quickTemplates: original.quickTemplates ?? [],
-    });
-
-    expect(result).not.toBe(original);
-    expect(result.scenarios[0].title).toBe("Changed");
-    expect(original.scenarios[0].title).toBe("Original");
-  });
-
   it("separates active personal templates from legacy copies of global templates", () => {
     const globalTemplate = {
       id: "qt-selesai",
@@ -61,25 +38,6 @@ describe("settings draft commit helpers", () => {
       global: [globalTemplate],
       personal: [personalTemplate],
     });
-  });
-
-  it("buildKetikSettingsForSave normalizes legacy model selections to the default model", () => {
-    const result = buildKetikSettingsForSave({
-      localSettings: {
-        ...DEFAULT_KETIK_SETTINGS,
-        selectedModel: "openrouter/gpt-4o-mini",
-      },
-      scenarios: DEFAULT_KETIK_SETTINGS.scenarios,
-      consumerTypes: DEFAULT_KETIK_SETTINGS.consumerTypes,
-      quickTemplates: DEFAULT_KETIK_SETTINGS.quickTemplates ?? [],
-    });
-
-    expect(result.selectedModel).toBe("gemini-3.8-flash");
-    expect(coerceKetikModelId("deepseek-v4-pro")).toBe("gemini-3.8-flash");
-    expect(coerceKetikModelId("deepseek/deepseek-v3")).toBe("gemini-3.8-flash");
-    expect(coerceKetikModelId("unknown-model")).toBe(
-      DEFAULT_KETIK_SETTINGS.selectedModel,
-    );
   });
 
   it("buildPdktSettingsForSave preserves system fields while replacing collections immutably", () => {
@@ -244,10 +202,6 @@ describe("settings draft commit helpers", () => {
       consumerTypes: original.consumerTypes,
       selectedTelefunModel: "gpt-realtime-2.1",
       selectedTelefunTransport: "openai-webrtc",
-      providerReadiness: {
-        status: "ready",
-        openai: { enabled: true, configured: true, ready: true },
-      },
     });
 
     expect(result.telefunModelId).toBe(DEFAULT_TELEFUN_SETTINGS.telefunModelId);
@@ -269,16 +223,6 @@ describe("settings draft commit helpers", () => {
       consumerTypes: original.consumerTypes,
       selectedTelefunModel: "gpt-realtime-2.1",
       selectedTelefunTransport: "openai-webrtc",
-      providerReadiness: {
-        status: "ready",
-        openai: { enabled: true, configured: true, ready: true },
-      },
-      webRtcCapability: {
-        enabled: true,
-        allowed: true,
-        modelId: "gpt-realtime-2.1",
-        transport: "openai-webrtc",
-      },
     });
 
     expect(result.telefunModelId).toBe(DEFAULT_TELEFUN_SETTINGS.telefunModelId);
@@ -299,16 +243,6 @@ describe("settings draft commit helpers", () => {
       consumerTypes: original.consumerTypes,
       selectedTelefunModel: "gpt-realtime-2.1",
       selectedTelefunTransport: "openai-webrtc",
-      providerReadiness: {
-        status: "unavailable",
-        openai: { enabled: true, configured: false, ready: false },
-      },
-      webRtcCapability: {
-        enabled: true,
-        allowed: true,
-        modelId: "gpt-realtime-2.1",
-        transport: "openai-webrtc",
-      },
     });
 
     expect(result.telefunModelId).toBe(DEFAULT_TELEFUN_SETTINGS.telefunModelId);
@@ -328,11 +262,6 @@ describe("settings draft commit helpers", () => {
       consumerTypes: original.consumerTypes,
       selectedTelefunModel: "gpt-realtime-2.1",
       selectedTelefunTransport: "openai-webrtc",
-      providerReadiness: {
-        status: "ready",
-        openai: { enabled: true, configured: true, ready: true },
-      },
-      webRtcCapability: null,
     });
 
     expect(result.telefunModelId).toBe(DEFAULT_TELEFUN_SETTINGS.telefunModelId);
@@ -354,10 +283,6 @@ describe("settings draft commit helpers", () => {
       scenarios: original.scenarios,
       consumerTypes: original.consumerTypes,
       selectedTelefunModel: "gpt-realtime-2.1",
-      providerReadiness: {
-        status: "ready",
-        openai: { enabled: true, configured: true, ready: true },
-      },
     });
 
     expect(result.identitySettings.voiceName).toBe("Kore");
@@ -369,7 +294,6 @@ describe("settings draft commit helpers", () => {
       scenarios: DEFAULT_TELEFUN_SETTINGS.scenarios,
       consumerTypes: DEFAULT_TELEFUN_SETTINGS.consumerTypes,
       selectedTelefunModel: "gpt-realtime-2.1",
-      providerReadiness: { status: "unavailable", openai: null },
     });
 
     expect(result.telefunModelId).toBe(DEFAULT_TELEFUN_SETTINGS.telefunModelId);
@@ -395,7 +319,6 @@ describe("settings draft commit helpers", () => {
       scenarios: original.scenarios,
       consumerTypes: original.consumerTypes,
       selectedTelefunModel: "gpt-realtime-2.1",
-      providerReadiness: { status: "loading", openai: null },
     });
 
     expect(result.telefunModelId).toBe(DEFAULT_TELEFUN_SETTINGS.telefunModelId);
@@ -409,7 +332,6 @@ describe("settings draft commit helpers", () => {
       scenarios: DEFAULT_TELEFUN_SETTINGS.scenarios,
       consumerTypes: DEFAULT_TELEFUN_SETTINGS.consumerTypes,
       selectedTelefunModel: "gpt-realtime-2.1",
-      providerReadiness: { status: "loading", openai: null },
     });
 
     expect(result.telefunModelId).toBe(DEFAULT_TELEFUN_SETTINGS.telefunModelId);

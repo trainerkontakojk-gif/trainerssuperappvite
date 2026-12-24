@@ -1,6 +1,6 @@
-import React, { useEffect, useRef, useState } from "react";
-import { SettingsRadioOption } from "../../../components/settings/SettingsChoices";
-import { Input } from "../../../components/ui/input";
+import { useEffect, useRef, useState } from "react";
+import { SettingsRadioCard } from "./SettingsRadioCard";
+import { Input } from "@/components/ui/input";
 import {
   classifyDurationMode,
   filterDurationInput,
@@ -11,7 +11,7 @@ import {
   PRESET_DURATIONS,
 } from "./duration-validation";
 
-export interface DurationSelectorProps {
+export interface SettingsDurationFieldProps {
   value: number;
   onChange: (value: number) => void;
   /** `id` judul yang menamai grup radio. */
@@ -19,13 +19,13 @@ export interface DurationSelectorProps {
   presets?: readonly number[];
 }
 
-/** Durasi panggilan sebagai grup radio: pilihan cepat atau Kustom 1–60 menit. */
-export const DurationSelector: React.FC<DurationSelectorProps> = ({
+/** Durasi sesi sebagai grup radio: pilihan cepat atau Kustom 1–60 menit. */
+export function SettingsDurationField({
   value,
   onChange,
   labelledBy,
   presets = PRESET_DURATIONS,
-}) => {
+}: SettingsDurationFieldProps) {
   const initialClass = classifyDurationMode(value);
   const [mode, setMode] = useState<"preset" | "custom">(initialClass.mode);
   const [customInputValue, setCustomInputValue] = useState<string>(
@@ -65,8 +65,8 @@ export const DurationSelector: React.FC<DurationSelectorProps> = ({
 
   const handleCustomClick = () => {
     setMode("custom");
-    const validated = validateDuration(customInputValue);
-    if (!validated.valid) setValidationError(validated.error);
+    setCustomInputValue(String(value));
+    setValidationError(null);
   };
 
   const applyInput = (input: string) => {
@@ -85,37 +85,35 @@ export const DurationSelector: React.FC<DurationSelectorProps> = ({
       <div
         role="radiogroup"
         aria-labelledby={labelledBy}
-        className="grid grid-cols-2 gap-3 sm:grid-cols-4"
+        className="grid grid-cols-2 gap-2.5 sm:grid-cols-4"
       >
         {presets.map((duration) => (
-          <SettingsRadioOption
+          <SettingsRadioCard
             key={duration}
+            name="settings-duration"
+            title={`${duration} menit`}
             selected={mode === "preset" && value === duration}
             onSelect={() => handlePresetClick(duration)}
-          >
-            <span className="text-label font-medium text-foreground">
-              {duration} menit
-            </span>
-          </SettingsRadioOption>
+          />
         ))}
-        <SettingsRadioOption
+        <SettingsRadioCard
+          name="settings-duration"
+          title="Kustom"
           selected={mode === "custom"}
           onSelect={handleCustomClick}
-        >
-          <span className="text-label font-medium text-foreground">Kustom</span>
-        </SettingsRadioOption>
+        />
       </div>
       {mode === "custom" && (
         <div className="flex flex-wrap items-center gap-3">
           <label
-            htmlFor="telefun-custom-duration"
+            htmlFor="settings-custom-duration"
             className="text-label text-fg2"
           >
             Durasi kustom ({MIN_DURATION}–{MAX_DURATION} menit)
           </label>
           <div className="relative w-36">
             <Input
-              id="telefun-custom-duration"
+              id="settings-custom-duration"
               ref={inputRef}
               type="text"
               inputMode="numeric"
@@ -129,7 +127,7 @@ export const DurationSelector: React.FC<DurationSelectorProps> = ({
               }
               aria-invalid={Boolean(validationError)}
               aria-describedby={
-                validationError ? "telefun-custom-duration-error" : undefined
+                validationError ? "settings-custom-duration-error" : undefined
               }
               className="min-h-[44px] bg-background pr-14 text-right"
             />
@@ -139,7 +137,7 @@ export const DurationSelector: React.FC<DurationSelectorProps> = ({
           </div>
           {validationError && (
             <span
-              id="telefun-custom-duration-error"
+              id="settings-custom-duration-error"
               className="text-caption font-medium text-destructive-text"
             >
               {validationError}
@@ -149,4 +147,4 @@ export const DurationSelector: React.FC<DurationSelectorProps> = ({
       )}
     </div>
   );
-};
+}

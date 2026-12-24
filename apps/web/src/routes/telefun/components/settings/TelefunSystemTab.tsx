@@ -1,44 +1,45 @@
-import React from "react";
 import { AlertCircle } from "lucide-react";
 import {
   can,
+  DEFAULT_TELEFUN_LIVE_MODEL_ID,
   normalizeRole,
-  sortModelOptionsByRecency,
   TELEFUN_LIVE_MODELS,
 } from "@trainers/types";
-import { SettingsRadioOption } from "../../../../components/settings/SettingsChoices";
-import { DurationSelector } from "../DurationSelector";
-import { TelefunAppSettings as AppSettings } from "../../telefunSettings";
-import type { TelefunProviderReadinessState } from "../../hooks/useTelefunProviderReadiness";
-import type { TelefunWebRtcCapability } from "../../services/telefunWebRtcCapability";
+import { SettingsDurationField } from "@/components/settings/SettingsDurationField";
+import {
+  SettingsDivider,
+  SettingsSection,
+} from "@/components/settings/SettingsSection";
+import {
+  SettingsModelSection,
+  SettingsPacingSection,
+} from "@/components/settings/SettingsSessionSections";
 import { useAuthStore } from "../../../../store/authStore";
+import type { TelefunAppSettings as AppSettings } from "../../telefunSettings";
 import { TelefunLivePolicySwitch } from "./TelefunLivePolicySwitch";
 
 interface TelefunSystemTabProps {
-  localSettings: AppSettings;
-  setLocalSettings: React.Dispatch<React.SetStateAction<AppSettings>>;
-  selectedTelefunModel: string;
-  setSelectedTelefunModel: (modelId: string) => void;
-  selectedTelefunTransport?: AppSettings["telefunTransport"];
-  setSelectedTelefunTransport?: (
-    transport: AppSettings["telefunTransport"],
-  ) => void;
-  providerReadiness: TelefunProviderReadinessState;
-  webRtcCapability?: TelefunWebRtcCapability | null;
+  draft: AppSettings;
+  onChange: (patch: Partial<AppSettings>) => void;
+  onModelChange: (modelId: string) => void;
+  /** Alasan model tersimpan diganti; kosong setelah model lain dipilih. */
+  modelWarningReason: AppSettings["telefunModelWarningReason"];
+  /** Tempat daftar dropdown dirender (wadah dialog Pengaturan). */
+  container?: HTMLElement | null;
 }
 
 const PACING_MODES = [
   {
-    id: "realistic" as const,
+    id: "realistic",
     label: "Natural",
     description: "Kecepatan bicara normal dengan jeda seperti orang sungguhan.",
   },
   {
-    id: "training_fast" as const,
+    id: "training_fast",
     label: "Cepat",
     description: "Konsumen menjawab lebih cepat, cocok untuk latihan singkat.",
   },
-];
+] as const;
 
 function modelWarning(reason: AppSettings["telefunModelWarningReason"]) {
   if (reason === "unknown-model") {
@@ -50,125 +51,45 @@ function modelWarning(reason: AppSettings["telefunModelWarningReason"]) {
   return reason ? "Pilihan model lama telah dikembalikan ke Gemini." : null;
 }
 
-export const TelefunSystemTab: React.FC<TelefunSystemTabProps> = ({
-  localSettings,
-  setLocalSettings,
-  selectedTelefunModel,
-  setSelectedTelefunModel,
-}) => {
-  const warning = modelWarning(localSettings.telefunModelWarningReason);
-  const pacing = localSettings.responsePacingMode || "realistic";
+export function TelefunSystemTab({
+  draft,
+  onChange,
+  onModelChange,
+  modelWarningReason,
+  container,
+}: TelefunSystemTabProps) {
+  const warning = modelWarning(modelWarningReason);
   const role = useAuthStore((state) => state.profile?.role);
 
   return (
-    <div className="flex flex-col gap-8">
-      <div className="flex flex-col gap-1">
-        <h3 className="font-display text-xl font-bold tracking-tight text-foreground">
-          Sesi &amp; AI
-        </h3>
-        <p className="text-label leading-5 text-fg2">
-          Atur lama panggilan, tempo bicara konsumen, dan AI yang memerankan
-          konsumen.
-        </p>
-      </div>
-
-      {can(normalizeRole(role), "monitoring.models.write") && (
-        <TelefunLivePolicySwitch />
-      )}
-
-      <section className="flex flex-col gap-3">
-        <div>
-          <h4
-            id="telefun-duration-label"
-            className="text-[15px] font-semibold text-foreground"
-          >
-            Durasi panggilan
-          </h4>
-          <p className="mt-1 text-label leading-5 text-fg2">
-            Konsumen diberi tahu sisa waktu menjelang akhir, lalu panggilan
-            berakhir otomatis saat waktu habis.
-          </p>
-        </div>
-        <DurationSelector
-          labelledBy="telefun-duration-label"
-          value={localSettings.maxCallDuration || 5}
-          onChange={(value) =>
-            setLocalSettings((prev) => ({ ...prev, maxCallDuration: value }))
-          }
+    <div className="flex flex-col gap-7">
+      <SettingsSection
+        id="telefun-duration-heading"
+        title="Durasi panggilan"
+        description="Konsumen diberi tahu sisa waktu menjelang akhir, lalu panggilan berakhir otomatis saat waktu habis."
+      >
+        <SettingsDurationField
+          labelledBy="telefun-duration-heading"
+          value={draft.maxCallDuration || 5}
+          onChange={(maxCallDuration) => onChange({ maxCallDuration })}
         />
-      </section>
-
-      <section className="flex flex-col gap-3">
-        <h4
-          id="telefun-pacing-label"
-          className="text-[15px] font-semibold text-foreground"
-        >
-          Tempo bicara konsumen
-        </h4>
-        <div
-          role="radiogroup"
-          aria-labelledby="telefun-pacing-label"
-          className="grid grid-cols-1 gap-3 sm:grid-cols-2"
-        >
-          {PACING_MODES.map((mode) => (
-            <SettingsRadioOption
-              key={mode.id}
-              selected={pacing === mode.id}
-              onSelect={() =>
-                setLocalSettings((prev) => ({
-                  ...prev,
-                  responsePacingMode: mode.id,
-                }))
-              }
-              className="py-4"
-            >
-              <span className="min-w-0 flex-1">
-                <span className="block text-label font-semibold tracking-tight text-foreground">
-                  {mode.label}
-                </span>
-                <span className="mt-1 block text-caption leading-relaxed font-normal text-fg2">
-                  {mode.description}
-                </span>
-              </span>
-            </SettingsRadioOption>
-          ))}
-        </div>
-      </section>
-
-      <section className="flex flex-col gap-3">
-        <div>
-          <h4 className="text-[15px] font-semibold text-foreground">
-            Model AI
-          </h4>
-          <p className="mt-1 text-label leading-5 text-fg2">
-            Model suara yang memerankan konsumen selama panggilan.
-          </p>
-        </div>
-        <div
-          role="radiogroup"
-          aria-label="Model AI"
-          className="grid grid-cols-1 gap-2.5"
-        >
-          {sortModelOptionsByRecency(TELEFUN_LIVE_MODELS).map((model) => (
-            <SettingsRadioOption
-              key={model.id}
-              selected={selectedTelefunModel === model.id}
-              onSelect={() => setSelectedTelefunModel(model.id)}
-              className="py-4"
-            >
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-label font-semibold tracking-tight text-foreground">
-                  {model.name}
-                </span>
-                {model.description && (
-                  <span className="mt-1 block text-caption leading-relaxed font-normal text-fg2">
-                    {model.description}
-                  </span>
-                )}
-              </span>
-            </SettingsRadioOption>
-          ))}
-        </div>
+      </SettingsSection>
+      <SettingsDivider />
+      <SettingsPacingSection
+        title="Tempo bicara konsumen"
+        options={PACING_MODES}
+        value={draft.responsePacingMode || "realistic"}
+        onChange={(responsePacingMode) => onChange({ responsePacingMode })}
+      />
+      <SettingsDivider />
+      <SettingsModelSection
+        description="Model suara yang memerankan konsumen selama panggilan."
+        models={TELEFUN_LIVE_MODELS}
+        defaultModelId={DEFAULT_TELEFUN_LIVE_MODEL_ID}
+        value={draft.telefunModelId}
+        onChange={onModelChange}
+        container={container}
+      >
         {warning && (
           <p
             role="status"
@@ -181,7 +102,13 @@ export const TelefunSystemTab: React.FC<TelefunSystemTabProps> = ({
             <span>{warning}</span>
           </p>
         )}
-      </section>
+      </SettingsModelSection>
+      {can(normalizeRole(role), "monitoring.models.write") && (
+        <>
+          <SettingsDivider />
+          <TelefunLivePolicySwitch />
+        </>
+      )}
     </div>
   );
-};
+}

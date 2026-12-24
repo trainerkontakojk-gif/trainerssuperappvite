@@ -453,9 +453,8 @@ test.describe("Telefun Pengaturan (hermetic)", () => {
 
     const tabs = dialog.getByRole("tablist", { name: "Bagian pengaturan" });
     for (const label of [
-      /^Skenario\s*\d+\/\d+/,
-      /^Karakter konsumen/,
-      /^Identitas konsumen/,
+      /^Skenario \d+ dari \d+ aktif/,
+      /^Konsumen/,
       /^Sesi & AI/,
     ]) {
       await expect(tabs.getByRole("tab", { name: label })).toBeVisible();
@@ -505,18 +504,18 @@ test.describe("Telefun Pengaturan (hermetic)", () => {
       .getByRole("button", { name: /^Pengaturan/ })
       .click({ timeout: 20000 });
     const dialog = page.getByRole("dialog", { name: "Pengaturan Telefun" });
-    await dialog.getByRole("tab", { name: /^Karakter konsumen/ }).click();
+    await dialog.getByRole("tab", { name: /^Konsumen/ }).click();
     // Tanpa karakter, panggilan berikutnya tidak punya persona konsumen.
-    await expect(
-      dialog.getByRole("button", { name: "Hapus Pak Budi" }),
-    ).toBeDisabled();
-    await expect(
-      dialog.getByText("Minimal satu karakter konsumen harus ada."),
-    ).toBeVisible();
+    await dialog.getByRole("button", { name: "Ubah Pak Budi" }).click();
+    const remove = page.getByRole("button", { name: "Hapus karakter" });
+    await expect(remove).toBeDisabled();
+    await expect(remove).toHaveAccessibleDescription(
+      "Minimal satu karakter konsumen harus ada.",
+    );
     expectHermetic(audit);
   });
 
-  test("isi tiap kategori mengikuti KETIK: judul, filter, baris karakter, grup radio, tanpa tantangan", async ({
+  test("isi tiap kategori mengikuti KETIK: judul, filter, kartu karakter, grup radio, tanpa tantangan", async ({
     page,
   }) => {
     const audit = await open(page, "/telefun", telefunMocks([]));
@@ -531,75 +530,64 @@ test.describe("Telefun Pengaturan (hermetic)", () => {
     await expect(
       dialog.getByRole("heading", { name: "Skenario", exact: true }),
     ).toBeVisible();
-    const filter = dialog.getByRole("group", { name: "Filter kategori" });
-    await filter.getByRole("button", { name: "Pinjol", exact: true }).click();
-    await expect(
-      filter.getByRole("button", { name: "Pinjol", exact: true }),
-    ).toHaveAttribute("aria-pressed", "true");
+    const filter = dialog.getByRole("combobox", { name: "Kategori" });
+    await filter.click();
+    await page.getByRole("option", { name: "Pinjol", exact: true }).click();
+    await expect(filter).toContainText("Pinjol");
     const rows = dialog.getByRole("list").first().getByRole("listitem");
     const count = await rows.count();
     expect(count).toBeGreaterThan(0);
     for (let index = 0; index < count; index += 1) {
       await expect(rows.nth(index)).toContainText("Pinjol");
     }
-    await filter.getByRole("button", { name: "Semua", exact: true }).click();
+    await filter.click();
+    await page.getByRole("option", { name: "Semua kategori" }).click();
 
     await dialog.getByRole("button", { name: "Skenario baru" }).click();
+    const editor = page.getByRole("dialog", { name: "Skenario baru" });
     await expect(
-      dialog.getByRole("heading", { name: "Skenario baru", exact: true }),
+      editor.getByRole("heading", { name: "Skenario baru", exact: true }),
     ).toBeVisible();
     await expect(
-      dialog.getByRole("switch", { name: "Ikuti skrip" }),
+      editor.getByRole("switch", { name: "Ikuti skrip" }),
     ).toHaveAttribute("aria-checked", "false");
     await expect(
-      dialog.getByRole("button", { name: "Terapkan" }),
+      editor.getByRole("button", { name: "Simpan skenario" }),
     ).toBeDisabled();
-    await dialog.getByRole("button", { name: "Kembali ke daftar" }).click();
+    await editor.getByRole("button", { name: "Semua skenario" }).click();
 
-    // Karakter konsumen: baris pilihan, kesulitan dalam bahasa Indonesia.
-    await dialog.getByRole("tab", { name: /^Karakter konsumen/ }).click();
+    // Konsumen: kartu karakter, kesulitan dalam bahasa Indonesia, identitas.
+    await dialog.getByRole("tab", { name: /^Konsumen/ }).click();
+    const angry = dialog.getByRole("radio", { name: /^Marah & Emosional/ });
+    await expect(angry).toBeChecked();
+    await expect(angry).toHaveAccessibleName(/Sulit/);
     await expect(
-      dialog.getByRole("heading", { name: "Karakter konsumen", exact: true }),
-    ).toBeVisible();
-    await expect(
-      dialog.getByRole("button", { name: "Pakai karakter Marah & Emosional" }),
-    ).toHaveAttribute("aria-pressed", "true");
-    await expect(
-      dialog.getByRole("button", { name: "Pakai karakter Acak" }),
-    ).toHaveAttribute("aria-pressed", "false");
-    await expect(
-      dialog.getByRole("listitem").filter({ hasText: "Marah & Emosional" }),
-    ).toContainText("Sulit");
-    await expect(
-      dialog.getByRole("button", { name: "Karakter baru" }),
-    ).toBeVisible();
+      dialog.getByRole("radio", { name: /^Acak/ }),
+    ).not.toBeChecked();
+    for (const name of ["Karakter", "Suara", "Nama dan identitas"]) {
+      await expect(
+        dialog.getByRole("heading", { name, exact: true }),
+      ).toBeVisible();
+    }
 
-    // Identitas konsumen: judul yang sama dengan nama kategori.
-    await dialog.getByRole("tab", { name: /^Identitas konsumen/ }).click();
-    await expect(
-      dialog.getByRole("heading", { name: "Identitas konsumen", exact: true }),
-    ).toBeVisible();
-
-    // Sesi & AI: durasi, tempo, model sebagai grup radio; tantangan percakapan sudah dihapus.
+    // Sesi & AI: durasi dan tempo sebagai grup radio, model sebagai dropdown; tantangan percakapan sudah dihapus.
     await dialog.getByRole("tab", { name: /^Sesi & AI/ }).click();
     await expect(
-      dialog.getByRole("heading", { name: "Sesi & AI", exact: true }),
+      dialog.getByRole("heading", { name: "Durasi panggilan", exact: true }),
     ).toBeVisible();
     await expect(
       dialog
         .getByRole("radiogroup", { name: "Durasi panggilan" })
         .getByRole("radio", { name: "5 menit", exact: true }),
-    ).toHaveAttribute("aria-checked", "true");
+    ).toBeChecked();
     await expect(
       dialog
         .getByRole("radiogroup", { name: "Tempo bicara konsumen" })
         .getByRole("radio", { name: /^Natural/ }),
-    ).toHaveAttribute("aria-checked", "true");
+    ).toBeChecked();
     await expect(
-      dialog
-        .getByRole("radiogroup", { name: "Model AI" })
-        .getByRole("radio", { checked: true }),
-    ).toHaveCount(1);
+      dialog.getByRole("combobox", { name: "Model AI" }),
+    ).toContainText("(bawaan)");
 
     await expect(dialog.getByText("Tantangan percakapan")).toHaveCount(0);
     await expect(dialog.getByRole("checkbox")).toHaveCount(0);
@@ -671,7 +659,7 @@ test.describe("Telefun Pengaturan (hermetic)", () => {
     const dialog = page.getByRole("dialog", { name: "Pengaturan Telefun" });
     await dialog.getByRole("tab", { name: /^Sesi & AI/ }).click();
     await expect(
-      dialog.getByRole("heading", { name: "Sesi & AI", exact: true }),
+      dialog.getByRole("heading", { name: "Durasi panggilan", exact: true }),
     ).toBeVisible();
     await expect(
       dialog.getByRole("switch", { name: "Pangkas konteks panggilan panjang" }),
@@ -703,9 +691,18 @@ test.describe("Telefun Pengaturan (hermetic)", () => {
     const dialog = page.getByRole("dialog", { name: "Pengaturan Telefun" });
     await dialog.getByRole("tab", { name: /^Sesi & AI/ }).click();
 
-    const models = dialog.getByRole("radiogroup", { name: "Model AI" });
+    const model = dialog.getByRole("combobox", { name: "Model AI" });
+    await expect(model).toContainText("Gemini 3.8 Live");
+    await expect(dialog.getByText(/Gemini 3\.0/)).toHaveCount(0);
+    await expect(
+      dialog.getByRole("status").filter({
+        hasText: "Pilihan model lama telah dikembalikan ke Gemini.",
+      }),
+    ).toBeVisible();
+
+    await model.click();
     // Gemini first; the server-relayed non-Google backups follow.
-    await expect(models.getByRole("radio")).toHaveText([
+    await expect(page.getByRole("option")).toHaveText([
       /^Gemini 4 Live/,
       /^Gemini 3\.8 Live/,
       /^Gemini 3\.1 Flash Live/,
@@ -716,22 +713,8 @@ test.describe("Telefun Pengaturan (hermetic)", () => {
       /^Eleven Realtime Max/,
       /^Eleven Realtime Mini/,
     ]);
-    await expect(
-      models.getByRole("radio", { name: /^Gemini 3\.8 Live/ }),
-    ).toHaveAttribute("aria-checked", "true");
-    await expect(
-      models.getByRole("radio", { name: /^Gemini 3\.1 Flash Live/ }),
-    ).toHaveAttribute("aria-checked", "false");
-    await expect(dialog.getByText(/Gemini 3\.0/)).toHaveCount(0);
-    await expect(
-      dialog.getByRole("status").filter({
-        hasText: "Pilihan model lama telah dikembalikan ke Gemini.",
-      }),
-    ).toBeVisible();
-
-    const gemini4 = models.getByRole("radio", { name: /^Gemini 4 Live/ });
-    await gemini4.click();
-    await expect(gemini4).toHaveAttribute("aria-checked", "true");
+    await page.getByRole("option", { name: /^Gemini 4 Live/ }).click();
+    await expect(model).toContainText("Gemini 4 Live");
     const saved = page.waitForRequest(
       (request) =>
         request.method() === "PUT" &&
@@ -763,14 +746,14 @@ test.describe("Telefun Pengaturan (hermetic)", () => {
       .click({ timeout: 20000 });
     const dialog = page.getByRole("dialog", { name: "Pengaturan Telefun" });
     await dialog.getByRole("tab", { name: /^Sesi & AI/ }).click();
-    const models = dialog.getByRole("radiogroup", { name: "Model AI" });
-    const openai = models.getByRole("radio", {
-      name: /^OpenAI GPT-Live 1\.1/,
-    });
+    const model = dialog.getByRole("combobox", { name: "Model AI" });
+    await model.click();
     // The picker never talks about server keys.
-    await expect(models).not.toContainText(/API_KEY|kunci API/i);
-    await openai.click();
-    await expect(openai).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByRole("listbox")).not.toContainText(
+      /API_KEY|kunci API/i,
+    );
+    await page.getByRole("option", { name: /^OpenAI GPT-Live 1\.1/ }).click();
+    await expect(model).toContainText("OpenAI GPT-Live 1.1");
     const saved = page.waitForRequest(
       (request) =>
         request.method() === "PUT" &&
