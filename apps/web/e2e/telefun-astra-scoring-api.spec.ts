@@ -1,0 +1,447 @@
+import { execFileSync } from "node:child_process";
+import { createServer, type Server } from "node:http";
+import { expect, test } from "@playwright/test";
+import { eligibleModelsForTask } from "@trainers/types";
+import { Hono } from "hono";
+import { installLoopbackFetchGuard } from "./helpers/sidakRealBackend";
+
+/**
+ * Penilaian Telefun lewat OpenAI: Astra mendengar rekaman satu kali tanpa jeda
+ * sunyi, Terra menulis penjelasannya. Route, analisis, dan ffmpeg asli;
+ * database, storage, dan penyedia AI ditiru di dalam worker ini.
+ */
+test.describe.configure({ mode: "serial" });
+
+const ASTRA = "gpt-6.3-astra";
+const TERRA = "gpt-6.1-terra";
+const actorId = "10000000-0000-4000-8000-000000000078";
+const sessionId = "20000000-0000-4000-8000-000000000078";
+const AGENT_TEXT =
+  "Baik Bu, saya periksa dulu tagihannya ya, mohon ditunggu sebentar. Data pelunasan Ibu sudah kami terima dan akan kami teruskan hari ini juga ke bagian terkait.";
+const messages = [
+  { speaker: "consumer", text: "Tagihan saya belum berubah.", startMs: 0 },
+  { speaker: "agent", text: AGENT_TEXT, startMs: 1000 },
+];
+/** 26 kata dalam 12 detik bicara. */
+const EXPECTED_WPM = 130;
+
+const HEARING = {
+  intonation: { score: 6, evidence: "Nada datar saat menyebut tagihan." },
+  articulation: { score: 8, evidence: "Kata pelunasan terdengar jelas." },
+  emotionalTone: {
+    score: 7,
+    dominant: "tenang",
+    evidence: "Sabar saat meminta konsumen menunggu.",
+  },
+  fillers: ["eh", "anu", "eh"],
+};
+const text = (label: string) => ({
+  verdict: `${label} sudah cukup baik namun masih bisa ditingkatkan lagi.`,
+  feedback: `${label} terdengar cukup baik bagi konsumen, tetapi perlu latihan singkat setiap hari.`,
+});
+const REPORT = {
+  speakingRate: { score: 2, ...text("Kecepatan") },
+  intonation: text("Intonasi"),
+  articulation: text("Artikulasi"),
+  fillerWords: { score: 10, ...text("Kata pengisi") },
+  emotionalTone: text("Nada emosional"),
+  highlights: [
+    "Agen membuka pemeriksaan dengan sopan.",
+    "Agen menjelaskan status data pelunasan.",
+    "Agen menutup dengan janji tindak lanjut.",
+  ],
+  strengths: [
+    "Meminta izin sebelum memeriksa.",
+    "Menyebut data pelunasan dengan jelas.",
+    "Memberi kepastian waktu tindak lanjut.",
+  ],
+  caseCore: "Tagihan belum berubah setelah dilunasi.",
+  consumerPoints: [],
+  agentNotes: [],
+};
+const ANNOTATIONS = {
+  annotations: [
+    {
+      timestamp_ms: 1200,
+      category: "strength",
+      moment: "technique_usage",
+      text: "Meminta izin memeriksa.",
+    },
+  ],
+  recommendations: [{ text: "Tambahkan kalimat empati.", priority: 4 }],
+};
+const COACHING = {
+  recommendations: [{ text: "Latih variasi nada setiap hari.", priority: 5 }],
+};
+
+interface OpenAiBody {
+  model: string;
+  instructions?: string;
+  reasoning?: { effort: string };
+  input: Array<{
+    role: string;
+    content:
+      | string
+      | Array<{ type: string; text?: string; audio_url?: string }>;
+  }>;
+  text?: {
+    format: { strict?: boolean; schema?: { properties: Record<string, unknown> } };
+  };
+}
+
+let app: Hono;
+let database: Server;
+let guardedFetch: typeof fetch;
+let invalidatePolicy: () => void;
+let row: Record<string, unknown>;
+let policyRows: Array<{ task: string; model_id: string }>;
+let openAiCalls: OpenAiBody[];
+let geminiCalls: number;
+let failReport: boolean;
+let storedRecommendations: unknown[] | undefined;
+let storedAnnotations: unknown[] | undefined;
+let usage: Record<string, unknown>[];
+let recording: Buffer;
+let speech: Buffer;
+
+/** 30 detik: tiga kali 4 detik bersuara lalu 6 detik nyaris sunyi. */
+function webm(volume: string, seconds: number): Buffer {
+  return execFileSync(
+    "ffmpeg",
+    [
+      ...["-loglevel", "error", "-f", "lavfi"],
+      ...["-i", `sine=frequency=300:duration=${seconds}`],
+      ...["-af", `volume='${volume}':eval=frame`],
+      ...["-c:a", "libopus", "-f", "webm", "pipe:1"],
+    ],
+    { maxBuffer: 16 * 1024 * 1024 },
+  );
+}
+
+function audioOf(call: OpenAiBody): Buffer | null {
+  for (const item of call.input) {
+    if (typeof item.content === "string") continue;
+    const url = item.content.find((p) => p.type === "input_audio")?.audio_url;
+    if (url) {
+      expect(url).toMatch(/^data:audio\/mpeg;base64,/);
+      return Buffer.from(url.split(",")[1]!, "base64");
+    }
+  }
+  return null;
+}
+
+function promptOf(call: OpenAiBody): string {
+  return call.input
+    .map((item) =>
+      typeof item.content === "string"
+        ? item.content
+        : item.content.map((part) => part.text ?? "").join(" "),
+    )
+    .join("\n");
+}
+
+function mp3Seconds(audio: Buffer): number {
+  const pcm = execFileSync(
+    "ffmpeg",
+    [
+      ...["-loglevel", "error", "-i", "pipe:0"],
+      ...["-ac", "1", "-ar", "8000", "-f", "s16le", "pipe:1"],
+    ],
+    { input: audio, maxBuffer: 64 * 1024 * 1024 },
+  );
+  return pcm.length / 2 / 8000;
+}
+
+function reset(overrides: Record<string, unknown> = {}) {
+  policyRows = [
+    { task: "telefun_assessment", model_id: ASTRA },
+    { task: "telefun_coaching", model_id: TERRA },
+  ];
+  invalidatePolicy();
+  openAiCalls = [];
+  geminiCalls = 0;
+  failReport = false;
+  storedRecommendations = undefined;
+  storedAnnotations = undefined;
+  usage = [];
+  recording = speech;
+  row = {
+    id: sessionId,
+    user_id: actorId,
+    status: "completed",
+    scoring_status: "pending",
+    scenario_title: "Tagihan uji",
+    telefun_transport: "gemini-live",
+    telefun_model_id: "openai-gpt-live-1.2",
+    recording_status: "ready",
+    recording_error: null,
+    recording_path: `${actorId}/${sessionId}/full_call.webm`,
+    agent_recording_path: `${actorId}/${sessionId}/agent_only.webm`,
+    session_metrics: null,
+    voice_assessment: null,
+    messages,
+    ...overrides,
+  };
+}
+
+const post = (path: string) =>
+  app.request(`http://localhost${path}/${sessionId}`, { method: "POST" });
+
+test.beforeAll(async () => {
+  speech = webm("if(lt(mod(t,10),4),0.5,0.0005)", 30);
+  database = createServer(async (req, res) => {
+    const url = new URL(req.url!, "http://127.0.0.1");
+    const chunks: Buffer[] = [];
+    for await (const chunk of req) chunks.push(Buffer.from(chunk));
+    const payload = chunks.length
+      ? JSON.parse(Buffer.concat(chunks).toString())
+      : {};
+    const reply = (data: unknown) => {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify(data));
+    };
+    const single = req.headers.accept?.includes("vnd.pgrst.object");
+    if (url.pathname.startsWith("/storage/v1/object/")) {
+      res.writeHead(200, { "content-type": "audio/webm" });
+      return res.end(recording);
+    }
+    switch (url.pathname) {
+      case "/rest/v1/telefun_history":
+        return reply(single ? row : [row]);
+      case "/rest/v1/rpc/claim_telefun_scoring":
+        row.scoring_status = "processing";
+        row.scoring_claim_token_hash = payload.p_claim_token_hash;
+        return reply(true);
+      case "/rest/v1/rpc/complete_telefun_scoring":
+        row.voice_assessment = payload.p_voice_assessment;
+        row.scoring_status = "completed";
+        return reply(true);
+      case "/rest/v1/rpc/upsert_telefun_coaching_summary":
+        storedRecommendations = payload.p_recommendations;
+        return reply(true);
+      case "/rest/v1/telefun_replay_annotations":
+        if (req.method === "POST") storedAnnotations = payload;
+        return reply(req.method === "POST" ? payload : []);
+      case "/rest/v1/ai_model_policy":
+        return reply(
+          policyRows.map((policy) => ({
+            ...policy,
+            updated_by: null,
+            updated_at: "2026-12-24T00:00:00Z",
+          })),
+        );
+      case "/rest/v1/ai_usage_logs":
+        usage.push(payload);
+        return reply(null);
+      default:
+        // Kebijakan berpikir, harga, dan RPC status gagal: tabel kosong.
+        return reply(url.pathname.includes("/rpc/") ? true : []);
+    }
+  });
+  await new Promise<void>((resolve) =>
+    database.listen(0, "127.0.0.1", resolve),
+  );
+  const address = database.address();
+  if (!address || typeof address === "string")
+    throw new Error("No local fixture port");
+  Object.assign(process.env, {
+    NODE_ENV: "test",
+    VITE_SUPABASE_URL: `http://127.0.0.1:${address.port}`,
+    VITE_SUPABASE_ANON_KEY: "e2e-only",
+    SUPABASE_ANON_KEY: "e2e-only",
+    SUPABASE_SERVICE_ROLE_KEY: "e2e-only",
+    GEMINI_API_KEY: "e2e-only",
+    OPENAI_API_KEY: "e2e-only",
+    GEMINI_PROXY_URL: "",
+  });
+  installLoopbackFetchGuard();
+  guardedFetch = globalThis.fetch;
+  globalThis.fetch = async (input, init) => {
+    const request = new Request(input, init);
+    const { hostname } = new URL(request.url);
+    if (hostname === "generativelanguage.googleapis.com") {
+      geminiCalls += 1;
+      return new Response("{}", { status: 400 });
+    }
+    if (hostname !== "api.openai.com") return guardedFetch(request);
+    const body = (await request.json()) as OpenAiBody;
+    openAiCalls.push(body);
+    const fields = body.text?.format.schema?.properties ?? {};
+    if ("highlights" in fields && failReport)
+      return Response.json({ error: { message: "bad" } }, { status: 400 });
+    const result =
+      "fillers" in fields
+        ? {
+            ...HEARING,
+            ...("transcript" in fields ? { transcript: AGENT_TEXT } : {}),
+          }
+        : "highlights" in fields
+          ? REPORT
+          : "annotations" in fields
+            ? ANNOTATIONS
+            : COACHING;
+    return Response.json({
+      status: "completed",
+      output: [
+        { content: [{ type: "output_text", text: JSON.stringify(result) }] },
+      ],
+      usage: { input_tokens: 900, output_tokens: 300, total_tokens: 1200 },
+    });
+  };
+  ({ invalidateAiModelPolicyCache: invalidatePolicy } =
+    await import("../../api/src/lib/ai-model-policy"));
+  const { scoreRecording } =
+    await import("../../api/src/routes/telefun/recording-scoring");
+  const { telefunAnnotations } =
+    await import("../../api/src/routes/telefun/annotations");
+  app = new Hono();
+  app.use("*", async (c, next) => {
+    c.set("user" as never, { id: actorId } as never);
+    c.set("profile" as never, { id: actorId, role: "admin" } as never);
+    await next();
+  });
+  app.post("/score/:id", scoreRecording as never);
+  app.route("/", telefunAnnotations as never);
+});
+
+test.afterAll(async () => {
+  if (guardedFetch) globalThis.fetch = guardedFetch;
+  await new Promise<void>((resolve) => database.close(() => resolve()));
+});
+
+test("Astra bisa dipilih untuk penilaian Telefun, bukan untuk KETIK dan PDKT", () => {
+  const ids = (task: Parameters<typeof eligibleModelsForTask>[0]) =>
+    eligibleModelsForTask(task).map((model) => model.id);
+  expect(ids("telefun_assessment")).toContain(ASTRA);
+  expect(ids("telefun_assessment")).not.toContain(TERRA);
+  expect(ids("telefun_coaching")).toEqual(
+    expect.arrayContaining([TERRA, "openai-gpt-6-luna"]),
+  );
+  expect(ids("ketik_review")).not.toContain(ASTRA);
+  expect(ids("pdkt_evaluation")).not.toContain(ASTRA);
+});
+
+test("Astra mendengar satu kali tanpa jeda sunyi dan Terra menulis penjelasannya", async () => {
+  reset();
+  const response = await post("/score");
+  expect(response.status, await response.clone().text()).toBe(200);
+  await expect.poll(() => storedRecommendations).toEqual(COACHING.recommendations);
+
+  expect(geminiCalls).toBe(0);
+  expect(openAiCalls.map((call) => call.model)).toEqual([ASTRA, TERRA, TERRA]);
+  const [hearing, report] = openAiCalls as [OpenAiBody, OpenAiBody];
+
+  // 18 dari 30 detik rekaman adalah jeda; sisanya tidak dikirim.
+  const seconds = mp3Seconds(audioOf(hearing)!);
+  expect(seconds).toBeGreaterThan(11.5);
+  expect(seconds).toBeLessThan(15);
+  expect(hearing.reasoning).toEqual({ effort: "low" });
+  expect(hearing.text?.format.strict).toBe(true);
+  // Transkrip panggilan sudah ada, jadi Astra tidak dibayar menulis ulang.
+  expect(hearing.text?.format.schema?.properties).not.toHaveProperty(
+    "transcript",
+  );
+  expect(audioOf(report)).toBeNull();
+  expect(promptOf(report)).toContain("Nada datar saat menyebut tagihan.");
+  expect(promptOf(report)).toContain(AGENT_TEXT);
+
+  const assessment = row.voice_assessment as Record<string, any>;
+  expect(assessment.intonation).toEqual({ score: 6, ...REPORT.intonation });
+  expect(assessment.articulation.score).toBe(8);
+  expect(assessment.emotionalTone).toMatchObject({
+    score: 7,
+    dominant: "tenang",
+  });
+  // Angka terukur menang atas skor Terra yang di luar rubrik.
+  expect(
+    Math.abs(assessment.speakingRate.wordsPerMinute - EXPECTED_WPM),
+  ).toBeLessThanOrEqual(3);
+  expect(assessment.speakingRate.score).toBeGreaterThanOrEqual(7);
+  expect(assessment.fillerWords).toMatchObject({
+    count: 3,
+    examples: ["eh", "anu"],
+    score: 6,
+  });
+  expect(assessment.transcript).toBe(AGENT_TEXT);
+  expect(assessment.highlights).toEqual(REPORT.highlights);
+  expect(assessment.contentReview.caseCore).toBe(REPORT.caseCore);
+  expect(assessment.reviewTranscript).toBeNull();
+
+  const { getUsageActionDefinition } =
+    await import("../../api/src/lib/ai-usage-categories");
+  const scoring = usage.filter((log) => log.action !== "coaching_summary");
+  expect(scoring.map((log) => log.model_id)).toEqual([ASTRA, TERRA]);
+  for (const log of scoring)
+    expect(getUsageActionDefinition(log.action as string).itemKey).toBe(
+      "telefun_assessment",
+    );
+});
+
+test("tanpa transkrip panggilan, Astra ikut menulis transkrip", async () => {
+  reset({ messages: [] });
+  const response = await post("/score");
+  expect(response.status, await response.clone().text()).toBe(200);
+  expect(openAiCalls[0]!.text?.format.schema?.properties).toHaveProperty(
+    "transcript",
+  );
+  const assessment = row.voice_assessment as Record<string, any>;
+  expect(assessment.transcript).toBe(AGENT_TEXT);
+  expect(assessment.contentReview).toBeNull();
+  await expect.poll(() => storedRecommendations).toBeDefined();
+});
+
+test("bicara kurang dari 5 detik ditolak sebelum ada biaya AI", async () => {
+  for (const volume of ["if(lt(t,3),0.5,0.0005)", "0"]) {
+    reset();
+    recording = webm(volume, 20);
+    const response = await post("/score");
+    expect(response.status).toBe(422);
+    expect((await response.json()).error.code).toBe("AGENT_SPEECH_TOO_SHORT");
+    expect(openAiCalls).toEqual([]);
+  }
+});
+
+test("mikrofon pelan dan ruangan berisik tetap diukur wajar", async () => {
+  for (const volume of [
+    "if(lt(mod(t,10),4),0.02,0.0001)",
+    "if(lt(mod(t,10),4),0.5,0.03)",
+  ]) {
+    reset();
+    recording = webm(volume, 30);
+    const response = await post("/score");
+    expect(response.status, await response.clone().text()).toBe(200);
+    const { speakingRate } = row.voice_assessment as Record<string, any>;
+    expect(
+      Math.abs(speakingRate.wordsPerMinute - EXPECTED_WPM),
+    ).toBeLessThanOrEqual(3);
+    await expect.poll(() => storedRecommendations).toBeDefined();
+  }
+});
+
+test("kegagalan OpenAI tidak pindah diam-diam ke Gemini dan tidak menyimpan hasil", async () => {
+  reset();
+  failReport = true;
+  const response = await post("/score");
+  expect(response.status).toBe(500);
+  expect(openAiCalls.map((call) => call.model)).toEqual([ASTRA, TERRA]);
+  expect(geminiCalls).toBe(0);
+  expect(row.voice_assessment).toBeNull();
+
+  reset();
+  recording = Buffer.from("bukan rekaman");
+  expect((await post("/score")).status).toBe(500);
+  expect(openAiCalls).toEqual([]);
+  expect(geminiCalls).toBe(0);
+});
+
+test("anotasi memakai rekaman utuh supaya waktu kejadiannya cocok", async () => {
+  reset();
+  const response = await post("/annotations/generate");
+  expect(response.status, await response.clone().text()).toBe(200);
+  expect(geminiCalls).toBe(0);
+  expect(openAiCalls).toHaveLength(1);
+  expect(openAiCalls[0]!.model).toBe(ASTRA);
+  expect(openAiCalls[0]!.reasoning).toEqual({ effort: "low" });
+  expect(mp3Seconds(audioOf(openAiCalls[0]!)!)).toBeGreaterThan(29);
+  expect(storedAnnotations).toMatchObject([{ timestamp_ms: 1200 }]);
+});

@@ -260,3 +260,6 @@ done
   its RPC. DATA LOSS: the saved setting and all its audit rows are dropped.
   Revert the application code first. SIDAK scoring returns to its default
   (all sessions in the period can be picked).
+- `rollback_20261224120000_add_gpt63_astra_pricing.sql` removes only the
+  unchanged GPT 6.3 Astra pricing row. Reset any Monitoring model policy that
+  uses it first; the rollback refuses otherwise. Usage history stays.

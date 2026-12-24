@@ -310,10 +310,6 @@ test("Luna dan Terra bisa dipilih untuk KETIK dan PDKT; bawaan tetap Gemini", ()
       expect(eligibleModelsForTask(task).map((model) => model.id)).toContain(
         id,
       );
-    // Belum dibuka di tahap ini.
-    expect(
-      eligibleModelsForTask("telefun_coaching").map((model) => model.id),
-    ).not.toContain(id);
     expect(
       AI_MODELS.find((model) => model.id === id)?.supportedThinkingLevels,
     ).toEqual(["MINIMAL", "LOW", "MEDIUM", "HIGH"]);

@@ -37,10 +37,13 @@ export const KETIK_REVIEW_MODELS = {
   fallback: AI_TASK_DEFINITIONS.ketik_review_fallback.codeDefault,
 } as const;
 
-// Telefun voice scoring, content review, coaching summary, and annotation
-// assistance all run on one Gemini model.
+// Telefun voice scoring, content review, and annotation assistance.
 export const TELEFUN_ASSESSMENT_MODEL =
   AI_TASK_DEFINITIONS.telefun_assessment.codeDefault;
+
+// Writes the Telefun assessment text when an OpenAI model scores the audio:
+// text costs 1/8 of the audio model's rate.
+export const TELEFUN_OPENAI_REPORT_MODEL = "gpt-6.1-terra";
 
 // SIDAK dashboard forecast narration ("Perbarui Prediksi").
 export const SIDAK_FORECAST_MODEL =

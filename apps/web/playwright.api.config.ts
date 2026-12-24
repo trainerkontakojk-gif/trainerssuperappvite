@@ -70,6 +70,10 @@ export default defineConfig({
       testMatch: "telefun-coaching-model-api.spec.ts",
     },
     {
+      name: "telefun-astra-scoring-stub",
+      testMatch: "telefun-astra-scoring-api.spec.ts",
+    },
+    {
       name: "telefun-annotations-real-backend",
       testMatch: "telefun-annotations-api.spec.ts",
     },

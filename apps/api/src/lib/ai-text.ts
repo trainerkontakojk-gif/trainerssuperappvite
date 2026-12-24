@@ -11,7 +11,7 @@ export type CompatibleAIProvider = Exclude<AIProvider, "gemini">;
  */
 export function generateCompatibleContent(
   provider: CompatibleAIProvider,
-  options: Parameters<typeof generateOpenAIContent>[0],
+  options: Omit<Parameters<typeof generateOpenAIContent>[0], "audio">,
 ) {
   return provider === "sumopod"
     ? generateSumoPodContent(options)

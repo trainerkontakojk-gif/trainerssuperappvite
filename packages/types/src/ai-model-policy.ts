@@ -70,11 +70,11 @@ export const AI_TASK_DEFINITIONS: Record<AiTask, AiTaskDefinition> = {
     description: "Scoring audio, content review, dan anotasi Telefun.",
     codeDefault: "gemini-3.8-flash",
     requires: { supportsText: true, supportsAudioInput: true },
-    providers: ["gemini"],
+    providers: ["gemini", "openai"],
   },
   telefun_coaching: {
     task: "telefun_coaching",
-    providers: ["gemini", "sumopod"],
+    providers: ["gemini", "openai", "sumopod"],
     label: "Coaching Telefun",
     description:
       "Rekomendasi coaching dari hasil penilaian Telefun (teks saja, tanpa audio).",
