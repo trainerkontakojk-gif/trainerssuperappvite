@@ -14,6 +14,8 @@ dicek dengan panggilan nyata.
 [Bukti audio Hydrogen](archive/plans/telefun-hydrogen-annotations-fix.md)
 memakai audio sintetis; bukti tersebut bukan evaluasi menyeluruh akurasi penilaian.
 
+Jika JSON hasil AI rusak atau indikator wajib hilang, antrean dapat mencoba lagi hingga total tiga percobaan. Rekaman dengan suara agen kurang dari lima detik keluar dari antrean tanpa dikirim ke AI.
+
 ### Alur penilaian
 
 Sejak 2026-12-24 Gemini dan OpenAI memakai satu alur hemat yang sama

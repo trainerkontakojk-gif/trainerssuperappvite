@@ -32,6 +32,7 @@ import { extractSpeech } from "./telefun-ffmpeg";
 import {
   TELEFUN_AGENT_SHORT_SPEECH_ERROR,
   TELEFUN_AGENT_TRANSCRIPTION_ERROR,
+  TELEFUN_INVALID_ASSESSMENT_ERROR,
 } from "./telefun-scoring-errors";
 import {
   computeTelefunSpeechMetrics,
@@ -63,9 +64,6 @@ type TelefunScoringOutput =
       speechMetrics: TelefunSpeechMetrics;
     }
   | { success: false; error: string };
-
-export const TELEFUN_INVALID_ASSESSMENT_ERROR =
-  "Format hasil analisis tidak valid.";
 
 /** Score meaning per indicator, the same for every model. */
 const TELEFUN_SCORE_BANDS = {

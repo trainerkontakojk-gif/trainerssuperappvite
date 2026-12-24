@@ -1,3 +1,4 @@
+import { TELEFUN_INVALID_ASSESSMENT_ERROR } from "./telefun-scoring-errors";
 import { createAdminClient } from "./supabase";
 import { generateGeminiContent } from "./gemini";
 import { resolveAiThinkingLevel } from "./ai-thinking-policy";
@@ -23,7 +24,6 @@ import { isRetiredTelefunOpenAiRealtimeSelection } from "@trainers/types";
 import { parseJsonFromModelText } from "./ai-json";
 import { applyTelefunSpeechMetrics } from "./telefun-speech-metrics";
 import {
-  TELEFUN_INVALID_ASSESSMENT_ERROR,
   scoreTelefunRecording,
 } from "./telefun-scoring";
 import {
