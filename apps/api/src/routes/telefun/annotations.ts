@@ -12,6 +12,10 @@ import { createAdminClient } from "../../lib/supabase";
 import { generateGeminiContent } from "../../lib/gemini";
 import { generateOpenAIContent } from "../../lib/openai";
 import { toOpenAIJsonSchema } from "../../lib/openai-json-schema";
+import {
+  hasTelefunPricing,
+  TELEFUN_PRICING_ERROR,
+} from "../../lib/telefun-openai-budget";
 import { convertToMp3 } from "../../lib/telefun-ffmpeg";
 import { getProviderFromModelId } from "../../lib/ai-models";
 import { resolveTaskModel } from "../../lib/ai-model-policy";
@@ -360,6 +364,42 @@ const replayAnnotationResultSchema = z.object({
     .transform((recommendations) => recommendations.slice(0, 5)),
 });
 
+// Never reuse manual edits or a summary from an unrelated scoring pass.
+async function readReplayAnalysis(
+  admin: ReturnType<typeof createAdminClient>,
+  sessionId: string,
+) {
+  const { data: summary, error } = await admin
+    .from("telefun_coaching_summary")
+    .select("recommendations, ai_annotation_count, ai_annotation_checksum")
+    .eq("session_id", sessionId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!summary?.ai_annotation_checksum || !summary.ai_annotation_count)
+    return null;
+  const { data: annotations, error: readError } = await admin
+    .from("telefun_replay_annotations")
+    .select("*")
+    .eq("session_id", sessionId)
+    .eq("is_manual", false)
+    .order("timestamp_ms");
+  if (readError) throw readError;
+  if (
+    !annotations ||
+    annotations.length !== summary.ai_annotation_count ||
+    createReplayAnnotationChecksum(annotations) !==
+      summary.ai_annotation_checksum
+  )
+    return null;
+  const result = replayAnnotationResultSchema.safeParse({
+    annotations,
+    recommendations: summary.recommendations,
+  });
+  return result.success
+    ? { annotations, recommendations: result.data.recommendations }
+    : null;
+}
+
 // Analisis AI penuh atas rekaman tanpa batas harian: hanya trainer/admin.
 telefunAnnotations.post(
   "/annotations/generate/:id",
@@ -421,6 +461,20 @@ telefunAnnotations.post(
         );
       }
 
+      const { modelId } = await resolveTaskModel("telefun_assessment");
+      const openAI = getProviderFromModelId(modelId) === "openai";
+      if (openAI && c.req.query("regenerate") !== "true") {
+        const cached = await readReplayAnalysis(adminClient, sessionId);
+        if (cached) return c.json({ success: true, data: cached });
+      }
+      if (openAI && !(await hasTelefunPricing(modelId)))
+        return c.json(
+          {
+            success: false,
+            error: { code: "MODEL_NO_PRICING", message: TELEFUN_PRICING_ERROR },
+          },
+          503,
+        );
       const { data: audioData, error: downloadError } =
         await adminClient.storage
           .from("telefun-recordings")
@@ -462,7 +516,6 @@ Jenis momen (moment):
 Berikan maksimal 30 anotasi dan 5 rekomendasi coaching. Deskripsi maksimal 500 karakter.
 Gunakan timestamp_ms berupa bilangan bulat minimal 0 dan priority berupa bilangan bulat 1 sampai 5.`;
 
-      const { modelId } = await resolveTaskModel("telefun_assessment");
       const request = {
         model: modelId,
         thinkingLevel: await resolveAiThinkingLevel(
@@ -479,36 +532,36 @@ Gunakan timestamp_ms berupa bilangan bulat minimal 0 dan priority berupa bilanga
         userId: user.id,
       } as const;
       // The whole recording, silence included: annotations carry timestamps.
-      const result =
-        getProviderFromModelId(modelId) === "openai"
-          ? await generateOpenAIContent({
-              ...request,
-              thinkingLevel: request.thinkingLevel ?? "LOW",
-              contents: [{ role: "user", parts: [{ text: prompt }] }],
-              audio: {
-                mimeType: "audio/mpeg",
-                data: await convertToMp3(recording),
-              },
-              responseSchema: toOpenAIJsonSchema(REPLAY_ANNOTATION_SCHEMA),
-            })
-          : await generateGeminiContent({
-              ...request,
-              contents: [
-                {
-                  role: "user",
-                  parts: [
-                    { text: prompt },
-                    {
-                      inlineData: {
-                        mimeType: "audio/webm",
-                        data: recording.toString("base64"),
-                      },
+      const result = openAI
+        ? await generateOpenAIContent({
+            maxOutputTokens: 8192,
+            ...request,
+            thinkingLevel: request.thinkingLevel ?? "LOW",
+            contents: [{ role: "user", parts: [{ text: prompt }] }],
+            audio: {
+              mimeType: "audio/mpeg",
+              data: await convertToMp3(recording),
+            },
+            responseSchema: toOpenAIJsonSchema(REPLAY_ANNOTATION_SCHEMA),
+          })
+        : await generateGeminiContent({
+            ...request,
+            contents: [
+              {
+                role: "user",
+                parts: [
+                  { text: prompt },
+                  {
+                    inlineData: {
+                      mimeType: "audio/webm",
+                      data: recording.toString("base64"),
                     },
-                  ],
-                },
-              ],
-              responseSchema: REPLAY_ANNOTATION_SCHEMA,
-            });
+                  },
+                ],
+              },
+            ],
+            responseSchema: REPLAY_ANNOTATION_SCHEMA,
+          });
 
       if (!result.success) {
         return c.json(

@@ -196,10 +196,10 @@ telefunRerun.post(
         result.assessment &&
         (await completeScoringAssessment(id, result.assessment, claimTokenHash))
       ) {
-        // Hasil baru sudah tersimpan. Ringkasan coaching adalah panggilan AI
-        // kedua (batas 3 menit); dijalankan setelah respons supaya pengguna
-        // tidak ikut menunggunya.
-        void generateCoachingSummary(id, user.id).catch(() => null);
+        // Publish coaching only after the scoring claim commits.
+        void generateCoachingSummary(id, user.id, result.coaching).catch(
+          () => null,
+        );
         return c.json({
           success: true,
           data: {

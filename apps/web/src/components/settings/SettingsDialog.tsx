@@ -1,5 +1,12 @@
 import { useState, type ReactNode } from "react";
-import { X } from "lucide-react";
+import { Ellipsis, X } from "lucide-react";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/button";
@@ -19,6 +26,7 @@ export interface SettingsDialogTab<T extends string> {
   label: string;
   /** Pilihan yang sedang dipakai, tampil di bawah nama tab. */
   current: string;
+  compact?: string;
   /** `container`: tempat merender dropdown dan konfirmasi di dalam dialog. */
   render: (container: HTMLElement | null) => ReactNode;
 }
@@ -34,6 +42,7 @@ interface SettingsDialogProps<T extends string> {
   editorOpen: boolean;
   isSaving: boolean;
   saveError: string | null;
+  itemSaved: string | null;
   hasUnsavedChanges: boolean;
   onSave: () => void;
   /** Buang draft lalu tutup. */
@@ -54,6 +63,7 @@ export function SettingsDialog<T extends string>({
   editorOpen,
   isSaving,
   saveError,
+  itemSaved,
   hasUnsavedChanges,
   onSave,
   onDiscard,
@@ -61,6 +71,8 @@ export function SettingsDialog<T extends string>({
   resetDescription,
   onReset,
 }: SettingsDialogProps<T>) {
+  const desktop = useMediaQuery("(min-width: 48rem)");
+  const narrow = useMediaQuery("(max-width: 359px)");
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
   // Konfirmasi tutup tanpa menyimpan atau pulihkan bawaan.
   const [pendingConfirm, setPendingConfirm] = useState<
@@ -121,6 +133,12 @@ export function SettingsDialog<T extends string>({
                   <DialogDescription className="text-caption text-muted-foreground">
                     {description}
                   </DialogDescription>
+                  <p
+                    role="status"
+                    className="text-caption font-medium text-foreground empty:hidden"
+                  >
+                    {itemSaved}
+                  </p>
                 </div>
                 <Button
                   type="button"
@@ -142,7 +160,7 @@ export function SettingsDialog<T extends string>({
             onValueChange={(value) => {
               if (value) onTabChange(value as T);
             }}
-            orientation="vertical"
+            orientation={desktop ? "vertical" : "horizontal"}
             // Editor mengunci isiannya sendiri dan tetap menampilkan status simpan.
             inert={isSaving && !editorOpen}
             className="min-h-0 flex-1 flex-col md:flex-row"
@@ -156,18 +174,26 @@ export function SettingsDialog<T extends string>({
               <TabsList
                 variant="line"
                 aria-label="Bagian pengaturan"
-                className="w-full shrink-0 justify-start gap-1 rounded-none p-2 max-md:flex-row! md:p-3"
+                className={cn(
+                  "w-full shrink-0 justify-start gap-1 rounded-none p-2 md:p-3",
+                  narrow && tabs.length === 4 && "grid! grid-cols-2",
+                )}
               >
                 {tabs.map((tab) => (
                   <TabsTrigger
                     key={tab.id}
                     value={tab.id}
-                    className="h-auto min-h-[44px] min-w-0 flex-col items-start justify-center gap-0.5 px-2 py-2 text-left max-md:min-w-fit max-md:flex-1 max-md:after:hidden data-active:bg-background max-md:data-active:border-foreground/30 md:w-full md:flex-none md:px-3"
+                    className="h-auto min-h-[44px] min-w-0 flex-col items-start justify-center gap-0.5 px-2 py-2 text-left max-md:flex-1 max-md:px-1 max-md:after:hidden data-active:bg-background max-md:data-active:border-foreground/30 md:w-full md:flex-none md:px-3"
                   >
-                    <span className="whitespace-nowrap">{tab.label}</span>{" "}
+                    <span className="whitespace-nowrap max-md:text-caption">
+                      {tab.label}
+                    </span>{" "}
                     {/* Di HP lebar tab mengikuti namanya; hanya nilai ini yang boleh terpotong. */}
-                    <span className="max-w-full truncate text-caption font-normal text-fg2 max-md:w-0 max-md:min-w-full">
-                      {tab.current}
+                    <span
+                      title={tab.current}
+                      className="w-full truncate text-caption font-normal text-fg2"
+                    >
+                      {desktop ? tab.current : (tab.compact ?? tab.current)}
                     </span>
                   </TabsTrigger>
                 ))}
@@ -192,7 +218,7 @@ export function SettingsDialog<T extends string>({
           </Tabs>
 
           {editorOpen ? null : (
-            <DialogFooter className="mx-0 mb-0 shrink-0 flex-row flex-wrap items-center gap-3 rounded-none border-0 border-t border-border bg-muted/20 px-5 py-3 sm:justify-start sm:px-6">
+            <DialogFooter className="mx-0 mb-0 shrink-0 flex-row flex-wrap items-center gap-2 rounded-none border-0 border-t border-border bg-muted/20 px-5 py-3 sm:justify-start sm:px-6">
               {saveError && (
                 <p
                   role="alert"
@@ -201,15 +227,41 @@ export function SettingsDialog<T extends string>({
                   {saveError}
                 </p>
               )}
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => setPendingConfirm("reset")}
-                disabled={isSaving}
-                className="-ml-2.5 min-h-[44px] px-2.5 text-fg2"
-              >
-                Pulihkan bawaan
-              </Button>
+              {desktop ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => setPendingConfirm("reset")}
+                  disabled={isSaving}
+                  className="-ml-2.5 min-h-[44px] px-2.5 text-fg2"
+                >
+                  Pulihkan bawaan
+                </Button>
+              ) : (
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    disabled={isSaving}
+                    render={
+                      <Button
+                        variant="ghost"
+                        type="button"
+                        aria-label="Tindakan lainnya"
+                        className="size-[44px] -ml-2"
+                      />
+                    }
+                  >
+                    <Ellipsis aria-hidden="true" />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent>
+                    <DropdownMenuItem
+                      className="min-h-[44px]"
+                      onClick={() => setPendingConfirm("reset")}
+                    >
+                      Pulihkan bawaan
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
               {showUnsaved && (
                 // Di HP jadi baris sendiri di atas tombol, supaya tombol sebaris.
                 <span
@@ -225,7 +277,7 @@ export function SettingsDialog<T extends string>({
               )}
               <span
                 className={cn(
-                  "flex gap-3 max-sm:ml-auto",
+                  "flex gap-2 max-sm:ml-auto",
                   !showUnsaved && "ml-auto",
                 )}
               >

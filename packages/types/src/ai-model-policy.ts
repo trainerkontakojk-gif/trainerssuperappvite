@@ -68,7 +68,7 @@ export const AI_TASK_DEFINITIONS: Record<AiTask, AiTaskDefinition> = {
     task: "telefun_assessment",
     label: "Penilaian Telefun",
     description: "Scoring audio, content review, dan anotasi Telefun.",
-    codeDefault: "gemini-3.8-flash",
+    codeDefault: "gpt-6.3-astra",
     requires: { supportsText: true, supportsAudioInput: true },
     providers: ["gemini", "openai"],
   },
@@ -78,7 +78,7 @@ export const AI_TASK_DEFINITIONS: Record<AiTask, AiTaskDefinition> = {
     label: "Coaching Telefun",
     description:
       "Rekomendasi coaching dari hasil penilaian Telefun (teks saja, tanpa audio).",
-    codeDefault: "gemini-3.8-flash",
+    codeDefault: "gpt-6.1-terra",
     requires: { supportsText: true },
   },
   sidak_forecast: {

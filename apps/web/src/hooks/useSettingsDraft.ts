@@ -1,11 +1,28 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from "react";
 import { notify } from "../lib/toast";
 
 /** Satu-satunya status penyimpanan dialog Pengaturan. */
 type SettingsSaveStatus =
   | { phase: "ready" }
+  | { phase: "itemSaved"; message: string }
   | { phase: "saving" }
   | { phase: "failed"; message: string };
+
+function reduceSave(
+  status: SettingsSaveStatus,
+  next: SettingsSaveStatus,
+): SettingsSaveStatus {
+  if (next.phase === "failed" && status.phase !== "saving") return status;
+  if (next.phase === "saving" && status.phase === "saving") return status;
+  return next;
+}
 
 export interface UseSettingsDraftOptions<S, D> {
   settings: S;
@@ -42,13 +59,21 @@ export function useSettingsDraft<S extends object, D extends object>({
   errorMessage,
   closeEditors,
 }: UseSettingsDraftOptions<S, D>) {
-  const [status, setStatus] = useState<SettingsSaveStatus>({ phase: "ready" });
+  const [status, dispatch] = useReducer(reduceSave, { phase: "ready" });
   // Dibaca di antara render supaya klik ganda tidak mengirim dua kali.
   const statusRef = useRef(status);
   const transition = useCallback((next: SettingsSaveStatus) => {
-    statusRef.current = next;
-    setStatus(next);
+    statusRef.current = reduceSave(statusRef.current, next);
+    dispatch(next);
   }, []);
+  useEffect(() => {
+    if (status.phase !== "itemSaved") return;
+    const timer = window.setTimeout(() => {
+      if (statusRef.current === status) transition({ phase: "ready" });
+    }, 4000);
+    return () => window.clearTimeout(timer);
+  }, [status, transition]);
+
   /** Pengaturan yang baru dikirim `persistItem`; draft sudah memuatnya. */
   const persistedRef = useRef<S | null>(null);
   const saved = useMemo(() => toDraft(settings), [settings, toDraft]);
@@ -63,7 +88,7 @@ export function useSettingsDraft<S extends object, D extends object>({
     (next: D) => {
       setDraft(next);
       closeEditors();
-      if (statusRef.current.phase === "failed") transition({ phase: "ready" });
+      if (statusRef.current.phase !== "saving") transition({ phase: "ready" });
     },
     [closeEditors, transition],
   );
@@ -82,12 +107,17 @@ export function useSettingsDraft<S extends object, D extends object>({
   const send = async (
     next: S,
     write: (next: S) => Promise<void>,
+    successMessage?: string,
   ): Promise<boolean> => {
     if (statusRef.current.phase === "saving") return false;
     transition({ phase: "saving" });
     try {
       await write(next);
-      transition({ phase: "ready" });
+      transition(
+        successMessage
+          ? { phase: "itemSaved", message: successMessage }
+          : { phase: "ready" },
+      );
       return true;
     } catch (error) {
       console.error(error);
@@ -117,12 +147,11 @@ export function useSettingsDraft<S extends object, D extends object>({
     if (statusRef.current.phase === "saving") return false;
     const next = toSettings(settings, edit(saved));
     persistedRef.current = next;
-    if (!(await send(next, write))) {
+    if (!(await send(next, write, successMessage))) {
       persistedRef.current = null;
       return false;
     }
     setDraft(edit);
-    notify.success(successMessage);
     return true;
   };
 
@@ -158,6 +187,7 @@ export function useSettingsDraft<S extends object, D extends object>({
     hasDraftChanges,
     discardUnsavedChanges: () => resetDraft(saved),
     isSaving: status.phase === "saving",
+    itemSaved: status.phase === "itemSaved" ? status.message : null,
     saveError: status.phase === "failed" ? status.message : null,
   };
 }

@@ -558,7 +558,7 @@ test("legacy KETIK snapshots and PDKT evaluation requests cannot call retired pr
   }
 });
 
-test("only SIDAK forecast takes direct OpenAI; Telefun assessment stays Gemini-only", async () => {
+test("Telefun assessment accepts audio providers and rejects text-only models", async () => {
   for (const modelId of ["gpt-5.4-mini", "gpt-6-luna"]) {
     const res = await call("PUT", "/monitoring/models/telefun_assessment", {
       modelId,
@@ -573,7 +573,7 @@ test("only SIDAK forecast takes direct OpenAI; Telefun assessment stays Gemini-o
         .find((i: { task: string }) => i.task === task)
         .eligible.map((m: { provider: string }) => m.provider),
     );
-  expect([...providersOf("telefun_assessment")]).toEqual(["gemini"]);
+  expect(providersOf("telefun_assessment")).toEqual(new Set(["gemini", "openai"]));
   expect(providersOf("sidak_forecast")).toEqual(
     new Set(["gemini", "sumopod", "openai"]),
   );
@@ -583,9 +583,9 @@ test("only SIDAK forecast takes direct OpenAI; Telefun assessment stays Gemini-o
     "telefun_coaching",
     "default_text",
   ]) {
-    expect(providersOf(task)).toEqual(new Set(["gemini", "sumopod"]));
+    expect(providersOf(task)).toEqual(new Set(["gemini", "sumopod", "openai"]));
     const res = await call("PUT", `/monitoring/models/${task}`, {
-      modelId: "gpt-5.4-mini",
+      modelId: task === "telefun_coaching" ? "gemini-3.8-live" : "gpt-5.4-mini",
     });
     expect(res.status).toBe(400);
     expect((await res.json()).error.code).toBe("MODEL_NOT_ELIGIBLE");

@@ -16,6 +16,9 @@ export class TransientScoringError extends Error {
   }
 }
 
+export const TELEFUN_INVALID_ASSESSMENT_ERROR =
+  "Format hasil analisis tidak valid.";
+
 export const TELEFUN_AGENT_TRANSCRIPTION_ERROR =
   "Transkrip rekaman agen gagal dibuat.";
 
@@ -28,8 +31,13 @@ export function classifyScoringError(error: unknown): "transient" | "permanent" 
   if (error instanceof TransientScoringError) return "transient";
 
   const msg = error instanceof Error ? error.message : String(error);
-  // A malformed/failed transcription must use the bounded queue retry path.
-  if (msg === TELEFUN_AGENT_TRANSCRIPTION_ERROR) return "transient";
+  // A fresh model response can repair malformed output within the retry budget.
+  if (
+    msg === TELEFUN_AGENT_TRANSCRIPTION_ERROR ||
+    msg === TELEFUN_INVALID_ASSESSMENT_ERROR
+  ) {
+    return "transient";
+  }
   const lower = msg.toLowerCase();
 
   const permanentPatterns = [

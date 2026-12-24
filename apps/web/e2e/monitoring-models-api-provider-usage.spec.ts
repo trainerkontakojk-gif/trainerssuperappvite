@@ -643,7 +643,7 @@ test("Telefun policy can select verified Neon, not Helium, while retaining Flash
     expect(item).toMatchObject({
       modelId: "gemini-4-neon",
       source: "policy",
-      codeDefault: "gemini-3.8-flash",
+      codeDefault: "gpt-6.3-astra",
     });
     expect(item.eligible.map((model: { id: string }) => model.id)).toEqual(
       expect.arrayContaining(["gemini-4-neon", "gemini-3.8-flash"]),

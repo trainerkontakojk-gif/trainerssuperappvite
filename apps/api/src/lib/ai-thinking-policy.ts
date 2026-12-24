@@ -255,3 +255,8 @@ export async function deleteAiThinkingPolicy(
   invalidateAiThinkingPolicyCache();
 }
 
+
+/** A separate coaching preference must never be lost in a combined report. */
+export async function hasCoachingThinkingOverride(): Promise<boolean> {
+  return (await getPolicyMap()).has("telefun_coaching");
+}

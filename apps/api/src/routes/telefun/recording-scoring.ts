@@ -1,3 +1,4 @@
+import { TELEFUN_PRICING_ERROR } from "../../lib/telefun-openai-budget";
 import { resolveTaskModel } from "../../lib/ai-model-policy";
 /**
  * POST /score/:id — owner-checked voice-quality scoring for one Telefun
@@ -408,6 +409,15 @@ export async function scoreRecording(
         );
       }
 
+      if (result.error === TELEFUN_PRICING_ERROR)
+        return c.json(
+          {
+            success: false,
+            error: { code: "MODEL_NO_PRICING", message: TELEFUN_PRICING_ERROR },
+          },
+          503,
+        );
+
       if (result.error === TELEFUN_AGENT_SHORT_SPEECH_ERROR) {
         return c.json(
           {
@@ -534,9 +544,10 @@ export async function scoreRecording(
       );
     }
 
-    // A second AI call; the score must not wait for it. Telaah reads the
-    // summary on its own when the notes tab opens.
-    void generateCoachingSummary(id, user.id).catch(() => null);
+    // Publish coaching only after the scoring claim commits.
+    void generateCoachingSummary(id, user.id, result.coaching).catch(
+      () => null,
+    );
 
     return c.json({
       success: true,

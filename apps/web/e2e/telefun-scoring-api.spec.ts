@@ -333,6 +333,12 @@ test.beforeEach(async () => {
   releaseCoaching = undefined;
   changePolicyAfterHearing = false;
   await resetTelefunAssessmentModel();
+  // This suite exercises the Gemini transcription and assessment contract.
+  // No overwrite of an existing coaching policy in a developer database.
+  runSql(env, `INSERT INTO ai_model_policy(task,model_id,updated_by)
+    VALUES ('telefun_assessment','gemini-3.8-flash','${adminUser.userId}'),
+           ('telefun_coaching','gemini-3.8-flash','${adminUser.userId}')
+    ON CONFLICT (task) DO NOTHING;`);
   await clearThinkingPoliciesIfAvailable();
   const deleted = await createAdmin(env)
     .from("ai_usage_logs")
@@ -362,6 +368,7 @@ test.afterAll(async () => {
   await resetTelefunAssessmentModel();
   await clearThinkingPoliciesIfAvailable();
   if (adminUser) {
+    runSql(env, `DELETE FROM ai_model_policy WHERE task='telefun_coaching' AND updated_by='${adminUser.userId}';`);
     const deletedAdmin = await createAdmin(env).auth.admin.deleteUser(
       adminUser.userId,
     );
@@ -532,7 +539,7 @@ test("a level the model does not support falls back to LOW, never to the model d
   expect((await score(await createSession())).status).toBe(200);
   await expect.poll(() => providerCalls.length).toBe(3);
   // Both scoring calls follow telefun_assessment; coaching has its own
-  // telefun_coaching policy (code default gemini-3.8-flash, MEDIUM).
+  // telefun_coaching policy (fixture gemini-3.8-flash, MEDIUM).
   expect(requestedModelUrls).toHaveLength(3);
   expect(requestedModelUrls[0]).toContain("gemini-4-neon");
   expect(requestedModelUrls[1]).toContain("gemini-4-neon");

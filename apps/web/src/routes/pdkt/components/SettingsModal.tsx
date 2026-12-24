@@ -33,6 +33,7 @@ export function SettingsModal(props: SettingsModalProps) {
     hasUnsavedChanges,
     isSaving,
     saveError,
+    itemSaved,
     discardUnsavedChanges,
   } = usePdktSettingsDraft(props);
 
@@ -56,6 +57,7 @@ export function SettingsModal(props: SettingsModalProps) {
       editorOpen={scenarioForm.isOpen || consumerForm.isOpen}
       isSaving={isSaving}
       saveError={saveError}
+      itemSaved={itemSaved}
       hasUnsavedChanges={hasUnsavedChanges}
       onSave={() => void handleSave()}
       onDiscard={discardUnsavedChanges}
@@ -66,6 +68,7 @@ export function SettingsModal(props: SettingsModalProps) {
         {
           id: "scenarios",
           label: "Skenario",
+          compact: `${activeScenarioCount}/${draft.scenarios.length} aktif`,
           current: `${activeScenarioCount} dari ${draft.scenarios.length} aktif`,
           render: (container) => (
             <PdktScenariosTab
@@ -81,6 +84,7 @@ export function SettingsModal(props: SettingsModalProps) {
         {
           id: "consumers",
           label: "Konsumen",
+          compact: consumerName,
           current: `${consumerName}, ${styleName}`,
           render: (container) =>
             consumerForm.isOpen ? (

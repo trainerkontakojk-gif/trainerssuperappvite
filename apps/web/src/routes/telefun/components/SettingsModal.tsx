@@ -30,6 +30,7 @@ export function SettingsModal(props: SettingsModalProps) {
     hasUnsavedChanges,
     isSaving,
     saveError,
+    itemSaved,
     discardUnsavedChanges,
   } = useTelefunSettingsDraft(props);
 
@@ -53,6 +54,7 @@ export function SettingsModal(props: SettingsModalProps) {
       editorOpen={scenarioForm.isOpen || consumerForm.isOpen}
       isSaving={isSaving}
       saveError={saveError}
+      itemSaved={itemSaved}
       hasUnsavedChanges={hasUnsavedChanges}
       onSave={() => void handleSave()}
       onDiscard={discardUnsavedChanges}
@@ -63,6 +65,7 @@ export function SettingsModal(props: SettingsModalProps) {
         {
           id: "scenarios",
           label: "Skenario",
+          compact: `${activeScenarioCount}/${draft.scenarios.length} aktif`,
           current: `${activeScenarioCount} dari ${draft.scenarios.length} aktif`,
           render: (container) =>
             scenarioForm.isOpen ? (
@@ -86,6 +89,7 @@ export function SettingsModal(props: SettingsModalProps) {
         {
           id: "consumers",
           label: "Konsumen",
+          compact: consumerName.split(" & ")[0],
           current: consumerName,
           render: (container) =>
             consumerForm.isOpen ? (
@@ -109,6 +113,7 @@ export function SettingsModal(props: SettingsModalProps) {
         {
           id: "system",
           label: "Sesi & AI",
+          compact: `${draft.maxCallDuration || 5} menit`,
           current: `${draft.maxCallDuration || 5} menit, ${modelName}`,
           render: (container) => (
             <TelefunSystemTab
