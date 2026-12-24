@@ -461,6 +461,7 @@ jobs:
           pnpm exec playwright test --config=playwright.api.config.ts
           --project db-guard-real-backend
           --project rls-fixture-catalog-real-backend
+          --project simulation-assignments-real-backend
           --project merged-permissive-policies-real-backend
           --project activity-logs-lockdown-real-backend
           --project qa-dashboard-summary-lockdown-real-backend
