@@ -8,12 +8,14 @@ import {
 import { generateGeminiContent } from "../../lib/gemini";
 import { resolveAiThinkingLevel } from "../../lib/ai-thinking-policy";
 import { generateCompatibleContent } from "../../lib/ai-text";
+import { toOpenAIJsonSchema } from "../../lib/openai-json-schema";
 import { sanitizeAiResponse } from "../../lib/ai-sanitize";
 import { UsageContext } from "../../lib/ai-usage";
 import { extractJsonObjectText } from "./shared-utils";
 import {
   buildKetikEducation,
   buildKetikReviewSystemInstruction,
+  KETIK_CONCISE_REVIEW_INSTRUCTION,
   KETIK_REVIEW_RESPONSE_SCHEMA,
   normalizeKetikReviewScores,
 } from "./review-policy";
@@ -29,119 +31,100 @@ import {
   KETIK_VERIFICATION_RESPONSE_SCHEMA,
 } from "./review-verification";
 
-async function generateKetikReviewAiResponse(options: {
+interface KetikReviewRequest {
   systemInstruction: string;
   contents: { role: string; parts: { text: string }[] }[];
   userId: string;
   hasVerification: boolean;
-  models: KetikReviewModels;
   signal?: AbortSignal;
-}): Promise<{ success: boolean; text?: string; error?: string }> {
+}
+
+function buildKetikReviewSchema(hasVerification: boolean) {
+  if (!hasVerification) return KETIK_REVIEW_RESPONSE_SCHEMA;
+  return {
+    ...KETIK_REVIEW_RESPONSE_SCHEMA,
+    properties: {
+      ...KETIK_REVIEW_RESPONSE_SCHEMA.properties,
+      verification: KETIK_VERIFICATION_RESPONSE_SCHEMA,
+    },
+    required: [...KETIK_REVIEW_RESPONSE_SCHEMA.required, "verification"],
+  };
+}
+
+async function callKetikReviewModel(
+  selectedModelId: string,
+  request: KetikReviewRequest,
+  role: "primary" | "fallback",
+): Promise<{ success: boolean; text?: string; error?: string }> {
+  const { modelId, provider } = resolveModelProvider(selectedModelId);
   const usageContext: UsageContext = {
     module: "ketik",
     action: "coaching_review",
   };
+  const payload = {
+    model: modelId,
+    thinkingLevel: await resolveAiThinkingLevel("ketik_review", modelId),
+    systemInstruction: request.systemInstruction,
+    contents: request.contents,
+    responseMimeType: "application/json",
+    usageContext,
+    userId: request.userId,
+    sanitizeOutput: false,
+  };
+  if (provider === "gemini") {
+    return generateGeminiContent({
+      ...payload,
+      // The Gemini fallback runs without the schema.
+      responseSchema:
+        role === "primary"
+          ? buildKetikReviewSchema(request.hasVerification)
+          : undefined,
+      abortSignal: request.signal,
+    });
+  }
+  if (provider === "openai") {
+    return generateCompatibleContent(provider, {
+      ...payload,
+      systemInstruction: `${request.systemInstruction}\n\n${KETIK_CONCISE_REVIEW_INSTRUCTION}`,
+      responseSchema: toOpenAIJsonSchema(
+        buildKetikReviewSchema(request.hasVerification),
+      ),
+      signal: request.signal,
+    });
+  }
+  return generateCompatibleContent(provider, {
+    ...payload,
+    signal: request.signal,
+  });
+}
 
-  const primaryModel = resolveModelProvider(options.models.primary);
-  const fallbackModel = resolveModelProvider(options.models.fallback);
-
-  // Try primary model (provider from the registry)
+async function generateKetikReviewAiResponse(
+  models: KetikReviewModels,
+  request: KetikReviewRequest,
+): Promise<{ success: boolean; text?: string; error?: string }> {
+  const cancelled = { success: false, error: "cancelled" };
   try {
-    let primaryResp: { success: boolean; text?: string; error?: string };
-    const schema = (
-      options.hasVerification
-        ? {
-            ...KETIK_REVIEW_RESPONSE_SCHEMA,
-            properties: {
-              ...KETIK_REVIEW_RESPONSE_SCHEMA.properties,
-              verification: KETIK_VERIFICATION_RESPONSE_SCHEMA,
-            },
-            required: [
-              ...KETIK_REVIEW_RESPONSE_SCHEMA.required,
-              "verification",
-            ],
-          }
-        : KETIK_REVIEW_RESPONSE_SCHEMA
-    ) as any;
-
-    if (primaryModel.provider === "gemini") {
-      primaryResp = await generateGeminiContent({
-        model: primaryModel.modelId,
-        thinkingLevel: await resolveAiThinkingLevel(
-          "ketik_review",
-          primaryModel.modelId,
-        ),
-        systemInstruction: options.systemInstruction,
-        contents: options.contents as any,
-        responseMimeType: "application/json",
-        responseSchema: schema,
-        usageContext,
-        userId: options.userId,
-        sanitizeOutput: false,
-        abortSignal: options.signal,
-      });
-    } else {
-      primaryResp = await generateCompatibleContent(primaryModel.provider, {
-        model: primaryModel.modelId,
-        systemInstruction: options.systemInstruction,
-        contents: options.contents,
-        responseMimeType: "application/json",
-        usageContext,
-        userId: options.userId,
-        sanitizeOutput: false,
-        signal: options.signal,
-      });
-    }
-
-    if (options.signal?.aborted) return { success: false, error: "cancelled" };
-    if (primaryResp.success && primaryResp.text) {
-      return primaryResp;
-    }
+    const response = await callKetikReviewModel(
+      models.primary,
+      request,
+      "primary",
+    );
+    if (request.signal?.aborted) return cancelled;
+    if (response.success && response.text) return response;
     console.warn(
-      `[KETIK Review] Primary model (${primaryModel.modelId}) failed, falling back to (${fallbackModel.modelId}):`,
-      primaryResp.error,
+      `[KETIK Review] Primary model (${models.primary}) failed, falling back to (${models.fallback}):`,
+      response.error,
     );
   } catch (err) {
-    if (options.signal?.aborted) return { success: false, error: "cancelled" };
+    if (request.signal?.aborted) return cancelled;
     console.warn(
-      `[KETIK Review] Primary model (${primaryModel.modelId}) exception, falling back to (${fallbackModel.modelId}):`,
+      `[KETIK Review] Primary model (${models.primary}) exception, falling back to (${models.fallback}):`,
       err,
     );
   }
 
-  if (options.signal?.aborted) return { success: false, error: "cancelled" };
-
-  // Fallback model
   try {
-    let fallbackResp: { success: boolean; text?: string; error?: string };
-    if (fallbackModel.provider === "gemini") {
-      fallbackResp = await generateGeminiContent({
-        model: fallbackModel.modelId,
-        thinkingLevel: await resolveAiThinkingLevel(
-          "ketik_review",
-          fallbackModel.modelId,
-        ),
-        systemInstruction: options.systemInstruction,
-        contents: options.contents as any,
-        responseMimeType: "application/json",
-        usageContext,
-        userId: options.userId,
-        sanitizeOutput: false,
-        abortSignal: options.signal,
-      });
-    } else {
-      fallbackResp = await generateCompatibleContent(fallbackModel.provider, {
-        model: fallbackModel.modelId,
-        systemInstruction: options.systemInstruction,
-        contents: options.contents,
-        responseMimeType: "application/json",
-        usageContext,
-        userId: options.userId,
-        sanitizeOutput: false,
-        signal: options.signal,
-      });
-    }
-    return fallbackResp;
+    return await callKetikReviewModel(models.fallback, request, "fallback");
   } catch (err) {
     console.error("[KETIK Review] Fallback also failed:", err);
     return {
@@ -242,8 +225,7 @@ export async function processKetikReviewJob(
   const systemInstruction = buildKetikReviewSystemInstruction(hasVerification);
 
   const models = selectedModels ?? (await resolveKetikReviewModels());
-  const aiResponse = await generateKetikReviewAiResponse({
-    models,
+  const aiResponse = await generateKetikReviewAiResponse(models, {
     systemInstruction,
     hasVerification,
     contents: [

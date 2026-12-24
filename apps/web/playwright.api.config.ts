@@ -121,6 +121,10 @@ export default defineConfig({
       name: "sidak-session-selection-stub",
       testMatch: "sidak-session-selection-api.spec.ts",
     },
+    {
+      name: "openai-ketik-pdkt-stub",
+      testMatch: "openai-ketik-pdkt-api.spec.ts",
+    },
     { name: "gate-stub", testMatch: "access-matrix-api.spec.ts" },
     { name: "error-leak-stub", testMatch: "api-error-leak-api.spec.ts" },
     {

@@ -18,7 +18,7 @@ import {
 import { UsageContext } from "../../lib/ai-usage";
 import { createAdminClient } from "../../lib/supabase";
 import { parseJsonFromModelText } from "../../lib/ai-json";
-import { DEFAULT_AI_MODEL_ID } from "../../lib/ai-models";
+import { getProviderFromModelId } from "../../lib/ai-models";
 import { resolveTaskModel } from "../../lib/ai-model-policy";
 import { sanitizeAiResponse } from "../../lib/ai-sanitize";
 import { callAI, isTransientAiError } from "./shared-utils";
@@ -592,8 +592,13 @@ export async function evaluateAgentResponse(
   errorCode?: PdktEvaluationErrorCode;
   error?: string;
 }> {
-  const defaultTextModel = (await resolveTaskModel("default_text")).modelId;
-  const modelId = config.selectedModel || defaultTextModel || DEFAULT_AI_MODEL_ID;
+  // Without its own policy row the evaluation follows the simulation model.
+  const evaluationPolicy = await resolveTaskModel("pdkt_evaluation");
+  const modelId =
+    evaluationPolicy.source === "policy"
+      ? evaluationPolicy.modelId
+      : config.selectedModel ||
+        (await resolveTaskModel("default_text")).modelId;
 
   const inboundEmails = emails.filter((email) => !email.isAgent);
   const agentReplies = emails.filter((email) => email.isAgent);
@@ -639,6 +644,7 @@ export async function evaluateAgentResponse(
       ...(expectedAnswer ? { expectedAnswer } : {}),
       recipientContext,
       conflictHints,
+      concise: getProviderFromModelId(modelId) === "openai",
     });
 
   // Log context for observability (no body content logged)

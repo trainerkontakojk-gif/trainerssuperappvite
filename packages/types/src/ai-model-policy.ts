@@ -3,18 +3,17 @@ import {
   AiModelInfo,
   AIProvider,
   DEFAULT_AI_MODEL_ID,
+  KETIK_PDKT_MODEL_IDS,
 } from "./ai-models";
 
 /** Provider model used only by the retired Telefun WebRTC session contract. */
 export const TELEFUN_OPENAI_WEBRTC_TRANSCRIPTION_MODEL_ID =
   "gpt-4o-mini-transcribe";
 
-/** Text tasks that never call OpenAI directly (KETIK, Telefun coaching). */
-const NON_OPENAI_TEXT_PROVIDERS: readonly AIProvider[] = ["gemini", "sumopod"];
-
 export const AI_TASKS = [
   "ketik_review",
   "ketik_review_fallback",
+  "pdkt_evaluation",
   "telefun_assessment",
   "telefun_coaching",
   "sidak_forecast",
@@ -34,12 +33,14 @@ export interface AiTaskDefinition {
     supportsAudioInput?: boolean;
   };
   providers?: readonly AIProvider[];
+  /** Limits the task to these models, e.g. the ones KETIK and PDKT accept. */
+  modelIds?: readonly string[];
 }
 
 export const AI_TASK_DEFINITIONS: Record<AiTask, AiTaskDefinition> = {
   ketik_review: {
     task: "ketik_review",
-    providers: NON_OPENAI_TEXT_PROVIDERS,
+    modelIds: KETIK_PDKT_MODEL_IDS,
     label: "Review KETIK (Utama)",
     description: "Evaluasi coaching simulasi percakapan teks KETIK.",
     codeDefault: "gemini-3.8-flash",
@@ -47,11 +48,20 @@ export const AI_TASK_DEFINITIONS: Record<AiTask, AiTaskDefinition> = {
   },
   ketik_review_fallback: {
     task: "ketik_review_fallback",
-    providers: NON_OPENAI_TEXT_PROVIDERS,
+    modelIds: KETIK_PDKT_MODEL_IDS,
     label: "Review KETIK (Fallback)",
     description:
       "Model cadangan bila model utama KETIK mengalami timeout atau kegagalan provider.",
     codeDefault: "gemini-3.5-flash-lite",
+    requires: { supportsText: true },
+  },
+  pdkt_evaluation: {
+    task: "pdkt_evaluation",
+    modelIds: KETIK_PDKT_MODEL_IDS,
+    label: "Penilaian PDKT",
+    description:
+      "Evaluasi balasan email agen. Selama belum diatur di sini, penilaian mengikuti model yang dipilih di pengaturan PDKT.",
+    codeDefault: DEFAULT_AI_MODEL_ID,
     requires: { supportsText: true },
   },
   telefun_assessment: {
@@ -64,7 +74,7 @@ export const AI_TASK_DEFINITIONS: Record<AiTask, AiTaskDefinition> = {
   },
   telefun_coaching: {
     task: "telefun_coaching",
-    providers: NON_OPENAI_TEXT_PROVIDERS,
+    providers: ["gemini", "sumopod"],
     label: "Coaching Telefun",
     description:
       "Rekomendasi coaching dari hasil penilaian Telefun (teks saja, tanpa audio).",
@@ -80,7 +90,7 @@ export const AI_TASK_DEFINITIONS: Record<AiTask, AiTaskDefinition> = {
   },
   default_text: {
     task: "default_text",
-    providers: NON_OPENAI_TEXT_PROVIDERS,
+    modelIds: KETIK_PDKT_MODEL_IDS,
     label: "Model Teks Default",
     description:
       "Fallback umum untuk simulasi KETIK dan PDKT saat opsi selectedModel kosong.",
@@ -111,6 +121,7 @@ export function eligibleModelsForTask(task: AiTask): AiModelInfo[] {
       return false;
 
     if (def.providers && !def.providers.includes(model.provider)) return false;
+    if (def.modelIds && !def.modelIds.includes(model.id)) return false;
 
     return true;
   });

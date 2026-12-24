@@ -31,6 +31,7 @@ export async function callAI(options: {
     systemInstruction: options.systemInstruction,
     contents: [{ role: "user" as const, parts: [{ text: options.prompt }] }],
     responseMimeType: options.responseMimeType,
+    thinkingLevel: await resolveAiThinkingLevel(options.thinkingScope, modelId),
     usageContext: options.usageContext,
     userId: options.userId,
   };
@@ -38,13 +39,7 @@ export async function callAI(options: {
   // Temperature is for OpenAI-style providers; Gemini deprecated sampling
   // parameters.
   return provider === "gemini"
-    ? await generateGeminiContent({
-        ...payload,
-        thinkingLevel: await resolveAiThinkingLevel(
-          options.thinkingScope,
-          modelId,
-        ),
-      })
+    ? await generateGeminiContent(payload)
     : await generateCompatibleContent(provider, {
         ...payload,
         temperature: options.temperature ?? 0.7,

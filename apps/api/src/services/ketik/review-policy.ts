@@ -219,6 +219,13 @@ Anotasi Telaah (setiap pesan di transkrip punya "id"):
 - Kutipan WAJIB disalin persis dari transkrip. Kutipan yang tidak ada di transkrip akan dibuang.`;
 }
 
+/** Length limits for models whose output tokens drive the cost (OpenAI). */
+export const KETIK_CONCISE_REVIEW_INSTRUCTION = `BATAS PANJANG (utamakan yang paling berdampak, jangan mengulang hal yang sama di dua field):
+- summary maksimal 3 kalimat; strengths dan coachingFocus maksimal 3 butir, weaknesses maksimal 5 butir, tiap butir 1 kalimat.
+- dimensionGuidance tetap untuk kelima kategori: evidence 1-2 kutipan, diagnosis maksimal 2 kalimat, howToFix 1 kalimat, exampleRewrite maksimal 200 karakter.
+- agentNotes maksimal 5; overallNextSteps null.
+- typos tetap lengkap, dan batas ini tidak mengubah cara memberi skor.`;
+
 function clampScore(value: unknown): number {
   const numberValue = Number(value);
   if (Number.isNaN(numberValue)) return 0;

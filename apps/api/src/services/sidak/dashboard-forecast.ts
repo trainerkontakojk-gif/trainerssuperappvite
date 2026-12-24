@@ -603,6 +603,7 @@ async function generateBatchInsight(
   );
   const request = {
     model: modelId,
+    thinkingLevel: await resolveAiThinkingLevel("sidak_forecast", modelId),
     userId,
     usageContext: {
       module: "qa-analyzer",
@@ -637,13 +638,7 @@ ${parameterSummary || "- Tidak ada parameter."}`,
   };
   const response =
     provider === "gemini"
-      ? await generateGeminiContent({
-          ...request,
-          thinkingLevel: await resolveAiThinkingLevel(
-            "sidak_forecast",
-            modelId,
-          ),
-        })
+      ? await generateGeminiContent(request)
       : await generateCompatibleContent(provider, request);
 
   if (!response.success || !response.text) {

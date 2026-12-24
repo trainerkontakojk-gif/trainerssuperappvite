@@ -373,6 +373,9 @@ export async function generateConsumerResponse(
   timing?: SessionTimingContext,
   sessionId?: string,
 ): Promise<{ success: boolean; text?: string; error?: string }> {
+  const { modelId, provider } = resolveModelProvider(
+    coerceKetikPdktModelId(config.selectedModel),
+  );
   const imageInstruction = buildKetikImageInstruction(scenario);
 
   const hasScript = Boolean(scenario.script);
@@ -404,6 +407,10 @@ Isi skrip tersedia di field \`scenario.script\` pada blok data skenario.
     timing,
     chatHistory.filter((message) => message.sender === "consumer").length,
   );
+
+  // OpenAI caches the system instruction, which must then be identical on every
+  // turn, so the changing time status goes with the turn prompt instead.
+  const cacheSystemInstruction = provider === "openai";
 
   const correction = computeKetikIdentityCorrection(config.identity);
   // Keep already-disclosed corrections even when older turns are compacted.
@@ -439,7 +446,7 @@ ${scenarioDataBlock}
 Gunakan field \`identity\` sebagai identitasmu yang wajib konsisten, \`consumerType\` sebagai karakter, dan \`scenario\` sebagai batas fakta kasus.
 
 ${scriptInstruction}
-${timeLimitInstruction}
+${cacheSystemInstruction ? "" : timeLimitInstruction}
 ${imageInstruction}
 
 SAPAAN UNTUK AGEN: Baca nama yang agen perkenalkan dalam percakapan aktual sebelum memilih Mas/Mbak atau Pak/Bu, bukan dari contoh kalimat di instruksi ini, nama konsumen, atau nama pihak lain dalam skenario. Nama saja tidak memastikan gender; bila nama belum disebut, ambigu, atau kamu ragu, panggil "Kak" atau bicara tanpa sapaan. Jangan menentukan gender hanya dari suara. Utamakan sapaan yang agen nyatakan untuk dirinya; jika agen mengoreksi nama atau sapaan, segera perbaiki sapaan dan gunakan yang benar seterusnya. Jangan mempertahankan tebakan yang keliru.
@@ -482,9 +489,6 @@ ATURAN BALASAN:
 13. BATASAN KONTEKS SKENARIO: bahas hanya fakta, isu, produk, atau layanan yang ada di deskripsi skenario, skrip, keterangan lampiran, atau pertanyaan agen yang masih terkait masalah inti. JANGAN menambah isu, produk, atau topik baru (misalnya skenario penipuan tidak tiba-tiba membahas cetak SLIK atau pengajuan kredit). Detail tambahan yang masuk akal sebagai elaborasi masalah yang sama boleh, tetapi jangan mengarang riwayat yang tidak ada di skenario.
   `;
 
-  const { modelId, provider } = resolveModelProvider(
-    coerceKetikPdktModelId(config.selectedModel),
-  );
   const usesConservativeTemperature = provider !== "gemini";
 
   const providerSystemInstruction =
@@ -496,8 +500,9 @@ ATURAN BALASAN:
   // fixed turn-prompt overhead; sisa budget untuk history dihitung dan
   // dilewatkan ke compactChatHistory. Riwayat penuh tetap digunakan untuk
   // injection detection dan timing.
+  const turnStatus = cacheSystemInstruction ? `${timeLimitInstruction}\n\n` : "";
   const availableHistoryBudget = computeAvailableHistoryBudget(
-    providerSystemInstruction,
+    providerSystemInstruction + turnStatus,
     scenario.title,
     chatHistory.length, // conservative omitted-count estimate (worst case)
   );
@@ -511,12 +516,14 @@ ATURAN BALASAN:
     attachmentContext,
   );
 
-  const prompt = buildKetikTurnPrompt({
+  const turnPrompt = buildKetikTurnPrompt({
     scenarioTitle: scenario.title,
     chatHistory: compactedHistory,
     omittedCount,
     attachmentContext,
   });
+
+  const prompt = turnStatus + turnPrompt;
 
   // Injection detection and timing still inspect the FULL chatHistory
   const suspiciousFields = detectKetikPromptInjectionFields({
@@ -546,6 +553,8 @@ ATURAN BALASAN:
         ? await generateGeminiContent({ ...callPayload, thinkingLevel })
         : await generateCompatibleContent(provider, {
             ...callPayload,
+            thinkingLevel,
+            cacheSystemInstruction,
             temperature: 0.55,
           });
 

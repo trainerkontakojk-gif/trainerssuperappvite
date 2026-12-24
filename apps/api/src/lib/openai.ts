@@ -1,10 +1,12 @@
 import { randomUUID } from "crypto";
 import { setTimeout as delay } from "node:timers/promises";
+import type { AiThinkingLevel } from "@trainers/types";
 import {
   DEFAULT_OPENAI_MODEL_ID,
   getProviderModelId,
   resolveModelProvider,
   supportsTemperature,
+  usesExplicitPromptCache,
 } from "./ai-models";
 import { logAiUsage, UsageContext } from "./ai-usage";
 import { sanitizeAiResponse } from "./ai-sanitize";
@@ -17,9 +19,27 @@ export interface OpenAIResponse {
 
 type Content = { role: string; parts: { text: string }[] };
 
-type InputMessage = { role: "user" | "assistant"; content: string };
+type InputMessage =
+  | { role: "user" | "assistant"; content: string }
+  | {
+      role: "developer";
+      content: Array<{
+        type: "input_text";
+        text: string;
+        prompt_cache_breakpoint: { mode: "explicit" };
+      }>;
+    };
+
+const REASONING_EFFORT: Record<AiThinkingLevel, string> = {
+  MINIMAL: "none",
+  LOW: "low",
+  MEDIUM: "medium",
+  HIGH: "high",
+};
+
 type ResponsesUsage = {
   input_tokens?: unknown;
+  input_tokens_details?: { cached_tokens?: unknown };
   output_tokens?: unknown;
   total_tokens?: unknown;
 };
@@ -95,6 +115,14 @@ function errorMessage(status: number, body: string): string {
 export async function generateOpenAIContent(options: {
   model?: string;
   systemInstruction?: string;
+  /**
+   * Writes the system instruction to the prompt cache. Only for instructions
+   * repeated word for word within 30 minutes (the turns of one chat): a write
+   * costs 1.25x the input rate, a read 0.05-0.1x.
+   */
+  cacheSystemInstruction?: boolean;
+  /** Level from `resolveAiThinkingLevel`; undefined keeps the model default. */
+  thinkingLevel?: AiThinkingLevel;
   contents: Content[];
   temperature?: number;
   responseMimeType?: string;
@@ -125,7 +153,15 @@ export async function generateOpenAIContent(options: {
       modelId,
       usageContext: options.usageContext,
       tokens: status === "success"
-        ? { inputTokens, outputTokens, totalTokens }
+        ? {
+            inputTokens,
+            outputTokens,
+            totalTokens,
+            inputTextTokens: inputTokens,
+            cachedInputTextTokens: tokenCount(
+              tokens.input_tokens_details?.cached_tokens,
+            ),
+          }
         : { inputTokens: 0, outputTokens: 0, totalTokens: 0 },
       status,
       errorMessage,
@@ -137,7 +173,25 @@ export async function generateOpenAIContent(options: {
     return { success: false, error: "OPENAI_API_KEY belum dikonfigurasi." };
   }
 
+  const explicitCache = usesExplicitPromptCache(modelId);
   const input: InputMessage[] = [];
+  // Top-level `instructions` cannot carry a cache breakpoint.
+  const cachedInstruction =
+    explicitCache && options.cacheSystemInstruction
+      ? options.systemInstruction
+      : undefined;
+  if (cachedInstruction) {
+    input.push({
+      role: "developer",
+      content: [
+        {
+          type: "input_text",
+          text: cachedInstruction,
+          prompt_cache_breakpoint: { mode: "explicit" },
+        },
+      ],
+    });
+  }
   for (const content of options.contents) {
     const role = content.role === "model" || content.role === "assistant"
       ? "assistant"
@@ -153,10 +207,14 @@ export async function generateOpenAIContent(options: {
   }
   const body: Record<string, unknown> = {
     model: getProviderModelId(modelId),
-    instructions: options.systemInstruction,
+    instructions: cachedInstruction ? undefined : options.systemInstruction,
     input,
     store: false,
   };
+  if (explicitCache) body.prompt_cache_options = { mode: "explicit" };
+  if (options.thinkingLevel) {
+    body.reasoning = { effort: REASONING_EFFORT[options.thinkingLevel] };
+  }
   if (supportsTemperature(modelId)) {
     body.temperature = options.temperature ?? 0.7;
   }

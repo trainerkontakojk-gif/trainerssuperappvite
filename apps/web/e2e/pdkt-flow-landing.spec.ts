@@ -894,7 +894,7 @@ test.describe("PDKT (hermetic)", () => {
 test.describe("PDKT pilihan model AI (hermetic)", () => {
   test.beforeAll(() => assertLocalDevOnlyTarget(APP_ORIGIN));
 
-  test("Model terbaru tampil dulu; Flash Lite lama tetap Flash Lite", async ({
+  test("Model terbaru tampil dulu; Flash Lite lama tetap Flash Lite", { tag: "@hp" }, async ({
     page,
   }) => {
     const audit = await openHermeticShell(page, {
@@ -927,6 +927,8 @@ test.describe("PDKT pilihan model AI (hermetic)", () => {
       .getByRole("radio");
     await expect(models).toHaveText([
       /^Gemini Helium/,
+      /^GPT 6 Luna \(OpenAI\)/,
+      /^GPT 6\.1 Terra/,
       /^Gemini 4 Neon/,
       /^Claude Sonnet 5\.5/,
       /^Claude Opus 5\.5/,
