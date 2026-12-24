@@ -328,3 +328,33 @@ test.describe("Pengaturan KETIK dan Telefun seragam dengan PDKT", () => {
     );
   }
 });
+
+test(
+  "KETIK 320 px: empat tab utuh, keyboard dan aksi sekunder",
+  { tag: "@hp" },
+  async ({ page }) => {
+    await assertLocalDevOnlyTarget(APP_ORIGIN);
+    await page.setViewportSize({ width: 320, height: 640 });
+    const { dialog, audit } = await openKetikSettings(page);
+    const tabs = dialog.getByRole("tab");
+    const list = dialog.getByRole("tablist");
+    await expect
+      .poll(() => list.evaluate((el) => el.scrollWidth - el.clientWidth))
+      .toBe(0);
+    await tabs.first().focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(tabs.nth(1)).toBeFocused();
+    await dialog.getByRole("button", { name: "Tindakan lainnya" }).click();
+    await page.getByText("Pulihkan bawaan", { exact: true }).click();
+    await expect(page.getByText("Pulihkan pengaturan bawaan?")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.setViewportSize({ width: 1280, height: 850 });
+    await expect(list).toHaveAttribute("aria-orientation", "vertical");
+    await tabs.first().focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(tabs.nth(1)).toBeFocused();
+    await page.setViewportSize({ width: 320, height: 640 });
+    await expect(list).not.toHaveAttribute("aria-orientation", "vertical");
+    expectHermetic(audit);
+  },
+);

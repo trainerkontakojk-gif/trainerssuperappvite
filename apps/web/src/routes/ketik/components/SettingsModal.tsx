@@ -79,6 +79,7 @@ export function SettingsModal({
         {
           id: "scenarios",
           label: "Skenario",
+          compact: `${activeScenarioCount}/${draft.scenarios.length} aktif`,
           current: `${activeScenarioCount} dari ${draft.scenarios.length} aktif`,
           render: (container) =>
             scenarioForm.isOpen ? (
@@ -102,6 +103,7 @@ export function SettingsModal({
         {
           id: "consumers",
           label: "Konsumen",
+          compact: consumerName.split(" & ")[0],
           current: consumerName,
           render: (container) =>
             consumerForm.isOpen ? (
@@ -125,6 +127,7 @@ export function SettingsModal({
         {
           id: "templates",
           label: "Template",
+          compact: `${templates.personal.length} pribadi`,
           current: `${templates.personal.length} pribadi, ${templates.global.length} standar`,
           render: (container) =>
             templateForm.isOpen ? (
@@ -155,6 +158,7 @@ export function SettingsModal({
         {
           id: "system",
           label: "Sesi & AI",
+          compact: `${draft.simulationDuration} menit`,
           current: `${draft.simulationDuration} menit, ${modelName}`,
           render: (container) => (
             <KetikSystemTab

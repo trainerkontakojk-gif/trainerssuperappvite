@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from "react";
 import { notify } from "../lib/toast";
 
 /** Satu-satunya status penyimpanan dialog Pengaturan. */
@@ -6,6 +13,15 @@ type SettingsSaveStatus =
   | { phase: "ready" }
   | { phase: "saving" }
   | { phase: "failed"; message: string };
+
+function reduceSave(
+  status: SettingsSaveStatus,
+  next: SettingsSaveStatus,
+): SettingsSaveStatus {
+  if (next.phase === "failed" && status.phase !== "saving") return status;
+  if (next.phase === "saving" && status.phase === "saving") return status;
+  return next;
+}
 
 export interface UseSettingsDraftOptions<S, D> {
   settings: S;
@@ -42,12 +58,12 @@ export function useSettingsDraft<S extends object, D extends object>({
   errorMessage,
   closeEditors,
 }: UseSettingsDraftOptions<S, D>) {
-  const [status, setStatus] = useState<SettingsSaveStatus>({ phase: "ready" });
+  const [status, dispatch] = useReducer(reduceSave, { phase: "ready" });
   // Dibaca di antara render supaya klik ganda tidak mengirim dua kali.
   const statusRef = useRef(status);
   const transition = useCallback((next: SettingsSaveStatus) => {
-    statusRef.current = next;
-    setStatus(next);
+    statusRef.current = reduceSave(statusRef.current, next);
+    dispatch(next);
   }, []);
   /** Pengaturan yang baru dikirim `persistItem`; draft sudah memuatnya. */
   const persistedRef = useRef<S | null>(null);
