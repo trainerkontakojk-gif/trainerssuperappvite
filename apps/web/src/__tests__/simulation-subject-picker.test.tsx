@@ -24,13 +24,14 @@ describe("SimulationSubjectPicker", () => {
     render(
       <SimulationSubjectPicker
         accountKey="u1"
+        module="pdkt"
         canPickParticipant
         onConfirm={onConfirm}
         onCancel={onCancel}
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Mulai" }));
-    expect(onConfirm).toHaveBeenCalledWith({ type: "self" });
+    expect(onConfirm).toHaveBeenCalledWith({ type: "self" }, null);
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
@@ -39,6 +40,7 @@ describe("SimulationSubjectPicker", () => {
     render(
       <SimulationSubjectPicker
         accountKey="u1"
+        module="pdkt"
         canPickParticipant
         onConfirm={vi.fn()}
         onCancel={vi.fn()}
@@ -62,6 +64,7 @@ describe("SimulationSubjectPicker", () => {
     render(
       <SimulationSubjectPicker
         accountKey="u1"
+        module="pdkt"
         canPickParticipant
         onConfirm={vi.fn()}
         onCancel={vi.fn()}
@@ -88,6 +91,7 @@ describe("SimulationSubjectPicker", () => {
     render(
       <SimulationSubjectPicker
         accountKey="u1"
+        module="pdkt"
         canPickParticipant
         onConfirm={onConfirm}
         onCancel={onCancel}
@@ -103,6 +107,7 @@ describe("SimulationSubjectPicker", () => {
     render(
       <SimulationSubjectPicker
         accountKey="u1"
+        module="pdkt"
         canPickParticipant
         onConfirm={onConfirm}
         onCancel={vi.fn()}
@@ -122,6 +127,7 @@ describe("SimulationSubjectPicker", () => {
     render(
       <SimulationSubjectPicker
         accountKey="u1"
+        module="pdkt"
         canPickParticipant
         onConfirm={vi.fn()}
         onCancel={vi.fn()}
@@ -147,6 +153,7 @@ describe("SimulationSubjectPicker", () => {
     render(
       <SimulationSubjectPicker
         accountKey="u1"
+        module="pdkt"
         canPickParticipant={false}
         onConfirm={vi.fn()}
         onCancel={vi.fn()}

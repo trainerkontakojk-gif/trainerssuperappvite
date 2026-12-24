@@ -1,5 +1,9 @@
 import { can } from "@trainers/types";
-import { usePdktSubject } from "./utils/usePdktSubject";
+import {
+  pdktMailboxPath,
+  pdktParticipantId,
+  usePdktSubject,
+} from "./utils/usePdktSubject";
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { SimulationSubjectPicker } from "../../components/simulation/SimulationSubjectPicker";
@@ -93,10 +97,11 @@ function PdktLandingForAccount() {
   const session = useAuthStore((st) => st.session);
   const accountKey = session?.user?.id ?? null;
   const canPickParticipant = can(profile?.role, "simulation.subject.select");
-  const [simulationSubject, setSimulationSubject] = usePdktSubject(
-    accountKey,
-    canPickParticipant,
-  );
+  const {
+    selection: simulationSubject,
+    participantName,
+    selectSubject,
+  } = usePdktSubject(accountKey, canPickParticipant);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   const settingsResource = usePdktSettings(accountKey);
@@ -120,7 +125,9 @@ function PdktLandingForAccount() {
     data: mailboxItems,
     error: mailboxError,
     refetch: refetchMailbox,
-  } = useApi<PdktMailboxListItem[]>(quota.open ? "/pdkt/mailbox" : null);
+  } = useApi<PdktMailboxListItem[]>(
+    quota.open ? pdktMailboxPath(simulationSubject) : null,
+  );
 
   const fetchHistory = async () => {
     setHistoryError(false);
@@ -324,14 +331,17 @@ function PdktLandingForAccount() {
     } else if (canPickParticipant) {
       setShowSubjectPicker(true);
     } else {
-      handleConfirmSubject({ type: "self" });
+      handleConfirmSubject({ type: "self" }, null);
     }
   };
 
-  const handleConfirmSubject = (selection: SimulationSubjectSelection) => {
+  const handleConfirmSubject = (
+    selection: SimulationSubjectSelection,
+    name: string | null,
+  ) => {
     setShowSubjectPicker(false);
     if (!quota.open) return;
-    setSimulationSubject(selection);
+    selectSubject(selection, name);
     void navigate({ to: "/pdkt", search: { ruang: 1 } });
   };
 
@@ -596,9 +606,17 @@ function PdktLandingForAccount() {
                 </div>
               ) : (
                 <PdktSimulation
-                  key={accountKey}
+                  // Another participant opens a fresh room: nothing of the
+                  // previous person's emails or drafts stays behind.
+                  key={`${accountKey}:${pdktParticipantId(simulationSubject) ?? "self"}`}
                   canPickParticipant={canPickParticipant}
                   simulationSubject={simulationSubject}
+                  participantName={participantName}
+                  onChangeParticipant={
+                    canPickParticipant
+                      ? () => setShowSubjectPicker(true)
+                      : undefined
+                  }
                   selectedId={selectedId}
                   isReviewOpen={
                     tahap === "telaah" || Boolean(requestedSessionId)
@@ -634,6 +652,7 @@ function PdktLandingForAccount() {
         <SimulationSubjectPicker
           accountKey={accountKey}
           canPickParticipant={canPickParticipant}
+          module="pdkt"
           onConfirm={handleConfirmSubject}
           onCancel={() => {
             setShowSubjectPicker(false);

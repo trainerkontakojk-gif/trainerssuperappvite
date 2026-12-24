@@ -132,8 +132,17 @@ test.beforeAll(async () => {
     WFM_SCHEDULE_SUPABASE_KEY: "",
     WFM_SCHEDULE_API_ALLOWED_ORIGINS: "",
   });
-  const [admin, ai, ketik, pdkt, profiler, sidak, telefun, tna] =
-    await Promise.all([
+  const [
+    admin,
+    ai,
+    ketik,
+    pdkt,
+    profiler,
+    sidak,
+    telefun,
+    tna,
+    assignments,
+  ] = await Promise.all([
       import("../../api/src/routes/admin"),
       import("../../api/src/routes/ai"),
       import("../../api/src/routes/ketik"),
@@ -142,6 +151,7 @@ test.beforeAll(async () => {
       import("../../api/src/routes/sidak"),
       import("../../api/src/routes/telefun"),
       import("../../api/src/routes/tna"),
+      import("../../api/src/routes/simulation-assignments"),
     ]);
   routers = {
     admin: admin.adminRouter as unknown as Hono,
@@ -152,6 +162,8 @@ test.beforeAll(async () => {
     sidak: sidak.sidak as unknown as Hono,
     telefun: telefun.telefun as unknown as Hono,
     tna: tna.tna as unknown as Hono,
+    "simulation-assignments":
+      assignments.simulationAssignments as unknown as Hono,
   };
 });
 

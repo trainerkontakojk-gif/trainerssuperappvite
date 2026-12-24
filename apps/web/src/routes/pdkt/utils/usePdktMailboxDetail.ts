@@ -9,6 +9,8 @@ import { pdktClient, unwrapResponse } from "../../../lib/api";
 export function usePdktMailboxDetail(
   selectedId: string | null,
   items: PdktMailboxListItem[] | null,
+  /** The server refuses emails that belong to someone else. */
+  participantId: string | null,
 ) {
   const [cache, setCache] = useState<Record<string, PdktMailboxDetailItem>>({});
   const [errorId, setErrorId] = useState<string | null>(null);
@@ -24,7 +26,10 @@ export function usePdktMailboxDetail(
     void (async () => {
       try {
         const data = (await unwrapResponse(
-          await pdktClient.mailbox[":id"].$get({ param: { id: selectedId } }),
+          await pdktClient.mailbox[":id"].$get({
+            param: { id: selectedId },
+            query: participantId ? { peserta: participantId } : {},
+          }),
         )) as PdktMailboxDetailItem | null;
         if (!data || data.id !== selectedId)
           throw new Error("Email tidak tersedia.");
@@ -40,7 +45,7 @@ export function usePdktMailboxDetail(
     return () => {
       cancelled = true;
     };
-  }, [selectedId, visible, detail, attempt]);
+  }, [selectedId, visible, detail, attempt, participantId]);
   const invalidate = useCallback((id: string | null) => {
     if (!id) return;
     setCache((previous) => {

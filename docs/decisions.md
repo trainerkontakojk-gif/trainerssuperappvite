@@ -2,6 +2,7 @@
 
 Satu baris per keputusan, terbaru di atas: tanggal, keputusannya, siapa yang memutuskan, dan alasan singkat. Untuk desain teknis yang panjang, pakai file di `docs/adr/`. Aturan yang dihapus dari `AGENTS.md` saat ditinjau juga dicatat di sini.
 
+- 2026-12-24: Skenario KETIK dan Telefun serta email PDKT melekat ke peserta resmi yang dipilih saat memulai, tanpa PIN. Penugasan peserta menang atas penugasan akun dan pengaturan perangkat. Peserta PDKT hanya bisa membuka dan membalas emailnya sendiri; email lama tanpa peserta ikut terkunci baginya. Risiko yang diterima: di perangkat trainer, orang masih bisa memilih nama lain. (Fajar)
 - 2026-12-24: Pengaturan KETIK, PDKT, dan Telefun memakai susunan dan cara simpan yang sama. Skenario, karakter, dan template disimpan atau dihapus langsung dari editornya, dan "Pulihkan bawaan" langsung menyimpan di ketiganya. (Fajar)
 - 2026-12-24: Pengaturan PDKT memakai tiga tab (Skenario, Konsumen, AI & gambar) tanpa pengaturan baru. Menyimpan atau menghapus skenario dan karakter dari editornya langsung berlaku; perubahan lain tetap menunggu tombol Simpan. (Fajar)
 - 2026-12-23: Fajar memilih resign berdasarkan hari terakhir bekerja di Profiler. SIDAK mempertahankan riwayat pada tim asal, membebaskan target bulan parsial dan mewajibkan tanggal layanan untuk input baru bulan itu. Peserta yang punya temuan QA tidak bisa dihapus.

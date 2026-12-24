@@ -110,7 +110,7 @@ test("PDKT reply attributes Riwayat and Monitoring to the picker replier, not th
         },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       });
-    // Real creation path, self subject; no fabricated history or scoring rows.
+    // Real creation path, for the participant who replies later; no fabricated history or scoring rows.
     const creation = await api("/pdkt/mailbox/batch", {
       client_request_id: ns,
       sender_name: "Rina",
@@ -131,7 +131,7 @@ test("PDKT reply attributes Riwayat and Monitoring to the picker replier, not th
         selectedModel: "gemini-3.8-flash",
       },
       inbound_email: inbound,
-      simulationSubject: { type: "self" },
+      simulationSubject: { type: "participant", participantId },
     });
     expect(creation.status).toBe(200);
     const mailbox = await db
@@ -141,7 +141,7 @@ test("PDKT reply attributes Riwayat and Monitoring to the picker replier, not th
       .single();
     expect(mailbox.error).toBeNull();
     mailboxId = mailbox.data!.id;
-    expect(mailbox.data!.simulation_subject_type).toBe("self");
+    expect(mailbox.data!.simulation_subject_type).toBe("participant");
 
     await page.addInitScript(
       ({ key, value }) => localStorage.setItem(key, JSON.stringify(value)),
@@ -292,8 +292,8 @@ test("PDKT reply attributes Riwayat and Monitoring to the picker replier, not th
       .single();
     expect(creator.error).toBeNull();
     expect(creator.data).toEqual({
-      simulation_subject_type: "self",
-      simulation_subject_name: null,
+      simulation_subject_type: "participant",
+      simulation_subject_name: participantName,
       created_by_user_id: userId,
     });
     // SIDAK must discover exactly this participant-attributed session.

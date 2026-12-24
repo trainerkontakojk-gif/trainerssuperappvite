@@ -540,6 +540,13 @@ export type PdktMailboxListItem = Omit<
   "scenario_snapshot" | "config_snapshot" | "inbound_email" | "emails_thread"
 >;
 
+/** An email for someone else: the list shows only who it is for. */
+export interface PdktLockedMailboxItem {
+  id: string;
+  /** null when the email names no participant. */
+  participantName: string | null;
+}
+
 export interface PdktMailboxCreator {
   id: string | null;
   full_name: string;

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import {
   Check,
   Loader2,
+  Lock,
   Mail,
   MoreHorizontal,
   Plus,
@@ -10,7 +11,10 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { PdktMailboxListItem } from "@trainers/types";
+import type {
+  PdktLockedMailboxItem,
+  PdktMailboxListItem,
+} from "@trainers/types";
 import { Button } from "../../../components/ui/button";
 import { PDKT_NO_SUBJECT } from "../utils/emailDisplay";
 import { Input } from "../../../components/ui/input";
@@ -38,6 +42,8 @@ export interface MailboxReviewState {
 
 interface MailboxSidebarProps {
   items: PdktMailboxListItem[];
+  /** Email terbuka milik peserta lain: hanya nama pesertanya yang dikirim. */
+  lockedItems?: readonly PdktLockedMailboxItem[];
   /** Jumlah email `open` di seluruh kotak masuk, untuk label filter. */
   openCount: number;
   reviews: Record<string, MailboxReviewState | undefined>;
@@ -149,6 +155,7 @@ function RowStatus({
 /** Kotak masuk tahap Pahami: pencarian, filter status, dan daftar email. */
 export function MailboxSidebar({
   items,
+  lockedItems = [],
   openCount,
   reviews,
   selectedId,
@@ -190,7 +197,9 @@ export function MailboxSidebar({
     >
       <div className="flex flex-col gap-3 border-b border-border p-4">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-label font-semibold text-foreground">Kotak masuk</h2>
+          <h2 className="text-label font-semibold text-foreground">
+            Kotak masuk
+          </h2>
           {isBulkMode ? (
             <div className="flex items-center gap-1">
               {selectedBulkIds.size > 0 && (
@@ -200,7 +209,10 @@ export function MailboxSidebar({
                   onClick={onBulkDelete}
                   className="min-h-[44px] gap-1.5 px-3 text-caption"
                 >
-                  <Trash2 aria-hidden="true" className="text-destructive-text" />
+                  <Trash2
+                    aria-hidden="true"
+                    className="text-destructive-text"
+                  />
                   Hapus {selectedBulkIds.size} email
                 </Button>
               )}
@@ -404,6 +416,34 @@ export function MailboxSidebar({
             })}
           </ul>
         )}
+        {lockedItems.length > 0 &&
+          !query &&
+          !isBulkMode &&
+          filter !== "replied" && (
+            <section aria-labelledby="pdkt-locked-title">
+              <h3
+                id="pdkt-locked-title"
+                className="border-t border-border px-4 pt-4 pb-2 text-caption font-semibold text-fg2"
+              >
+                Bukan untuk Anda
+              </h3>
+              <ul className="divide-y divide-border border-t border-border">
+                {lockedItems.map((item) => (
+                  <li
+                    key={item.id}
+                    className="flex min-h-12 items-center gap-2.5 bg-muted px-4 py-2 text-caption text-fg2"
+                  >
+                    <Lock aria-hidden="true" className="size-3.5 shrink-0" />
+                    <span className="min-w-0 truncate">
+                      {item.participantName
+                        ? `Email untuk ${item.participantName}`
+                        : "Email tanpa peserta"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
       </div>
     </aside>
   );

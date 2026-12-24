@@ -148,6 +148,10 @@ for (const width of [390, 1280])
       );
     });
     await page.getByRole("button", { name: "Penugasan", exact: true }).click();
+    // Penugasan ke akun user kini lewat dialog penugasan peserta.
+    await page
+      .getByRole("button", { name: "Ke akun user", exact: true })
+      .click();
     const dialog = page.getByRole("dialog", { name: "Penugasan KETIK" });
     await dialog
       .getByRole("combobox", { name: "Penerima", exact: true })

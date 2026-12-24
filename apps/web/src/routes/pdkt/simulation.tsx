@@ -29,13 +29,13 @@ import { mapHistoryRow, type SessionHistory } from "./utils/sessionHistory";
 import { useApi } from "../../hooks/useApi";
 import { pdktClient, unwrapResponse } from "../../lib/api";
 import type {
+  PdktLockedMailboxItem,
   PdktMailboxItem,
   PdktMailboxListItem,
   PdktScenario,
   PdktConsumerType,
   PdktEvaluationResult,
   PdktIdentity,
-  EmailMessage,
   SimulationSubjectSelection,
 } from "@trainers/types";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
@@ -44,6 +44,7 @@ import { practiceQuotaMessage } from "../../lib/practice-quota";
 import { usePracticeQuota } from "../../hooks/usePracticeQuota";
 import { QuotaLine } from "../../components/simulation/QuotaLine";
 import { usePdktMailboxDetail } from "./utils/usePdktMailboxDetail";
+import { pdktMailboxPath, pdktParticipantId } from "./utils/usePdktSubject";
 import type { PdktSettingsResource } from "./utils/usePdktSettings";
 import { PdktSettingsNotice } from "./components/PdktSettingsNotice";
 import {
@@ -72,6 +73,9 @@ interface PdktSimulationProps {
   ) => Promise<void>;
   onBackToHistory?: () => void;
   simulationSubject?: SimulationSubjectSelection;
+  participantName?: string | null;
+  /** Opens the participant picker; omitted when the account cannot pick. */
+  onChangeParticipant?: () => void;
   onBack?: () => void;
   onBeforeActivity?: () => Promise<void>;
   /** `reply` setelah balasan terkirim; `review` setelah telaah selesai. */
@@ -86,9 +90,18 @@ interface PdktSimulationProps {
   onHistoryChange?: (history: SessionHistory[]) => void;
 }
 
+const SELF_SUBJECT: SimulationSubjectSelection = { type: "self" };
+
+function recipientIdsOf(subject: SimulationSubjectSelection): string[] {
+  const participantId = pdktParticipantId(subject);
+  return participantId ? [participantId] : [];
+}
+
 export default function PdktSimulation({
   canPickParticipant,
-  simulationSubject = { type: "self" },
+  simulationSubject = SELF_SUBJECT,
+  participantName = null,
+  onChangeParticipant,
   onBack,
   onBeforeActivity,
   onAfterActivity,
@@ -177,7 +190,11 @@ export default function PdktSimulation({
     loading,
     error,
     refetch,
-  } = useApi<PdktMailboxListItem[]>("/pdkt/mailbox");
+  } = useApi<PdktMailboxListItem[]>(pdktMailboxPath(simulationSubject));
+  const participantId = pdktParticipantId(simulationSubject);
+  const { data: lockedItems, refetch: refetchLocked } = useApi<
+    PdktLockedMailboxItem[]
+  >(participantId ? `/pdkt/mailbox/locked?peserta=${participantId}` : null);
   const { data: fetchedScenarios } = useApi<PdktScenario[]>(
     hasInitialScenarios ? null : "/pdkt/scenarios",
   );
@@ -223,7 +240,11 @@ export default function PdktSimulation({
 
   // Detail rows (attachments + full thread) are fetched on demand so opening
   // the session never downloads every inline attachment of the inbox.
-  const mailboxDetail = usePdktMailboxDetail(selectedId, mailboxItems);
+  const mailboxDetail = usePdktMailboxDetail(
+    selectedId,
+    mailboxItems,
+    participantId,
+  );
 
   const selectedItem = selectedId
     ? (mailboxDetail.detail ??
@@ -420,7 +441,7 @@ export default function PdktSimulation({
 
   const handleStartNew = async (
     scenario: PdktScenario,
-    subject: SimulationSubjectSelection = simulationSubject,
+    recipientIds: readonly string[],
   ) => {
     if (!canCreateEmail) return;
     setIsStartingNew(true);
@@ -463,17 +484,39 @@ export default function PdktSimulation({
               config.resolvedConsumerNameMentionPattern,
             writingStyleMode: config.writingStyleMode,
             client_request_id: clientRequestId,
-            simulationSubject: subject,
+            // One AI email; with several participants each gets a copy.
+            ...(recipientIds.length > 1
+              ? { participantIds: [...recipientIds] }
+              : {
+                  simulationSubject: recipientIds[0]
+                    ? {
+                        type: "participant" as const,
+                        participantId: recipientIds[0],
+                      }
+                    : SELF_SUBJECT,
+                }),
           },
         }),
-      )) as { id: string; message: EmailMessage };
+      )) as { id: string; createdCount?: number; failedNames?: string[] };
 
       // History rows are only written on reply; the new email is mailbox-only.
-      await refetch();
+      await Promise.all([refetch(), refetchLocked()]);
       setReplayItem(null);
       setFilter("open");
-      setSelectedId(result.id);
       setIsNewModalOpen(false);
+      if (result.failedNames?.length) {
+        notify.warning(
+          `${result.createdCount} email dibuat. Belum berhasil untuk ${result.failedNames.join(", ")}.`,
+        );
+      } else if (recipientIds.length > 1) {
+        notify.success(`Email dibuat untuk ${recipientIds.length} peserta.`);
+      }
+      // An email for someone else stays locked for the current participant.
+      if (recipientIds.length <= 1) {
+        if (!participantId || recipientIds[0] === participantId)
+          setSelectedId(result.id);
+        else notify.success("Email dibuat dan terkunci untuk pesertanya.");
+      }
     } catch (err) {
       console.error("[PDKT] Failed to start new simulation:", err);
       const retryDraft = extractMailboxRetryDraft(err);
@@ -696,7 +739,10 @@ export default function PdktSimulation({
         onPracticeAgain={() => {
           if (!repeatSubject) return;
           if (practiceScenario)
-            void handleStartNew(practiceScenario, repeatSubject);
+            void handleStartNew(
+              practiceScenario,
+              recipientIdsOf(repeatSubject),
+            );
           else {
             setPracticeSubject(repeatSubject);
             setIsNewModalOpen(true);
@@ -728,6 +774,7 @@ export default function PdktSimulation({
               )
             }
             items={filteredByTab}
+            lockedItems={lockedItems ?? undefined}
             openCount={openCount}
             reviews={reviews}
             selectedId={selectedId}
@@ -811,6 +858,14 @@ export default function PdktSimulation({
           onBack={handleBack}
           item={headerItem}
           hideBackOnMobile={Boolean(selectedId)}
+          participant={
+            onChangeParticipant && {
+              name: participantId
+                ? (participantName ?? "Peserta resmi")
+                : "Diri sendiri",
+              onChange: onChangeParticipant,
+            }
+          }
         />
       )}
 
@@ -833,8 +888,12 @@ export default function PdktSimulation({
         isOpen={isNewModalOpen}
         onClose={() => setIsNewModalOpen(false)}
         scenarios={activeScenarios}
-        onCreate={(scenario) =>
-          handleStartNew(scenario, practiceSubject ?? simulationSubject)
+        canPickParticipants={canPickParticipant}
+        defaultRecipientIds={recipientIdsOf(
+          practiceSubject ?? simulationSubject,
+        )}
+        onCreate={(scenario, recipientIds) =>
+          void handleStartNew(scenario, recipientIds)
         }
         isLoading={isStartingNew}
       />

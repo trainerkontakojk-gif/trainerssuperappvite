@@ -184,6 +184,33 @@ const SIDAK_SCOPED_TEAMS: ApiMock = {
   },
 };
 
+/**
+ * Penugasan ke peserta resmi (plans/markdown/penugasan-peserta-resmi.md):
+ * bawaannya belum ada penugasan dan tidak ada email terkunci.
+ */
+const NO_SIMULATION_ASSIGNMENTS: ApiMock[] = [
+  {
+    method: "GET",
+    path: /^\/api\/v1\/simulation-assignments\/(ketik|telefun)\/status/,
+    body: { success: true, data: { assigned: false } },
+  },
+  {
+    method: "GET",
+    path: "/api/v1/simulation-assignments/telefun/configuration",
+    body: { success: true, data: null },
+  },
+  {
+    method: "GET",
+    path: /^\/api\/v1\/simulation-assignments\/(participants|ketik|telefun)$/,
+    body: { success: true, data: [] },
+  },
+  {
+    method: "GET",
+    path: "/api/v1/pdkt/mailbox/locked",
+    body: { success: true, data: [] },
+  },
+];
+
 function matchesApiMock(
   mock: ApiMock,
   method: string,
@@ -224,6 +251,7 @@ export async function openHermeticShell(
     UNLIMITED_PRACTICE_QUOTA,
     SIDAK_SCOPED_TEAMS,
     TNA_DUE_COUNT,
+    ...NO_SIMULATION_ASSIGNMENTS,
   ];
   const expectedAssetHosts = new Set([
     ...DEFAULT_EXPECTED_ASSET_HOSTS,

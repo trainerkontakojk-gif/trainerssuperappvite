@@ -84,6 +84,8 @@ export const CAPABILITIES = {
   "sidak.summary.refresh": ["admin", "trainer"],
   "sidak.view": ["admin", "trainer", "leader"],
   "sidak.write": ["admin", "trainer"],
+  "simulation.assignments.read": ["admin", "trainer", "leader", "agent"],
+  "simulation.assignments.write": ["admin", "trainer"],
   "simulation.subject.select": ["admin", "trainer"],
   "telefun.cleanup": ["admin", "trainer"],
   "telefun.landing": ["admin", "trainer", "leader", "agent"],

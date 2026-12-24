@@ -128,6 +128,7 @@ const rows = [
   ["DELETE", "/v1/pdkt/history/:id", "pdkt.history.delete", ALL],
   ["GET", "/v1/pdkt/mailbox", "pdkt.mailbox.read", ALL],
   ["GET", "/v1/pdkt/mailbox/:id", "pdkt.mailbox.read", ALL],
+  ["GET", "/v1/pdkt/mailbox/locked", "pdkt.mailbox.read", ALL],
   ["POST", "/v1/pdkt/mailbox/batch", "pdkt.mailbox.create", ALL],
   ["DELETE", "/v1/pdkt/mailbox/:id", "pdkt.mailbox.delete", ALL],
   ["POST", "/v1/pdkt/mailbox/batch-delete", "pdkt.mailbox.delete", ALL],
@@ -274,6 +275,48 @@ const rows = [
   ["DELETE", "/v1/telefun/history", "telefun.use", ALL],
   ["GET", "/v1/telefun/settings", "telefun.use", ALL],
   ["PUT", "/v1/telefun/settings", "telefun.use", ALL],
+  [
+    "GET",
+    "/v1/simulation-assignments/participants",
+    "simulation.assignments.write",
+    MANAGERS,
+  ],
+  [
+    "GET",
+    "/v1/simulation-assignments/:module",
+    "simulation.assignments.write",
+    MANAGERS,
+  ],
+  [
+    "GET",
+    "/v1/simulation-assignments/:module/status",
+    "simulation.assignments.read",
+    ALL,
+  ],
+  [
+    "GET",
+    "/v1/simulation-assignments/telefun/configuration",
+    "simulation.assignments.read",
+    ALL,
+  ],
+  [
+    "PUT",
+    "/v1/simulation-assignments/ketik",
+    "simulation.assignments.write",
+    MANAGERS,
+  ],
+  [
+    "PUT",
+    "/v1/simulation-assignments/telefun",
+    "simulation.assignments.write",
+    MANAGERS,
+  ],
+  [
+    "POST",
+    "/v1/simulation-assignments/:module/remove",
+    "simulation.assignments.write",
+    MANAGERS,
+  ],
 ] as const;
 export const ACCESS_MATRIX = rows.map(([method, path, capability, roles]) => ({
   method,

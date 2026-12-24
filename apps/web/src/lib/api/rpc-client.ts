@@ -1,7 +1,7 @@
 import { hc } from "hono/client";
 import { fetchOrNetworkError } from "./network-error";
 import type { ClientResponse } from "hono/client";
-import type { AppType, HealthRouteType, PracticeHistoryRoute, SidakAgentSlideReportRoute, SidakHeatmapRoute, SidakManagementReportRoute } from "@trainers/api/types";
+import type { AppType, HealthRouteType, PracticeHistoryRoute, SidakAgentSlideReportRoute, SidakHeatmapRoute, SidakManagementReportRoute, SimulationAssignmentsRoute } from "@trainers/api/types";
 import type {
   AccessGroupItemRow,
   AccountUsageSummary,
@@ -559,6 +559,11 @@ const clientOptions = { fetch: rpcFetch as typeof fetch };
 
 export const practiceHistoryClient = hc<PracticeHistoryRoute>(
   `${HC_BASE_URL}/v1/practice`,
+  clientOptions,
+);
+
+export const simulationAssignmentsClient = hc<SimulationAssignmentsRoute>(
+  `${HC_BASE_URL}/v1/simulation-assignments`,
   clientOptions,
 );
 
