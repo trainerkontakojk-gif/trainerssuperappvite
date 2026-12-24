@@ -58,7 +58,10 @@ export interface AiModelInfo {
   providerModelId?: string;
   /** False when the vendor API rejects or does not honor temperature. */
   supportsTemperature?: boolean;
-  /** Explicit Gemini GenerateContent levels verified for this model. */
+  /**
+   * Levels verified for this model: Gemini GenerateContent thinking levels, or
+   * OpenAI reasoning efforts (MINIMAL is sent as "none").
+   */
   supportedThinkingLevels?: readonly AiThinkingLevel[];
   /**
    * True when GenerateContent should send `cacheControl: { mode: "OFF" }`.
@@ -66,6 +69,12 @@ export interface AiModelInfo {
    * rate; our calls get no cache reads, so writes would only add cost.
    */
   disableCacheWrites?: boolean;
+  /**
+   * True for OpenAI models (GPT-5.6 and later) that accept
+   * `prompt_cache_options`. Cache writes cost 1.25x the input rate there, so
+   * the API sends explicit mode and writes only where a caller asks for it.
+   */
+  explicitPromptCache?: boolean;
 }
 
 export type AIProvider = "gemini" | "openai" | "sumopod" | "elevenlabs";
@@ -647,11 +656,15 @@ export const TEXT_MODELS: AiModelInfo[] = [
     id: "openai-gpt-6-luna",
     providerModelId: "gpt-6-luna",
     name: "GPT 6 Luna (OpenAI)",
-    description: "Model OpenAI hemat untuk analisis dan generasi teks.",
+    description: "Model OpenAI hemat untuk role play dan analisis teks.",
     provider: "openai",
     timeoutMs: 180_000,
     capabilities: { supportsText: true, supportsImage: false },
+    // https://developers.openai.com/api/docs/models/gpt-6-luna, checked
+    // 2026-12-24: efforts none to max.
+    supportedThinkingLevels: AI_THINKING_LEVELS,
     supportsTemperature: false,
+    explicitPromptCache: true,
   },
   {
     id: "gpt-6.1-terra",
@@ -660,7 +673,11 @@ export const TEXT_MODELS: AiModelInfo[] = [
     provider: "openai",
     timeoutMs: 180_000,
     capabilities: { supportsText: true, supportsImage: false },
+    // https://developers.openai.com/api/docs/models/gpt-6.1-terra, checked
+    // 2026-12-24: efforts none to max.
+    supportedThinkingLevels: AI_THINKING_LEVELS,
     supportsTemperature: false,
+    explicitPromptCache: true,
   },
   {
     // Replaced by GPT 6 Luna (OpenAI) on 2026-12-19; kept for usage history.
@@ -775,6 +792,8 @@ export const KETIK_PDKT_MODEL_IDS = [
   "gemini-helium",
   "gemini-3.8-flash",
   "gemini-3.5-flash-lite",
+  "openai-gpt-6-luna",
+  "gpt-6.1-terra",
   "gpt-6-luna",
   "deepseek-v4.1-flash-1017",
   "claude-sonnet-5-5",
@@ -824,9 +843,8 @@ export const AI_MODELS: AiModelInfo[] = [
 ];
 
 /**
- * Direct OpenAI text models. Selectable (priced and listed) again, but only
- * system tasks whose `providers` include "openai" can choose them; KETIK and
- * PDKT stay on KETIK_PDKT_MODEL_IDS.
+ * Direct OpenAI text models that are selectable (priced and listed). KETIK and
+ * PDKT accept only the ones also in KETIK_PDKT_MODEL_IDS.
  */
 export const OPENAI_TEXT_MODEL_IDS = [
   "openai-gpt-6-luna",

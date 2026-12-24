@@ -126,6 +126,14 @@ export function disablesGeminiCacheWrites(modelId?: string | null): boolean {
   );
 }
 
+/** OpenAI calls to these models choose where the prompt cache is written. */
+export function usesExplicitPromptCache(modelId: string): boolean {
+  return (
+    MODEL_REGISTRY.find((model) => model.id === modelId)
+      ?.explicitPromptCache === true
+  );
+}
+
 export function supportsTemperature(modelId?: string | null): boolean {
   const normalized = normalizeModelId(modelId);
   return (

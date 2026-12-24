@@ -673,7 +673,7 @@ test.describe("KETIK pilihan model AI (hermetic)", () => {
     await assertLocalDevOnlyTarget(APP_ORIGIN);
   });
 
-  test("Model terbaru tampil dulu; model lama tersimpan pindah ke bawaan", async ({
+  test("Model terbaru tampil dulu; model lama tersimpan pindah ke bawaan", { tag: "@hp" }, async ({
     page,
   }) => {
     const { audit, dialog } = await openKetikSettings(page, {
@@ -686,6 +686,8 @@ test.describe("KETIK pilihan model AI (hermetic)", () => {
       .getByRole("radio");
     await expect(models).toHaveText([
       /^Gemini Helium/,
+      /^GPT 6 Luna \(OpenAI\)/,
+      /^GPT 6\.1 Terra/,
       /^Gemini 4 Neon/,
       /^Claude Sonnet 5\.5/,
       /^Claude Opus 5\.5/,

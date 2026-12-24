@@ -206,7 +206,8 @@ export function ThinkingPolicySection({ canWrite }: { canWrite: boolean }) {
           Thinking level per use case
         </h2>
         <p className="mt-1 text-label text-muted-foreground">
-          Atur tingkat reasoning Gemini untuk tiap pekerjaan AI. Level hanya
+          Atur tingkat reasoning Gemini dan OpenAI untuk tiap pekerjaan AI. Level
+          hanya
           dikirim ketika model efektif sudah diverifikasi mendukungnya; provider
           lain, model yang belum diverifikasi, dan level yang tidak didukung
           memakai bawaan model.
@@ -289,7 +290,7 @@ export function ThinkingPolicySection({ canWrite }: { canWrite: boolean }) {
 
       <div className="border-t border-border/80 p-4 sm:p-5">
         <h3 className="text-label font-semibold text-foreground">
-          Dukungan model Gemini terverifikasi
+          Dukungan model terverifikasi
         </h3>
         <ul className="mt-2 grid gap-1 text-caption text-muted-foreground sm:grid-cols-2">
           {state.models.map((model) => (
