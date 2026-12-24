@@ -4,6 +4,7 @@ import {
   openHermeticShell,
   type ApiMock,
 } from "./helpers/hermeticShell";
+import { AI_TASK_DEFINITIONS } from "@trainers/types";
 import { assertLocalDevOnlyTarget } from "./helpers/sidakJadwalShiftingHarness";
 
 /**
@@ -260,3 +261,66 @@ test("Monitoring sets thinking level for Simulasi suara Telefun", async ({
   await expect(row.getByRole("cell").nth(1)).toContainText("High");
   expectHermetic(audit);
 });
+
+test(
+  "Penilaian PDKT dan thinking level OpenAI tampil di layar",
+  { tag: "@hp" },
+  async ({ page }) => {
+    const get = (path: string, data: unknown): ApiMock => ({
+      path: `/api/v1/ai/monitoring/${path}`,
+      method: "GET",
+      body: { success: true, data },
+    });
+    const audit = await openHermeticShell(page, {
+      path: "/monitoring/model",
+      apiMocks: [
+        get("models", {
+          items: [
+            {
+              ...INITIAL_MODELS[0],
+              task: "pdkt_evaluation",
+              label: AI_TASK_DEFINITIONS.pdkt_evaluation.label,
+              description: AI_TASK_DEFINITIONS.pdkt_evaluation.description,
+              eligible: [
+                {
+                  id: "gpt-6.1-terra",
+                  name: "GPT 6.1 Terra",
+                  provider: "openai",
+                  hasPricing: true,
+                },
+              ],
+            },
+          ],
+        }),
+        get("models/audit", { items: [] }),
+        get("thinking", {
+          items: [],
+          models: [
+            {
+              id: "gpt-6.1-terra",
+              name: "GPT 6.1 Terra",
+              supportedLevels: ["MINIMAL", "LOW", "MEDIUM", "HIGH"],
+            },
+          ],
+        }),
+        get("thinking/audit", { items: [] }),
+      ],
+    });
+    const row = page.locator("tr", { hasText: "Penilaian PDKT" });
+    await expect(row).toContainText(
+      "penilaian mengikuti model yang dipilih di pengaturan PDKT",
+    );
+    await expect(
+      page.getByText("Atur tingkat reasoning Gemini dan OpenAI"),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Dukungan model terverifikasi" }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("gpt-6.1-terra: MINIMAL, LOW, MEDIUM, HIGH"),
+    ).toBeVisible();
+    await row.getByRole("button", { name: "Ubah" }).click();
+    await expect(page.getByRole("radio", { name: "GPT 6.1 Terra" })).toBeEnabled();
+    expectHermetic(audit);
+  },
+);

@@ -95,15 +95,15 @@ function effectiveLevel(
 
 /**
  * Resolves a configured level against the model selected for this exact call.
- * Unsupported, unknown, unverified, and non-Gemini models receive no level.
+ * Unsupported, unknown, and unverified models receive no level.
  */
 export async function resolveAiThinkingLevel(
   scope: AiThinkingScope,
   effectiveModelId: string,
 ): Promise<AiThinkingLevel | undefined> {
-  const model = AI_MODELS.find((candidate) => candidate.id === effectiveModelId);
-  if (model?.provider !== "gemini") return undefined;
-  const supportedLevels = model.supportedThinkingLevels;
+  const supportedLevels = AI_MODELS.find(
+    (candidate) => candidate.id === effectiveModelId,
+  )?.supportedThinkingLevels;
   if (!supportedLevels) return undefined;
 
   const policies = await getPolicyMap();
@@ -135,7 +135,9 @@ export async function listAiThinkingPolicies(
     };
   });
   const models = SELECTABLE_MODELS.filter(
-    (model) => model.provider === "gemini" && model.capabilities?.supportsText,
+    (model) =>
+      model.capabilities?.supportsText &&
+      (model.provider === "gemini" || model.supportedThinkingLevels),
   ).map((model) => ({
     id: model.id,
     name: model.name,

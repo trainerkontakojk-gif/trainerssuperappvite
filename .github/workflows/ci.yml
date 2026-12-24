@@ -84,6 +84,7 @@ jobs:
           --project pdkt-consumer-email-stub
           --project telefun-language-evidence-stub
           --project telefun-coaching-model-stub
+          --project openai-ketik-pdkt-stub
           --project dev-database-guard
           --project subdomain-robots
           --project cloudflare-worker-guard
