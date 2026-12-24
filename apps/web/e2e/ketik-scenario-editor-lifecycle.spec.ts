@@ -54,10 +54,15 @@ const image = {
 type SavedScenario = { title: string; images?: string[]; imageAlts?: string[] };
 
 async function openEditor(page: Page) {
-  const dialog = page.getByRole("dialog", { name: "Pengaturan KETIK" });
-  await dialog.getByRole("button", { name: "Skenario baru" }).click();
+  await page
+    .getByRole("dialog", { name: "Pengaturan KETIK" })
+    .getByRole("button", { name: "Skenario baru" })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Skenario baru" });
   await dialog.getByLabel("Judul skenario").fill("Skenario lampiran");
   await dialog.getByLabel("Deskripsi skenario").fill("Deskripsi lampiran");
+  await dialog.getByRole("combobox", { name: "Kategori" }).click();
+  await page.getByRole("option", { name: "Pinjol", exact: true }).click();
   return dialog;
 }
 
@@ -103,9 +108,8 @@ test("scenario image preview is saved in settings", async ({ page }) => {
     "src",
     `data:image/png;base64,${image.buffer.toString("base64")}`,
   );
-  await expect(dialog.getByRole("button", { name: "Terapkan" })).toBeEnabled();
-  await dialog.getByRole("button", { name: "Terapkan" }).click();
-  await dialog.getByRole("button", { name: "Simpan", exact: true }).click();
+  await expect(dialog.getByRole("button", { name: "Simpan skenario" })).toBeEnabled();
+  await dialog.getByRole("button", { name: "Simpan skenario" }).click();
   await expect
     .poll(
       () =>
@@ -139,39 +143,10 @@ test("long scenario image description is editable and saves with its counter", a
   await expect(alt).toHaveValue(fullDescription);
   await expect(dialog.getByText("2000/2000", { exact: true })).toBeVisible();
 
-  await dialog.getByRole("button", { name: "Terapkan" }).click();
-  await dialog.getByRole("button", { name: "Simpan", exact: true }).click();
+  await dialog.getByRole("button", { name: "Simpan skenario" }).click();
   await expect(dialog).toBeHidden();
   expect(saved?.find((scenario) => scenario.title === "Skenario lampiran")?.imageAlts)
     .toEqual([fullDescription]);
-  expectHermetic(audit);
-});
-
-test("scenario image is saved after a settings tab round trip", async ({
-  page,
-}) => {
-  let saved: { scenarios: { title: string; images?: string[] }[] } | undefined;
-  const { audit, dialog } = await setup(page, (body) => {
-    saved = body;
-  });
-  await dialog.getByRole("tab", { name: /Karakter konsumen/ }).click();
-  await dialog.getByRole("tab", { name: /Skenario/ }).click();
-  await dialog.locator('input[type="file"]').setInputFiles(image);
-  await expect(dialog.getByRole("img", { name: "Preview 1" })).toHaveAttribute(
-    "src",
-    `data:image/png;base64,${image.buffer.toString("base64")}`,
-  );
-  await expect(dialog.getByRole("button", { name: "Terapkan" })).toBeEnabled();
-  await dialog.getByRole("button", { name: "Terapkan" }).click();
-  await dialog.getByRole("button", { name: "Simpan", exact: true }).click();
-  await expect
-    .poll(
-      () =>
-        saved?.scenarios.find(
-          (scenario) => scenario.title === "Skenario lampiran",
-        )?.images,
-    )
-    .toEqual([`data:image/png;base64,${image.buffer.toString("base64")}`]);
   expectHermetic(audit);
 });
 
@@ -188,7 +163,7 @@ test("oversized image is rejected without blocking save", async ({ page }) => {
     ),
   ).toBeVisible();
   await expect(dialog.getByRole("img", { name: "Preview 1" })).toHaveCount(0);
-  await expect(dialog.getByRole("button", { name: "Terapkan" })).toBeEnabled();
+  await expect(dialog.getByRole("button", { name: "Simpan skenario" })).toBeEnabled();
   expectHermetic(audit);
 });
 
@@ -237,7 +212,7 @@ test("a read from a discarded editor cannot affect the next editor", async ({
   await expect(
     dialog.getByRole("status").filter({ hasText: "Membaca lampiran..." }),
   ).toBeVisible();
-  await expect(dialog.getByRole("button", { name: "Terapkan" })).toBeDisabled();
+  await expect(dialog.getByRole("button", { name: "Simpan skenario" })).toBeDisabled();
   await dialog.getByRole("button", { name: "Batal", exact: true }).click();
   await page
     .getByRole("button", { name: "Buang perubahan", exact: true })
@@ -261,6 +236,6 @@ test("a read from a discarded editor cannot affect the next editor", async ({
   await expect(
     dialog.getByRole("status").filter({ hasText: "Membaca lampiran..." }),
   ).toHaveCount(0);
-  await expect(dialog.getByRole("button", { name: "Terapkan" })).toBeEnabled();
+  await expect(dialog.getByRole("button", { name: "Simpan skenario" })).toBeEnabled();
   expectHermetic(audit);
 });

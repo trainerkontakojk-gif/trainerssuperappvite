@@ -518,12 +518,11 @@ test.describe("KETIK Pengaturan (hermetic)", () => {
       dialog.getByText("Berlaku untuk sesi yang Anda mulai berikutnya."),
     ).toBeVisible();
     await expect(
-      dialog.getByRole("tab", { name: /^Skenario\s*5\/6$/ }),
+      dialog.getByRole("tab", { name: /^Skenario 5 dari 6 aktif$/ }),
     ).toBeVisible();
     for (const tab of [
-      /^Karakter konsumen/,
-      /^Identitas konsumen/,
-      /^Template cepat/,
+      /^Konsumen Acak/,
+      /^Template/,
       /^Sesi & AI/,
     ]) {
       await expect(dialog.getByRole("tab", { name: tab })).toBeVisible();
@@ -544,16 +543,13 @@ test.describe("KETIK Pengaturan (hermetic)", () => {
       }),
     ).toHaveAttribute("aria-checked", "false");
 
-    await dialog
-      .getByRole("group", { name: "Filter kategori" })
-      .getByRole("button", { name: INACTIVE_SCENARIO.category })
-      .click();
+    const category = dialog.getByRole("combobox", { name: "Kategori" });
+    await category.click();
+    await page.getByRole("option", { name: INACTIVE_SCENARIO.category }).click();
     await expect(scriptedRow).toHaveCount(0);
     await expect(inactiveRow).toBeVisible();
-    await dialog
-      .getByRole("group", { name: "Filter kategori" })
-      .getByRole("button", { name: "Semua" })
-      .click();
+    await category.click();
+    await page.getByRole("option", { name: "Semua kategori" }).click();
     await dialog
       .getByRole("searchbox", { name: "Cari skenario" })
       .fill("zzz-tidak-ada");
@@ -562,28 +558,28 @@ test.describe("KETIK Pengaturan (hermetic)", () => {
     ).toBeVisible();
     await dialog.getByRole("searchbox", { name: "Cari skenario" }).fill("");
 
-    // Hapus skenario lewat dialog aplikasi.
+    // Hapus skenario dari editornya, lewat dialog aplikasi.
     await scriptedRow
-      .getByRole("button", { name: `Hapus ${SCRIPTED_SCENARIO.title}` })
+      .getByRole("button", { name: `Ubah ${SCRIPTED_SCENARIO.title}` })
       .click();
+    await page.getByRole("button", { name: "Hapus skenario" }).click();
     const confirmDelete = page.getByRole("dialog", {
       name: "Hapus skenario ini?",
     });
     await expect(confirmDelete).toBeVisible();
     await confirmDelete.getByRole("button", { name: "Batal" }).click();
+    await page.getByRole("button", { name: "Semua skenario" }).click();
     await expect(scriptedRow).toBeVisible();
 
-    // Karakter konsumen: baris dengan pilihan "Acak".
-    await dialog.getByRole("tab", { name: /^Karakter konsumen/ }).click();
-    await expect(
-      dialog.getByRole("button", { name: "Pakai karakter Acak" }),
-    ).toHaveAttribute("aria-pressed", "true");
+    // Konsumen: kartu karakter dengan pilihan "Acak".
+    await dialog.getByRole("tab", { name: /^Konsumen/ }).click();
+    await expect(dialog.getByRole("radio", { name: /^Acak/ })).toBeChecked();
     await expect(
       dialog.getByRole("button", { name: "Karakter baru" }),
     ).toBeVisible();
 
-    // Template cepat: baris kata kunci, standar dari admin tidak bisa diubah agen.
-    await dialog.getByRole("tab", { name: /^Template cepat/ }).click();
+    // Template: baris kata kunci, standar dari admin tidak bisa diubah agen.
+    await dialog.getByRole("tab", { name: /^Template/ }).click();
     await expect(dialog.getByText("/selesai")).toBeVisible();
     await expect(
       dialog.getByRole("button", { name: "Template pribadi baru" }),
@@ -595,7 +591,7 @@ test.describe("KETIK Pengaturan (hermetic)", () => {
       dialog
         .getByRole("radiogroup", { name: "Durasi sesi" })
         .getByRole("radio", { name: "5 menit", exact: true }),
-    ).toHaveAttribute("aria-checked", "true");
+    ).toBeChecked();
     await expect(
       dialog.getByText(/Peserta tidak melihat durasi/),
     ).toBeVisible();
@@ -603,9 +599,9 @@ test.describe("KETIK Pengaturan (hermetic)", () => {
       dialog
         .getByRole("radiogroup", { name: "Tempo balasan konsumen" })
         .getByRole("radio", { name: /^Realistis/ }),
-    ).toHaveAttribute("aria-checked", "true");
+    ).toBeChecked();
     await expect(
-      dialog.getByRole("radiogroup", { name: "Model AI" }),
+      dialog.getByRole("combobox", { name: "Model AI" }),
     ).toBeVisible();
 
     const offenders = await findTextBelowFloor(dialog);
@@ -630,7 +626,7 @@ test.describe("KETIK Pengaturan (hermetic)", () => {
       .click();
     await expect(dialog.getByText("Belum disimpan")).toBeVisible();
     await expect(
-      dialog.getByRole("tab", { name: /^Skenario\s*4\/6$/ }),
+      dialog.getByRole("tab", { name: /^Skenario 4 dari 6 aktif$/ }),
     ).toBeVisible();
 
     await dialog.getByRole("button", { name: "Tutup", exact: true }).click();
@@ -681,9 +677,10 @@ test.describe("KETIK pilihan model AI (hermetic)", () => {
       selectedModel: "gpt-5.4-mini",
     });
     await dialog.getByRole("tab", { name: /^Sesi & AI/ }).click();
-    const models = dialog
-      .getByRole("radiogroup", { name: "Model AI" })
-      .getByRole("radio");
+    const model = dialog.getByRole("combobox", { name: "Model AI" });
+    await expect(model).toContainText("Gemini 3.8 Flash (bawaan)");
+    await model.click();
+    const models = page.getByRole("option");
     await expect(models).toHaveText([
       /^Gemini Helium/,
       /^GPT 6 Luna \(OpenAI\)/,
@@ -696,14 +693,7 @@ test.describe("KETIK pilihan model AI (hermetic)", () => {
       /^Gemini 3\.8 Flash/,
       /^Gemini 3\.5 Flash Lite/,
     ]);
-    const helium = models.filter({ hasText: "Gemini Helium" });
-    const flash = models.filter({ hasText: "Gemini 3.8 Flash" });
-    const lite = models.filter({ hasText: "Gemini 3.5 Flash Lite" });
-    await expect(helium).toHaveAttribute("aria-checked", "false");
-    await expect(flash).toHaveAttribute("aria-checked", "true");
-    await expect(lite).toHaveAttribute("aria-checked", "false");
-
-    await lite.click();
+    await models.filter({ hasText: "Gemini 3.5 Flash Lite" }).click();
     const saveRequest = page.waitForRequest(
       (request) =>
         request.method() === "PUT" &&

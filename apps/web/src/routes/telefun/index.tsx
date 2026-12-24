@@ -261,14 +261,8 @@ export default function TelefunLanding() {
   };
 
   const handleSaveSettings = async (newSettings: TelefunAppSettings) => {
-    try {
-      await saveTelefunSettings(newSettings);
-      setSettings(newSettings);
-      notify.success("Pengaturan Telefun tersimpan.");
-    } catch (error) {
-      notify.error("Pengaturan belum tersimpan. Coba lagi.");
-      throw error;
-    }
+    await saveTelefunSettings(newSettings);
+    setSettings(newSettings);
   };
 
   const startCallOnce = async (

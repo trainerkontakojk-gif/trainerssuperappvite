@@ -1,8 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import type { PdktScenario, PdktConsumerType } from "@trainers/types";
 import type { PdktAppSettings as AppSettings } from "../../pdktSettings";
 import { useCrudForm } from "../../../../hooks/useCrudForm";
-import { notify } from "../../../../lib/toast";
+import {
+  useSettingsDraft,
+  type PersistSettingsItem,
+} from "../../../../hooks/useSettingsDraft";
 import { DEFAULT_PDKT_MODEL_ID, coercePdktModelId } from "../../pdktSettings";
 import {
   normalizePdktConsumerDraft,
@@ -102,12 +105,31 @@ function toSettings(
   });
 }
 
-/** Ganti item dengan id yang sama, atau tambahkan di akhir. */
-export function upsertById<T extends { id: string }>(items: T[], item: T): T[] {
-  return items.some((current) => current.id === item.id)
-    ? items.map((current) => (current.id === item.id ? item : current))
-    : [...items, item];
-}
+export type PersistPdktItem = PersistSettingsItem<
+  AppSettings,
+  PdktSettingsDraft
+>;
+
+const SCENARIO_DEFAULTS: Omit<PdktScenario, "id"> = {
+  category: "",
+  title: "",
+  description: "",
+  primaryRecipientType: "ojk",
+  recipientMode: "single",
+  recipientEmails: [],
+  sampleEmailTemplate: { subject: "", body: "" },
+  alwaysUseSampleEmail: false,
+  isActive: true,
+  attachmentImages: [],
+};
+
+const CONSUMER_DEFAULTS: Omit<PdktConsumerType, "id"> = {
+  name: "",
+  description: "",
+  difficulty: "Medium",
+  tone: "",
+  isCustom: true,
+};
 
 export function usePdktSettingsDraft({
   settings,
@@ -118,52 +140,10 @@ export function usePdktSettingsDraft({
   defaultConsumerTypes,
 }: UsePdktSettingsDraftProps) {
   const [activeTab, setActiveTab] = useState<PdktSettingsTab>("scenarios");
-  const [isSaving, setIsSaving] = useState(false);
-  const saveInFlightRef = useRef(false);
-  /** Pengaturan yang baru dikirim `persistItem`; draft sudah memuatnya. */
-  const persistedRef = useRef<AppSettings | null>(null);
-  const saved = useMemo(() => toDraft(settings), [settings]);
-  const [draft, setDraft] = useState<PdktSettingsDraft>(saved);
-
-  const updateDraft = useCallback(
-    (patch: Partial<PdktSettingsDraft>) =>
-      setDraft((previous) => ({ ...previous, ...patch })),
-    [],
-  );
-
-  const scenarioDefaultValues = useMemo(
-    () => ({
-      category: "",
-      title: "",
-      description: "",
-      primaryRecipientType: "ojk" as const,
-      recipientMode: "single" as const,
-      recipientEmails: [] as string[],
-      sampleEmailTemplate: {
-        subject: "",
-        body: "",
-      },
-      alwaysUseSampleEmail: false,
-      isActive: true,
-      attachmentImages: [],
-    }),
-    [],
-  );
-
-  const consumerDefaultValues = useMemo(
-    () => ({
-      name: "",
-      description: "",
-      difficulty: "Medium" as const,
-      tone: "",
-      isCustom: true,
-    }),
-    [],
-  );
 
   const scenarioForm = useCrudForm<PdktScenario>({
     generateId: () => `s-${Date.now()}`,
-    defaultValues: scenarioDefaultValues,
+    defaultValues: SCENARIO_DEFAULTS,
     validate: (draft) => !!(draft.title && draft.description && draft.category),
     createItem: (id, draft) => ({
       id,
@@ -173,7 +153,7 @@ export function usePdktSettingsDraft({
 
   const consumerForm = useCrudForm<PdktConsumerType>({
     generateId: () => `c-${Date.now()}`,
-    defaultValues: consumerDefaultValues,
+    defaultValues: CONSUMER_DEFAULTS,
     validate: (draft) => !!(draft.name && draft.description),
     createItem: (id, draft) => ({
       id,
@@ -182,108 +162,42 @@ export function usePdktSettingsDraft({
   });
   const closeScenarioForm = scenarioForm.close;
   const closeConsumerForm = consumerForm.close;
+  const closeEditors = useCallback(() => {
+    closeScenarioForm();
+    closeConsumerForm();
+  }, [closeScenarioForm, closeConsumerForm]);
 
-  const resetDraft = useCallback(
-    (next: PdktSettingsDraft) => {
-      setDraft(next);
-      closeScenarioForm();
-      closeConsumerForm();
-    },
-    [closeScenarioForm, closeConsumerForm],
-  );
-
-  // Muat ulang draft saat dialog dibuka atau pengaturan tersimpan berganti,
-  // kecuali bila pergantian itu berasal dari `persistItem`: draft masih memuat
-  // perubahan lain yang belum disimpan.
-  useEffect(() => {
-    if (!isOpen) return;
-    const ownSave = persistedRef.current === settings;
-    persistedRef.current = null;
-    if (!ownSave) resetDraft(saved);
-  }, [isOpen, settings, saved, resetDraft]);
-
-  /** Kirim ke server; galat ditampilkan di sini. True bila tersimpan. */
-  const send = async (next: AppSettings): Promise<boolean> => {
-    if (saveInFlightRef.current) return false;
-    saveInFlightRef.current = true;
-    setIsSaving(true);
-    try {
-      await onSave(next);
-      return true;
-    } catch (e) {
-      console.error(e);
-      notify.error(pdktSettingsSaveErrorMessage(e));
-      return false;
-    } finally {
-      saveInFlightRef.current = false;
-      setIsSaving(false);
-    }
-  };
-
-  const handleSave = async () => {
-    if (await send(toSettings(settings, draft))) onClose();
-  };
-
-  /**
-   * Simpan satu perubahan dari editor skenario atau karakter. `edit` diterapkan
-   * ke pengaturan tersimpan terakhir, jadi perubahan lain yang belum disimpan
-   * tidak ikut terkirim, lalu ke draft supaya perubahan itu tetap ada.
-   */
-  const persistItem = async (
-    edit: (current: PdktSettingsDraft) => PdktSettingsDraft,
-    successMessage: string,
-  ): Promise<boolean> => {
-    const next = toSettings(settings, edit(saved));
-    persistedRef.current = next;
-    if (!(await send(next))) {
-      persistedRef.current = null;
-      return false;
-    }
-    setDraft(edit);
-    notify.success(successMessage);
-    return true;
-  };
-
-  /** Pulihkan bawaan dan langsung simpan; konfirmasi ada di pemanggil. */
-  const handleResetDefaults = async () => {
-    const defaults: AppSettings = {
-      scenarios: defaultScenarios,
-      consumerTypes: defaultConsumerTypes,
-      enableImageGeneration: true,
-      globalConsumerTypeId: "random",
-      selectedModel: DEFAULT_PDKT_MODEL_ID,
-      consumerNameMentionPattern: "random",
-      writingStyleMode: "training",
-      customIdentity: EMPTY_IDENTITY,
-    };
-    if (await send(defaults)) onClose();
-  };
-
-  // Skenario bisa memuat lampiran base64: dibandingkan hanya saat daftarnya
-  // berubah, bukan di setiap render atau ketikan.
-  const scenariosChanged = useMemo(
-    () => JSON.stringify(draft.scenarios) !== JSON.stringify(saved.scenarios),
-    [draft.scenarios, saved.scenarios],
-  );
-  const hasUnsavedChanges =
-    scenariosChanged ||
-    JSON.stringify({ ...draft, scenarios: null }) !==
-      JSON.stringify({ ...saved, scenarios: null }) ||
-    scenarioForm.isDirty(draft.scenarios) ||
-    consumerForm.isDirty(draft.consumerTypes);
+  const { restoreDefaults, hasDraftChanges, ...core } = useSettingsDraft({
+    settings,
+    isOpen,
+    toDraft,
+    toSettings,
+    onSave,
+    onClose,
+    errorMessage: pdktSettingsSaveErrorMessage,
+    closeEditors,
+  });
 
   return {
+    ...core,
     activeTab,
     setActiveTab,
-    draft,
-    updateDraft,
     scenarioForm,
     consumerForm,
-    handleSave,
-    persistItem,
-    handleResetDefaults,
-    isSaving,
-    hasUnsavedChanges,
-    discardUnsavedChanges: () => resetDraft(saved),
+    handleResetDefaults: () =>
+      restoreDefaults({
+        scenarios: defaultScenarios,
+        consumerTypes: defaultConsumerTypes,
+        enableImageGeneration: true,
+        globalConsumerTypeId: "random",
+        selectedModel: DEFAULT_PDKT_MODEL_ID,
+        consumerNameMentionPattern: "random",
+        writingStyleMode: "training",
+        customIdentity: EMPTY_IDENTITY,
+      }),
+    hasUnsavedChanges:
+      hasDraftChanges ||
+      scenarioForm.isDirty(core.draft.scenarios) ||
+      consumerForm.isDirty(core.draft.consumerTypes),
   };
 }

@@ -83,6 +83,19 @@ export function useCrudForm<T extends { id: string }>({
     [editingId, draft, generateId, validate, createItem, updateItem],
   );
 
+  /** Item yang sedang diedit atau item baru; null bila isian belum sah. */
+  const toItem = useCallback(
+    (items: T[], draftOverride?: Omit<T, "id">): T | null => {
+      const next = save(items, draftOverride);
+      return next === items
+        ? null
+        : (next.find((item, index) =>
+            editingId ? item.id === editingId : index === items.length,
+          ) ?? null);
+    },
+    [save, editingId],
+  );
+
   const remove = useCallback((id: string, items: T[]): T[] => {
     return items.filter((item) => item.id !== id);
   }, []);
@@ -120,6 +133,7 @@ export function useCrudForm<T extends { id: string }>({
     openEdit,
     close,
     save,
+    toItem,
     remove,
     isDirty,
     isValid,
