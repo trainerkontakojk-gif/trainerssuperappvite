@@ -123,10 +123,16 @@ test.beforeAll(async () => {
       coachingComplete = true;
       return reply(true);
     }
+    if (url.pathname === "/rest/v1/ai_model_policy")
+      return reply(
+        ["telefun_assessment", "telefun_coaching"].map((task) => ({
+          task,
+          model_id: "gemini-3.8-flash",
+        })),
+      );
     if (
       req.method === "GET" &&
       [
-        "/rest/v1/ai_model_policy",
         "/rest/v1/ai_thinking_policy",
         "/rest/v1/ai_pricing_settings",
         "/rest/v1/ai_pricing_schedule",

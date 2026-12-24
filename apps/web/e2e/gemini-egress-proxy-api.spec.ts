@@ -55,12 +55,14 @@ async function fixtures(service: LocalService) {
           is_deleted: false,
         }),
       );
-    } else if (
-      req.method === "GET" &&
-      (path === "/rest/v1/ai_model_policy" ||
-        path === "/rest/v1/ai_thinking_policy")
-    ) {
-      // No custom model or thinking policy: the real resolvers use their code defaults.
+    } else if (req.method === "GET" && path === "/rest/v1/ai_model_policy") {
+      // This suite exercises Gemini egress even when assessment defaults to OpenAI.
+      res.end(
+        JSON.stringify([
+          { task: "telefun_assessment", model_id: "gemini-3.8-flash" },
+        ]),
+      );
+    } else if (req.method === "GET" && path === "/rest/v1/ai_thinking_policy") {
       res.end("[]");
     } else if (
       service === "telefun" &&

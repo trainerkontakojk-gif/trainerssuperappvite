@@ -123,6 +123,10 @@ test.beforeAll(async () => {
       storedRecommendations = payload.p_recommendations;
       return reply(true);
     }
+    if (url.pathname === "/rest/v1/ai_pricing_settings")
+      return reply([
+        { input_price_usd_per_million: 1, output_price_usd_per_million: 5 },
+      ]);
     if (req.method === "GET" && url.pathname === "/rest/v1/ai_model_policy")
       return reply(
         policyRows.map((policy) => ({
@@ -171,6 +175,16 @@ test.beforeAll(async () => {
   globalThis.fetch = async (input, init) => {
     const request = new Request(input, init);
     const url = new URL(request.url);
+    if (url.hostname === "api.openai.com") {
+      const body = await request.json();
+      expect(body.model).toBe("gpt-6.1-terra");
+      expect(body.max_output_tokens).toBeGreaterThan(0);
+      return Response.json({
+        status: "completed",
+        output_text: coachingReply,
+        usage: { input_tokens: 100, output_tokens: 40, total_tokens: 140 },
+      });
+    }
     if (url.hostname === "ai.sumopod.com") {
       const body = await request.json();
       sumopodCalls.push({ model: body.model, body });
@@ -250,16 +264,19 @@ test("coaching follows its own model policy while assessment stays on Gemini", a
   });
 });
 
-test("without a coaching policy the summary uses the Gemini code default", async () => {
+test("without a coaching policy the summary uses the Terra code default", async () => {
   // The assessment policy no longer decides the coaching model.
   reset([{ task: "telefun_assessment", model_id: "gemini-4-neon" }]);
   await score();
 
   expect(sumopodCalls).toEqual([]);
-  const coaching = geminiCalls.filter((call) => call.kind === "coaching");
-  expect(coaching).toHaveLength(1);
-  expect(coaching[0]!.model).toBe("gemini-3.8-flash");
-  expect(JSON.stringify(coaching[0]!.schema)).toContain("recommendations");
+  expect(geminiCalls.some((call) => call.kind === "coaching")).toBe(false);
+  expect(usage).toContainEqual(
+    expect.objectContaining({
+      model_id: "gpt-6.1-terra",
+      action: "coaching_summary",
+    }),
+  );
   expect(storedRecommendations).toEqual(RECOMMENDATIONS);
 });
 

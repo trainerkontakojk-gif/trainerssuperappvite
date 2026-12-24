@@ -246,6 +246,9 @@ test("Gemini 4 policy supports scoring, coaching and replay annotations", async 
   requestedModelUrls.length = 0;
   let observedAssessment: unknown;
   try {
+    // Keep this provider-specific diagnostic on Gemini for all four calls.
+    runSql(env, `INSERT INTO ai_model_policy(task,model_id,updated_by)
+      VALUES ('telefun_coaching','${MODEL_ID}','${agent.userId}');`);
     const policy = await tnaApiRequest(
       app,
       "http://localhost/api/v1/ai/monitoring/models/telefun_assessment",
@@ -370,7 +373,7 @@ test("Gemini 4 policy supports scoring, coaching and replay annotations", async 
       });
     runSql(
       env,
-      `DELETE FROM ai_model_policy WHERE task='telefun_assessment' AND updated_by='${agent.userId}'; DELETE FROM ai_model_policy_audit WHERE changed_by='${agent.userId}';`,
+      `DELETE FROM ai_model_policy WHERE task IN ('telefun_assessment','telefun_coaching') AND updated_by='${agent.userId}'; DELETE FROM ai_model_policy_audit WHERE changed_by='${agent.userId}';`,
     );
     (
       await import("../../api/src/lib/ai-model-policy")

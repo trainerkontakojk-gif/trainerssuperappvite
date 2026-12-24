@@ -68,7 +68,7 @@ export function SettingsInput({
   return (
     <Input
       className={cn(
-        "min-h-11 w-full rounded-lg bg-background text-label",
+        "min-h-[44px] w-full rounded-lg bg-background text-label any-pointer-coarse:text-[16px]",
         className,
       )}
       {...props}
@@ -87,7 +87,7 @@ export function SettingsTextarea({
   return (
     <Textarea
       className={cn(
-        "min-h-24 resize-y rounded-lg bg-background text-label",
+        "min-h-24 resize-y rounded-lg bg-background text-label any-pointer-coarse:text-[16px]",
         className,
       )}
       {...props}

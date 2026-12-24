@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { createAdminClient } from "../lib/supabase";
 import {
   analyzeVoiceQuality,
+  generateCoachingSummary,
   isTelefunWebRtcSeekableAgentPath,
 } from "../lib/telefun-analysis";
 import { isTelefunCaptureScoringReady } from "../lib/telefun-capture-readiness";
@@ -349,6 +350,7 @@ export async function persistScoringAssessment(
   assessment: VoiceQualityAssessment,
   userId?: string,
   claimTokenHash?: string | null,
+  coaching?: import("../lib/telefun-coaching-contract").CoachingSummary,
 ): Promise<boolean> {
   const adminClient = createAdminClient();
   const accepted = await completeScoringAssessment(
@@ -356,7 +358,19 @@ export async function persistScoringAssessment(
     assessment,
     claimTokenHash,
   );
-  if (accepted) return true;
+  if (accepted) {
+    // A readback of another worker's success must never publish our coaching.
+    if (coaching && userId) {
+      const saved = await generateCoachingSummary(
+        sessionId,
+        userId,
+        coaching,
+      ).catch(() => null);
+      if (!saved?.success)
+        console.warn("[Telefun] Coaching tidak tersimpan", sessionId);
+    }
+    return true;
+  }
 
   const { data: current, error: readbackError } = await adminClient
     .from("telefun_history")
@@ -478,6 +492,7 @@ export async function processScoringJob(
         result.assessment,
         job.userId,
         claimTokenHash,
+        result.coaching,
       );
       if (!persisted) {
         throw new TransientScoringError(

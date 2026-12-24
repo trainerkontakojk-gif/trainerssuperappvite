@@ -1,9 +1,18 @@
+import { TELEFUN_INVALID_ASSESSMENT_ERROR } from "./telefun-scoring-errors";
 import { createAdminClient } from "./supabase";
 import { generateGeminiContent } from "./gemini";
 import { resolveAiThinkingLevel } from "./ai-thinking-policy";
 import { getProviderFromModelId } from "./ai-models";
 import { generateCompatibleContent } from "./ai-text";
-import { z } from "zod";
+import {
+  coachingSummarySchema,
+  COACHING_RESPONSE_SCHEMA,
+  type CoachingSummary,
+} from "./telefun-coaching-contract";
+import {
+  hasTelefunPricing,
+  TELEFUN_PRICING_ERROR,
+} from "./telefun-openai-budget";
 import { resolveTaskModel } from "./ai-model-policy";
 import { isTelefunCaptureScoringReady } from "./telefun-capture-readiness";
 import {
@@ -15,7 +24,6 @@ import { isRetiredTelefunOpenAiRealtimeSelection } from "@trainers/types";
 import { parseJsonFromModelText } from "./ai-json";
 import { applyTelefunSpeechMetrics } from "./telefun-speech-metrics";
 import {
-  TELEFUN_INVALID_ASSESSMENT_ERROR,
   scoreTelefunRecording,
 } from "./telefun-scoring";
 import {
@@ -25,7 +33,6 @@ import {
 } from "./telefun-hold-assessment";
 import { TELEFUN_OPENAI_SCORING_DISABLED_REASON } from "./telefun-openai-assessment";
 import {
-  canReviewTelefunContent,
   logTelefunContentReview,
   normalizeTelefunContentReview,
 } from "./telefun-content-review";
@@ -87,6 +94,7 @@ export async function analyzeVoiceQuality(
 ): Promise<{
   success: boolean;
   assessment?: VoiceQualityAssessment;
+  coaching?: CoachingSummary;
   error?: string;
 }> {
   const modelId =
@@ -260,6 +268,7 @@ export async function analyzeVoiceQuality(
   // claim through the existing retry path; no other provider is tried.
   const transcript = parseTelefunTranscript(row.messages);
   const scoring = await scoreTelefunRecording({
+    signal,
     modelId,
     userId,
     scenarioTitle: row.scenario_title ?? "",
@@ -283,7 +292,7 @@ export async function analyzeVoiceQuality(
     const assessment = parseVoiceQualityAssessment({
       ...normalized,
       // Anotasi isi tidak memengaruhi skor; tanpa transkrip dua arah `null`.
-      contentReview: canReviewTelefunContent(transcript)
+      contentReview: scoring.reviewContent
         ? logTelefunContentReview(
             sessionId,
             rawAssessment,
@@ -299,7 +308,7 @@ export async function analyzeVoiceQuality(
       throw new Error("Invalid assessment after hold normalization");
     }
 
-    return { success: true, assessment };
+    return { success: true, assessment, coaching: scoring.coaching };
   } catch (err) {
     console.error("[Telefun] Parse error for assessment:", err);
     return { success: false, error: TELEFUN_INVALID_ASSESSMENT_ERROR };
@@ -309,36 +318,6 @@ export async function analyzeVoiceQuality(
 const COACHING_SYSTEM_INSTRUCTION =
   "Anda adalah pelatih customer service senior dan mentor QA OJK 157 dengan pengalaman coaching agent. Berikan rekomendasi yang TAJAM, SPESIFIK, dan MEMBANGUN — setiap saran harus actionable, merujuk ke indikator penilaian Telefun yang sudah ditentukan, dan dapat langsung dipraktikkan agen. Hindari saran generik atau singkat. Semua balasan WAJIB Bahasa Indonesia.";
 
-/** One reply shape for every provider: JSON-object mode cannot return an array. */
-const coachingSummarySchema = z.object({
-  recommendations: z
-    .array(
-      z.object({
-        text: z.string().trim().min(1),
-        priority: z.number(),
-      }),
-    )
-    .min(1),
-});
-
-const COACHING_RESPONSE_SCHEMA = {
-  type: "object",
-  properties: {
-    recommendations: {
-      type: "array",
-      items: {
-        type: "object",
-        properties: {
-          text: { type: "string" },
-          priority: { type: "number" },
-        },
-        required: ["text", "priority"],
-      },
-    },
-  },
-  required: ["recommendations"],
-};
-
 /**
  * Text-only coaching after scoring. Its model comes from the
  * `telefun_coaching` policy, separate from the model that heard the audio.
@@ -346,6 +325,7 @@ const COACHING_RESPONSE_SCHEMA = {
 export async function generateCoachingSummary(
   sessionId: string,
   userId: string,
+  prepared?: CoachingSummary,
 ): Promise<{
   success: boolean;
   summary?: { recommendations: Array<{ text: string; priority: number }> };
@@ -364,6 +344,16 @@ export async function generateCoachingSummary(
   if (fetchError || !row) return { success: false, error: "Session not found" };
   if (row.user_id !== userId) return { success: false, error: "Unauthorized" };
 
+  const save = async (summary: CoachingSummary) => {
+    const { error } = await adminClient.rpc("upsert_telefun_coaching_summary", {
+      p_session_id: sessionId,
+      p_recommendations: summary.recommendations,
+    });
+    return error
+      ? { success: false, error: "Gagal menyimpan ringkasan coaching." }
+      : { success: true, summary };
+  };
+  if (prepared) return save(prepared);
   const prompt = `
     Berdasarkan simulasi Telefun berikut:
     Skenario: ${row.scenario_title}
@@ -395,6 +385,8 @@ export async function generateCoachingSummary(
   } as const;
   const contents = [{ role: "user", parts: [{ text: prompt }] }];
   const provider = getProviderFromModelId(modelId);
+  if (provider === "openai" && !(await hasTelefunPricing(modelId)))
+    return { success: false, error: TELEFUN_PRICING_ERROR };
   const response =
     provider === "gemini"
       ? await generateGeminiContent({
@@ -411,6 +403,7 @@ export async function generateCoachingSummary(
           userId,
         })
       : await generateCompatibleContent(provider, {
+          maxOutputTokens: 3072,
           model: modelId,
           systemInstruction: COACHING_SYSTEM_INSTRUCTION,
           contents,
@@ -430,15 +423,7 @@ export async function generateCoachingSummary(
     const { recommendations } = coachingSummarySchema.parse(
       parseJsonFromModelText(response.text),
     );
-    const { error: rpcError } = await adminClient.rpc(
-      "upsert_telefun_coaching_summary",
-      {
-        p_session_id: sessionId,
-        p_recommendations: recommendations,
-      },
-    );
-    if (rpcError) throw rpcError;
-    return { success: true, summary: { recommendations } };
+    return await save({ recommendations });
   } catch (err) {
     console.error("[Telefun] Error generating summary:", err);
     return { success: false, error: "Gagal membuat ringkasan coaching." };

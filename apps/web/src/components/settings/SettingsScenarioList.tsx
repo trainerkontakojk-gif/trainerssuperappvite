@@ -96,7 +96,7 @@ export function SettingsScenarioList<T extends SettingsScenario>({
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Cari skenario"
             aria-label="Cari skenario"
-            className="min-w-0 flex-1 bg-transparent text-label text-foreground outline-none placeholder:text-muted-foreground"
+            className="min-w-0 flex-1 bg-transparent text-label text-foreground outline-none any-pointer-coarse:text-[16px] placeholder:text-muted-foreground"
           />
         </label>
         {categories.length > 1 && (

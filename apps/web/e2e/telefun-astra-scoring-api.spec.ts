@@ -52,6 +52,7 @@ const COACHING = {
 };
 
 interface OpenAiBody {
+  max_output_tokens?: number;
   model: string;
   instructions?: string;
   reasoning?: { effort: string };
@@ -76,8 +77,10 @@ let row: Record<string, unknown>;
 let policyRows: Array<{ task: string; model_id: string }>;
 let openAiCalls: OpenAiBody[];
 let geminiCalls: Array<{ model: string; payload: GeminiPayload }>;
+let failure: "incomplete" | "busy" | "unpriced" | undefined;
 let failReport: boolean;
 let storedRecommendations: unknown[] | undefined;
+let summaryRow: Record<string, unknown> | undefined;
 let storedAnnotations: unknown[] | undefined;
 let usage: Record<string, unknown>[];
 let recording: Buffer;
@@ -130,9 +133,11 @@ function reset(overrides: Record<string, unknown> = {}) {
   invalidatePolicy();
   openAiCalls = [];
   geminiCalls = [];
+  failure = undefined;
   failReport = false;
   storedRecommendations = undefined;
   storedAnnotations = undefined;
+  summaryRow = undefined;
   usage = [];
   recording = speech;
   row = {
@@ -184,13 +189,25 @@ test.beforeAll(async () => {
         row.scoring_claim_token_hash = payload.p_claim_token_hash;
         return reply(true);
       case "/rest/v1/rpc/complete_telefun_scoring":
+        if (row.lost) {
+          row.scoring_status = "completed";
+          return reply(false);
+        }
         row.voice_assessment = payload.p_voice_assessment;
         row.scoring_status = "completed";
         return reply(true);
       case "/rest/v1/rpc/upsert_telefun_coaching_summary":
+        summaryRow = {
+          recommendations: payload.p_recommendations,
+          ai_annotation_count: payload.p_ai_annotation_count,
+          ai_annotation_checksum: payload.p_ai_annotation_checksum,
+        };
         storedRecommendations = payload.p_recommendations;
         return reply(true);
+      case "/rest/v1/telefun_coaching_summary":
+        return reply(summaryRow ? [summaryRow] : []);
       case "/rest/v1/telefun_replay_annotations":
+        if (req.method === "GET") return reply(storedAnnotations ?? []);
         if (req.method === "POST") storedAnnotations = payload;
         return reply(req.method === "POST" ? payload : []);
       case "/rest/v1/ai_model_policy":
@@ -200,6 +217,17 @@ test.beforeAll(async () => {
             updated_by: null,
             updated_at: "2026-12-24T00:00:00Z",
           })),
+        );
+      case "/rest/v1/ai_pricing_settings":
+        return reply(
+          failure === "unpriced"
+            ? []
+            : [
+                {
+                  input_price_usd_per_million: 8,
+                  output_price_usd_per_million: 40,
+                },
+              ],
         );
       case "/rest/v1/ai_usage_logs":
         usage.push(payload);
@@ -250,6 +278,12 @@ test.beforeAll(async () => {
     if (hostname !== "api.openai.com") return guardedFetch(request);
     const body = (await request.json()) as OpenAiBody;
     openAiCalls.push(body);
+    if (failure === "busy") return new Response("{}", { status: 503 });
+    if (failure === "incomplete")
+      return Response.json({
+        status: "incomplete",
+        usage: { input_tokens: 900, output_tokens: 300, total_tokens: 1200 },
+      });
     const fields = body.text?.format.schema?.properties ?? {};
     if ("highlights" in fields && failReport)
       return Response.json({ error: { message: "bad" } }, { status: 400 });
@@ -257,7 +291,7 @@ test.beforeAll(async () => {
       "fillers" in fields
         ? hearingFor(fields)
         : "highlights" in fields
-          ? REPORT
+          ? { ...REPORT, ...("recommendations" in fields ? COACHING : {}) }
           : "annotations" in fields
             ? ANNOTATIONS
             : COACHING;
@@ -311,7 +345,7 @@ test("Astra mendengar satu kali tanpa jeda sunyi dan Terra menulis penjelasannya
     .toEqual(COACHING.recommendations);
 
   expect(geminiCalls).toEqual([]);
-  expect(openAiCalls.map((call) => call.model)).toEqual([ASTRA, TERRA, TERRA]);
+  expect(openAiCalls.map((call) => call.model)).toEqual([ASTRA, TERRA]);
   const [hearing, report] = openAiCalls as [OpenAiBody, OpenAiBody];
 
   // 18 dari 30 detik rekaman adalah jeda; sisanya tidak dikirim.
@@ -326,7 +360,7 @@ test("Astra mendengar satu kali tanpa jeda sunyi dan Terra menulis penjelasannya
   );
   expect(audioOf(report)).toBeNull();
   expect(promptOf(report)).toContain("Nada datar saat menyebut tagihan.");
-  expect(promptOf(report)).toContain(AGENT_TEXT);
+  expect(promptOf(report).split(AGENT_TEXT)).toHaveLength(2);
 
   const assessment = row.voice_assessment as Record<string, any>;
   expect(assessment.intonation).toEqual({ score: 6, ...REPORT.intonation });
@@ -512,4 +546,81 @@ test("Gemini: bicara terlalu pendek tanpa biaya, kegagalan tidak pindah ke OpenA
   expect((await post("/score")).status).toBe(500);
   expect(openAiCalls).toEqual([]);
   expect(row.voice_assessment).toBeNull();
+});
+
+test("bawaan OpenAI memulihkan transkrip parsial, dua permintaan dibatasi", async () => {
+  reset({
+    messages: [messages[0], { ...messages[1], text: "Baik Bu saya periksa" }],
+  });
+  policyRows = [];
+  expect((await post("/score")).status).toBe(200);
+  await expect
+    .poll(() => storedRecommendations)
+    .toEqual(COACHING.recommendations);
+  expect(openAiCalls.map((c) => c.model)).toEqual([ASTRA, TERRA]);
+  expect(openAiCalls[0]!.text?.format.schema?.properties).toHaveProperty(
+    "transcript",
+  );
+  expect(row.voice_assessment).toMatchObject({ transcript: AGENT_TEXT });
+  for (const call of openAiCalls)
+    expect(call.max_output_tokens).toBeGreaterThan(0);
+});
+test("respons tidak lengkap tetap tercatat sesuai penggunaan", async () => {
+  reset();
+  failure = "incomplete";
+  expect((await post("/score")).status).toBe(500);
+  expect(usage[0]).toMatchObject({
+    status: "failed",
+    input_tokens: 900,
+    output_tokens: 300,
+    total_tokens: 1200,
+    estimated_cost_usd: 0.0192,
+  });
+  expect(row.voice_assessment).toBeNull();
+});
+test("tanpa harga tidak ada panggilan, gangguan hanya diulang sekali", async () => {
+  reset();
+  failure = "unpriced";
+  const response = await post("/score");
+  expect(response.status).toBe(503);
+  expect((await response.json()).error.code).toBe("MODEL_NO_PRICING");
+  expect(openAiCalls).toHaveLength(0);
+  reset();
+  failure = "busy";
+  expect((await post("/score")).ok).toBe(false);
+  expect(openAiCalls).toHaveLength(2);
+});
+
+test("anotasi tersimpan utuh tidak mengirim ulang audio, checksum berubah dibuat ulang", async () => {
+  reset();
+  expect((await post("/annotations/generate")).ok).toBe(true);
+  const again = await post("/annotations/generate");
+  expect((await again.json()).data.annotations).toEqual(storedAnnotations);
+  expect(openAiCalls).toHaveLength(1);
+  summaryRow!.ai_annotation_checksum = "invalid";
+  expect((await post("/annotations/generate")).ok).toBe(true);
+  expect(openAiCalls).toHaveLength(2);
+});
+
+test("worker menyimpan coaching gabungan hanya jika klaimnya menang", async () => {
+  const { processScoringJob } =
+    await import("../../api/src/services/telefun-scoring-service");
+  const claimTokenHash = "a".repeat(64);
+  for (const lost of [false, true]) {
+    reset({
+      scoring_status: "processing",
+      scoring_claim_token_hash: claimTokenHash,
+      lost,
+    });
+    const result = await processScoringJob({
+      sessionId,
+      userId: actorId,
+      claimTokenHash,
+    });
+    expect(result.status).toBe("completed");
+    expect(storedRecommendations).toEqual(
+      lost ? undefined : COACHING.recommendations,
+    );
+    expect(openAiCalls.map((call) => call.model)).toEqual([ASTRA, TERRA]);
+  }
 });

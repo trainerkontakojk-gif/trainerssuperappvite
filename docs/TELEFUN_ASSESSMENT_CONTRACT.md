@@ -7,13 +7,14 @@ sama.
 ## Model penilai dan error anotasi
 
 Model penilai dipilih melalui Monitoring → Model untuk tugas `telefun_assessment`.
-Gemini 4 Neon dan Gemini 3.8 Flash mendukung input audio; bawaan kode tetap
-Gemini 3.8 Flash. Pilihan ini tidak mengubah model konsumen Gemini Live.
+Bawaan kode adalah GPT 6.3 Astra. Pilihan eksplisit di Monitoring tetap berlaku, termasuk Gemini 4 Neon dan Gemini 3.8 Flash. Pilihan ini tidak mengubah model konsumen Gemini Live.
 Sejak 2026-12-19 Gemini 4 Hydrogen tidak lagi bisa dipilih (diganti Gemini
 Helium), dan Helium belum ditawarkan untuk tugas ini karena input audionya belum
 dicek dengan panggilan nyata.
 [Bukti audio Hydrogen](archive/plans/telefun-hydrogen-annotations-fix.md)
 memakai audio sintetis; bukti tersebut bukan evaluasi menyeluruh akurasi penilaian.
+
+Jika JSON hasil AI rusak atau indikator wajib hilang, antrean dapat mencoba lagi hingga total tiga percobaan. Rekaman dengan suara agen kurang dari lima detik keluar dari antrean tanpa dikirim ke AI.
 
 ### Alur penilaian
 
@@ -36,18 +37,28 @@ Sejak 2026-12-24 Gemini dan OpenAI memakai satu alur hemat yang sama
 Teks agen berasal dari transkrip panggilan (`messages`), jadi `reviewTranscript`
 hasil baru bernilai `null` dan salah dengar pada panggilan tidak dikoreksi. Hasil
 lama yang menyimpan `reviewTranscript` tetap ditampilkan. Model menulis transkrip
-sendiri hanya bila transkrip panggilan kosong. WPM adalah jumlah kata transkrip
+sendiri bila transkrip panggilan kosong. Astra juga menyalin ucapan bila teks
+agen memuat [tidak jelas] atau menghasilkan kurang dari 90 atau lebih dari 240
+WPM. Ini heuristik kelengkapan, bukan batas nilai. Tanpa batas giliran pada
+transkrip pengganti, telaah kutipan dua arah dikosongkan. WPM adalah jumlah kata transkrip
 dibagi lama bicara terukur. Pada 19 sesi prod November–Desember 2026, median
 jumlah kata transkrip panggilan 94–99% dari transkrip rekaman, tergantung model
 panggilan. Kegagalan tidak berpindah ke provider lain. Anotasi memakai rekaman
-utuh karena membutuhkan waktu kejadian. Tingkat berpikir `telefun_assessment`
+utuh karena membutuhkan waktu kejadian. Pada jalur OpenAI, jumlah dan checksum
+anotasi AI yang cocok dengan ringkasan memungkinkan pemakaian ulang hasil sesi.
+Cache tidak merekam model asal. Gunakan `?regenerate=true` setelah mengganti
+model atau rekaman. Tingkat berpikir `telefun_assessment`
 yang tidak diatur atau tidak didukung model dikirim sebagai `LOW`. Akurasi nada
 Bahasa Indonesia dengan alur ini belum diuji dengan rekaman nyata.
 
 Ringkasan coaching setelah penilaian (3–5 rekomendasi teks) memakai tugas
 terpisah `telefun_coaching`. Tugas ini hanya butuh teks, jadi semua model teks
 boleh dipilih, termasuk OpenAI langsung atau GPT 6 Luna lewat SumoPod;
-bawaan kode Gemini 3.8 Flash. Penilaian audio dan anotasi tetap
+bawaan kode GPT 6.1 Terra. Bila Terra menulis laporan dan tidak ada kebijakan
+eksplisit tingkat berpikir coaching, rekomendasi ikut dibuat dalam laporan dengan
+tingkat berpikir laporan. Penyimpanan menunggu klaim skor diterima. Pada jalur
+interaktif, model atau pengaturan berpikir coaching yang berbeda tetap mendapat
+permintaan tersendiri. Penilaian audio dan anotasi tetap
 mengikuti `telefun_assessment`. Semua provider membalas dalam bentuk
 `{"recommendations": [{text, priority}]}`; balasan yang tidak sesuai dianggap
 gagal dan tidak menyimpan ringkasan.
@@ -72,7 +83,7 @@ terpisah, sehingga kontrak ini tidak menjanjikan transaksi atomik.
 
 ## Trust Boundary
 
-Semua data dari Gemini, kolom JSON Supabase, dan respons HTTP dianggap
+Semua data dari penyedia AI, kolom JSON Supabase, dan respons HTTP dianggap
 `unknown`. Data baru boleh dipakai setelah lolos:
 
 ```ts
