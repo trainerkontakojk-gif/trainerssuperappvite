@@ -58,15 +58,25 @@ const SERVICES: Record<
   },
 };
 
+/** Baris yang dicetak API dan Telefun begitu server HTTP-nya menyala. */
+const READY = /Server running on http/;
+
 /**
- * Jalankan layanan sampai keluar atau `aliveMs` berlalu. Mengembalikan kode
- * keluar (null bila masih menyala lalu dihentikan) dan seluruh log.
+ * Jalankan layanan sampai ia keluar sendiri atau mencetak baris siap
+ * (`READY`), lalu hentikan. `ready` berarti layanan benar-benar menyala.
+ *
+ * Dulu layanan dihentikan setelah jendela tetap 4 detik. Di runner CI yang
+ * lambat tsx bisa butuh lebih lama untuk memuat layanan, jadi log masih
+ * kosong saat dibaca (main 54967bf2, 12 Des 2026), dan tes "tanpa
+ * peringatan" bisa lulus tanpa layanan sempat menyala. `limitMs` hanya
+ * pengaman agar layanan yang macet tetap berhenti; tes yang menunggu layanan
+ * menyala gagal bila batas itu tercapai, karena `ready` tetap false.
  */
 function boot(
   service: Service,
   extra: Record<string, string>,
-  aliveMs = 4000,
-): Promise<{ code: number | null; log: string }> {
+  limitMs = 30000,
+): Promise<{ code: number | null; ready: boolean; log: string }> {
   const { entry, cwd, env } = SERVICES[service];
   const inherited = { ...process.env };
   for (const key of HOSTED_KEYS) delete inherited[key];
@@ -80,53 +90,67 @@ function boot(
     },
   );
   let log = "";
-  child.stdout.on("data", (data) => (log += String(data)));
-  child.stderr.on("data", (data) => (log += String(data)));
-  return new Promise((resolve) => {
-    const timer = setTimeout(() => {
+  let ready = false;
+  const append = (data: Buffer) => {
+    log += String(data);
+    if (!ready && READY.test(log)) {
+      ready = true;
       child.kill("SIGKILL");
-      resolve({ code: null, log });
-    }, aliveMs);
-    child.on("exit", (code) => {
+    }
+  };
+  child.stdout.on("data", append);
+  child.stderr.on("data", append);
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => child.kill("SIGKILL"), limitMs);
+    // "close" datang setelah proses berhenti dan kedua pipe habis dibaca,
+    // jadi log memuat semua baris yang ditulis sebelum proses berhenti.
+    child.on("close", (code) => {
       clearTimeout(timer);
-      resolve({ code, log });
+      resolve({ code, ready, log });
     });
   });
 }
 
 for (const service of ["api", "telefun"] as const) {
   test(`${service}: database produksi di luar server produksi ditolak sebelum ada akses jaringan`, async () => {
-    const { code, log } = await boot(service, {}, 15000);
+    const { code, ready, log } = await boot(service, {});
     expect(code, log).toBe(1);
+    expect(ready, log).toBe(false);
     expect(log).toContain("database produksi");
     expect(log).toContain("ALLOW_PROD_DB_IN_DEV=1");
     expect(log).not.toContain("[egress-denied]");
   });
 
   test(`${service}: ALLOW_PROD_DB_IN_DEV=1 menyala dengan peringatan`, async () => {
-    const { code, log } = await boot(service, { ALLOW_PROD_DB_IN_DEV: "1" });
+    const { code, ready, log } = await boot(service, {
+      ALLOW_PROD_DB_IN_DEV: "1",
+    });
+    expect(ready, log).toBe(true);
     expect(code, log).toBeNull();
     expect(log).toContain("sengaja memakai database produksi");
   });
 
   test(`${service}: di Railway tetap menyala tanpa peringatan`, async () => {
-    const { code, log } = await boot(service, {
+    const { code, ready, log } = await boot(service, {
       RAILWAY_ENVIRONMENT: "production",
     });
+    expect(ready, log).toBe(true);
     expect(code, log).toBeNull();
     expect(log).not.toContain("database produksi");
   });
 
   test(`${service}: di Render tetap menyala tanpa peringatan`, async () => {
-    const { code, log } = await boot(service, { RENDER: "true" });
+    const { code, ready, log } = await boot(service, { RENDER: "true" });
+    expect(ready, log).toBe(true);
     expect(code, log).toBeNull();
     expect(log).not.toContain("database produksi");
   });
 
   test(`${service}: di Coolify tetap menyala tanpa peringatan`, async () => {
-    const { code, log } = await boot(service, {
+    const { code, ready, log } = await boot(service, {
       COOLIFY_RESOURCE_UUID: "e2e-coolify-resource",
     });
+    expect(ready, log).toBe(true);
     expect(code, log).toBeNull();
     expect(log).not.toContain("database produksi");
   });
