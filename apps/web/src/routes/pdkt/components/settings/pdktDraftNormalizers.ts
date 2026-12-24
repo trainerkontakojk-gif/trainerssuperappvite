@@ -70,10 +70,11 @@ export function normalizePdktScenarioDraft(
     category: draft.category || "Umum",
     title: draft.title || "",
     description: draft.description || "",
-    ...(expectedAnswer ? { expectedAnswer } : {}),
+    // `expectedAnswer` dan `ojkRequestInBody` selalu ditulis (boleh undefined)
+    // agar nilai lama tidak tertinggal saat dikosongkan atau arahnya diganti;
+    // JSON menghapus key yang undefined.
+    expectedAnswer: expectedAnswer || undefined,
     primaryRecipientType,
-    // Selalu ditulis (boleh undefined) agar nilai lama tidak tertinggal saat
-    // arah diganti; JSON menghapus key yang undefined.
     ojkRequestInBody:
       primaryRecipientType === "reported_company" && draft.ojkRequestInBody
         ? true

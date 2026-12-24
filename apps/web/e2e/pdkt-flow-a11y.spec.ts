@@ -86,7 +86,7 @@ test.describe("PDKT (hermetic)", () => {
           root = settings.dialog;
           await expect(root).toBeVisible({ timeout: 20000 });
           if (surface === "konsumen" || surface === "editor konsumen") {
-            await root.getByRole("tab", { name: /^Karakter konsumen/ }).click();
+            await root.getByRole("tab", { name: /^Konsumen/ }).click();
             if (surface === "editor konsumen") {
               await root
                 .getByRole("button", { name: "Karakter baru", exact: true })
@@ -98,11 +98,10 @@ test.describe("PDKT (hermetic)", () => {
                 .getByLabel("Deskripsi karakter")
                 .fill("Tenang dan sopan.");
               await root
-                .getByRole("button", { name: "Simpan", exact: true })
-                .first()
+                .getByRole("button", { name: "Simpan karakter" })
                 .click();
               await expect(
-                root.getByRole("button", { name: "Hapus Konsumen uji" }),
+                root.getByRole("button", { name: "Ubah Konsumen uji" }),
               ).toBeVisible();
             }
           } else if (

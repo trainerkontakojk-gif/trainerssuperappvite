@@ -469,16 +469,18 @@ test.describe("PDKT (hermetic)", () => {
     const dialog = page.getByRole("dialog", { name: "Pengaturan PDKT" });
     await expect(dialog).toBeVisible({ timeout: 20000 });
     await expect(
-      dialog.getByText("Berlaku untuk sesi yang Anda mulai berikutnya."),
+      dialog.getByText(
+        "Berlaku untuk sesi berikutnya. Peserta tidak melihat isinya.",
+      ),
     ).toBeVisible();
-    for (const tab of [
-      /^Skenario/,
-      /^Karakter konsumen/,
-      /^Identitas konsumen/,
-      /^Gaya & AI/,
-    ]) {
-      await expect(dialog.getByRole("tab", { name: tab })).toBeVisible();
-    }
+    // Tiap tab menyebut nilai yang sedang dipakai.
+    await expect(dialog.getByRole("tab")).toHaveText([
+      /^Skenario\s*2 dari 2 aktif$/,
+      /^Konsumen\s*Acak, rapi$/,
+      /^AI & gambar\s*Gemini 3\.8 Flash$/,
+    ]);
+    const save = dialog.getByRole("button", { name: "Simpan", exact: true });
+    await expect(save).toBeDisabled();
 
     const companyRow = dialog.getByRole("listitem").filter({
       hasText: COMPANY_SCENARIO.title,
@@ -493,16 +495,13 @@ test.describe("PDKT (hermetic)", () => {
     await expect(ojkRow).toContainText("Email tetap");
 
     // Filter kategori dan pencarian menyaring daftar tanpa mengubah data.
-    await dialog
-      .getByRole("group", { name: "Filter kategori" })
-      .getByRole("button", { name: "Asuransi" })
-      .click();
+    const category = dialog.getByRole("combobox", { name: "Kategori" });
+    await category.click();
+    await page.getByRole("option", { name: "Asuransi" }).click();
     await expect(companyRow).toHaveCount(0);
     await expect(ojkRow).toBeVisible();
-    await dialog
-      .getByRole("group", { name: "Filter kategori" })
-      .getByRole("button", { name: "Semua" })
-      .click();
+    await category.click();
+    await page.getByRole("option", { name: "Semua kategori" }).click();
     await dialog
       .getByRole("searchbox", { name: "Cari skenario" })
       .fill("lunas");
@@ -521,18 +520,31 @@ test.describe("PDKT (hermetic)", () => {
       }),
     ).toHaveAttribute("aria-checked", "false");
     await expect(dialog.getByText("Belum disimpan")).toBeVisible();
+    await expect(save).toBeEnabled();
+    await expect(dialog.getByRole("tab", { name: /^Skenario/ })).toContainText(
+      "1 dari 2 aktif",
+    );
 
-    // Karakter konsumen: daftar baris dengan pilihan "Acak", bukan kartu.
-    await dialog.getByRole("tab", { name: /^Karakter konsumen/ }).click();
-    await expect(dialog).toContainText("Pilih Acak agar peserta");
+    // Konsumen: karakter, gaya tulisan, dan identitas dalam satu tab.
+    const height = (await dialog.boundingBox())?.height;
+    await dialog.getByRole("tab", { name: /^Konsumen/ }).click();
     await expect(
-      dialog.getByRole("button", { name: "Pakai karakter Acak" }),
-    ).toHaveAttribute("aria-pressed", "true");
+      dialog
+        .getByRole("radiogroup", { name: "Karakter" })
+        .getByRole("radio", { name: /^Acak/ }),
+    ).toBeChecked();
+    await expect(
+      dialog
+        .getByRole("radiogroup", { name: "Gaya tulisan" })
+        .getByRole("radio", { name: /^Rapi/ }),
+    ).toBeChecked();
     await expect(
       dialog.getByRole("button", { name: "Karakter baru" }),
     ).toBeVisible();
 
-    await dialog.getByRole("tab", { name: /^Gaya & AI/ }).click();
+    await dialog.getByRole("tab", { name: /^AI & gambar/ }).click();
+    // Dialog tidak berubah tinggi saat pindah tab.
+    expect((await dialog.boundingBox())?.height).toBe(height);
     await expect(
       dialog.getByRole("switch", { name: "Gambar lampiran" }),
     ).toBeVisible();
@@ -788,18 +800,13 @@ test.describe("PDKT (hermetic)", () => {
       .getByRole("textbox", { name: "Kunci jawaban" })
       .fill("Minta bukti pelunasan dan jelaskan tindak lanjut OJK.");
 
-    await dialog.getByRole("button", { name: "Terapkan perubahan" }).click();
-    const row = dialog.getByRole("listitem").filter({
-      hasText: "Pinjaman lunas tetapi masih ditelepon penagih",
-    });
-    await expect(row).toContainText("Tembusan, tetapi meminta bantuan OJK");
-
     const saveRequest = page.waitForRequest(
       (request) =>
         request.method() === "POST" &&
         new URL(request.url()).pathname === "/api/v1/pdkt/settings",
     );
-    await dialog.getByRole("button", { name: "Simpan", exact: true }).click();
+    // Satu kali simpan: editor langsung mengirim ke server.
+    await dialog.getByRole("button", { name: "Simpan skenario" }).click();
     const saved = (await saveRequest).postDataJSON() as {
       settings: { scenarios: Array<Record<string, unknown>> };
     };
@@ -811,6 +818,11 @@ test.describe("PDKT (hermetic)", () => {
       ojkRequestInBody: true,
       expectedAnswer: "Minta bukti pelunasan dan jelaskan tindak lanjut OJK.",
     });
+    const row = dialog.getByRole("listitem").filter({
+      hasText: "Pinjaman lunas tetapi masih ditelepon penagih",
+    });
+    await expect(row).toContainText("Tembusan, tetapi meminta bantuan OJK");
+    await expect(dialog.getByText("Belum disimpan")).toHaveCount(0);
     expectHermetic(audit);
   });
 
@@ -826,14 +838,25 @@ test.describe("PDKT (hermetic)", () => {
     ).toBeVisible();
 
     // Kosong: tidak tersimpan, pesan muncul, fokus ke isian pertama yang salah.
-    await dialog.getByRole("button", { name: "Tambahkan skenario" }).click();
+    await dialog.getByRole("button", { name: "Simpan skenario" }).click();
     await expect(dialog.getByText("Judul skenario wajib diisi.")).toBeVisible();
     await expect(dialog.getByLabel(/^Judul skenario/)).toBeFocused();
 
     await dialog
       .getByLabel(/^Judul skenario/)
       .fill("Klaim ditolak tanpa alasan");
-    await dialog.getByLabel(/^Kategori/).selectOption("Asuransi");
+    // Esc menutup daftar pilihan saja, bukan editornya.
+    const category = dialog.getByRole("combobox", { name: "Kategori" });
+    await category.click();
+    await expect(page.getByRole("option", { name: "Asuransi" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("option")).toHaveCount(0);
+    await expect(dialog.getByLabel(/^Judul skenario/)).toHaveValue(
+      "Klaim ditolak tanpa alasan",
+    );
+    await expect(page.getByRole("dialog")).toHaveCount(1);
+    await category.click();
+    await page.getByRole("option", { name: "Asuransi" }).click();
     const mode = dialog.getByRole("radiogroup", {
       name: "Isi email dibuat oleh",
     });
@@ -849,13 +872,13 @@ test.describe("PDKT (hermetic)", () => {
       .getByRole("textbox", { name: /^Isi email/ })
       .fill("Selamat siang, klaim mobil saya ditolak tanpa penjelasan.");
 
-    await dialog.getByRole("button", { name: "Tambahkan skenario" }).click();
+    await dialog.getByRole("button", { name: "Simpan skenario" }).click();
     const row = dialog.getByRole("listitem").filter({
       hasText: "Klaim ditolak tanpa alasan",
     });
     await expect(row).toContainText("Asuransi");
     await expect(row).toContainText("Email tetap");
-    await expect(dialog.getByText("Belum disimpan")).toBeVisible();
+    await expect(dialog.getByText("Belum disimpan")).toHaveCount(0);
     expectHermetic(audit);
   });
 
@@ -873,10 +896,21 @@ test.describe("PDKT (hermetic)", () => {
     });
     await expect(confirmDelete).toBeVisible();
     await expect(confirmDelete).toContainText(
-      "Perubahan berlaku setelah Anda memilih Simpan.",
+      "Skenario langsung dihapus dan tidak bisa dikembalikan.",
+    );
+    const saveRequest = page.waitForRequest(
+      (request) =>
+        request.method() === "POST" &&
+        new URL(request.url()).pathname === "/api/v1/pdkt/settings",
     );
     await confirmDelete.getByRole("button", { name: "Hapus skenario" }).click();
     await expect(confirmDelete).toHaveCount(0);
+    const saved = (await saveRequest).postDataJSON() as {
+      settings: { scenarios: Array<{ id: string }> };
+    };
+    expect(saved.settings.scenarios.map((item) => item.id)).toEqual([
+      COMPANY_SCENARIO.id,
+    ]);
 
     await expect(
       dialog.getByRole("heading", { name: "Skenario", exact: true }),
@@ -921,11 +955,12 @@ test.describe("PDKT pilihan model AI (hermetic)", () => {
       .click();
     const dialog = page.getByRole("dialog", { name: "Pengaturan PDKT" });
     await expect(dialog).toBeVisible({ timeout: 20000 });
-    await dialog.getByRole("tab", { name: /^Gaya & AI/ }).click();
-    const models = dialog
-      .getByRole("radiogroup", { name: "Model AI" })
-      .getByRole("radio");
-    await expect(models).toHaveText([
+    await dialog.getByRole("tab", { name: /^AI & gambar/ }).click();
+    const model = dialog.getByRole("combobox", { name: "Model AI" });
+    await expect(model).toHaveText(/^Gemini 3\.5 Flash Lite/);
+    await model.click();
+    const options = page.getByRole("option");
+    await expect(options).toHaveText([
       /^Gemini Helium/,
       /^GPT 6 Luna \(OpenAI\)/,
       /^GPT 6\.1 Terra/,
@@ -937,15 +972,10 @@ test.describe("PDKT pilihan model AI (hermetic)", () => {
       /^Gemini 3\.8 Flash/,
       /^Gemini 3\.5 Flash Lite/,
     ]);
+    await expect(options.filter({ hasText: "(bawaan)" })).toHaveCount(1);
     await expect(
-      models.filter({ hasText: "Gemini Helium" }),
-    ).toHaveAttribute("aria-checked", "false");
-    await expect(
-      models.filter({ hasText: "Gemini 3.8 Flash" }),
-    ).toHaveAttribute("aria-checked", "false");
-    await expect(
-      models.filter({ hasText: "Gemini 3.5 Flash Lite" }),
-    ).toHaveAttribute("aria-checked", "true");
+      options.filter({ hasText: "Gemini 3.5 Flash Lite" }),
+    ).toHaveAttribute("aria-selected", "true");
     expectHermetic(audit);
   });
 });
