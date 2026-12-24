@@ -1,5 +1,4 @@
 import type { CSSProperties } from "react";
-import type { ProfilerPeserta } from "@trainers/types";
 
 export interface PhotoFrame {
   x: number;
@@ -99,13 +98,6 @@ export const markPhotoFrameAsSaved = (pesertaId: string, frame: PhotoFrame) => {
     isDirty: false,
     updatedAt: Date.now(),
   };
-  writeAllDrafts(drafts);
-};
-
-export const clearPhotoFrameDraft = (pesertaId: string) => {
-  if (!pesertaId || typeof window === "undefined") return;
-  const drafts = readAllDrafts();
-  delete drafts[pesertaId];
   writeAllDrafts(drafts);
 };
 

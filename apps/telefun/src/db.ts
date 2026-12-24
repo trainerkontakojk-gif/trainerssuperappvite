@@ -194,19 +194,6 @@ export async function updateWebRtcSessionWithClient(
   throw new Error("WebRTC session persistence failed");
 }
 
-export async function updateWebRtcSession(
-  sessionId: string,
-  userId: string,
-  updates: WebRtcSessionUpdates,
-): Promise<void> {
-  return updateWebRtcSessionWithClient(
-    admin as unknown as WebRtcUpdateClient,
-    sessionId,
-    userId,
-    updates,
-  );
-}
-
 export async function getWebRtcProfile(
   userId: string,
 ): Promise<WebRtcProfile | null> {
@@ -285,31 +272,4 @@ export interface ClaimedProcessingSession {
   agent_recording_path: string;
   telefun_model_id: string;
   scoring_status: string;
-}
-
-/**
- * Fetch the minimal columns needed for OpenAI voice assessment. Must return a
- * row only when the session is owned by `userId`, currently `processing`, and
- * the stored `telefun_model_id` exactly matches the requested evaluator model.
- * Rejects otherwise so the caller never downloads storage for an invalid request.
- */
-export async function queryClaimedProcessingSession(
-  sessionId: string,
-  userId: string,
-  modelId: string,
-): Promise<ClaimedProcessingSession | null> {
-  const { data, error } = await admin
-    .from("telefun_history")
-    .select(
-      "id, user_id, scenario_title, agent_recording_path, telefun_model_id, scoring_status",
-    )
-    .eq("id", sessionId)
-    .eq("user_id", userId)
-    .eq("telefun_model_id", modelId)
-    .eq("scoring_status", "processing")
-    .maybeSingle();
-
-  if (error) throw new Error(`Gagal memeriksa session: ${error.message}`);
-  if (!data) return null;
-  return data as ClaimedProcessingSession;
 }

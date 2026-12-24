@@ -19,21 +19,6 @@ const DEFAULT_MAX_TOOL_CALLS_PER_SESSION = 256;
 const DEFAULT_MAX_ACTIVE_OUTPUT_ITEMS = 256;
 const DEFAULT_MAX_ACTIVE_TOOL_CALLS = 32;
 
-const OPENAI_REALTIME_EVENT_TYPES = new Set([
-  "input_audio_buffer.speech_started",
-  "input_audio_buffer.speech_stopped",
-  "conversation.item.input_audio_transcription.delta",
-  "conversation.item.input_audio_transcription.completed",
-  "response.output_audio.delta",
-  "response.output_audio_transcript.delta",
-  "response.output_audio_transcript.done",
-  "response.done",
-  "response.cancelled",
-  "response.function_call_arguments.delta",
-  "response.function_call_arguments.done",
-  "error",
-]);
-
 const SAFE_PROVIDER_ERROR_PARAMS = new Set([
   "audio_end_ms",
   "content_index",
@@ -48,10 +33,6 @@ const SAFE_PROVIDER_ERROR_PARAMS = new Set([
   "session.turn_detection.create_response",
   "session.turn_detection.interrupt_response",
 ]);
-
-export function isOpenAIRealtimeEventType(type: string): boolean {
-  return OPENAI_REALTIME_EVENT_TYPES.has(type);
-}
 
 export type OpenAIRealtimeToolEvent = {
   phase: "delta" | "done";

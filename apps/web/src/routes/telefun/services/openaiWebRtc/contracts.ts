@@ -204,11 +204,7 @@ export interface OpenAIWebRtcDependencies {
 
 export const OPENAI_WEBRTC_PATH_PREFIX =
   "/telefun/realtime/openai/webrtc/sessions";
-export const OPENAI_WEBRTC_DATA_CHANNEL_LABEL = "oai-events";
-export const OPENAI_WEBRTC_DEFAULT_TIMEOUT_MS = 15_000;
 export const OPENAI_WEBRTC_DEFAULT_DELETE_TIMEOUT_MS = 5_000;
-export const OPENAI_WEBRTC_MAX_SDP_CHARS = 64_000;
-export const OPENAI_WEBRTC_MAX_DATA_CHANNEL_MESSAGE_CHARS = 32_768;
 
 export function isUuid(value: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(

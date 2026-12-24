@@ -60,12 +60,6 @@ export async function getGlobalKetikQuickTemplatesSnapshot(): Promise<GlobalTemp
   };
 }
 
-export async function getGlobalKetikQuickTemplates(): Promise<
-  KetikQuickTemplate[]
-> {
-  return (await getGlobalKetikQuickTemplatesSnapshot()).templates;
-}
-
 export async function saveGlobalKetikQuickTemplates(
   templates: KetikQuickTemplate[],
   expectedVersion?: string,

@@ -7,7 +7,6 @@ import {
   MessageSquareText,
 } from "lucide-react";
 import type {
-  PdktDimensionKey,
   PdktEvaluationEdu,
   PdktReplyAnnotation,
 } from "@trainers/types";
@@ -134,25 +133,6 @@ export function PdktSuggestedRewriteCard({
         />
       </div>
     </div>
-  );
-}
-
-/** Inline tip rendered below a breakdown row when value < 75. */
-export function PdktDimensionTip({
-  dimension,
-  value,
-  edu,
-}: {
-  dimension: PdktDimensionKey;
-  value: number;
-  edu: PdktEvaluationEdu | null | undefined;
-}) {
-  const tip = edu?.dimensionTips?.[dimension];
-  if (value >= 75 || !tip) return null;
-  return (
-    <p className="mt-1.5 text-caption leading-snug text-warning font-medium border-t border-warning/20 pt-1.5 text-left">
-      💡 {tip}
-    </p>
   );
 }
 

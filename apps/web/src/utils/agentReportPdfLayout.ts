@@ -417,29 +417,6 @@ export function bullet(
   pdf.moveTo(pdf.cursor + 1);
 }
 
-/** Label kecil di atas angka besar (statistik berderet). */
-export function statRow(
-  pdf: PdfDocument,
-  stats: Array<{ term: string; value: string; tone: Tone | null }>,
-): void {
-  const column = CONTENT_WIDTH / stats.length;
-  pdf.ensureSpace(line(7) + line(10) + 2);
-  const top = pdf.cursor;
-  stats.forEach(({ term, value, tone }, index) => {
-    const x = MARGIN_LEFT + column * index;
-    pdf.doc.setFont(FONT, "normal");
-    pdf.doc.setFontSize(7);
-    pdf.doc.setTextColor(INK_FAINT[0], INK_FAINT[1], INK_FAINT[2]);
-    pdf.doc.text(pdfSafeText(term), x, top, { baseline: "top" });
-    const color = tone ? toneColor(tone) : INK;
-    pdf.doc.setFont(FONT, "bold");
-    pdf.doc.setFontSize(10);
-    pdf.doc.setTextColor(color[0], color[1], color[2]);
-    pdf.doc.text(pdfSafeText(value), x, top + line(7), { baseline: "top" });
-  });
-  pdf.moveTo(top + line(7) + line(10) + 2);
-}
-
 export function note(pdf: PdfDocument, text: string, gapAfter = 2): void {
   pdf.paragraph(text, { size: 7.5, color: INK_MUTE, gapAfter });
 }

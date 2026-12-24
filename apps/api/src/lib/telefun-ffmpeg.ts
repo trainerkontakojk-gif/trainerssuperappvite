@@ -77,19 +77,3 @@ export async function remuxWebM(inputBuffer: Buffer): Promise<Buffer> {
     await unlink(outputPath).catch(() => {});
   }
 }
-
-/**
- * Full pipeline: download WebM from Supabase → remux → return seekable buffer.
- * Useful for post-upload processing.
- */
-export async function downloadAndRemux(params: {
-  downloadUrl: string;
-}): Promise<Buffer> {
-  const response = await fetch(params.downloadUrl);
-  if (!response.ok) {
-    throw new Error(`Failed to download recording: ${response.status}`);
-  }
-  const arrayBuffer = await response.arrayBuffer();
-  const inputBuffer = Buffer.from(arrayBuffer);
-  return remuxWebM(inputBuffer);
-}

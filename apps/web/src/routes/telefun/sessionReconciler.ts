@@ -400,6 +400,3 @@ export function createTelefunSessionReconciler(
 ): TelefunSessionReconciler {
   return new TelefunSessionReconciler(dependencies);
 }
-
-export const telefunSessionReconciler =
-  new TelefunSessionReconciler();
