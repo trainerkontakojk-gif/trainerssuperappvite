@@ -103,7 +103,12 @@ jobs:
   # (plans/markdown/animasi-beranda-ranking.md): the new spec plus the specs of
   # the two screens it touches. The Dashboard SIDAK redesign
   # (plans/markdown/redesign-dashboard-sidak.md) adds its own spec.
-  web-e2e-hermetic:
+  # Dibagi tiga job yang jalan bersamaan (masing-masing sekitar 4 menit tes),
+  # karena satu job berisi semua langkah ini menjadi bagian terlama CI (median
+  # 12,3 menit, 10-24 Des 2026). Setiap langkah dan daftar spec tetap sama,
+  # hanya pindah job. Langkah baru masuk ke bagian yang paling ringan.
+  web-e2e-hermetic-1:
+    name: web-e2e-hermetic (1/3, Beranda, Ranking, tanda simpan)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -133,19 +138,6 @@ jobs:
           mobile-shell.spec.ts
           --reporter=line
 
-      # Step sendiri supaya daftar spec di atas tetap milik PR lain; tetap
-      # jalan bila step di atas gagal, supaya satu kegagalan tidak menutupi
-      # yang lain.
-      - name: Hermetic browser E2E (detail agen, matriks)
-        if: ${{ !cancelled() }}
-        working-directory: apps/web
-        run: >-
-          pnpm exec playwright test
-          sidak-agent-detail-matrix.spec.ts
-          sidak-agent-slide-quadrant.spec.ts
-          sidak-agent-slide-download.spec.ts
-          --reporter=line
-
       # Tanda simpan berhasil di Input temuan SIDAK
       # (plans/markdown/tanda-simpan.md), bersama dua spec halaman yang sama.
       - name: Hermetic browser E2E (tanda simpan, input temuan)
@@ -156,6 +148,37 @@ jobs:
           tanda-simpan.spec.ts
           sidak-input-layout.spec.ts
           sidak-temuan-dates.spec.ts
+          --reporter=line
+
+  web-e2e-hermetic-2:
+    name: web-e2e-hermetic (2/3, SIDAK dan Monitoring)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Install Chrome for browser E2E
+        working-directory: apps/web
+        run: pnpm exec playwright install --with-deps chrome
+
+      # Step sendiri supaya daftar spec Beranda dan Ranking (bagian 1) tetap
+      # milik PR lain; langkah sesudahnya tetap jalan bila step ini gagal,
+      # supaya satu kegagalan tidak menutupi yang lain.
+      - name: Hermetic browser E2E (detail agen, matriks)
+        working-directory: apps/web
+        run: >-
+          pnpm exec playwright test
+          sidak-agent-detail-matrix.spec.ts
+          sidak-agent-slide-quadrant.spec.ts
+          sidak-agent-slide-download.spec.ts
           --reporter=line
 
       # Animasi Dashboard dan Heatmap SIDAK
@@ -205,11 +228,29 @@ jobs:
           practice-staff-history-pdkt-review.spec.ts
           --reporter=line
 
+  web-e2e-hermetic-3:
+    name: web-e2e-hermetic (3/3, TNA, Telefun, ukuran HP)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Install Chrome for browser E2E
+        working-directory: apps/web
+        run: pnpm exec playwright install --with-deps chrome
+
       # Redesign seluruh tampilan TNA dan EFEK (plans/markdown/tna-redesign.md):
       # semua spec browser TNA yang hermetik (API ditiru), supaya tampilan
       # baru diuji di setiap PR.
       - name: Hermetic browser E2E (TNA dan EFEK)
-        if: ${{ !cancelled() }}
         working-directory: apps/web
         run: >-
           pnpm exec playwright test
@@ -264,6 +305,23 @@ jobs:
           fi
           printf 'Spec dengan tes @hp: %s\n' "${specs[*]}"
           pnpm exec playwright test "${specs[@]}" --project=hp --reporter=line
+
+  # Nama check lama tetap ada: job ini lulus hanya bila ketiga bagian di atas
+  # lulus, jadi aturan branch atau kebiasaan yang menunggu "web-e2e-hermetic"
+  # tidak berubah.
+  web-e2e-hermetic:
+    needs: [web-e2e-hermetic-1, web-e2e-hermetic-2, web-e2e-hermetic-3]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Semua bagian hermetic browser E2E lulus
+        env:
+          PART_1: ${{ needs.web-e2e-hermetic-1.result }}
+          PART_2: ${{ needs.web-e2e-hermetic-2.result }}
+          PART_3: ${{ needs.web-e2e-hermetic-3.result }}
+        run: |
+          echo "Bagian 1: $PART_1, bagian 2: $PART_2, bagian 3: $PART_3"
+          [ "$PART_1" = success ] && [ "$PART_2" = success ] && [ "$PART_3" = success ]
 
   changelog:
     runs-on: ubuntu-latest
