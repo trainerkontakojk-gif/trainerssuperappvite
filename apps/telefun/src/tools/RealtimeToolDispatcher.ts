@@ -153,12 +153,6 @@ export function createProductionRealtimeToolDispatcher(): RealtimeToolDispatcher
   return new RealtimeToolDispatcher([]);
 }
 
-export function serializeRealtimeToolResult(
-  result: RealtimeToolExecutionResult,
-): string {
-  return JSON.stringify(result);
-}
-
 function decodeArguments(
   value: unknown,
   maxBytes: number,

@@ -1,4 +1,3 @@
-import { MessageCircle, Mail, Phone } from "lucide-react";
 import type { MonitoringHistoryEntry } from "../../../lib/api/rpc-client";
 import type { SimulationSubjectSnapshot } from "@trainers/types";
 import { formatSimulationSubjectLabel } from "../../../lib/simulation-subject-display";
@@ -149,86 +148,6 @@ export function formatDate(iso: string): string {
   }
 }
 
-export function getModuleIcon(module: string) {
-  switch (module) {
-    case "ketik":
-      return (
-        <MessageCircle
-          size={14}
-          aria-hidden="true"
-          className="text-module-ketik"
-        />
-      );
-    case "pdkt":
-      return <Mail size={14} aria-hidden="true" className="text-module-pdkt" />;
-    case "telefun":
-      return (
-        <Phone size={14} aria-hidden="true" className="text-module-telefun" />
-      );
-    default:
-      return null;
-  }
-}
-
-export function getModuleBadgeClasses(module: string) {
-  switch (module) {
-    case "ketik":
-      return "bg-module-ketik/10 text-module-ketik border border-module-ketik/20";
-    case "pdkt":
-      return "bg-module-pdkt/10 text-module-pdkt border border-module-pdkt/20";
-    case "telefun":
-      return "bg-module-telefun/10 text-module-telefun border border-module-telefun/20";
-    default:
-      return "bg-muted text-muted-foreground border border-border";
-  }
-}
-
-export function getScoreColor(
-  score: number | null,
-  scale: number = 100,
-): string {
-  if (score === null) return "text-muted-foreground";
-  // Normalize to percentage for consistent color coding
-  const pct = scale === 10 ? score * 10 : score;
-  if (pct >= 80) return "text-chart-green";
-  if (pct >= 60) return "text-chart-amber";
-  return "text-chart-red";
-}
-
-export function getScoreGrade(score: number) {
-  if (score >= 90)
-    return {
-      label: "Sangat Baik",
-      color: "text-chart-green",
-      bg: "bg-chart-green/10",
-      border: "border-chart-green/25",
-      bar: "bg-chart-green",
-    };
-  if (score >= 75)
-    return {
-      label: "Baik",
-      color: "text-chart-blue",
-      bg: "bg-chart-blue/10",
-      border: "border-chart-blue/25",
-      bar: "bg-chart-blue",
-    };
-  if (score >= 60)
-    return {
-      label: "Cukup",
-      color: "text-chart-amber",
-      bg: "bg-chart-amber/10",
-      border: "border-chart-amber/25",
-      bar: "bg-chart-amber",
-    };
-  return {
-    label: "Perlu Coaching",
-    color: "text-chart-red",
-    bg: "bg-chart-red/10",
-    border: "border-chart-red/25",
-    bar: "bg-chart-red",
-  };
-}
-
 export function mapError(err: unknown): string {
   if (err instanceof Error) {
     const msg = err.message;
@@ -239,17 +158,4 @@ export function mapError(err: unknown): string {
     return msg === "API Error" ? "Gagal memuat data. Silakan coba lagi." : msg;
   }
   return "Terjadi kesalahan koneksi. Periksa jaringan Anda.";
-}
-
-export function getScenarioDescription(title: string, module: string): string {
-  const t = title.toLowerCase();
-  if (t.includes("tagihan")) return "Verifikasi dan negosiasi tagihan";
-  if (t.includes("denda")) return "Penanganan keberatan denda";
-  if (t.includes("pinjol")) return "Edukasi dan solusi aman";
-  if (t.includes("penipuan")) return "Identifikasi dan pelaporan penipuan";
-  if (module === "ketik") return "Simulasi chat interaktif dengan pelanggan";
-  if (module === "pdkt") return "Korespondensi email dan penyelesaian masalah";
-  if (module === "telefun")
-    return "Percakapan telepon interaktif dengan pelanggan";
-  return "Simulasi interaktif";
 }

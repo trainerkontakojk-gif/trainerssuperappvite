@@ -11,7 +11,6 @@ import {
   TrendingUp,
   type LucideIcon,
 } from "lucide-react";
-import type { SidakAgentForecastEntry } from "@trainers/types";
 import { SIDAK_SCORE_FILL, SIDAK_SCORE_TEXT } from "../../utils/sidakScoreStatus";
 
 export type ForecastStatusKey =
@@ -65,24 +64,6 @@ export const FORECAST_STATUS: Record<ForecastStatusKey, ForecastStatusMeta> = {
     groupHint: "Data belum cukup untuk proyeksi.",
   },
 };
-
-/** Arah temuan layanan: temuan turun = membaik. */
-export function statusFromDirection(
-  direction: "up" | "down" | "stable",
-): ForecastStatusKey {
-  if (direction === "down") return "improving";
-  if (direction === "up") return "declining";
-  return "stable";
-}
-
-export function statusFromAgent(
-  status: SidakAgentForecastEntry["forecastStatus"],
-): ForecastStatusKey {
-  if (status === "improving") return "improving";
-  if (status === "declining") return "declining";
-  if (status === "stable") return "stable";
-  return "watchlist";
-}
 
 export const FORECAST_CONFIDENCE: Record<
   "low" | "medium" | "high",

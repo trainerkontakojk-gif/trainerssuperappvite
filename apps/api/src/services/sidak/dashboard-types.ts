@@ -1,6 +1,5 @@
 import type {
   ParetoData,
-  QAIndicator,
   ServiceType,
   ServiceWeight,
 } from "@trainers/types";
@@ -44,26 +43,6 @@ export type DashboardWeightMap = Record<string, unknown>;
 
 type DashboardRawWeightRow = ServiceWeight & {
   service_type: ServiceType;
-};
-
-type DashboardRuleIndicatorRow = {
-  id: string;
-  legacy_indicator_id?: string | null;
-  service_type?: ServiceType | string | null;
-  name: string;
-  parameter_group?: string | null;
-  category?: string | null;
-  bobot: number | string;
-  has_na?: boolean | null;
-};
-
-type DashboardFolderRow = {
-  id: string;
-  name: string;
-};
-
-type DashboardServiceRow = {
-  service_type?: string | null;
 };
 
 export type DashboardScoreRow = {
@@ -127,39 +106,6 @@ export function toDashboardWeightMap(
     acc[row.service_type] = row;
     return acc;
   }, {});
-}
-
-export function toDashboardRuleIndicators(
-  rows: DashboardRuleIndicatorRow[] | null | undefined,
-): QAIndicator[] {
-  return (rows ?? []).map((row) => ({
-    id: row.legacy_indicator_id || row.id,
-    service_type: isServiceType(row.service_type) ? row.service_type : "call",
-    name: row.name,
-    parameter_group: row.parameter_group ?? null,
-    category: toParetoCategory(row.category),
-    bobot: Number(row.bobot),
-    has_na: row.has_na ?? false,
-  }));
-}
-
-export function toDashboardFolderRows(
-  rows: DashboardFolderRow[] | null | undefined,
-): DashboardFolderRow[] {
-  return rows ?? [];
-}
-
-export function toDashboardServiceSet(
-  rows: DashboardServiceRow[] | null | undefined,
-): Set<string> {
-  return new Set(
-    (rows ?? [])
-      .map((row) => row.service_type)
-      .filter(
-        (serviceType): serviceType is string =>
-          typeof serviceType === "string" && serviceType.length > 0,
-      ),
-  );
 }
 
 export function toParetoCategory(

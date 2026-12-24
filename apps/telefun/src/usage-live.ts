@@ -263,46 +263,6 @@ export function parseUsageMetadata(raw: unknown): LiveUsageSnapshot | null {
   };
 }
 
-export function mergeSnapshot(
-  prev: LiveUsageSnapshot | null,
-  next: LiveUsageSnapshot,
-): LiveUsageSnapshot {
-  if (!prev) return next;
-
-  const mergedPromptModality =
-    prev.promptModality && next.promptModality
-      ? {
-          text: Math.max(prev.promptModality.text, next.promptModality.text),
-          audio: Math.max(prev.promptModality.audio, next.promptModality.audio),
-        }
-      : (next.promptModality ?? prev.promptModality);
-
-  const mergedResponseModality =
-    prev.responseModality && next.responseModality
-      ? {
-          text: Math.max(
-            prev.responseModality.text,
-            next.responseModality.text,
-          ),
-          audio: Math.max(
-            prev.responseModality.audio,
-            next.responseModality.audio,
-          ),
-        }
-      : (next.responseModality ?? prev.responseModality);
-
-  return {
-    promptTokenCount: Math.max(prev.promptTokenCount, next.promptTokenCount),
-    responseTokenCount: Math.max(
-      prev.responseTokenCount,
-      next.responseTokenCount,
-    ),
-    totalTokenCount: Math.max(prev.totalTokenCount, next.totalTokenCount),
-    promptModality: mergedPromptModality,
-    responseModality: mergedResponseModality,
-  };
-}
-
 function buildSnapshotKey(snapshot: LiveUsageSnapshot): string {
   return JSON.stringify({
     p: snapshot.promptTokenCount,

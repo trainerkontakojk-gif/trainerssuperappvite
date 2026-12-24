@@ -10,9 +10,7 @@ import {
 } from "@trainers/types";
 import {
   GEMINI_LIVE_VOICES_BY_GENDER,
-  GEMINI_LIVE_VOICES,
   getVoicesForModel,
-  resolveGeminiLiveVoice,
   resolveVoiceForModel,
 } from "./telefunVoiceRegistry";
 
@@ -127,21 +125,6 @@ export type TelefunAppSettings = {
 
 export const MALE_VOICES = GEMINI_LIVE_VOICES_BY_GENDER.male;
 export const FEMALE_VOICES = GEMINI_LIVE_VOICES_BY_GENDER.female;
-
-export function pickRandomVoiceForGender(gender: "male" | "female"): string {
-  return resolveGeminiLiveVoice({ gender, random: Math.random });
-}
-
-export function resolveVoiceForGender(
-  requestedVoice: string | undefined,
-  gender: "male" | "female",
-): string {
-  return resolveGeminiLiveVoice({
-    requestedVoice,
-    gender,
-    random: Math.random,
-  });
-}
 
 export interface DefaultProfile {
   name: string;
@@ -779,16 +762,6 @@ export function parseTelefunSettings(
     .simulationChallengeTypes;
   return normalized;
 }
-
-export const VOICE_OPTIONS = GEMINI_LIVE_VOICES.map((voice) => ({
-  id: voice,
-  name: voice,
-}));
-
-export const CONSUMER_GENDERS = [
-  { id: "male", name: "Laki-laki" },
-  { id: "female", name: "Perempuan" },
-];
 
 export const DEFAULT_CONSUMER_TYPES: TelefunConsumerType[] = [
   {

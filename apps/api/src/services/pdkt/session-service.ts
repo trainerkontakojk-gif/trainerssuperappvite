@@ -537,10 +537,3 @@ export function getConsumerNameMentionInstruction(
 export function getCompanyNameInstruction(scenario?: PdktScenario): string {
   return policyGetCompanyNameInstruction(scenario);
 }
-
-export function getSystemInstruction(config: PdktSessionConfig, hasCustomImages: boolean): string {
-  const scenario = config.scenarios[0];
-  if (!scenario) return "Tidak ada skenario.";
-  const policy = buildPdktEmailGenerationPolicy(config, scenario, "initial_email");
-  return buildPdktGenerationMessages(policy, hasCustomImages).systemInstruction;
-}

@@ -53,12 +53,6 @@ export function formatNumber(value: number, digits = 1) {
     .replace(/(\.\d*?)0+$/, "$1");
 }
 
-export function formatSigned(value: number, digits = 1) {
-  const normalized = Number.isFinite(value) ? value : 0;
-  const sign = normalized > 0 ? "+" : "";
-  return `${sign}${formatNumber(normalized, digits)}`;
-}
-
 export function safeLabel(label?: string | null) {
   return label && label.trim().length > 0 ? label : "N/A";
 }

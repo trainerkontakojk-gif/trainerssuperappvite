@@ -79,22 +79,4 @@ export function resolveEffectiveModuleCreatedAt(
   return row?.created_at ?? null;
 }
 
-export async function getApprovedRequestIds(
-  userId: string,
-  module: string,
-): Promise<string[]> {
-  const rows = await fetchLeaderModuleRequests(userId, module);
-  if (rows.length === 0) return [];
-
-  const effectiveStatus = resolveEffectiveModuleStatus(rows, module);
-  if (effectiveStatus !== "approved") return [];
-
-  return rows
-    .filter(
-      (r) =>
-        r.status === "approved" && (r.module === module || r.module === "all"),
-    )
-    .map((r) => r.id);
-}
-
 export { getLeaderScopeSnapshot } from "./access/leader-scope";

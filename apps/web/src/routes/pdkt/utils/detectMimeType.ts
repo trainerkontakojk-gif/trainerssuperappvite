@@ -43,10 +43,6 @@ export function getPdfBlob(base64: string): Blob | null {
   }
 }
 
-export function getImageDataUri(base64: string): string {
-  return getAttachmentDataUri(base64);
-}
-
 function detectMimeFromBytes(base64: string): string {
   try {
     if (base64.startsWith("data:application/pdf")) {

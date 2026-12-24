@@ -101,7 +101,3 @@ export function calculateNextAttemptAt(attemptCount: number): Date {
   const backoffMs = calculateBackoffMs(attemptCount);
   return new Date(Date.now() + backoffMs);
 }
-
-export function formatNextAttemptAt(date: Date): string {
-  return date.toISOString();
-}

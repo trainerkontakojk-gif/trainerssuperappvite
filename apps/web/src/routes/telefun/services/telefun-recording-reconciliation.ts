@@ -716,15 +716,6 @@ export function createRecordingReconciliation(
   return new RecordingReconciliationController(dependencies);
 }
 export const recordingReconciliation = new RecordingReconciliationController();
-export function enqueueRecordingReconciliation(
-  input: EnqueueRecordingReconciliationInput,
-  dependencies?: Partial<RecordingReconciliationDependencies>,
-): Promise<RecordingReconciliationProcessResult> {
-  if (dependencies) {
-    return new RecordingReconciliationController(dependencies).enqueue(input);
-  }
-  return recordingReconciliation.enqueue(input);
-}
 export function reconcileTelefunRecordingQueue(): Promise<RecordingReconciliationDrainResult> {
   return recordingReconciliation.drain();
 }

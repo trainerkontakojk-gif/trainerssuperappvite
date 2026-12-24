@@ -49,10 +49,6 @@ export const SIDAK_FORECAST_MODEL =
 // Legacy OpenAI wrapper fallback; distinct from the Gemini default task policy.
 export const DEFAULT_OPENAI_MODEL_ID = "gpt-5.4-mini";
 
-export const DIRECT_GEMINI_MODELS = TEXT_MODELS.filter(
-  (model) => model.provider === "gemini",
-);
-
 const LEGACY_ALIASES: Record<string, string> = {
   "gemini-3.7-flash": "gemini-3.8-flash",
   "gemini-3.6-flash": "gemini-3.8-flash",
@@ -152,12 +148,6 @@ export function getModelsForModule(
       (model) => model.capabilities?.supportsText && !model.realtime,
     );
   return SELECTABLE_MODELS;
-}
-
-export function supportsImageGeneration(modelId: string): boolean {
-  return IMAGE_GENERATION_MODELS.some(
-    (m) => m.id === normalizeModelId(modelId),
-  );
 }
 
 export function getImageGenerationMode(modelId: string): "native" | "none" {
