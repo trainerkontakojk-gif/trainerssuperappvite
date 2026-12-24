@@ -139,6 +139,7 @@ export async function generateOpenAIContent(options: {
   contents: Content[];
   /** Heard with the last message. Only models with `supportsAudioInput`. */
   audio?: OpenAIAudio;
+  maxOutputTokens?: number;
   temperature?: number;
   responseMimeType?: string;
   responseSchema?: unknown;
@@ -167,17 +168,13 @@ export async function generateOpenAIContent(options: {
       provider: "openai",
       modelId,
       usageContext: options.usageContext,
-      tokens: status === "success"
-        ? {
-            inputTokens,
-            outputTokens,
-            totalTokens,
-            inputTextTokens: inputTokens,
-            cachedInputTextTokens: tokenCount(
-              tokens.input_tokens_details?.cached_tokens,
-            ),
-          }
-        : { inputTokens: 0, outputTokens: 0, totalTokens: 0 },
+      tokens: {
+        inputTokens,
+        outputTokens,
+        totalTokens,
+        inputTextTokens: inputTokens,
+        cachedInputTextTokens: tokenCount(tokens.input_tokens_details?.cached_tokens),
+      },
       status,
       errorMessage,
     });
@@ -245,6 +242,7 @@ export async function generateOpenAIContent(options: {
     input,
     store: false,
   };
+  if (options.maxOutputTokens) body.max_output_tokens = options.maxOutputTokens;
   if (explicitCache) body.prompt_cache_options = { mode: "explicit" };
   if (options.thinkingLevel) {
     body.reasoning = { effort: REASONING_EFFORT[options.thinkingLevel] };
@@ -267,7 +265,8 @@ export async function generateOpenAIContent(options: {
 
   try {
     let response: Response | undefined;
-    for (let attempt = 1; attempt <= 4; attempt++) {
+    const attempts = options.usageContext?.module === "telefun" ? 2 : 4;
+    for (let attempt = 1; attempt <= attempts; attempt++) {
       options.signal?.throwIfAborted();
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs ?? 120_000);
@@ -290,7 +289,7 @@ export async function generateOpenAIContent(options: {
       if (
         response.ok ||
         (response.status !== 429 && response.status < 500) ||
-        attempt === 4
+        attempt === attempts
       ) {
         break;
       }

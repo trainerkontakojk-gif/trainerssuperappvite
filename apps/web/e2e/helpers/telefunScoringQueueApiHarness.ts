@@ -371,6 +371,11 @@ export async function setupTelefunScoringQueueSuite() {
   };
 
   trainer = await createUserWithJwt(env, "trainer", ns);
+  // This queue suite stubs Gemini. Keep the policy scoped to its own trainer.
+  runSql(env, `INSERT INTO ai_model_policy(task,model_id,updated_by)
+    VALUES ('telefun_assessment','gemini-3.8-flash','${trainer.userId}'),
+           ('telefun_coaching','gemini-3.8-flash','${trainer.userId}')
+    ON CONFLICT (task) DO NOTHING;`);
   app = (await import("../../../api/src/app")).default as unknown as Hono;
   const { env: apiEnv } = await import("../../../api/src/lib/env");
   expect(apiEnv.VITE_SUPABASE_URL).toBe(env.apiUrl);
@@ -405,6 +410,8 @@ export async function teardownTelefunScoringQueueSuite() {
   suite.storageGate?.release();
   if (guardedFetch) globalThis.fetch = guardedFetch;
   if (!trainer) return;
+  runSql(env, `DELETE FROM ai_model_policy
+    WHERE task IN ('telefun_assessment','telefun_coaching') AND updated_by='${trainer.userId}';`);
   await cleanupTelefunQueueFixtures(
     env,
     trainer.userId,

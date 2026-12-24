@@ -82,10 +82,11 @@ export async function logAiUsage(options: {
     const requestStatus = options.status ?? "success";
     const isFailure = requestStatus === "failed" || requestStatus === "timeout";
 
-    // When status is failed or timeout, token counts are 0
-    const inputTokens = isFailure ? 0 : options.tokens.inputTokens;
-    const outputTokens = isFailure ? 0 : options.tokens.outputTokens;
-    const totalTokens = isFailure ? 0 : options.tokens.totalTokens;
+    // A rejected or incomplete Responses result can still carry billable usage.
+    const discard = isFailure && options.provider !== "openai";
+    const inputTokens = discard ? 0 : options.tokens.inputTokens;
+    const outputTokens = discard ? 0 : options.tokens.outputTokens;
+    const totalTokens = discard ? 0 : options.tokens.totalTokens;
 
     // Determine error_message value
     let errorMessageValue: string | null = null;
@@ -117,6 +118,7 @@ export async function logAiUsage(options: {
       "gemini-helium": { input: 0, output: 0 },
       "gemini-4-hydrogen": { input: 0, output: 0 },
       "openai-gpt-6-luna": { input: 0, output: 0 },
+      "gpt-6.3-astra": { input: 0, output: 0 },
       "gpt-6.1-terra": { input: 0, output: 0 },
       "gemini-3.8-flash": { input: 0.75, output: 3.75 },
       "gemini-3.5-flash": { input: 1.5, output: 9.0 },
