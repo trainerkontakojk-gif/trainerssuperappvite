@@ -466,4 +466,99 @@ test.describe("Penugasan ke peserta resmi (hermetic)", () => {
       expectHermetic(audit);
     },
   );
+
+  test(
+    "akun pemantau membaca email peserta tanpa tombol balas",
+    { tag: "@hp" },
+    async ({ page }, info) => {
+      const watched = mailboxItem("mail-siti", "open", {
+        permissions: { can_delete: false, can_reply: false },
+        simulationSubject: {
+          type: "participant",
+          participantId: SITI.id,
+          displayName: SITI.nama,
+          batchName: SITI.batch_name,
+          team: SITI.tim,
+        },
+      });
+      const audit = await openHermeticShell(page, {
+        path: "/pdkt?ruang=1&email=mail-siti",
+        auth: { role: "agent" },
+        apiMocks: pdktMocks([], [watched]),
+      });
+      const pane = page.getByRole("region", { name: "Detail email" });
+      const inbox = page.getByRole("complementary", { name: "Kotak masuk" });
+      await expect(pane.or(inbox).first()).toBeVisible({ timeout: 20000 });
+      if (!(await pane.isVisible()))
+        await inbox.getByRole("button", { name: /Transaksi gagal/ }).click();
+      await expect(pane).toContainText("Saldo terpotong");
+      await expect(pane).toContainText(
+        `Email ini untuk ${SITI.nama}. Akun Anda hanya bisa membacanya.`,
+      );
+      await expect(
+        pane.getByRole("button", { name: /Tulis balasan|Tanggapi|Hapus/ }),
+      ).toHaveCount(0);
+      await noSideScroll(page);
+      await page.screenshot({ path: info.outputPath("pantau.png") });
+      expectHermetic(audit);
+    },
+  );
+
+  test(
+    "trainer memberi dan mencabut izin pantau di halaman pengguna",
+    { tag: "@hp" },
+    async ({ page }, info) => {
+      const userId = "33333333-3333-4333-8333-333333333333";
+      const audit = await openHermeticShell(page, {
+        path: `/dashboard/users/${userId}`,
+      });
+      let monitor = false;
+      const sent: unknown[] = [];
+      const users = `**/api/v1/admin/users/${userId}`;
+      await page.route(users, (route) =>
+        route.fulfill({
+          json: {
+            success: true,
+            data: {
+              user: {
+                id: userId,
+                email: "qa@local.test",
+                full_name: "Tim QA",
+                role: "agent",
+                status: "active",
+                is_deleted: false,
+                created_at: "2026-09-01T03:00:00.000Z",
+                active_until: null,
+                last_sign_in_at: null,
+              },
+              peserta: null,
+              ketik_assignment: null,
+              leader_access: [],
+              pdkt_monitor: monitor,
+              history: [],
+              practice_limits: [],
+            },
+          },
+        }),
+      );
+      await page.route(`${users}/pdkt-monitor`, async (route) => {
+        const body = route.request().postDataJSON();
+        sent.push(body);
+        monitor = body.enabled;
+        await route.fulfill({ json: { success: true, data: null } });
+      });
+      await page.reload();
+
+      const panel = page.getByRole("region", { name: "Pantau email PDKT" });
+      await panel.getByRole("button", { name: "Izinkan" }).click();
+      await expect(panel).toContainText("bisa membaca semua email PDKT");
+      await panel.scrollIntoViewIfNeeded();
+      await noSideScroll(page);
+      await page.screenshot({ path: info.outputPath("izin-pantau.png") });
+      await panel.getByRole("button", { name: "Cabut izin" }).click();
+      await expect(panel.getByRole("button", { name: "Izinkan" })).toBeVisible();
+      expect(sent).toEqual([{ enabled: true }, { enabled: false }]);
+      expectHermetic(audit);
+    },
+  );
 });

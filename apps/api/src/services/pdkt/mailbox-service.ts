@@ -137,6 +137,30 @@ export function toMailboxListRow(
   return listRow as PdktMailboxListItem;
 }
 
+/**
+ * Whether the reply guard in the database accepts this account's answer, so
+ * the page can hide the button. Mirrors app_internal.guard_pdkt_mailbox_reply.
+ */
+async function canReplyChecker(
+  actor: MailboxActor,
+): Promise<(item: Record<string, any>) => boolean> {
+  if (can(normalizeRole(actor.role), "pdkt.mailbox.manageAll"))
+    return () => true;
+  const { data, error } = await supabaseAdmin
+    .from("profiler_peserta")
+    .select("id")
+    .eq("akun_id", actor.id)
+    .maybeSingle();
+  if (error) throw error;
+  const linkedId: string | null = data?.id ?? null;
+  return (item) =>
+    item.user_id === actor.id ||
+    item.created_by_user_id === actor.id ||
+    (linkedId
+      ? item.simulation_subject_peserta_id === linkedId
+      : item.simulation_subject_type !== "participant");
+}
+
 type MailboxActor = { id: string; role: string };
 
 // Keep the list query scalar-only. The four JSON snapshots contain duplicated
@@ -204,6 +228,8 @@ async function decorateMailboxRows(
     }
   }
 
+  const canReply = await canReplyChecker(actor);
+
   return rows.map((item: any) => {
     const creatorId = item.created_by_user_id || item.user_id;
     const profile = profilesMap.get(creatorId);
@@ -217,6 +243,7 @@ async function decorateMailboxRows(
 
     const permissions = {
       can_delete: canDeletePdktMailboxItem(actor, item),
+      can_reply: canReply(item),
     };
 
     return {

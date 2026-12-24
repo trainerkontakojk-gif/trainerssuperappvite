@@ -2,6 +2,7 @@
 
 Satu baris per keputusan, terbaru di atas: tanggal, keputusannya, siapa yang memutuskan, dan alasan singkat. Untuk desain teknis yang panjang, pakai file di `docs/adr/`. Aturan yang dihapus dari `AGENTS.md` saat ditinjau juga dicatat di sini.
 
+- 2026-12-24: Akun pemantau PDKT, seperti Tim QA, mendapat izin khusus per akun untuk membaca semua email tanpa bisa membalas milik peserta, bukan dijadikan trainer, supaya aksesnya tidak lebih luas dari yang perlu. (Fajar)
 - 2026-12-24: Skenario KETIK dan Telefun serta email PDKT melekat ke peserta resmi yang dipilih saat memulai, tanpa PIN. Penugasan peserta menang atas penugasan akun dan pengaturan perangkat. Peserta PDKT hanya bisa membuka dan membalas emailnya sendiri; email lama tanpa peserta ikut terkunci baginya. Risiko yang diterima: di perangkat trainer, orang masih bisa memilih nama lain. (Fajar)
 - 2026-12-24: Pengaturan KETIK, Telefun, dan PDKT menampilkan konfirmasi simpan item di kepala dialog agar tombol tutup tetap terlihat. Isian mengikuti ukuran layar sentuh pada panduan desain. (Fajar, tindak lanjut audit Impeccable)
 - 2026-12-24: Telefun dapat mencoba kembali hasil AI yang tidak valid karena respons berikutnya bisa lengkap. Batas tetap tiga percobaan dan rekaman terlalu pendek tetap keluar dari antrean. (Codex, perbaikan sesuai kontrak E2E)

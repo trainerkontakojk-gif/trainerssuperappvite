@@ -12,6 +12,13 @@ Permintaan Fajar (24 Des 2026): skenario melekat ke peserta resmi yang dipilih a
 - Email orang lain: di akun admin/trainer yang sedang memakai nama peserta, API hanya mengirim baris terkunci berisi nama penerima, tanpa pengirim, subjek, atau isi. Email lama tanpa peserta ikut terkunci. "Diri sendiri" di akun admin/trainer melihat semuanya.
 - Akun agen/leader sendiri dibatasi RLS: email buatannya, email untuk peserta yang tertaut, dan (hanya bila akun belum tertaut) email tanpa peserta.
 
+## Izin pantau (pilihan Fajar "Izin pantau khusus", 24 Des 2026)
+
+- Tim QA memantau PDKT lewat satu akun berperan agen. Admin/trainer menyalakan atau mencabut izin per akun di halaman Pengguna, panel "Pantau email PDKT" (`PUT /admin/users/:id/pdkt-monitor`, tercatat di riwayat akun).
+- Akun berizin membaca semua email PDKT, balasan, dan telaahnya. Trigger balasan tidak mengenal izin ini, jadi email milik peserta tetap tidak bisa dibalas; API mengirim `permissions.can_reply` supaya tombolnya tidak muncul. Hapus tetap hanya untuk pembuat, admin, dan trainer.
+- Batas latihan PDKT `0` tetap menutup kotak masuk, juga untuk akun pemantau.
+- Izin disimpan di tabel `pdkt_mailbox_monitors` (service_role saja), bukan di `profiles`, karena pengguna bisa mengubah baris profilnya sendiri. Migrasi `20261224170000_pdkt_mailbox_monitors`; rollback menghapus semua izin (DATA LOSS).
+
 ## Batas yang diterima
 
 Aplikasi tidak tahu siapa yang duduk di depan perangkat trainer, jadi memilih nama orang lain tetap mungkin. Fajar memilih tanpa PIN. Skenario Telefun diterapkan oleh browser, sama seperti pengaturan Telefun sekarang.

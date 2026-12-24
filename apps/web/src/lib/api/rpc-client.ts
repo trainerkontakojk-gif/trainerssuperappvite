@@ -165,6 +165,12 @@ type AdminClient = {
           json: { active_until: string | null };
         }): Promise<RpcResponse<null>>;
       };
+      "pdkt-monitor": {
+        $put(args: {
+          param: { id: string };
+          json: { enabled: boolean };
+        }): Promise<RpcResponse<null>>;
+      };
       "practice-limits": {
         ":module": {
           $put(args: {

@@ -264,3 +264,7 @@ done
 - `rollback_20261224120000_add_gpt63_astra_pricing.sql` removes only the
   unchanged GPT 6.3 Astra pricing row. Reset any Monitoring model policy that
   uses it first; the rollback refuses otherwise. Usage history stays.
+- `rollback_20261224170000_pdkt_mailbox_monitors.sql` removes the "Pantau email
+  PDKT" permission. DATA LOSS: every granted permission is dropped, and those
+  accounts lose sight of emails for other participants. Revert the API and web
+  first: the user page reads this table.

@@ -25,6 +25,7 @@ let app: Hono;
 let trainer: Identity;
 let linkedAgent: Identity;
 let looseAgent: Identity;
+let otherTrainer: Identity;
 let budi: string;
 let siti: string;
 
@@ -164,6 +165,8 @@ test.beforeAll(async () => {
   linkedAgent = await createUserWithJwt(env, "agent", `tugas-${ns}`);
   looseAgent = await createUserWithJwt(env, "agent", `tugas-lepas-${ns}`);
 
+  otherTrainer = await createUserWithJwt(env, "trainer", `tugas-lain-${ns}`);
+
   const admin = createAdmin(env);
   const must = <T extends { error: unknown }>(result: T) => {
     if (result.error) throw result.error;
@@ -197,7 +200,7 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   const admin = createAdmin(env);
-  const ids = [trainer, linkedAgent, looseAgent]
+  const ids = [trainer, linkedAgent, looseAgent, otherTrainer]
     .filter(Boolean)
     .map((user) => user.userId);
   await admin.from("pdkt_history").delete().in("user_id", ids);
@@ -413,4 +416,68 @@ test("PDKT: email hanya terbuka untuk pesertanya", async () => {
     { p_mailbox_id: mine, p_agent_reply: reply(mine), p_time_taken: 10 },
   );
   expect(answered.error).toBeNull();
+});
+
+test("izin pantau PDKT: akun QA membaca semua email, tetapi tidak menjawab milik peserta", async () => {
+  const subject = `Dipantau ${ns}`;
+  const created = await newEmail(subject, {
+    simulationSubject: participant(siti),
+  });
+  expect(created.status).toBe(200);
+  const mailId: string = created.body.data.id;
+  const path = `/admin/users/${looseAgent.userId}`;
+  const open = async () =>
+    (await api(looseAgent, `/pdkt/mailbox/${mailId}`)).status;
+  const setMonitor = (identity: Identity, enabled: boolean, userId?: string) =>
+    api(
+      identity,
+      `/admin/users/${userId ?? looseAgent.userId}/pdkt-monitor`,
+      "PUT",
+      { enabled },
+    );
+
+  expect(await open()).toBe(404);
+  expect((await api(trainer, path)).body.data.pdkt_monitor).toBe(false);
+  // Akun tidak bisa memberi izin sendiri, lewat API maupun langsung.
+  expect((await setMonitor(looseAgent, true)).status).toBe(403);
+  const self = await direct(looseAgent)
+    .from("pdkt_mailbox_monitors")
+    .insert({ user_id: looseAgent.userId });
+  expect(self.error?.code).toBe("42501");
+  expect((await setMonitor(trainer, true, otherTrainer.userId)).status).toBe(
+    400,
+  );
+
+  expect((await setMonitor(trainer, true)).status).toBe(200);
+  expect((await setMonitor(trainer, true)).status).toBe(200);
+  const detail = (await api(trainer, path)).body.data;
+  expect(detail.pdkt_monitor).toBe(true);
+  // Mengizinkan dua kali hanya tercatat sekali.
+  expect(
+    detail.history.filter((row: { action: string }) =>
+      row.action.startsWith("Memberi izin pantau"),
+    ),
+  ).toHaveLength(1);
+
+  const list = (await api(looseAgent, "/pdkt/mailbox")).body.data;
+  const row = list.find((item: { id: string }) => item.id === mailId);
+  expect(row.subject).toBe(subject);
+  expect(row.permissions).toEqual({ can_delete: false, can_reply: false });
+  const mail = await api(looseAgent, `/pdkt/mailbox/${mailId}`);
+  expect(mail.status).toBe(200);
+  expect(JSON.stringify(mail.body)).toContain(`Isi rahasia ${subject}`);
+
+  const answer = await api(looseAgent, "/pdkt/mailbox/reply", "POST", {
+    mailboxId: mailId,
+    reply: reply(mailId),
+    timeTaken: 10,
+  });
+  expect(answer.status).toBe(403);
+  const removed = await api(looseAgent, `/pdkt/mailbox/${mailId}`, "DELETE");
+  expect(removed.status).not.toBe(200);
+  // Izin satu akun tidak membuka email untuk akun lain.
+  expect((await api(linkedAgent, `/pdkt/mailbox/${mailId}`)).status).toBe(404);
+
+  expect((await setMonitor(trainer, false)).status).toBe(200);
+  expect(await open()).toBe(404);
 });

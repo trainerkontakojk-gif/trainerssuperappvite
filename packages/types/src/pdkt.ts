@@ -556,6 +556,8 @@ export interface PdktMailboxCreator {
 
 export interface PdktMailboxPermissions {
   can_delete: boolean;
+  /** false for an email someone else must answer (monitoring accounts). */
+  can_reply?: boolean;
 }
 
 /** Public replay metadata; evaluation config and answer references stay backend-only. */

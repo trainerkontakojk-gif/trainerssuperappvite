@@ -54,6 +54,8 @@ export function EmailDetailPane({
 }: EmailDetailPaneProps) {
   const inbound = readInboundEmail(item);
   const canDelete = item.permissions?.can_delete !== false;
+  const canReply = item.permissions?.can_reply !== false;
+  const recipient = item.simulationSubject?.displayName;
 
   return (
     <section
@@ -79,7 +81,7 @@ export function EmailDetailPane({
           onSelect={
             item.status === "replied"
               ? { telaah: onOpenReview }
-              : { tanggapi: onReply }
+              : { tanggapi: canReply ? onReply : undefined }
           }
         />
       </div>
@@ -126,7 +128,13 @@ export function EmailDetailPane({
         </article>
       </div>
 
-      {item.status === "open" && (
+      {item.status === "open" && !canReply && (
+        <p className="shrink-0 border-t border-border bg-background px-4 py-3 text-caption text-fg2 md:px-6">
+          Email ini untuk {recipient ?? "peserta lain"}. Akun Anda hanya bisa
+          membacanya.
+        </p>
+      )}
+      {item.status === "open" && canReply && (
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-border bg-background px-4 py-3 md:px-6">
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <Button

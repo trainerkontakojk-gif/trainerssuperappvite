@@ -6,7 +6,7 @@ import type {
   PesertaLinkOption,
   Role,
 } from "@trainers/types";
-import { formatWibDay, normalizeRole, wibToday } from "@trainers/types";
+import { can, formatWibDay, normalizeRole, wibToday } from "@trainers/types";
 import { supabaseAdmin } from "../lib/supabase";
 import { fetchAllPages } from "../lib/supabase-pagination";
 import { UserFacingError } from "../lib/user-facing-error";
@@ -31,6 +31,7 @@ const errorStatus = {
   NOT_LIMITED_ROLE: 400,
   PAST_END_DATE: 400,
   NOT_ACTIVE: 409,
+  STAFF_READS_ALL: 400,
 } as const;
 
 const errorMessage: Record<keyof typeof errorStatus, string> = {
@@ -48,6 +49,7 @@ const errorMessage: Record<keyof typeof errorStatus, string> = {
     "Trainer dan admin selalu tanpa batas latihan, jadi tidak perlu pengecualian.",
   PAST_END_DATE: "Tanggal berakhir sudah lewat. Pilih hari ini atau sesudahnya.",
   NOT_ACTIVE: "Hanya akun yang aktif yang bisa ditangguhkan.",
+  STAFF_READS_ALL: "Trainer dan admin sudah bisa melihat semua email PDKT.",
 };
 
 export class AdminUserError extends UserFacingError {
@@ -129,7 +131,7 @@ export async function getUserDetail(
   userId: string,
 ): Promise<Omit<ManagedUserDetail, "practice_limits">> {
   const profile = await getActiveProfile(userId);
-  const [authUser, peserta, assignment, leaderRequests, history] =
+  const [authUser, peserta, assignment, leaderRequests, monitor, history] =
     await Promise.all([
       supabaseAdmin.auth.admin.getUserById(userId),
       supabaseAdmin
@@ -151,13 +153,24 @@ export async function getUserDetail(
         .eq("status", "approved")
         .order("module"),
       supabaseAdmin
+        .from("pdkt_mailbox_monitors")
+        .select("user_id")
+        .eq("user_id", userId)
+        .maybeSingle(),
+      supabaseAdmin
         .from("activity_logs")
         .select("id, created_at, user_name, action")
         .eq("target_user_id", userId)
         .order("created_at", { ascending: false })
         .limit(20),
     ]);
-  for (const result of [peserta, assignment, leaderRequests, history])
+  for (const result of [
+    peserta,
+    assignment,
+    leaderRequests,
+    monitor,
+    history,
+  ])
     if (result.error) throw result.error;
 
   // assigned_by references auth.users, so PostgREST cannot embed the profile.
@@ -199,6 +212,7 @@ export async function getUserDetail(
           .filter((name): name is string => Boolean(name)),
       }),
     ),
+    pdkt_monitor: Boolean(monitor.data),
     history: (history.data ?? []).map((row) => ({
       id: row.id,
       created_at: row.created_at,
@@ -340,6 +354,36 @@ export async function setActiveUntil(
     action: `Mengubah masa aktif ${displayName(target)} menjadi ${day ? `sampai ${formatWibDay(day)}` : "tanpa batas waktu"}`,
     module: "USER_MGMT",
     type: "active_until",
+  });
+}
+
+/** Lets an agent or leader account read every PDKT email, or takes it back. */
+export async function setPdktMonitor(
+  actor: AdminActor,
+  userId: string,
+  enabled: boolean,
+): Promise<void> {
+  const target = await assertManageableTarget(actor, userId);
+  if (enabled && can(normalizeRole(target.role), "pdkt.mailbox.manageAll"))
+    throw new AdminUserError("STAFF_READS_ALL");
+  const table = supabaseAdmin.from("pdkt_mailbox_monitors");
+  const { data, error } = enabled
+    ? await table
+        .upsert(
+          { user_id: userId, granted_by: actor.id },
+          { onConflict: "user_id", ignoreDuplicates: true },
+        )
+        .select("user_id")
+    : await table.delete().eq("user_id", userId).select("user_id");
+  if (error) throw error;
+  if (!data.length) return;
+  await logActivity({
+    user_id: actor.id,
+    user_name: actor.email,
+    target_user_id: userId,
+    action: `${enabled ? "Memberi" : "Mencabut"} izin pantau semua email PDKT ${enabled ? "ke" : "dari"} ${displayName(target)}`,
+    module: "USER_MGMT",
+    type: "pdkt_monitor",
   });
 }
 
