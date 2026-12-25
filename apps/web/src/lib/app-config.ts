@@ -29,7 +29,7 @@ export interface AppModuleConfig {
   /** Prefix path yang menandai modul aktif bila berbeda dari `href`. */
   activePrefix?: string;
   /** Grup navigasi shell; lihat `buildNavModel` di `nav-config.ts`. */
-  group?: "beranda" | "latihan" | "kualitas" | "data";
+  group?: "beranda" | "latihan" | "kualitas";
 }
 
 export const APP_MODULES: AppModuleConfig[] = [
@@ -100,7 +100,7 @@ export const APP_MODULES: AppModuleConfig[] = [
   {
     id: "ruang-nonton",
     navLabel: "Ruang nonton",
-    navDescription: "Simulasi live",
+    navDescription: "Tonton latihan",
     group: "latihan",
     title: "Ruang nonton",
     shortTitle: "Ruang nonton",
@@ -116,7 +116,7 @@ export const APP_MODULES: AppModuleConfig[] = [
     id: "profiler",
     navLabel: "KTP",
     navDescription: "Profil agen & peserta",
-    group: "data",
+    group: "kualitas",
     title: "KTP / Profiler",
     shortTitle: "KTP",
     expandedTitle: "Kotak Tool Profil",
@@ -151,7 +151,7 @@ export const APP_MODULES: AppModuleConfig[] = [
     id: "ktp-saya",
     navLabel: "KTP",
     navDescription: "Profil saya",
-    group: "data",
+    group: "kualitas",
     title: "KTP saya",
     shortTitle: "KTP",
     expandedTitle: "Kotak Tool Profil",

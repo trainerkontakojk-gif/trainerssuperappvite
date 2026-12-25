@@ -98,7 +98,7 @@ test.describe("shell ponsel (redesign mobile)", () => {
     expectHermetic(audit);
   });
 
-  test("Menu layar penuh: cari, akun, tema, keluar", async ({
+  test("Menu layar penuh: cari, akun, tema, keluar", { tag: "@hp" }, async ({
     page,
   }, testInfo) => {
     const audit = await openHermeticShell(page, {
@@ -117,6 +117,9 @@ test.describe("shell ponsel (redesign mobile)", () => {
     await expect(
       menu.getByRole("link", { name: "KETIK", exact: true }),
     ).toHaveAccessibleDescription("Simulasi chat");
+    await expect(
+      menu.getByRole("link", { name: "Ruang nonton", exact: true }),
+    ).toHaveAccessibleDescription("Tonton latihan");
     await expect(menu.getByRole("link", { name: /Pengaturan akun/ })).toBeVisible();
     await expect(menu.getByRole("button", { name: "Keluar" })).toBeVisible();
     const light = menu.getByRole("button", { name: "Terang" });

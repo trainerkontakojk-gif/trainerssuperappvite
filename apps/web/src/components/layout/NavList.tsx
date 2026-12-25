@@ -1,8 +1,9 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Tooltip } from "@base-ui/react/tooltip";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Settings } from "lucide-react";
 import {
   useEffect,
+  useRef,
   useState,
   type CSSProperties,
   type MouseEvent,
@@ -12,7 +13,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "../ui/collapsible";
-import type { NavItem, NavModel } from "./nav-config";
+import type { NavGroup, NavItem, NavModel } from "./nav-config";
 import { useNavBadge } from "./nav-badges";
 import { NavBadgeMark } from "./NavBadgeMark";
 
@@ -31,6 +32,29 @@ function domId(...parts: string[]) {
 }
 
 /**
+ * Administrasi dilipat menjadi satu baris seperti SIDAK supaya menu utama muat
+ * di laptop pendek. Satu halaman saja (leader: Monitoring) tetap tampil
+ * langsung.
+ */
+function foldAdministration(group: NavGroup): NavItem | null {
+  if (group.id !== "administrasi" || group.items.length < 2) return null;
+  return {
+    id: group.id,
+    label: group.label,
+    description: "Pengguna & akses",
+    href: "",
+    icon: Settings,
+    children: group.items.map(({ href, label }) => ({ to: href, label })),
+  };
+}
+
+function isInSection(item: NavItem, pathname: string) {
+  return [item.href, ...(item.children ?? []).map((child) => child.to)].some(
+    (path) => path && (pathname === path || pathname.startsWith(`${path}/`)),
+  );
+}
+
+/**
  * Daftar navigasi bersama untuk sidebar dan drawer ponsel. Isinya selalu dari
  * `buildNavModel`; komponen ini hanya merender.
  */
@@ -41,11 +65,30 @@ export function NavList({
   collapsed = false,
   onNavigate,
 }: NavListProps) {
+  const groups = model.groups.map((group) => {
+    const folded = collapsed ? null : foldAdministration(group);
+    return { ...group, folded, items: folded ? [folded] : group.items };
+  });
+  const currentSection = groups
+    .flatMap((group) => group.items)
+    .find((item) => item.children?.length && isInSection(item, pathname))?.id;
+  // Hanya satu grup yang terbuka supaya daftar tetap pendek.
+  const [openId, setOpenId] = useState(currentSection);
+
+  // Terbuka otomatis saat masuk ke salah satu halamannya.
+  useEffect(() => {
+    if (currentSection) setOpenId(currentSection);
+  }, [currentSection]);
+
   return (
     <Tooltip.Provider delay={150}>
-      {model.groups.map((group) => (
-        <div key={group.id} className="nav-group">
-          {group.id !== "beranda" && (
+      {groups.map((group) => (
+        <div
+          key={group.id}
+          className="nav-group"
+          data-folded={group.folded ? "" : undefined}
+        >
+          {group.id !== "beranda" && !group.folded && (
             <p className="nav-group-label">{group.label}</p>
           )}
           {group.items.map((item) =>
@@ -53,7 +96,9 @@ export function NavList({
               <NavGroupItem
                 key={item.id}
                 item={item}
-                pathname={pathname}
+                inSection={item.id === currentSection}
+                open={item.id === openId}
+                onOpenChange={(open) => setOpenId(open ? item.id : undefined)}
                 idPrefix={idPrefix}
                 onNavigate={onNavigate}
               />
@@ -145,28 +190,30 @@ function NavLinkItem({
 
 function NavGroupItem({
   item,
-  pathname,
+  inSection,
+  open,
+  onOpenChange,
   idPrefix,
   onNavigate,
 }: {
   item: NavItem;
-  pathname: string;
+  inSection: boolean;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   idPrefix: string;
   onNavigate?: () => void;
 }) {
-  const inSection =
-    pathname === item.href || pathname.startsWith(`${item.href}/`);
-  const [open, setOpen] = useState(inSection);
+  const listRef = useRef<HTMLDivElement>(null);
 
-  // Terbuka otomatis saat masuk ke salah satu halamannya.
+  // Di layar pendek grup yang baru dibuka bisa berada di bawah tepi menu.
   useEffect(() => {
-    if (inSection) setOpen(true);
-  }, [inSection]);
+    if (open) listRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [open]);
 
   const descriptionId = domId(idPrefix, "desc", item.id);
 
   return (
-    <Collapsible open={open} onOpenChange={setOpen}>
+    <Collapsible open={open} onOpenChange={onOpenChange}>
       <CollapsibleTrigger
         className="nav-item"
         data-current={inSection || undefined}
@@ -176,7 +223,7 @@ function NavGroupItem({
         <NavItemContent item={item} descriptionId={descriptionId} />
         <ChevronDown className="nav-chevron" aria-hidden="true" />
       </CollapsibleTrigger>
-      <CollapsibleContent className="nav-sub-list">
+      <CollapsibleContent ref={listRef} className="nav-sub-list">
         {item.children?.map((child) => (
           <Link
             key={child.to}
