@@ -48,7 +48,7 @@ const FORM_MOCKS = Object.entries({
     },
   ],
 }).map(([path, data]) => ({
-  method: "GET",
+  method: "GET" as const,
   path: `/api/v1/${path}`,
   body: { success: true, data },
 }));
