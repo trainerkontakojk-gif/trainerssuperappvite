@@ -152,7 +152,7 @@ Satu komponen untuk foto orang di seluruh aplikasi: `PersonPhoto` (`apps/web/src
 ### Formulir
 
 - Label di atas kolom (`font-medium`), bantuan di bawah kolom, galat di bawah kolom dengan kalimat yang bisa diperbaiki ("NIK OJK berisi 8 angka"), dihubungkan lewat `aria-describedby`.
-- Teks isian 16px di layar sentuh agar iPhone tidak memperbesar halaman.
+- Teks isian 16px di layar sentuh agar iPhone tidak memperbesar halaman. `Input` dan `Textarea` sudah mengaturnya; isian mentah memakai `any-pointer-coarse:text-[16px]`.
 - Formulir panjang tampil di halaman area kerja, bukan dialog.
 - Dialog Pengaturan KETIK, PDKT, dan Telefun memakai rangka `SettingsDialog`, editor `SettingsItemEditor`, dan draft `useSettingsDraft`. Pengaturan baru masuk ke tab yang ada; nama tab tidak boleh terpotong di HP.
 - Dropdown di dialog Pengaturan memakai `SettingsDropdown` (`ui/select`, tinggi 44px): panah berjarak dari tepi dan daftar menempel di kolomnya. Isi `container` dengan wadah dialog supaya daftar tidak tertutup lapisan ruang kerja.
@@ -319,7 +319,7 @@ Kartu per entitas diperbolehkan ketika setiap kartu adalah target navigasi yang 
 - Kerangka halaman `Surface` (`routes/tna/shared.tsx`): judul, satu kalimat deskripsi, meta abu-abu, aksi di kanan. Sub-halaman memakai jejak lokasi `TNA › …` (tautan 44px di HP), tanpa tautan "Kembali".
 - Ringkasan ditulis sebagai kalimat dengan angka tebal tabular, bukan kartu angka besar.
 - Status: `StatusDot` (titik 8px + teks). Nada `good`, `warn`, `bad`, `neutral`, `hollow` (menunggu). Tanpa chip warna dan tanpa garis tepi samping.
-- Tabel: `DataTable` dengan `<caption>` tersembunyi; di bawah 640px baris ditumpuk memakai `data-label`. Angka rata kanan (`.num`).
+- Tabel: `DataTable` dengan `<caption>` tersembunyi; di bawah 640px baris ditumpuk memakai `data-label` (di Prioritas agen seluruh baris itu membuka detail agen). Angka rata kanan (`.num`).
 - Formulir: `Field` membungkus input dengan bantuan di dalam label; `StickyBar` di bawah menyebut jumlah perubahan yang belum disimpan; pilihan pendek pakai `ChoiceGroup` bersegmen.
 - Prioritas agen (`/tna`): lima tombol kategori berisi `StatusDot` dan jumlah sekaligus menjadi filter. Skor di bawah target ditebalkan dengan `--destructive-text` dan tidak pernah dibulatkan naik menjadi 95,0. Di detail agen, Proper Input selalu di baris terpisah paling bawah; mengetuk parameter atau pola menyaring tiket.
 - Tindakan yang mengubah banyak hal (nonaktifkan program, hapus sesi) dikonfirmasi lewat dialog yang menyebut dampaknya.

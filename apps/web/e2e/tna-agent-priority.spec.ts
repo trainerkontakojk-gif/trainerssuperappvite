@@ -396,3 +396,24 @@ for (const theme of ["light", "dark"]) {
     },
   );
 }
+
+test(
+  "HP: seluruh baris agen membuka detail, bukan hanya namanya",
+  { tag: "@hp" },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await pinClock(page);
+    await openTna(page, "/tna", mocks);
+    const row = page
+      .getByRole("table", { name: "Daftar agen" })
+      .getByRole("row")
+      .filter({ hasText: "Nanda Contoh" });
+    await expect(row).toBeVisible({ timeout: 20000 });
+    const box = (await row.boundingBox())!;
+    // Pojok kanan bawah: baris "Rata-rata", jauh dari nama agen.
+    await row.click({ position: { x: box.width - 12, y: box.height - 16 } });
+    await expect(
+      page.getByRole("region", { name: "Tanda perubahan" }),
+    ).toBeVisible({ timeout: 20000 });
+  },
+);

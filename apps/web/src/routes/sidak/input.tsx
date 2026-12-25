@@ -732,7 +732,7 @@ export default function SidakInputPage() {
                         <label className="grid gap-1 text-label">
                           Tanggal layanan sesi tanpa temuan
                           <input
-                            className="min-h-11 rounded-md border bg-background px-2"
+                            className="min-h-[44px] rounded-md border bg-background px-2 any-pointer-coarse:text-[16px]"
                             type="date"
                             required
                             value={formHook.tanggalLayanan}

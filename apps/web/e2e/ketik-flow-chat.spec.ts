@@ -274,7 +274,7 @@ test.describe("KETIK ruang chat (hermetic)", () => {
     await expect(bubbleTimes).toHaveCount(2);
     const expectedClock = await page.evaluate(
       (value) =>
-        new Date(value).toLocaleTimeString([], {
+        new Date(value).toLocaleTimeString("id-ID", {
           hour: "2-digit",
           minute: "2-digit",
           second: "2-digit",

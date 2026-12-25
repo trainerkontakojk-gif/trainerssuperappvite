@@ -201,14 +201,14 @@ test.describe("Ranking agen SIDAK (hermetic)", () => {
     // Temuan terbanyak di posisi 1; naik satu posisi dari posisi 2.
     const fatal = rowFor(page, "Agent Fatal");
     await expect(fatal.getByRole("cell").first()).toHaveText("1");
-    await expect(fatal).toContainText("75.0%");
+    await expect(fatal).toContainText("75,0%");
     await expect(
       fatal.getByText("Naik 1", { exact: false }).last(),
     ).toBeVisible();
 
     const normal = rowFor(page, "Agent Normal");
     await expect(normal.getByRole("cell").first()).toHaveText("2");
-    await expect(normal).toContainText("98.5%");
+    await expect(normal).toContainText("98,5%");
     await expect(
       normal.getByText("Tetap", { exact: true }).last(),
     ).toBeVisible();
@@ -244,7 +244,7 @@ test.describe("Ranking agen SIDAK (hermetic)", () => {
     ).toHaveCount(1);
     await expect(fatal.getByRole("cell", { name: "Temuan 10" })).toBeVisible();
     await expect(
-      fatal.getByRole("cell", { name: "Skor QA 75.0%" }),
+      fatal.getByRole("cell", { name: "Skor QA 75,0%" }),
     ).toBeVisible();
     // Satu tim terpilih (bawaan) sudah tertulis di filter, tidak diulang.
     await expect(

@@ -413,3 +413,21 @@ test(
     expectHermetic(audit);
   },
 );
+
+test("KETIK: unggah gambar skenario bisa difokus dengan keyboard", async ({
+  page,
+}, info) => {
+  await assertLocalDevOnlyTarget(APP_ORIGIN);
+  const { audit, dialog } = await openKetikSettings(page);
+  await button(dialog, "Skenario baru").click();
+  const editor = page.getByRole("dialog", { name: "Skenario baru" });
+  await editor.getByRole("switch", { name: /Ikuti skrip/ }).focus();
+  await page.keyboard.press("Tab");
+  const upload = editor.getByLabel(/Pilih gambar untuk dilampirkan/);
+  await expect(upload).toBeFocused();
+  await expect(
+    editor.locator("label").filter({ hasText: "Pilih gambar untuk dilampirkan" }),
+  ).toHaveCSS("outline-style", "solid");
+  await page.screenshot({ path: info.outputPath("unggah-fokus.png") });
+  expectHermetic(audit);
+});

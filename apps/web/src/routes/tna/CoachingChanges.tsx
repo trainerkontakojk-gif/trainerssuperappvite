@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import type { TnaCoachingChanges } from "@trainers/types";
+import { SIDAK_QA_TARGET, type TnaCoachingChanges } from "@trainers/types";
 import { useApi } from "../../hooks/useApi";
 import { SERVICE_LABELS } from "../../lib/scoring";
 import { categoryLabels, monthAbbr, scoreText } from "./agent-priority-copy";
@@ -119,7 +119,7 @@ export function CoachingChanges({ open }: { open: boolean }) {
                     key={a.peserta_id}
                     id={a.peserta_id}
                     name={a.nama}
-                    note={`${SERVICE_LABELS[a.service_type]} · rata-rata ${scoreText(a.mean)}, ${a.low_months} dari 3 bulan di bawah 95`}
+                    note={`${SERVICE_LABELS[a.service_type]} · rata-rata ${scoreText(a.mean)}, ${a.low_months} dari 3 bulan di bawah ${SIDAK_QA_TARGET}`}
                   />
                 ))}
               </People>

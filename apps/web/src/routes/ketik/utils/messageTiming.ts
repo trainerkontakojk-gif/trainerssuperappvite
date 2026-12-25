@@ -2,7 +2,7 @@ import type { ChatMessage } from "@trainers/types";
 
 /** A chat clock to the second, so response times can be read off the bubbles. */
 export function formatMessageClock(date: Date): string {
-  return date.toLocaleTimeString([], {
+  return date.toLocaleTimeString("id-ID", {
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",

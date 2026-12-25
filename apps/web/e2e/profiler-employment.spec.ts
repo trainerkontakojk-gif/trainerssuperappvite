@@ -71,3 +71,97 @@ test(
     ).toBeVisible();
   },
 );
+
+test(
+  "menyimpan resign menampilkan galat lalu memperbarui profil tanpa memuat ulang halaman",
+  { tag: "@hp" },
+  async ({ page }, info) => {
+    await page.clock.setFixedTime(new Date("2026-12-23T08:00:00Z"));
+    const id = BATCH_PAGI_PESERTA[0]!.id;
+    let attempts = 0;
+    await openHermeticShell(page, {
+      path: `/profiler?batch=Batch%20Pagi&participant=${id}`,
+      apiMocks: PROFILER_MOCKS,
+      beforeNavigate: async (target) => {
+        await target.route(
+          /\/api\/v1\/profiler\/peserta\/batch\/Batch(%20|\+)Pagi$/,
+          (route) =>
+            route.fulfill({
+              json: {
+                success: true,
+                data: BATCH_PAGI_PESERTA.map((person) =>
+                  person.id === id && attempts > 1
+                    ? {
+                        ...person,
+                        employment: {
+                          version: 1,
+                          status: "scheduled",
+                          lastWorkingDate: "2026-12-31",
+                        },
+                      }
+                    : person,
+                ),
+              },
+            }),
+        );
+        await target.route(
+          `**/api/v1/profiler/peserta/${id}/employment`,
+          (route) => {
+            attempts += 1;
+            return attempts === 1
+              ? route.fulfill({
+                  status: 409,
+                  json: {
+                    success: false,
+                    error: {
+                      code: "CONFLICT",
+                      message: "Status sudah diubah orang lain. Coba lagi.",
+                    },
+                  },
+                })
+              : route.fulfill({ json: { success: true, data: null } });
+          },
+        );
+      },
+    });
+    await page
+      .getByRole("button", { name: "Tandai Resign" })
+      .click({ timeout: 20000 });
+    const dialog = page.getByRole("dialog", { name: "Tandai Resign" });
+    const date = dialog.getByLabel("Hari terakhir bekerja");
+    await date.fill("2026-12-31");
+    const save = dialog.getByRole("button", { name: "Jadwalkan Resign" });
+    for (const control of [
+      date,
+      save,
+      dialog.getByRole("button", { name: "Batal" }),
+    ])
+      // offsetHeight: tidak ikut animasi membesar saat dialog dibuka.
+      expect(
+        await control.evaluate((el) => (el as HTMLElement).offsetHeight),
+      ).toBeGreaterThanOrEqual(44);
+    if (await page.evaluate(() => matchMedia("(any-pointer: coarse)").matches))
+      await expect(date).toHaveCSS("font-size", "16px");
+
+    await page.evaluate(() => {
+      document.documentElement.dataset.sameDocument = "yes";
+    });
+    await save.click();
+    const alert = dialog.getByRole("alert");
+    await expect(alert).toContainText("Status sudah diubah orang lain");
+    await expect(alert).toHaveClass(/\btext-destructive-text\b/);
+    await page.screenshot({ path: info.outputPath("galat.png") });
+
+    await save.click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByText(/Akan Resign · Hari terakhir/)).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Batalkan Resign" }),
+    ).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-same-document",
+      "yes",
+    );
+    await page.screenshot({ path: info.outputPath("tersimpan.png") });
+  },
+);

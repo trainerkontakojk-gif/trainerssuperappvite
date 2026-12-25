@@ -68,6 +68,8 @@ interface ProfilerBatchWorkspaceProps {
   counts: Record<string, number>;
   onPesertaChange: (next: ProfilerPeserta[]) => void;
   onMoved: (ids: string[], targetFolder: string) => void;
+  /** Memuat ulang peserta folder ini dari server. */
+  onReload: () => Promise<void>;
   loading: boolean;
   error: string | null;
   onRetry: () => void;
@@ -92,6 +94,7 @@ export default function ProfilerBatchWorkspace({
   counts,
   onPesertaChange,
   onMoved,
+  onReload,
   loading,
   error,
   onRetry,
@@ -158,6 +161,7 @@ export default function ProfilerBatchWorkspace({
         onNavigate={(id, options) => openProfile(id, options)}
         onPesertaChange={onPesertaChange}
         onMoved={onMoved}
+        onReload={onReload}
       />
     );
   }

@@ -62,6 +62,7 @@ interface ProfilerParticipantDetailProps {
   ) => void;
   onPesertaChange: (next: ProfilerPeserta[]) => void;
   onMoved: (ids: string[], targetFolder: string) => void;
+  onReload: () => Promise<void>;
 }
 
 /** Tahun, tim induk, dan jalur "Tim › Folder" untuk folder peserta. */
@@ -104,6 +105,7 @@ export default function ProfilerParticipantDetail({
   onNavigate,
   onPesertaChange,
   onMoved,
+  onReload,
 }: ProfilerParticipantDetailProps) {
   const navigate = useNavigate();
   const [timList, setTimList] = useState<string[]>(DEFAULT_TIMS);
@@ -313,6 +315,7 @@ export default function ProfilerParticipantDetail({
               key={participant.id}
               person={participant}
               readOnly={isReadOnly}
+              onSaved={onReload}
             />
           </div>
 
