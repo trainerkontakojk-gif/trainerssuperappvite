@@ -495,10 +495,12 @@ test("resume and finish failures keep the session recoverable until explicit ret
     await room
       .getByRole("button", { name: "Akhiri chat", exact: true })
       .click();
-    await page
-      .getByRole("dialog", { name: "Akhiri chat sekarang?" })
+    const confirm = page.getByRole("dialog", { name: "Akhiri chat sekarang?" });
+    await confirm
       .getByRole("button", { name: "Akhiri chat", exact: true })
       .click();
+    // The closing dialog keeps its own "Akhiri chat" button until it unmounts.
+    await expect(confirm).toHaveCount(0);
   };
   await finish();
   await expect(
