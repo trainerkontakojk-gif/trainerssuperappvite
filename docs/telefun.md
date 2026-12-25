@@ -44,9 +44,16 @@
 > not officially listed for GPT-Live as of 2026-12-10.
 > E2E: `apps/web/e2e/telefun-relay-providers-api.spec.ts`.
 
-Telefun is a voice-simulation module for `admin` and `trainer`. It uses a React
-browser client, the Hono API for settings/history/recordings, and the Telefun
-WebSocket service for Gemini Live.
+Telefun is a voice-simulation module for every signed-in account (the `/telefun`
+route uses `requireAuth`). Admin and trainer accounts also set up scenarios and
+assign them to official participants (`docs/architecture.md`, "Penugasan melekat
+ke peserta"). It uses a React browser client, the Hono API for
+settings/history/recordings, and the Telefun WebSocket service for the live call.
+
+Recordings are scored in the API, not in the Telefun service. Since 2026-12-24
+the default scorer is GPT 6.3 Astra with GPT 6.1 Terra writing the report, and
+Gemini stays selectable under Monitoring → Model; the flow and score contract
+are in [`TELEFUN_ASSESSMENT_CONTRACT.md`](TELEFUN_ASSESSMENT_CONTRACT.md).
 
 ## API and data access
 

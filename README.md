@@ -21,9 +21,12 @@ Kalau Anda baru pertama kali membuka repo ini, anggap README ini seperti peta si
 | SIDAK | Ruang kerja untuk audit kualitas, ranking, input data, dan laporan | `/sidak`, `/sidak/*` |
 | KETIK | Simulasi percakapan chat untuk latihan komunikasi | `/ketik`, `/ketik/*` |
 | PDKT | Simulasi balasan email untuk latihan menghadapi pesan pelanggan | `/pdkt`, `/pdkt/*` |
-| Telefun | Simulasi panggilan suara berbasis WebSocket | `/telefun` |
+| Telefun | Simulasi panggilan suara lewat WebSocket, beserta riwayat dan putar ulang | `/telefun`, `/telefun/*` |
+| Ruang nonton | Menonton simulasi KETIK secara langsung; tamu tanpa akun masuk lewat tautan tamu | `/ruang-nonton`, `/ruang-nonton/*`, `/ruang-tamu` |
 | Profiler | Pengelolaan data peserta, impor, ekspor, dan analitik | `/profiler`, `/profiler/*` |
-| Monitoring | Riwayat penggunaan AI, harga, dan kurs | `/monitoring` |
+| TNA | Analisis kebutuhan training, rencana, katalog, dan evaluasi pasca-training (EFEK) | `/tna`, `/tna/*` |
+| Monitoring | Riwayat penggunaan AI, biaya, harga, model, dan pemakaian akun | `/monitoring`, `/monitoring/*` |
+| Kegiatan | Halaman publik kegiatan trainer | `/kegiatan` |
 | Account | Profil akun, penggantian password, dan logout semua perangkat | `/account` |
 
 ## Struktur Proyek
@@ -50,47 +53,58 @@ Kalau Anda ingin menjalankan proyek ini secara lokal, cukup pakai perintah berik
 pnpm install
 pnpm dev
 pnpm build
-pnpm test
+pnpm typecheck
 pnpm lint
 ```
 
+- `pnpm install` juga memasang hook git di `.githooks/` (cek changelog dan aturan repo saat commit).
 - `pnpm dev` menjalankan web, API, dan Telefun sekaligus.
 - `pnpm build` membuat build untuk production.
-- `pnpm test` menjalankan seluruh test suite.
-- `pnpm lint` mengecek kualitas kode.
+- `pnpm typecheck` dan `pnpm lint` mengecek tipe dan kualitas kode.
+- Perilaku aplikasi dibuktikan dengan tes Playwright E2E, bukan unit test. Cara menjalankannya ada di `docs/e2e-testing.md` dan `docs/AGENT_WORKFLOW.md`.
+- `pnpm test` masih menjalankan unit test lama. Unit test bukan pemeriksaan bawaan lagi; tanyakan Fajar dulu sebelum menambah atau menjalankannya (`AGENTS.md`, bagian Tests).
 
 ## Environment Variables
 
 File `.env` dan `.env.local` di root diabaikan oleh git. Untuk kerja lokal, pakai `.env.local` sebagai tempat utama menyimpan rahasia dan override, lalu salin template yang tersedia jika perlu.
 
+Daftar lengkap ada di templat, bukan di README ini:
+
+- `.env.example` untuk kerja lokal.
+- `deploy/coolify/api.env.example`, `deploy/coolify/telefun.env.example`, dan `deploy/coolify/web.env.example` untuk production di Coolify, lengkap dengan mana yang wajib dan mana yang opsional.
+
+Yang paling sering dicari:
+
 ### Frontend (`apps/web`)
 
-Gunakan prefix `VITE_` untuk variabel yang dibaca langsung saat build frontend:
+Gunakan prefix `VITE_` untuk variabel yang dibaca langsung saat build frontend. Di production, nilainya ditanam saat image dibangun di GitHub Actions, bukan dibaca dari Coolify.
 
 - `VITE_SUPABASE_URL`
 - `VITE_SUPABASE_ANON_KEY`
-- `VITE_API_URL`
+- `VITE_API_URL` (wajib berakhiran `/api/v1`)
 - `VITE_TELEFUN_WS_URL`
 
 ### Backend (`apps/api`)
 
-Variabel ini dipakai oleh server API:
-
 - `VITE_SUPABASE_URL`
 - `VITE_SUPABASE_ANON_KEY`
-- `SUPABASE_SERVICE_ROLE_KEY`
 - `SUPABASE_ANON_KEY`
+- `SUPABASE_SERVICE_ROLE_KEY`
+- `ALLOWED_ORIGINS`
 - `GEMINI_API_KEY`
-- `OPENAI_API_KEY`
+- `OPENAI_API_KEY` (juga dipakai penilaian rekaman Telefun, yang berjalan di API)
+- `SUMOPOD_API_KEY`
+- `TELEFUN_INTERNAL_TOKEN` (nilai acak yang sama dengan di Telefun)
 
 ### Telefun (`apps/telefun`)
-
-Service suara ini memakai variabel berikut:
 
 - `SUPABASE_URL`
 - `SUPABASE_ANON_KEY`
 - `SUPABASE_SERVICE_ROLE_KEY`
-- `GEMINI_API_KEY`
+- `ALLOWED_ORIGINS`
+- `GEMINI_API_KEY` (wajib, untuk Gemini Live)
+- `OPENAI_API_KEY` dan `ELEVENLABS_API_KEY` (opsional; tanpa itu, model OpenAI atau ElevenLabs ditolak saat panggilan dimulai)
+- `TELEFUN_INTERNAL_TOKEN`
 
 ### Script Sinkronisasi Database
 
@@ -117,7 +131,10 @@ node scripts/database-parity/sidak-post-sync-verify.mjs --refresh-summaries
 Kalau Anda ingin masuk lebih dalam, ini halaman yang paling berguna:
 
 - `docs/architecture.md` — gambaran arsitektur monorepo dan alur data
-- `docs/modules.md` — penjelasan tiap modul dari sisi penggunaan
+- `docs/modules.md` — atribusi peserta simulasi dan endpoint pencarian peserta Profiler
+- `docs/telefun.md` — model dan provider Telefun
+- `docs/glossary-qa.md` — istilah QA dan SIDAK
+- `docs/decisions.md` — catatan keputusan yang mengubah perilaku aplikasi
 - `docs/deployment.md` — panduan deployment
 - `docs/database.md` — skema, RLS, dan keamanan database
 - `docs/checklist-audit-trainers-superapp.md` — checklist audit parity

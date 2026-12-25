@@ -47,7 +47,7 @@ Dua endpoint jadwal WFM, keduanya `admin`/`trainer` dan hanya-baca:
 
 Yang belum terbukti live: penolakan `leader`/`agent` (masih dibuktikan oleh E2E lokal saja). **Temuan terbuka (milik pemilik WFM):** RLS `wfm_schedules` mengizinkan pembacaan dengan key publishable, sehingga siapa pun yang memegang key itu dapat membaca jadwal; ini kebijakan di project WFM, bukan di Trainers SuperApp.
 
-Penempatan env dan gate rilis ada di [`.env.example`](../.env.example) serta [`docs/deployment.md`](deployment.md#sidak--jadwal-shifting-wfm-dash-pro).
+Penempatan env dan gate rilis ada di [`.env.example`](../.env.example) serta [`deploy/coolify/api.env.example`](../deploy/coolify/api.env.example).
 
 ### Kontrak: fungsi di schema yang diekspos (`public`, `graphql_public`)
 

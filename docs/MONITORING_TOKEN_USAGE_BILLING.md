@@ -361,5 +361,5 @@ Operasi save pricing dan billing memberikan feedback via sonner toast:
 - `docs/modules.md`
 - `docs/database.md`
 - `docs/auth-rbac.md`
-- [`docs/telefun.md`](telefun.md#kontrak-kontrol-provider-neutral-target) — kontrak control plane dan acceptance matrix dual-provider
+- [`docs/telefun.md`](telefun.md) — model Telefun, provider yang diteruskan server, dan cara pemakaiannya dicatat
 - [`docs/adr/telefun-realtime-provider-adapters.md`](adr/telefun-realtime-provider-adapters.md) — keputusan arsitektur adapter
