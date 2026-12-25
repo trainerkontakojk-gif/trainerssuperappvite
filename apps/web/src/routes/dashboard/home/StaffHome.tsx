@@ -61,7 +61,7 @@ export function StaffHome({
               className: "min-h-[44px]",
             })}
           >
-            Rencana TNA
+            Prioritas agen
           </Link>
         )}
       </HomeHeader>

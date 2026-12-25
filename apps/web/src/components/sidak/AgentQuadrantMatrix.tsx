@@ -410,7 +410,7 @@ export default function AgentQuadrantMatrix({
             <span className="font-semibold text-foreground">
               {counts.prioritas} dari {model.points.length} agen
             </span>{" "}
-            masuk Prioritas coaching untuk{" "}
+            di kuadran Skor rendah, banyak temuan untuk{" "}
             {parameterLabel.toLocaleLowerCase("id")}.{" "}
             {hiddenNames > 0
               ? `${hiddenNames} nama tidak muat di grafik; lihat daftar di bawah atau pilih titiknya.`

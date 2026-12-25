@@ -55,8 +55,8 @@ const SHORTCUTS: {
     capability: "sidak.read",
   },
   {
-    label: "Rencana TNA",
-    description: "Susun rencana pelatihan",
+    label: "Prioritas agen",
+    description: "Agen yang perlu coaching",
     href: "/tna",
     icon: ClipboardList,
     color: "var(--module-tna)",

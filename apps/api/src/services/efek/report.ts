@@ -15,20 +15,18 @@ import type {
   TnaPlanStatus,
 } from "@trainers/types";
 import { efekReportQuerySchema } from "@trainers/types";
-import {
-  calculateQAScoreFromTemuan,
-  DEFAULT_SERVICE_WEIGHTS,
-  isAgentExcluded,
-} from "../../lib/scoring";
+import { DEFAULT_SERVICE_WEIGHTS, isAgentExcluded } from "../../lib/scoring";
 import { fetchAllPages } from "../../lib/supabase-pagination";
-import { getScoreRows } from "../sidak/dashboard-aggregation";
+import {
+  scoreAgentMonth,
+  type AgentMonthScore,
+} from "../sidak/agent-month-score";
 import { getIndicators, getPeriods } from "../sidak/period-indicator";
 import { loadSessionCutoffResolver } from "../sidak/scoring-policy";
 import {
   createPeriodScoringLoaders,
   loadPeriodScoringContext,
   mergeServiceWeights,
-  normalizePeriodScoringRows,
   type PeriodScoringContext,
 } from "../sidak/period-scoring-context";
 import { TnaServiceError } from "../tna/errors";
@@ -46,10 +44,10 @@ const CHANGE_THRESHOLD = 1;
 const THIN_SESSIONS = 5;
 
 /** Months as one integer (year * 12 + month − 1) so windows are plain ranges. */
-const monthIndex = (year: number, month: number) => year * 12 + month - 1;
+export const monthIndex = (year: number, month: number) => year * 12 + month - 1;
 const dateMonth = (date: string) =>
   monthIndex(Number(date.slice(0, 4)), Number(date.slice(5, 7)));
-const toMonth = (index: number): EfekMonth => ({
+export const toMonth = (index: number): EfekMonth => ({
   year: Math.floor(index / 12),
   month: (index % 12) + 1,
 });
@@ -101,11 +99,7 @@ interface TemuanRow {
     jabatan: string | null;
   } | null;
 }
-interface MonthStat {
-  score: number;
-  sessions: number;
-  findings: number;
-}
+type MonthStat = AgentMonthScore;
 /** Monthly service average, including participants and analysis exclusions. */
 interface ServiceAverage {
   score: number | null;
@@ -204,39 +198,14 @@ async function loadScores(
           ),
         );
       const context = await contexts.get(periodId)!;
-      const properInputIds = new Set(
-        context.indicators
-          .filter((indicator) => isProperInputIndicator(indicator.name))
-          .map((indicator) => indicator.id),
-      );
-      const normalizedRows = normalizePeriodScoringRows(
-        getScoreRows(group),
+      const stat = scoreAgentMonth(
+        group,
         context,
+        sessionCutoffFor(periodId),
+        includeProperInput ? undefined : isProperInputIndicator,
       );
-      const score = calculateQAScoreFromTemuan(
-        context.indicators,
-        includeProperInput
-          ? normalizedRows
-          : normalizedRows.map((row) =>
-              properInputIds.has(row.indicator_id) ? { ...row, nilai: 3 } : row,
-            ),
-        context.weight,
-        { excludeServiceBefore: sessionCutoffFor(periodId) },
-      );
-      if (!score.sessionCount) continue;
+      if (!stat) continue;
       const index = periodMonth.get(periodId)!;
-      const stat = {
-        score: score.finalScore,
-        sessions: score.sessionCount,
-        findings: group.filter((row) => {
-          const rawId = row.rule_indicator_id || row.indicator_id;
-          const scoreId = context.scoreIdByAnyId.get(rawId) ?? rawId;
-          return (
-            row.is_countable &&
-            (includeProperInput || !properInputIds.has(scoreId))
-          );
-        }).length,
-      };
       byAgent.set(`${service}|${agent}|${index}`, stat);
       // QA, trainers, leaders and other excluded staff never enter the service average.
       const p = group[0]!.profiler_peserta;

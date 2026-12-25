@@ -152,7 +152,7 @@ test.describe("Detail agen — posisi di matriks", () => {
       "Posisi di matriks",
     );
     await expect(section).toContainText(
-      `${AGENT_NAME} ada di kuadran Prioritas coaching`,
+      `${AGENT_NAME} ada di kuadran Skor rendah, banyak temuan`,
     );
     await expect(section).toContainText(
       "dibanding 4 agen lain di Tim Call, layanan Call",

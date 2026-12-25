@@ -8,6 +8,7 @@ export * from "./sidak-insight-copy";
 export * from "./sidak-schedule";
 export * from "./sidak-scoring-policy";
 export * from "./tna";
+export * from "./tna-agents";
 export * from "./efek";
 export * from "./home";
 export * from "./ketik";

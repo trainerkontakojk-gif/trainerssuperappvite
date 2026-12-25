@@ -63,7 +63,7 @@ export default function TnaParameter() {
         {
           label: "Kebutuhan",
           link: {
-            to: "/tna",
+            to: "/tna/kelas",
             search: {
               service: search.service,
               period: search.period,

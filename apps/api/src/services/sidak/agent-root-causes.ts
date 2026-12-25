@@ -313,6 +313,15 @@ function matchCluster(
   );
 }
 
+/** The error pattern of one finding, matched like `deriveAgentRootCauses`. */
+export function classifyFinding(
+  row: Pick<QATemuan, "ketidaksesuaian" | "sebaiknya">,
+  indicatorName: string,
+  serviceType: ServiceType,
+): Pick<RegistryEntry, "clusterId" | "label" | "recommendation"> {
+  return matchCluster(buildSearchText(row, indicatorName), serviceType).entry;
+}
+
 function buildPeriodLabelFromTicketNumber(noTiket: string): string | null {
   const match = noTiket.trim().toUpperCase().match(/^[A-Z](\d{2})(\d{2})/);
   if (!match) return null;

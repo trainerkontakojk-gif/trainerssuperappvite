@@ -33,7 +33,7 @@ export type LocationItem = {
 /** Jejak lokasi di atas judul halaman detail, mis. TNA › Kebutuhan › nama. */
 export function Location({ items }: { items: LocationItem[] }) {
   return (
-    <nav aria-label="Lokasi" className="-mb-4 text-label text-muted-foreground">
+    <nav aria-label="Lokasi" className="mb-2 text-label text-muted-foreground">
       <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
         {items.map((item, index) => (
           <Fragment key={`${item.label}-${index}`}>

@@ -1,8 +1,9 @@
 import { Link } from "@tanstack/react-router";
+import { useNavBadge } from "../../components/layout/nav-badges";
 import type { EfekReportSearch } from "../../router";
 
 /**
- * TNA views: the needs/plans analysis, completed plan results (phase 6),
+ * TNA views: coaching priority per agent, the needs/plans analysis, completed plan results (phase 6),
  * EFEK (training effectiveness), and the program catalog (phase 5).
  * `efekSearch` keeps the report filters (window, team, proper input mode)
  * when the EFEK tab leads back from a program detail.
@@ -11,11 +12,13 @@ export function TnaTabs({
   current,
   efekSearch,
 }: {
-  current: "kebutuhan" | "hasil" | "efek" | "katalog";
+  current: "agen" | "kebutuhan" | "hasil" | "efek" | "katalog";
   efekSearch?: EfekReportSearch;
 }) {
+  const due = useNavBadge("tna");
   const tabs = [
-    { id: "kebutuhan", to: "/tna", label: "Kebutuhan & rencana" },
+    { id: "agen", to: "/tna", label: "Prioritas agen" },
+    { id: "kebutuhan", to: "/tna/kelas", label: "Kelas & kelompok" },
     { id: "hasil", to: "/tna/hasil", label: "Hasil rencana" },
     { id: "efek", to: "/tna/efek", label: "EFEK" },
     { id: "katalog", to: "/tna/katalog", label: "Katalog program" },
@@ -38,6 +41,12 @@ export function TnaTabs({
           }`}
         >
           {tab.label}
+          {tab.id === "kebutuhan" && due && (
+            <span className="ml-1.5 font-semibold tabular-nums text-foreground">
+              <span aria-hidden="true">{due.count}</span>
+              <span className="sr-only">, {due.label}</span>
+            </span>
+          )}
         </Link>
       ))}
     </nav>

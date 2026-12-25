@@ -382,6 +382,58 @@ test.describe("Beranda staff", () => {
     expectHermetic(audit);
   });
 
+  test(
+    "perlu perhatian: perubahan daftar coaching menyebut yang masuk dan keluar",
+    { tag: "@hp" },
+    async ({ page }, testInfo) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      const audit = await openHermeticShell(page, {
+        path: "/dashboard",
+        apiMocks: mocks(
+          ok([
+            {
+              kind: "coaching_changes",
+              count: 6,
+              scope: "all",
+              period: { year: 2026, month: 12 },
+              coaching: {
+                total: 20,
+                previousTotal: 18,
+                entered: {
+                  count: 4,
+                  names: ["Bima Contoh", "Nadia Contoh", "Raka Contoh"],
+                },
+                left: { count: 2, names: ["Dewi Contoh", "Fikri Contoh"] },
+              },
+            },
+          ]),
+        ),
+      });
+      const row = attentionSection(page).getByRole("listitem");
+      await expect(row).toContainText(
+        "Daftar coaching berubah: 4 masuk, 2 keluar",
+        { timeout: 20000 },
+      );
+      await expect(row).toContainText(
+        "Desember 2026 · sekarang 20 agen, bertambah 2",
+      );
+      await expect(row).toContainText(
+        "Masuk: Bima Contoh, Nadia Contoh, Raka Contoh dan 1 lainnya",
+      );
+      await expect(row).toContainText("Keluar: Dewi Contoh, Fikri Contoh");
+      await expect(
+        row.getByRole("link", { name: /Lihat perubahan/ }),
+      ).toHaveAttribute("href", "/tna?perubahan=true");
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+      await page.screenshot({ path: testInfo.outputPath("coaching.png") });
+      expectHermetic(audit);
+    },
+  );
+
   const birthday = (daysUntil: number, tglLahir: string) => ({
     kind: "upcoming_birthday",
     count: 1,
@@ -944,7 +996,7 @@ test.describe("Beranda staff", () => {
       exact: true,
     });
     await expect(primary).toBeVisible({ timeout: 20000 });
-    const secondary = main.getByRole("link", { name: "Rencana TNA", exact: true });
+    const secondary = main.getByRole("link", { name: "Prioritas agen", exact: true });
     const heading = main.getByRole("heading", { level: 1 });
     const [primaryBox, secondaryBox, headingBox] = await Promise.all([
       primary.boundingBox(),

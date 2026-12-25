@@ -2,6 +2,9 @@
 
 Satu baris per keputusan, terbaru di atas: tanggal, keputusannya, siapa yang memutuskan, dan alasan singkat. Untuk desain teknis yang panjang, pakai file di `docs/adr/`. Aturan yang dihapus dari `AGENTS.md` saat ditinjau juga dicatat di sini.
 
+- 2026-12-25: TNA berpusat pada agen, bukan kelas. Kategori dihitung dari tiga periode SIDAK terakhir yang ditutup dengan target 95: Coaching (rata-rata di bawah 95 dan minimal dua bulan di bawah 95), Pantau, Perbaiki satu hal, Pertahankan. Proper Input tetap masuk skor, tetapi tidak dihitung sebagai temuan berulang karena hampir selalu muncul; pengecualiannya layanan Pencatatan. Agen dianggap berubah bila dua dari tiga bulan mencapai 95 (pindah ke Pantau) atau ketiganya (keluar). (Fajar menyetujui mockup)
+- 2026-12-25: Agen yang masuk atau keluar dari daftar coaching diberitahukan di Perlu perhatian pada dashboard utama, untuk admin dan trainer, dibanding periode SIDAK sebelumnya. (Fajar)
+- 2026-12-25: Kuadran matriks SIDAK "Prioritas coaching" menjadi "Skor rendah, banyak temuan", karena daftar coaching resmi kini ada di TNA. (Fajar menyetujui mockup)
 - 2026-12-25: Skenario ruang nonton KETIK dipilih per peserta, bawaannya sesuai Penugasan. Pilihan lain hanya berlaku di ruang itu; Penugasan tetap sumber utama dan berlaku lagi sesudahnya. (Fajar menyetujui)
 - 2026-12-25: Ruang nonton PDKT menampilkan email yang dibuka peserta dan draf balasannya selagi ditulis, tanpa memberi tahu peserta dan tanpa menyimpan draf. Trainer menyiapkan emailnya lewat PDKT seperti biasa. (Fajar meminta fiturnya; cara memilih email dipilih Claude)
 - 2026-12-25: PDKT mendapat menu Penugasan untuk admin dan trainer. Tiap pembuatan menambah email baru dari satu skenario; email lama tidak diganti dan tidak ada "Lepas penugasan", karena email itu sendiri penugasannya. (Fajar)

@@ -305,7 +305,11 @@ export function buildBreadcrumb(
             ? "Katalog program"
             : pathname === "/tna/hasil"
               ? "Hasil rencana"
-              : "Rencana";
+              : pathname === "/tna/kelas"
+                ? "Kelas & kelompok"
+                : pathname.startsWith("/tna/agen/")
+                  ? "Detail agen"
+                  : "Rencana";
     return [{ label: "TNA", href: "/tna" }, { label }];
   }
 
