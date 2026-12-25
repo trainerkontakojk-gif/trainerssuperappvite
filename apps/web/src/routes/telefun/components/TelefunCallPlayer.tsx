@@ -127,11 +127,9 @@ function percent(ms: number, total: number): string {
 }
 
 /**
- * Pemutar rekaman Telaah. Garis waktunya hanya memuat data nyata: gelombang
- * dari rekaman itu sendiri, posisi putar, jeda hold dari metrik sesi, dan
- * catatan trainer. Rekaman disenyapkan selama hold: sesi lama ikut merekam
- * suara agen saat itu, padahal konsumen tidak mendengarnya. Mute tidak
- * disenyapkan: hanya mikrofon agen yang mati, suara konsumen tetap terekam.
+ * Pemutar rekaman Telaah. Rekaman disenyapkan selama hold (sesi lama ikut merekam
+ * suara agen yang tidak didengar konsumen), tetapi tidak selama mute.
+ * Detail: docs/catatan-teknis/telefun.md#pemutar-rekaman-telaah
  */
 export function TelefunCallPlayer({
   ref,

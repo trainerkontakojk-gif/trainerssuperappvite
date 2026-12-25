@@ -1,22 +1,8 @@
 /**
- * API runtime — owns the HTTP server AND the embedded Telefun scoring and
- * KETIK review workers in a single process (no standalone worker services).
- *
- * Startup order: HTTP listen first (after `env` was validated by the
- * entrypoint), then each embedded worker once iff its
- * TELEFUN_SCORING_WORKER_ENABLED / KETIK_REVIEW_WORKER_ENABLED === "true".
- * Disabled/unset worker config keeps the API alive and only logs.
- * Explicitly-enabled-but-invalid worker config throws before traffic is
- * accepted.
- *
- * Shutdown order: both workers shut down (in parallel), then HTTP close, then
- * exit code 0 — or 1 when the KETIK worker could not fence its active claim
- * (lease expiry then recovers it). A second signal never double-shuts-down.
- *
- * Rolling deploys: on SIGTERM with drainDelayMs > 0, the process first moves
- * to "draining" (/api/health answers 503) and keeps serving for drainDelayMs,
- * so the proxy stops routing here before the listener closes. SIGINT, or a
- * second signal during the drain, skips the rest of the wait.
+ * API server plus the embedded Telefun scoring and KETIK review workers, one
+ * process. HTTP listens before the workers start; on shutdown the workers stop
+ * before HTTP closes.
+ * Detail: docs/catatan-teknis/platform.md#proses-api-dan-pekerja-latar
  */
 
 import { serve } from "@hono/node-server";

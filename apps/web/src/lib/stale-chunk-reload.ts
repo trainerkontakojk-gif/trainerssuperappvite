@@ -1,11 +1,7 @@
 /**
- * After a redeploy, a tab still running the previous build requests lazy
- * chunks whose hashed files are gone, so the import fails with a 404. Vite
- * reports that as `vite:preloadError`; reloading picks up the new build.
- *
- * At most one reload per build: the entry script URL (hashed per build) is
- * remembered for the tab, and a second failure on the same build is left to
- * the normal error UI instead of reloading in a loop.
+ * After a redeploy, reloads a tab whose lazy chunks are gone. At most one reload
+ * per build, so a second failure never loops.
+ * Detail: docs/catatan-teknis/platform.md#muat-ulang-setelah-deploy
  */
 const RELOADED_BUILD_KEY = "stale-chunk-reload:build";
 

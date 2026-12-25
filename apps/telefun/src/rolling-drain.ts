@@ -1,15 +1,8 @@
 /**
- * Rolling-deploy drain for Telefun.
- *
- * Lifecycle (one explicit union, transitions only here):
+ * Rolling-deploy drain. Lifecycle (transitions only here):
  *   serving  --SIGTERM-->  draining  --idle | deadline | skip-->  stopping
- *
- * While "draining", /health answers 503 so the proxy stops sending new calls,
- * but the server keeps listening: a call that still arrives is accepted and
- * handled like any other. The drain first waits `delayMs` (time for the
- * proxy to notice the failing health check), then waits for open calls to
- * end, up to `sessionTimeoutMs` more. "stopping" hands over to the existing
- * graceful shutdown, which closes whatever is still open.
+ * While draining, /health answers 503 but calls that still arrive are accepted.
+ * Detail: docs/catatan-teknis/telefun.md#deploy-tanpa-memutus-panggilan
  */
 export type TelefunLifecycle = "serving" | "draining" | "stopping";
 export type DrainEnd = "disabled" | "idle" | "deadline" | "skipped";

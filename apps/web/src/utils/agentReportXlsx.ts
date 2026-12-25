@@ -1,18 +1,8 @@
 /**
- * Laporan agen SIDAK sebagai workbook Excel (.xlsx).
- *
- * Menggantikan CSV multi-seksi dan Markdown: satu sheet per bagian laporan,
- * baris header tebal dan beku, filter otomatis, lebar kolom yang pas, dan angka
- * yang tersimpan sebagai angka sehingga bisa langsung diolah. Label dan
- * kesimpulan memakai `agentReportModel`, jadi isinya sama dengan HTML.
- *
- * Keamanan formula: setiap teks ditulis sebagai nilai string sel. `exceljs`
- * hanya membuat sel formula dari objek `{ formula }`, yang tidak pernah dipakai
- * di sini — jadi catatan temuan yang diawali `=`, `+`, `-`, atau `@` tetap teks
- * dan tidak pernah dievaluasi spreadsheet.
- *
- * `exceljs` (dependency web yang sudah ada) diimpor dinamis supaya hanya dimuat
- * saat pengguna memilih Excel.
+ * Laporan agen sebagai .xlsx. Setiap teks ditulis sebagai string sel, tidak pernah
+ * `{ formula }`, supaya catatan yang diawali `=` tidak dievaluasi. `exceljs`
+ * diimpor dinamis.
+ * Detail: docs/catatan-teknis/laporan-agen.md#laporan-excel
  */
 
 import type { Worksheet } from "exceljs";

@@ -13,17 +13,8 @@ import {
 } from "./schedule-sections";
 
 /**
- * Format kedua: MATRIKS agen × hari.
- *
- * Barisnya agent, kolomnya tanggal-tanggal bulan terpilih, dan tiap sel berisi
- * kode shift apa adanya dari WFM (`H`, `S1`–`S4`, `TBCCI`, `CUTI`, `OFF`).
- * Kolom paling kanan menghitung rekap dari kode yang benar-benar terbaca.
- *
- * Kenapa matriks, bukan grid tanggal 7 kolom: data WFM adalah satu baris per
- * (agen, tanggal). Grid tanggal hanya bisa menampilkan JUMLAH per hari, sehingga
- * nama orang dan kode shift-nya hilang — padahal justru itulah yang dicari
- * saat bikin jadwal. Matriks juga membuat pola mingguan tiap orang terbaca
- * sekilas, karena baris agen berdampingan horizontal.
+ * Matriks agen × hari: tiap sel berisi kode shift apa adanya dari WFM.
+ * Detail: docs/catatan-teknis/jadwal-shifting.md#kenapa-matriks-agen-x-hari
  */
 type Props = {
   /** Bulan efektif dari backend (`YYYY-MM`), bukan hitungan UI sendiri. */
@@ -38,13 +29,9 @@ type Summary = { cuti: number; off: number; tbcc: number; kerja: number };
 const EMPTY_SUMMARY: Summary = { cuti: 0, off: 0, tbcc: 0, kerja: 0 };
 
 /**
- * Empat angka rekap, satu blok. Satu `<td>` — bukan empat `<td>` sticky.
- *
- * Rekap TIDAK sticky. Empat kolom sticky `right-0` saling menumpuk pada offset
- * yang tidak menambah lebar tabel (judul saling menutupi), dan satu blok sticky
- * selebar 10rem menutupi tanggal terakhir saat tabel digulir ke ujung. Karena
- * rekap berada di ujung tabel, mengikutinya saat scroll adalah perilaku yang
- * wajar: yang wajib selalu terlihat adalah kolom identitas (kiri) dan header.
+ * Empat angka rekap dalam satu `<td>`. Sengaja TIDAK sticky: kolom sticky menutupi
+ * tanggal terakhir saat tabel digulir.
+ * Detail: docs/catatan-teknis/jadwal-shifting.md#kolom-rekap-tidak-menempel
  */
 const SUMMARY_FIELDS = [
   { key: "cuti", label: "Cuti", testId: "jadwal-shifting-summary-cuti" },

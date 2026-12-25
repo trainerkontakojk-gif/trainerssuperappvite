@@ -1,21 +1,7 @@
 /**
- * Telefun Scoring Worker — pure batch processor
- *
- * Fetches pending scoring jobs, administratively retires terminal historical
- * OpenAI rows without a claim, and claims/processes the remaining batch. This
- * module stays free of environment parsing, process signals, HTTP
- * and shutdown logic so it can be unit-tested directly; the executable
- * production runtime (env validation, poll loop, graceful shutdown, internal
- * health endpoint) lives in telefun-scoring-worker-runtime.ts and is started
- * via `pnpm start:telefun-scoring-worker`.
- *
- * Usage programmatically:
- *   import { processNextBatch } from "./workers/telefun-scoring-worker";
- *   await processNextBatch();
- *
- * Defaults (unit-harness only): batch size 5, claim timeout from the service
- * default. The runtime validates and supplies interval/batch/claim-timeout
- * from the environment instead.
+ * Pure batch processor: no environment parsing, process signals, HTTP or shutdown
+ * logic here. The runtime lives in telefun-scoring-worker-runtime.ts.
+ * Detail: docs/catatan-teknis/telefun.md#pekerja-penilaian-pemroses-batch
  */
 
 import {

@@ -1,12 +1,7 @@
 /**
- * Tim bawaan SIDAK untuk kunjungan yang belum memilih tim (`tim` kosong).
- *
- * Tim dipilih dari `/sidak/folders`, daftar tim yang sudah di-scope untuk
- * leader, SEBELUM halaman memuat datanya, jadi data dimuat sekali dan langsung
- * dengan tim bawaan. Tanpa kecocokan (atau bila daftar gagal dimuat) halaman
- * memuat "Semua tim" dan `tim` tetap kosong. Bila layanan berubah selagi `tim`
- * kosong (mis. layanan leader yang terkunci), tim dicari ulang untuk layanan
- * itu.
+ * Tim bawaan untuk kunjungan tanpa `tim`. Dipilih SEBELUM halaman memuat data,
+ * supaya data dimuat sekali.
+ * Detail: docs/catatan-teknis/sidak.md#tim-bawaan
  */
 
 import { useEffect, useState } from "react";

@@ -53,25 +53,9 @@ export const WIN_ANSI_HIGH = new Set([
 export const MARKER_AT_TOKEN_START = /^\[U\+[0-9A-F]{4,6}\]/;
 
 /**
- * Penanda satu titik kode yang tidak bisa dicetak: `U+` + 4-6 digit heksa huruf
- * besar, jadi `[U+4E2D]`.
- *
- * Bentuk ini dipilih karena memenuhi empat syarat sekaligus, tanpa menambah
- * dependency dan tanpa font eksternal:
- *   1. **Terlihat.** Penanda dicetak seperti teks biasa, jadi pembaca laporan
- *      tahu ada karakter yang tidak ikut tercetak — bukan mengira datanya
- *      bersih.
- *   2. **Bisa dicari.** Seluruhnya ASCII, jadi mencari `[U+4E2D]` di pembaca PDF
- *      mana pun bekerja seperti mencari teks biasa.
- *   3. **Tidak ambigu.** Tidak ada teks lain di dokumen ini yang memakai kurung
- *      siku + `U+` + heksa, sehingga penanda selalu berarti "satu titik kode".
- *   4. **Dapat dibalik.** `parseInt(heksa, 16)` mengembalikan karakter aslinya
- *      persis, jadi bukti yang tidak bisa dicetak tetap bisa dipulihkan, bukan
- *      hanya dicatat sebagai "ada yang hilang".
- *
- * Notasi titik kode Unicode ini lazim dibaca, jadi tidak ada format baru yang
- * harus dipelajari pembaca. Batasan yang tersisa dicatat di
- * `docs/feature-agent-detail-export-csv-md-html.md`.
+ * Penanda satu titik kode yang tidak bisa dicetak, mis. `[U+4E2D]`. Harus tetap
+ * bisa dibalik ke karakter aslinya.
+ * Detail: docs/catatan-teknis/laporan-agen.md#karakter-yang-tidak-bisa-dicetak-di-pdf
  */
 export function unprintableMarker(code: number): string {
   return `[U+${code.toString(16).toUpperCase().padStart(4, "0")}]`;

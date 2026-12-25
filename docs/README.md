@@ -35,6 +35,7 @@ This file is navigation, not a second workflow or tool-policy source. Use the ow
 - **TNA Fase 2 (evaluasi pasca-training)** — evidence in the [Phase 2 T6 report](archive/plans/tna-phase-2-t6-report.md). Applied to production on 2026-10-14.
 - [`telefun.md`](telefun.md) — Telefun module contract and operations.
 - [`TELEFUN_ASSESSMENT_CONTRACT.md`](TELEFUN_ASSESSMENT_CONTRACT.md) — Telefun assessment trust boundary and score contract.
+- [`catatan-teknis/`](catatan-teknis/) — long how-it-works notes moved out of code comments: [platform](catatan-teknis/platform.md), [Telefun](catatan-teknis/telefun.md), [KETIK](catatan-teknis/ketik.md), [SIDAK](catatan-teknis/sidak.md), [jadwal shifting](catatan-teknis/jadwal-shifting.md), [laporan agen](catatan-teknis/laporan-agen.md). Short warnings stay in the code and link here.
 - [`integration-tests.md`](integration-tests.md) — PDKT Mailbox RPC integration tests.
 - [`checklist-audit-trainers-superapp.md`](checklist-audit-trainers-superapp.md) — parity and audit checklist.
 

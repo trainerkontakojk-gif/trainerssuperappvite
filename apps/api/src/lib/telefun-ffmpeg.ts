@@ -1,14 +1,7 @@
 /**
- * FFmpeg utility for remuxing WebM recordings to make them seekable.
- *
- * Problem: MediaRecorder with timeslice (start(1000)) produces WebM chunks
- * that when concatenated lose seek metadata (cue points, duration, cluster layout).
- *
- * Solution: Download the broken WebM from Supabase → remux with FFmpeg → re-upload.
- *
- * Requirements: FFmpeg must be installed in the deployment container.
- *   - Railway: Set RAILPACK_DEPLOY_APT_PACKAGES=ffmpeg
- *   - Or add to railpack.json: { "deploy": { "aptPackages": ["ffmpeg"] } }
+ * Remuxes MediaRecorder WebM files so they are seekable. The API container needs
+ * FFmpeg.
+ * Detail: docs/catatan-teknis/telefun.md#rekaman-yang-bisa-digeser
  */
 
 import { execFile } from "node:child_process";

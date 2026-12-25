@@ -1,33 +1,8 @@
 /**
- * Telefun Scoring Worker — production runtime
- *
- * Reusable scoring worker runtime. Owns everything the pure batch processor
- * (`telefun-scoring-worker.ts`) must not:
- *
- *  - fail-fast environment validation (disabled/invalid config exits non-zero
- *    with a structured log line; the old code silently no-oped);
- *  - the poll loop (one batch at a time — batches never overlap);
- *  - graceful shutdown (stop admission, abort the analysis boundary with a
- *    bounded deadline = claim timeout, then atomically release/reschedule the
- *    active claim to retryable state BEFORE exit; no late write, no double AI
- *    call — the reclaim guard in `complete_telefun_scoring` +
- *    `checkCachedAssessment` keep that invariant);
- *
- * The standalone process/health adapter lives in
- * `telefun-scoring-worker-entrypoint.ts`; embedded API startup imports this
- * file without acquiring process ownership, signal handlers, or a port.
- *
- * Env rules (exact names, fail-fast):
- *   TELEFUN_SCORING_WORKER_ENABLED            "true" enables; anything else exits non-zero
- *   TELEFUN_SCORING_WORKER_INTERVAL_MS        positive integer in 1000..600000 (required)
- *   TELEFUN_SCORING_WORKER_BATCH_SIZE         positive integer in 1..50 (required)
- *   TELEFUN_SCORING_WORKER_CLAIM_TIMEOUT_SECONDS  positive integer (optional, default 600);
- *                                              also the shutdown deadline for an in-flight job
- *   TELEFUN_SCORING_WORKER_HEALTH_PORT        integer in 1024..65535 (optional; enables health)
- *   TELEFUN_INTERNAL_TOKEN                    required when the health server is enabled
- *
- * This file intentionally does NOT import `apps/api/src/lib/env.ts`; worker
- * env is parsed here only.
+ * Telefun scoring worker runtime: env validation, poll loop (batches never
+ * overlap) and graceful shutdown. An active claim is released BEFORE exit, so no
+ * late write and no double AI call. Does not import `lib/env.ts` on purpose.
+ * Detail: docs/catatan-teknis/telefun.md#pekerja-penilaian-runtime
  */
 
 import { createAdminClient } from "../lib/supabase";

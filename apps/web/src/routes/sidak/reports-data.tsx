@@ -127,13 +127,9 @@ type ParameterOption = { id: string; label: string };
 const NO_PARAMETER_OPTIONS: ParameterOption[] = [];
 
 /**
- * Hasil katalog parameter untuk SATU cakupan tertentu.
- *
- * `scope` dicatat di sisi pemanggil — bukan diturunkan dari hook — supaya
- * snapshot bisa dibandingkan dengan cakupan yang sedang tampil. Tanpa penanda
- * itu, respons cakupan lama yang tiba belakangan (atau data lama yang masih
- * tertahan selama request berikutnya berjalan) ikut terbaca sebagai katalog
- * cakupan baru; di situlah pilihan yang masih valid ikut terhapus.
+ * Katalog parameter untuk SATU cakupan. `scope` dicatat pemanggil supaya respons
+ * cakupan lama yang tiba belakangan tidak terbaca sebagai katalog baru.
+ * Detail: docs/catatan-teknis/sidak.md#data-laporan-penanda-cakupan-katalog
  */
 type ParameterCatalog = {
   scope: string;
@@ -143,19 +139,9 @@ type ParameterCatalog = {
 };
 
 /**
- * Opsi `<select>` Parameter dari katalog indikator AKTIF.
- *
- * `formatQAIndicatorName` sudah menempelkan `parameter_group` ke nama
- * ("Compliance — Kepatuhan prosedur"), jadi grup tidak dikarang ulang di sini.
- * Nama yang sama di layanan berbeda (mis. "Akurasi informasi produk" ada di
- * Call dan Chat) baru diberi prefiks label layanan KETIKA daftar yang sedang
- * tampil melintasi lebih dari satu layanan — hanya di situation itu user tidak
- * punya select Layanan sebagai konteks. Saat satu layanan sudah dipilih,
- * prefiks itu jadi bacaan berulang, jadi dihilangkan demi menjaga daftar
- * tetap ringkas.
- *
- * Nilai tetap `id` (UUID) dari backend, bukan nama: nama tidak unik dan
- * tidak boleh jadi kunci filter.
+ * Opsi `<select>` Parameter dari katalog aktif. Label layanan ditambahkan hanya
+ * bila daftar melintasi layanan. Nilainya `id`, bukan nama: nama tidak unik.
+ * Detail: docs/catatan-teknis/sidak.md#data-laporan-pilihan-parameter
  */
 function buildParameterOptions(indicators: QAIndicator[] | null): ParameterOption[] {
   const catalog = Array.isArray(indicators) ? indicators : [];
@@ -244,20 +230,9 @@ export default function SidakReportsData() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
 
-  // Katalog parameter mengikuti CAKUPAN filter yang sedang terlihat: Per
-  // Layanan yang sudah memilih satu layanan memanggil katalog aktif layanan itu
-  // saja, sedangkan "Semua Layanan" — dan Per Individu yang tidak punya select
-  // Layanan sama sekali — memakai seluruh katalog aktif. Path hanya berubah
-  // saat cakupannya berubah, jadi katalog tidak pernah diminta ulang tanpa
-  // alasan. Katalog ini hanya indikator AKTIF: parameter yang sudah
-  // dinonaktifkan tidak bisa dipilih, dan filter ini sengaja tidak dipulihkan
-  // lewat ID basi.
-  //
-  // Katalog diambil lewat `fetchApi` + snapshot ber-`scope`, bukan `useApi`:
-  // hook itu sengaja menahan `data` lama selama request berikutnya berjalan,
-  // jadi tidak ada satu pun render yang bisa membuktikan respons tersebut
-  // milik cakupan yang sedang aktif. Di sini setiap snapshot membawa cakupan
-  // yang memintanya, sehingga "katalog ini untuk scope mana?" selalu terjawab.
+  // Katalog mengikuti cakupan filter yang terlihat. Sengaja tidak memakai `useApi`:
+  // hook itu menahan data lama selama request berikutnya berjalan.
+  // Detail: docs/catatan-teknis/sidak.md#data-laporan-mengambil-katalog
   const parameterScope = mode === "layanan" ? serviceType : "";
   const [parameterCatalog, setParameterCatalog] = useState<ParameterCatalog | null>(null);
   // Nomor request: hanya respons terakhir yang boleh memasang katalog. Klik
@@ -309,14 +284,9 @@ export default function SidakReportsData() {
   const parameterPending = settledCatalog === null;
   const parameterFailed = settledCatalog !== null && settledCatalog.status === "error";
 
-  // Parameter terpilih harus selalu masih ada di katalog yang sedang tampil, dan
-  // itu baru bisa dipastikan setelah katalog BARU BERHASIL selesai: pilihan
-  // dibuang hanya kalau UUID-nya terbukti tidak ada di sana (Call → Email, atau
-  // katalog aktif berubah). Katalog yang GAGAL tidak membuktikan apa pun — daftar
-  // kosong karena request-nya error bukan daftar kosong karena parameternya tidak
-  // ada, jadi pilihan harus tetap disimpan untuk dicoba lagi. Selama transisi,
-  // UUID itu juga tidak boleh terlihat sebagai pilihan dan tidak boleh ikut
-  // ter-`value` maupun terkirim.
+  // Pilihan dibuang hanya bila katalog baru BERHASIL dimuat dan UUID-nya tidak ada.
+  // Katalog yang gagal tidak membuktikan apa pun, jadi pilihan disimpan.
+  // Detail: docs/catatan-teknis/sidak.md#data-laporan-kapan-pilihan-dibuang
   const parameterValidated = settledCatalog !== null && settledCatalog.status === "ready";
   const parameterOptions =
     settledCatalog?.status === "ready" ? settledCatalog.options : NO_PARAMETER_OPTIONS;
@@ -498,16 +468,9 @@ export default function SidakReportsData() {
 
   const exportExcel = async () => {
     if (!results || results.length === 0) return;
-    // `results` sudah terseleksi (tanpa phantom, Temuan + Rekomendasi terisi),
-    // jadi export memakai dataset yang sama dengan layar. Header `Seharusnya`
-    // dipertahankan untuk kompatibilitas file.
-    //
-    // `No. Tiket`, `Temuan`, dan `Seharusnya` diambil dari `toRowFacts` — bentuk
-    // fakta yang sama dengan tabel desktop dan daftar mobile. Tiga sel itu
-    // dinormalisasi di sana (nomor tiket dipangkas, atau `-` bila kosong/
-    // tidak ada; Temuan dan Rekomendasi dipangkas), jadi file tidak boleh menulis
-    // field mentah: dari situ spasi tepi ikut masuk dan tiket kosong menjadi sel
-    // kosong. Kolom lain apa adanya di bawah ini.
+    // Export memakai dataset dan `toRowFacts` yang sama dengan layar; jangan menulis
+    // field mentah untuk No. Tiket, Temuan, dan Seharusnya.
+    // Detail: docs/catatan-teknis/sidak.md#data-laporan-isi-file-excel
     const rows = results.map((r: any) => {
       const facts = toRowFacts(r, SERVICE_LABELS);
       return {

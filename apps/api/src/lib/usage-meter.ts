@@ -1,21 +1,7 @@
 /**
- * Pemakaian data per akun (plans/markdown/account-usage-monitoring.md).
- *
- * Supabase melaporkan egress per proyek, bukan per akun. Hampir semua data
- * dibaca lewat API ini dengan kunci service role, jadi log Supabase hanya
- * melihat "server". Modul ini menghitung, di dalam proses API, berapa byte
- * yang dibaca dari Supabase untuk setiap permintaan, lalu menjumlahkannya per
- * hari (WIB), akun, dan modul.
- *
- * Supaya pencatatan tidak menambah beban, angka disimpan di memori dan dikirim
- * ke `record_api_usage` sekali tiap beberapa menit sebagai ringkasan, bukan
- * satu baris per klik. Bacaan di luar permintaan user (pekerja latar seperti
- * KETIK review dan Telefun scoring) dicatat tanpa akun dengan modul
- * `latar_belakang`.
- *
- * Setiap permintaan juga menambah lamanya (`duration_ms`) dan, bila butuh 1
- * detik atau lebih, satu `slow_requests`, supaya kecepatan tiap modul bisa
- * dibandingkan sebelum dan sesudah perubahan (plans/markdown/ukur-kecepatan-api.md).
+ * Pemakaian data per akun: byte yang dibaca dari Supabase, dijumlahkan di memori
+ * lalu dikirim ke `record_api_usage` tiap beberapa menit.
+ * Detail: docs/catatan-teknis/platform.md#pencatatan-pemakaian-data-per-akun
  */
 
 import { AsyncLocalStorage } from "node:async_hooks";

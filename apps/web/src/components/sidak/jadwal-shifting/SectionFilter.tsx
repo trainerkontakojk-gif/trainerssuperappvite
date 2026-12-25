@@ -7,13 +7,8 @@ import {
 } from "@/components/ui/select";
 
 /**
- * Filter bagian layanan.
- *
- * Dipakai sebagai **select**, bukan rail pill: state-nya satu nilai tunggal
- * (string), jadi yang benar adalah label + selector. Rail pill untuk empat
- * tombol pendek cuma menambah noise dan memakan lebar — terutama karena
- * "Semua layanan" bersama "Digital Chat" jauh lebih lebar daripada rata-rata
- * pilihan lain, sehingga rail terlihat tidak seimbang.
+ * Filter bagian layanan, satu nilai, jadi berbentuk select.
+ * Detail: docs/catatan-teknis/jadwal-shifting.md#filter-bagian-layanan
  */
 export type SectionOption = { value: string; label: string };
 

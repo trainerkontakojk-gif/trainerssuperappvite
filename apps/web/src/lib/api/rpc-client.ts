@@ -470,18 +470,9 @@ type SidakClient = {
 };
 
 /**
- * Base URL for the Hono RPC client.
- *
- * The Hono server is mounted with `basePath("/api")`, and routes
- * are under `/v1/*`.  The `hc` client uses this value as the prefix
- * and appends route paths (e.g. `/v1/me`) automatically.
- *
- * In dev, Vite proxies `/api` → target API server (see vite.config.ts).
- * In production, same-origin `/api` works via the Hono server's basePath.
- *
- * If `VITE_API_URL` is set (e.g. `https://api.example.com/api/v1`),
- * the trailing `/v1` is stripped so the HC client's base matches the
- * Hono `basePath("/api")`.
+ * Base URL for the Hono RPC client. A trailing `/v1` in `VITE_API_URL` is
+ * stripped because routes already carry it.
+ * Detail: docs/catatan-teknis/platform.md#alamat-dasar-klien-rpc
  */
 const resolveBaseUrl = (): string => {
   const raw = import.meta.env.VITE_API_URL || "/api/v1";

@@ -5,28 +5,10 @@ import {
 import { ApiError } from "../../lib/api";
 
 /**
- * Session-scoped scoring reconciliation after WebRTC finalization.
- *
- * State machine (plan §C):
- *
- *   idle
- *     -> waiting_for_scoring (pending / scoring not started)
- *     -> processing
- *     -> completed          -- upsert score+feedback+assessment; stop
- *     -> failed_retryable   -- show scheduled retry; stop current poll
- *     -> failed_final       -- explicit retry only; stop
- *     -> timed_out          -- keep pending truth; allow explicit refresh
- *
- * Polling: immediate fetch, then backoff 2s/5s/10s/15s capped at 15s, with a
- * 120s maximum total active wait (the baseline from plan §C; no adjustment was
- * needed because the worker claim timeout is also 120s).
- *
- * Polling stops on: unmount (dispose), session deleted (server 404 or explicit
- * stop), a new session replacing the run, terminal status, or timeout. An
- * AbortController plus a run token ensure late responses can never resurrect a
- * deleted row, overwrite another session in Review, write local storage after
- * unmount, or mutate a new call's state. Polling pauses while offline/hidden
- * and resumes with a single refetch on online/visible.
+ * Polls one session's scoring until a terminal status or 120 s. An AbortController
+ * plus a run token keep late responses from resurrecting a deleted row or changing
+ * another session.
+ * Detail: docs/catatan-teknis/telefun.md#memantau-status-penilaian
  */
 
 export type TelefunSessionReconciliationStatus =

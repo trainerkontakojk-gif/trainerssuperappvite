@@ -40,29 +40,10 @@ import {
 import { SidakPageHeader } from "../../components/sidak/SidakPageHeader";
 
 /**
- * `/sidak/jadwal-shifting` — tampilan read-only jadwal shifting WFM Dash Pro
- * dalam DUA format:
- *
- *   1. **Hari ini** — satu tabel detail jadwal untuk tanggal terpilih, dengan
- *      pilihan bagian layanan (Semua, Call, Digital Chat, Email, Leader).
- *   2. **Kalender** — satu bulan penuh untuk empat bagian itu, lengkap dengan
- *      hitungan masuk/libur per tanggal dan detail nama pada tanggal terpilih.
- *
- * Batas yang halaman ini pegang:
- *   - Read-only. Tidak ada POST/PUT/DELETE, tidak ada sinkron ke database
- *     Trainers, tidak ada pemanggilan AI.
- *   - Tidak pernah menyentuh WFM/GAS langsung. Satu-satunya panggilan keluar
- *     adalah `sidakClient["jadwal-shifting"]` dan
- *     `sidakClient["jadwal-shifting/month"]`, dan `apiKey`/`apiUrl`/credential
- *     WFM tidak pernah masuk ke browser.
- *   - Kegagalan upstream ditampilkan sebagai state gagal. Halaman ini tidak
- *     pernah mengubahnya menjadi "tidak ada jadwal".
- *   - Zona waktu TIDAK dihitung di sini. Tanggal, bulan, dan rentang yang
- *     ditampilkan selalu datang dari backend (`data.date`, `data.month`,
- *     `data.from`, `data.to`), jadi UI tidak pernah mengarang "hari ini" yang
- *     beda dari sumber.
- *   - Filter bagian murni di klien: data sudah diambil untuk seluruh bagian,
- *     jadi mengganti bagian tidak memicu pembacaan baru ke upstream.
+ * Tampilan read-only jadwal WFM (harian dan kalender). Tanggal, bulan, dan rentang
+ * selalu datang dari backend, dan kegagalan upstream tidak pernah ditampilkan
+ * sebagai "tidak ada jadwal".
+ * Detail: docs/catatan-teknis/jadwal-shifting.md#halaman-jadwal
  */
 
 type JadwalSearch = {

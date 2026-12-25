@@ -9,13 +9,9 @@ import type {
 import { UserFacingError } from "../../lib/user-facing-error";
 
 /**
- * Adapter read-only server-side untuk jadwal shifting WFM Dash Pro.
- * Key Supabase hanya dibaca dari env backend, dikirim dalam header TLS, dan
- * tidak pernah masuk URL, log, respons, atau bundle frontend. Query dibatasi
- * satu tanggal ATAU satu bulan (maksimal 31 hari per permintaan), satu tabel,
- * proyeksi kolom minimum, serta GET saja.
- * Tanpa konfigurasi valid atau jika upstream gagal, endpoint gagal tertutup;
- * kegagalan tidak pernah disamarkan sebagai jadwal kosong.
+ * Adapter read-only jadwal WFM. Key hanya dari env backend dan tidak pernah masuk
+ * URL, log, atau respons. Kegagalan tidak pernah disamarkan sebagai jadwal kosong.
+ * Detail: docs/catatan-teknis/jadwal-shifting.md#membaca-data-wfm
  */
 
 /** Grid slot aktivitas WFM: 15 menit, 96 slot per hari. */
@@ -50,15 +46,9 @@ const DEFAULT_MAX_ROWS = 500;
 const DEFAULT_MAX_MONTH_ROWS = 3_000;
 const DEFAULT_MAX_DATE_OFFSET_DAYS = 31;
 /**
- * Zona waktu HANYA dipakai untuk memilih tanggal default saat parameter
- * `date` tidak dikirim.
- *
- * SENGAJA TIDAK ADA DEFAULT. Zona waktu resmi WFM belum dikonfirmasi, jadi
- * menyematkan satu tebakan di sini akan diam-diam menentukan tanggal yang
- * di-query untuk seluruh pengguna, dan salah satu hari = satu hari jadwal yang
- * salah ditampilkan sebagai data yang benar. Kalau `date` tidak dikirim dan
- * `WFM_SCHEDULE_TIMEZONE` kosong/tidak dikenal, adapter gagal tertutup dengan
- * `WFM_NOT_CONFIGURED`.
+ * SENGAJA TIDAK ADA DEFAULT: zona yang salah menampilkan jadwal hari yang salah
+ * sebagai data yang benar. Tanpa zona valid, gagal dengan `WFM_NOT_CONFIGURED`.
+ * Detail: docs/catatan-teknis/jadwal-shifting.md#zona-waktu-tanpa-nilai-bawaan
  */
 const UTC_TIMEZONE = "UTC";
 
@@ -357,23 +347,9 @@ function isValidTimeZone(timeZone: string): boolean {
 }
 
 /**
- * Tanggal efektif yang akan di-query.
- *
- * Dua jalur, dan pemisahan itu disengaja:
- *
- * 1. **`date` eksplisit** → dipakai apa adanya. Zona waktu TIDAK dibutuhkan, dan
- *    tidak dikonfigurasi pun tetap aman: tanggal yang di-query adalah persis yang
- *    dikirim pengguna. Zona waktu hanya menjadi jangkar untuk jendela rentang
- *    `±maxDateOffsetDays` yang kasar; tanpa jangkar terkonfigurasi, UTC dipakai
- *    untuk jendela itu saja (selisihnya hitungan jam, jauh di bawah jendela
- *    puluhan hari) dan tidak pernah mengubah tanggal yang dikueri.
- * 2. **`date` tidak dikirim** → backend harus memilih "hari ini", dan itu tidak
- *    punya dasar tanpa zona waktu. Tidak dikonfigurasi/tidak dikenal berarti gagal
- *    tertutup dengan `WFM_NOT_CONFIGURED` — bukan diam-diam memakai zona tebakan.
- *
- * Bentuk input yang salah tetap jadi `WfmScheduleInputError` (400) dan diperiksa
- * lebih dulu, supaya permintaan dengan `date` rusak tidak dilaporkan sebagai
- * masalah konfigurasi server.
+ * Tanggal efektif yang di-query. `date` eksplisit dipakai apa adanya dan bentuknya
+ * diperiksa lebih dulu (400); tanpa `date`, zona waktu wajib dikonfigurasi.
+ * Detail: docs/catatan-teknis/jadwal-shifting.md#memilih-tanggal
  */
 export function resolveScheduleDate(
   requested: string | undefined,
@@ -447,22 +423,9 @@ function currentMonthInTimeZone(timeZone: string): string {
 }
 
 /**
- * Bulan efektif beserta rentang hari yang akan di-query.
- *
- * Aturannya sengaja sama dengan pilihan tanggal, hanya hitungannya diganti
- * menjadi bulan:
- *
- * 1. **`month` eksplisit** → dipakai apa adanya; zona waktu tidak dibutuhkan.
- *    Bentuk salah tetap `WfmScheduleInputError` (400) dan diperiksa lebih
- *    dulu, supaya input rusak tidak dilaporkan sebagai masalah konfigurasi.
- * 2. **`month` tidak dikirim** → backend memilih bulan berjalan pada zona waktu
- *    yang dikonfigurasi; tanpa zona waktu yang valid, gagal tertutup dengan
- *    `WFM_NOT_CONFIGURED`, bukan menebak.
- *
- * Rentang `from..to` SELALU satu bulan penuh (28–31 hari), dan bulannya wajib
- * beririsan dengan jendela `±maxDateOffsetDays` dari tanggal berjalan — jadi
- * satu permintaan tidak pernah menarik data bulan yang jauh di luar jendela
- * yang sama yang membatasi query harian.
+ * Bulan efektif beserta rentang harinya, dengan aturan yang sama seperti
+ * `resolveScheduleDate`. Rentangnya selalu satu bulan penuh.
+ * Detail: docs/catatan-teknis/jadwal-shifting.md#memilih-bulan
  */
 export function resolveScheduleMonth(
   requested: string | undefined,

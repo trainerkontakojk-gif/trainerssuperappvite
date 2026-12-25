@@ -21,19 +21,10 @@ type HeatmapFilters = z.infer<typeof sidakHeatmapTimeProfileQuerySchema>;
 type HeatmapServiceArgs = Parameters<typeof getSidakHeatmapTimeProfile>[0];
 
 /**
- * Heatmap ketidaksesuaian.
- *
- * Akses: admin, trainer, dan leader. Nama mode `qa` di sini TIDAK berarti role
- * `qa` punya akses — itu hanya menandai kolom tanggal (tanggal sampel).
- *
- * Scoping per role:
- *   - admin/trainer: seluruh data, query memakai user JWT sehingga RLS berlaku.
- *   - leader: HANYA agent dalam scope-nya (`getAccessibleSidakFilters`), dengan
- *     service_type dibatasi `allowedServices`. RLS `read_admin_trainer` memang
- *     menolak leader, jadi jalur leader memakai service-role PLUS filter scope
- *     app-side. Jangan pernah bergantung pada RLS untuk leader.
- *
- * Kegagalan query selalu menjadi error, bukan heatmap kosong.
+ * Heatmap ketidaksesuaian. Mode `qa` hanya memilih kolom tanggal, bukan akses role
+ * `qa`. Leader dibaca lewat service-role PLUS filter scope: jangan pernah
+ * bergantung pada RLS untuk leader.
+ * Detail: docs/catatan-teknis/sidak.md#heatmap-siapa-melihat-apa
  */
 const agentRead = requireCapability("sidak.agent.read");
 function heatmapValidation(

@@ -15,13 +15,10 @@ import {
   type RelaySocketLike,
 } from "./RealtimeRelayAdapter.js";
 
-// Relays the browser's Gemini-shaped Telefun stream to OpenAI GPT-Live
-// (`/v1/live/sessions`). GPT-Live is full duplex and has its own protocol: no
-// VAD settings, no response.create/response.done per reply, and instructions
-// fixed at start. So runtime cues become appended instructions, tone notes
-// become quiet context, and the end of a reply is inferred from the audio
-// stopping. No backend model is configured ("client" delegation), so only
-// GPT-Live's per-minute voice rate applies.
+// Relays the browser's Gemini-shaped stream to OpenAI GPT-Live, which has its own
+// protocol: the end of a reply is inferred from the audio stopping. No backend
+// model is configured, so only the per-minute voice rate applies.
+// Detail: docs/catatan-teknis/telefun.md#relay-gpt-live
 
 const SOCKET_OPEN = 1;
 const SOCKET_CONNECTING = 0;

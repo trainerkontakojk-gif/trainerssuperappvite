@@ -1,21 +1,8 @@
 /**
- * Model bersama laporan agen SIDAK (HTML dan Excel).
- *
- * Semua keputusan "bagaimana laporan dibaca manusia" hidup di sini, sekali:
- *  - **Kamus label.** Layanan (`call` → `Call`), jabatan (`cca` → `CCA`),
- *    kategori (`non_critical` → `Non-critical`), nilai temuan, nama bulan, dan
- *    format angka Indonesia. Tidak ada format yang boleh menulis kode mentah.
- *  - **Cakupan.** Header laporan menyatakan layanan + tahun + bulan terpilih
- *    sekali. Seksi hanya menulis cakupan bila memang berbeda dari header
- *    (tiket = bulan terpilih, akar masalah = s.d. bulan terpilih, benchmark =
- *    cakupan yang dideklarasikan backend).
- *  - **Kesimpulan Utama.** Ringkasan deterministik dari angka yang sudah ada —
- *    tidak ada AI, tidak ada angka baru, tidak ada hitung ulang skor.
- *  - **Arah baik/buruk.** Untuk jumlah temuan, LEBIH SEDIKIT dari rata-rata
- *    adalah baik; untuk skor, LEBIH TINGGI adalah baik.
- *
- * Semua angka melewati `finiteNumber`, jadi `NaN`/`Infinity` dari payload
- * runtime tidak pernah sampai ke dokumen.
+ * Model bersama laporan agen (HTML dan Excel): label, cakupan, kesimpulan, dan arah
+ * baik/buruk hanya didefinisikan di sini. Tidak ada AI dan tidak ada hitung ulang
+ * skor.
+ * Detail: docs/catatan-teknis/laporan-agen.md#isi-laporan-bersama
  */
 
 import {
