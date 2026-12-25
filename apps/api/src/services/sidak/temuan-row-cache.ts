@@ -1,3 +1,4 @@
+import type { PhotoFrameValue } from "@trainers/types";
 import { pesertaScopeFromIds, scopePesertaIds } from "../access/scope";
 import { env } from "../../lib/env";
 import { supabaseAdmin } from "../../lib/supabase";
@@ -19,7 +20,11 @@ export const TEMUAN_ROW_COLUMNS =
 export type CachedTemuanRow = Omit<DashboardTemuanRow, "profiler_peserta">;
 export type CachedPeserta = NonNullable<
   DashboardTemuanRow["profiler_peserta"]
-> & { id: string };
+> & {
+  id: string;
+  foto_url?: string | null;
+  photo_frame?: PhotoFrameValue | null;
+};
 
 // A year far above today's size (~12k rows) is read uncached rather than held
 // in every instance's memory.
@@ -148,7 +153,7 @@ export function getDashboardPeserta(): Promise<CachedPeserta[]> {
       build: ({ from, to }) =>
         supabaseAdmin
           .from("profiler_peserta")
-          .select("id, nama, batch_name, tim, jabatan")
+          .select("id, nama, batch_name, tim, jabatan, foto_url, photo_frame")
           .order("id", { ascending: true })
           .range(from, to),
     }),

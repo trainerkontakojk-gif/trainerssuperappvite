@@ -35,11 +35,18 @@ import {
   type SlideCanvas,
 } from "./agentSlideCanvas";
 import { QUADRANT_SLIDE_COLOR } from "./agentSlideQuadrant";
-import { rankChangeLabel } from "./sidakRanking";
+import {
+  isNameSort,
+  rankChangeLabel,
+  rankingSortSentence,
+  type RankingSort,
+} from "./sidakRanking";
 import { formatSidakScore, sidakScoreTone } from "./sidakScoreStatus";
 
 export type RankingSlidesInput = {
   agents: TopAgentData[];
+  /** Urutan tabel di layar; `rank` tiap agen sudah mengikutinya. */
+  sort: RankingSort;
   parameters: SidakRankingParameter[];
   settings: MatrixSettings;
   /** Mis. "Call · Semua tim · Jan–Nov 2026". */
@@ -438,6 +445,7 @@ export function rankingSlideCount(input: RankingSlidesInput) {
 function tableSlide(
   canvas: SlideCanvas,
   agents: TopAgentData[],
+  sort: RankingSort,
   scope: string,
   page: number,
   pages: number,
@@ -445,7 +453,7 @@ function tableSlide(
   header(
     canvas,
     "Ranking agen",
-    "Temuan terbanyak di peringkat 1 · urutan: temuan, temuan kritikal, skor QA terendah",
+    rankingSortSentence(sort),
   );
   const tone = { ok: "good", warn: "warning", bad: "bad" } as const;
   dataTable(
@@ -470,7 +478,7 @@ function tableSlide(
           text: `${formatSidakScore(a.score)}%`,
           tone: tone[sidakScoreTone(a.score)],
         },
-        rankChangeLabel(a.rankChange),
+        isNameSort(sort) ? "–" : rankChangeLabel(a.rankChange),
       ]),
     },
     LEFT,
@@ -509,6 +517,7 @@ export function layOutRankingSlides(
     tableSlide(
       newSlide(),
       ranked.slice(i * TABLE_ROWS_PER_SLIDE, (i + 1) * TABLE_ROWS_PER_SLIDE),
+      input.sort,
       input.scopeLabel,
       i + 2 + matrix.namePages,
       pages,

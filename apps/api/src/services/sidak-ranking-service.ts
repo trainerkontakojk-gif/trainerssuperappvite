@@ -1,8 +1,13 @@
-import type { SidakRankingParameter, TopAgentData } from "@trainers/types";
+import type {
+  SidakRankedAgent,
+  SidakRankingParameter,
+  TopAgentData,
+} from "@trainers/types";
 import { supabaseAdmin } from "../lib/supabase";
 import { UserFacingError } from "../lib/user-facing-error";
 import * as sidakService from "./sidak-service";
-import { assignRanks, comparePriority } from "./sidak/agent-rank-order";
+import { rankPositions } from "./sidak/agent-rank-order";
+import { getDashboardPeserta } from "./sidak/temuan-row-cache";
 import { applyPesertaScope, pesertaScopeFromIds } from "./access/scope";
 
 /** `range` = rentang bulan cakupan bersama (`startMonth`..`endMonth`). */
@@ -21,7 +26,8 @@ export type GetRankingDataParams = {
 };
 
 export type RankingData = {
-  rankings: TopAgentData[];
+  /** `foto_url` masih referensi Storage; route yang menandatanganinya. */
+  rankings: SidakRankedAgent[];
   periods: any[];
   folders: Array<{ id: string; name: string; parent_id: string | null }>;
   availableYears: number[];
@@ -108,24 +114,22 @@ export function periodIdsForMonths(
 /** Input ranking yang tidak valid; route memetakannya ke 400. */
 export class RankingInputError extends UserFacingError {}
 
-function withRankChange(
+async function toRankedAgents(
   current: TopAgentData[],
   previous?: TopAgentData[],
-): TopAgentData[] {
-  const prevRankMap = assignRanks(previous ?? [], comparePriority);
-  const currentRankMap = assignRanks(current, comparePriority);
+): Promise<SidakRankedAgent[]> {
+  const positions = rankPositions(current, previous);
+  const peserta = new Map((await getDashboardPeserta()).map((p) => [p.id, p]));
   return current.map((agent) => {
-    const currentRank = currentRankMap.get(agent.agentId)!;
-    const previousRank = prevRankMap.get(agent.agentId);
+    const agentPositions = positions.get(agent.agentId)!;
+    const person = peserta.get(agent.agentId);
     return {
       ...agent,
-      rank: currentRank,
-      rankChange:
-        previous === undefined
-          ? undefined
-          : previousRank !== undefined
-            ? previousRank - currentRank
-            : null,
+      rank: agentPositions.most_findings.rank,
+      rankChange: agentPositions.most_findings.change,
+      positions: agentPositions,
+      foto_url: person?.foto_url ?? null,
+      photo_frame: person?.photo_frame ?? null,
     };
   });
 }
@@ -198,7 +202,9 @@ export async function getRankingData(params: GetRankingDataParams): Promise<Rank
     : dashboardData.availableServices;
 
   const emptyRange = rangePeriodIds !== undefined && rangePeriodIds.length === 0;
-  let finalRankings = emptyRange ? [] : withRankChange(dashboardData.topAgents);
+  let finalRankings = emptyRange
+    ? []
+    : await toRankedAgents(dashboardData.topAgents);
   let comparison: RankingData["comparison"] = null;
 
   if (isRange && rangePeriodIds && rangePeriodIds.length > 0) {
@@ -243,7 +249,7 @@ export async function getRankingData(params: GetRankingDataParams): Promise<Rank
         excludeStaff: true,
         limit: 0,
       });
-      finalRankings = withRankChange(
+      finalRankings = await toRankedAgents(
         dashboardData.topAgents ?? [],
         prevDashboardData.topAgents ?? [],
       );
@@ -292,7 +298,7 @@ export async function getRankingData(params: GetRankingDataParams): Promise<Rank
         limit: 0,
       });
 
-      finalRankings = withRankChange(
+      finalRankings = await toRankedAgents(
         dashboardData.topAgents ?? [],
         prevDashboardData.topAgents ?? [],
       );

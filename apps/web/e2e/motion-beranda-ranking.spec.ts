@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { withPositions } from "./helpers/rankingPositions";
 import {
   expectHermetic,
   openHermeticShell,
@@ -158,7 +159,7 @@ const RANKING_MOCKS: ApiMock[] = [
     body: {
       success: true,
       data: {
-        rankings: RANKINGS,
+        rankings: withPositions(RANKINGS),
         periods: [{ id: "period-1", month: 5, year: YEAR }],
         folders: [],
         availableYears: [YEAR],

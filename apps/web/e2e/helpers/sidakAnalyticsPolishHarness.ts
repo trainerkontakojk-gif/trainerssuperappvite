@@ -10,6 +10,7 @@ import {
   type ApiMock,
   type ShellAudit,
 } from "./hermeticShell";
+import { withPositions } from "./rankingPositions";
 
 export const YEAR = new Date().getFullYear();
 
@@ -46,7 +47,7 @@ export function rankingMocks(rankings: RankingRow[]): ApiMock[] {
       body: {
         success: true,
         data: {
-          rankings,
+          rankings: withPositions(rankings),
           periods: [{ id: "period-1", month: 5, year: YEAR, label: `05/${YEAR}` }],
           folders: [],
           availableYears: [YEAR - 1, YEAR],

@@ -704,7 +704,7 @@ sidakDashboard.get("/ranking", requireCapability("sidak.read"), async (c) => {
 
     return c.json({
       success: true,
-      data,
+      data: { ...data, rankings: await withProfilerPhotoUrls(data.rankings) },
     });
   } catch (e: any) {
     if (e instanceof ScopeUnavailableError) throw e;

@@ -4,6 +4,10 @@ Every commit that changes the repository adds one entry here, in the same commit
 
 Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scope): summary` bullet per commit. Entries before 2026-10-17 were backfilled from `git log` and carry the short commit hash.
 
+## 2026-12-25
+
+- feat(sidak): Ranking bisa diurutkan di HP lewat tombol Urutkan (prioritas coaching, temuan paling sedikit, skor QA tertinggi, skor QA terendah, nama); laptop tetap lewat judul kolom. Nomor dan tanda naik/turun mengikuti urutan yang dipilih, foto agen dari Profiler tampil, dan temuan kritikal tidak lagi tampil di tabel maupun menentukan peringkat (juga di Dashboard dan detail agen). `GET /sidak/ranking` mengirim `positions`, `foto_url`, dan `photo_frame`. Judul kolom di HP tidak lagi menimpa baris pertama dan nama tim tidak terpotong. Jam di `sidak-ranking-matrix.spec.ts` dipatok karena gagal sejak 16 Desember. `sidak-ranking.spec.ts` dan `sidak-ranking-matrix-api.spec.ts` RED lalu GREEN
+
 ## 2026-12-24
 
 - feat(pdkt): admin dan trainer bisa memberi izin "Pantau email PDKT" per akun di halaman Pengguna, supaya Tim QA tetap bisa membaca semua email, balasan, dan telaah setelah email melekat ke peserta. Akun pemantau tidak bisa membalas email milik peserta lain; tombol balasnya diganti keterangan. Migrasi `20261224170000_pdkt_mailbox_monitors` harus terpasang sebelum API. Tes "izin pantau PDKT" RED lalu GREEN
