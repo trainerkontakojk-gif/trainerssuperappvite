@@ -78,7 +78,8 @@ supabase/.branches/
 .claude/launch.json
 # Machine-local browser verification skill (not shared)
 .claude/skills/verify-trainers-superapp/
-.impeccable/
+.impeccable/*
+!.impeccable/config.json
 # Session handoff notes from the context-handoff plugin (per machine, per session)
 .handoff/
 
