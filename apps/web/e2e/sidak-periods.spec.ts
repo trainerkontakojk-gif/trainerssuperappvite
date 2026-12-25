@@ -7,6 +7,7 @@
  */
 
 import { expect, test, type Page } from "@playwright/test";
+import { settleFiniteAnimations } from "./helpers/settleAnimations";
 import {
   assertLocalDevOnlyTarget,
   captured,
@@ -277,6 +278,7 @@ test.describe("Periode QA (SIDAK)", () => {
     page,
   }) => {
     await open(page, { viewport: { width: 1440, height: 900 } });
+    await settleFiniteAnimations(page);
     const main = (await page.locator("main").boundingBox())!;
     const h1 = (await page
       .getByRole("heading", { level: 1, name: "Periode QA" })
@@ -373,6 +375,8 @@ test.describe("Periode QA (SIDAK)", () => {
         deleteMonth(page, "Maret 2026"),
         deleteMonth(page, "Januari 2025"),
       ];
+      await expect(targets[1]).toBeVisible();
+      await settleFiniteAnimations(page);
       for (const t of targets) {
         const box = await t.boundingBox();
         expect(box, "kontrol punya bounding box").not.toBeNull();

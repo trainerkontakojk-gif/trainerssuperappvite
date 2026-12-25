@@ -276,6 +276,7 @@ test.describe("Halaman Heatmap", () => {
     await page.getByRole("switch", { name: "Tampilkan tanggal" }).click();
     await expect(last).toHaveText("6");
     await expect(calendar.getByRole("button", { name: "31/12/2026: 0 temuan" })).toHaveText("31");
+    await settleFiniteAnimations(page);
     const cell = await last.boundingBox();
     expect(cell!.width).toBeGreaterThanOrEqual(21.5);
     // Kisi yang melebar tetap dibuka di hari bertemuan terakhir.
@@ -456,6 +457,7 @@ test.describe("Halaman Heatmap", () => {
         "false",
       );
       // WCAG 2.5.8: jarak antar-pusat kotak (lebar + celah) minimal 24px.
+      await settleFiniteAnimations(page);
       const mon = await calendar.getByRole("button", { name: "05/01/2026: 3 temuan" }).boundingBox();
       const tue = await calendar.getByRole("button", { name: "06/01/2026: 0 temuan" }).boundingBox();
       const nextMon = await calendar.getByRole("button", { name: "12/01/2026: 0 temuan" }).boundingBox();
@@ -488,6 +490,7 @@ test.describe("Halaman Heatmap", () => {
     // Hari puncak ditandai, bukan hanya lewat warna; Senin di atas.
     await expect(day("Selasa")).toHaveAttribute("data-peak", "true");
     await expect(bars.locator("[title]")).toHaveCount(0);
+    await settleFiniteAnimations(page);
     const sel = await day("Selasa").boundingBox();
     const sen = await day("Senin").boundingBox();
     expect(sen!.y).toBeLessThan(sel!.y);
