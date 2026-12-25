@@ -18,11 +18,19 @@ const agentA = {
   nama: "Agen Alfa",
   tim: "Tim Call",
   jabatan: "Agent",
+  foto_url: "https://foto.example.test/alfa.jpg",
+  photo_frame: { x: 30, y: 20, scale: 1.2 },
 };
 const agentB = {
   id: "20000000-0000-4000-8000-00000000000b",
   nama: "Agen Beta",
   tim: "Tim Call",
+  jabatan: "Agent",
+};
+const agentC = {
+  id: "20000000-0000-4000-8000-00000000000d",
+  nama: "Agen Gama",
+  tim: "Tim Chat",
   jabatan: "Agent",
 };
 // Staf QA yang pernah diaudit di layanan ini: bukan agen CCA/CCAS/CSO.
@@ -47,6 +55,13 @@ const salam = {
   category: "non_critical",
   bobot: 1,
 };
+const salamChat = { ...salam, id: "salam-chat", service_type: "chat" };
+const february = {
+  id: "p-2026-2",
+  year,
+  month: 2,
+  created_at: "2026-02-01T00:00:00Z",
+};
 const period = {
   id: "p-2026-3",
   year,
@@ -56,16 +71,18 @@ const period = {
 
 let seq = 0;
 const row = (
-  agent: typeof agentA | typeof staffQa,
+  agent: { id: string },
   indicatorId: string,
   noTiket: string,
   nilai: number,
+  serviceType = "call",
+  periodId = period.id,
 ) => ({
   id: `20000000-0000-4000-8000-${String(++seq).padStart(12, "0")}`,
   peserta_id: agent.id,
-  period_id: period.id,
+  period_id: periodId,
   tahun: year,
-  service_type: "call",
+  service_type: serviceType,
   indicator_id: indicatorId,
   no_tiket: noTiket,
   nilai,
@@ -83,6 +100,15 @@ const rows = [
   row(agentB, salam.id, "T9", 0),
   // Staf QA: 1 sesi, 1 temuan Verifikasi — tidak ikut ranking.
   row(staffQa, verifikasi.id, "T5", 0),
+  // Chat, Februari: Alfa 2 temuan, Beta 1. Maret: Beta tambah 3, Gama baru 1.
+  row(agentA, salamChat.id, "C1", 0, "chat", february.id),
+  row(agentA, salamChat.id, "C2", 0, "chat", february.id),
+  row(agentB, salamChat.id, "C3", 0, "chat", february.id),
+  row(agentA, salamChat.id, "C4", 3, "chat"),
+  row(agentB, salamChat.id, "C5", 0, "chat"),
+  row(agentB, salamChat.id, "C6", 0, "chat"),
+  row(agentB, salamChat.id, "C7", 0, "chat"),
+  row(agentC, salamChat.id, "C8", 0, "chat"),
 ];
 
 type TestEnv = {
@@ -102,10 +128,10 @@ test.beforeAll(async () => {
     let data: unknown;
     switch (url.pathname) {
       case "/rest/v1/qa_periods":
-        data = [period];
+        data = [period, february];
         break;
       case "/rest/v1/qa_indicators":
-        data = [verifikasi, salam];
+        data = [verifikasi, salam, salamChat];
         break;
       case "/rest/v1/qa_temuan": {
         const fromId =
@@ -121,12 +147,25 @@ test.beforeAll(async () => {
         const offset = Number(
           req.headers["range"]?.toString().split("-")[0] ?? 0,
         );
-        const matched = rows.filter((r) => r.id >= fromId && r.id < beforeId);
+        // Filter PostgREST yang dipakai pembacaan periode pembanding.
+        const allows = (column: string, value: string) =>
+          url.searchParams.getAll(column).every((filter) =>
+            filter.startsWith("in.(")
+              ? filter.slice(4, -1).replaceAll('"', "").split(",").includes(value)
+              : !filter.startsWith("eq.") || filter.slice(3) === value,
+          );
+        const matched = rows.filter(
+          (r) =>
+            r.id >= fromId &&
+            r.id < beforeId &&
+            allows("period_id", r.period_id) &&
+            allows("service_type", r.service_type),
+        );
         data = offset > 0 ? [] : matched;
         break;
       }
       case "/rest/v1/profiler_peserta":
-        data = url.searchParams.has("deleted_at") ? [] : [agentA, agentB, staffQa];
+        data = url.searchParams.has("deleted_at") ? [] : [agentA, agentB, agentC, staffQa];
         break;
       case "/rest/v1/rpc/get_qa_temuan_year_version":
         data = 1;
@@ -219,4 +258,46 @@ test("ranking dan matriks hanya memuat agen, bukan staf yang pernah diaudit", as
   expect(ids).toHaveLength(2);
   expect(ids).toEqual(expect.arrayContaining([agentA.id, agentB.id]));
   expect(ids).not.toContain(staffQa.id);
+});
+
+test("tiap urutan ranking membawa nomor dan perubahan posisinya sendiri, dan foto agen", async () => {
+  const response = await app.request(
+    `/sidak/ranking?period=range&startMonth=1&endMonth=12&service_type=chat&year=${year}&folder=ALL`,
+  );
+  const body = await response.json();
+  expect(response.status, JSON.stringify(body)).toBe(200);
+  expect(body.data.comparison).toEqual({ label: `Feb ${year}` });
+
+  const byId = new Map<string, Record<string, unknown>>(
+    body.data.rankings.map((agent: { agentId: string }) => [agent.agentId, agent]),
+  );
+  // Sebelumnya: Alfa 2 temuan, Beta 1. Sekarang: Beta 4, Alfa 2, Gama 1 (baru).
+  expect(byId.get(agentA.id)).toMatchObject({
+    defects: 2,
+    rank: 2,
+    rankChange: -1,
+    positions: {
+      most_findings: { rank: 2, change: -1 },
+      least_findings: { rank: 2, change: 0 },
+      highest_score: { rank: 2, change: 0 },
+      lowest_score: { rank: 2, change: -1 },
+    },
+    foto_url: agentA.foto_url,
+    photo_frame: agentA.photo_frame,
+  });
+  expect(byId.get(agentB.id)).toMatchObject({
+    defects: 4,
+    positions: {
+      most_findings: { rank: 1, change: 1 },
+      least_findings: { rank: 3, change: -2 },
+    },
+    foto_url: null,
+    photo_frame: null,
+  });
+  expect(byId.get(agentC.id)).toMatchObject({
+    positions: {
+      most_findings: { rank: 3, change: null },
+      least_findings: { rank: 1, change: null },
+    },
+  });
 });

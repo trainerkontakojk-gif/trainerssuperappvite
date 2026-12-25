@@ -9,7 +9,7 @@ import { Link } from "@tanstack/react-router";
 import { useApi } from "../../hooks/useApi";
 import { DEFAULT_SERVICE_FOLDER_MAP } from "../../lib/scoring";
 import type {
-  TopAgentData,
+  SidakRankedAgent,
   QAPeriod,
   ServiceType,
   SidakRankingParameter,
@@ -19,6 +19,7 @@ import {
   SidakScopeLine,
   formatSidakMonthRange,
 } from "../../components/sidak/SidakPageHeader";
+import { RankingSortSheet } from "../../components/sidak/RankingSortSheet";
 import { RankingDownloadMenu } from "../../components/sidak/RankingDownloadMenu";
 import {
   DEFAULT_MATRIX_SETTINGS,
@@ -35,7 +36,12 @@ import {
 import { ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 import {
   downloadRankingXlsx,
+  isNameSort,
   rankChangeLabel as describeRankChange,
+  rankChangeTone,
+  rankingSortSentence,
+  sortRankings,
+  type RankingSort,
 } from "../../utils/sidakRanking";
 import StatePanel from "@/components/ui/state-panel";
 import { FilterSelect } from "../../components/sidak/FilterSelect";
@@ -69,7 +75,7 @@ const RANGE_PERIOD = "range";
 const pad2 = (month: number) => String(month).padStart(2, "0");
 
 interface RankingResponse {
-  rankings: TopAgentData[];
+  rankings: SidakRankedAgent[];
   periods: QAPeriod[];
   folders: { id: string; name: string; parent_id?: string | null }[];
   availableYears: number[];
@@ -80,8 +86,18 @@ interface RankingResponse {
   parameters?: SidakRankingParameter[];
 }
 
-type SortKey = "defects" | "nama" | "score";
-type SortDirection = "asc" | "desc";
+/** Judul kolom yang bisa diklik: urutan pertama, lalu kebalikannya. */
+const COLUMN_SORTS = {
+  nama: ["name_asc", "name_desc"],
+  defects: ["most_findings", "least_findings"],
+  score: ["highest_score", "lowest_score"],
+} as const satisfies Record<string, readonly [RankingSort, RankingSort]>;
+type SortColumn = keyof typeof COLUMN_SORTS;
+const ASCENDING: readonly RankingSort[] = [
+  "name_asc",
+  "least_findings",
+  "lowest_score",
+];
 
 export default function SidakRankingPage() {
   // Layanan, tahun, rentang bulan, dan tim mengikuti cakupan bersama SIDAK
@@ -104,8 +120,7 @@ export default function SidakRankingPage() {
   const [matrixSettings, setMatrixSettings] = useState<MatrixSettings>(
     DEFAULT_MATRIX_SETTINGS,
   );
-  const [sortKey, setSortKey] = useState<SortKey>("defects");
-  const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
+  const [sort, setSort] = useState<RankingSort>("most_findings");
   const queryParams = useMemo(() => {
     const p = new URLSearchParams();
     p.set("period", RANGE_PERIOD);
@@ -177,72 +192,62 @@ export default function SidakRankingPage() {
   }, [allFolders, selectedFolder, loading, setSelectedFolder]);
 
   const rankings = data?.rankings;
-  const sortedRankings = useMemo(() => {
-    if (!rankings) return [];
-    const collator = new Intl.Collator("id", {
-      sensitivity: "base",
-      numeric: true,
-    });
-    return [...rankings].sort((a, b) => {
-      if (sortKey === "nama") {
-        return sortDirection === "asc"
-          ? collator.compare(a.nama, b.nama)
-          : collator.compare(b.nama, a.nama);
-      }
-      if (sortKey === "score") {
-        return sortDirection === "asc" ? a.score - b.score : b.score - a.score;
-      }
-      return sortDirection === "asc"
-        ? a.defects - b.defects
-        : b.defects - a.defects;
-    });
-  }, [rankings, sortKey, sortDirection]);
+  const sortedRankings = useMemo(
+    () => (rankings ? sortRankings(rankings, sort) : []),
+    [rankings, sort],
+  );
+  const showChange = !isNameSort(sort);
 
   // Excel mengikuti urutan tabel yang tampil; galat ditangani menu Unduh.
   const handleExport = () =>
     downloadRankingXlsx({
       agents: sortedRankings,
+      sort,
       fileName: `ranking-sidak-${effectiveService}-${selectedYear}-${pad2(startMonth)}-${pad2(endMonth)}.xlsx`,
     });
 
-  const toggleSort = (key: SortKey, defaultDirection: SortDirection) => {
-    if (sortKey === key) {
-      setSortDirection((current) => (current === "asc" ? "desc" : "asc"));
-    } else {
-      setSortKey(key);
-      setSortDirection(defaultDirection);
-    }
+  const toggleSort = (column: SortColumn) => {
+    const [first, second] = COLUMN_SORTS[column];
+    setSort(sort === first ? second : first);
   };
 
-  const renderSortIcon = (key: SortKey) => {
-    const isActive = sortKey === key;
-    if (!isActive) {
+  const sortState = (column: SortColumn) => {
+    const [first, second] = COLUMN_SORTS[column];
+    if (sort !== first && sort !== second) return "none";
+    return ASCENDING.includes(sort) ? "ascending" : "descending";
+  };
+
+  const renderSortIcon = (column: SortColumn) => {
+    const state = sortState(column);
+    if (state === "none") {
       return <ArrowUpDown className="w-3.5 h-3.5 opacity-40" />;
     }
-    return sortDirection === "asc" ? (
+    return state === "ascending" ? (
       <ArrowUp className="w-3.5 h-3.5" />
     ) : (
       <ArrowDown className="w-3.5 h-3.5" />
     );
   };
 
-  const renderRow = (agent: TopAgentData, index: number) => {
+  const renderRow = (agent: SidakRankedAgent, index: number) => {
     const rank = agent.rank;
     const rankChange = agent.rankChange;
+    const tone = rankChangeTone(sort, rankChange);
+    const rankChangeClass = tone
+      ? SIDAK_SCORE_TEXT[tone]
+      : "text-muted-foreground";
     const rankChangeLabel = describeRankChange(rankChange);
-    // Prioritas naik = temuan makin banyak (perlu perhatian);
-    // turun = membaik. Teks label tetap menyatakan arahnya.
-    const rankChangeClass =
-      typeof rankChange !== "number" || rankChange === 0
-        ? "text-muted-foreground"
-        : rankChange > 0
-          ? SIDAK_SCORE_TEXT.bad
-          : SIDAK_SCORE_TEXT.ok;
+    const rankChangeText = !rankChange
+      ? rankChangeLabel
+      : `${rankChange > 0 ? "▲" : "▼"} ${rankChangeLabel}`;
+    const teamLabel =
+      [agent.tim?.trim(), agent.batch?.trim()].filter(Boolean).join(" · ") ||
+      "—";
     return (
       <tr
         key={agent.agentId}
         style={{ "--i": index } as CSSProperties}
-        className="ranking-row relative grid min-h-[60px] grid-cols-[2rem_minmax(0,1fr)_2.5rem_3.25rem] items-center gap-x-2.5 border-b border-border px-3 py-2.5 last:border-0 hover:bg-muted/20 lg:static lg:table-row lg:px-0 lg:py-0"
+        className="ranking-row relative grid min-h-[60px] grid-cols-[24px_minmax(0,1fr)_48px_52px] items-center gap-x-2 border-b border-border px-3 py-2.5 last:border-0 hover:bg-muted/20 lg:static lg:table-row lg:px-0 lg:py-0"
       >
         <td className="px-0 py-0 text-center align-middle lg:table-cell lg:px-4 lg:py-4 lg:text-left">
           <span
@@ -250,17 +255,20 @@ export default function SidakRankingPage() {
               rank === 1 ? "text-primary" : "text-muted-foreground"
             }`}
           >
-            {rank ?? "—"}
+            {rank}
           </span>
         </td>
         <td className="min-w-0 px-0 py-0 align-middle lg:table-cell lg:px-4 lg:py-4">
           <div className="flex min-w-0 items-center gap-2.5">
             <PersonPhoto
               name={agent.nama}
-              src={null}
+              src={agent.foto_url}
               personId={agent.agentId}
-              size="sm"
-              className="shrink-0 lg:hidden"
+              frame={agent.photo_frame}
+              size="md"
+              alt=""
+              lazy
+              className="shrink-0"
             />
             <div className="min-w-0 flex-1">
               <Link
@@ -268,68 +276,35 @@ export default function SidakRankingPage() {
                 params={{ id: agent.agentId }}
                 // HP: seluruh baris jadi area ketuk lewat lapisan ::after
                 // yang menutupi <tr>; desktop tetap hanya nama yang bertaut.
-                className="block truncate font-semibold text-foreground [-webkit-tap-highlight-color:transparent] after:absolute after:inset-0 hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary/50 lg:whitespace-normal lg:break-words lg:after:hidden"
+                className="block break-words font-semibold leading-snug text-foreground [-webkit-tap-highlight-color:transparent] after:absolute after:inset-0 hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary/50 lg:after:hidden"
               >
                 {agent.nama}
               </Link>
-              <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-caption text-muted-foreground lg:hidden">
-                {/* Penanda singkat perubahan posisi; kalimat lengkapnya ada di
-                    sel "Perubahan posisi" yang di HP hanya untuk pembaca layar. */}
-                {/* Ditulis dengan kata, bukan ▲/▼: panah naik mudah dibaca
-                    "membaik", padahal di sini artinya prioritas naik. */}
-                {rankChange !== undefined && (
+              <div className="mt-0.5 text-caption text-muted-foreground lg:hidden">
+                {/* Pembaca layar membaca sel "Perubahan posisi" di bawah. */}
+                {showChange && rankChange !== undefined ? (
                   <span
                     aria-hidden="true"
                     data-testid="rank-change-short"
-                    title={rankChangeLabel}
-                    className={`shrink-0 font-semibold tabular-nums ${rankChangeClass}`}
+                    className={`block font-semibold tabular-nums ${rankChangeClass}`}
                   >
-                    {rankChange === null
-                      ? "Baru"
-                      : rankChange === 0
-                        ? "Tetap"
-                        : rankChange > 0
-                          ? `Prioritas +${rankChange}`
-                          : `Prioritas −${-rankChange}`}
-                  </span>
-                )}
-                {(agent.criticalFindings ?? 0) > 0 ? (
-                  <span
-                    className={`flex shrink-0 items-center gap-1 font-semibold ${SIDAK_SCORE_TEXT.bad}`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="size-1.5 rounded-full bg-current"
-                    />
-                    {agent.criticalFindings} kritikal
+                    {rankChangeText}
                   </span>
                 ) : null}
-                <span className="truncate">
-                  {[agent.tim?.trim(), agent.batch?.trim()]
-                    .filter(Boolean)
-                    .join(" · ") || "—"}
-                </span>
+                {/* Satu tim terpilih sudah tertulis di filter di atas. */}
+                {selectedFolder === SIDAK_ALL_TEAMS ? (
+                  <span className="block break-words">{teamLabel}</span>
+                ) : null}
               </div>
             </div>
           </div>
         </td>
         <td className="hidden px-4 py-4 align-middle text-label text-fg2 lg:table-cell">
-          {[agent.tim?.trim(), agent.batch?.trim()]
-            .filter(Boolean)
-            .join(" · ") || "—"}
+          {teamLabel}
         </td>
         <td className="px-0 py-0 text-right align-middle font-mono font-semibold text-foreground lg:table-cell lg:px-4 lg:py-4">
           <span className="sr-only lg:hidden">Temuan </span>
           {agent.defects}
-        </td>
-        <td
-          className={`hidden px-4 py-4 text-right align-middle font-mono lg:table-cell ${
-            (agent.criticalFindings ?? 0) > 0
-              ? `font-semibold ${SIDAK_SCORE_TEXT.bad}`
-              : "text-muted-foreground"
-          }`}
-        >
-          {agent.criticalFindings ?? 0}
         </td>
         <td
           className={`px-0 py-0 text-right align-middle text-label font-semibold tabular-nums lg:table-cell lg:px-4 lg:py-4 lg:text-body ${scoreColor(agent.score)}`}
@@ -337,33 +312,20 @@ export default function SidakRankingPage() {
           <span className="sr-only lg:hidden">Skor QA </span>
           {agent.score.toFixed(1)}%
         </td>
-        <td className="sr-only lg:not-sr-only lg:table-cell lg:px-4 lg:py-4 lg:text-left lg:align-middle">
-          <div className="space-y-1 text-caption">
-            {rankChangeLabel && (
-              <span className={`block font-semibold ${rankChangeClass}`}>
-                {rankChangeLabel}
-                {typeof rankChange === "number" && rankChange !== 0 && (
-                  <span className="ml-1 font-normal text-muted-foreground">
-                    (sebelumnya posisi{" "}
-                    {rank !== undefined ? rank + rankChange : "—"})
-                  </span>
-                )}
-              </span>
-            )}
-          </div>
-        </td>
+        {showChange ? (
+          <td className="sr-only lg:not-sr-only lg:table-cell lg:px-4 lg:py-4 lg:text-left lg:align-middle">
+            <span
+              className={`text-caption font-semibold tabular-nums ${rankChangeClass}`}
+            >
+              {rankChangeText}
+            </span>
+          </td>
+        ) : null}
       </tr>
     );
   };
 
   const scoreColor = (score: number) => SIDAK_SCORE_TEXT[sidakScoreTone(score)];
-
-  const ariaSort = (key: SortKey) =>
-    sortKey === key
-      ? sortDirection === "asc"
-        ? "ascending"
-        : "descending"
-      : "none";
 
   const scoreColumnLabel =
     startMonth !== endMonth ? "Rata-rata Skor QA" : "Skor QA";
@@ -374,7 +336,7 @@ export default function SidakRankingPage() {
         <div className="max-w-7xl mx-auto space-y-6">
           <SidakPageHeader
             title="Ranking"
-            description="Agen dengan temuan terbanyak ada di peringkat 1. Setiap agen mendapat peringkat unik."
+            description="Temuan dan skor QA tiap agen, dengan perubahan posisinya."
             scope={
               <SidakScopeLine
                 layanan={effectiveService}
@@ -396,6 +358,7 @@ export default function SidakRankingPage() {
                 onExcel={handleExport}
                 slidesInput={() => ({
                   agents: sortedRankings,
+                  sort,
                   parameters: data?.parameters ?? [],
                   settings: matrixSettings,
                   scopeLabel: [
@@ -565,13 +528,11 @@ export default function SidakRankingPage() {
             <TabsContent value="tabel" className="motion-panel space-y-6">
               {!loading && sortedRankings.length > 0 ? (
                 <div>
-                  <p className="mb-2 text-label text-fg2">
-                    Urutan: temuan terbanyak, lalu temuan kritikal terbanyak,
-                    lalu skor QA terendah.
-                  </p>
-                  <p className="mb-2 hidden text-caption text-fg2 lg:block">
-                    Bila semua angka kinerja sama, nama A–Z lalu ID agen
-                    menentukan urutan; nama bukan ukuran kinerja.
+                  <div className="mb-3 lg:hidden">
+                    <RankingSortSheet sort={sort} onSortChange={setSort} />
+                  </div>
+                  <p className="mb-2 hidden text-label text-fg2 lg:block">
+                    {rankingSortSentence(sort)}
                   </p>
                   <p
                     data-testid="ranking-count"
@@ -586,34 +547,37 @@ export default function SidakRankingPage() {
               ) : null}
 
               {/* RANKING TABLE */}
-              {!loading && sortedRankings.length > 0 ? (
-                <div
-                  aria-hidden="true"
-                  className="-mb-4 flex justify-end gap-2.5 px-3 text-caption text-muted-foreground lg:hidden"
-                >
-                  <span className="w-10 text-right">Temuan</span>
-                  <span className="w-[3.25rem] text-right">Skor</span>
-                </div>
-              ) : null}
               <section
                 aria-label="Daftar ranking agen"
                 className="overflow-hidden rounded-xl border border-border bg-surface-elevated"
               >
+                {/* Di dalam kartu, dengan kolom yang sama seperti baris agen. */}
+                {!loading && sortedRankings.length > 0 ? (
+                  <div
+                    aria-hidden="true"
+                    data-testid="ranking-mobile-head"
+                    className="grid grid-cols-[24px_minmax(0,1fr)_48px_52px] gap-x-2 border-b border-border bg-surface-sunken px-3 py-2 text-caption text-fg2 lg:hidden"
+                  >
+                    <span className="col-start-2">Agen</span>
+                    <span className="text-right">Temuan</span>
+                    <span className="text-right">Skor</span>
+                  </div>
+                ) : null}
                 <div className="overflow-x-hidden lg:overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead className="hidden lg:table-header-group">
                       <tr className="border-b border-border">
                         <th className="px-4 py-3 text-caption font-semibold text-muted-foreground w-16">
-                          Rank
+                          No.
                         </th>
                         <th
-                          aria-sort={ariaSort("nama")}
+                          aria-sort={sortState("nama")}
                           className="px-4 py-1 text-caption font-semibold text-muted-foreground"
                         >
                           <Button
                             type="button"
                             variant="ghost"
-                            onClick={() => toggleSort("nama", "asc")}
+                            onClick={() => toggleSort("nama")}
                             className="-ml-2 h-[44px] gap-1.5 px-2 text-caption font-semibold text-muted-foreground"
                           >
                             Agen
@@ -624,46 +588,45 @@ export default function SidakRankingPage() {
                           Tim · Batch
                         </th>
                         <th
-                          aria-sort={ariaSort("defects")}
+                          aria-sort={sortState("defects")}
                           className="px-4 py-1 text-right text-caption font-semibold text-muted-foreground"
                         >
                           <Button
                             type="button"
                             variant="ghost"
-                            onClick={() => toggleSort("defects", "desc")}
+                            onClick={() => toggleSort("defects")}
                             className="-mr-2 h-[44px] gap-1.5 px-2 text-caption font-semibold text-muted-foreground"
                           >
                             Temuan
                             {renderSortIcon("defects")}
                           </Button>
                         </th>
-                        <th className="px-4 py-3 text-right text-caption font-semibold text-muted-foreground">
-                          Kritikal
-                        </th>
                         <th
-                          aria-sort={ariaSort("score")}
+                          aria-sort={sortState("score")}
                           className="px-4 py-1 text-right text-caption font-semibold text-muted-foreground"
                         >
                           <Button
                             type="button"
                             variant="ghost"
-                            onClick={() => toggleSort("score", "desc")}
+                            onClick={() => toggleSort("score")}
                             className="-mr-2 h-[44px] gap-1.5 px-2 text-caption font-semibold text-muted-foreground"
                           >
                             {scoreColumnLabel}
                             {renderSortIcon("score")}
                           </Button>
                         </th>
-                        <th className="px-4 py-3 text-caption font-semibold text-muted-foreground text-center">
-                          Perubahan posisi
-                        </th>
+                        {showChange ? (
+                          <th className="px-4 py-3 text-left text-caption font-semibold text-muted-foreground">
+                            Perubahan posisi
+                          </th>
+                        ) : null}
                       </tr>
                     </thead>
                     <tbody className="block lg:table-row-group">
                       {loading ? (
                         Array.from({ length: 8 }).map((_, i) => (
                           <tr key={`skeleton-${i}`}>
-                            <td colSpan={7} className="px-6 py-8">
+                            <td colSpan={6} className="px-6 py-8">
                               <Skeleton className="h-6 w-full rounded-lg" />
                             </td>
                           </tr>
@@ -674,7 +637,7 @@ export default function SidakRankingPage() {
                         )
                       ) : (
                         <tr>
-                          <td colSpan={7} className="px-6 py-24 text-center">
+                          <td colSpan={6} className="px-6 py-24 text-center">
                             <StatePanel
                               type="empty"
                               title="Data ranking belum tersedia untuk filter ini"

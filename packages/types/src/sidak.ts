@@ -654,6 +654,31 @@ export interface TopAgentData {
   parameterFindings?: Record<string, number>;
 }
 
+/** Urutan angka di halaman Ranking; nilai yang sama diputus oleh angka satunya. */
+export type SidakRankingOrder =
+  | "most_findings"
+  | "least_findings"
+  | "highest_score"
+  | "lowest_score";
+
+export interface SidakRankingPosition {
+  rank: number;
+  /**
+   * Positif = pindah ke atas di urutan ini dibanding periode pembanding.
+   * `null` = agen baru; tidak ada bila tidak ada periode pembanding.
+   */
+  change?: number | null;
+}
+
+/** Satu baris `/sidak/ranking`. `rank`/`rankChange` sama dengan `most_findings`. */
+export interface SidakRankedAgent extends TopAgentData {
+  rank: number;
+  positions: Record<SidakRankingOrder, SidakRankingPosition>;
+  foto_url: string | null;
+  /** Posisi foto dari Profiler. */
+  photo_frame: PhotoFrameValue | null;
+}
+
 /** Parameter yang punya temuan di cakupan Ranking, untuk pilihan matriks agen. */
 export interface SidakRankingParameter {
   name: string;

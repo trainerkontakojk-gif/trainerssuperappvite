@@ -166,8 +166,8 @@ test.describe("Perapian analitik SIDAK (hermetic)", () => {
     const audit = await openRankingPage(page);
     const table = page.getByRole("region", { name: "Daftar ranking agen" });
     const label = (text: string) => table.getByText(text).last();
-    await expect(label("Prioritas naik +1")).toHaveClass(/\btext-destructive-text\b/);
-    await expect(label("Prioritas turun 1")).toHaveClass(/\btext-success\b/);
+    await expect(label("Naik 1")).toHaveClass(/\btext-destructive-text\b/);
+    await expect(label("Turun 1")).toHaveClass(/\btext-success\b/);
     await expect(label("Tetap")).toHaveClass(/text-muted-foreground/);
     await expect(label("Baru")).toHaveClass(/text-muted-foreground/);
     expectHermetic(audit);

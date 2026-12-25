@@ -8,6 +8,7 @@
  */
 
 import { expect, test, type Page } from "@playwright/test";
+import { withPositions } from "./helpers/rankingPositions";
 import {
   expectHermetic,
   openHermeticShell,
@@ -35,6 +36,8 @@ type RankingRow = {
   criticalFindings?: number;
   rank: number;
   rankChange?: number | null;
+  foto_url?: string | null;
+  photo_frame?: { x: number; y: number } | null;
 };
 
 const MONTH = 12;
@@ -109,6 +112,7 @@ const rankingMocks = (
   rankings: RankingRow[],
   availableServices?: string[],
   comparison: { label: string } | null = null,
+  changes?: Parameters<typeof withPositions>[1],
 ): ApiMock[] => [
   {
     method: "GET",
@@ -121,7 +125,7 @@ const rankingMocks = (
     body: {
       success: true,
       data: {
-        rankings,
+        rankings: withPositions(rankings, changes),
         periods: [
           { id: "period-1", month: 5, year: YEAR, label: `05/${YEAR}` },
         ],
@@ -140,10 +144,11 @@ async function openRanking(
   path = "/sidak/ranking",
   availableServices?: string[],
   comparison: { label: string } | null = null,
+  changes?: Parameters<typeof withPositions>[1],
 ): Promise<ShellAudit> {
   const audit = await openHermeticShell(page, {
     path,
-    apiMocks: rankingMocks(rankings, availableServices, comparison),
+    apiMocks: rankingMocks(rankings, availableServices, comparison, changes),
     // The router may drop invalid search params, so match the pathname only.
     waitForUrl: /\/sidak\/ranking(\?|$)/,
   });
@@ -198,9 +203,8 @@ test.describe("Ranking agen SIDAK (hermetic)", () => {
     await expect(fatal.getByRole("cell").first()).toHaveText("1");
     await expect(fatal).toContainText("75.0%");
     await expect(
-      fatal.getByText("Prioritas naik +1", { exact: false }).last(),
+      fatal.getByText("Naik 1", { exact: false }).last(),
     ).toBeVisible();
-    await expect(fatal).toContainText("(sebelumnya posisi 2)");
 
     const normal = rowFor(page, "Agent Normal");
     await expect(normal.getByRole("cell").first()).toHaveText("2");
@@ -230,20 +234,22 @@ test.describe("Ranking agen SIDAK (hermetic)", () => {
     const fatal = rowFor(page, "Agent Fatal");
     const move = fatal.getByTestId("rank-change-short");
     await expect(move).toBeVisible();
-    // Ditulis dengan kata: ▲ mudah dibaca "membaik", padahal artinya
-    // prioritas naik (review desain 12 Des, temuan minor).
-    await expect(move).toHaveText("Prioritas +1");
+    // Arah ditulis dengan kata di samping panah; warna menyatakan membaik
+    // atau memburuk (naik di urutan temuan terbanyak = memburuk).
+    await expect(move).toHaveText("▲ Naik 1");
+    await expect(move).toHaveClass(/\btext-destructive-text\b/);
     // Kalimat lengkap tetap ada untuk pembaca layar.
     await expect(
-      fatal.getByRole("cell", { name: /Prioritas naik \+1/ }),
+      fatal.getByRole("cell", { name: /Naik 1/ }),
     ).toHaveCount(1);
     await expect(fatal.getByRole("cell", { name: "Temuan 10" })).toBeVisible();
     await expect(
       fatal.getByRole("cell", { name: "Skor QA 75.0%" }),
     ).toBeVisible();
+    // Satu tim terpilih (bawaan) sudah tertulis di filter, tidak diulang.
     await expect(
       fatal.getByText("Batch A").filter({ visible: true }),
-    ).toHaveCount(1);
+    ).toHaveCount(0);
     const box = await fatal.boundingBox();
     expect(box!.height).toBeLessThanOrEqual(72);
     await page.screenshot({ path: testInfo.outputPath("ranking-375.png") });
@@ -314,45 +320,47 @@ test.describe("Ranking agen SIDAK (hermetic)", () => {
     await expect(page).toHaveURL(/\/sidak\/agents\/agent-normal$/);
   });
 
-  test("peringkat backend unik dan tetap setelah diurutkan per skor", async ({
+  test("nomor unik dan mengikuti urutan yang dipilih lewat judul kolom", async ({
     page,
   }) => {
     const audit = await openRanking(page, TIE_ROWS);
 
-    const expectRanks = async () => {
-      await expect(
-        rowFor(page, "Agent Tie A").getByRole("cell").first(),
-      ).toHaveText("1");
-      await expect(
-        rowFor(page, "Agent Tie B").getByRole("cell").first(),
-      ).toHaveText("2");
-      await expect(
-        rowFor(page, "Agent Tie C").getByRole("cell").first(),
-      ).toHaveText("3");
-      await expect(
-        rowFor(page, "Agent Tie D").getByRole("cell").first(),
-      ).toHaveText("4");
+    const names = rankingTable(page).getByRole("row").getByRole("link");
+    const expectOrder = async (expected: string[]) => {
+      await expect(names).toHaveText(expected.map((n) => `Agent Tie ${n}`));
+      for (const [index, n] of expected.entries()) {
+        await expect(
+          rowFor(page, `Agent Tie ${n}`).getByRole("cell").first(),
+        ).toHaveText(String(index + 1));
+      }
     };
 
-    await expectRanks();
+    // Temuan sama: skor terendah lebih dulu; temuan kritikal tidak ikut.
+    await expectOrder(["B", "C", "A", "D"]);
     await expect(rankingTable(page)).not.toContainText(/Berbagi\s+peringkat/);
-    await expect(page.getByText(
-      "Urutan: temuan terbanyak, lalu temuan kritikal terbanyak, lalu skor QA terendah.",
-      { exact: true },
-    )).toBeVisible();
+    await expect(
+      page.getByText("Urutan: temuan terbanyak, lalu skor QA terendah.", {
+        exact: true,
+      }),
+    ).toBeVisible();
 
-    // Urutan tampilan berubah, peringkat bisnis tidak.
-    await rankingTable(page)
-      .getByRole("button", { name: "Rata-rata Skor QA" })
-      .click();
-    const names = rankingTable(page).getByRole("row").getByRole("link");
-    await expect(names).toHaveText([
-      "Agent Tie D",
-      "Agent Tie A",
-      "Agent Tie C",
-      "Agent Tie B",
-    ]);
-    await expectRanks();
+    const header = (name: string) =>
+      rankingTable(page).getByRole("button", { name });
+    await header("Temuan").click();
+    await expectOrder(["D", "A", "C", "B"]);
+    await expect(
+      page.getByText("Urutan: temuan paling sedikit, lalu skor QA tertinggi.", {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await header("Rata-rata Skor QA").click();
+    await expectOrder(["D", "A", "C", "B"]);
+    await header("Rata-rata Skor QA").click();
+    await expectOrder(["B", "C", "A", "D"]);
+    await header("Agen").click();
+    await expectOrder(["A", "B", "C", "D"]);
+    // Tombol Urutkan hanya untuk HP; laptop cukup judul kolom.
+    await expect(page.getByRole("button", { name: /^Urutkan/ })).toBeHidden();
     expectHermetic(audit);
   });
 
@@ -438,6 +446,8 @@ test.describe("Ranking agen SIDAK (hermetic)", () => {
   });
 });
 
+const PHOTO = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="teal"/></svg>')}`;
+
 const TEAM_ROWS: RankingRow[] = [
   { rank: 1, agentId: "t-1", nama: "Andi", batch: "Batch A", tim: "Tim Sari", defects: 9, score: 84, hasCritical: true, criticalFindings: 2, rankChange: 1 },
   { rank: 2, agentId: "t-2", nama: "Bela", batch: "Batch A", tim: "Tim Andi", defects: 7, score: 88, hasCritical: false, criticalFindings: 0, rankChange: 0 },
@@ -507,26 +517,99 @@ test.describe("Ranking SIDAK: pembanding dan Unduh Excel (hermetic)", () => {
       "Perubahan posisi",
     ]);
     expect(rows.slice(1)).toEqual([
-      [1, "Andi", "Tim Sari", "Batch A", 9, 84, 2, "Prioritas naik +1"],
+      [1, "Andi", "Tim Sari", "Batch A", 9, 84, 2, "Naik 1"],
       [2, "Bela", "Tim Andi", "Batch A", 7, 88, 0, "Tetap"],
-      [3, "Caca", "Tim Sari", "Batch B", 4, 93, 0, "Prioritas turun 2"],
+      [3, "Caca", "Tim Sari", "Batch B", 4, 93, 0, "Turun 2"],
       [4, "Dodi", "Tim Andi", "Batch B", 2, 97, 0, "Baru"],
     ]);
 
     expectHermetic(audit);
   });
 
-  test("kolom Kritikal menulis jumlah temuan kritikal per agen", async ({
-    page,
-  }) => {
+  test("kritikal tidak lagi ditampilkan di daftar ranking", async ({ page }) => {
     const audit = await openRanking(page, TEAM_ROWS);
     await expect(
-      rankingTable(page).getByRole("columnheader", { name: "Kritikal" }),
+      rankingTable(page).getByRole("columnheader", { name: "Temuan" }),
     ).toBeVisible();
-    const cells = (name: string) =>
-      rowFor(page, name).getByRole("cell");
-    await expect(cells("Andi").nth(4)).toHaveText("2");
-    await expect(cells("Bela").nth(4)).toHaveText("0");
+    await expect(rankingTable(page)).not.toContainText(/kritikal/i);
+    expectHermetic(audit);
+  });
+
+  test("HP: tombol Urutkan, naik turun per urutan, foto, dan judul kolom di dalam kartu", { tag: "@hp" }, async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const audit = await openRanking(
+      page,
+      TEAM_ROWS.map((row) =>
+        row.nama === "Caca"
+          ? { ...row, foto_url: PHOTO, photo_frame: { x: 40, y: 20 } }
+          : row,
+      ),
+      "/sidak/ranking?tim=ALL",
+      undefined,
+      { label: `Jan–Nov ${YEAR}` },
+      { least_findings: { Andi: -1, Bela: 0, Caca: 2, Dodi: null } },
+    );
+    const names = rankingTable(page).getByRole("link");
+    await expect(names).toHaveText(["Andi", "Bela", "Caca", "Dodi"]);
+
+    await page
+      .getByRole("button", { name: "Urutkan: Prioritas coaching" })
+      .click();
+    const sheet = page.getByRole("dialog", { name: "Urutkan" });
+    await expect(sheet.getByRole("button", { name: /^(Temuan|Skor|Nama)/ })).toHaveText([
+      "Temuan paling sedikit",
+      "Skor QA tertinggi",
+      "Skor QA terendah",
+      "Nama A–Z",
+    ]);
+    await sheet.getByRole("button", { name: "Temuan paling sedikit" }).click();
+    await expect(sheet).toBeHidden();
+
+    await expect(names).toHaveText(["Dodi", "Caca", "Bela", "Andi"]);
+    await expect(rowFor(page, "Dodi").getByRole("cell").first()).toHaveText("1");
+    const move = (name: string) =>
+      rowFor(page, name).getByTestId("rank-change-short");
+    await expect(move("Dodi")).toHaveText("Baru");
+    await expect(move("Caca")).toHaveText("▲ Naik 2");
+    await expect(move("Caca")).toHaveClass(/\btext-success\b/);
+    await expect(move("Bela")).toHaveText("Tetap");
+    await expect(move("Andi")).toHaveText("▼ Turun 1");
+    await expect(move("Andi")).toHaveClass(/\btext-destructive-text\b/);
+
+    // Foto dari Profiler; tanpa foto tetap inisial.
+    const avatar = (name: string) =>
+      rowFor(page, name).locator("[data-slot=avatar]");
+    await expect(avatar("Caca").locator("img")).toBeVisible();
+    await expect(avatar("Caca").locator("img")).toHaveCSS(
+      "object-position",
+      "40% 20%",
+    );
+    await expect(avatar("Andi")).toHaveText("A");
+
+    // Judul kolom tidak menimpa baris pertama.
+    const head = await page.getByTestId("ranking-mobile-head").boundingBox();
+    const card = await rankingTable(page).boundingBox();
+    const first = await rowFor(page, "Dodi").boundingBox();
+    expect(head!.y).toBeGreaterThanOrEqual(card!.y);
+    expect(head!.y + head!.height).toBeLessThanOrEqual(first!.y + 0.5);
+    // Nama tim tidak terpotong.
+    const team = rowFor(page, "Dodi")
+      .getByText("Tim Andi · Batch B")
+      .filter({ visible: true });
+    await expect(team).toHaveCount(1);
+    expect(
+      await team.evaluate((el) => el.scrollWidth <= el.clientWidth),
+    ).toBe(true);
+
+    await page.screenshot({ path: testInfo.outputPath("ranking-urut-hp.png") });
+
+    // Urutan nama tidak punya naik turun.
+    await page.getByRole("button", { name: /^Urutkan/ }).click();
+    await page.getByRole("button", { name: "Nama A–Z" }).click();
+    await expect(names).toHaveText(["Andi", "Bela", "Caca", "Dodi"]);
+    await expect(page.getByTestId("rank-change-short")).toHaveCount(0);
     expectHermetic(audit);
   });
 

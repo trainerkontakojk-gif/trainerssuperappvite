@@ -8,6 +8,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { withPositions } from "./helpers/rankingPositions";
 import {
   expectVerticalAxisLabelOnPage,
   printedIncludes,
@@ -22,7 +23,9 @@ import {
 import { pickSelect } from "./helpers/pickSelect";
 import { assertLocalDevOnlyTarget } from "./helpers/sidakJadwalShiftingHarness";
 
-const YEAR = new Date().getFullYear();
+// Jam dipatok: tahun bawaan SIDAK pindah ke tahun berikutnya sejak 16 Desember.
+const NOW = new Date("2026-12-15T05:00:00.000Z");
+const YEAR = 2026;
 
 const agent = (
   agentId: string,
@@ -94,7 +97,7 @@ const MANY = Array.from({ length: 60 }, (_, i) =>
     i + 1,
   ),
 );
-const MONTH = new Date().getMonth() + 1;
+const MONTH = 12;
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
 async function openMatrix(page: Page, rows = ROWS): Promise<ShellAudit> {
@@ -112,7 +115,7 @@ async function openMatrix(page: Page, rows = ROWS): Promise<ShellAudit> {
         body: {
           success: true,
           data: {
-            rankings: rows,
+            rankings: withPositions(rows),
             periods: [{ id: "period-1", month: 5, year: YEAR }],
             folders: [],
             availableYears: [YEAR],
@@ -152,6 +155,10 @@ async function expectQuadrants(page: Page, expected: Record<string, string[]>) {
     await expect(list).toHaveText(agents.map((a) => new RegExp(`^${a}`)));
   }
 }
+
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(NOW);
+});
 
 test.describe("Ranking SIDAK: matriks agen (hermetic)", () => {
   test.beforeAll(async () => {
@@ -359,6 +366,9 @@ test.describe("Ranking SIDAK: nama dan unduhan matriks (hermetic)", () => {
     );
     expect(slide2).toContain("<a:tbl>");
     expect(slide2).toContain("<a:t>Ani Uji</a:t>");
+    expect(slide2).toContain(
+      "Urutan: temuan terbanyak, lalu skor QA terendah.",
+    );
 
     const pdf = await download("PDF", true);
     expect(pdf.name).toBe(`ranking-sidak-call-${YEAR}-01-${pad2(MONTH)}.pdf`);

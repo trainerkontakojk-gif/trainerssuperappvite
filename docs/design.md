@@ -210,6 +210,13 @@ Kartu per entitas diperbolehkan ketika setiap kartu adalah target navigasi yang 
 - "Prioritas agen" memakai tab (Memburuk bawaan, Membaik, Stabil/stagnan, Pantauan), tiap tab bertitik warna status dan jumlah agen; jumlah hanya ada di tab. Label tab netral (warna status hanya di titik), dan baris agen di dalam tab tidak mengulang lencana statusnya. Daftar tab bergulir di dalam wadahnya sendiri di layar sempit, bukan halaman.
 - Baris agen di desktop (≥ lg) memakai satu template kolom bersama header: Agen │ Temuan (terakhir → prediksi) │ vs rata-rata lama │ Skor │ Data │ Tren temuan, sehingga angka antar agen sejajar. "vs rata-rata lama" adalah selisih temuan sekarang terhadap rata-rata bulan sebelum 3 bulan terakhir, ditulis "+0,8 temuan" dengan penjelasan di `title`, dan menentukan tab Memburuk/Membaik. Tren temuan adalah grafik kecil satu seri (garis aktual bertinta teks, segmen putus-putus ke prediksi) yang dibacakan lewat `aria-label`. Di bawah lg: nama + grafik kecil, tiga angka sebaris berlabel, lalu satu baris data.
 
+### Ranking: tab Tabel (SIDAK)
+
+- Urutan bawaan prioritas coaching (temuan terbanyak). Laptop memilih urutan lewat judul kolom (klik lagi untuk membalik); HP (< 1024px) lewat tombol `Urutkan` yang membuka lembar bawah (`RankingSortSheet`). Jangan menambah dropdown urutan di laptop.
+- Nomor, `▲ Naik n`, `▼ Turun n`, `Tetap`, dan `Baru` mengikuti urutan yang dipilih (`positions` dari API). Hijau = membaik, merah = memburuk, jadi naik di urutan temuan terbanyak berwarna merah. Urutan nama tidak menampilkan perubahan posisi.
+- Temuan kritikal tidak ditampilkan dan tidak menentukan urutan.
+- Foto agen `md`. Di HP judul kolom berada di dalam kartu; nama tim hanya ditulis saat Semua tim dipilih, di baris sendiri.
+
 ### Ranking: tab Matriks (SIDAK)
 
 - `/sidak/ranking` punya tab `Tabel` (bawaan) dan `Matriks` di bawah filter; keduanya memakai data dan filter yang sama.
