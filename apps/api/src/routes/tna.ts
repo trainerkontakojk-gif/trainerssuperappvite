@@ -59,6 +59,11 @@ import {
   updateTnaProgram,
 } from "../services/tna/catalog-service";
 import { TnaPracticeUnavailableError } from "../services/tna/practice";
+import {
+  getCoachingChanges,
+  getTnaAgentPriority,
+  listTnaAgentPriorities,
+} from "../services/tna/agent-priority";
 import { getTnaEffectiveness } from "../services/tna/effectiveness";
 import { TnaPeriodNotFoundError } from "../services/tna/metrics";
 import { efek } from "./efek";
@@ -188,6 +193,34 @@ const planInputFailure = (
 };
 
 const tna = new Hono<{ Variables: AuthVariables }>()
+  // Coaching priority per agent. `tna.read` is admin and trainer, who see every
+  // agent, so the shared SIDAK row cache (service role) needs no extra scope.
+  .get("/agents", requireCapability("tna.read"), async (c) => {
+    try {
+      const data = await listTnaAgentPriorities();
+      return c.json({ success: true as const, data });
+    } catch (error) {
+      return tnaFailure(c, error);
+    }
+  })
+  .get("/agents/coaching-changes", requireCapability("tna.read"), async (c) => {
+    try {
+      const data = await getCoachingChanges();
+      return c.json({ success: true as const, data });
+    } catch (error) {
+      return tnaFailure(c, error);
+    }
+  })
+  .get("/agents/:id", requireCapability("tna.read"), async (c) => {
+    const id = z.string().uuid().safeParse(c.req.param("id"));
+    if (!id.success) return invalidInput(c);
+    try {
+      const data = await getTnaAgentPriority(id.data);
+      return c.json({ success: true as const, data });
+    } catch (error) {
+      return tnaFailure(c, error);
+    }
+  })
   .get("/programs", requireCapability("tna.read"), async (c) => {
     const query = tnaProgramsQuerySchema.safeParse(c.req.query());
     if (!query.success) return invalidInput(c);

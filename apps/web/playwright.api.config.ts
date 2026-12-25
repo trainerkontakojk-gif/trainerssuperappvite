@@ -122,6 +122,10 @@ export default defineConfig({
       testMatch: "sidak-ranking-matrix-api.spec.ts",
     },
     {
+      name: "agent-priority-stub",
+      testMatch: "agent-priority-api.spec.ts",
+    },
+    {
       name: "sidak-session-selection-stub",
       testMatch: "sidak-session-selection-api.spec.ts",
     },

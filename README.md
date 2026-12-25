@@ -24,7 +24,7 @@ Kalau Anda baru pertama kali membuka repo ini, anggap README ini seperti peta si
 | Telefun | Simulasi panggilan suara lewat WebSocket, beserta riwayat dan putar ulang | `/telefun`, `/telefun/*` |
 | Ruang nonton | Menonton simulasi KETIK secara langsung; tamu tanpa akun masuk lewat tautan tamu | `/ruang-nonton`, `/ruang-nonton/*`, `/ruang-tamu` |
 | Profiler | Pengelolaan data peserta, impor, ekspor, dan analitik | `/profiler`, `/profiler/*` |
-| TNA | Analisis kebutuhan training, rencana, katalog, dan evaluasi pasca-training (EFEK) | `/tna`, `/tna/*` |
+| TNA | Prioritas coaching per agen, analisis kebutuhan training, rencana, katalog, dan evaluasi pasca-training (EFEK) | `/tna`, `/tna/*` |
 | Monitoring | Riwayat penggunaan AI, biaya, harga, model, dan pemakaian akun | `/monitoring`, `/monitoring/*` |
 | Kegiatan | Halaman publik kegiatan trainer | `/kegiatan` |
 | Account | Profil akun, penggantian password, dan logout semua perangkat | `/account` |

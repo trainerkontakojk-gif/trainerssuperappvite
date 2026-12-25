@@ -69,8 +69,8 @@ function needStatus(
   };
 }
 
-export default function TnaIndex() {
-  const search = useSearch({ from: "/tna" });
+export default function TnaClassesPage() {
+  const search = useSearch({ from: "/tna/kelas" });
   const navigate = useNavigate();
   const periods = useApi<TnaPeriodOption[]>("/tna/periods", {
     reuseRecent: true,
@@ -99,7 +99,7 @@ export default function TnaIndex() {
   });
   const update = (next: Partial<typeof search>) =>
     navigate({
-      to: "/tna",
+      to: "/tna/kelas",
       search: { ...search, period, ...next },
       replace: true,
     });

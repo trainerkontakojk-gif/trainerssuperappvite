@@ -1,13 +1,51 @@
 import { createRoute } from "@tanstack/react-router";
 import { lazyPage as lazy } from "../lib/lazyPage";
-import { VALID_SERVICE_TYPES, type ServiceType } from "@trainers/types";
+import {
+  VALID_SERVICE_TYPES,
+  type ServiceType,
+  type TnaAgentCategory,
+} from "@trainers/types";
 import { rootRoute } from "./root";
 import { requireCapability } from "./guards";
 
+export interface TnaAgentsSearch {
+  kategori?: TnaAgentCategory;
+  layanan?: ServiceType;
+  /** Opens the list of agents who joined and left coaching. */
+  perubahan?: true;
+}
+const agentCategories: TnaAgentCategory[] = [
+  "coaching",
+  "pantau",
+  "perbaiki",
+  "pertahankan",
+  "data_kurang",
+];
 const tnaRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/tna",
-  component: lazy(() => import("../routes/tna/index")),
+  component: lazy(() => import("../routes/tna/agents")),
+  // Coaching and all services are the defaults and stay out of the URL.
+  validateSearch: (search: Record<string, unknown>): TnaAgentsSearch => ({
+    kategori: agentCategories.find((c) => c === search.kategori),
+    layanan: VALID_SERVICE_TYPES.find((s) => s === search.layanan),
+    perubahan:
+      search.perubahan === true || search.perubahan === "true"
+        ? true
+        : undefined,
+  }),
+  beforeLoad: requireCapability("tna.read"),
+});
+const tnaAgentRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/tna/agen/$id",
+  component: lazy(() => import("../routes/tna/agent-detail")),
+  beforeLoad: requireCapability("tna.read"),
+});
+const tnaClassesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/tna/kelas",
+  component: lazy(() => import("../routes/tna/classes")),
   validateSearch: (search: Record<string, unknown>) => ({
     service: VALID_SERVICE_TYPES.includes(search.service as ServiceType)
       ? (search.service as ServiceType)
@@ -187,6 +225,8 @@ const efekImportRoute = createRoute({
 
 export const tnaRoutes = [
   tnaRoute,
+  tnaAgentRoute,
+  tnaClassesRoute,
   efekRoute,
   efekProgramRoute,
   efekNewSessionRoute,

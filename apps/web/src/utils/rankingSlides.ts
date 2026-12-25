@@ -103,7 +103,7 @@ function matrixSlide(
   header(
     canvas,
     "Matriks agen: skor QA dan temuan",
-    `${prioritas} dari ${model.points.length} agen masuk Prioritas coaching · ${
+    `${prioritas} dari ${model.points.length} agen di kuadran ${QUADRANT_TITLES.prioritas} · ${
       parameter ?? "Semua parameter"
     } · ${yName.toLocaleLowerCase("id")}`,
   );
@@ -397,7 +397,7 @@ function nameSlide(
   header(
     canvas,
     "Nama agen per kuadran",
-    "Urutan di Prioritas coaching dan Kurangi Temuan: temuan terbanyak dulu · lainnya: skor terendah dulu",
+    "Urutan di kuadran banyak temuan: temuan terbanyak dulu · lainnya: skor terendah dulu",
   );
   const colW = (CONTENT - NAME_COL_GAP * (NAME_COLUMNS - 1)) / NAME_COLUMNS;
   columns.forEach((rows, c) => {

@@ -8,6 +8,7 @@ import type { Actor } from "../../middleware/role";
 import { getCurrentWibMonth } from "../../lib/timezone";
 import { getPendingLeaderRequests } from "../admin-service";
 import * as sidakService from "../sidak-service";
+import { getCoachingChanges } from "../tna/agent-priority";
 import { getUpcomingBirthdays } from "../profiler-service";
 
 type Source = {
@@ -76,6 +77,34 @@ export async function getHomeAttention(
           scope: accessibleIds === null ? "all" : "team",
           period: { year: period.year, month: period.month },
           worstAgents,
+        };
+      },
+    });
+  }
+
+  if (can(actor.role, "tna.read")) {
+    sources.push({
+      kind: "coaching_changes",
+      // Perhitungan yang sama dengan halaman TNA → Prioritas agen.
+      load: async () => {
+        const changes = await getCoachingChanges();
+        if (!changes) return null;
+        const brief = (people: { nama: string }[]) => ({
+          count: people.length,
+          names: people.slice(0, 3).map((person) => person.nama),
+        });
+        const [previous, latest] = changes.history.slice(-2);
+        return {
+          kind: "coaching_changes",
+          count: changes.entered.length + changes.left.length,
+          scope: "all",
+          period: changes.period,
+          coaching: {
+            total: latest!.count,
+            previousTotal: previous!.count,
+            entered: brief(changes.entered),
+            left: brief(changes.left),
+          },
         };
       },
     });

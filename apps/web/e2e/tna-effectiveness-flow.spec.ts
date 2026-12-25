@@ -151,7 +151,7 @@ for (const width of [1440, 390]) {
     page,
   }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
-    const audit = await openTna(page, "/tna", [
+    const audit = await openTna(page, "/tna/kelas", [
       dueCount(0),
       effectivenessMock(ok(effectiveness())),
     ]);
@@ -330,8 +330,8 @@ test("badge: jumlah jatuh tempo di sidebar, dimuat ulang saat masuk TNA", async 
   const before = calls;
 
   count = 1;
-  await page.getByRole("link", { name: "Kebutuhan & rencana" }).click();
-  await expect(page).toHaveURL(/\/tna(\?|$)/);
+  await page.getByRole("link", { name: "Kelas & kelompok" }).click();
+  await expect(page).toHaveURL(/\/tna\/kelas(\?|$)/);
   await expect(
     nav.getByRole("link", { name: /1 rencana perlu dievaluasi/ }),
   ).toBeVisible();

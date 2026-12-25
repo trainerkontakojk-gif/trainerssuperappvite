@@ -154,7 +154,7 @@ test("staf mendapat slide kuadran setelah perbandingan tim di PPTX dan PDF", asy
   const quadrant = pages[2]!;
   expect(quadrant).toContain("Posisi di matriks kuadran");
   expect(quadrant).toContain(`${AGENT_NAME}`);
-  expect(quadrant).toContain("Prioritas coaching");
+  expect(quadrant).toContain("Skor rendah, banyak temuan");
   expect(quadrant).toContain("4 agen lain di Tim Call");
   expect(quadrant).toContain("Sebaran tim (5 agen)");
   expect(quadrant).toContain("kurang 13 poin");
@@ -176,7 +176,7 @@ test("staf mendapat slide kuadran setelah perbandingan tim di PPTX dan PDF", asy
     encoding: "utf8",
   });
   expect(slide3).toContain("Posisi di matriks kuadran");
-  expect(slide3).toContain("Prioritas coaching");
+  expect(slide3).toContain("Skor rendah, banyak temuan");
   expect(slide3).toMatch(/Jumlah temuan -(?:>|&gt;) lebih banyak/);
   expect(slide3).toContain("Skor QA, makin ke kanan makin tinggi");
 

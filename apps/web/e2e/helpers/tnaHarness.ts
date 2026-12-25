@@ -198,6 +198,11 @@ export const defaults: ApiMock[] = [
       insufficientData: true,
     }),
   },
+  {
+    method: "GET",
+    path: "/api/v1/tna/agents",
+    body: ok({ period: null, target: 95, agents: [] }),
+  },
   { method: "GET", path: "/api/v1/tna/parameters/detail", body: ok(detail) },
   { method: "GET", path: "/api/v1/tna/needs", body: ok({ items: [need] }) },
   {
