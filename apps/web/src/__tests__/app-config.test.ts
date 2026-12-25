@@ -8,6 +8,7 @@ describe("APP_MODULES", () => {
       "ketik",
       "pdkt",
       "telefun",
+      "ruang-nonton",
       "profiler",
       "sidak-saya",
       "ktp-saya",

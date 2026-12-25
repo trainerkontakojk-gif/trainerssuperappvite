@@ -60,6 +60,7 @@ export function ParticipantChecklist({
   onToggle,
   statusOf,
   disabled,
+  limit = Infinity,
   container,
 }: {
   id: string;
@@ -68,6 +69,8 @@ export function ParticipantChecklist({
   onToggle: (participantId: string) => void;
   statusOf?: (participantId: string) => string;
   disabled?: boolean;
+  /** Once this many are picked, the others cannot be added. */
+  limit?: number;
   container?: HTMLElement | null;
 }) {
   const [query, setQuery] = useState("");
@@ -126,7 +129,9 @@ export function ParticipantChecklist({
               detail={`${person.batch_name} · ${person.tim}`}
               status={statusOf?.(person.id)}
               checked={selected.has(person.id)}
-              disabled={disabled}
+              disabled={
+                disabled || (selected.size >= limit && !selected.has(person.id))
+              }
               onToggle={() => onToggle(person.id)}
             />
           ))}

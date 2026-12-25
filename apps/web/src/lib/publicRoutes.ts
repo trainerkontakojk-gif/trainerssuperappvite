@@ -1,6 +1,7 @@
 const PUBLIC_ROUTE_PATHS = new Set([
   "/",
   "/kegiatan",
+  "/ruang-tamu",
   "/auth/callback",
   "/waiting-approval",
   "/reset-password",

@@ -1,7 +1,7 @@
 import { hc } from "hono/client";
 import { fetchOrNetworkError } from "./network-error";
 import type { ClientResponse } from "hono/client";
-import type { AppType, HealthRouteType, PracticeHistoryRoute, SidakAgentSlideReportRoute, SidakHeatmapRoute, SidakManagementReportRoute, SimulationAssignmentsRoute } from "@trainers/api/types";
+import type { AppType, GuestLiveRoomsRoute, HealthRouteType, LiveRoomsRoute, PracticeHistoryRoute, SidakAgentSlideReportRoute, SidakHeatmapRoute, SidakManagementReportRoute, SimulationAssignmentsRoute } from "@trainers/api/types";
 import type {
   AccessGroupItemRow,
   AccountUsageSummary,
@@ -570,6 +570,16 @@ export const practiceHistoryClient = hc<PracticeHistoryRoute>(
 
 export const simulationAssignmentsClient = hc<SimulationAssignmentsRoute>(
   `${HC_BASE_URL}/v1/simulation-assignments`,
+  clientOptions,
+);
+
+export const liveRoomsClient = hc<LiveRoomsRoute>(
+  `${HC_BASE_URL}/v1/live-rooms`,
+  clientOptions,
+);
+
+export const guestLiveRoomsClient = hc<GuestLiveRoomsRoute>(
+  `${HC_BASE_URL}/public/live-rooms`,
   clientOptions,
 );
 

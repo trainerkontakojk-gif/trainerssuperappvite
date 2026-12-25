@@ -28,3 +28,4 @@ Satu baris per keputusan, terbaru di atas: tanggal, keputusannya, siapa yang mem
 - 2026-12-19: Perubahan tampilan wajib punya minimal satu tes bertanda `@hp` yang jalan di ukuran HP (project `hp`). (Fajar)
 - 2026-12-19: Istilah QA dan SIDAK dicatat di `docs/glossary-qa.md`. (Fajar)
 - 2026-12-05: Telefun maksimal 4 orang per sesi atau per hari. (Fajar)
+- 2026-12-25: Simulasi KETIK bisa ditonton langsung lewat Ruang nonton. Hanya trainer dan admin yang membuat dan mengaturnya; peserta tidak mendapat notifikasi atau tombol; orang tanpa akun boleh menonton lewat tautan tamu yang mati saat ruang ditutup. PDKT menyusul, Telefun tidak termasuk. (Fajar)

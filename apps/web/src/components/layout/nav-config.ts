@@ -171,6 +171,7 @@ const MODULE_ORDER = [
   "ketik",
   "pdkt",
   "telefun",
+  "ruang-nonton",
   "sidak-saya",
   "qa-analyzer",
   "tna",
@@ -376,6 +377,14 @@ export function buildBreadcrumb(
     return crumbs;
   }
 
+  if (pathname.startsWith("/ruang-nonton")) {
+    return pathname === "/ruang-nonton"
+      ? [{ label: "Ruang nonton" }]
+      : [
+          { label: "Ruang nonton", href: "/ruang-nonton" },
+          { label: pathname.endsWith("/kendali") ? "Kendali" : "Tonton" },
+        ];
+  }
   if (pathname.startsWith("/ketik")) {
     return [{ label: "KETIK" }];
   }

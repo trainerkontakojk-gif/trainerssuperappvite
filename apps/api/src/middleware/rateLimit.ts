@@ -101,10 +101,12 @@ interface RateLimitEntry {
 const globalStore = new Map<string, RateLimitEntry>();
 const userStore = new Map<string, RateLimitEntry>();
 const aiStore = new Map<string, RateLimitEntry>();
+const guestStore = new Map<string, RateLimitEntry>();
 
 const WINDOW_MS = 60_000;
 const MAX_REQUESTS = 200;
 const MAX_AI_REQUESTS = 50;
+const MAX_GUEST_REQUESTS = 90;
 
 const MAX_CLIENT_IP_LENGTH = 64;
 
@@ -209,11 +211,29 @@ export const rateLimitMiddleware = async (c: Context, next: Next) => {
   try {
     await next();
   } finally {
-    if (verifiedUserId(c) && globalStore.get(ipKey) === entry) {
+    if (
+      (verifiedUserId(c) || c.get("admittedGuest") === true) &&
+      globalStore.get(ipKey) === entry
+    ) {
       entry.count = Math.max(0, entry.count - 1);
     }
   }
 };
+
+/**
+ * Live room guests have no account, and a whole meeting room can share one IP.
+ * Call this only after the guest link was accepted: the request then counts
+ * against that guest instead of the IP, like a signed-in user above. Returns
+ * the 429 response when the guest is over the limit.
+ */
+export function limitAdmittedGuest(c: Context, guestKey: string) {
+  c.set("admittedGuest", true);
+  const now = Date.now();
+  for (const [key, entry] of guestStore)
+    if (now >= entry.resetAt) guestStore.delete(key);
+  const { limited } = consume(c, guestStore, guestKey, MAX_GUEST_REQUESTS);
+  return limited ? rateLimited(c) : null;
+}
 
 /**
  * Second line, after `authMiddleware`: 200 requests per minute per signed-in

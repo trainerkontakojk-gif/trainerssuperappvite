@@ -93,6 +93,7 @@ const SERVICE_ROLE_ONLY_BY_DESIGN = [
   "public.claim_ketik_session_response(uuid,uuid,uuid,integer)",
   "public.claim_ketik_session_turn(uuid,uuid,uuid,integer,text,integer)",
   "public.consume_practice_quota(uuid,text,text)",
+  "public.create_live_room(uuid,text,text,jsonb,text,text,text,boolean,uuid[])",
   "public.enqueue_ketik_review(uuid,uuid,uuid,boolean)",
   "public.fail_ketik_session_response(uuid,uuid,uuid,uuid)",
   "public.fail_ketik_session_turn(uuid,uuid,uuid,uuid)",
@@ -291,7 +292,10 @@ function postgrestContainer(): string {
     .split("\n")
     .map((value) => value.trim())
     .filter(Boolean);
-  expect(projects, `one Supabase CLI stack publishes port ${port}`).toHaveLength(1);
+  expect(
+    projects,
+    `one Supabase CLI stack publishes port ${port}`,
+  ).toHaveLength(1);
   return `supabase_rest_${projects[0]}`;
 }
 
@@ -370,7 +374,9 @@ test("D5.2 guard-placement invariant: every Group A overload guarded first", asy
 
 test("D5.10 every client-callable SECURITY DEFINER function is guarded or a reviewed client RPC", async () => {
   const rows =
-    readCatalog<GroupARow[] | null>(`SELECT json_agg(row_to_json(f) ORDER BY signature) FROM (
+    readCatalog<
+      GroupARow[] | null
+    >(`SELECT json_agg(row_to_json(f) ORDER BY signature) FROM (
       SELECT n.nspname || '.' || p.oid::regprocedure::text AS signature,
         p.proname AS name, l.lanname AS language, p.prosrc AS source,
         p.prosecdef AS "securityDefiner",

@@ -10,6 +10,10 @@ const PdktHistory = lazy(() => import("../routes/pdkt/history"));
 const TelefunLanding = lazy(() => import("../routes/telefun/index"));
 const TelefunHistory = lazy(() => import("../routes/telefun/history"));
 
+const LiveRooms = lazy(() => import("../routes/ruang-nonton/index"));
+const LiveRoomWatch = lazy(() => import("../routes/ruang-nonton/tonton"));
+const LiveRoomControl = lazy(() => import("../routes/ruang-nonton/kendali"));
+
 const ketikRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/ketik",
@@ -120,6 +124,29 @@ const telefunReplayRoute = createRoute({
   },
 });
 
+const liveRoomsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/ruang-nonton",
+  component: LiveRooms,
+  beforeLoad: requireCapability("live.rooms.watch"),
+});
+
+const liveRoomWatchRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/ruang-nonton/$id",
+  component: LiveRoomWatch,
+  validateSearch: (search: Record<string, unknown>): { layar?: "proyektor" } =>
+    search.layar === "proyektor" ? { layar: "proyektor" } : {},
+  beforeLoad: requireCapability("live.rooms.watch"),
+});
+
+const liveRoomControlRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/ruang-nonton/$id/kendali",
+  component: LiveRoomControl,
+  beforeLoad: requireCapability("live.rooms.manage"),
+});
+
 export const practiceRoutes = [
   ketikRoute,
   ketikSimulationRoute,
@@ -130,4 +157,7 @@ export const practiceRoutes = [
   telefunRoute,
   telefunHistoryRoute,
   telefunReplayRoute,
+  liveRoomsRoute,
+  liveRoomWatchRoute,
+  liveRoomControlRoute,
 ] as const;
