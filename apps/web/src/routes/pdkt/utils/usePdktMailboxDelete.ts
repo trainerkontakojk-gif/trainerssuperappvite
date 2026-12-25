@@ -20,7 +20,6 @@ export function usePdktMailboxDelete({
   setSelectedId,
   refetch,
 }: UsePdktMailboxDeleteOptions) {
-  // Bulk selection states
   const [selectedBulkIds, setSelectedBulkIds] = useState<Set<string>>(
     new Set(),
   );

@@ -76,8 +76,6 @@ export function matchesSection(channel: string, slug: string): boolean {
   return channel.trim().toLowerCase() === section.toLowerCase();
 }
 
-// ── Urutan baris harian ────────────────────────────────────────────────────
-
 const nameCollator = new Intl.Collator("id");
 const SHIFT_RANK = new Map(
   ["S1", "H", "S2", "S3", "S4"].map((shift, index) => [shift, index]),
@@ -174,17 +172,9 @@ function compareBreakStarts(a: number | null, b: number | null): number {
 }
 
 /**
- * Urutkan setiap baris sendiri, bukan melalui grouping, agar tabel tidak
- * bergantung pada urutan sumber WFM. Bagian layanan adalah kunci PALING LUAR:
- * seluruh baris satu layanan tampil berurutan lebih dulu, baru layanan
- * berikutnya. Bagian yang dikenal memakai peringkat `SCHEDULE_SECTIONS` tanpa
- * membedakan kapitalisasi; nilai sumber tetap dirender apa adanya dan bagian
- * lain tetap tampil di belakang.
- *
- * `breakStartOf` (opsional) menyisipkan jam istirahat setelah shift: di dalam
- * satu layanan dan shift yang sama, orang yang break lebih dulu tampil lebih
- * dulu, baru diurutkan per TL dan nama. Kalender bulanan tidak mengirim
- * `breakStartOf` karena barisnya memang tidak membawa aktivitas.
+ * Urutan: layanan, shift, jam istirahat (bila `breakStartOf` diisi), TL, nama.
+ * Bagian yang tidak dikenal tetap tampil di belakang.
+ * Detail: docs/catatan-teknis/jadwal-shifting.md#urutan-baris
  */
 export function orderScheduleRows<
   T extends { shift: string; channel: string; tl: string; nama: string },
@@ -204,8 +194,6 @@ export function orderScheduleRows<
       nameCollator.compare(a.nama, b.nama),
   );
 }
-
-// ── Kalender matriks (agen × hari) ─────────────────────────────────────────
 
 /** Nama bulan Indonesia; indeks 0 = Januari. */
 export const MONTH_NAMES = [

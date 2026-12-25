@@ -98,16 +98,10 @@ export function levelShift(values: number[]): { shift: number; baseline: number 
 const RATE_SHIFT_Z = 1.28;
 
 /**
- * Findings rate of the last three periods minus the rate of the periods
- * before them, with a Poisson rate-test z. Each period counts with its
- * `weights` entry as exposure (December is half a month), so a rate is
- * findings per full month; without weights every period counts as 1.
- * Findings per agent-month behave like Poisson counts (variance near the mean,
- * no month-to-month autocorrelation), so a change only counts when it is too
- * large for sampling noise. A 2026-12-09 backtest on prod data
- * (docs/forecasting-sidak.md) found this rule right more often than the SES
- * level shift against the backtest error. The shift needs one earlier period
- * and `z` needs two; below that each is 0.
+ * Findings rate of the last three periods minus the periods before, with a Poisson
+ * rate-test z. The shift needs one earlier period and `z` needs two; below that
+ * each is 0.
+ * Detail: docs/catatan-teknis/sidak.md#forecast-perubahan-laju-temuan-agen
  */
 export function recentRateShift(
   values: number[],

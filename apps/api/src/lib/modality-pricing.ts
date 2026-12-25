@@ -1,8 +1,3 @@
-/**
- * Modality pricing helper.
- * Pure function for computing per-modality costs from token counts.
- */
-
 import {
   getRetiredTelefunModel,
   getTelefunLiveModel,

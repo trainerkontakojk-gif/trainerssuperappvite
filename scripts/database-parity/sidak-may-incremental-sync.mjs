@@ -156,7 +156,6 @@ async function main() {
   }
 
   if (apply && missing.length > 0) {
-    // Map legacy rows to target shape
     const mappedMissing = missing.map(legacyToTarget);
 
     await newDb.query("begin");

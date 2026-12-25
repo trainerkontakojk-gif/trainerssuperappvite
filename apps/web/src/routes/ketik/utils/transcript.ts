@@ -37,7 +37,6 @@ export const SENDER_LABELS = {
   system: "Sistem",
 } as const;
 
-/** Unduh transkrip satu sesi sebagai CSV. */
 export function downloadKetikTranscript(
   session: KetikSessionHistoryItem,
 ): void {

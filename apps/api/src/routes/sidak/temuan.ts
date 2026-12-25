@@ -15,7 +15,6 @@ type Variables = { user: User; profile: any };
 
 const sidakTemuan = new Hono<{ Variables: Variables }>();
 
-// ── Temuan (Findings) ──────────────────────────────────
 sidakTemuan.get("/temuan", requireCapability("sidak.read"), async (c) => {
   const user = c.get("user");
   const profile = c.get("profile");

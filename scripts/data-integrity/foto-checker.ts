@@ -1,10 +1,8 @@
 /** Concurrency limit for HEAD requests to avoid overwhelming the Storage API */
 export const FOTO_BATCH_SIZE = 10;
 
-/** Overall timeout for the check-fotos command (120 seconds) */
 export const FOTO_OVERALL_TIMEOUT_MS = 120_000;
 
-/** Per-request timeout for HEAD checks (5 seconds) */
 export const FOTO_REQUEST_TIMEOUT_MS = 5_000;
 
 /**

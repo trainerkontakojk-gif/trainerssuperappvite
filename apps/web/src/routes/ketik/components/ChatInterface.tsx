@@ -274,7 +274,6 @@ export function ChatInterface({
 
       <div className="flex min-h-0 flex-1">
         <div className="flex min-w-0 flex-1 flex-col">
-          {/* Messages Area */}
           <div className="module-clean-stage custom-scrollbar z-10 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto scroll-smooth px-3 py-4 sm:px-4 md:px-6">
             <AnimatePresence initial={false}>
               {messages.map((msg) => {
@@ -371,7 +370,6 @@ export function ChatInterface({
             <div ref={messagesEndRef} />
           </div>
 
-          {/* Input Area */}
           {error && (
             <div
               role="alert"
@@ -425,7 +423,6 @@ export function ChatInterface({
                   aria-invalid={isOverLimit}
                 />
 
-                {/* Character Counter */}
                 <div
                   id="ketik-char-counter"
                   className={`flex items-center justify-end gap-1 px-1 pt-1 text-body font-medium tabular-nums ${
@@ -440,7 +437,6 @@ export function ChatInterface({
                   <span>{maxChars.toLocaleString()}</span>
                 </div>
 
-                {/* Over-limit error */}
                 {isOverLimit && (
                   <Alert
                     variant="destructive"
@@ -454,7 +450,6 @@ export function ChatInterface({
                   </Alert>
                 )}
 
-                {/* Floating Template Popup */}
                 <AnimatePresence>
                   {showTemplatePopup && (
                     <motion.div

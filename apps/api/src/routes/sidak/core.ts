@@ -21,7 +21,6 @@ async function resolveSidakFilterScope(
   return sidakService.getAccessibleSidakFilters(user.id, profile?.role ?? "");
 }
 
-// ── Periods ────────────────────────────────────────────
 sidakCore.get("/periods", requireCapability("sidak.config.read"), async (c) => {
   const periods = await sidakService.getPeriods();
   return c.json({ success: true, data: periods });
@@ -107,7 +106,6 @@ sidakCore.delete(
   },
 );
 
-// ── Resolved Input Config ──────────────────────────────
 sidakCore.get(
   "/resolved-input-config",
   requireCapability("sidak.config.read"),
@@ -171,7 +169,6 @@ sidakCore.get(
   },
 );
 
-// ── Indicators ─────────────────────────────────────────
 sidakCore.get(
   "/indicators",
   requireCapability("sidak.config.read"),
@@ -220,7 +217,6 @@ sidakCore.post("/indicators", requireCapability("sidak.write"), async (c) => {
   return c.json({ success: true, data: indicator }, 201);
 });
 
-// ── Folders ────────────────────────────────────────────
 sidakCore.get("/folders", requireCapability("sidak.read"), async (c) => {
   const filterScope = await resolveSidakFilterScope(c);
   if (filterScope) {
@@ -230,7 +226,6 @@ sidakCore.get("/folders", requireCapability("sidak.read"), async (c) => {
   return c.json({ success: true, data: folders });
 });
 
-// ── Agents by Folder ────────────────────────────────────
 sidakCore.get(
   "/folders/:folder/agents",
   requireCapability("sidak.read"),

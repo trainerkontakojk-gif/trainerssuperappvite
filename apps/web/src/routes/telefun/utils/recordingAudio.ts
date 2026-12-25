@@ -118,13 +118,9 @@ function turns(agent: Span[], consumer: Span[]): Turn[] {
 }
 
 /**
- * Awal ucapan tiap baris transkrip (kunci: `startMs` tercatat). Ucapan agen
- * dibaca dari rekaman agen saja; ucapan konsumen adalah bunyi rekaman gabungan
- * saat agen diam. Ucapan dikelompokkan per giliran (jeda di tengah kalimat
- * tidak memecah giliran), lalu tiap baris mengambil giliran terakhir
- * pembicaranya yang mulai sebelum waktu tercatat. Baris lanjutan pembicara
- * yang sama mengambil potongan berikutnya di giliran itu. Tanpa giliran yang
+ * Awal ucapan tiap baris transkrip (kunci: `startMs` tercatat). Tanpa giliran yang
  * cocok, waktu tercatat dipakai apa adanya.
+ * Detail: docs/catatan-teknis/telefun.md#mencari-awal-ucapan
  */
 export function speechOnsets(
   transcript: readonly TelefunTranscriptEntry[],

@@ -14,17 +14,11 @@ import { resolveSimulationSubjectSnapshot } from "../../services/simulation-subj
 export type Variables = { user: User; profile: UserProfile };
 export type PdktHono = Hono<{ Variables: Variables }>;
 
-/**
- * Extracts Bearer token from the Authorization header.
- */
 export function getBearerToken(c: Context): string {
   const authHeader = c.req.header("Authorization") || "";
   return authHeader.startsWith("Bearer ") ? authHeader.substring(7) : "";
 }
 
-/**
- * Creates a Supabase user client using the current request's token.
- */
 export function getUserClient(c: Context) {
   const token = getBearerToken(c);
   return createUserClient(token);
@@ -152,9 +146,6 @@ export function pdktErrorStatus(err: unknown, fallback = 500): number {
   return fallback;
 }
 
-/**
- * Standard PDKT error message mapping.
- */
 export function pdktErrorMessage(err: unknown): string {
   const original = errorText(err);
   if (!original) return "Terjadi kesalahan yang tidak diketahui.";
@@ -216,9 +207,6 @@ export function pdktErrorMessage(err: unknown): string {
   return "Terjadi kesalahan saat memproses permintaan.";
 }
 
-/**
- * Standard 404 response for PDKT.
- */
 export function jsonNotFound(c: Context, message: string) {
   return c.json(
     {
@@ -229,9 +217,6 @@ export function jsonNotFound(c: Context, message: string) {
   );
 }
 
-/**
- * Standard 502 response for AI-related errors.
- */
 export function jsonAiError(c: Context, message: string) {
   return c.json(
     {
@@ -242,9 +227,6 @@ export function jsonAiError(c: Context, message: string) {
   );
 }
 
-/**
- * Standard 500 response for generic database/server errors.
- */
 export function jsonServerError(c: Context, err: unknown) {
   const status = pdktErrorStatus(err);
   const code =

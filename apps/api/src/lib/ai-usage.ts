@@ -88,7 +88,6 @@ export async function logAiUsage(options: {
     const outputTokens = discard ? 0 : options.tokens.outputTokens;
     const totalTokens = discard ? 0 : options.tokens.totalTokens;
 
-    // Determine error_message value
     let errorMessageValue: string | null = null;
     if (isFailure) {
       const rawMessage = options.errorMessage;

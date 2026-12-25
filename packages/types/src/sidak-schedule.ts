@@ -1,16 +1,10 @@
 import { z } from "zod";
 
 /**
- * Kontrak read-only untuk `GET /api/v1/sidak/jadwal-shifting`.
- *
- * Kontrak ini adalah SATU-SATUNYA bentuk yang boleh menyentuh browser. Field
- * upstream WFM yang tidak ada di sini (`nik`, identitas WFM, alasan aktivitas,
- * swap, konfigurasi sistem) tidak pernah didefinisikan, jadi tidak bisa bocor
- * hanya karena lupa dibuang.
- *
- * Sumber: plans/markdown/sidak-jadwal-shifting.md (gate checkpoint 2026-09-28).
- * Field upstream yang terverifikasi: `nama`, `tl`, `shift`, `shift_prev`,
- * `activities`, `date`, `channel`.
+ * Kontrak read-only `GET /api/v1/sidak/jadwal-shifting`, SATU-SATUNYA bentuk yang
+ * boleh menyentuh browser. Field WFM lain (`nik`, alasan aktivitas) sengaja tidak
+ * didefinisikan supaya tidak bisa bocor.
+ * Detail: docs/catatan-teknis/jadwal-shifting.md#bentuk-data-yang-boleh-sampai-ke-browser
  */
 
 /**

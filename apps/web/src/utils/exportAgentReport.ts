@@ -32,10 +32,6 @@ export type AgentReportFormat =
 
 export type AgentSlideReportFormat = "slide-pptx" | "slide-pdf";
 
-// ---------------------------------------------------------------------------
-// Nama file
-// ---------------------------------------------------------------------------
-
 /**
  * Karakter yang merusak nama file lintas OS/path: separator direktori, wildcard,
  * dan reserved Windows. Karakter kontrol ditangani terpisah lewat
@@ -99,10 +95,6 @@ export function buildAgentReportFileName(options: {
   const safeAgentName = sanitizeReportFilePart(agentName, safeAgentId);
   return `Laporan_Audit_${safeAgentName}_${year}.${extension}`;
 }
-
-// ---------------------------------------------------------------------------
-// generateHTML
-// ---------------------------------------------------------------------------
 
 /**
  * Pintu masuk HTML untuk kedua varian.

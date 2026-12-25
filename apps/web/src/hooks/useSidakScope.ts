@@ -1,13 +1,7 @@
 /**
- * Cakupan bersama halaman analitik SIDAK: layanan, tahun, rentang bulan, dan
- * tim/folder.
- *
- * Sumber kebenaran adalah query URL (`?layanan=call&tahun=2026&dari=1&sampai=10
- * &tim=…`), jadi tautan bisa dibagikan dan tombol kembali bekerja. Cakupan
- * terakhir juga disimpan di `sessionStorage` supaya ikut terbawa ketika pindah
- * halaman lewat sidebar (yang tidak membawa query). Urutan: URL → sesi →
- * bawaan (layanan `call`, tahun berjalan, Januari s.d. bulan ini, tim belum
- * dipilih).
+ * Cakupan bersama halaman SIDAK. Sumber kebenaran adalah query URL; urutannya
+ * URL, lalu sesi, lalu bawaan.
+ * Detail: docs/catatan-teknis/sidak.md#cakupan-bersama-halaman-analitik
  */
 
 import { useCallback, useEffect, useMemo, useRef } from "react";

@@ -1,25 +1,7 @@
 /**
- * Laporan HTML agen SIDAK — satu stylesheet, satu kerangka markup, satu dataset
- * untuk KEDUA varian: `static` (dokumen baca, semua bagian terbuka) dan
- * `interactive` (tab dan disclosure). Perbedaannya hanya perilaku, tidak isi.
- *
- * Urutan baca: identitas → **Kesimpulan Utama** → Ringkasan (posisi, skor bulan
- * terpilih, rekap bulanan, tiket, akar masalah) → Perkembangan Skor → Tren
- * Temuan (total, tabel per parameter, perbandingan) → Detail Temuan (per
- * parameter) → catatan kaki.
- *
- * Aturan yang dijaga di sini:
- *  - Label, cakupan, kesimpulan, dan arah baik/buruk berasal dari
- *    `agentReportModel.ts` — satu definisi untuk HTML dan Excel.
- *  - Cakupan ditulis sekali di header; seksi hanya menulis cakupan yang berbeda.
- *  - Satu metrik skor satu grafik, dengan sumbu yang di-zoom dan garis target.
- *    Jumlah temuan per parameter ditampilkan sebagai tabel, bukan garis yang
- *    saling menimpa.
- *  - Varian statis tidak punya kontrol yang tidak bisa bekerja offline. Varian
- *    interaktif hanya memakai tab (APG, roving tabindex) dan `<details>`.
- *    `@media print` membuka kembali semua panel dan semua disclosure.
- *  - Dokumen offline: CSS inline, tanpa font/link/script/gambar remote. Semua
- *    teks data di-escape, termasuk di atribut.
+ * Laporan HTML agen, satu dataset untuk varian `static` dan `interactive`. Dokumen
+ * harus bisa dibuka offline dan semua teks data di-escape, termasuk di atribut.
+ * Detail: docs/catatan-teknis/laporan-agen.md#laporan-html
  */
 
 import type { AgentPeriodSummary } from "@trainers/types";
@@ -73,10 +55,6 @@ export type AgentHtmlVariant = "interactive" | "static";
 export interface AgentReportHtmlInput extends AgentReportSnapshot {
   variant: AgentHtmlVariant;
 }
-
-// ---------------------------------------------------------------------------
-// Potongan dokumen
-// ---------------------------------------------------------------------------
 
 type ReportPanel = "summary" | "trend" | "temuanTren" | "temuan";
 
@@ -675,10 +653,6 @@ function buildColophon(
   ].join("");
 }
 
-// ---------------------------------------------------------------------------
-// Script interaktif (tab saja)
-// ---------------------------------------------------------------------------
-
 function buildInteractiveReportScript(variant: AgentHtmlVariant): string {
   if (variant !== "interactive") return "";
   return `<script>
@@ -724,10 +698,6 @@ function buildInteractiveReportScript(variant: AgentHtmlVariant): string {
 })();
 </script>`;
 }
-
-// ---------------------------------------------------------------------------
-// Dokumen
-// ---------------------------------------------------------------------------
 
 export function buildAgentReportHtml(input: AgentReportHtmlInput): string {
   const variant = input.variant;

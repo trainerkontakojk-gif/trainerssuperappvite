@@ -197,7 +197,6 @@ export const ParticipantSlide: React.FC<ParticipantSlideProps> = ({
   if (slideMode === "original") {
     return (
       <div className="flex min-h-0 flex-1 overflow-hidden bg-background">
-        {/* LEFT SIDEBAR 30% */}
         <div className="bg-surface border-border flex w-[30%] shrink-0 flex-col items-center gap-6 overflow-y-auto border-r box-border px-6 pb-12 pt-8">
           {p.foto_url ? (
             <div className="relative h-32 w-32 shrink-0 overflow-hidden rounded-xl border border-border">
@@ -273,7 +272,6 @@ export const ParticipantSlide: React.FC<ParticipantSlideProps> = ({
           </div>
         </div>
 
-        {/* RIGHT CONTENT 70% */}
         <div className="box-border flex min-w-0 flex-1 flex-col gap-6 overflow-y-auto px-10 pb-12 pt-8">
           <div className="flex shrink-0 flex-col gap-3">
             <div className="flex items-center gap-3">

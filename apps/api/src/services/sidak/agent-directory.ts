@@ -612,14 +612,12 @@ export async function getAgentDetail(
 
   const rows = temuan;
 
-  // Build resolved weights from DB overrides + defaults
   const rawWeights = weightsResult?.data ?? [];
   const resolvedWeights = mergeServiceWeights(
     DEFAULT_SERVICE_WEIGHTS,
     rawWeights,
   );
 
-  // Partition rows by period:service
   const periodServiceRows = new Map<string, DashboardTemuanRow[]>();
   for (const row of rows) {
     const svc: string | null | undefined = row.service_type;
@@ -647,7 +645,6 @@ export async function getAgentDetail(
 
   const selection = await getSidakSessionSelection();
 
-  // Resolve summaries concurrently
   const summaries: AgentPeriodSummary[] = await Promise.all(
     [...periodServiceRows.entries()].map(async ([key, periodRows]) => {
       const separator = key.lastIndexOf(":");
@@ -882,8 +879,8 @@ async function buildAgentComparisonTable({
   const emptyTable: AgentComparisonTable = { scope, rows: [] };
   if (periodIdsInRange.length === 0) return emptyTable;
 
-  // 1. Fetch all temuan rows in the range, joined to the participant for
-  //    cohorting (batch_name / tim).
+  // Fetch all temuan rows in the range, joined to the participant for
+  // cohorting (batch_name / tim).
   let temuanRows = await fetchAllPages<any>({
     build: ({ from, to }) => {
       let q = supabaseAdmin
@@ -918,7 +915,6 @@ async function buildAgentComparisonTable({
     temuanRows = temuanRows.filter((r: any) => allowed.has(r.peserta_id));
   }
 
-  // 2. Map each agent to its cohort keys (batch_name/tim) from the join.
   const participantMap = new Map<string, { batch: string; tim: string }>();
   for (const row of temuanRows) {
     const pid = row.peserta_id;
@@ -937,7 +933,6 @@ async function buildAgentComparisonTable({
     });
   }
 
-  // 3. Tally cumulative countable findings per agent, per indicator, and total.
   interface AgentTally {
     total: number;
     byIndicator: Map<string, number>;
@@ -960,7 +955,6 @@ async function buildAgentComparisonTable({
     }
   }
 
-  // 4. Determine cohorts.
   const viewedBatch = peserta.data.batch_name ?? "";
   const viewedTim = peserta.data.tim ?? "";
   const teamKeyOf = (pid: string): string => {
@@ -979,7 +973,6 @@ async function buildAgentComparisonTable({
     }
   }
 
-  // 5. Compute rows.
   const agentTally = tallies.get(agentId);
 
   const computeAverage = (

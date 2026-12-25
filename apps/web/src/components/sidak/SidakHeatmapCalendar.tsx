@@ -183,15 +183,9 @@ function buildSplitYearGrid(year: number): YearGrid {
 }
 
 /**
- * Kalender setahun dalam satu kisi (gaya kontribusi). Bawaannya ringkas:
- * minggu menyambung tanpa angka tanggal. Sakelar "Tampilkan tanggal" memisah
- * tiap bulan dengan jeda dan menulis angka tanggal di kotak (minimal 22px).
- * Setiap hari tetap `<button>` dengan `aria-label` tanggal dan jumlah temuan,
- * jadi jumlahnya terbaca lewat fokus, hover (`title`), dan pembaca layar,
- * tidak hanya warna. Kotak minimal 21px (jarak antar-pusat 24px) di semua
- * perangkat; bila kisi tidak muat, ia digeser ke samping dan dibuka di
- * tanggal terpilih atau temuan terakhir. Kisi ber-role `grid`: satu baris per
- * hari dalam minggu, tiap tombol hari di dalam `gridcell` ber-`aria-selected`.
+ * Kalender setahun dalam satu kisi ber-role `grid`. Jumlah temuan tiap hari harus
+ * tetap terbaca lewat `aria-label`, tidak hanya warna.
+ * Detail: docs/catatan-teknis/sidak.md#heatmap-tampilan-kalender
  */
 export default function SidakHeatmapCalendar({
   year,

@@ -8,18 +8,9 @@ import type {
 const PROMPT_INJECTION_PATTERN =
   /(?:abaikan|ignore)\s+(?:semua\s+)?(?:instruksi|instructions?)|(?:system|developer)\s+prompt|(?:bertindak|act)\s+sebagai|(?:jangan|do not)\s+(?:ikuti|follow)\s+(?:instruksi|instructions?)/i;
 
-// ── Prompt Budget / Compaction ─────────────────────────
-//
-// KETIK_PROMPT_BUDGET: batas maksimum karakter untuk total prompt yang
-// akan dikirim ke model AI — mencakup system instruction, blok data skenario,
-// dan riwayat percakapan yang sudah diserialisasi.
-//
-// Nilai 100.000 adalah application-level character policy (bukan perangkat-
-// atau token-specific, dan bukan jaminan terkait batas konteks provider mana
-// pun). Satu-satunya penjaminan adalah: total assembled prompt
-// (systemInstruction.length + buildKetikTurnPrompt(...).length) tidak akan
-// melampaui 100.000 karakter selama pesan terbaru (dalam serialisasi eksak
-// buildKetikTurnPrompt) masih muat dalam residual budget.
+// Batas karakter untuk total prompt (system instruction, data skenario, riwayat).
+// Ini aturan aplikasi, bukan batas konteks provider.
+// Detail: docs/catatan-teknis/ketik.md#batas-panjang-prompt
 export const KETIK_PROMPT_BUDGET = 100_000;
 
 type KetikAttachmentContext = {
@@ -56,18 +47,9 @@ function mapKetikPromptHistory(
 }
 
 /**
- * Menghitung budget yang tersedia untuk serialisasi riwayat chat saja,
- * setelah mengurangi overhead system instruction dan fixed turn prompt.
- *
- * Fixed overhead diturunkan dari serialisasi `buildKetikTurnPrompt` aktual
- * dengan riwayat kosong — mencakup `scenarioTitle`, pembungkus JSON, XML
- * delimiter, dan instruksi penutup. Perubahan `scenarioTitle` atau jumlah
- * digit `omittedCount` langsung tercermin, sehingga penghitungan eksak.
- *
- * @param providerSystemInstruction - System instruction yang sudah dipilih provider-aware.
- * @param scenarioTitle - Judul skenario (memengaruhi panjang JSON wrapper).
- * @param omittedCount - Jumlah pesan yang dihilangkan (nilai konservatif,
- *   biasanya total panjang history saat kompaksi).
+ * Sisa budget untuk riwayat chat. Overhead diukur dari `buildKetikTurnPrompt` yang
+ * asli dengan riwayat kosong. `omittedCount` diisi nilai konservatif.
+ * Detail: docs/catatan-teknis/ketik.md#menghitung-sisa-ruang-riwayat
  */
 export function computeAvailableHistoryBudget(
   providerSystemInstruction: string,
@@ -88,24 +70,10 @@ export function computeAvailableHistoryBudget(
 }
 
 /**
- * Memadatkan riwayat chat dengan membuang pesan terlama secara utuh hingga
- * ukuran serialisasi JSON (termasuk anotasi lampiran) tidak melebihi budget
- * yang tersedia untuk riwayat (setelah dikurangi overhead system instruction
- * dan fixed turn prompt oleh computeAvailableHistoryBudget).
- *
- * Aturan:
- * 1. Pesan TERAKHIR (paling baru) selalu dipertahankan.
- * 2. Pesan yang dipertahankan tetap dalam urutan kronologis asli.
- * 3. Pemotongan dilakukan per-pesan utuh — tidak pernah memotong teks.
- * 4. Input TIDAK pernah dimutasi.
- *
- * @param budget - Budget karakter untuk serialisasi riwayat SAJA (bukan
- *   total prompt). Default: KETIK_PROMPT_BUDGET (total prompt budget).
- *   Caller harus memanggil
- *   computeAvailableHistoryBudget() untuk mendapatkan nilai ini.
- *
- * Injection detection dan timing tetap menggunakan history asli (tidak
- * terkompaksi), hanya serialisasi prompt yang dikompaksi.
+ * Membuang pesan terlama secara utuh sampai muat. Pesan terakhir selalu ada dan
+ * input tidak dimutasi. `budget` hanya untuk riwayat, bukan total prompt: ambil
+ * dari `computeAvailableHistoryBudget()`.
+ * Detail: docs/catatan-teknis/ketik.md#memadatkan-riwayat-chat
  */
 export function compactChatHistory(
   chatHistory: ChatMessage[],
@@ -187,14 +155,9 @@ KAPAN MENGIRIM LAMPIRAN:
 - Tulis tag [SEND_IMAGE: indeks] sebagai part sendiri, boleh didahului chat singkat di part sebelumnya (pisahkan dengan [BREAK]). Jangan menyebut kamu mengirim gambar tanpa tag itu, dan jangan mengaku punya bukti lain di luar daftar ini.`;
 }
 
-// ── Attachment Guard ───────────────────────────────────
-//
-// The model often forgets [SEND_IMAGE]. After generation, the backend adds at
-// most one unsent attachment when the agent asked for proof in this chat or the
-// consumer's reply tells what an attachment shows. Matching uses the attachment
-// descriptions, the only image content the backend knows. A reply that already
-// has three chats is left as it is: the tag never becomes a fourth chat and is
-// never glued onto a chat the consumer wrote.
+// The model often forgets [SEND_IMAGE], so the backend adds at most one unsent
+// attachment. A reply that already has three chats is left as it is.
+// Detail: docs/catatan-teknis/ketik.md#lampiran-yang-lupa-dikirim-ai
 
 const PROOF_WORD_PATTERN =
   /bukti|foto|gambar|tangkap(?:an)?\s*layar|screenshot|\bss\b|lampir/i;

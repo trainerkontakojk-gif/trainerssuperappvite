@@ -219,7 +219,6 @@ export const DEFAULT_IDENTITY_POOL: DefaultProfile[] = [
     gender: "female",
     voiceName: "Kore",
   },
-  // ── Tambahan variasi (total 50) — ragam suku, usia & daerah ──
   {
     name: "Lukman Hakim",
     phone: "0811-2233-4455",

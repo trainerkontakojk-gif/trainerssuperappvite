@@ -150,17 +150,14 @@ export class LiveSession {
   private readonly nextClipVariant = new Map<NonverbalClipKind, 1 | 2>();
   private nonverbalUnavailableEmitted = false;
 
-  // Volume Throttling
   private lastVolumeEmitMs: number = 0;
   private lastVolumeBucket: number = -1;
   private readonly MIN_VOLUME_EMIT_MS = 200;
   private readonly MAX_VOLUME_SAMPLES = 1000;
 
-  // Setup Timeout
   private setupTimeoutTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly CONNECT_SETUP_TIMEOUT_MS = 15000;
 
-  // Stalled Response Watchdog
   private stalledWatchdogTimer: ReturnType<typeof setInterval> | null = null;
   private lastModelActivityMs: number = 0;
   private readonly STALLED_RESPONSE_START_MS = 20000;
@@ -185,7 +182,6 @@ export class LiveSession {
   private recordingFinalizationPromise: Promise<void> = Promise.resolve();
   private resolveRecordingFinalization: (() => void) | null = null;
 
-  // Callbacks
   public onStatusChange: (status: string) => void = () => {};
   public onStateChange: (state: TelefunSessionState) => void = () => {};
   public onError: (error: Error) => void = () => {};
@@ -202,7 +198,6 @@ export class LiveSession {
     metrics: SessionMetrics,
   ) => void = () => {};
 
-  // Metrics
   private speechSegments: SpeechSegment[] = [];
   private currentSpeechSegment: { startMs: number } | null = null;
   private totalSpeakingMs: number = 0;
@@ -289,7 +284,7 @@ export class LiveSession {
         }),
       );
 
-      // 1. Get User Media. The browser may resample the device track into the
+      // Get User Media. The browser may resample the device track into the
       // fixed input context; the provider contract remains PCM 16 kHz.
       this.microphoneRequest = navigator.mediaDevices.getUserMedia({
         audio: {
@@ -312,10 +307,9 @@ export class LiveSession {
       this.applyMicrophoneCaptureStateToTracks();
       this.onLocalStream(this.stream);
 
-      // 2. Setup Recording on the independent input and native output graphs.
+      // Setup Recording on the independent input and native output graphs.
       this.setupRecorders();
 
-      // 3. Setup Input Processing
       await this.setupInputProcessing();
       // disconnect() may close either context while addModule() is pending.
       if (this.intentionalClose) return;
@@ -329,7 +323,6 @@ export class LiveSession {
       }
       if (!inputRunning || !outputRunning) this.onPlaybackBlocked();
 
-      // 4. Connect WebSocket
       const wsBase = normalizeTelefunWebSocketUrl(
         import.meta.env.VITE_TELEFUN_WS_URL,
       );
@@ -811,7 +804,6 @@ export class LiveSession {
   }
 
   private handleSpeechAndInterruptionState(now: number, isSilent: boolean) {
-    // Speech Segments
     if (!isSilent) {
       if (!this.currentSpeechSegment) {
         this.currentSpeechSegment = { startMs: now };

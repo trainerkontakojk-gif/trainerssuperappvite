@@ -476,7 +476,6 @@ export async function createTemuanBatch(
       },
     );
 
-    // Refresh materialized view concurrently
     refreshMaterializedView().catch((err) => {
       console.error("Materialized view refresh failed:", err);
     });

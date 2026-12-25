@@ -36,7 +36,6 @@ export function SettingsSection({
   );
 }
 
-/** Garis pemisah antarbagian. */
 export function SettingsDivider() {
   return <div aria-hidden="true" className="h-px bg-border" />;
 }

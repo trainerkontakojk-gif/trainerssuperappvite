@@ -103,7 +103,6 @@ ai.get("/models", requireCapability("ai.models.read"), (c) => {
   return c.json({ success: true, data: models });
 });
 
-// ── My Usage (own logs) ─────────────────────────────────
 ai.get("/usage", requireCapability("usage.read"), async (c) => {
   const user = c.get("user");
   const userId = user?.id;
@@ -180,7 +179,6 @@ ai.get("/usage/summary", requireCapability("usage.read"), async (c) => {
   }
 });
 
-// ── Monitoring History ──────────────────────────────
 ai.get(
   "/monitoring/history",
   requireCapability("monitoring.read"),
@@ -211,7 +209,6 @@ ai.get(
   },
 );
 
-// ── Monitoring Review Detail (scoped access) ──
 ai.get(
   "/monitoring/history/:module/:id/review",
   requireCapability("monitoring.read"),
@@ -290,7 +287,6 @@ ai.get(
   },
 );
 
-// ── Monitoring Delete History ──────────────────────────
 ai.delete(
   "/monitoring/history/:module/:id",
   requireCapability("monitoring.history.delete"),
@@ -365,7 +361,6 @@ ai.delete(
   },
 );
 
-// ── Usage Aggregation ──────────────────────────────────
 const AGGREGATION_PAGE_SIZE = 1000;
 const aggregationQuerySchema = z.object({
   year: z.coerce.number().int().min(2020).max(2100).optional(),
@@ -552,7 +547,6 @@ ai.get(
   },
 );
 
-// ── Pricing ───────────────────────────────────────────
 const pricingSaveSchema = pricingUpsertSchema.extend({
   /** YYYY-MM-DD: schedule from 00.00 WIB that day instead of saving now. */
   effective_from: z
@@ -644,7 +638,6 @@ ai.delete(
   },
 );
 
-// ── Model Policy per Task ─────────────────────────────
 function modelPolicyErrorResponse(
   c: Context,
   scope: string,
@@ -768,7 +761,6 @@ ai.delete(
   },
 );
 
-// ── Gemini Thinking Policy per Use Case ─────────────────
 function thinkingPolicyErrorResponse(
   c: Context,
   scope: string,
@@ -896,7 +888,6 @@ ai.put(
   },
 );
 
-// ── Billing ───────────────────────────────────────────
 ai.get(
   "/monitoring/billing",
   requireCapability("monitoring.billing.read"),

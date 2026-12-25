@@ -26,7 +26,6 @@ export function AppHeader({ onOpenMobileMenu, actionsRef }: AppHeaderProps) {
       }}
     >
       <div className="flex h-full items-center px-4 lg:px-6">
-        {/* Breadcrumb */}
         <nav
           aria-label="Breadcrumb"
           className="flex items-center gap-1 text-label font-medium min-w-0"

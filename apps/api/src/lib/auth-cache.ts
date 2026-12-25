@@ -2,20 +2,10 @@ import { createHash } from "node:crypto";
 import type { User } from "@supabase/supabase-js";
 
 /**
- * Short-lived memory of a verified login (database scalability item 2,
- * plans/markdown/auth-check-cache.md). Without it every API request asks
- * Supabase Auth whether the token is still valid and reads the profile again.
- *
- * Fajar's decision (2026-12-09): a login is remembered for at most 60 seconds,
- * so on another API instance a deactivated or logged-out account is refused at
- * most 60 seconds later. On this instance every logout path calls
- * `forgetAuthUser`, so the refusal there is immediate. Only a login that passed
- * every check is remembered; the per-request checks (status, expiry, role) run
- * again on the remembered profile each time.
- *
- * `AUTH_CACHE_TTL_MS` overrides the 60 s default (0 turns the cache off). Tests
- * default to 0 because many E2E specs change a profile in SQL and expect the
- * very next request to see it.
+ * Remembers a verified login for at most 60 seconds (Fajar's decision
+ * 2026-12-09). Every logout path must call `forgetAuthUser`. Only a login that
+ * passed every check is remembered; status, expiry and role are rechecked.
+ * Detail: docs/catatan-teknis/platform.md#ingatan-login-60-detik
  */
 
 const DEFAULT_TTL_MS = 60_000;

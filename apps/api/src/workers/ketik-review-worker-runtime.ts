@@ -131,33 +131,9 @@ class HostTransitionError extends Error {
 }
 
 /**
- * Transition table (R = running, S = stopping; matching claim uses identity):
- * State/phase             Event                         Next / noop
- * idle                    start                         R/waiting
- * idle                    stop                          stopped/clean
- * R/*                     stop                          S/same work, snapshot claim, clean
- * S/*, stopped, faulted   stop                          noop
- * R/waiting|timed_out     claim                         R/claiming
- * R|S/claiming            claimed                       same status/processing
- * R|S/processing          release (matching claim)      same status/releasing
- * R|S/releasing           release_finished|failed (same) same status/waiting
- * R|S/releasing           release_timed_out (same)      same status/release_timed_out;
- *                                                       S defers iff claim === claimAtStop
- * R|S/claiming|processing  cycle_finished                same status/waiting
- * R|S/waiting|timed_out    cycle_finished                noop (preserve timeout)
- * any except faulted      loop_stopped                  stopped (preserve stop outcome)
- * faulted                 loop_stopped                  noop
- * any except faulted      fault                         faulted
- * faulted                 fault                         noop
- * Every other state/event or mismatched claim is illegal (throws).
- *
- * The claimed event carries the processing abort controller; the release
- * event carries its promise, so releasing cannot exist without it.
- * Repeated release attempts join in releaseWithin, never dispatch twice. A late
- * RPC after timeout cannot dispatch another completion (Promise.race settled).
- * Cycle cleanup joins any shutdown release before cycle_finished/loop_stopped,
- * including when provider completion races it. Thus releasing/cycle_finished
- * and completion for a no-longer-active claim are bugs, not stale-event noops.
+ * Every state/event pair or mismatched claim not listed in the docs is illegal and
+ * throws. Repeated release attempts join in releaseWithin, never dispatch twice.
+ * Detail: docs/catatan-teknis/ketik.md#perpindahan-status-pekerja-telaah
  */
 function transitionHost(state: HostState, event: HostEvent): HostState {
   if (event.type === "fault")

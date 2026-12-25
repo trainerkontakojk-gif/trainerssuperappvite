@@ -291,8 +291,6 @@ telefunAnnotations.delete("/annotations/:annotationId", async (c) => {
   }
 });
 
-// --- AI Annotation Generation ---
-
 export const REPLAY_ANNOTATION_SCHEMA = {
   type: "object",
   properties: {
@@ -410,7 +408,6 @@ telefunAnnotations.post(
     const adminClient = createAdminClient();
 
     try {
-      // 1. Validate session ownership
       const { data: session, error: sessionError } = await adminClient
         .from("telefun_history")
         .select("*")
@@ -446,7 +443,6 @@ telefunAnnotations.post(
         );
       }
 
-      // 2. Get recording
       const recordingPath = session.agent_recording_path;
       if (!recordingPath) {
         return c.json(
@@ -495,7 +491,6 @@ telefunAnnotations.post(
 
       const recording = Buffer.from(await audioData.arrayBuffer());
 
-      // 3. Ask the assessment model for annotations
       const prompt = `Analisis rekaman telepon simulasi layanan konsumen berikut.
 Skenario: ${session.scenario_title || "Tidak diketahui"}
 Konsumen: ${session.consumer_name || "Tidak diketahui"}
@@ -608,14 +603,12 @@ Gunakan timestamp_ms berupa bilangan bulat minimal 0 dan priority berupa bilanga
         );
       }
 
-      // 4. Delete stale AI annotations
       await adminClient
         .from("telefun_replay_annotations")
         .delete()
         .eq("session_id", sessionId)
         .eq("is_manual", false);
 
-      // 5. Insert new AI annotations
       const annotationRows = annotations.map((a) => ({
         session_id: sessionId,
         user_id: session.user_id,
@@ -634,7 +627,6 @@ Gunakan timestamp_ms berupa bilangan bulat minimal 0 dan priority berupa bilanga
 
       if (insertError) throw insertError;
 
-      // 6. Update coaching summary
       const checksum = createReplayAnnotationChecksum(annotationRows);
 
       const { error: rpcError } = await adminClient.rpc(

@@ -254,11 +254,9 @@ type WeightSource = Pick<
 >;
 
 /**
- * Porsi tiap parameter di skor akhir, mengikuti `scoreSession` di
- * `apps/api/src/lib/scoring.ts`: pada mode berbobot nilai kategori dibagi jumlah
- * bobot kategorinya lalu dikali porsi kategori; pada mode flat dan tanpa
- * kategori semua parameter dibagi jumlah bobot seluruhnya (porsi kategori tidak
- * dipakai). Kategori kosong tetap dihitung penuh oleh server.
+ * Porsi tiap parameter di skor akhir. Harus mengikuti `scoreSession` di
+ * `apps/api/src/lib/scoring.ts`.
+ * Detail: docs/catatan-teknis/sidak.md#porsi-parameter-di-skor-akhir
  */
 export function computeScoreShares(
   version: WeightSource,

@@ -137,7 +137,6 @@ export function usePdktEvaluations({
   fetchHistory,
   onEvaluationFinished,
 }: UsePdktEvaluationsOptions) {
-  // Evaluation tracking by mailbox id
   const [evaluations, dispatch] = useReducer(evaluationReducer, {});
   const evaluationsRef = useRef(evaluations);
   const inFlightEvaluationIdsRef = useRef(new Set<string>());
@@ -174,7 +173,6 @@ export function usePdktEvaluations({
     dispatch({ type: "sync", items: visibleMailboxItems, history });
   }, [visibleMailboxItems, history]);
 
-  // Poll evaluation status for processing/pending items.
   useEffect(() => {
     let cancelled = false;
 

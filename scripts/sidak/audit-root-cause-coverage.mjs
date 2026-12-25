@@ -443,7 +443,6 @@ function collectClusterSamples(rows, clusterId, serviceType) {
 // ─── Coverage Analysis ──────────────────────────────────────────────────────
 
 function analyzeCoverage(rows) {
-  // Filter: exclude phantom padding, valid nilai range
   const auditable = rows.filter((r) => {
     if (r.is_phantom_padding === true) return false;
     const nilai = Number(r.nilai);
@@ -468,7 +467,6 @@ function analyzeCoverage(rows) {
     }
   }
 
-  // Match each row
   const matchedRows = [];
   const fallbackRows = [];
 
@@ -482,7 +480,6 @@ function analyzeCoverage(rows) {
     }
   }
 
-  // Coverage by nilai
   const nilaiGroups = {};
   for (const row of auditable) {
     const n = row.nilai;
@@ -498,7 +495,6 @@ function analyzeCoverage(rows) {
     }
   }
 
-  // Coverage by service_type
   const serviceGroups = {};
   for (const row of auditable) {
     const st = row.service_type || "unknown";
@@ -515,7 +511,6 @@ function analyzeCoverage(rows) {
     }
   }
 
-  // Per-cluster breakdown
   const clusterBreakdown = {};
   for (const entry of ROOT_CAUSE_REGISTRY) {
     clusterBreakdown[entry.clusterId] = {
@@ -538,7 +533,6 @@ function analyzeCoverage(rows) {
     }
   }
 
-  // Top fallback phrases
   const topPhrases = extractTopPhrases(
     fallbackRows.map((r) => ({
       id: r.id,
@@ -549,7 +543,6 @@ function analyzeCoverage(rows) {
     { maxPhrases: 20, minCount: 2 },
   );
 
-  // Suggest clusters for top phrases
   const phrasesWithSuggestions = topPhrases.map((p) => {
     const searchText = normalizeText(p.phrase);
     for (const entry of ROOT_CAUSE_REGISTRY) {
@@ -574,7 +567,6 @@ function analyzeCoverage(rows) {
     keywordCandidates[entry.clusterId] = [];
   }
 
-  // New cluster candidates: check for coherent patterns in fallback
   const newClusterCandidates = [];
   const fallbackOnlyPhrases = phrasesWithSuggestions.filter(
     (p) => !p.suggestedClusterId,
@@ -599,7 +591,6 @@ function analyzeCoverage(rows) {
       ? Math.round((fallbackTotal / totalWithEvidence) * 10000) / 100
       : 0;
 
-  // Build coverage by nilai with percentages
   const coverageByNilai = {};
   for (const [nilaiStr, g] of Object.entries(nilaiGroups)) {
     coverageByNilai[nilaiStr] = {
@@ -684,7 +675,6 @@ function writeJsonReport(data, outPath) {
 function writeMarkdownReport(data, outPath) {
   const lines = [];
 
-  // Header
   lines.push(`# SIDAK Root Cause Coverage Audit`);
   lines.push(``);
   lines.push(`**Generated:** ${formatDate()}`);
@@ -695,7 +685,6 @@ function writeMarkdownReport(data, outPath) {
   );
   lines.push(``);
 
-  // Baseline Coverage
   lines.push(`## Baseline Coverage`);
   lines.push(``);
   lines.push(`| Metric | Value |`);
@@ -711,7 +700,6 @@ function writeMarkdownReport(data, outPath) {
   lines.push(`| **Fallback percentage** | **${data.fallbackPercentage}%** |`);
   lines.push(``);
 
-  // Coverage by Nilai
   lines.push(`## Coverage by Nilai`);
   lines.push(``);
   lines.push(`| Nilai | Sample | Matched | Fallback | Fallback % |`);
@@ -723,7 +711,6 @@ function writeMarkdownReport(data, outPath) {
   }
   lines.push(``);
 
-  // Coverage by Service Type
   lines.push(`## Coverage by Service Type`);
   lines.push(``);
   lines.push(`| Service | Sample | Matched | Fallback | Fallback % |`);
@@ -735,7 +722,6 @@ function writeMarkdownReport(data, outPath) {
   }
   lines.push(``);
 
-  // Per-Cluster Breakdown
   lines.push(`## Per-Cluster Breakdown`);
   lines.push(``);
   lines.push(`| Cluster | Priority | Count |`);
@@ -748,7 +734,6 @@ function writeMarkdownReport(data, outPath) {
   }
   lines.push(``);
 
-  // Top 20 Fallback Phrases
   lines.push(`## Top ${data.topFallbackPhrases.length} Fallback Phrases`);
   lines.push(``);
   lines.push(`| Phrase | Count | Suggested Cluster |`);
@@ -761,7 +746,6 @@ function writeMarkdownReport(data, outPath) {
   }
   lines.push(``);
 
-  // Keyword Candidates per Existing Cluster
   const hasKeywordCandidates = Object.values(data.keywordCandidates).some(
     (v) => v.length > 0,
   );
@@ -786,7 +770,6 @@ function writeMarkdownReport(data, outPath) {
     lines.push(``);
   }
 
-  // New Cluster Candidates
   if (data.newClusterCandidates.length > 0) {
     lines.push(`## New Cluster Candidates`);
     lines.push(``);
@@ -798,7 +781,6 @@ function writeMarkdownReport(data, outPath) {
     lines.push(``);
   }
 
-  // Weak Evidence
   if (data.weakEvidenceSampleIds.length > 0) {
     lines.push(`## Rows With Weak Evidence`);
     lines.push(``);
@@ -818,7 +800,6 @@ function writeMarkdownReport(data, outPath) {
     writeClusterSamplesMarkdown(lines, data.clusterSamples);
   }
 
-  // Registry Info
   lines.push(`## Registry Snapshot`);
   lines.push(``);
   lines.push(
@@ -929,7 +910,6 @@ async function main() {
   console.error(`[audit] Processing ${rows.length} rows...`);
   const results = analyzeCoverage(rows);
 
-  // Print summary to stderr
   console.error("");
   console.error("═".repeat(50));
   console.error(`  Sample size:          ${results.sampleSize}`);
@@ -941,7 +921,6 @@ async function main() {
   console.error("═".repeat(50));
   console.error("");
 
-  // Print fallback phrases (to stderr)
   if (results.topFallbackPhrases.length > 0) {
     console.error("Top fallback phrases:");
     console.error("");
@@ -956,7 +935,6 @@ async function main() {
     console.error("");
   }
 
-  // Write reports
   if (!fs.existsSync(OUT_DIR)) {
     fs.mkdirSync(OUT_DIR, { recursive: true });
   }
@@ -967,7 +945,6 @@ async function main() {
   writeJsonReport(results, jsonPath);
   writeMarkdownReport(results, mdPath);
 
-  // Output parseable summary to stdout
   console.log(
     JSON.stringify({
       sampleSize: results.sampleSize,

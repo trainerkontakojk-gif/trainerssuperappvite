@@ -3,7 +3,6 @@ import { DEFAULT_AI_MODEL_ID } from "./ai-models";
 import type { SimulationSubjectSnapshot } from "./simulation-subject";
 import { simulationSubjectSelectionSchema } from "./simulation-subject";
 
-// ── PDKT Types ────────────────────────────────────────
 export const PDKT_EVALUATION_ERROR_CODES = [
   "ai_unavailable",
   "ai_invalid_output",
@@ -67,7 +66,6 @@ export type PdktExpectedAnswerAlignment = z.infer<
   typeof pdktExpectedAnswerAlignmentSchema
 >;
 
-// ── Evaluasi Edukatif (edu layer) ────────────────────────
 export type PdktDimensionKey =
   "recipientDirection" | "normative" | "clarity" | "typo" | "template";
 

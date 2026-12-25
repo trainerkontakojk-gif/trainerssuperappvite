@@ -30,7 +30,6 @@ import type {
   AccessScopeAgentOption,
 } from "@trainers/types";
 
-// ── User Management ──────────────────────────────────────────
 async function getTargetUserRole(user_id: string): Promise<string | null> {
   const { data, error } = await supabaseAdmin
     .from("profiles")
@@ -234,7 +233,6 @@ export async function deleteUser(
     );
   }
 
-  // Trainer cannot delete admin accounts
   if (callerRole === "trainer") {
     const { data: target } = await supabaseAdmin
       .from("profiles")
@@ -273,7 +271,6 @@ export async function deleteUser(
   });
 }
 
-// ── Access Groups ────────────────────────────────────────────
 export async function getAccessGroups(): Promise<AccessGroupRow[]> {
   const { data, error } = await supabaseAdmin
     .from("v_access_groups_with_item_counts")
@@ -432,7 +429,6 @@ export async function getAccessScopeOptions(): Promise<AccessScopeOptions> {
   };
 }
 
-// ── Leader Access Requests ───────────────────────────────────
 export async function getPendingLeaderRequests(): Promise<
   PendingLeaderRequest[]
 > {
@@ -564,7 +560,6 @@ export async function reassignLeaderRequestGroups(
   await transitionLeaderAccess(requestId, reviewerId, "groups", accessGroupIds);
 }
 
-// ── Activity Logs ────────────────────────────────────────────
 export async function getActivityLogs(): Promise<ActivityLog[]> {
   const { data, error } = await supabaseAdmin
     .from("activity_logs")

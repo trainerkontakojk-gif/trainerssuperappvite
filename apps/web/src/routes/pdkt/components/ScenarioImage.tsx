@@ -87,7 +87,6 @@ export default function ScenarioImage({
     );
   }
 
-  // variant === 'grid'
   return (
     <div
       className={`relative aspect-[4/3] bg-background rounded-lg border border-border overflow-hidden flex items-center justify-center ${interactiveClass} ${className}`}

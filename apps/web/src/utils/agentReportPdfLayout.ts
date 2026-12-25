@@ -26,10 +26,6 @@ import {
 } from "./agentReportPdfTheme";
 import { pdfSafeText, type Measure, wrapPdfText } from "./agentReportPdfText";
 
-// ---------------------------------------------------------------------------
-// Mesin tata letak
-// ---------------------------------------------------------------------------
-
 export interface TextStyle {
   font?: "normal" | "bold";
   size?: number;
@@ -63,15 +59,9 @@ export interface PdfTable {
 }
 
 /**
- * Dokumen A4 dengan paginasi.
- *
- * Semua koordinat dalam mm dan `y` selalu tepi ATAS baris berikutnya, jadi satu
- * blok = "pastikan ruang -> gambar -> majukan `y`". Setiap baris yang melewati
- * batas bawah membuat halaman baru secara otomatis, sehingga tidak ada kondisi
- * yang bisa menggambar di luar area cetak.
- *
- * `doc` sengaja terekspos: meter skor, kotak inisial, dan grafik tren lebih
- * jujur digambar langsung ke kanvas daripada dipaksakan ke dalam API paragraf.
+ * Dokumen A4 dengan paginasi. Koordinat dalam mm; `y` selalu tepi ATAS baris
+ * berikutnya.
+ * Detail: docs/catatan-teknis/laporan-agen.md#halaman-pdf
  */
 export class PdfDocument {
   /** Kanvas jsPDF; dipakai untuk gambar vektor (meter, kotak, garis tren). */
@@ -385,10 +375,6 @@ export function columnWidths(columns: PdfColumn[]): number[] {
   }
   return widths;
 }
-
-// ---------------------------------------------------------------------------
-// Blok teks
-// ---------------------------------------------------------------------------
 
 /** Baris berpoin: poin di margin, teks membungkus dengan indentasi. */
 export function bullet(

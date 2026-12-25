@@ -1,22 +1,9 @@
 import { applyPesertaScope, pesertaScopeFromIds } from "../access/scope";
 /**
- * Agregasi heatmap ketidaksesuaian SIDAK.
- *
- * Aturan agregasi yang harus selalu benar:
- *   - Hanya baris dengan `is_countable` yang dihitung, supaya heatmap
- *     tidak menghitung sesi yang memang complies.
- *   - Satuan `parameter` menghitung satu baris = satu temuan. Satuan `tiket`
- *     menghitung distinct `no_tiket` per hari; baris tanpa nomor tiket tetap
- *     dihitung per baris karena tidak bisa dikelompokkan.
- *
- * Phantom padding SELALU dikeluarkan: sesi tanpa temuan adalah artefak
- * penskoran, bukan ketidaksesuaian.
- *
- * Query memakai client yang diberikan pemanggil. Admin/trainer memakai user JWT
- * (`createUserClient`) supaya RLS berlaku; leader memakai service-role PLUS
- * `scope` app-side karena RLS memang menolak leader. Tidak ada fallback diam
- * dari RLS ke service-role: pemanggil yang menentukan, dan kegagalan query
- * selalu menjadi error, bukan daftar kosong.
+ * Hanya baris `is_countable` yang dihitung dan phantom padding SELALU dikeluarkan.
+ * Tidak ada fallback diam dari RLS ke service-role; kegagalan query selalu menjadi
+ * error, bukan daftar kosong.
+ * Detail: docs/catatan-teknis/sidak.md#heatmap-aturan-hitung
  */
 
 import {

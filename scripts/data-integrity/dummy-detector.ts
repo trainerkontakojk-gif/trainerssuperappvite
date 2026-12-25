@@ -1,7 +1,5 @@
-/** Test name patterns to detect (case-insensitive) */
 export const TEST_NAME_PATTERNS = ["test", "dummy", "sample", "placeholder", "lorem"];
 
-/** Test email domains */
 export const TEST_EMAIL_DOMAINS = ["@example.com", "@test.com", "@mailinator.com"];
 
 /**
@@ -31,14 +29,12 @@ export function matchesTestEmailPattern(
   if (!email) return null;
   const lower = email.toLowerCase();
 
-  // Check test domains
   for (const domain of TEST_EMAIL_DOMAINS) {
     if (lower.endsWith(domain)) {
       return `domain "${domain}"`;
     }
   }
 
-  // Check "+test" substring
   if (lower.includes("+test")) {
     return 'contains "+test"';
   }
@@ -58,12 +54,10 @@ export function matchesRepeatedCharPattern(
   const trimmed = name.trim();
   if (trimmed.length === 0) return null;
 
-  // Single character name
   if (trimmed.length === 1) {
     return "single character name";
   }
 
-  // All same character (case-insensitive)
   const firstChar = trimmed[0].toLowerCase();
   const allSame = trimmed
     .split("")

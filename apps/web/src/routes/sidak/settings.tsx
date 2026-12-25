@@ -107,7 +107,6 @@ export default function SidakSettingsPage() {
     };
   }, [activeTeam, versionsLoading, versionsError, versions.length]);
 
-  // ── Parameter versi terpilih ──
   const [indicators, setIndicators] = useState<QARuleIndicator[]>([]);
   const [loadingIndicators, setLoadingIndicators] = useState(false);
   const indicatorsRequest = useRef(0);
@@ -144,7 +143,6 @@ export default function SidakSettingsPage() {
     }
   }, [selectedVersionId, loadIndicators]);
 
-  // ── Garis waktu dan pembanding draft ──
   const timelineVersions = useMemo(
     () => sortVersionsByTimeline(versions, periods),
     [versions, periods],
@@ -192,7 +190,6 @@ export default function SidakSettingsPage() {
     setSelectedId(null);
   };
 
-  // ── Draft / revisi ──
   const [busy, setBusy] = useState(false);
 
   const handleCreateDraft = async (sourceId?: string) => {
@@ -253,7 +250,6 @@ export default function SidakSettingsPage() {
     [refetchVersions],
   );
 
-  // ── Publish ──
   const [publishOpen, setPublishOpen] = useState(false);
   // Snapshot draft saat dialog dibuka: dialog tetap terpasang selama animasi
   // tutup walau daftar versi sudah diperbarui (draft menjadi Berlaku).
@@ -321,7 +317,6 @@ export default function SidakSettingsPage() {
     }
   };
 
-  // ── Parameter: tambah / edit / hapus ──
   const [formTarget, setFormTarget] = useState<FormTarget>({ mode: "add" });
   const [formOpen, setFormOpen] = useState(false);
   const [savingForm, setSavingForm] = useState(false);

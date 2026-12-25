@@ -13,7 +13,6 @@ import type {
 import { Type } from "@google/genai";
 import { KETIK_VERIFICATION_INSTRUCTION } from "./review-verification";
 
-// ── Evaluasi Edukatif (deterministic education layer) ──
 export type KetikDimensionKey =
   "empathy" | "probing" | "resolution" | "typo" | "compliance";
 
@@ -261,8 +260,6 @@ export function normalizeKetikReviewScores(value: unknown): KetikReviewScores {
   return scores;
 }
 
-// ── Evaluasi Edukatif: deterministic education builder ──
-
 type KetikVerdict = "Sangat Baik" | "Baik" | "Cukup" | "Perlu Coaching";
 
 export function ketikDimensionVerdict(score: number): KetikVerdict {
@@ -488,7 +485,7 @@ export function buildKetikEducation(
   const ranked = [...KETIK_DIMENSION_ORDER]
     .sort((a, b) => {
       const diff = canonicalScores[a] - canonicalScores[b];
-      if (diff !== 0) return diff; // lower score first
+      if (diff !== 0) return diff;
       return (
         KETIK_DIMENSION_ORDER.indexOf(a) - KETIK_DIMENSION_ORDER.indexOf(b)
       );

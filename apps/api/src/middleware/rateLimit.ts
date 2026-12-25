@@ -195,13 +195,9 @@ function rateLimited(c: Context) {
 }
 
 /**
- * First line, before auth: 200 requests per minute per client IP. A request
- * that then passes `authMiddleware` gives its IP slot back, because
- * `userRateLimitMiddleware` counts it against the signed-in user instead. So
- * the IP bucket only fills with requests that never signed in (no token, a
- * bad token, a blocked account, or `/public/*`), which keeps token spraying
- * and anonymous floods capped per IP, while a whole office behind one IP is no
- * longer limited as if it were one person.
+ * Per-IP limit before auth. `authMiddleware` gives the slot back, so only
+ * requests that never signed in fill the IP bucket.
+ * Detail: docs/catatan-teknis/platform.md#batas-permintaan-per-ip
  */
 export const rateLimitMiddleware = async (c: Context, next: Next) => {
   const ipKey = `ip:${resolveClientIp(c)}`;

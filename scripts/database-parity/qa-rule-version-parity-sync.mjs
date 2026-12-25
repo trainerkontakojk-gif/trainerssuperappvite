@@ -103,7 +103,6 @@ async function main() {
   const newDb = await connect(env.NEW_DB_URL);
   await oldDb.query("begin read only");
 
-  // --- Rule Versions ---
   const legacyVersions = (
     await oldDb.query(
       `select ${VERSION_LEGACY_COLS.join(", ")}
@@ -131,7 +130,6 @@ async function main() {
     (row) => !legacyVersions.find((lv) => lv.id === row.id),
   );
 
-  // --- Rule Indicators ---
   const legacyIndicators = (
     await oldDb.query(
       `select ${INDICATOR_LEGACY_COLS.join(", ")}

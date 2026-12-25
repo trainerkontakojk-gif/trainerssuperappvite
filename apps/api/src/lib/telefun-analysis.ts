@@ -101,7 +101,6 @@ export async function analyzeVoiceQuality(
     options.modelId ?? (await resolveTaskModel("telefun_assessment")).modelId;
   const adminClient = createAdminClient();
 
-  // 1. Fetch paths, session_metrics, and the two-way transcript
   const { data: row, error: fetchError } = await adminClient
     .from("telefun_history")
     .select(
@@ -127,7 +126,7 @@ export async function analyzeVoiceQuality(
   const holdMetrics = normalizeTelefunHoldMetrics(sessionMetrics?.hold);
   const holdAssessment = evaluateTelefunHoldAssessment(holdMetrics);
 
-  // 2. Return cached if exists, valid, and LENGKAP sesuai 5 indikator (tidak singkat)
+  // Return cached if exists, valid, and LENGKAP sesuai 5 indikator (tidak singkat)
   const parsedCached = options.fresh
     ? null
     : parseVoiceQualityAssessment(row.voice_assessment);
@@ -201,7 +200,6 @@ export async function analyzeVoiceQuality(
     return { success: false, error: "No agent audio available for assessment" };
   }
 
-  // 3. Get audio from storage
   const { data: audioData, error: downloadError } = await adminClient.storage
     .from("telefun-recordings")
     .download(agentPath);
@@ -264,7 +262,7 @@ export async function analyzeVoiceQuality(
   if (preparationAdmissionError)
     return { success: false, error: preparationAdmissionError };
 
-  // 4. Let the chosen model hear the recording. A failure fails the scoring
+  // Let the chosen model hear the recording. A failure fails the scoring
   // claim through the existing retry path; no other provider is tried.
   const transcript = parseTelefunTranscript(row.messages);
   const scoring = await scoreTelefunRecording({
@@ -279,7 +277,7 @@ export async function analyzeVoiceQuality(
   if (!scoring.success) return scoring;
   const { rawAssessment, speechMetrics } = scoring;
 
-  // 5. Measured facts and hold results override the model's own numbers.
+  // Measured facts and hold results override the model's own numbers.
   try {
     const parsed = parseVoiceQualityAssessment(rawAssessment);
     if (!parsed) throw new Error("Invalid assessment shape from AI");
@@ -334,7 +332,6 @@ export async function generateCoachingSummary(
   const { modelId } = await resolveTaskModel("telefun_coaching");
   const adminClient = createAdminClient();
 
-  // 1. Fetch session and existing assessment/messages
   const { data: row, error: fetchError } = await adminClient
     .from("telefun_history")
     .select("id, user_id, scenario_title, messages, voice_assessment")

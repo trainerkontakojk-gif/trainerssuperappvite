@@ -79,14 +79,12 @@ export function getFailingStatement(
   const pos = parseInt(position, 10);
   if (isNaN(pos)) return undefined;
 
-  // Find the statement that contains the error position
   let currentPos = 0;
   const statements = sql.split(";");
   for (const stmt of statements) {
     const stmtEnd = currentPos + stmt.length + 1; // +1 for the semicolon
     if (pos <= stmtEnd) {
       const trimmed = stmt.trim();
-      // Truncate long statements for readability
       return trimmed.length > 200 ? trimmed.substring(0, 200) + "..." : trimmed;
     }
     currentPos = stmtEnd;
@@ -109,7 +107,6 @@ export async function executeMigration(
   const start = performance.now();
 
   try {
-    // Execute with statement_timeout for the 30-second limit
     await client.query(`SET statement_timeout = '${timeoutMs}ms'`);
     await client.query(sql);
     const durationMs = Math.round(performance.now() - start);
@@ -180,7 +177,6 @@ export async function validateMigrations(
       results.push(result);
 
       if (result.status === "fail") {
-        // Halt on first failure
         return {
           results,
           totalFiles: files.length,
@@ -202,9 +198,6 @@ export async function validateMigrations(
   };
 }
 
-/**
- * Formats the migration report for stdout output.
- */
 export function formatReport(report: MigrationReport): string {
   return JSON.stringify(report, null, 2);
 }
@@ -244,7 +237,6 @@ async function main(): Promise<void> {
   }
 }
 
-// Run if executed directly
 const isMainModule =
   typeof process !== "undefined" &&
   process.argv[1] &&

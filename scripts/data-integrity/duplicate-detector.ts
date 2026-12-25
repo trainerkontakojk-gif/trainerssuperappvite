@@ -47,7 +47,6 @@ export function determineResolution(
       .map((r) => r[field])
       .filter((v) => v != null && v !== "");
     if (nonNullValues.length <= 1) return false;
-    // Check if all non-null values are the same
     const first = JSON.stringify(nonNullValues[0]);
     return nonNullValues.some((v) => JSON.stringify(v) !== first);
   });
@@ -71,7 +70,6 @@ export function groupByNormalizedKey<T extends Record<string, unknown>>(
   const groups = new Map<string, T[]>();
 
   for (const record of records) {
-    // Exclude soft-deleted records
     if (record.is_deleted === true) continue;
 
     // Normalize key fields; skip if any key field is null

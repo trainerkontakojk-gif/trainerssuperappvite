@@ -7,7 +7,6 @@ import { settings } from "./settings";
 
 const pdkt = new Hono<{ Variables: Variables }>();
 
-// Aggregate sub-routers
 pdkt.route("/", simulation);
 pdkt.route("/mailbox", mailbox);
 pdkt.route("/history", history);
