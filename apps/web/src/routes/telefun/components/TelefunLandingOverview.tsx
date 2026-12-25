@@ -15,7 +15,10 @@ import {
 } from "../../../components/simulation/landing/LandingParts";
 import type { TelefunHistoryLoadState } from "../hooks/useTelefunHistory";
 import type { CallRecord } from "../types";
-import type { TelefunLandingSummary } from "../utils/landingSummary";
+import {
+  isNewTelefunUser,
+  type TelefunLandingSummary,
+} from "../utils/landingSummary";
 import {
   TELEFUN_FIX_THRESHOLD,
   formatCallDuration,
@@ -153,14 +156,9 @@ export function TelefunLandingOverview({
   const [filter, setFilter] = useState<ResultFilterValue>("all");
   const busy = historyState === "loading";
   const failed = historyState === "error";
-  const { callsThisMonth, analyzing, followUps, recent } = summary;
+  const { followUps, recent } = summary;
   const latestReviewed = recent[0]?.record;
-  const isNewUser =
-    historyState === "ready" &&
-    (callsThisMonth ?? 0) === 0 &&
-    followUps.length === 0 &&
-    recent.length === 0 &&
-    analyzing === 0;
+  const isNewUser = historyState === "ready" && isNewTelefunUser(summary);
   const visibleRecent =
     filter === "fix"
       ? recent.filter((row) => row.score < TELEFUN_FIX_THRESHOLD)

@@ -5,8 +5,15 @@ import {
   SampleCaseTabs,
   type SampleCaseTab,
 } from "../../../components/simulation/landing/SampleCaseTabs";
-import { useSampleCaseTabs } from "../../../components/simulation/landing/useSampleCaseTabs";
-import { landingBarTransitionClass } from "../../../components/simulation/landing/LandingParts";
+import {
+  useSampleCaseTabs,
+  type SamplePreviewLayout,
+} from "../../../components/simulation/landing/useSampleCaseTabs";
+import {
+  landingBarTransitionClass,
+  samplePanelClass,
+  samplePreviewClass,
+} from "../../../components/simulation/landing/LandingParts";
 import {
   KETIK_ASPECTS,
   KETIK_FIX_THRESHOLD,
@@ -162,29 +169,36 @@ const CASE_TABS: readonly SampleCaseTab[] = CASES.map((item) => ({
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 
-export function KetikStagePreview() {
-  const tabs = useSampleCaseTabs(CASES.length);
+export function KetikStagePreview({
+  layout,
+}: {
+  layout?: SamplePreviewLayout;
+}) {
+  const tabs = useSampleCaseTabs(CASES.length, layout);
   const reduceMotion = useReducedMotion();
   const active = CASES[tabs.selected];
 
   return (
     <section
       aria-label="Contoh telaah"
-      className="w-full overflow-hidden rounded-xl border border-border bg-surface-sunken px-3 pt-3 text-left sm:px-5 sm:pt-5"
+      className={samplePreviewClass(tabs.plain)}
     >
-      <div className="grid overflow-hidden rounded-t-[10px] border border-b-0 border-border bg-background sm:grid-cols-[224px_minmax(0,1fr)]">
+      <div
+        className={cn(
+          "grid",
+          !tabs.plain &&
+            "overflow-hidden rounded-t-[10px] border border-b-0 border-border bg-background grid-cols-[224px_minmax(0,1fr)]",
+        )}
+      >
         <SampleCaseTabs label="Contoh skenario" tabs={tabs} cases={CASE_TABS} />
 
-        <div
-          {...tabs.panelProps}
-          className="flex min-w-0 flex-col @container focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
-        >
+        <div {...tabs.panelProps} className={samplePanelClass(tabs.plain)}>
           <div className="flex h-[44px] items-center justify-between gap-3 border-b border-border px-3.5">
             <span className="flex min-w-0 items-baseline gap-2">
               <span className="truncate text-label font-semibold text-foreground">
                 {active.title}
               </span>
-              <span className="hidden text-caption whitespace-nowrap text-fg3 @sm:inline">
+              <span className="hidden text-caption whitespace-nowrap text-fg3 @md:inline">
                 {active.meta}
               </span>
             </span>

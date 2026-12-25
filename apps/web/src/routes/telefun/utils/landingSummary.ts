@@ -149,3 +149,9 @@ export function summarizeTelefunLanding(
   };
 }
 
+/** Pengguna baru: belum ada satu pun sesi yang bisa diringkas. */
+export const isNewTelefunUser = (summary: TelefunLandingSummary): boolean =>
+  (summary.callsThisMonth ?? 0) === 0 &&
+  summary.followUps.length === 0 &&
+  summary.recent.length === 0 &&
+  summary.analyzing === 0;

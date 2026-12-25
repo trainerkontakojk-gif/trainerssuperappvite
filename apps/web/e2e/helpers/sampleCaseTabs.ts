@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 
-/** Lebar layar di bawah breakpoint `sm` Tailwind: daftar contoh jadi baris horizontal. */
+/** Landing HP: daftar contoh jadi chip mendatar. */
 const PHONE_WIDTH = 390;
 const DESKTOP_WIDTH = 1280;
 
@@ -8,6 +8,7 @@ interface TabIndicator {
   selected: boolean;
   start: number;
   bottom: number;
+  background: string;
   color: string;
 }
 
@@ -21,6 +22,7 @@ async function readIndicators(
         selected: element.getAttribute("aria-selected") === "true",
         start: parseFloat(style.borderInlineStartWidth) || 0,
         bottom: parseFloat(style.borderBottomWidth) || 0,
+        background: getComputedStyle(element).backgroundColor,
         color: style.borderInlineStartColor,
       };
     }),
@@ -29,8 +31,8 @@ async function readIndicators(
 
 /**
  * Aturan tab "Contoh telaah" di landing simulasi (panduan `tabs`):
- * penanda tab terpilih berupa garis, bukan warna saja (tetap ada saat
- * forced-colors); panel bisa difokus; tanpa `aria-controls`; daftar tetap
+ * di laptop penanda tab terpilih berupa garis yang tetap ada saat
+ * forced-colors; di HP berupa chip berisi penuh; panel bisa difokus; tanpa `aria-controls`; daftar tetap
  * ada di ponsel sebagai baris horizontal; panah, Home, dan End berfungsi.
  * Diakhiri di desktop dengan tab pertama terpilih.
  */
@@ -46,6 +48,10 @@ export async function expectAccessibleSampleTabs(
   for (const width of [DESKTOP_WIDTH, PHONE_WIDTH]) {
     const phone = width === PHONE_WIDTH;
     await page.setViewportSize({ width, height: 900 });
+    const openSheet = page.getByRole("button", { name: "Lihat contoh telaah" });
+    // Pengguna yang sudah punya riwayat membuka contoh lewat lembar bawah.
+    await expect(list.or(openSheet).first()).toBeVisible();
+    if (await openSheet.isVisible()) await openSheet.click();
     await expect(list, `daftar contoh hilang di ${width}`).toBeVisible();
     await expect(list).toHaveAttribute(
       "aria-orientation",
@@ -75,15 +81,20 @@ export async function expectAccessibleSampleTabs(
     );
     expect(overlaps, `judul/skor bertumpuk di ${width}`).toEqual([]);
 
-    // Penanda bentuk: garis 2px di sisi awal (vertikal) atau bawah (ponsel).
-    for (const tab of await readIndicators(tabs)) {
-      const [edge, other] = phone
-        ? [tab.bottom, tab.start]
-        : [tab.start, tab.bottom];
-      if (tab.selected) {
-        expect(edge, `penanda ${width}`).toBeGreaterThanOrEqual(2);
-        expect(other, `penanda ganda ${width}`).toBe(0);
-      } else expect(tab.start + tab.bottom).toBe(0);
+    const indicators = await readIndicators(tabs);
+    if (phone) {
+      // Isi chip terpilih berbeda dari semua chip lain.
+      const active = indicators.find((tab) => tab.selected)!;
+      for (const tab of indicators.filter((item) => !item.selected))
+        expect(tab.background).not.toBe(active.background);
+    } else {
+      // Penanda bentuk: garis 2px di sisi awal.
+      for (const tab of indicators) {
+        if (tab.selected) {
+          expect(tab.start, "penanda").toBeGreaterThanOrEqual(2);
+          expect(tab.bottom, "penanda ganda").toBe(0);
+        } else expect(tab.start + tab.bottom).toBe(0);
+      }
     }
 
     // Keyboard: End ke tab terakhir (tergulir terlihat), Home ke pertama, panah ke berikutnya.
@@ -122,6 +133,11 @@ export async function expectAccessibleSampleTabs(
     await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
     await page.keyboard.press(phone ? "ArrowLeft" : "ArrowUp");
     await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
+    const sheet = page.getByRole("dialog", { name: "Contoh telaah" });
+    if (await sheet.isVisible()) {
+      await page.keyboard.press("Escape");
+      await expect(sheet).toHaveCount(0);
+    }
   }
 
   // Forced colors menghapus latar; garis penanda tetap ada.

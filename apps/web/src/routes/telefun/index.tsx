@@ -15,10 +15,11 @@ import type {
 } from "@trainers/types";
 import { cn } from "@/lib/utils";
 import { Button } from "../../components/ui/button";
+import { LG_MEDIA_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
+import { mobileToolClass } from "../../components/simulation/landing/LandingMobile";
 import { HeaderActions } from "../../components/layout/HeaderActions";
 import {
   landingNavButtonClass,
-  landingNavLabelClass,
   landingPressClass,
 } from "../../components/simulation/landing/LandingParts";
 import { SimulationSubjectPicker } from "../../components/simulation/SimulationSubjectPicker";
@@ -48,6 +49,7 @@ import { PhoneInterface } from "./components/PhoneInterface";
 import { SettingsModal } from "./components/SettingsModal";
 import { TelefunLandingOverview } from "./components/TelefunLandingOverview";
 import { TelefunReviewStage } from "./components/TelefunReviewStage";
+import { TelefunLandingMobile } from "./components/TelefunLandingMobile";
 import { TelefunStagePreview } from "./components/TelefunStagePreview";
 import { useTelefunHistory } from "./hooks/useTelefunHistory";
 import { saveTelefunSession, scoreTelefunSession } from "./sessionFinalizer";
@@ -112,6 +114,8 @@ export default function TelefunLanding() {
   const navigate = useNavigate();
   const { sesi: requestedSessionId } = useSearch({ from: "/telefun" });
   const shouldReduceMotion = useReducedMotion();
+  const isDesktop = useMediaQuery(LG_MEDIA_QUERY);
+  const toolClass = isDesktop ? landingNavButtonClass : mobileToolClass;
   const authSession = useAuthStore((st) => st.session);
   const authProfile = useAuthStore((st) => st.profile);
   const accountKey = authSession?.user?.id ?? null;
@@ -619,8 +623,64 @@ export default function TelefunLanding() {
 
   const view = activeCall ? "call" : requestedSessionId ? "telaah" : "home";
 
+  const tools = (
+    <>
+      <Button
+        type="button"
+        variant="ghost"
+        onClick={openHistory}
+        className={toolClass}
+      >
+        <History data-icon="inline-start" />
+        Riwayat
+      </Button>
+      {can(authProfile?.role, "simulation.assignments.write") && (
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={() => setIsAssignmentOpen(true)}
+          disabled={settingsLoading}
+          className={toolClass}
+        >
+          <ClipboardList data-icon="inline-start" />
+          Penugasan
+        </Button>
+      )}
+      <UsagePopover
+        module="telefun"
+        shortLabel={!isDesktop}
+        triggerClassName={cn(
+          toolClass,
+          isDesktop &&
+            "border-transparent bg-transparent dark:border-transparent dark:bg-transparent",
+        )}
+        sessionDelta={sessionDelta}
+        sessionDeltaPending={sessionDeltaPending}
+        triggerBadge={
+          hasSessionDelta &&
+          sessionDelta && (
+            <span className="text-caption font-semibold text-module-telefun">
+              <span className="sr-only">Panggilan terakhir </span>
+              {formatUsageDeltaLabel(sessionDelta)}
+            </span>
+          )
+        }
+      />
+      <Button
+        type="button"
+        variant="ghost"
+        onClick={() => setIsSettingsOpen(true)}
+        disabled={settingsLoading}
+        className={toolClass}
+      >
+        <SlidersHorizontal data-icon="inline-start" />
+        Pengaturan
+      </Button>
+    </>
+  );
+
   return (
-    <div className="min-h-screen font-sans">
+    <div className="lg:min-h-screen font-sans">
       <AnimatePresence mode="wait">
         {view === "home" && (
           <motion.div
@@ -631,127 +691,108 @@ export default function TelefunLanding() {
             transition={shouldReduceMotion ? { duration: 0 } : undefined}
             className="relative z-10"
           >
-            <HeaderActions>
-              <nav aria-label="Menu Telefun" className="flex gap-0.5">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={openHistory}
-                  className={landingNavButtonClass}
+            {isDesktop ? (
+              <>
+                <HeaderActions>
+                  <nav aria-label="Menu Telefun" className="flex gap-0.5">
+                    {tools}
+                  </nav>
+                </HeaderActions>
+
+                <section
+                  aria-labelledby="telefun-hero-title"
+                  className="mx-auto flex w-full max-w-6xl flex-col items-start px-4 pt-8 sm:items-center sm:px-6 sm:pt-12 sm:text-center"
                 >
-                  <History data-icon="inline-start" />
-                  <span className={landingNavLabelClass}>Riwayat</span>
-                </Button>
-                {can(authProfile?.role, "simulation.assignments.write") && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={() => setIsAssignmentOpen(true)}
-                    disabled={settingsLoading}
-                    className={landingNavButtonClass}
+                  <h1
+                    id="telefun-hero-title"
+                    className="max-w-[24ch] font-display text-4xl leading-[1.06] font-extrabold tracking-[-0.035em] text-balance text-foreground sm:text-5xl lg:text-[3.25rem]"
                   >
-                    <ClipboardList data-icon="inline-start" />
-                    <span className={landingNavLabelClass}>Penugasan</span>
-                  </Button>
-                )}
-                <UsagePopover
-                  module="telefun"
-                  labelClassName={landingNavLabelClass}
-                  triggerClassName={cn(
-                    landingNavButtonClass,
-                    "border-transparent bg-transparent dark:border-transparent dark:bg-transparent",
-                  )}
-                  sessionDelta={sessionDelta}
-                  sessionDeltaPending={sessionDeltaPending}
-                  triggerBadge={
-                    hasSessionDelta &&
-                    sessionDelta && (
-                      <span className="text-caption font-semibold text-module-telefun">
-                        <span className="sr-only">Panggilan terakhir </span>
-                        {formatUsageDeltaLabel(sessionDelta)}
-                      </span>
-                    )
-                  }
+                    Dengarkan konsumennya.{" "}
+                    <span className="block text-module-telefun">
+                      Jawab dengan suara yang tenang.
+                    </span>
+                  </h1>
+                  <p className="mt-4 max-w-[58ch] text-body leading-7 text-pretty text-fg2">
+                    Telefun adalah latihan menerima telepon konsumen. Konsumen
+                    virtual berbicara seperti penelepon sungguhan, panggilan
+                    direkam, lalu AI menilai cara Anda berbicara dan menandai
+                    detik yang perlu diperbaiki.
+                  </p>
+
+                  <div className="mt-6 flex flex-wrap gap-2 sm:justify-center">
+                    <Button
+                      type="button"
+                      size="lg"
+                      onClick={requestStartCall}
+                      disabled={settingsLoading || quota.blocked}
+                      aria-describedby={
+                        quota.status?.limit != null
+                          ? "telefun-quota-status"
+                          : undefined
+                      }
+                      className={cn(
+                        landingPressClass,
+                        "min-h-[44px] gap-2.5 px-5 font-semibold",
+                      )}
+                    >
+                      {settingsLoading ? "Menyiapkan…" : "Mulai simulasi"}
+                      <ArrowRight data-icon="inline-end" />
+                    </Button>
+                    <Button
+                      type="button"
+                      size="lg"
+                      variant="outline"
+                      onClick={openHistory}
+                      className={cn(landingPressClass, "min-h-[44px] px-4")}
+                    >
+                      Lihat riwayat
+                    </Button>
+                  </div>
+
+                  <div className="mt-3 flex flex-col gap-2 sm:items-center">
+                    <QuotaLine
+                      id="telefun-quota-status"
+                      status={quota.status}
+                    />
+                  </div>
+
+                  <div className="mt-8 w-full sm:mt-10">
+                    <TelefunStagePreview />
+                  </div>
+                </section>
+
+                <TelefunLandingOverview
+                  summary={summary}
+                  historyState={historyState}
+                  onRetryHistory={() => void telefunHistory.load()}
+                  onOpenSession={openSession}
+                  onOpenHistory={openHistory}
                 />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => setIsSettingsOpen(true)}
-                  disabled={settingsLoading}
-                  className={landingNavButtonClass}
-                >
-                  <SlidersHorizontal data-icon="inline-start" />
-                  <span className={landingNavLabelClass}>Pengaturan</span>
-                </Button>
-              </nav>
-            </HeaderActions>
-
-            <section
-              aria-labelledby="telefun-hero-title"
-              className="mx-auto flex w-full max-w-6xl flex-col items-start px-4 pt-8 sm:items-center sm:px-6 sm:pt-12 sm:text-center"
-            >
-              <h1
-                id="telefun-hero-title"
-                className="max-w-[24ch] font-display text-4xl leading-[1.06] font-extrabold tracking-[-0.035em] text-balance text-foreground sm:text-5xl lg:text-[3.25rem]"
-              >
-                Dengarkan konsumennya.{" "}
-                <span className="block text-module-telefun">
-                  Jawab dengan suara yang tenang.
-                </span>
-              </h1>
-              <p className="mt-4 max-w-[58ch] text-body leading-7 text-pretty text-fg2">
-                Telefun adalah latihan menerima telepon konsumen. Konsumen
-                virtual berbicara seperti penelepon sungguhan, panggilan
-                direkam, lalu AI menilai cara Anda berbicara dan menandai detik
-                yang perlu diperbaiki.
-              </p>
-
-              <div className="mt-6 flex flex-wrap gap-2 sm:justify-center">
-                <Button
-                  type="button"
-                  size="lg"
-                  onClick={requestStartCall}
-                  disabled={settingsLoading || quota.blocked}
-                  aria-describedby={
+              </>
+            ) : (
+              <TelefunLandingMobile
+                summary={summary}
+                historyState={historyState}
+                onRetryHistory={() => void telefunHistory.load()}
+                onOpenSession={openSession}
+                tools={tools}
+                start={{
+                  onClick: requestStartCall,
+                  disabled: settingsLoading || quota.blocked,
+                  label: settingsLoading ? "Menyiapkan…" : undefined,
+                  describedBy:
                     quota.status?.limit != null
                       ? "telefun-quota-status"
-                      : undefined
-                  }
-                  className={cn(
-                    landingPressClass,
-                    "min-h-[44px] gap-2.5 px-5 font-semibold",
-                  )}
-                >
-                  {settingsLoading ? "Menyiapkan…" : "Mulai simulasi"}
-                  <ArrowRight data-icon="inline-end" />
-                </Button>
-                <Button
-                  type="button"
-                  size="lg"
-                  variant="outline"
-                  onClick={openHistory}
-                  className={cn(landingPressClass, "min-h-[44px] px-4")}
-                >
-                  Lihat riwayat
-                </Button>
-              </div>
-
-              <div className="mt-3 flex flex-col gap-2 sm:items-center">
-                <QuotaLine id="telefun-quota-status" status={quota.status} />
-              </div>
-
-              <div className="mt-8 w-full sm:mt-10">
-                <TelefunStagePreview />
-              </div>
-            </section>
-
-            <TelefunLandingOverview
-              summary={summary}
-              historyState={historyState}
-              onRetryHistory={() => void telefunHistory.load()}
-              onOpenSession={openSession}
-              onOpenHistory={openHistory}
-            />
+                      : undefined,
+                  note: (
+                    <QuotaLine
+                      id="telefun-quota-status"
+                      status={quota.status}
+                    />
+                  ),
+                }}
+              />
+            )}
           </motion.div>
         )}
 

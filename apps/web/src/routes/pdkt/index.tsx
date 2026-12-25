@@ -9,15 +9,22 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { SimulationSubjectPicker } from "../../components/simulation/SimulationSubjectPicker";
 import { useAuthStore } from "../../store/authStore";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import { ArrowRight, ClipboardList, History, SlidersHorizontal } from "lucide-react";
+import {
+  ArrowRight,
+  ClipboardList,
+  History,
+  SlidersHorizontal,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "../../components/ui/button";
+import { LG_MEDIA_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
+import { mobileToolClass } from "../../components/simulation/landing/LandingMobile";
 import { HeaderActions } from "../../components/layout/HeaderActions";
 import {
   landingNavButtonClass,
-  landingNavLabelClass,
   landingPressClass,
 } from "../../components/simulation/landing/LandingParts";
+import { PdktLandingMobile } from "./components/PdktLandingMobile";
 import { PdktStagePreview } from "./components/PdktStagePreview";
 import {
   PdktLandingOverview,
@@ -118,6 +125,8 @@ function PdktLandingForAccount() {
   const [sessionDeltaPending, setSessionDeltaPending] = useState(false);
   const usageSnapshotRef = useRef<UsageSnapshot | null>(null);
   const shouldReduceMotion = useReducedMotion();
+  const isDesktop = useMediaQuery(LG_MEDIA_QUERY);
+  const toolClass = isDesktop ? landingNavButtonClass : mobileToolClass;
 
   const { data: defaultScenarios } = useApi<PdktScenario[]>("/pdkt/scenarios");
   const { data: defaultConsumerTypesFromApi } = useApi<PdktConsumerType[]>(
@@ -411,8 +420,92 @@ function PdktLandingForAccount() {
     writingStyleMode: "training",
   };
 
+  const tools = (
+    <>
+      <Button
+        type="button"
+        variant="ghost"
+        onClick={handleOpenHistory}
+        className={toolClass}
+      >
+        <History data-icon="inline-start" />
+        Riwayat
+      </Button>
+      {canAssign && (
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={() => setIsAssignmentOpen(true)}
+          disabled={settingsResource.status !== "ready"}
+          className={toolClass}
+        >
+          <ClipboardList data-icon="inline-start" />
+          Penugasan
+        </Button>
+      )}
+      <UsagePopover
+        module="pdkt"
+        shortLabel={!isDesktop}
+        triggerClassName={cn(
+          toolClass,
+          isDesktop &&
+            "border-transparent bg-transparent dark:border-transparent dark:bg-transparent",
+        )}
+        sessionDelta={sessionDelta}
+        sessionDeltaPending={sessionDeltaPending}
+        triggerBadge={
+          hasSessionDelta &&
+          sessionDelta && (
+            <span className="text-caption font-semibold text-fg2">
+              <span className="sr-only">Balasan terakhir </span>
+              {formatUsageDeltaLabel(sessionDelta)}
+            </span>
+          )
+        }
+      />
+      <Button
+        type="button"
+        variant="ghost"
+        onClick={handleOpenSettings}
+        disabled={settingsResource.status !== "ready"}
+        className={toolClass}
+      >
+        <SlidersHorizontal data-icon="inline-start" />
+        Pengaturan
+      </Button>
+    </>
+  );
+  const accessNote =
+    quota.state === "error" ? (
+      <div
+        id="pdkt-access-problem"
+        role="alert"
+        className="flex flex-wrap items-center gap-x-3 gap-y-1 text-label text-fg2"
+      >
+        <span>Akses latihan PDKT belum bisa diperiksa.</span>
+        <Button
+          type="button"
+          variant="link"
+          className="h-auto min-h-[44px] px-0"
+          onClick={() => void quota.refetch()}
+        >
+          Coba lagi
+        </Button>
+      </div>
+    ) : (
+      quota.status?.limit === 0 && (
+        <QuotaLine id="pdkt-access-status" status={quota.status} />
+      )
+    );
+  const retryHistory = () => {
+    setHistoryLoading(true);
+    void fetchHistory();
+  };
+  const openMailbox = (mailboxId?: string) =>
+    void handleStartSimulation(mailboxId ?? null);
+
   return (
-    <div className="min-h-screen transition-colors duration-500 font-sans">
+    <div className="lg:min-h-screen transition-colors duration-500 font-sans">
       <AnimatePresence mode="wait">
         {view === "home" ? (
           <motion.div
@@ -423,177 +516,133 @@ function PdktLandingForAccount() {
             transition={shouldReduceMotion ? { duration: 0 } : undefined}
             className="relative z-10"
           >
-            <HeaderActions>
-              <nav aria-label="Menu PDKT" className="flex gap-0.5">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={handleOpenHistory}
-                  className={landingNavButtonClass}
+            {isDesktop ? (
+              <>
+                <HeaderActions>
+                  <nav aria-label="Menu PDKT" className="flex gap-0.5">
+                    {tools}
+                  </nav>
+                </HeaderActions>
+
+                <section
+                  aria-labelledby="pdkt-hero-title"
+                  className="mx-auto flex w-full max-w-6xl flex-col items-start px-4 pt-8 sm:items-center sm:px-6 sm:pt-12 sm:text-center"
                 >
-                  <History data-icon="inline-start" />
-                  <span className={landingNavLabelClass}>Riwayat</span>
-                </Button>
-                {canAssign && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={() => setIsAssignmentOpen(true)}
-                    disabled={settingsResource.status !== "ready"}
-                    className={landingNavButtonClass}
+                  <h1
+                    id="pdkt-hero-title"
+                    className="max-w-[24ch] font-display text-4xl leading-[1.06] font-extrabold tracking-[-0.035em] text-balance text-foreground sm:text-5xl lg:text-[3.25rem]"
                   >
-                    <ClipboardList data-icon="inline-start" />
-                    <span className={landingNavLabelClass}>Penugasan</span>
-                  </Button>
-                )}
-                <UsagePopover
-                  module="pdkt"
-                  labelClassName={landingNavLabelClass}
-                  triggerClassName={cn(
-                    landingNavButtonClass,
-                    "border-transparent bg-transparent dark:border-transparent dark:bg-transparent",
-                  )}
-                  sessionDelta={sessionDelta}
-                  sessionDeltaPending={sessionDeltaPending}
-                  triggerBadge={
-                    hasSessionDelta &&
-                    sessionDelta && (
-                      <span className="text-caption font-semibold text-fg2">
-                        <span className="sr-only">Balasan terakhir </span>
-                        {formatUsageDeltaLabel(sessionDelta)}
-                      </span>
-                    )
-                  }
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={handleOpenSettings}
-                  disabled={settingsResource.status !== "ready"}
-                  className={landingNavButtonClass}
-                >
-                  <SlidersHorizontal data-icon="inline-start" />
-                  <span className={landingNavLabelClass}>Pengaturan</span>
-                </Button>
-              </nav>
-            </HeaderActions>
-
-            <section
-              aria-labelledby="pdkt-hero-title"
-              className="mx-auto flex w-full max-w-6xl flex-col items-start px-4 pt-8 sm:items-center sm:px-6 sm:pt-12 sm:text-center"
-            >
-              <h1
-                id="pdkt-hero-title"
-                className="max-w-[24ch] font-display text-4xl leading-[1.06] font-extrabold tracking-[-0.035em] text-balance text-foreground sm:text-5xl lg:text-[3.25rem]"
-              >
-                Pahami keluhannya.{" "}
-                <span className="block text-module-pdkt">
-                  Balas dengan tepat.
-                </span>
-              </h1>
-              <p
-                data-testid="pdkt-hero-intro"
-                className="mt-4 max-w-[60ch] text-body leading-7 text-pretty text-fg2"
-              >
-                PDKT (
-                <span className="font-semibold text-foreground">
-                  {PDKT_EXPANDED_TITLE}
-                </span>
-                ) adalah latihan membalas email konsumen. Baca emailnya sampai
-                paham, tulis balasan dengan kata-kata Anda sendiri, lalu AI
-                menelaah balasan itu dan menunjukkan bagian yang perlu
-                diperbaiki.
-              </p>
-
-              <div className="mt-6 flex flex-wrap gap-2 sm:justify-center">
-                <Button
-                  type="button"
-                  size="lg"
-                  onClick={() => handleStartSimulation()}
-                  disabled={!quota.open}
-                  aria-describedby={accessNoteId}
-                  className={cn(
-                    landingPressClass,
-                    "min-h-[44px] gap-2.5 px-5 font-semibold",
-                  )}
-                >
-                  Mulai simulasi
-                  <ArrowRight data-icon="inline-end" />
-                </Button>
-                <Button
-                  type="button"
-                  size="lg"
-                  variant="outline"
-                  onClick={handleOpenHistory}
-                  className={cn(landingPressClass, "min-h-[44px] px-4")}
-                >
-                  Lihat riwayat
-                </Button>
-              </div>
-
-              {quota.state === "error" ? (
-                <div
-                  id="pdkt-access-problem"
-                  role="alert"
-                  className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-label text-fg2"
-                >
-                  <span>Akses latihan PDKT belum bisa diperiksa.</span>
-                  <Button
-                    type="button"
-                    variant="link"
-                    className="h-auto min-h-[44px] px-0"
-                    onClick={() => void quota.refetch()}
+                    Pahami keluhannya.{" "}
+                    <span className="block text-module-pdkt">
+                      Balas dengan tepat.
+                    </span>
+                  </h1>
+                  <p
+                    data-testid="pdkt-hero-intro"
+                    className="mt-4 max-w-[60ch] text-body leading-7 text-pretty text-fg2"
                   >
-                    Coba lagi
-                  </Button>
-                </div>
-              ) : (
-                quota.status?.limit === 0 && (
-                  <div className="mt-3">
-                    <QuotaLine id="pdkt-access-status" status={quota.status} />
+                    PDKT (
+                    <span className="font-semibold text-foreground">
+                      {PDKT_EXPANDED_TITLE}
+                    </span>
+                    ) adalah latihan membalas email konsumen. Baca emailnya
+                    sampai paham, tulis balasan dengan kata-kata Anda sendiri,
+                    lalu AI menelaah balasan itu dan menunjukkan bagian yang
+                    perlu diperbaiki.
+                  </p>
+
+                  <div className="mt-6 flex flex-wrap gap-2 sm:justify-center">
+                    <Button
+                      type="button"
+                      size="lg"
+                      onClick={() => handleStartSimulation()}
+                      disabled={!quota.open}
+                      aria-describedby={accessNoteId}
+                      className={cn(
+                        landingPressClass,
+                        "min-h-[44px] gap-2.5 px-5 font-semibold",
+                      )}
+                    >
+                      Mulai simulasi
+                      <ArrowRight data-icon="inline-end" />
+                    </Button>
+                    <Button
+                      type="button"
+                      size="lg"
+                      variant="outline"
+                      onClick={handleOpenHistory}
+                      className={cn(landingPressClass, "min-h-[44px] px-4")}
+                    >
+                      Lihat riwayat
+                    </Button>
                   </div>
-                )
-              )}
 
-              {mailboxState === "ready" && landingSummary.waiting.count > 0 && (
-                <p
-                  data-testid="pdkt-mailbox-status"
-                  className="mt-3 text-label text-fg2"
-                >
-                  Kotak masuk:{" "}
-                  <strong className="font-semibold text-foreground">
-                    {landingSummary.waiting.count} email belum dibalas
-                  </strong>
-                  {oldestWaitingDay !== "-" &&
-                    ` · yang tertua masuk ${oldestWaitingDay.toLowerCase()}`}
-                  .
-                </p>
-              )}
+                  {accessNote && <div className="mt-3">{accessNote}</div>}
 
-              <div className="mt-8 w-full sm:mt-10">
-                <PdktStagePreview />
-              </div>
-            </section>
+                  {mailboxState === "ready" &&
+                    landingSummary.waiting.count > 0 && (
+                      <p
+                        data-testid="pdkt-mailbox-status"
+                        className="mt-3 text-label text-fg2"
+                      >
+                        Kotak masuk:{" "}
+                        <strong className="font-semibold text-foreground">
+                          {landingSummary.waiting.count} email belum dibalas
+                        </strong>
+                        {oldestWaitingDay !== "-" &&
+                          ` · yang tertua masuk ${oldestWaitingDay.toLowerCase()}`}
+                        .
+                      </p>
+                    )}
 
-            <PdktSettingsNotice
-              status={settingsResource.status}
-              onRetry={() => void settingsResource.reload()}
-            />
-            <PdktLandingOverview
-              summary={landingSummary}
-              historyState={historyState}
-              mailboxState={mailboxState}
-              onRetryHistory={() => {
-                setHistoryLoading(true);
-                void fetchHistory();
-              }}
-              onRetryMailbox={() => void refetchMailbox()}
-              onOpenMailbox={(mailboxId) =>
-                void handleStartSimulation(mailboxId ?? null)
-              }
-              onOpenSession={handleSelectSession}
-              onOpenHistory={handleOpenHistory}
-            />
+                  <div className="mt-8 w-full sm:mt-10">
+                    <PdktStagePreview />
+                  </div>
+                </section>
+
+                <PdktSettingsNotice
+                  status={settingsResource.status}
+                  onRetry={() => void settingsResource.reload()}
+                />
+                <PdktLandingOverview
+                  summary={landingSummary}
+                  historyState={historyState}
+                  mailboxState={mailboxState}
+                  onRetryHistory={retryHistory}
+                  onRetryMailbox={() => void refetchMailbox()}
+                  onOpenMailbox={openMailbox}
+                  onOpenSession={handleSelectSession}
+                  onOpenHistory={handleOpenHistory}
+                />
+              </>
+            ) : (
+              <PdktLandingMobile
+                summary={landingSummary}
+                historyState={historyState}
+                mailboxState={mailboxState}
+                onRetryHistory={retryHistory}
+                onRetryMailbox={() => void refetchMailbox()}
+                onOpenMailbox={openMailbox}
+                onOpenSession={handleSelectSession}
+                tools={tools}
+                notice={
+                  settingsResource.status !== "ready" && (
+                    <div className="-mx-4 -my-3">
+                      <PdktSettingsNotice
+                        status={settingsResource.status}
+                        onRetry={() => void settingsResource.reload()}
+                      />
+                    </div>
+                  )
+                }
+                start={{
+                  onClick: () => handleStartSimulation(),
+                  disabled: !quota.open,
+                  describedBy: accessNoteId,
+                  note: accessNote,
+                }}
+              />
+            )}
           </motion.div>
         ) : (
           <motion.div

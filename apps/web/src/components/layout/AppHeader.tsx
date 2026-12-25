@@ -1,7 +1,10 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import { buildBreadcrumb } from "./nav-config";
+import { cn } from "@/lib/utils";
 import { useAuthStore } from "../../store/authStore";
+
+const PRACTICE_HOMES = new Set(["/ketik", "/telefun", "/pdkt"]);
 
 interface AppHeaderProps {
   onOpenMobileMenu: () => void;
@@ -10,12 +13,16 @@ interface AppHeaderProps {
 }
 
 export function AppHeader({ onOpenMobileMenu, actionsRef }: AppHeaderProps) {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const role = useAuthStore((s) => s.profile?.role);
   const name = useAuthStore(
     (s) => s.profile?.full_name || s.session?.user?.email || "Pengguna",
   );
   const crumbs = buildBreadcrumb(pathname, role);
+  // Di HP nama modul menjadi judul layar landing; `?sesi=` dan `?ruang=`
+  // membuka tahap lain di rute yang sama.
+  const practiceHome =
+    PRACTICE_HOMES.has(pathname) && Object.keys(search).length === 0;
 
   return (
     <header
@@ -50,7 +57,11 @@ export function AppHeader({ onOpenMobileMenu, actionsRef }: AppHeaderProps) {
               ) : (
                 <span
                   aria-current="page"
-                  className="truncate text-foreground font-semibold"
+                  className={cn(
+                    "truncate text-foreground font-semibold",
+                    practiceHome &&
+                      "max-lg:font-display max-lg:text-h2 max-lg:font-extrabold max-lg:tracking-[-0.02em]",
+                  )}
                 >
                   {crumb.label}
                 </span>
