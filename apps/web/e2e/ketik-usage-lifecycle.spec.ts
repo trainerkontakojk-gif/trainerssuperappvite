@@ -153,3 +153,47 @@ test("late usage from the previous session cannot replace the latest session del
     release();
   }
 });
+
+test("biaya sesi dalam juta memakai koma desimal", { tag: "@hp" }, async ({
+  page,
+}, testInfo) => {
+  const item = histories[0];
+  const audit = await openHermeticShell(page, {
+    path: "/ketik",
+    apiMocks: ketikMocks(histories),
+    expectedThirdPartyHosts: ["randomuser.me"],
+  });
+  await page.route("**/api/v1/ketik/sessions", (route) =>
+    route.fulfill({
+      json: {
+        success: true,
+        data: session({
+          id: item.id,
+          consumerClosed: true,
+          messages: item.messages,
+        }),
+      },
+    }),
+  );
+  await page.route(`**/api/v1/ketik/sessions/${item.id}/finish`, (route) =>
+    route.fulfill({ json: { success: true, data: item } }),
+  );
+  let reads = 0;
+  await page.route("**/api/v1/ai/usage/summary**", (route) =>
+    route.fulfill({
+      json: {
+        success: true,
+        data: ++reads === 1 ? snapshot(10, 100) : snapshot(20, 1_500_100),
+      },
+    }),
+  );
+  await start(page);
+  await finish(page);
+  await expect.poll(() => reads, { timeout: 10000 }).toBeGreaterThan(1);
+  await page.getByRole("button", { name: "KETIK", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: /^Pemakaian AI/ }),
+  ).toContainText("+Rp1,5jt");
+  await page.screenshot({ path: testInfo.outputPath("biaya-sesi.png") });
+  expectHermetic(audit);
+});

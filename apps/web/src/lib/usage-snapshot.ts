@@ -1,3 +1,5 @@
+import { formatOneDecimal } from "./format-number";
+
 export interface UsageBreakdownItem {
   calls: number;
   inputTokens: number;
@@ -117,12 +119,12 @@ export function computeUsageDelta(
 
 export function formatCompactIdr(value: number): string {
   if (value >= 1_000_000) {
-    return `Rp${(value / 1_000_000).toFixed(1)}jt`;
+    return `Rp${formatOneDecimal(value / 1_000_000)}jt`;
   }
   if (value >= 1_000) {
     return `Rp${(value / 1_000).toFixed(0)}rb`;
   }
-  return `Rp${value}`;
+  return `Rp${value.toLocaleString("id-ID", { maximumFractionDigits: 2 })}`;
 }
 
 export function formatUsageDeltaLabel<T extends { costIdr: number }>(
