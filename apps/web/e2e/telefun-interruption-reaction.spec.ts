@@ -10,6 +10,7 @@ import {
 } from "./helpers/telefunFixtures";
 
 /**
+ * Prompt lama (/telefun?prompt=lama), jalan kembali dari prompt ringkas.
  * Telefun — reaksi konsumen AI saat agen memotong kalimatnya (hermetic).
  * Konsumen Marah dan Kritis menegur secara wajar, satu kalimat per kejadian,
  * dan tetap memberi giliran supaya model full duplex (GPT-Live 1.1) tetap
@@ -52,7 +53,7 @@ async function configuredPrompt(
   const messages: Record<string, unknown>[] = [];
   await mockTelefunVoiceServer(page, NEW_ID, messages);
   const audit = await openHermeticShell(page, {
-    path: "/telefun",
+    path: "/telefun?prompt=lama",
     apiMocks: callMocks({
       preferredConsumerTypeId: consumerTypeId,
       telefunModelId: "openai-gpt-live-1.1",

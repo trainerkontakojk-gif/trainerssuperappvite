@@ -69,6 +69,6 @@ No historical attempt, recording, transcript, usage row, assessment, or pricing
 snapshot is deleted, rewritten, or backfilled because the realtime path is
 retired.
 
-## Uji banding prompt ringkas
+## Prompt konsumen
 
-Admin dan trainer bisa membuka `/telefun?prompt=ringkas` untuk memakai prompt konsumen versi ringkas pada satu panggilan. Panggilan lain tetap memakai prompt lengkap. Sesi uji ditandai `persona_config.promptVariant = "ringkas"`. Tautan ini sementara, sampai satu versi dipilih (`plans/markdown/telefun-prompt-ringkas.md`).
+Semua panggilan memakai prompt ringkas (`compactPromptBuilder.ts`). Prompt lama (`promptBuilder.ts`) disimpan sebagai jalan kembali: admin dan trainer bisa memakainya untuk satu panggilan lewat `/telefun?prompt=lama`. Tiap sesi baru menyimpan versinya di `persona_config.promptVariant` (`ringkas` atau `lama`). Untuk kembali ke prompt lama di semua panggilan, revert PR yang menjadikan prompt ringkas bawaan.

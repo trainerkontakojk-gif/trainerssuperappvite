@@ -12,6 +12,7 @@ import {
 } from "./helpers/telefunFixtures";
 
 /**
+ * Prompt lama (/telefun?prompt=lama), jalan kembali dari prompt ringkas.
  * Telefun — isi instruksi konsumen AI dan sinyal hold (hermetic). Server
  * suara Gemini Live ditiru; spec membaca instruksi yang dikirim aplikasi di
  * pesan konfigurasi dan teks kontrol yang dikirim saat hold selesai.
@@ -174,7 +175,7 @@ test.describe("Telefun konsumen AI (hermetic)", () => {
       const messages: Record<string, unknown>[] = [];
       await mockTelefunVoiceServer(page, NEW_ID, messages);
       const audit = await openHermeticShell(page, {
-        path: "/telefun",
+        path: "/telefun?prompt=lama",
         apiMocks: callMocks({
           preferredConsumerTypeId: voiceCase.consumerTypeId,
           identitySettings: {
@@ -215,7 +216,7 @@ test.describe("Telefun konsumen AI (hermetic)", () => {
         },
       });
       const audit = await openHermeticShell(page, {
-        path: "/telefun",
+        path: "/telefun?prompt=lama",
         apiMocks: callMocks({
           preferredConsumerTypeId: "marah",
           telefunModelId: modelId,
@@ -312,7 +313,7 @@ test.describe("Telefun konsumen AI (hermetic)", () => {
     const messages: Record<string, unknown>[] = [];
     await mockTelefunVoiceServer(page, NEW_ID, messages);
     const audit = await openHermeticShell(page, {
-      path: "/telefun",
+      path: "/telefun?prompt=lama",
       apiMocks: callMocks({
         preferredConsumerTypeId: "ramah",
         telefunModelId: "gemini-4-live",
@@ -338,7 +339,7 @@ test.describe("Telefun konsumen AI (hermetic)", () => {
     const messages: Record<string, unknown>[] = [];
     await mockTelefunVoiceServer(page, NEW_ID, messages);
     const audit = await openHermeticShell(page, {
-      path: "/telefun",
+      path: "/telefun?prompt=lama",
       apiMocks: callMocks({ preferredConsumerTypeId: "pasrah" }),
       waitForUrl: /\/telefun/,
       expectedThirdPartyHosts: ["randomuser.me"],
@@ -372,7 +373,7 @@ test.describe("Telefun konsumen AI (hermetic)", () => {
       const messages: Record<string, unknown>[] = [];
       await mockTelefunVoiceServer(page, NEW_ID, messages);
       const audit = await openHermeticShell(page, {
-        path: "/telefun",
+        path: "/telefun?prompt=lama",
         apiMocks: callMocks({ preferredConsumerTypeId: profile.id }),
         waitForUrl: /\/telefun/,
         expectedThirdPartyHosts: ["randomuser.me"],
@@ -487,7 +488,7 @@ test.describe("Telefun konsumen AI (hermetic)", () => {
     const messages: Record<string, unknown>[] = [];
     await mockTelefunVoiceServer(page, NEW_ID, messages);
     const audit = await openHermeticShell(page, {
-      path: "/telefun",
+      path: "/telefun?prompt=lama",
       waitForUrl: /\/telefun/,
       expectedThirdPartyHosts: ["randomuser.me"],
       apiMocks: callMocks({ preferredConsumerTypeId: "marah" }),
@@ -520,7 +521,7 @@ test.describe("Telefun konsumen AI (hermetic)", () => {
       });
       await mockTelefunVoiceServer(page, NEW_ID, messages);
       const audit = await openHermeticShell(page, {
-        path: "/telefun",
+        path: "/telefun?prompt=lama",
         waitForUrl: /\/telefun/,
         expectedThirdPartyHosts: ["randomuser.me"],
         apiMocks: callMocks({
@@ -723,7 +724,7 @@ test.describe("Telefun konsumen AI (hermetic)", () => {
     const messages: Record<string, unknown>[] = [];
     await mockTelefunVoiceServer(page, NEW_ID, messages);
     const audit = await openHermeticShell(page, {
-      path: "/telefun",
+      path: "/telefun?prompt=lama",
       apiMocks: callMocks(),
       waitForUrl: /\/telefun/,
       expectedThirdPartyHosts: ["randomuser.me"],
@@ -796,7 +797,7 @@ test.describe("Telefun konsumen AI (hermetic)", () => {
         const messages: Record<string, unknown>[] = [];
         await mockTelefunVoiceServer(page, NEW_ID, messages);
         const audit = await openHermeticShell(page, {
-          path: "/telefun",
+          path: "/telefun?prompt=lama",
           apiMocks: callMocks({
             preferredConsumerTypeId: consumerTypeId,
             ...(holdCase.modelId ? { telefunModelId: holdCase.modelId } : {}),
@@ -823,7 +824,7 @@ test.describe("Telefun konsumen AI (hermetic)", () => {
     const messages: Record<string, unknown>[] = [];
     await mockTelefunVoiceServer(page, NEW_ID, messages);
     const audit = await openHermeticShell(page, {
-      path: "/telefun",
+      path: "/telefun?prompt=lama",
       apiMocks: callMocks({ telefunModelId: "gemini-4-live" }),
       waitForUrl: /\/telefun/,
       expectedThirdPartyHosts: ["randomuser.me"],
@@ -885,7 +886,7 @@ test.describe("Telefun konsumen AI (hermetic)", () => {
     const messages: Record<string, unknown>[] = [];
     await mockTelefunVoiceServer(page, NEW_ID, messages);
     const audit = await openHermeticShell(page, {
-      path: "/telefun",
+      path: "/telefun?prompt=lama",
       apiMocks: callMocks(),
       waitForUrl: /\/telefun/,
       expectedThirdPartyHosts: ["randomuser.me"],
@@ -912,7 +913,7 @@ test.describe("Telefun konsumen AI (hermetic)", () => {
     const messages: Record<string, unknown>[] = [];
     await mockTelefunVoiceServer(page, NEW_ID, messages);
     const audit = await openHermeticShell(page, {
-      path: "/telefun",
+      path: "/telefun?prompt=lama",
       apiMocks: callMocks({
         identitySettings: {
           displayName: "Rahmat Hidayat",
@@ -952,7 +953,7 @@ test.describe("Telefun konsumen AI (hermetic)", () => {
       const messages: Record<string, unknown>[] = [];
       await mockTelefunVoiceServer(page, NEW_ID, messages);
       const audit = await openHermeticShell(page, {
-        path: "/telefun",
+        path: "/telefun?prompt=lama",
         apiMocks: callMocks({ preferredConsumerTypeId: consumerTypeId }),
         waitForUrl: /\/telefun/,
         expectedThirdPartyHosts: ["randomuser.me"],
@@ -1019,7 +1020,7 @@ test.describe("Telefun konsumen AI (hermetic)", () => {
         sessionBodies.push(request.postDataJSON());
     });
     const audit = await openHermeticShell(page, {
-      path: "/telefun",
+      path: "/telefun?prompt=lama",
       apiMocks: callMocks({
         simulationChallengeTypes: [
           "interruption",

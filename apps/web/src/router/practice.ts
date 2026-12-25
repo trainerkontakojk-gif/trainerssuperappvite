@@ -95,11 +95,11 @@ const telefunRoute = createRoute({
   component: TelefunLanding,
   validateSearch: (
     search: Record<string, unknown>,
-  ): { sesi?: string; tahap?: "telaah"; prompt?: "ringkas" } => ({
+  ): { sesi?: string; tahap?: "telaah"; prompt?: "lama" } => ({
     ...(typeof search.sesi === "string" && search.sesi
       ? { sesi: search.sesi }
       : {}),
-    ...(search.prompt === "ringkas" ? { prompt: "ringkas" } : {}),
+    ...(search.prompt === "lama" ? { prompt: "lama" } : {}),
     ...(search.tahap === "telaah" ? { tahap: "telaah" } : {}),
   }),
   beforeLoad: requireAuth(),

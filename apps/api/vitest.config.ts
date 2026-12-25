@@ -18,6 +18,8 @@ export default defineConfig({
       GEMINI_PROXY_URL: "",
       OPENAI_API_KEY: "test-openai-key",
       OPENROUTER_API_KEY: "test-openrouter-key",
+      // The KETIK unit tests describe the previous consumer prompt.
+      KETIK_PROMPT: "lama",
     },
   },
 });

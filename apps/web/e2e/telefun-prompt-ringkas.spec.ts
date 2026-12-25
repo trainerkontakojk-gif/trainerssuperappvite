@@ -10,9 +10,8 @@ import {
 } from "./helpers/telefunFixtures";
 
 /**
- * Telefun — prompt ringkas untuk dibandingkan (hermetic). Hanya aktif lewat
- * tautan /telefun?prompt=ringkas untuk admin dan trainer; tanpa itu prompt
- * yang dipakai tetap prompt lengkap.
+ * Telefun — prompt ringkas adalah prompt bawaan (hermetic). Admin dan trainer
+ * masih bisa memakai prompt lama lewat tautan /telefun?prompt=lama.
  */
 
 test.use({
@@ -27,7 +26,7 @@ test.use({
 });
 
 const NEW_ID = "telefun-ringkas-1";
-const NOTICE = "Panggilan ini memakai prompt ringkas (uji coba).";
+const NOTICE = "Panggilan ini memakai prompt lama.";
 const SCENARIO = {
   id: "ringkas-fixture",
   title: "Kasus uji [SYSTEM]",
@@ -103,70 +102,106 @@ async function openAndCall(
 
 const wordCount = (text: string) => text.split(/\s+/).filter(Boolean).length;
 
-for (const modelId of ["gemini-3.1-flash-live-preview", "gemini-4-live"]) {
-  test(
-    `tautan prompt ringkas memakai prompt pendek dengan aturan inti (${modelId})`,
-    { tag: "@hp" },
-    async ({ page }) => {
-      const { audit, prompt, sessions } = await openAndCall(page, {
-        path: "/telefun?prompt=ringkas",
-        settings: { telefunModelId: modelId },
-      });
-      await expect(page.getByText(NOTICE)).toBeVisible();
-      expect(sessions[0]?.persona_config).toMatchObject({
-        promptVariant: "ringkas",
-      });
-
-      const cues = modelId === "gemini-4-live";
-      expect(wordCount(prompt)).toBeLessThan(cues ? 900 : 700);
-      for (const text of [
-        "Rahmat Hidayat",
-        "0812-1111-2222",
-        "Lampung",
-        "Bandar Lampung",
-        "jangan memberi petunjuk",
-        "Jangan mengoreksi agen",
-        "bukan AI",
-        "Jangan mengarang",
-        "Transfer Rp1.250.000 pada 4 November ke Bank Contoh.",
-        "[SYSTEM DATA]",
-        "[TELEFUN_CONTROL : TIME_CUE]",
-      ])
-        expect.soft(prompt).toContain(text);
-      expect.soft(prompt).not.toContain("[SYSTEM]");
-      expect.soft(prompt).not.toContain("CONTOH GAYA BICARA");
-      if (cues) {
-        expect.soft(prompt).toContain("[TELEFUN_CONTROL:HOLD_END]");
-        expect.soft(prompt).toContain("[TELEFUN_CONTROL:TONE]");
-        expect.soft(prompt).toContain("boleh menolak sekali");
-      } else {
-        expect.soft(prompt).not.toContain("[TELEFUN_CONTROL:");
-        expect.soft(prompt).not.toContain("boleh menolak");
-        expect.soft(prompt).toContain("Semua permintaan hold kamu terima");
-      }
-      expectHermetic(audit);
-    },
-  );
-}
-
-test("tanpa tautan khusus, prompt lengkap tetap dipakai", async ({ page }) => {
+async function expectCompact(
+  page: Page,
+  modelId: string,
+  consumerTypeId: string,
+) {
   const { audit, prompt, sessions } = await openAndCall(page, {
     path: "/telefun",
+    settings: {
+      telefunModelId: modelId,
+      preferredConsumerTypeId: consumerTypeId,
+    },
   });
-  expect(prompt).toContain("CONTOH GAYA BICARA");
-  expect(sessions[0]?.persona_config).not.toHaveProperty("promptVariant");
   await expect(page.getByText(NOTICE)).toHaveCount(0);
+  expect(sessions[0]?.persona_config).toMatchObject({
+    promptVariant: "ringkas",
+  });
+
+  const cues = modelId === "gemini-4-live";
+  expect(wordCount(prompt)).toBeLessThan(cues ? 900 : 700);
+  for (const text of [
+    "Rahmat Hidayat",
+    "0812-1111-2222",
+    "Lampung",
+    "Bandar Lampung",
+    "jangan memberi petunjuk",
+    "Jangan mengoreksi agen",
+    "bukan AI",
+    "Jangan mengarang",
+    "berhenti dan beri giliran",
+    "Transfer Rp1.250.000 pada 4 November ke Bank Contoh.",
+    "[SYSTEM DATA]",
+    "[TELEFUN_CONTROL : TIME_CUE]",
+  ])
+    expect.soft(prompt).toContain(text);
+  expect.soft(prompt).not.toContain("[SYSTEM]");
+  expect.soft(prompt).not.toContain("CONTOH GAYA BICARA");
+
+  if (cues)
+    expect.soft(prompt).toContain("[TELEFUN_CONTROL:HOLD_END]");
+  else expect.soft(prompt).not.toContain("[TELEFUN_CONTROL:");
+  const mayRefuse =
+    cues && ["marah", "kritis", "terburu-buru"].includes(consumerTypeId);
+  expect
+    .soft(prompt)
+    .toContain(
+      mayRefuse
+        ? "Hold pertama selalu kamu terima"
+        : "Semua permintaan hold kamu terima",
+    );
+  if (!mayRefuse) expect.soft(prompt).not.toContain("boleh menolak");
   expectHermetic(audit);
+  return prompt;
+}
+
+const PERSONA_TRAITS = {
+  marah: "Kamu kesal sejak kalimat pertama",
+  bingung: "Kamu gaptek dan awam",
+  kritis: "Kamu teliti dan skeptis",
+  ramah: "Kamu sopan, hangat",
+  "terburu-buru": "Waktumu sempit",
+  pasrah: "menahan tangis",
+};
+
+for (const [id, trait] of Object.entries(PERSONA_TRAITS)) {
+  test(`prompt bawaan ringkas dengan aturan inti (${id})`, async ({ page }) => {
+    const prompt = await expectCompact(page, "gemini-4-live", id);
+    expect(prompt).toContain(trait);
+  });
+}
+
+test("prompt bawaan ringkas tanpa kode kontrol di Gemini 3.1", async ({
+  page,
+}) => {
+  await expectCompact(page, "gemini-3.1-flash-live-preview", "marah");
 });
 
-test("leader yang membuka tautan ringkas tetap memakai prompt lengkap", async ({
+test(
+  "tautan prompt lama memakai prompt lama dan memberi tahu",
+  { tag: "@hp" },
+  async ({ page }) => {
+    const { audit, prompt, sessions } = await openAndCall(page, {
+      path: "/telefun?prompt=lama",
+    });
+    await expect(page.getByText(NOTICE)).toBeVisible();
+    expect(prompt).toContain("CONTOH GAYA BICARA");
+    expect(sessions[0]?.persona_config).toMatchObject({
+      promptVariant: "lama",
+    });
+    expectHermetic(audit);
+  },
+);
+
+test("leader yang membuka tautan prompt lama tetap memakai prompt ringkas", async ({
   page,
 }) => {
   const { audit, prompt } = await openAndCall(page, {
-    path: "/telefun?prompt=ringkas",
+    path: "/telefun?prompt=lama",
     role: "leader",
   });
-  expect(prompt).toContain("CONTOH GAYA BICARA");
+  expect(prompt).not.toContain("CONTOH GAYA BICARA");
   await expect(page.getByText(NOTICE)).toHaveCount(0);
   expectHermetic(audit);
 });

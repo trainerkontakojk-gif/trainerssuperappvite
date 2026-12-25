@@ -1,6 +1,8 @@
-# Uji banding prompt ringkas Telefun
+# Prompt ringkas Telefun
 
 Lane C.
+
+Bagian Requirement dan Design di bawah adalah tahap uji banding (PR #261).
 
 ## Requirement
 
@@ -16,5 +18,6 @@ Fajar membandingkan prompt konsumen yang ringkas dengan prompt lengkap pada sken
 ## Tasklist
 
 - [x] RED dan GREEN `telefun-prompt-ringkas.spec.ts`
-- [ ] Fajar membandingkan kedua versi
-- [ ] Pilih satu versi, lalu hapus versi lain beserta tautan ujinya
+- [x] Fajar melewati uji banding (26 Desember 2026): prompt ringkas menjadi bawaan, prompt lama lewat `/telefun?prompt=lama`
+- [x] KETIK ikut memakai prompt ringkas (`compact-prompt.ts`), prompt lama lewat `KETIK_PROMPT=lama`; PDKT tidak berubah
+- [ ] Setelah prompt ringkas terbukti, hapus prompt lama Telefun dan KETIK beserta tautan dan env-nya

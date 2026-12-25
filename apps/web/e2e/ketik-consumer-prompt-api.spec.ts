@@ -14,6 +14,8 @@ import { tnaApiRequest } from "./helpers/tnaApi";
  * KETIK — isi instruksi konsumen AI yang dikirim server ke penyedia AI.
  * Real JWT, router Hono, dan database lokal; penyedia AI ditiru dan spec
  * membaca instruksi pada panggilan Gemini pertama sesi.
+ * Spec ini memeriksa prompt lama (KETIK_PROMPT=lama); prompt ringkas bawaan
+ * diperiksa di openai-ketik-pdkt-api.spec.ts.
  */
 
 test.describe.configure({ mode: "serial" });
@@ -46,6 +48,7 @@ test.beforeAll(async () => {
     SUPABASE_SERVICE_ROLE_KEY: env.serviceRoleKey,
     GEMINI_API_KEY: "e2e-only",
     OPENAI_API_KEY: "e2e-only",
+    KETIK_PROMPT: "lama",
   });
   installLoopbackFetchGuard();
   guardedFetch = globalThis.fetch;

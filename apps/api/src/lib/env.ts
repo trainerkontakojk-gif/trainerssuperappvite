@@ -36,6 +36,14 @@ const envSchema = z.object({
   ),
   OPENAI_API_KEY: z.string().min(1),
   ALLOWED_ORIGINS: z.string().optional(),
+  // "lama" brings back the previous KETIK consumer prompt without a code
+  // change; anything else, including empty, uses the short one.
+  KETIK_PROMPT: z
+    .string()
+    .optional()
+    .transform((value): "ringkas" | "lama" =>
+      value?.trim().toLowerCase() === "lama" ? "lama" : "ringkas",
+    ),
   NODE_ENV: z
     .enum(["development", "staging", "production", "test"])
     .default("development"),
