@@ -1,6 +1,7 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import StatePanel from "@/components/ui/state-panel";
 import { useApi } from "../../hooks/useApi";
+import { useManualRefresh } from "../../hooks/useManualRefresh";
 import { sidakClient, unwrapResponse } from "../../lib/api";
 import { notify } from "../../lib/toast";
 import {
@@ -138,14 +139,7 @@ export default function SidakDashboardPage() {
     { reuseRecent: true },
   );
   // Memilih tim bawaan bagian dari pemuatan pertama, bukan keadaan "kosong".
-  // `reuseRecent` keeps the old data on screen while it reloads, so the button
-  // tracks the reload the user asked for.
-  const [refreshing, setRefreshing] = useState(false);
-  const refresh = async () => {
-    setRefreshing(true);
-    await refetch();
-    setRefreshing(false);
-  };
+  const { refreshing, refresh } = useManualRefresh(refetch);
   const loading = dataLoading || refreshing || !teamReady;
 
   const [allFolders, setAllFolders] = useState<NormalizedSidakFolderOption[]>(

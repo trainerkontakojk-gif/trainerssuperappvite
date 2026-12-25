@@ -89,6 +89,45 @@ test.describe("Log Aktivitas (hermetic)", () => {
     expectHermetic(audit);
   });
 
+  test("Muat ulang terkunci sampai log terbaru tampil", { tag: "@hp" }, async ({
+    page,
+  }, testInfo) => {
+    const audit = await openHermeticShell(page, {
+      path: "/dashboard/activities",
+      apiMocks: ACTIVITIES_MOCKS,
+    });
+    await expect(page.getByText("Fajar Nugroho")).toBeVisible({
+      timeout: 20000,
+    });
+
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route("**/api/v1/admin/activity-logs", async (route) => {
+      await held;
+      await route.fulfill({
+        json: {
+          success: true,
+          data: [{ ...LOGS[0], id: "log-3", user_name: "Sari Lestari" }],
+        },
+      });
+    });
+    const reload = page.getByRole("button", { name: "Muat ulang" });
+    try {
+      await reload.click();
+      await expect(reload).toBeDisabled();
+      // Log lama tetap terbaca selama menunggu.
+      await expect(page.getByText("Fajar Nugroho")).toBeVisible();
+      await page.screenshot({ path: testInfo.outputPath("memuat.png") });
+    } finally {
+      release();
+    }
+    await expect(page.getByText("Sari Lestari")).toBeVisible();
+    await expect(reload).toBeEnabled();
+    expectHermetic(audit);
+  });
+
   test("pencarian menyaring baris, dan yang tidak cocok menampilkan empty state", async ({
     page,
   }) => {
