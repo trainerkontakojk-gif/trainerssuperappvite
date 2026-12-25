@@ -121,7 +121,6 @@ export type NavGroupId =
   | "beranda"
   | "latihan"
   | "kualitas"
-  | "data"
   | "administrasi";
 
 export interface NavChild {
@@ -141,7 +140,7 @@ export interface NavItem {
   activePrefix?: string;
   /** Token warna modul (`var(--module-*)`); kosong untuk Beranda/Administrasi. */
   moduleColor?: string;
-  /** Sub-halaman yang lolos capability peran (SIDAK). */
+  /** Sub-halaman yang lolos capability peran; membuat item bisa dilipat. */
   children?: NavChild[];
 }
 
@@ -161,8 +160,7 @@ export interface NavModel {
 const MODULE_GROUPS: { id: NavGroupId; label: string }[] = [
   { id: "beranda", label: "Beranda" },
   { id: "latihan", label: "Latihan" },
-  { id: "kualitas", label: "Kualitas" },
-  { id: "data", label: "Data" },
+  { id: "kualitas", label: "Kualitas & data" },
 ];
 
 /** Urutan modul di dalam grupnya; modul yang tidak tercantum menyusul. */

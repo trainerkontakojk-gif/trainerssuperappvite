@@ -543,6 +543,12 @@
     flex-direction: column;
     gap: 2px;
   }
+  /* Grup yang dilipat menjadi satu baris (Administrasi): garis, tanpa judul. */
+  .nav-group[data-folded] {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+  }
   .nav-group-label {
     padding: 16px 10px 6px;
     font-size: 12px;
@@ -681,11 +687,17 @@
   .nav-sub-item {
     display: flex;
     align-items: center;
-    min-height: 44px;
+    min-height: 36px;
     padding: 6px 10px;
     border-radius: 6px;
     font-size: 13px;
     color: var(--fg2);
+  }
+  /* Tablet dan laptop layar sentuh tetap memakai target 44px. */
+  @media (any-pointer: coarse) {
+    .nav-sub-item {
+      min-height: 44px;
+    }
   }
   .nav-sub-item:hover {
     background: color-mix(in srgb, var(--fg) 6%, transparent);
