@@ -347,7 +347,7 @@
 }
 
 /* Tabel data TNA (docs/design.md "TNA"): angka rata kanan dan tabular, baris
-   bergaris tipis tanpa kartu. Di bawah 640px `.tna-stack` menumpuk tiap baris
+   bergaris tipis tanpa kartu. Di bawah 1024px `.tna-stack` menumpuk tiap baris
    jadi daftar dua kolom dengan label dari `data-label`, tanpa geser samping. */
 @layer components {
   .tna-table {
@@ -389,7 +389,7 @@
   .tna-table tr[data-current="true"] td {
     font-weight: 600;
   }
-  @media (max-width: 639px) {
+  @media (max-width: 1023px) {
     .tna-table.tna-stack thead {
       position: absolute;
       width: 1px;

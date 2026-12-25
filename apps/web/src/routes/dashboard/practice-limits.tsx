@@ -178,7 +178,7 @@ export default function PracticeLimitsPage() {
       >
         <SelectTrigger
           aria-label={`${PRACTICE_MODULE_LABELS[module]} untuk ${roleLabel(role)}`}
-          className="h-11 w-36 sm:h-9"
+          className="min-h-[44px] w-36 sm:min-h-9"
         >
           <SelectValue>{formatPracticeLimit(value)}</SelectValue>
         </SelectTrigger>
@@ -200,7 +200,7 @@ export default function PracticeLimitsPage() {
       description="Berapa kali per hari setiap peran boleh memulai simulasi. Dihitung per tanggal WIB dan diperiksa di server."
       actions={
         <Button
-          className="min-h-11 sm:min-h-9"
+          className="min-h-[44px] sm:min-h-9"
           disabled={!changed.length || saving}
           onClick={() => void saveRules()}
         >
@@ -213,7 +213,7 @@ export default function PracticeLimitsPage() {
           {error}
           <Button
             variant="outline"
-            className="min-h-11"
+            className="min-h-[44px]"
             onClick={() => void refetch()}
           >
             Coba lagi
@@ -324,7 +324,7 @@ export default function PracticeLimitsPage() {
               </h2>
               <Button
                 variant="outline"
-                className="min-h-11 gap-1.5 sm:min-h-9"
+                className="min-h-[44px] gap-1.5 sm:min-h-9"
                 onClick={() => void addException()}
               >
                 <Plus aria-hidden="true" className="size-4" />
@@ -411,7 +411,7 @@ export default function PracticeLimitsPage() {
                             variant="ghost"
                             size="icon"
                             aria-label={`Ubah batas ${PRACTICE_MODULE_LABELS[override.module]} ${override.user_name}`}
-                            className="min-h-11 min-w-11 sm:min-h-8 sm:min-w-8"
+                            className="min-h-[44px] min-w-[44px] sm:min-h-8 sm:min-w-8"
                             onClick={(event) => {
                               event.stopPropagation();
                               setEditing({ kind: "existing", override });

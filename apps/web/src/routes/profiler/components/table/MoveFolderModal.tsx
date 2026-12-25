@@ -107,7 +107,7 @@ export const MoveFolderModal: React.FC<MoveFolderModalProps> = ({
                                   : "outline"
                               }
                               size="lg"
-                              className="min-h-11 justify-between text-left"
+                              className="min-h-[44px] justify-between text-left"
                               onClick={() => setTargetFolder(folder.name)}
                             >
                               <span className="flex min-w-0 items-center gap-2 truncate">
@@ -131,7 +131,7 @@ export const MoveFolderModal: React.FC<MoveFolderModalProps> = ({
                                     : "outline"
                                 }
                                 size="lg"
-                                className="ml-4 min-h-11 justify-between text-left"
+                                className="ml-4 min-h-[44px] justify-between text-left"
                                 onClick={() => setTargetFolder(subFolder.name)}
                               >
                                 <span className="flex min-w-0 items-center gap-2 truncate">
@@ -164,7 +164,7 @@ export const MoveFolderModal: React.FC<MoveFolderModalProps> = ({
             type="button"
             variant="outline"
             size="lg"
-            className="min-h-11"
+            className="min-h-[44px]"
             onClick={onClose}
           >
             Batal
@@ -172,7 +172,7 @@ export const MoveFolderModal: React.FC<MoveFolderModalProps> = ({
           <Button
             type="button"
             size="lg"
-            className="min-h-11"
+            className="min-h-[44px]"
             onClick={handleMove}
             disabled={!targetFolder || moving}
           >

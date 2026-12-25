@@ -41,7 +41,7 @@ function AgentRow({
   target: number;
 }) {
   return (
-    <tr className="max-sm:relative">
+    <tr className="max-lg:relative">
       <td>
         <div className="flex items-center gap-3">
           <PersonPhoto
@@ -60,7 +60,7 @@ function AgentRow({
               className={cn(
                 tnaLinkClass,
                 // Baris bertumpuk di HP diketuk utuh lewat lapisan ::after.
-                "inline-flex items-center max-sm:min-h-[44px] max-sm:after:absolute max-sm:after:inset-0",
+                "inline-flex items-center max-lg:min-h-[44px] max-lg:after:absolute max-lg:after:inset-0",
               )}
             >
               {a.nama}
@@ -71,7 +71,7 @@ function AgentRow({
           </div>
         </div>
       </td>
-      <td data-label="Fokus" className="sm:max-w-[320px]">
+      <td data-label="Fokus" className="lg:max-w-[320px]">
         {a.focus?.name ?? "–"}
       </td>
       {a.months.map((m) => (

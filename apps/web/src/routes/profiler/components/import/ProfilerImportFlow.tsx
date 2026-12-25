@@ -603,7 +603,7 @@ export default function ProfilerImportFlow({
                 type="button"
                 variant={step === 1 ? "default" : "outline"}
                 size="lg"
-                className="min-h-11"
+                className="min-h-[44px]"
                 onClick={() => void downloadTemplate()}
               >
                 <Download data-icon="inline-start" aria-hidden="true" />
@@ -655,7 +655,7 @@ export default function ProfilerImportFlow({
                     type="button"
                     variant={step === 2 ? "default" : "outline"}
                     size="lg"
-                    className="min-h-11"
+                    className="min-h-[44px]"
                     onClick={() => fileInputRef.current?.click()}
                   >
                     <Upload data-icon="inline-start" aria-hidden="true" />
@@ -809,7 +809,7 @@ export default function ProfilerImportFlow({
                 type="button"
                 variant="outline"
                 size="lg"
-                className="min-h-11"
+                className="min-h-[44px]"
                 onClick={restart}
                 disabled={busy}
               >
@@ -819,7 +819,7 @@ export default function ProfilerImportFlow({
               <Button
                 type="button"
                 size="lg"
-                className="min-h-11"
+                className="min-h-[44px]"
                 onClick={() => void save()}
                 disabled={busy || ready.length === 0}
               >
@@ -865,7 +865,7 @@ export default function ProfilerImportFlow({
               type="button"
               variant="outline"
               size="lg"
-              className="min-h-11"
+              className="min-h-[44px]"
               onClick={restart}
             >
               Impor file lain
@@ -873,7 +873,7 @@ export default function ProfilerImportFlow({
             <Button
               type="button"
               size="lg"
-              className="min-h-11"
+              className="min-h-[44px]"
               onClick={onFinish}
             >
               Lihat peserta

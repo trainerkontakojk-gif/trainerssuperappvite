@@ -86,7 +86,7 @@ export const ProfilerParticipantGrid: React.FC<
               type="button"
               variant="outline"
               size="lg"
-              className="min-h-11"
+              className="min-h-[44px]"
               onClick={resetFilters}
             >
               <FilterX data-icon="inline-start" aria-hidden="true" />
@@ -96,7 +96,7 @@ export const ProfilerParticipantGrid: React.FC<
             <Button
               type="button"
               size="lg"
-              className="min-h-11"
+              className="min-h-[44px]"
               onClick={onAddPeserta}
             >
               <Plus data-icon="inline-start" aria-hidden="true" />

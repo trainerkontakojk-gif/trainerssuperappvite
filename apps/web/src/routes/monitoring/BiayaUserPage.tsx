@@ -100,7 +100,7 @@ export default function BiayaUserPage() {
           <Link
             to="/monitoring/biaya"
             search={{ ...lastBiayaSearch(), bulan: search.bulan }}
-            className="inline-flex min-h-11 items-center gap-1 text-label text-muted-foreground hover:text-foreground"
+            className="inline-flex min-h-[44px] items-center gap-1 text-label text-muted-foreground hover:text-foreground"
           >
             <ChevronLeft className="size-4" aria-hidden="true" />
             Kembali ke Biaya AI
@@ -120,7 +120,7 @@ export default function BiayaUserPage() {
             }}
             className={buttonVariants({
               variant: "outline",
-              className: "min-h-11 shrink-0",
+              className: "min-h-[44px] shrink-0",
             })}
           >
             Lihat sesinya di Riwayat
@@ -149,7 +149,7 @@ export default function BiayaUserPage() {
             type="button"
             variant="ghost"
             onClick={() => setAttempt((n) => n + 1)}
-            className="ml-auto min-h-11"
+            className="ml-auto min-h-[44px]"
           >
             Coba lagi
           </Button>

@@ -121,7 +121,7 @@ export default function ActivitiesPage() {
         <>
           <Button
             variant="outline"
-            className="h-11 sm:h-9"
+            className="h-[44px] sm:h-9"
             onClick={() => refetch()}
             disabled={loading}
           >
@@ -134,7 +134,7 @@ export default function ActivitiesPage() {
             Muat ulang
           </Button>
           <Button
-            className="h-11 sm:h-9"
+            className="h-[44px] sm:h-9"
             onClick={exportLogsToCsv}
             disabled={filteredLogs.length === 0}
           >
@@ -159,7 +159,7 @@ export default function ActivitiesPage() {
         >
           <SelectTrigger
             aria-label="Jenis aksi"
-            className="h-11 w-full bg-card md:w-60"
+            className="min-h-[44px] w-full bg-card md:w-60"
           >
             <SelectValue>
               {selectedActionType === "ALL"

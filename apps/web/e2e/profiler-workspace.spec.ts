@@ -149,6 +149,41 @@ test.describe("Workspace Profiler (hermetic)", () => {
     expectHermetic(audit);
   });
 
+  test.describe("layar sentuh", () => {
+    test.use({
+      hasTouch: true,
+      isMobile: true,
+      viewport: { width: 390, height: 844 },
+    });
+
+    test("HP: kontrol workspace Profiler minimal 44px", { tag: "@hp" }, async ({
+      page,
+    }, testInfo) => {
+      const audit = await openHermeticShell(page, {
+        path: "/profiler?batch=Batch%20Pagi",
+        apiMocks: PROFILER_MOCKS,
+      });
+      await expect(
+        page.getByRole("heading", { level: 1, name: "Batch Pagi" }),
+      ).toBeVisible({ timeout: 20000 });
+      const small = await page
+        .getByRole("main")
+        .locator('button:visible, select:visible, input:visible:not([type="checkbox"])')
+        .evaluateAll((nodes) =>
+          nodes
+            .filter((node) => node.getAttribute("role") !== "checkbox")
+            .map((node) => ({
+              name: node.getAttribute("aria-label") || node.textContent,
+              height: node.getBoundingClientRect().height,
+            }))
+            .filter(({ height }) => height < 44),
+        );
+      await page.screenshot({ path: testInfo.outputPath("workspace.png") });
+      expect(small).toEqual([]);
+      expectHermetic(audit);
+    });
+  });
+
   test("memilih batch menampilkan peserta, tersimpan di URL, dan back kembali ke ringkasan", async ({
     page,
   }) => {

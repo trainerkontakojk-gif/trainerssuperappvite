@@ -201,7 +201,7 @@ export default function ProfilerSlidesPanel({
               type="button"
               variant="outline"
               size="icon-lg"
-              className="size-11 shrink-0"
+              className="size-[44px] shrink-0"
               onClick={prev}
               disabled={index === 0}
               aria-label="Slide sebelumnya"
@@ -215,7 +215,7 @@ export default function ProfilerSlidesPanel({
               type="button"
               variant="outline"
               size="icon-lg"
-              className="size-11 shrink-0"
+              className="size-[44px] shrink-0"
               onClick={next}
               disabled={index === peserta.length - 1}
               aria-label="Slide berikutnya"

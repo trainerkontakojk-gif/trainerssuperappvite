@@ -1,3 +1,5 @@
+import { formatOneDecimal } from "./format-number";
+
 export type KpiDeltaUnit = "relative-percent" | "percentage-point";
 export type KpiDirection = "up" | "down" | "flat";
 export type KpiDeltaTone = "good" | "bad" | "neutral";
@@ -46,7 +48,7 @@ export function buildKpiDelta(input: KpiDeltaInput): KpiDeltaViewModel | null {
     magnitude,
     unitLabel,
     tone: good === null ? "neutral" : good ? "good" : "bad",
-    text: `${verb} ${magnitude.toFixed(1)}${unitLabel === "%" ? "%" : " poin"}`,
+    text: `${verb} ${formatOneDecimal(magnitude)}${unitLabel === "%" ? "%" : " poin"}`,
     comparisonLabel: `vs ${input.previousLabel}`,
     current: input.current,
     previous: input.previous,

@@ -147,7 +147,7 @@ export function KetikAssessment({ review }: { review: KetikMonitoringReview }) {
       ) : null}
       {guidance.length ? (
         <details className="text-label">
-          <summary className="min-h-11 cursor-pointer py-2.5 font-medium text-muted-foreground hover:text-foreground">
+          <summary className="min-h-[44px] cursor-pointer py-2.5 font-medium text-muted-foreground hover:text-foreground">
             Cara memperbaiki per aspek
           </summary>
           <dl className="flex flex-col gap-3">

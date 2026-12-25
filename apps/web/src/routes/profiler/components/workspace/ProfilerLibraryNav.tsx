@@ -132,7 +132,7 @@ export default function ProfilerLibraryNav({
             >
               <SelectTrigger
                 aria-label="Tahun data"
-                className="min-h-11 flex-1 font-semibold"
+                className="min-h-[44px] flex-1 font-semibold"
               >
                 <SelectValue />
               </SelectTrigger>
@@ -157,7 +157,7 @@ export default function ProfilerLibraryNav({
               onClick={onAddYear}
               aria-label="Tambah tahun"
               title="Tambah tahun"
-              className="min-h-11 min-w-11"
+              className="min-h-[44px] min-w-[44px]"
             >
               <CalendarPlus aria-hidden="true" />
             </Button>
@@ -174,7 +174,7 @@ export default function ProfilerLibraryNav({
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Cari tim atau folder"
             aria-label="Cari tim atau folder"
-            className="h-11 pl-9"
+            className="h-[44px] pl-9"
           />
         </div>
       </div>
@@ -187,7 +187,7 @@ export default function ProfilerLibraryNav({
           <button
             type="button"
             onClick={onShowOverview}
-            className="mb-3 flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-label text-foreground/90 outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring"
+            className="mb-3 flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3 text-left text-label text-foreground/90 outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring"
           >
             <LayoutGrid
               aria-hidden="true"
@@ -223,7 +223,7 @@ export default function ProfilerLibraryNav({
                     />
                   ) : (
                     <>
-                      <div className="flex min-h-11 items-center gap-1 pl-3">
+                      <div className="flex min-h-[44px] items-center gap-1 pl-3">
                         <span className="min-w-0 flex-1 truncate text-caption font-semibold tracking-wide text-muted-foreground uppercase">
                           {team.name}
                         </span>
@@ -278,7 +278,7 @@ export default function ProfilerLibraryNav({
             variant="ghost"
             size="lg"
             onClick={() => onAddFolder(selectedYearId)}
-            className="min-h-11 w-full justify-start text-muted-foreground"
+            className="min-h-[44px] w-full justify-start text-muted-foreground"
           >
             <Plus data-icon="inline-start" aria-hidden="true" />
             Tim baru
@@ -323,7 +323,7 @@ function NavRow({
         type="button"
         onClick={onSelect}
         aria-current={isActive ? "page" : undefined}
-        className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg px-3 text-left text-label outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex min-h-[44px] min-w-0 flex-1 items-center gap-3 rounded-lg px-3 text-left text-label outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <span
           className={cn(
@@ -373,7 +373,7 @@ export function RowMenu({
             size="icon-sm"
             aria-label={`Aksi ${name}`}
             title={`Aksi ${name}`}
-            className="min-h-11 min-w-11 shrink-0 text-muted-foreground"
+            className="min-h-[44px] min-w-[44px] shrink-0 text-muted-foreground"
           />
         }
       >
@@ -381,18 +381,18 @@ export function RowMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-48">
         {onAddBatch && (
-          <DropdownMenuItem onClick={onAddBatch} className="min-h-11">
+          <DropdownMenuItem onClick={onAddBatch} className="min-h-[44px]">
             <Plus aria-hidden="true" />
             Tambah folder
           </DropdownMenuItem>
         )}
         {onDuplicate && (
-          <DropdownMenuItem onClick={onDuplicate} className="min-h-11">
+          <DropdownMenuItem onClick={onDuplicate} className="min-h-[44px]">
             <Copy aria-hidden="true" />
             Duplikat ke tahun lain
           </DropdownMenuItem>
         )}
-        <DropdownMenuItem onClick={onRename} className="min-h-11">
+        <DropdownMenuItem onClick={onRename} className="min-h-[44px]">
           <Pencil aria-hidden="true" />
           Ubah nama
         </DropdownMenuItem>
@@ -400,7 +400,7 @@ export function RowMenu({
         <DropdownMenuItem
           onClick={onDelete}
           variant="destructive"
-          className="min-h-11"
+          className="min-h-[44px]"
         >
           <Trash2 aria-hidden="true" />
           Hapus

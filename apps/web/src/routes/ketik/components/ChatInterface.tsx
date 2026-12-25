@@ -417,7 +417,7 @@ export function ChatInterface({
                   onChange={(e) => setInputText(e.target.value)}
                   onKeyDown={handleKeyDown}
                   placeholder="Tulis balasan… ketik / untuk template"
-                  className="max-h-48 min-h-11 w-full resize-none border-none bg-transparent py-1 text-h3 font-medium text-foreground shadow-none outline-none placeholder:text-muted-foreground focus-visible:border-transparent focus-visible:ring-0 md:text-h3"
+                  className="max-h-48 min-h-[44px] w-full resize-none border-none bg-transparent py-1 text-h3 font-medium text-foreground shadow-none outline-none placeholder:text-muted-foreground focus-visible:border-transparent focus-visible:ring-0 md:text-h3"
                   rows={1}
                   aria-describedby="ketik-char-counter"
                   aria-invalid={isOverLimit}

@@ -252,7 +252,7 @@ export function SimulationSubjectPicker({
               onChange={(e) => subject.onSearchChange(e.target.value)}
               placeholder="Ketik nama peserta…"
               autoComplete="off"
-              className="mt-1 min-h-11 w-full rounded-md border bg-transparent px-3 py-2 text-label any-pointer-coarse:text-[16px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fg)]"
+              className="mt-1 min-h-[44px] w-full rounded-md border bg-transparent px-3 py-2 text-label any-pointer-coarse:text-[16px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fg)]"
               style={{ borderColor: "var(--border)" }}
               aria-describedby="sim-subject-hint"
             />
@@ -303,7 +303,7 @@ export function SimulationSubjectPicker({
                   type="button"
                   onClick={() => subject.setSelected(o)}
                   aria-pressed={subject.selected?.id === o.id}
-                  className="flex min-h-11 w-full items-center justify-between rounded-md border px-3 py-2 text-left text-label focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fg)]"
+                  className="flex min-h-[44px] w-full items-center justify-between rounded-md border px-3 py-2 text-left text-label focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fg)]"
                   style={{
                     borderColor:
                       subject.selected?.id === o.id
@@ -354,7 +354,7 @@ export function SimulationSubjectPicker({
           <button
             type="button"
             onClick={() => onCancelRef.current()}
-            className="min-h-11 rounded-md border px-4 py-2 text-label focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fg)]"
+            className="min-h-[44px] rounded-md border px-4 py-2 text-label focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fg)]"
             style={{ borderColor: "var(--border)" }}
           >
             Batal
@@ -363,7 +363,7 @@ export function SimulationSubjectPicker({
             type="button"
             onClick={confirm}
             disabled={!subject.canConfirm || confirmDisabled || submitting}
-            className="min-h-11 rounded-md px-4 py-2 text-label font-medium disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fg)]"
+            className="min-h-[44px] rounded-md px-4 py-2 text-label font-medium disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fg)]"
             style={{ background: "var(--inv-bg)", color: "var(--inv-fg)" }}
           >
             {submitting ? "Memulai…" : confirmLabel}

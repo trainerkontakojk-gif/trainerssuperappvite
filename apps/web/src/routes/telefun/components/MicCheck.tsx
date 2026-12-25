@@ -237,7 +237,7 @@ export function MicCheck({
             <button
               type="button"
               onClick={() => setAttempt((value) => value + 1)}
-              className="min-h-11 rounded-md border border-border bg-background px-3 text-label font-medium text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="min-h-[44px] rounded-md border border-border bg-background px-3 text-label font-medium text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               Coba lagi
             </button>
@@ -245,7 +245,7 @@ export function MicCheck({
         </div>
       ) : (
         <>
-          <div className="flex min-h-11 min-w-0 items-center justify-between gap-3 rounded-lg border border-border bg-background px-3">
+          <div className="flex min-h-[44px] min-w-0 items-center justify-between gap-3 rounded-lg border border-border bg-background px-3">
             {devices.length > 1 ? (
               <select
                 aria-labelledby={labelId}
@@ -254,7 +254,7 @@ export function MicCheck({
                 onChange={(event) =>
                   switchDeviceRef.current(event.target.value)
                 }
-                className="h-[44px] min-h-11 min-w-0 flex-1 truncate rounded-md border-0 bg-background text-label text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="h-[44px] min-h-[44px] min-w-0 flex-1 truncate rounded-md border-0 bg-background text-label text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 {!devices.some((device) => device.deviceId === deviceId) && (
                   <option value={deviceId}>

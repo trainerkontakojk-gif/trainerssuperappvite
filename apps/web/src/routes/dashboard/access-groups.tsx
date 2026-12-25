@@ -318,7 +318,7 @@ export default function AccessGroupsPage() {
       title="Grup Akses"
       description="Tentukan data peserta yang boleh dilihat leader. Grup dipilih saat menyetujui permintaan akses."
       actions={
-        <Button className="h-11 sm:h-9" onClick={handleOpenCreateModal}>
+        <Button className="h-[44px] sm:h-9" onClick={handleOpenCreateModal}>
           <Plus aria-hidden="true" />
           Buat grup
         </Button>
@@ -356,7 +356,7 @@ export default function AccessGroupsPage() {
                     />
                     <Button
                       variant="outline"
-                      className="h-11 sm:h-8"
+                      className="h-[44px] sm:h-8"
                       onClick={() => handleOpenEditModal(selectedGroup)}
                     >
                       Edit grup
@@ -424,7 +424,7 @@ export default function AccessGroupsPage() {
                 placeholder="Contoh: Tim Java"
                 value={groupName}
                 onChange={(e) => setGroupName(e.target.value)}
-                className="h-11 sm:h-9"
+                className="h-[44px] sm:h-9"
               />
             </div>
             <div className="grid gap-1.5">
@@ -453,14 +453,14 @@ export default function AccessGroupsPage() {
               <Button
                 type="button"
                 variant="outline"
-                className="h-11 sm:h-9"
+                className="h-[44px] sm:h-9"
                 onClick={() => setIsModalOpen(false)}
               >
                 Batal
               </Button>
               <Button
                 type="submit"
-                className="h-11 sm:h-9"
+                className="h-[44px] sm:h-9"
                 disabled={savingGroup || !groupName.trim()}
               >
                 {editingGroup ? "Simpan perubahan" : "Buat grup"}

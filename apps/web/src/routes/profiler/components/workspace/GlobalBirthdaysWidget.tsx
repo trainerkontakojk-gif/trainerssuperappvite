@@ -94,7 +94,7 @@ export default function GlobalBirthdaysWidget({
             variant="outline"
             size="lg"
             onClick={load}
-            className="min-h-11"
+            className="min-h-[44px]"
           >
             <RefreshCw data-icon="inline-start" aria-hidden="true" />
             Coba lagi
@@ -115,7 +115,7 @@ export default function GlobalBirthdaysWidget({
                   onClick={() =>
                     onOpenPeserta(birthday.batch_name, birthday.id)
                   }
-                  className="flex min-h-11 w-full min-w-0 flex-col items-start gap-1 rounded-xl border border-border bg-surface-elevated p-3.5 text-left outline-none transition-[background-color,border-color,scale] duration-150 ease-[cubic-bezier(.23,1,.32,1)] hover:border-fg3/40 hover:bg-muted active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+                  className="flex min-h-[44px] w-full min-w-0 flex-col items-start gap-1 rounded-xl border border-border bg-surface-elevated p-3.5 text-left outline-none transition-[background-color,border-color,scale] duration-150 ease-[cubic-bezier(.23,1,.32,1)] hover:border-fg3/40 hover:bg-muted active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
                 >
                   <span
                     className={cn(

@@ -95,7 +95,7 @@ export default function EditTemuanModal({
             size="icon-lg"
             onClick={onClose}
             aria-label="Tutup edit temuan"
-            className="absolute right-4 top-4 min-h-11 min-w-11 text-muted-foreground hover:text-foreground"
+            className="absolute right-4 top-4 min-h-[44px] min-w-[44px] text-muted-foreground hover:text-foreground"
           >
             <X className="size-4" aria-hidden="true" />
           </Button>
@@ -201,7 +201,7 @@ export default function EditTemuanModal({
             size="lg"
             onClick={onClose}
             disabled={submitting}
-            className="min-h-11"
+            className="min-h-[44px]"
           >
             Batal
           </Button>
@@ -210,7 +210,7 @@ export default function EditTemuanModal({
             size="lg"
             onClick={onSave}
             disabled={submitting}
-            className="min-h-11"
+            className="min-h-[44px]"
           >
             {submitting ? (
               <Loader2

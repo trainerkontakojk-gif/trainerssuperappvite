@@ -269,7 +269,7 @@ export default function SidakAgentDetailPage() {
               nativeButton={false}
               variant="outline"
               size="lg"
-              className="min-h-11"
+              className="min-h-[44px]"
             >
               <ArrowLeft
                 data-icon="inline-start"

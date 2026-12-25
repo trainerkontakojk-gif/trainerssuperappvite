@@ -107,7 +107,7 @@ export function SlideStage({
                 setSlideMode(value);
             }}
           >
-            <TabsList aria-label="Orientasi slide" className="h-11">
+            <TabsList aria-label="Orientasi slide" className="min-h-[44px]">
               <TabsTrigger value="original" className="h-9 px-3 text-xs">
                 Landscape
               </TabsTrigger>
@@ -120,7 +120,7 @@ export function SlideStage({
             type="button"
             variant="outline"
             size="lg"
-            className="min-h-11"
+            className="min-h-[44px]"
             onClick={toggleFullscreen}
           >
             {fullscreen ? (
@@ -134,7 +134,7 @@ export function SlideStage({
             type="button"
             variant="outline"
             size="lg"
-            className="min-h-11"
+            className="min-h-[44px]"
             onClick={() => save("image")}
             disabled={saving !== "idle"}
           >
@@ -148,7 +148,7 @@ export function SlideStage({
           <Button
             type="button"
             size="lg"
-            className="min-h-11"
+            className="min-h-[44px]"
             onClick={() => save("pdf")}
             disabled={saving !== "idle"}
           >

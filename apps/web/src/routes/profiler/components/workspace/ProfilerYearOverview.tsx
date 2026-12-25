@@ -150,7 +150,7 @@ export default function ProfilerYearOverview({
                   aria-current={isActive ? "true" : undefined}
                   onClick={() => onSelectYear(year.id)}
                   className={cn(
-                    "min-h-11 min-w-16 rounded-lg px-3 font-mono text-label tabular-nums outline-none transition-[background-color,color,scale] duration-150 ease-[cubic-bezier(.23,1,.32,1)] active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
+                    "min-h-[44px] min-w-16 rounded-lg px-3 font-mono text-label tabular-nums outline-none transition-[background-color,color,scale] duration-150 ease-[cubic-bezier(.23,1,.32,1)] active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
                     isActive
                       ? "bg-foreground font-semibold text-background"
                       : "text-fg2 hover:bg-muted hover:text-foreground",
@@ -166,7 +166,7 @@ export default function ProfilerYearOverview({
                 onClick={onAddYear}
                 aria-label="Tambah tahun"
                 title="Tambah tahun"
-                className="flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-dashed border-border text-fg3 outline-none transition-[background-color,color,scale] duration-150 ease-[cubic-bezier(.23,1,.32,1)] hover:bg-muted hover:text-foreground active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-dashed border-border text-fg3 outline-none transition-[background-color,color,scale] duration-150 ease-[cubic-bezier(.23,1,.32,1)] hover:bg-muted hover:text-foreground active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
               >
                 <Plus aria-hidden="true" className="size-4" />
               </button>
@@ -194,7 +194,7 @@ export default function ProfilerYearOverview({
               type="button"
               size="lg"
               onClick={() => onAddFolder(selectedYearId)}
-              className="min-h-11"
+              className="min-h-[44px]"
             >
               <Plus data-icon="inline-start" aria-hidden="true" />
               Tim baru
@@ -254,7 +254,7 @@ export default function ProfilerYearOverview({
               type="button"
               size="lg"
               onClick={onAddYear}
-              className="min-h-11"
+              className="min-h-[44px]"
             >
               <Plus data-icon="inline-start" aria-hidden="true" />
               Tambah tahun

@@ -379,7 +379,7 @@ export default function DashboardKegiatan() {
         <Button
           onClick={openCreateForm}
           disabled={saving || pendingAction}
-          className="min-h-11 gap-2"
+          className="min-h-[44px] gap-2"
         >
           <Plus size={17} aria-hidden="true" />
           Tambah kegiatan
@@ -504,7 +504,7 @@ export default function DashboardKegiatan() {
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="min-h-11 px-2"
+                            className="min-h-[44px] px-2"
                             disabled={pendingAction}
                             onClick={() => void togglePublished(item)}
                             aria-label={
@@ -523,7 +523,7 @@ export default function DashboardKegiatan() {
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="min-h-11 px-2"
+                            className="min-h-[44px] px-2"
                             disabled={saving || pendingAction}
                             onClick={() => openEditForm(item)}
                           >
@@ -533,7 +533,7 @@ export default function DashboardKegiatan() {
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="min-h-11 px-2 text-destructive-text hover:text-destructive-text"
+                            className="min-h-[44px] px-2 text-destructive-text hover:text-destructive-text"
                             disabled={pendingAction}
                             onClick={() => setDeleteTarget(item)}
                           >
@@ -577,7 +577,7 @@ export default function DashboardKegiatan() {
                   <Label htmlFor="activity-title">Judul</Label>
                   <Input
                     id="activity-title"
-                    className="min-h-11"
+                    className="min-h-[44px]"
                     value={form.title}
                     maxLength={120}
                     required
@@ -592,7 +592,7 @@ export default function DashboardKegiatan() {
                   <Label htmlFor="activity-year">Tahun</Label>
                   <Input
                     id="activity-year"
-                    className="min-h-11"
+                    className="min-h-[44px]"
                     type="number"
                     min={2020}
                     max={2100}
@@ -614,7 +614,7 @@ export default function DashboardKegiatan() {
                         event.target.value as TrainerActivityProgram,
                       )
                     }
-                    className="h-8 min-h-11 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-body transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-label dark:bg-input/30 [&_option]:bg-popover [&_option]:text-popover-foreground"
+                    className="h-8 min-h-[44px] w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-body transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-label dark:bg-input/30 [&_option]:bg-popover [&_option]:text-popover-foreground"
                   >
                     {TRAINER_ACTIVITY_PROGRAMS.map((program) => (
                       <option key={program.value} value={program.value}>
@@ -634,7 +634,7 @@ export default function DashboardKegiatan() {
                         event.target.value as ActivityForm["kind"],
                       )
                     }
-                    className="h-8 min-h-11 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-body transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-label dark:bg-input/30 [&_option]:bg-popover [&_option]:text-popover-foreground"
+                    className="h-8 min-h-[44px] w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-body transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-label dark:bg-input/30 [&_option]:bg-popover [&_option]:text-popover-foreground"
                   >
                     <option value="poster">Poster</option>
                     <option value="foto">Foto</option>
@@ -646,7 +646,7 @@ export default function DashboardKegiatan() {
                   </Label>
                   <Input
                     id="activity-date"
-                    className="min-h-11"
+                    className="min-h-[44px]"
                     type="date"
                     value={form.eventDate}
                     onChange={(event) =>
@@ -658,7 +658,7 @@ export default function DashboardKegiatan() {
                   <Label htmlFor="activity-order">Urutan</Label>
                   <Input
                     id="activity-order"
-                    className="min-h-11"
+                    className="min-h-[44px]"
                     type="number"
                     value={form.sortOrder}
                     onChange={(event) =>
@@ -672,7 +672,7 @@ export default function DashboardKegiatan() {
                 <Label htmlFor="activity-drive">Link Google Drive</Label>
                 <Input
                   id="activity-drive"
-                  className="min-h-11"
+                  className="min-h-[44px]"
                   type="url"
                   value={form.driveUrl}
                   required
@@ -689,7 +689,7 @@ export default function DashboardKegiatan() {
                 <Label htmlFor="activity-image">Gambar</Label>
                 <Input
                   id="activity-image"
-                  className="min-h-11"
+                  className="min-h-[44px]"
                   type="file"
                   accept="image/png,image/jpeg,image/webp"
                   onChange={(event) => {
@@ -724,7 +724,7 @@ export default function DashboardKegiatan() {
                 ) : null}
               </div>
 
-              <label className="flex min-h-11 items-center gap-3 text-label text-foreground">
+              <label className="flex min-h-[44px] items-center gap-3 text-label text-foreground">
                 <input
                   type="checkbox"
                   checked={form.isPublished}
@@ -740,13 +740,13 @@ export default function DashboardKegiatan() {
                 <Button
                   type="button"
                   variant="outline"
-                  className="min-h-11"
+                  className="min-h-[44px]"
                   disabled={saving}
                   onClick={() => closeForm(false)}
                 >
                   Batal
                 </Button>
-                <Button type="submit" className="min-h-11" disabled={saving}>
+                <Button type="submit" className="min-h-[44px]" disabled={saving}>
                   {saving ? "Menyimpan…" : "Simpan kegiatan"}
                 </Button>
               </DialogFooter>

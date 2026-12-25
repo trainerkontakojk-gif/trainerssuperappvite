@@ -32,7 +32,7 @@ interface RuleBuilderFormProps {
 
 // `<select>` native dipertahankan karena butuh `<optgroup>` untuk tim → batch.
 const SELECT_CLASS =
-  "h-11 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 text-label text-foreground outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 sm:h-9 dark:bg-input/30";
+  "h-[44px] w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 text-label text-foreground outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 sm:h-9 dark:bg-input/30";
 
 const HINTS: Record<RuleType, string> = {
   tim: "Pilih tim untuk semua subfolder-nya, atau satu subfolder (batch) di bawahnya.",
@@ -167,7 +167,7 @@ export function RuleBuilderForm({
 
         <Button
           type="submit"
-          className="h-11 sm:h-9"
+          className="h-[44px] sm:h-9"
           disabled={addingRule || !ruleValue}
         >
           <Plus aria-hidden="true" />

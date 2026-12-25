@@ -216,7 +216,7 @@ export default function SidakSimulationHistory({ agentId }: { agentId: string })
                 variant="outline"
                 size="lg"
                 onClick={retry}
-                className="mt-2 min-h-11 w-fit"
+                className="mt-2 min-h-[44px] w-fit"
               >
                 <RefreshCw data-icon="inline-start" className="size-3.5" aria-hidden="true" />
                 Coba lagi
@@ -294,7 +294,7 @@ export default function SidakSimulationHistory({ agentId }: { agentId: string })
                       variant="link"
                       size="lg"
                       onClick={retry}
-                      className="min-h-11 px-1 font-bold text-destructive-text"
+                      className="min-h-[44px] px-1 font-bold text-destructive-text"
                     >
                       Coba lagi
                     </Button>
@@ -308,7 +308,7 @@ export default function SidakSimulationHistory({ agentId }: { agentId: string })
                   size="lg"
                   onClick={loadMore}
                   disabled={loadingMore}
-                  className="min-h-11 w-full"
+                  className="min-h-[44px] w-full"
                 >
                   {loadingMore ? (
                     <RefreshCw

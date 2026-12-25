@@ -16,7 +16,7 @@ describe("buildKpiDelta", () => {
       magnitude: 20,
       unitLabel: "%",
       tone: "good",
-      text: "Turun 20.0%",
+      text: "Turun 20,0%",
       comparisonLabel: "vs Apr 26",
     });
   });
@@ -35,7 +35,7 @@ describe("buildKpiDelta", () => {
       magnitude: 0.7,
       unitLabel: "poin",
       tone: "good",
-      text: "Naik 0.7 poin",
+      text: "Naik 0,7 poin",
       comparisonLabel: "vs Apr 26",
     });
   });

@@ -1,4 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
+import { settleFiniteAnimations } from "./helpers/settleAnimations";
 import { expect, test, type Page } from "@playwright/test";
 import type { PublicKegiatanResponse, TrainerActivity } from "@trainers/types";
 import {
@@ -470,6 +471,8 @@ test.describe("Kegiatan Trainers", () => {
       await expect(dialog).toBeVisible();
       // The longest program label stretches a native select to its intrinsic width.
       await dialog.getByLabel("Program").selectOption("ketik");
+      // The zoom-in entrance scales every measured box.
+      await settleFiniteAnimations(page);
 
       const layout = await dialog.evaluate((element) => {
         const box = element.getBoundingClientRect();
@@ -499,9 +502,6 @@ test.describe("Kegiatan Trainers", () => {
         );
         return {
           closeHit: Boolean(probe && close.contains(probe)),
-          rootFontSize: parseFloat(
-            getComputedStyle(document.documentElement).fontSize,
-          ),
           width: box.width,
           left: box.left,
           right: box.right,
@@ -522,8 +522,8 @@ test.describe("Kegiatan Trainers", () => {
           layout.right,
         );
       }
-      // Every field shares one height and corner, at the repo's min-h-11 touch target.
-      const touchTarget = 2.75 * layout.rootFontSize;
+      // Every field shares one height and corner, at the 44px touch target.
+      const touchTarget = 44;
       for (const rect of layout.rects) {
         expect(
           Math.abs(rect.height - touchTarget),

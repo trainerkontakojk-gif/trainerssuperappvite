@@ -285,7 +285,7 @@ export function TelefunCallPlayer({
         </Button>
         <span
           data-testid="telefun-player-time"
-          className="w-11 shrink-0 font-mono text-caption font-bold text-foreground tabular-nums"
+          className="w-[44px] shrink-0 font-mono text-caption font-bold text-foreground tabular-nums"
         >
           {formatClock(currentMs)}
         </span>
@@ -336,7 +336,7 @@ export function TelefunCallPlayer({
             </button>
           ))}
         </div>
-        <span className="w-11 shrink-0 text-right font-mono text-caption text-muted-foreground tabular-nums">
+        <span className="w-[44px] shrink-0 text-right font-mono text-caption text-muted-foreground tabular-nums">
           {formatClock(totalMs)}
         </span>
         <Button

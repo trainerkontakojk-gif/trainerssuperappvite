@@ -119,7 +119,7 @@ function DateRangeFilter({
           <Button
             type="button"
             variant="outline"
-            className="min-h-11 justify-between gap-2 bg-background font-normal md:w-56"
+            className="min-h-[44px] justify-between gap-2 bg-background font-normal md:w-56"
           />
         }
       >
@@ -159,7 +159,7 @@ function DateRangeFilter({
             value={from}
             max={to || undefined}
             onChange={(event) => setFrom(event.target.value)}
-            className="min-h-11"
+            className="min-h-[44px]"
           />
         </div>
         <div className="grid gap-1.5">
@@ -170,7 +170,7 @@ function DateRangeFilter({
             value={to}
             min={from || undefined}
             onChange={(event) => setTo(event.target.value)}
-            className="min-h-11"
+            className="min-h-[44px]"
           />
         </div>
         <p className="text-label text-muted-foreground">
@@ -180,14 +180,14 @@ function DateRangeFilter({
           <Button
             type="button"
             variant="outline"
-            className="min-h-11"
+            className="min-h-[44px]"
             onClick={() => apply("", "")}
           >
             Hapus
           </Button>
           <Button
             type="button"
-            className="min-h-11"
+            className="min-h-[44px]"
             disabled={invalid}
             onClick={() => apply(from, to)}
           >
@@ -230,7 +230,7 @@ export function HistoryFilters({
           aria-expanded={showFilters}
           aria-controls="monitoring-history-filters"
           onClick={() => setShowFilters((open) => !open)}
-          className="min-h-11 md:hidden"
+          className="min-h-[44px] md:hidden"
         >
           <SlidersHorizontal data-icon="inline-start" aria-hidden="true" />
           Filter
@@ -247,7 +247,7 @@ export function HistoryFilters({
             value={query}
             maxLength={100}
             onChange={(event) => setQuery(event.target.value)}
-            className="min-h-11 bg-background pl-9"
+            className="min-h-[44px] bg-background pl-9"
           />
         </div>
       </div>
@@ -268,7 +268,7 @@ export function HistoryFilters({
         >
           <SelectTrigger
             aria-label="Modul"
-            className="min-h-11 w-full bg-background md:w-40"
+            className="min-h-[44px] w-full bg-background md:w-40"
           >
             <SelectValue />
           </SelectTrigger>
@@ -292,7 +292,7 @@ export function HistoryFilters({
         >
           <SelectTrigger
             aria-label="Status"
-            className="min-h-11 w-full bg-background md:w-40"
+            className="min-h-[44px] w-full bg-background md:w-40"
           >
             <SelectValue />
           </SelectTrigger>

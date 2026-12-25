@@ -254,7 +254,7 @@ export default function AgentProfileSidebar({
                   onExport(option.format);
                 }
               }}
-              className="min-h-11 items-start gap-3 py-2"
+              className="min-h-[44px] items-start gap-3 py-2"
             >
               <span className="mt-0.5 text-muted-foreground">
                 {option.icon}

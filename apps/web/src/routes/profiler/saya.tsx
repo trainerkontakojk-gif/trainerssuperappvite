@@ -118,7 +118,7 @@ export default function KtpSayaPage() {
               <TabsList
                 aria-label="Tampilan"
                 variant="default"
-                className="h-11"
+                className="min-h-[44px]"
               >
                 <TabsTrigger value="profil" className="h-9 px-4">
                   Profil

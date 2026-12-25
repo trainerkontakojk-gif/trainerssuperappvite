@@ -36,7 +36,7 @@ export function SplitView({ list, detail, empty, onBack }: SplitViewProps) {
         {hasDetail ? (
           <>
             <div className="px-3 pt-3 lg:hidden">
-              <Button variant="ghost" className="h-11" onClick={onBack}>
+              <Button variant="ghost" className="h-[44px]" onClick={onBack}>
                 <ChevronLeft aria-hidden="true" />
                 Kembali ke daftar
               </Button>

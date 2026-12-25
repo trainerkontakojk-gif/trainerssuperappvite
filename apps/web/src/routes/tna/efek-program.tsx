@@ -278,7 +278,7 @@ function ParticipantTable({
     >
       <button
         type="button"
-        className="inline-flex min-h-[32px] items-center gap-1 underline-offset-4 hover:underline max-sm:min-h-[44px] max-sm:min-w-[44px]"
+        className="inline-flex min-h-[32px] items-center gap-1 underline-offset-4 hover:underline max-lg:min-h-[44px] max-lg:min-w-[44px]"
         title={title}
         onClick={() =>
           setSort((s) => ({
@@ -295,7 +295,7 @@ function ParticipantTable({
     </th>
   );
   const cell =
-    "px-3 py-1.5 max-sm:flex max-sm:justify-between max-sm:gap-3 max-sm:px-0 max-sm:py-0.5 max-sm:before:text-muted-foreground max-sm:before:content-[attr(data-label)]";
+    "px-3 py-1.5 max-lg:flex max-lg:justify-between max-lg:gap-3 max-lg:px-0 max-lg:py-0.5 max-lg:before:text-muted-foreground max-lg:before:content-[attr(data-label)]";
 
   return (
     <section aria-label="Peserta" className="space-y-3">
@@ -307,9 +307,9 @@ function ParticipantTable({
       <p className="text-caption text-muted-foreground">
         {relativeDeltaDescription}
       </p>
-      <div className="sm:overflow-x-auto sm:rounded-lg sm:border sm:border-border">
-        <table className="w-full text-label tabular-nums sm:min-w-[860px] max-sm:block">
-          <thead className="bg-muted text-left text-caption text-muted-foreground max-sm:sr-only">
+      <div className="lg:overflow-x-auto lg:rounded-lg lg:border lg:border-border">
+        <table className="w-full text-label tabular-nums lg:min-w-[860px] max-lg:block">
+          <thead className="bg-muted text-left text-caption text-muted-foreground max-lg:sr-only">
             <tr>
               {header("nama", "Peserta")}
               <th className="px-3 py-2 font-semibold">Sesi</th>
@@ -329,14 +329,14 @@ function ParticipantTable({
               <th className="px-3 py-2 font-semibold">Status</th>
             </tr>
           </thead>
-          <tbody className="max-sm:flex max-sm:flex-col max-sm:gap-3">
+          <tbody className="max-lg:flex max-lg:flex-col max-lg:gap-3">
             {rows.map((p) => {
               const key = `${p.session_id}|${p.peserta_id}`;
               const expanded = open === key;
               return (
                 <Fragment key={key}>
-                  <tr className="border-t border-border align-top max-sm:flex max-sm:flex-col max-sm:gap-1 max-sm:rounded-lg max-sm:border max-sm:bg-card max-sm:p-3">
-                    <td className="px-3 py-1.5 max-sm:px-0 max-sm:py-0">
+                  <tr className="border-t border-border align-top max-lg:flex max-lg:flex-col max-lg:gap-1 max-lg:rounded-lg max-lg:border max-lg:bg-card max-lg:p-3">
+                    <td className="px-3 py-1.5 max-lg:px-0 max-lg:py-0">
                       <button
                         type="button"
                         aria-expanded={expanded}
@@ -381,7 +381,7 @@ function ParticipantTable({
                       {fmtDelta(p.relative_delta)}
                     </td>
                     <td className={cell} data-label="Status">
-                      <span className="flex flex-col items-end gap-0.5 sm:items-start">
+                      <span className="flex flex-col items-end gap-0.5 lg:items-start">
                         <StatusDot tone={STATUS_TONE[p.status]}>
                           {STATUS_LABELS[p.status]}
                         </StatusDot>
@@ -404,10 +404,10 @@ function ParticipantTable({
                     </td>
                   </tr>
                   {expanded && (
-                    <tr className="max-sm:block">
+                    <tr className="max-lg:block">
                       <td
                         colSpan={7}
-                        className="bg-muted/40 px-3 py-3 max-sm:block max-sm:rounded-lg"
+                        className="bg-muted/40 px-3 py-3 max-lg:block max-lg:rounded-lg"
                       >
                         <MonthlyBreakdown participant={p} />
                       </td>

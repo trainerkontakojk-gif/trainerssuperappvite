@@ -120,7 +120,7 @@ Pakai Tailwind spacing scale konsisten: `4` (16px), `6` (24px), `8` (32px) sebag
 
 - `StatePanel` (`components/ui/state-panel.tsx`): kartu bergaris tanpa latar warna, titik status + kalimat, deskripsi, paling banyak satu aksi. Kosong bergaris putus-putus. Judul galat menyebut apa yang gagal ("Data ranking belum bisa dimuat"), deskripsi berisi pesan dari server.
 - `InlineAlert`: galat aksi di tingkat halaman, satu baris bergaris atas-bawah dengan titik merah, lalu Coba lagi / Tutup.
-- Tombol di kedua komponen minimal 44px; tulis `min-h-[44px]`, bukan `min-h-11` (root 14px membuatnya 38,5px).
+- Tombol di kedua komponen minimal 44px; tulis `min-h-[44px]`, bukan `min-h-11` (root 14px membuatnya 38,5px). Berlaku juga untuk `h-11`, `min-w-11`, dan `size-11` pada semua kontrol yang disentuh. `SelectTrigger` dan `TabsList` punya tinggi bawaan yang mengalahkan `h-[44px]`, jadi pakai `min-h-[44px]`.
 
 ### Foto orang
 
@@ -319,7 +319,7 @@ Kartu per entitas diperbolehkan ketika setiap kartu adalah target navigasi yang 
 - Kerangka halaman `Surface` (`routes/tna/shared.tsx`): judul, satu kalimat deskripsi, meta abu-abu, aksi di kanan. Sub-halaman memakai jejak lokasi `TNA › …` (tautan 44px di HP), tanpa tautan "Kembali".
 - Ringkasan ditulis sebagai kalimat dengan angka tebal tabular, bukan kartu angka besar.
 - Status: `StatusDot` (titik 8px + teks). Nada `good`, `warn`, `bad`, `neutral`, `hollow` (menunggu). Tanpa chip warna dan tanpa garis tepi samping.
-- Tabel: `DataTable` dengan `<caption>` tersembunyi; di bawah 640px baris ditumpuk memakai `data-label` (di Prioritas agen seluruh baris itu membuka detail agen). Angka rata kanan (`.num`).
+- Tabel: `DataTable` dengan `<caption>` tersembunyi; di bawah 1024px baris ditumpuk memakai `data-label` (di Prioritas agen seluruh baris itu membuka detail agen). Angka rata kanan (`.num`).
 - Formulir: `Field` membungkus input dengan bantuan di dalam label; `StickyBar` di bawah menyebut jumlah perubahan yang belum disimpan; pilihan pendek pakai `ChoiceGroup` bersegmen.
 - Prioritas agen (`/tna`): lima tombol kategori berisi `StatusDot` dan jumlah sekaligus menjadi filter. Skor di bawah target ditebalkan dengan `--destructive-text` dan tidak pernah dibulatkan naik menjadi 95,0. Di detail agen, Proper Input selalu di baris terpisah paling bawah; mengetuk parameter atau pola menyaring tiket.
 - Tindakan yang mengubah banyak hal (nonaktifkan program, hapus sesi) dikonfirmasi lewat dialog yang menyebut dampaknya.
