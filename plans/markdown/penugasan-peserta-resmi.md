@@ -12,6 +12,13 @@ Permintaan Fajar (24 Des 2026): skenario melekat ke peserta resmi yang dipilih a
 - Email orang lain: di akun admin/trainer yang sedang memakai nama peserta, API hanya mengirim baris terkunci berisi nama penerima, tanpa pengirim, subjek, atau isi. Email lama tanpa peserta ikut terkunci. "Diri sendiri" di akun admin/trainer melihat semuanya.
 - Akun agen/leader sendiri dibatasi RLS: email buatannya, email untuk peserta yang tertaut, dan (hanya bila akun belum tertaut) email tanpa peserta.
 
+## Menu Penugasan di PDKT (disetujui Fajar, 25 Des 2026; Lane C, web saja)
+
+- Tombol Penugasan di halaman PDKT, admin/trainer saja, disamakan dengan KETIK dan Telefun. Membuat email tanpa membuka ruang latihan.
+- Satu skenario aktif sekali buat, maksimal 50 peserta, lewat `POST /pdkt/session/create` yang sudah ada. Karakter, gambar, dan model mengikuti Pengaturan akun.
+- Kolom peserta menampilkan jumlah email yang belum dibalas dari `/pdkt/mailbox`. Tidak ada "Lepas"; email yang salah dihapus dari kotak masuk.
+- Email yang sudah dibuat tetapi gagal tersimpan ditawarkan "Simpan lagi", tanpa memanggil AI lagi.
+
 ## Izin pantau (pilihan Fajar "Izin pantau khusus", 24 Des 2026)
 
 - Tim QA memantau PDKT lewat satu akun berperan agen. Admin/trainer menyalakan atau mencabut izin per akun di halaman Pengguna, panel "Pantau email PDKT" (`PUT /admin/users/:id/pdkt-monitor`, tercatat di riwayat akun).

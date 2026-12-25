@@ -35,7 +35,6 @@ import type {
   PdktScenario,
   PdktConsumerType,
   PdktEvaluationResult,
-  PdktIdentity,
   SimulationSubjectSelection,
 } from "@trainers/types";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
@@ -50,7 +49,6 @@ import type { PdktSettingsResource } from "./utils/usePdktSettings";
 import { PdktSettingsNotice } from "./components/PdktSettingsNotice";
 import {
   type PdktAppSettings,
-  generatePdktSessionConfig,
   DEFAULT_PDKT_MODEL_ID,
   PDKT_FALLBACK_CONSUMER_TYPES as defaultConsumerTypes,
 } from "./pdktSettings";
@@ -59,6 +57,7 @@ import {
   pdktReplyErrorMessage,
   type PdktMailboxRetryDraft,
 } from "./utils/pdktErrors";
+import { createPdktEmail, savePdktEmailDraft } from "./utils/createPdktEmail";
 import { buildReplayMailboxItem } from "./utils/replaySession";
 import { usePdktEvaluations } from "./utils/usePdktEvaluations";
 import { usePdktMailboxDelete } from "./utils/usePdktMailboxDelete";
@@ -420,11 +419,7 @@ export default function PdktSimulation({
     if (!pendingMailboxRetry) return;
     setIsRetryingMailboxSave(true);
     try {
-      const mailboxId = (await unwrapResponse(
-        await pdktClient.mailbox.batch.$post({
-          json: { mailboxDraftToken: pendingMailboxRetry.token },
-        }),
-      )) as string;
+      const mailboxId = await savePdktEmailDraft(pendingMailboxRetry.token);
       // History rows are only written on reply; the new email is mailbox-only.
       await refetch();
       setPendingMailboxRetry(null);
@@ -447,12 +442,6 @@ export default function PdktSimulation({
     if (!canCreateEmail) return;
     setIsStartingNew(true);
     try {
-      // 1. Determine Identity (Fallback)
-      const fallbackIdentity = (await unwrapResponse(
-        await pdktClient["generate-identity"].$post({ json: {} }),
-      )) as PdktIdentity;
-
-      // 2. Build Config
       const currentSettings: PdktAppSettings = settings || {
         scenarios: defaultScenarios || [],
         consumerTypes: defaultConsumerTypesFromApi || defaultConsumerTypes,
@@ -463,42 +452,11 @@ export default function PdktSimulation({
         writingStyleMode: "training",
       };
 
-      const config = generatePdktSessionConfig(
+      const result = await createPdktEmail(
         currentSettings,
         scenario,
-        fallbackIdentity,
+        recipientIds,
       );
-
-      // 3. Create session in backend (Orchestrated single boundary call)
-      const clientRequestId = crypto.randomUUID();
-      const result = (await unwrapResponse(
-        await pdktClient.session.create.$post({
-          json: {
-            scenarioId: scenario.id,
-            scenarioDraft: scenario,
-            consumerTypeId: config.consumerType.id,
-            consumerTypeDraft: config.consumerType,
-            identity: config.identity,
-            enableImageGeneration: config.enableImageGeneration,
-            selectedModel: config.selectedModel,
-            resolvedConsumerNameMentionPattern:
-              config.resolvedConsumerNameMentionPattern,
-            writingStyleMode: config.writingStyleMode,
-            client_request_id: clientRequestId,
-            // One AI email; with several participants each gets a copy.
-            ...(recipientIds.length > 1
-              ? { participantIds: [...recipientIds] }
-              : {
-                  simulationSubject: recipientIds[0]
-                    ? {
-                        type: "participant" as const,
-                        participantId: recipientIds[0],
-                      }
-                    : SELF_SUBJECT,
-                }),
-          },
-        }),
-      )) as { id: string; createdCount?: number; failedNames?: string[] };
 
       // History rows are only written on reply; the new email is mailbox-only.
       await Promise.all([refetch(), refetchLocked()]);

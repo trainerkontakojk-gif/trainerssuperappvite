@@ -666,7 +666,7 @@ test.describe("Ruang nonton (hermetic)", () => {
     const dialog = page.getByRole("dialog", { name: "Buat ruang nonton" });
     await dialog.getByLabel("Nama ruang").fill("Latihan email");
     await dialog.getByRole("button", { name: "PDKT" }).click();
-    await expect(dialog.getByText(/Siapkan emailnya dulu/)).toBeVisible();
+    await expect(dialog.getByText(/lewat Penugasan di PDKT/)).toBeVisible();
     await expect(dialog.getByText("2 email belum dibalas")).toBeVisible();
     await expect(dialog.getByText("Belum ada email")).toHaveCount(4);
     await page.screenshot({ path: info.outputPath("buat-ruang-pdkt.png") });

@@ -363,7 +363,7 @@ export function CreateLiveRoomDialog({
                 </div>
                 <p className="text-caption text-fg2">
                   {module === "pdkt"
-                    ? "Email yang dibuka peserta langsung tampil. Siapkan emailnya dulu di PDKT."
+                    ? "Email yang dibuka peserta langsung tampil. Buat emailnya lewat Penugasan di PDKT."
                     : undecided
                       ? `Pilih skenario untuk ${undecided.nama}.`
                       : "Skenario yang dipilih di sini hanya untuk ruang ini. Penugasan peserta tidak berubah."}
