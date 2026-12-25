@@ -27,6 +27,7 @@ import { profiler } from "./routes/profiler";
 import { adminRouter } from "./routes/admin";
 import { telefun } from "./routes/telefun";
 import { simulationAssignments } from "./routes/simulation-assignments";
+import { guestLiveRooms, liveRooms } from "./routes/live-rooms";
 import { practiceHistory } from "./routes/practice-history";
 import { getLeaderAccessStatus } from "./services/admin-service";
 import { revokeOwnSessions } from "./services/account-service";
@@ -165,7 +166,8 @@ const healthCheck = new Hono()
       410,
     );
   })
-  .route("/public", publicKegiatan);
+  .route("/public", publicKegiatan)
+  .route("/public/live-rooms", guestLiveRooms);
 
 // ── V1 routes (behind auth middleware) ──
 const v1Api = new Hono<{ Variables: AuthVariables }>()
@@ -273,6 +275,7 @@ const v1Api = new Hono<{ Variables: AuthVariables }>()
   .route("/telefun", telefun)
   .route("/practice", practiceHistory)
   .route("/simulation-assignments", simulationAssignments)
+  .route("/live-rooms", liveRooms)
   .route("/kegiatan", kegiatan);
 
 // Combined for RPC type export — no `.use()` calls, clean type inference
@@ -294,6 +297,8 @@ export type SidakAgentSlideReportRoute =
   typeof import("./routes/sidak/agent-slide-report").sidakAgentSlideReport;
 export type KetikRouteType = typeof ketik;
 export type SimulationAssignmentsRoute = typeof simulationAssignments;
+export type LiveRoomsRoute = typeof liveRooms;
+export type GuestLiveRoomsRoute = typeof guestLiveRooms;
 export type PracticeHistoryRoute = typeof practiceHistory;
 export type HealthRouteType = typeof healthCheck;
 export default app;

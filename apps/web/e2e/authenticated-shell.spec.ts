@@ -105,7 +105,7 @@ test.describe("Shell terautentikasi (hermetic)", () => {
  * Satu sumber navigasi (`buildNavModel`). Sidebar, tab bar, dan drawer harus
  * memuat himpunan modul yang sama untuk tiap peran, sesuai `access.ts`:
  * TELEFUN untuk semua peran (mulai panggilan dibatasi jatah harian); TNA hanya
- * admin/trainer. Agent mendapat SIDAK dan KTP versi diri sendiri
+ * admin/trainer; Ruang nonton untuk semua peran. Agent mendapat SIDAK dan KTP versi diri sendiri
  * (`/sidak/saya`, `/profiler/saya`), bukan workspace staff, dan tanpa
  * Beranda: `/dashboard` mengalihkan agent ke SIDAK saya.
  */
@@ -114,6 +114,7 @@ const ALL_MODULE_LABELS = [
   "KETIK",
   "PDKT",
   "TELEFUN",
+  "Ruang nonton",
   "SIDAK",
   "TNA",
   "KTP",
@@ -124,19 +125,45 @@ const NAV_MATRIX: Record<
   { modules: readonly string[]; tabs: readonly string[] }
 > = {
   admin: {
-    modules: ["Beranda", "KETIK", "PDKT", "TELEFUN", "SIDAK", "TNA", "KTP"],
+    modules: [
+      "Beranda",
+      "KETIK",
+      "PDKT",
+      "TELEFUN",
+      "Ruang nonton",
+      "SIDAK",
+      "TNA",
+      "KTP",
+    ],
     tabs: ["Beranda", "SIDAK", "TNA", "KETIK"],
   },
   trainer: {
-    modules: ["Beranda", "KETIK", "PDKT", "TELEFUN", "SIDAK", "TNA", "KTP"],
+    modules: [
+      "Beranda",
+      "KETIK",
+      "PDKT",
+      "TELEFUN",
+      "Ruang nonton",
+      "SIDAK",
+      "TNA",
+      "KTP",
+    ],
     tabs: ["Beranda", "SIDAK", "TNA", "KETIK"],
   },
   leader: {
-    modules: ["Beranda", "KETIK", "PDKT", "TELEFUN", "SIDAK", "KTP"],
+    modules: [
+      "Beranda",
+      "KETIK",
+      "PDKT",
+      "TELEFUN",
+      "Ruang nonton",
+      "SIDAK",
+      "KTP",
+    ],
     tabs: ["Beranda", "SIDAK", "KTP", "KETIK"],
   },
   agent: {
-    modules: ["KETIK", "PDKT", "TELEFUN", "SIDAK", "KTP"],
+    modules: ["KETIK", "PDKT", "TELEFUN", "Ruang nonton", "SIDAK", "KTP"],
     tabs: ["SIDAK", "KTP", "KETIK", "TELEFUN", "PDKT"],
   },
 };
@@ -204,9 +231,9 @@ for (const [role, { modules, tabs }] of Object.entries(NAV_MATRIX)) {
         apiMocks: DASHBOARD_MOCKS,
       });
       const tabBar = page.getByRole("navigation", { name: "Navigasi utama" });
-      await expect(tabBar.getByRole("button", { name: "Menu" })).toBeVisible(
-        { timeout: 20000 },
-      );
+      await expect(tabBar.getByRole("button", { name: "Menu" })).toBeVisible({
+        timeout: 20000,
+      });
       await expectModuleSet(tabBar, tabs, "tab bar");
 
       await tabBar.getByRole("button", { name: "Menu" }).click();

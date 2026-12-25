@@ -444,6 +444,10 @@ export default defineConfig({
       testMatch: "simulation-assignments-api.spec.ts",
     },
     {
+      name: "live-rooms-real-backend",
+      testMatch: "live-rooms-api.spec.ts",
+    },
+    {
       name: "pdkt-practice-access-real-backend",
       testMatch: "pdkt-practice-access-api.spec.ts",
     },

@@ -268,3 +268,7 @@ done
   PDKT" permission. DATA LOSS: every granted permission is dropped, and those
   accounts lose sight of emails for other participants. Revert the API and web
   first: the user page reads this table.
+- `rollback_20261225100000_live_rooms.sql` removes live viewing rooms. DATA
+  LOSS: every room, its code, guest link and participant list is dropped; KETIK
+  chats and history stay. Revert the API first: it reads these tables each time
+  a KETIK session starts.

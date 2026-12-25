@@ -28,6 +28,7 @@ export * from "./telefun-communication-profile";
 export * from "./monitoring";
 export * from "./simulation-subject";
 export * from "./simulation-assignments";
+export * from "./live-rooms";
 export * from "./sidak-simulations";
 export * from "./ai-pricing";
 export * from "./practice-quota";

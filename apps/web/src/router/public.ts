@@ -13,6 +13,7 @@ import {
 
 const IndexPage = lazy(() => import("../routes/index"));
 const KegiatanPage = lazy(() => import("../routes/kegiatan"));
+const GuestLiveRoomPage = lazy(() => import("../routes/ruang-nonton/tamu"));
 const AccountPage = lazy(() => import("../routes/account"));
 const AuthCallbackPage = lazy(() => import("../routes/auth-callback"));
 const UnauthorizedPage = lazy(() => import("../routes/unauthorized"));
@@ -54,6 +55,13 @@ const kegiatanRoute = createRoute({
   component: KegiatanPage,
 });
 
+/** Live room for guests without an account; the key is in the URL fragment. */
+const guestLiveRoomRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/ruang-tamu",
+  component: GuestLiveRoomPage,
+});
+
 const accountRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/account",
@@ -88,7 +96,11 @@ const unauthorizedRoute = createRoute({
 });
 
 /** Landing pages, open without sign-in. */
-export const landingRoutes = [indexRoute, kegiatanRoute] as const;
+export const landingRoutes = [
+  indexRoute,
+  kegiatanRoute,
+  guestLiveRoomRoute,
+] as const;
 
 /** Account and auth-flow pages. */
 export const accountRoutes = [

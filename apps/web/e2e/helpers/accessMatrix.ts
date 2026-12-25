@@ -317,6 +317,13 @@ const rows = [
     "simulation.assignments.write",
     MANAGERS,
   ],
+  ["GET", "/v1/live-rooms", "live.rooms.watch", ALL],
+  ["POST", "/v1/live-rooms", "live.rooms.manage", MANAGERS],
+  ["GET", "/v1/live-rooms/:id/watch", "live.rooms.watch", ALL],
+  ["GET", "/v1/live-rooms/:id/control", "live.rooms.manage", MANAGERS],
+  ["POST", "/v1/live-rooms/:id/status", "live.rooms.manage", MANAGERS],
+  ["PUT", "/v1/live-rooms/:id/stage", "live.rooms.manage", MANAGERS],
+  ["POST", "/v1/live-rooms/:id/guest-link", "live.rooms.manage", MANAGERS],
 ] as const;
 export const ACCESS_MATRIX = rows.map(([method, path, capability, roles]) => ({
   method,

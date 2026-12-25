@@ -166,6 +166,17 @@ jobs:
           --project=chromium
           --reporter=line
 
+      # Ruang nonton live (plans/markdown/ruang-nonton-live.md): kendali
+      # trainer, penonton berakun, dan tamu tanpa akun; ukuran HP lewat @hp.
+      - name: Hermetic browser E2E (ruang nonton)
+        if: ${{ !cancelled() }}
+        working-directory: apps/web
+        run: >-
+          pnpm exec playwright test
+          ruang-nonton.spec.ts
+          --project=chromium
+          --reporter=line
+
   web-e2e-hermetic-2:
     name: web-e2e-hermetic (2/3, SIDAK dan Monitoring)
     runs-on: ubuntu-latest
@@ -462,6 +473,7 @@ jobs:
           --project db-guard-real-backend
           --project rls-fixture-catalog-real-backend
           --project simulation-assignments-real-backend
+          --project live-rooms-real-backend
           --project merged-permissive-policies-real-backend
           --project activity-logs-lockdown-real-backend
           --project qa-dashboard-summary-lockdown-real-backend

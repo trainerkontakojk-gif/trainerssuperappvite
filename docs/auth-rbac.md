@@ -39,6 +39,10 @@ Bukti lokal: [laporan T6](archive/plans/tna-phase-1-t6-report.md); tidak menyata
 
 Usulkan pekerjaan terpisah `can_access_peserta(auth.uid(), peserta_id, module)` sebagai policy SELECT bagi leader: memakai approval approved + access group peserta, fail closed pada scope kosong, indeks join terkait dan parity E2E untuk all/self/team/none. Audit dahulu policy service-role dan relasi `trainer_id`; migrasi bertahap per resource setelah parity terbukti. Rencana ini tidak menambahkan policy peserta baru atau mengubah shared mailbox.
 
+## Ruang nonton
+
+- `live.rooms.manage` (admin/trainer) membuat ruang, dan hanya pembuatnya atau admin yang mengendalikannya; `live.rooms.watch` untuk semua peran, dibatasi cara masuk ruang (terbuka, kode, proyektor). `GET /public/live-rooms/watch` tanpa login: kuncinya token tautan tamu di header, mati saat ruang ditutup atau tautan diganti, dan hanya memuat peserta yang dipasang trainer. Spec `live-rooms-api.spec.ts`.
+
 ## Akses mailbox bersama PDKT
 
 - Batas latihan PDKT `0` (role atau override per pengguna) berarti PDKT belum dibuka untuk akun itu. Akun tersebut tidak bisa membuka ruang simulasi, membaca daftar atau detail email bersama, maupun membalasnya. Tombol **Mulai simulasi** nonaktif dengan keterangan, dan tautan langsung ke ruang kembali ke landing.

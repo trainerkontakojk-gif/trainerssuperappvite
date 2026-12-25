@@ -24,6 +24,7 @@ import {
   getAssignedKetikConfiguration,
   resolveAssignedParticipantId,
 } from "../simulation-assignments";
+import { findOpenLiveRoom } from "../live-rooms/open-room";
 import { consumePracticeQuota, refundPracticeQuota } from "../practice-quota";
 import { generateConsumerResponse } from "./consumer-response";
 import { ensureKetikAttachmentParts } from "./prompt-policy";
@@ -259,20 +260,27 @@ export async function startServerKetikSession(
     return rowToSession(row);
   }
   const source = await getSettingsSnapshot(actor.id);
-  // The participant's assignment wins over anything set on this account.
-  const assigned = await getAssignedKetikConfiguration(
-    await resolveAssignedParticipantId(actor, simulationSubject.participantId),
+  const participantId = await resolveAssignedParticipantId(
+    actor,
+    simulationSubject.participantId,
   );
+  // An open live room wins, then the participant's assignment, then anything
+  // set on this account.
+  const room = participantId ? await findOpenLiveRoom(participantId) : null;
+  const assigned = room
+    ? null
+    : await getAssignedKetikConfiguration(participantId);
   const needsAssignment = actor.role === "agent" || actor.role === "leader";
   const accountAssignment =
-    needsAssignment && !assigned
+    needsAssignment && !room && !assigned
       ? (await getKetikAssignment(actor, actor.id)).assignment
       : null;
   const assignmentVersion =
     assigned?.version ?? accountAssignment?.version ?? null;
-  if (needsAssignment && !assignmentVersion)
+  if (needsAssignment && !room && !assignmentVersion)
     throw new KetikSessionError("ASSIGNMENT_REQUIRED");
-  const training = assigned?.configuration ?? source.settings;
+  const training =
+    room?.configuration ?? assigned?.configuration ?? source.settings;
   const scenarios = training.scenarios.filter((s) => s.isActive);
   const consumers = training.consumerTypes;
   const consumerType =
@@ -303,6 +311,8 @@ export async function startServerKetikSession(
         scenario,
         simulationSubject,
         assignmentVersion,
+        // The database takes the participant's place in the room atomically.
+        ...(room ? { liveRoomId: room.id } : {}),
       },
       p_settings_version: source.version,
       // The database re-checks the version for agents and leaders only.

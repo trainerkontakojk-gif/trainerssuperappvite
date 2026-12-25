@@ -28,13 +28,7 @@ function imageSource(value: unknown): string | null {
   }
 }
 
-/** Caller must authorize the history first; bind snapshot lookup to its owner. */
-export async function readHistoryAttachments(
-  db: SupabaseClient,
-  historyId: string,
-  owner: string,
-  messages: ChatMessage[],
-): Promise<KetikHistoryAttachment[]> {
+function referencedImages(messages: ChatMessage[]): number[] {
   const indexes = new Set<number>();
   // Use stored senders: the display normalizer reclassifies image-tagged text.
   for (const message of messages) {
@@ -45,7 +39,37 @@ export async function readHistoryAttachments(
       if (Number.isSafeInteger(index)) indexes.add(index);
     }
   }
-  if (indexes.size === 0) return [];
+  return [...indexes].sort((a, b) => a - b);
+}
+
+/** Only the scenario images the consumer has already sent in `messages`. */
+export function sentAttachments(
+  messages: ChatMessage[],
+  scenario: { images?: unknown; imageAlts?: unknown } | null | undefined,
+): KetikHistoryAttachment[] {
+  const images = scenario?.images;
+  if (!Array.isArray(images)) return [];
+  const alts = scenario?.imageAlts;
+  return referencedImages(messages).flatMap((index) => {
+    const src = imageSource(images[index]);
+    if (!src) return [];
+    const rawAlt = Array.isArray(alts) ? alts[index] : null;
+    const alt =
+      typeof rawAlt === "string" && rawAlt.trim()
+        ? rawAlt.trim().slice(0, 500)
+        : `Lampiran skenario ${index + 1}`;
+    return [{ index, src, alt }];
+  });
+}
+
+/** Caller must authorize the history first; bind snapshot lookup to its owner. */
+export async function readHistoryAttachments(
+  db: SupabaseClient,
+  historyId: string,
+  owner: string,
+  messages: ChatMessage[],
+): Promise<KetikHistoryAttachment[]> {
+  if (referencedImages(messages).length === 0) return [];
   const { data, error } = await db
     .from("ketik_sessions")
     .select("snapshot")
@@ -54,20 +78,5 @@ export async function readHistoryAttachments(
     .eq("state", "ended")
     .maybeSingle();
   if (error) throw error;
-  const scenario = data?.snapshot?.scenario;
-  if (!Array.isArray(scenario?.images)) return [];
-  return [...indexes]
-    .sort((a, b) => a - b)
-    .flatMap((index) => {
-      const src = imageSource(scenario.images[index]);
-      if (!src) return [];
-      const rawAlt = Array.isArray(scenario.imageAlts)
-        ? scenario.imageAlts[index]
-        : null;
-      const alt =
-        typeof rawAlt === "string" && rawAlt.trim()
-          ? rawAlt.trim().slice(0, 500)
-          : `Lampiran skenario ${index + 1}`;
-      return [{ index, src, alt }];
-    });
+  return sentAttachments(messages, data?.snapshot?.scenario);
 }

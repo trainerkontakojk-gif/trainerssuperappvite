@@ -17,6 +17,7 @@ import { supabaseAdmin } from "../lib/supabase";
 import { fetchAllPages } from "../lib/supabase-pagination";
 import { UserFacingError } from "../lib/user-facing-error";
 import { getLinkedPesertaId } from "./access/scope";
+import { findOpenLiveRoom } from "./live-rooms/open-room";
 import { getSettingsSnapshot } from "./ketik/settings-history";
 
 /**
@@ -134,10 +135,11 @@ async function save(
   if (error) throw error;
 }
 
-export async function assignKetikScenarios(
+/** The trainer's saved KETIK settings, limited to the chosen scenarios. */
+export async function buildKetikConfiguration(
   actor: Actor,
-  { participantIds, scenarioIds }: AssignKetikScenarios,
-): Promise<void> {
+  scenarioIds: string[],
+): Promise<KetikTrainingConfiguration> {
   const { settings } = await getSettingsSnapshot(actor.id);
   const wanted = new Set(scenarioIds);
   const scenarios = settings.scenarios
@@ -151,11 +153,18 @@ export async function assignKetikScenarios(
   )
     throw new SimulationAssignmentError("ASSIGNMENT_CHARACTER_MISSING");
   // Parsing drops the trainer's identity and templates.
+  return ketikTrainingConfigurationSchema.parse({ ...settings, scenarios });
+}
+
+export async function assignKetikScenarios(
+  actor: Actor,
+  { participantIds, scenarioIds }: AssignKetikScenarios,
+): Promise<void> {
   await save(
     actor,
     "ketik",
     participantIds,
-    ketikTrainingConfigurationSchema.parse({ ...settings, scenarios }),
+    await buildKetikConfiguration(actor, scenarioIds),
   );
 }
 
@@ -206,6 +215,9 @@ export async function hasSimulationAssignment(
   participantId: string | null,
 ): Promise<boolean> {
   if (!participantId) return false;
+  // An open live room brings its own scenario.
+  if (module === "ketik" && (await findOpenLiveRoom(participantId)))
+    return true;
   const { count, error } = await supabaseAdmin
     .from("simulation_assignments")
     .select("peserta_id", { count: "exact", head: true })
