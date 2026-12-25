@@ -323,7 +323,7 @@ test("perubahan daftar coaching terbuka dari notifikasi dan menyebut alasan", as
     "membaik, sekarang Pantau",
   );
   await expect(panel.getByRole("listitem").filter({ hasText: "Wulan" })).toContainText(
-    "tidak diaudit pada periode ini",
+    "belum ada audit yang masuk untuk periode ini",
   );
   await expect(panel.getByRole("link", { name: "Wulan Contoh" })).toHaveCount(0);
   await panel.getByText(/Perubahan daftar coaching/).click();

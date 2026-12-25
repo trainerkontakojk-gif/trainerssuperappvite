@@ -19,7 +19,7 @@ function leaveReason(a: Left): string {
     case "pindah_layanan":
       return `pindah layanan${now}`;
     case "tidak_diaudit":
-      return "tidak diaudit pada periode ini";
+      return "belum ada audit yang masuk untuk periode ini";
     case "resign":
       return "sudah tidak bekerja";
   }

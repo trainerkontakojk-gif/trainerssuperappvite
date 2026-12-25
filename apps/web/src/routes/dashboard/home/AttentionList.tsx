@@ -300,7 +300,7 @@ export function AttentionList() {
                     {lines.map((line) => (
                       <p
                         key={line}
-                        className="mt-1 text-caption text-fg2 max-[560px]:line-clamp-1"
+                        className="mt-1 text-caption text-fg2 max-[560px]:line-clamp-2"
                       >
                         {line}
                       </p>
