@@ -20,7 +20,7 @@ This file is navigation, not a second workflow or tool-policy source. Use the ow
 - [`architecture.md`](architecture.md) — monorepo structure, data flow, backend-first boundaries, and runtime contracts.
 - [`auth-rbac.md`](auth-rbac.md) — authentication, approval, roles, and route access.
 - [`database.md`](database.md) — schema, RLS, grants, storage, and billing-related data.
-- [`modules.md`](modules.md) — human-readable module guide for Dashboard, KETIK, PDKT, Telefun, Profiler/KTP, SIDAK, and TNA.
+- [`modules.md`](modules.md) — simulation-subject attribution and the Profiler participant search, NIK check, and folder-delete endpoints. The per-module guide was removed on 2026-12-07 (it restated code); git history before `75edea51` keeps it.
 - [`deployment.md`](deployment.md) — deployment and operational configuration.
 
 ## Module and contract references
@@ -31,8 +31,8 @@ This file is navigation, not a second workflow or tool-policy source. Use the ow
 - [`SIDAK_SCORING_GUARDRAILS.md`](SIDAK_SCORING_GUARDRAILS.md) — safeguards for scoring changes.
 - [`LEADER_APPROVAL_ACCESS.md`](LEADER_APPROVAL_ACCESS.md) — leader approval-based KTP/SIDAK access.
 - [`SIDAK_SIMULATION_HISTORY.md`](SIDAK_SIMULATION_HISTORY.md) — SIDAK agent simulation history API, attribution, and leader recording scope.
-- **TNA Fase 1** — [`modules.md`](modules.md#8-tna--training-needs-analysis-fase-1), [`database.md`](database.md#tna--training-needs-analysis-fase-1), and [`auth-rbac.md`](auth-rbac.md#tna--kapabilitas-dan-jalur-tulis-fase-1); implementation/verification evidence in [`T6 report`](archive/plans/tna-phase-1-t6-report.md).
-- **TNA Fase 2 (evaluasi pasca-training)** — [`modules.md`](modules.md#9-tna--evaluasi-pasca-training-fase-2), [`database.md`](database.md#tna--evaluasi-pasca-training-fase-2) (including the production release and rollback procedure), and [`auth-rbac.md`](auth-rbac.md#tna--evaluasi-fase-2); evidence in the [Phase 2 T6 report](archive/plans/tna-phase-2-t6-report.md). Applied to production on 2026-10-14.
+- **TNA Fase 1** — implementation and verification evidence in the [T6 report](archive/plans/tna-phase-1-t6-report.md); the foreign-key index note is in [`database.md`](database.md#tna--indeks-foreign-key-2026-11-09). The module, database, and access sections were removed from `modules.md`, `database.md`, and `auth-rbac.md` on 2026-12-07; git history before `75edea51` keeps them.
+- **TNA Fase 2 (evaluasi pasca-training)** — evidence in the [Phase 2 T6 report](archive/plans/tna-phase-2-t6-report.md). Applied to production on 2026-10-14.
 - [`telefun.md`](telefun.md) — Telefun module contract and operations.
 - [`TELEFUN_ASSESSMENT_CONTRACT.md`](TELEFUN_ASSESSMENT_CONTRACT.md) — Telefun assessment trust boundary and score contract.
 - [`integration-tests.md`](integration-tests.md) — PDKT Mailbox RPC integration tests.

@@ -42,6 +42,7 @@ import { notify } from "../../lib/toast";
 import { practiceQuotaMessage } from "../../lib/practice-quota";
 import { usePracticeQuota } from "../../hooks/usePracticeQuota";
 import { QuotaLine } from "../../components/simulation/QuotaLine";
+import { sectionOnScreen, useLivePdktReport } from "./utils/useLivePdktReport";
 import { usePdktMailboxDetail } from "./utils/usePdktMailboxDetail";
 import { pdktMailboxPath, pdktParticipantId } from "./utils/usePdktSubject";
 import type { PdktSettingsResource } from "./utils/usePdktSettings";
@@ -544,6 +545,23 @@ export default function PdktSimulation({
     }
   };
 
+  // Ruang nonton: hanya email peserta resmi yang belum dibalas bisa ditonton.
+  const reportLive = useLivePdktReport({
+    mailboxId:
+      selectedItem?.status === "open" &&
+      selectedItem.simulationSubject?.type === "participant" &&
+      selectedItem.permissions?.can_reply !== false
+        ? selectedItem.id
+        : null,
+    participantId,
+    replying: isReplyOpen,
+  });
+  const reportEmailScroll = useCallback(
+    (scroller: HTMLElement) =>
+      reportLive({ section: sectionOnScreen(scroller) }),
+    [reportLive],
+  );
+
   // Teks galat dari server tidak ditampilkan ke peserta; cukup di log.
   useEffect(() => {
     if (error) console.error("[PDKT] Failed to load mailbox:", error);
@@ -669,6 +687,8 @@ export default function PdktSimulation({
         item={selectedItem}
         onSend={handleReplySubmit}
         isSending={isReplying}
+        onEmailScroll={reportEmailScroll}
+        onDraft={reportLive}
       />
     );
   } else if (stage === "telaah") {
@@ -769,6 +789,7 @@ export default function PdktSimulation({
               onOpenReview={openReview}
               reviewStatus={evaluations[selectedItem.id]?.status ?? null}
               onBackToList={() => setSelectedId(null)}
+              onEmailScroll={reportEmailScroll}
             />
           ) : selectedId ? (
             detailPending

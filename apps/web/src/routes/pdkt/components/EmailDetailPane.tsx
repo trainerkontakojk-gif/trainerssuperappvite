@@ -5,6 +5,7 @@ import { EmailAttachments } from "./EmailAttachments";
 import { PdktStageNav } from "./PdktStageNav";
 import type { MailboxReviewState } from "./MailboxSidebar";
 import {
+  emailParagraphs,
   PDKT_NO_SUBJECT,
   formatPdktEmailDate,
   getPdktInitials,
@@ -19,6 +20,8 @@ interface EmailDetailPaneProps {
   reviewStatus?: MailboxReviewState["status"] | null;
   /** Tombol kembali ke daftar email di layar sempit. */
   onBackToList?: () => void;
+  /** Wadah gulir email, saat dibuka dan setiap digulir. */
+  onEmailScroll?: (scroller: HTMLElement) => void;
 }
 
 /** Isi email dipecah per paragraf kosong supaya jarak baca tetap lega. */
@@ -31,14 +34,11 @@ export function EmailBody({
 }) {
   return (
     <div className={className}>
-      {body
-        .split(/\n\s*\n/)
-        .filter((paragraph) => paragraph.trim())
-        .map((paragraph, index) => (
-          <p key={index} className="whitespace-pre-wrap">
-            {paragraph.trim()}
-          </p>
-        ))}
+      {emailParagraphs(body).map((paragraph, index) => (
+        <p key={index} data-bagian className="whitespace-pre-wrap">
+          {paragraph}
+        </p>
+      ))}
     </div>
   );
 }
@@ -51,6 +51,7 @@ export function EmailDetailPane({
   onOpenReview,
   reviewStatus,
   onBackToList,
+  onEmailScroll,
 }: EmailDetailPaneProps) {
   const inbound = readInboundEmail(item);
   const canDelete = item.permissions?.can_delete !== false;
@@ -86,7 +87,13 @@ export function EmailDetailPane({
         />
       </div>
 
-      <div className="flex-1 overflow-y-auto px-4 py-8 md:px-6">
+      <div
+        ref={(element) => {
+          if (element) onEmailScroll?.(element);
+        }}
+        onScroll={(event) => onEmailScroll?.(event.currentTarget)}
+        className="flex-1 overflow-y-auto px-4 py-8 md:px-6"
+      >
         <article className="mx-auto flex w-full max-w-[720px] flex-col gap-6">
           <header className="flex flex-col gap-4">
             <h2

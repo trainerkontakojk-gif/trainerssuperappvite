@@ -29,7 +29,7 @@
 
 Jalur tunggal: route berizin → `services/tna/write-service.ts` → `supabaseAdmin.rpc()` untuk `tna_create_need`, `tna_create_plan`, `tna_update_draft_plan`, `tna_activate_plan`, atau `tna_cancel_plan`. Guard SQL memeriksa claims role service-role dan profil actor admin/trainer aktif, tidak deleted. Backend menghitung snapshot/baseline; payload klien tidak boleh memalsukan angka. Izin ini disetujui Fajar untuk K6; **bukan** izin bypass pembacaan, memperluas tabel mutasi, atau mempercayai actor klien. Activity log memakai service audit yang sudah ada setelah mutasi.
 
-Pembacaan kebutuhan/rencana/roster/program, QA/periode/metadata parameter dan validasi peserta tetap memakai `createUserClient(token)` agar RLS berlaku. Peserta harus terlihat, unik, 1–200, dan bukan agent non-service. Snapshot baseline dan roster dikunci trigger sesudah aktivasi bahkan untuk service-role; revision/lock menjamin satu pemenang pada transisi bersamaan. Detail implementasi dan alasan guard (mitigasi crash saat EXECUTE revoked) ada di [database TNA](database.md#tna--training-needs-analysis-fase-1).
+Pembacaan kebutuhan/rencana/roster/program, QA/periode/metadata parameter dan validasi peserta tetap memakai `createUserClient(token)` agar RLS berlaku. Peserta harus terlihat, unik, 1–200, dan bukan agent non-service. Snapshot baseline dan roster dikunci trigger sesudah aktivasi bahkan untuk service-role; revision/lock menjamin satu pemenang pada transisi bersamaan. Detail implementasi dan alasan guard (mitigasi crash saat EXECUTE revoked) ada di [laporan T6 TNA Fase 1](archive/plans/tna-phase-1-t6-report.md) dan bagian kontrak fungsi di [`architecture.md`](architecture.md#kontrak-fungsi-di-schema-yang-diekspos-public-graphql_public).
 
 `DataScope` mesin metrik Fase 1 selalu `{ kind: "all" }`, sesuai admin/trainer. Sebelum leader dibuka harus diputuskan sumber scope, akses metrik populasi, RLS snapshot/kepemilikan kebutuhan/rencana, serta wewenang aktivasi/pembatalan. Menambah role ke `tna.*` saja dapat membocorkan data lintas tim dan tidak diizinkan.
 
@@ -42,6 +42,7 @@ Usulkan pekerjaan terpisah `can_access_peserta(auth.uid(), peserta_id, module)` 
 ## Ruang nonton
 
 - `live.rooms.manage` (admin/trainer) membuat ruang, dan hanya pembuatnya atau admin yang mengendalikannya; `live.rooms.watch` untuk semua peran, dibatasi cara masuk ruang (terbuka, kode, proyektor). `GET /public/live-rooms/watch` tanpa login: kuncinya token tautan tamu di header, mati saat ruang ditutup atau tautan diganti, dan hanya memuat peserta yang dipasang trainer. Spec `live-rooms-api.spec.ts`.
+- Ruang PDKT: `POST /live-rooms/activity` memakai `pdkt.mailbox.reply`. Akun agen dan leader selalu melapor sebagai peserta tertautnya; hanya admin/trainer yang boleh menyebut peserta lain. Email hanya bisa tampil bila ditujukan ke peserta itu dan belum dibalas.
 
 ## Akses mailbox bersama PDKT
 

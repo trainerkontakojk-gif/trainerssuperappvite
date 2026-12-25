@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from "react";
 import type { LiveRoomParticipant, LiveRoomView } from "@trainers/types";
 import { cn } from "@/lib/utils";
+import { LIVE_ROOM_MODULE_LABELS } from "@/lib/live-rooms";
 import { Button } from "@/components/ui/button";
-import { LiveRoomTranscript } from "./LiveRoomTranscript";
+import { LiveRoomStage } from "./LiveRoomStage";
 
 /** Status is a colored dot plus a word (docs/design.md §2). */
 export function LiveMark({ status }: { status: LiveRoomView["status"] }) {
@@ -56,7 +57,7 @@ export function LiveRoomAudience({
   viewerCount,
   clockOffset,
   disconnected,
-  subtitle,
+  guest = false,
   canPick = false,
   projector = false,
   onLeave,
@@ -65,7 +66,7 @@ export function LiveRoomAudience({
   viewerCount: number;
   clockOffset: number;
   disconnected: boolean;
-  subtitle: string;
+  guest?: boolean;
   canPick?: boolean;
   projector?: boolean;
   onLeave?: () => void;
@@ -90,7 +91,11 @@ export function LiveRoomAudience({
           >
             {view.name}
           </h1>
-          <p className="truncate text-label text-fg2">{subtitle}</p>
+          <p className="truncate text-label text-fg2">
+            {guest
+              ? "Menonton sebagai tamu"
+              : `Simulasi ${LIVE_ROOM_MODULE_LABELS[view.module]}`}
+          </p>
         </div>
         <span className="text-label text-fg2 max-sm:hidden">
           {viewerCount} penonton
@@ -149,20 +154,13 @@ export function LiveRoomAudience({
               })}
             </nav>
           )}
-          <main
-            className={cn(
-              "grid min-h-0 flex-1 auto-rows-fr gap-3 p-4 sm:gap-4 sm:px-6",
-              shown.length > 1 && "lg:grid-cols-2",
-            )}
-          >
-            {shown.map((participant) => (
-              <LiveRoomTranscript
-                key={participant.id}
-                participant={participant}
-                clockOffset={clockOffset}
-                large={projector}
-              />
-            ))}
+          <main className="flex min-h-0 flex-1 p-4 sm:px-6">
+            <LiveRoomStage
+              module={view.module}
+              participants={shown}
+              clockOffset={clockOffset}
+              large={projector}
+            />
           </main>
         </>
       )}

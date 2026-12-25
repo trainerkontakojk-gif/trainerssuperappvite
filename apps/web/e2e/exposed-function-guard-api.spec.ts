@@ -93,7 +93,7 @@ const SERVICE_ROLE_ONLY_BY_DESIGN = [
   "public.claim_ketik_session_response(uuid,uuid,uuid,integer)",
   "public.claim_ketik_session_turn(uuid,uuid,uuid,integer,text,integer)",
   "public.consume_practice_quota(uuid,text,text)",
-  "public.create_live_room(uuid,text,text,jsonb,text,text,text,boolean,uuid[])",
+  "public.create_live_room(uuid,text,text,jsonb,text,text,text,boolean,uuid[],text,jsonb)",
   "public.enqueue_ketik_review(uuid,uuid,uuid,boolean)",
   "public.fail_ketik_session_response(uuid,uuid,uuid,uuid)",
   "public.fail_ketik_session_turn(uuid,uuid,uuid,uuid)",

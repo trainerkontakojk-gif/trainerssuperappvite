@@ -18,6 +18,8 @@ import {
  * `plans/markdown/shell-beranda-redesign.md`, hasil B):
  * - item aktif memakai `aria-current="page"`; grup SIDAK memakai
  *   `aria-expanded` dan terbuka otomatis di `/sidak/*`;
+ * - Administrasi dilipat seperti SIDAK bila berisi lebih dari satu halaman, dan
+ *   hanya satu grup yang terbuka;
  * - sidebar bisa diciutkan menjadi rail, nama aksesibel item tetap ada, dan
  *   pilihan itu bertahan setelah reload;
  * - item Administrasi terakhir tetap bisa dijangkau di layar pendek;
@@ -61,7 +63,7 @@ test.describe("Sidebar berlabel", () => {
     ).not.toHaveAttribute("aria-current", "page");
 
     // Grup tampil sebagai label teks, bukan flyout.
-    for (const group of ["Latihan", "Kualitas", "Data", "Administrasi"]) {
+    for (const group of ["Latihan", "Kualitas & data", "Administrasi"]) {
       await expect(nav.getByText(group, { exact: true })).toBeVisible();
     }
     expectHermetic(audit);
@@ -116,6 +118,106 @@ test.describe("Sidebar berlabel", () => {
     await expect(
       nav.getByRole("link", { name: "Input temuan", exact: true }),
     ).toBeVisible();
+    expectHermetic(audit);
+  });
+
+  test("trainer 1366x680: semua menu utama muat tanpa menggulir", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1366, height: 680 });
+    const audit = await openHermeticShell(page, {
+      path: "/profiler",
+      apiMocks: PROFILER_MOCKS,
+    });
+    const nav = sidebar(page);
+    await expect(
+      nav.getByRole("button", { name: "Administrasi", exact: true }),
+    ).toBeInViewport({ ratio: 1, timeout: 20000 });
+    const hidden = await nav.evaluate(
+      (element) => element.scrollHeight - element.clientHeight,
+    );
+    expect(hidden).toBeLessThanOrEqual(0);
+    await expect(
+      nav.getByRole("link", { name: "Ruang nonton", exact: true }),
+    ).toHaveAccessibleDescription("Tonton latihan");
+    expectHermetic(audit);
+  });
+
+  test("Administrasi dilipat; membuka satu grup menutup yang lain", async ({
+    page,
+  }) => {
+    const audit = await openHermeticShell(page, {
+      path: "/profiler",
+      apiMocks: PROFILER_MOCKS,
+    });
+    const nav = sidebar(page);
+    const sidak = nav.getByRole("button", { name: "SIDAK", exact: true });
+    const admin = nav.getByRole("button", {
+      name: "Administrasi",
+      exact: true,
+    });
+    await expect(admin).toHaveAttribute("aria-expanded", "false", {
+      timeout: 20000,
+    });
+
+    await admin.click();
+    for (const name of [
+      "Pengguna",
+      "Persetujuan Akses",
+      "Grup Akses",
+      "Batas latihan",
+      "Kelola Kegiatan",
+      "Monitoring",
+      "Log Aktivitas",
+    ]) {
+      await expect(nav.getByRole("link", { name, exact: true })).toBeVisible();
+    }
+
+    await sidak.click();
+    await expect(sidak).toHaveAttribute("aria-expanded", "true");
+    await expect(admin).toHaveAttribute("aria-expanded", "false");
+    await admin.click();
+    await expect(sidak).toHaveAttribute("aria-expanded", "false");
+    await admin.click();
+    await expect(admin).toHaveAttribute("aria-expanded", "false");
+    expectHermetic(audit);
+  });
+
+  test("Administrasi terbuka dan aktif di halamannya", async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 680 });
+    await openHermeticShell(page, { path: "/monitoring/biaya" });
+    const nav = sidebar(page);
+    const admin = nav.getByRole("button", {
+      name: "Administrasi",
+      exact: true,
+    });
+    await expect(admin).toHaveAttribute("aria-expanded", "true", {
+      timeout: 20000,
+    });
+    await expect(admin).toHaveAttribute("data-current", "true");
+    const monitoring = nav.getByRole("link", {
+      name: "Monitoring",
+      exact: true,
+    });
+    await expect(monitoring).toHaveAttribute("aria-current", "page");
+    await expect(monitoring).toBeInViewport({ ratio: 1 });
+  });
+
+  test("leader: Monitoring tampil langsung, tanpa grup lipat Administrasi", async ({
+    page,
+  }) => {
+    const audit = await openHermeticShell(page, {
+      path: "/sidak",
+      auth: { role: "leader" },
+      apiMocks: SIDAK_HOME_LEADER_MOCKS,
+    });
+    const nav = sidebar(page);
+    await expect(
+      nav.getByRole("link", { name: "Monitoring", exact: true }),
+    ).toBeVisible({ timeout: 20000 });
+    await expect(
+      nav.getByRole("button", { name: "Administrasi", exact: true }),
+    ).toHaveCount(0);
     expectHermetic(audit);
   });
 
@@ -221,12 +323,17 @@ test.describe("Sidebar berlabel", () => {
         await page
           .getByRole("button", { name: "Ciutkan sidebar" })
           .click({ timeout: 20000 });
+      } else {
+        await nav
+          .getByRole("button", { name: "Administrasi", exact: true })
+          .click({ timeout: 20000 });
       }
       const last = nav.getByRole("link", {
         name: "Log Aktivitas",
         exact: true,
       });
-      await last.scrollIntoViewIfNeeded({ timeout: 20000 });
+      // Grup yang baru dibuka menggulir sendiri ke layar; rail tidak.
+      if (collapsed) await last.scrollIntoViewIfNeeded({ timeout: 20000 });
       await expect(last).toBeInViewport();
       // Sidebar menggulir sendiri; dokumen tidak ikut memanjang.
       const overflow = await page.evaluate(

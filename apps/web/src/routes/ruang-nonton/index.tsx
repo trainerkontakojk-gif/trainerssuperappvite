@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { can, normalizeRole, type LiveRoomSummary } from "@trainers/types";
+import { LIVE_ROOM_MODULE_LABELS } from "../../lib/live-rooms";
 import { useApi } from "../../hooks/useApi";
 import { useAuthStore } from "../../store/authStore";
 import { Button, buttonVariants } from "../../components/ui/button";
@@ -31,7 +32,8 @@ function RoomRow({ room }: { room: LiveRoomSummary }) {
         <LiveMark status={room.status} />
         <h2 className="text-h3 font-semibold text-foreground">{room.name}</h2>
         <p className="text-label text-fg2">
-          KETIK, {room.participantCount} peserta tampil
+          {LIVE_ROOM_MODULE_LABELS[room.module]}, {room.participantCount}{" "}
+          peserta tampil
           {ENTRY_NOTE[room.entry]}
         </p>
       </div>

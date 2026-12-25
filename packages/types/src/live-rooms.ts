@@ -34,20 +34,45 @@ export const LIVE_ROOM_MAX_VIEWERS = 50;
 export const LIVE_ROOM_CODE_LENGTH = 6;
 export const LIVE_ROOM_POLL_MS = 2_000;
 
+/** What the room shows: a KETIK chat, or a PDKT email being answered. */
+export const LIVE_ROOM_MODULES = ["ketik", "pdkt"] as const;
+export type LiveRoomModule = (typeof LIVE_ROOM_MODULES)[number];
+
 const unique = (ids: string[]) => new Set(ids).size === ids.length;
 
-export const createLiveRoomSchema = z.strictObject({
+const roomFields = {
   name: z.string().trim().min(1).max(80),
-  scenarioId: z.string().min(1).max(200),
-  participantIds: z
-    .array(z.uuid())
-    .min(1)
-    .max(LIVE_ROOM_MAX_PARTICIPANTS)
-    .refine(unique),
   entry: z.enum(LIVE_ROOM_ENTRIES),
   guestLink: z.boolean(),
   maskNames: z.boolean(),
-});
+};
+/** A PDKT room has no scenario: it shows the email the participant opens. */
+export const createLiveRoomSchema = z.discriminatedUnion("module", [
+  z.strictObject({
+    module: z.literal("ketik"),
+    participants: z
+      .array(
+        z.strictObject({
+          id: z.uuid(),
+          /** For this room only; null uses the participant's assignment. */
+          scenarioId: z.string().min(1).max(200).nullable(),
+        }),
+      )
+      .min(1)
+      .max(LIVE_ROOM_MAX_PARTICIPANTS)
+      .refine((rows) => unique(rows.map(({ id }) => id))),
+    ...roomFields,
+  }),
+  z.strictObject({
+    module: z.literal("pdkt"),
+    participantIds: z
+      .array(z.uuid())
+      .min(1)
+      .max(LIVE_ROOM_MAX_PARTICIPANTS)
+      .refine(unique),
+    ...roomFields,
+  }),
+]);
 export type CreateLiveRoom = z.infer<typeof createLiveRoomSchema>;
 
 export const changeLiveRoomStatusSchema = z.strictObject({
@@ -61,9 +86,57 @@ export const setLiveRoomStageSchema = z.strictObject({
     .refine(unique),
 });
 
+/** What a participant is doing with the email, as their screen reports it. */
+export const LIVE_PDKT_STEPS = [
+  "membaca",
+  "memikirkan",
+  "menulis",
+  "jeda",
+  "membaca-ulang",
+  "memeriksa",
+] as const;
+export type LivePdktStep = (typeof LIVE_PDKT_STEPS)[number];
+
+export const LIVE_PDKT_MAX_REPLY = 20_000;
+/** Resent this often while nothing changes, so the room knows it is still open. */
+export const LIVE_PDKT_HEARTBEAT_MS = 8_000;
+
+export const reportLivePdktSchema = z.strictObject({
+  mailboxId: z.uuid(),
+  /** Set on an admin/trainer account; other accounts use their own link. */
+  participantId: z.uuid().nullable(),
+  /** null only asks whether a room is watching; nothing is shown. */
+  activity: z
+    .strictObject({
+      step: z.enum(LIVE_PDKT_STEPS),
+      /** Paragraph on screen, from 1; null when the whole email fits. */
+      section: z.number().int().min(1).max(500).nullable(),
+      text: z.string().max(LIVE_PDKT_MAX_REPLY),
+    })
+    .nullable(),
+});
+export type ReportLivePdkt = z.infer<typeof reportLivePdktSchema>;
+export type LivePdktActivity = NonNullable<ReportLivePdkt["activity"]>;
+
+export interface LiveRoomPdkt {
+  email: {
+    subject: string;
+    senderName: string;
+    body: string;
+    attachments: string[];
+  };
+  /** "terkirim" once answered, "pergi" when their screen stopped reporting. */
+  step: LivePdktStep | "terkirim" | "pergi";
+  /** Start of this step (ISO); null when unknown. */
+  since: string | null;
+  section: number | null;
+  text: string;
+}
+
 export interface LiveRoomSummary {
   id: string;
   name: string;
+  module: LiveRoomModule;
   status: Exclude<LiveRoomStatus, "ditutup">;
   entry: LiveRoomEntry;
   participantCount: number;
@@ -80,10 +153,13 @@ export interface LiveRoomParticipant {
   turn: "konsumen" | "peserta" | null;
   messages: ChatMessage[];
   attachments: KetikHistoryAttachment[];
+  /** Only in a PDKT room, once the participant opened an email. */
+  pdkt: LiveRoomPdkt | null;
 }
 
 export interface LiveRoomView {
   name: string;
+  module: LiveRoomModule;
   status: LiveRoomStatus;
   /** Ids of the participants the trainer put on screen. */
   stage: string[];

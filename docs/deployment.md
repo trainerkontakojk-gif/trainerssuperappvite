@@ -1,6 +1,6 @@
 # Deployment Guide
 
-> **Telefun provider status:** GPT/OpenAI Realtime Telefun work is concluded and permanently disabled for all users. Deployments must not enable a new WebSocket, WebRTC, sideband, or OpenAI scoring path. Historical rows and owner-bound DELETE cleanup remain available. The optional Telefun cleanup reference key is not a feature flag. `OPENAI_API_KEY` remains required for direct OpenAI text operations in the API, outside Telefun. Do not use paid/provider smoke calls as evidence for this change.
+> **Status provider Telefun (25 Desember 2026):** jalur lama GPT/OpenAI Realtime lewat browser (WebRTC, id `gpt-realtime-*`, transport `openai-audio`/`openai-webrtc`) tetap pensiun dan tidak boleh dinyalakan lagi; baris lama dan pembersihan `DELETE` milik pemilik tetap tersedia, dan `TELEFUN_OPENAI_WEBRTC_ORPHAN_KEY` bukan feature flag. Yang berjalan sekarang: server Telefun meneruskan panggilan ke OpenAI Realtime, OpenAI GPT-Live, dan ElevenLabs (`docs/telefun.md`), dan API menilai rekaman Telefun dengan GPT 6.3 Astra sebagai bawaan (`docs/TELEFUN_ASSESSMENT_CONTRACT.md`). Karena itu `OPENAI_API_KEY` dipakai di API (teks KETIK/PDKT dan penilaian Telefun) dan di Telefun (model OpenAI saat panggilan).
 
 > **Status hosting (19 Desember 2026):** web, API, dan Telefun produksi berjalan di VPS lewat Coolify. Setiap push atau merge ke `main` membangun image dan meminta Coolify men-deploy ulang (`.github/workflows/coolify-images.yml`), jadi merge ke `main` sama dengan deploy ke prod. Vercel hanya cadangan untuk web. Bagian Railway di bawah adalah catatan lama: Railway tidak lagi melayani produksi.
 
@@ -50,8 +50,8 @@ caddy_0.handle_path.0_reverse_proxy.health_timeout=2s
 
 - API routes di-prefix `basePath("/api")` + route `/v1/sidak/...`
 - Frontend menggunakan pattern: `fetch(ApiBase + "/sidak/dashboard/...")` = `VITE_API_URL + "/sidak/dashboard/..."`
-- Jika `VITE_API_URL = https://api.up.railway.app` saja → request ke `https://api.up.railway.app/sidak/...` → **404** (tanpa prefix `/api/v1`)
-- Jika `VITE_API_URL = https://api.up.railway.app/api/v1` → request ke `https://api.up.railway.app/api/v1/sidak/...` → **OK**
+- Jika `VITE_API_URL = https://api.trainerssuperapp.my.id` saja → request ke `https://api.trainerssuperapp.my.id/sidak/...` → **404** (tanpa prefix `/api/v1`)
+- Jika `VITE_API_URL = https://api.trainerssuperapp.my.id/api/v1` → request ke `https://api.trainerssuperapp.my.id/api/v1/sidak/...` → **OK**
 
 ## Troubleshooting
 
@@ -63,19 +63,20 @@ Repo memiliki guard (`scripts/deployment/guard-no-railway-dev.mjs`) yang memblok
 
 ### CORS "Missing Allow Origin"
 
-1. **Pastikan `NODE_ENV=production`** di-set di API Railway service. Tanpa ini, CORS cuma allow `localhost:3000`.
-2. **Pastikan `ALLOWED_ORIGINS`** di-set di API Railway service (nilai utama: `https://trainerssuperapp.my.id`; tambahkan domain Vercel hanya saat cadangan dipakai).
-3. **Redeploy API** setelah mengubah env vars.
+1. **Pastikan `NODE_ENV=production`** di-set di service API Coolify (`api-image`). Tanpa ini, CORS cuma allow `localhost:3000`.
+2. **Pastikan `ALLOWED_ORIGINS`** di-set di service API Coolify (nilai utama: `https://trainerssuperapp.my.id`; tambahkan domain Vercel hanya saat cadangan dipakai).
+3. **Redeploy API** di Coolify setelah mengubah env vars.
 
 ### API Returns 404
 
-Request dari browser menuju domain API tanpa prefix `/api/v1`. Pastikan `VITE_API_URL` pada web produksi (VPS), Vercel cadangan, atau Railway Web staging suffix-nya `/api/v1`. Contoh: `https://api-xxx.up.railway.app/api/v1`.
+Request dari browser menuju domain API tanpa prefix `/api/v1`. Pastikan `VITE_API_URL` pada web produksi (VPS), Vercel cadangan, atau Railway Web staging suffix-nya `/api/v1`. Contoh: `https://api.trainerssuperapp.my.id/api/v1`.
 
 ### Telefun WebSocket Tidak Connect
 
-1. Cek URL WebSocket: `wss://<telefun-url>.up.railway.app` (bukan `ws://`).
-2. Cek `ALLOWED_ORIGINS` di Telefun service mencakup Web URL.
-3. Cek Telefun service status di Railway dashboard — harus Active.
+1. Cek URL WebSocket di `VITE_TELEFUN_WS_URL`: `wss://telefun.trainerssuperapp.my.id` (bukan `ws://`). Nilai ini ditanam saat image web dibangun, jadi setelah diganti, image web harus dibangun ulang.
+2. Cek `ALLOWED_ORIGINS` di service Telefun Coolify mencakup domain web.
+3. Cek service `telefun-image` di Coolify berjalan dan `GET /health` menjawab 200.
+4. Permintaan yang lewat Cloudflare Worker selalu ditolak 403 `WORKER_PROXY_BLOCKED` (`docs/architecture.md`).
 
 ### Supabase Auth URLs
 
@@ -98,7 +99,7 @@ Sebelum mengalihkan trafik ke domain web lain (mis. Vercel cadangan), verifikasi
 
 ```bash
 curl -i -X OPTIONS \
-  'https://<railway-api>.up.railway.app/api/v1/me' \
+  'https://api.trainerssuperapp.my.id/api/v1/me' \
   -H 'Origin: https://<web-domain>' \
   -H 'Access-Control-Request-Method: GET' \
   -H 'Access-Control-Request-Headers: authorization,content-type'
