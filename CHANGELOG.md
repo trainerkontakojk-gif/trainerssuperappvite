@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-25
 
+- feat(web): halaman depan KETIK, Telefun, dan PDKT di HP disusun ulang seperti aplikasi: progres di atas, alat berlabel, daftar yang bisa diketuk, tombol "Mulai simulasi" menempel di bawah, dan contoh telaah di lembar bawah. Laptop tidak berubah. Tes landing lama yang memeriksa tata letak HP lama disesuaikan
 - feat(telefun): prompt konsumen versi ringkas untuk dibandingkan, hanya lewat tautan `/telefun?prompt=ringkas` untuk admin dan trainer. Prompt lengkap tetap dipakai di semua panggilan lain; panggilan uji ditandai `promptVariant` di `persona_config`. `telefun-prompt-ringkas.spec.ts` RED lalu GREEN
 - fix(web): Log Aktivitas yang gagal dimuat menampilkan pesan gagal dan tombol Coba lagi, bukan "Belum ada aktivitas"; muat ulang yang gagal mempertahankan log lama
 - test(sidak): tes yang mengukur kotak di Heatmap, Periode QA, Daftar agen, dan Profiler menunggu animasi masuk selesai

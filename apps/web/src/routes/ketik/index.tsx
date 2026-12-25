@@ -22,6 +22,7 @@ import {
   type SessionEvent,
   type SessionState,
 } from "./hooks/sessionLifecycle";
+import { KetikLandingMobile } from "./components/KetikLandingMobile";
 import { KetikStagePreview } from "./components/KetikStagePreview";
 import {
   KetikLandingOverview,
@@ -35,10 +36,11 @@ import {
   useKetikLandingSummary,
 } from "./hooks/useKetikHistoryDetail";
 import { UsagePopover } from "../../components/simulation/UsagePopover";
+import { LG_MEDIA_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
+import { mobileToolClass } from "../../components/simulation/landing/LandingMobile";
 import { HeaderActions } from "../../components/layout/HeaderActions";
 import {
   landingNavButtonClass,
-  landingNavLabelClass,
   landingPressClass,
 } from "../../components/simulation/landing/LandingParts";
 import { SimulationSubjectPicker } from "../../components/simulation/SimulationSubjectPicker";
@@ -81,6 +83,8 @@ export default function KetikLanding() {
   const canPickParticipant = can(normalizedRole, "simulation.subject.select");
   const accountKey = userId ?? null;
   const shouldReduceMotion = useReducedMotion();
+  const isDesktop = useMediaQuery(LG_MEDIA_QUERY);
+  const toolClass = isDesktop ? landingNavButtonClass : mobileToolClass;
 
   const [settings, setSettings] = useState<KetikAppSettings>(
     DEFAULT_KETIK_SETTINGS,
@@ -384,8 +388,133 @@ export default function KetikLanding() {
           ? "telaah"
           : "home";
 
+  const tools = (
+    <>
+      <Button
+        type="button"
+        variant="ghost"
+        onClick={openHistory}
+        className={toolClass}
+      >
+        <History data-icon="inline-start" />
+        Riwayat
+      </Button>
+      {can(normalizedRole, "ketik.assignments.write") && (
+        <Button
+          type="button"
+          variant="ghost"
+          className={toolClass}
+          onClick={() => setAssignmentDialog("participants")}
+          disabled={settingsState !== "ready"}
+        >
+          <ClipboardList data-icon="inline-start" />
+          Penugasan
+        </Button>
+      )}
+      <UsagePopover
+        module="ketik"
+        shortLabel={!isDesktop}
+        triggerClassName={cn(
+          toolClass,
+          isDesktop &&
+            "border-transparent bg-transparent dark:border-transparent dark:bg-transparent",
+        )}
+        sessionDelta={sessionDelta}
+        sessionDeltaPending={sessionDeltaPending}
+        triggerBadge={
+          hasSessionDelta &&
+          sessionDelta && (
+            <span className="text-caption font-semibold text-module-ketik">
+              <span className="sr-only">Sesi terakhir </span>
+              {formatUsageDeltaLabel(sessionDelta)}
+            </span>
+          )
+        }
+      />
+      <Button
+        type="button"
+        variant="ghost"
+        onClick={() => setIsSettingsOpen(true)}
+        disabled={settingsState !== "ready"}
+        className={toolClass}
+      >
+        <SlidersHorizontal data-icon="inline-start" />
+        Pengaturan
+      </Button>
+    </>
+  );
+  const startNotice = (
+    <>
+      {settingsState === "loading" && (
+        <p
+          id="ketik-settings-status"
+          role="status"
+          className="text-label text-fg2"
+        >
+          Memuat pengaturan…
+        </p>
+      )}
+      {settingsState === "error" && (
+        <div
+          id="ketik-settings-status"
+          role="alert"
+          className="flex flex-wrap items-center gap-3 text-label text-foreground sm:justify-center"
+        >
+          <p>{KETIK_ERROR_MESSAGES.SETTINGS_LOAD_FAILED}</p>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => void loadSettings()}
+            className="min-h-[44px]"
+          >
+            Coba muat pengaturan
+          </Button>
+        </div>
+      )}
+      {needsAssignment && (
+        <div
+          id="ketik-assignment-status"
+          role={assignmentState === "error" ? "alert" : "status"}
+          className="max-w-prose text-label text-fg2"
+        >
+          {assignmentState === "loading"
+            ? "Memuat penugasan…"
+            : assignmentState === "error"
+              ? "Penugasan belum bisa dimuat. Coba lagi."
+              : assignment.assigned
+                ? "Skenario sudah ditugaskan. Pengaturan pribadi dapat Anda sesuaikan."
+                : "Belum ada penugasan. Hubungi trainer untuk mendapatkan skenario latihan."}
+          {(assignmentState === "error" ||
+            (assignmentState === "ready" && !assignment.assigned)) && (
+            <Button
+              type="button"
+              variant="outline"
+              className="mt-2 min-h-[44px]"
+              onClick={() => setAssignmentAttempt((n) => n + 1)}
+            >
+              Coba muat penugasan
+            </Button>
+          )}
+        </div>
+      )}
+    </>
+  );
+  const startDescribedBy =
+    settingsState !== "ready"
+      ? "ketik-settings-status"
+      : assignmentBlocked
+        ? "ketik-assignment-status"
+        : quota.status?.limit != null
+          ? "ketik-quota-status"
+          : undefined;
+  const startDisabled =
+    settingsState !== "ready" ||
+    assignmentBlocked ||
+    quota.blocked ||
+    isStarting;
+
   return (
-    <div className="min-h-screen font-sans">
+    <div className="lg:min-h-screen font-sans">
       <AnimatePresence mode="wait">
         {view === "home" && (
           <motion.div
@@ -396,192 +525,103 @@ export default function KetikLanding() {
             transition={shouldReduceMotion ? { duration: 0 } : undefined}
             className="relative z-10"
           >
-            <HeaderActions>
-              <nav aria-label="Menu KETIK" className="flex gap-0.5">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={openHistory}
-                  className={landingNavButtonClass}
+            {isDesktop ? (
+              <>
+                <HeaderActions>
+                  <nav aria-label="Menu KETIK" className="flex gap-0.5">
+                    {tools}
+                  </nav>
+                </HeaderActions>
+
+                <section
+                  aria-labelledby="ketik-hero-title"
+                  className="mx-auto flex w-full max-w-6xl flex-col items-start px-4 pt-8 sm:items-center sm:px-6 sm:pt-12 sm:text-center"
                 >
-                  <History data-icon="inline-start" />
-                  <span className={landingNavLabelClass}>Riwayat</span>
-                </Button>
-                {can(normalizedRole, "ketik.assignments.write") && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    className={landingNavButtonClass}
-                    onClick={() => setAssignmentDialog("participants")}
-                    disabled={settingsState !== "ready"}
+                  <h1
+                    id="ketik-hero-title"
+                    className="max-w-[20ch] font-display text-4xl leading-[1.06] font-extrabold tracking-[-0.035em] text-balance text-foreground sm:text-5xl lg:text-[3.25rem]"
                   >
-                    <ClipboardList data-icon="inline-start" />
-                    <span className={landingNavLabelClass}>Penugasan</span>
-                  </Button>
-                )}
-                <UsagePopover
-                  module="ketik"
-                  labelClassName={landingNavLabelClass}
-                  triggerClassName={cn(
-                    landingNavButtonClass,
-                    "border-transparent bg-transparent dark:border-transparent dark:bg-transparent",
-                  )}
-                  sessionDelta={sessionDelta}
-                  sessionDeltaPending={sessionDeltaPending}
-                  triggerBadge={
-                    hasSessionDelta &&
-                    sessionDelta && (
-                      <span className="text-caption font-semibold text-module-ketik">
-                        <span className="sr-only">Sesi terakhir </span>
-                        {formatUsageDeltaLabel(sessionDelta)}
-                      </span>
-                    )
-                  }
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => setIsSettingsOpen(true)}
-                  disabled={settingsState !== "ready"}
-                  className={landingNavButtonClass}
-                >
-                  <SlidersHorizontal data-icon="inline-start" />
-                  <span className={landingNavLabelClass}>Pengaturan</span>
-                </Button>
-              </nav>
-            </HeaderActions>
-
-            <section
-              aria-labelledby="ketik-hero-title"
-              className="mx-auto flex w-full max-w-6xl flex-col items-start px-4 pt-8 sm:items-center sm:px-6 sm:pt-12 sm:text-center"
-            >
-              <h1
-                id="ketik-hero-title"
-                className="max-w-[20ch] font-display text-4xl leading-[1.06] font-extrabold tracking-[-0.035em] text-balance text-foreground sm:text-5xl lg:text-[3.25rem]"
-              >
-                Pahami konsumennya.{" "}
-                <span className="block text-module-ketik">
-                  Balas chat dengan tepat.
-                </span>
-              </h1>
-              <p className="mt-4 max-w-[58ch] text-body leading-7 text-pretty text-fg2">
-                KETIK (
-                <span className="font-semibold text-foreground">
-                  {KETIK_EXPANDED_TITLE}
-                </span>
-                ) adalah latihan membalas chat konsumen. Chat berjalan seperti
-                percakapan nyata, lalu AI menelaah setiap balasan Anda dan
-                menunjukkan kalimat yang perlu diperbaiki.
-              </p>
-
-              <div className="mt-6 flex flex-wrap gap-2 sm:justify-center">
-                <Button
-                  type="button"
-                  size="lg"
-                  onClick={requestStartSimulation}
-                  disabled={
-                    settingsState !== "ready" ||
-                    assignmentBlocked ||
-                    quota.blocked ||
-                    isStarting
-                  }
-                  aria-describedby={
-                    settingsState !== "ready"
-                      ? "ketik-settings-status"
-                      : assignmentBlocked
-                        ? "ketik-assignment-status"
-                        : quota.status?.limit != null
-                          ? "ketik-quota-status"
-                          : undefined
-                  }
-                  className={cn(
-                    landingPressClass,
-                    "min-h-[44px] gap-2.5 px-5 font-semibold",
-                  )}
-                >
-                  Mulai simulasi
-                  <ArrowRight data-icon="inline-end" />
-                </Button>
-                <Button
-                  type="button"
-                  size="lg"
-                  variant="outline"
-                  onClick={openHistory}
-                  className={cn(landingPressClass, "min-h-[44px] px-4")}
-                >
-                  Lihat riwayat
-                </Button>
-              </div>
-
-              <div className="mt-3 flex flex-col gap-2 sm:items-center">
-                <QuotaLine id="ketik-quota-status" status={quota.status} />
-                {settingsState === "loading" && (
-                  <p
-                    id="ketik-settings-status"
-                    role="status"
-                    className="text-label text-fg2"
-                  >
-                    Memuat pengaturan…
+                    Pahami konsumennya.{" "}
+                    <span className="block text-module-ketik">
+                      Balas chat dengan tepat.
+                    </span>
+                  </h1>
+                  <p className="mt-4 max-w-[58ch] text-body leading-7 text-pretty text-fg2">
+                    KETIK (
+                    <span className="font-semibold text-foreground">
+                      {KETIK_EXPANDED_TITLE}
+                    </span>
+                    ) adalah latihan membalas chat konsumen. Chat berjalan
+                    seperti percakapan nyata, lalu AI menelaah setiap balasan
+                    Anda dan menunjukkan kalimat yang perlu diperbaiki.
                   </p>
-                )}
-                {settingsState === "error" && (
-                  <div
-                    id="ketik-settings-status"
-                    role="alert"
-                    className="flex flex-wrap items-center gap-3 text-label text-foreground sm:justify-center"
-                  >
-                    <p>{KETIK_ERROR_MESSAGES.SETTINGS_LOAD_FAILED}</p>
+
+                  <div className="mt-6 flex flex-wrap gap-2 sm:justify-center">
                     <Button
                       type="button"
-                      variant="outline"
-                      onClick={() => void loadSettings()}
-                      className="min-h-[44px]"
+                      size="lg"
+                      onClick={requestStartSimulation}
+                      disabled={startDisabled}
+                      aria-describedby={startDescribedBy}
+                      className={cn(
+                        landingPressClass,
+                        "min-h-[44px] gap-2.5 px-5 font-semibold",
+                      )}
                     >
-                      Coba muat pengaturan
+                      Mulai simulasi
+                      <ArrowRight data-icon="inline-end" />
+                    </Button>
+                    <Button
+                      type="button"
+                      size="lg"
+                      variant="outline"
+                      onClick={openHistory}
+                      className={cn(landingPressClass, "min-h-[44px] px-4")}
+                    >
+                      Lihat riwayat
                     </Button>
                   </div>
-                )}
-                {needsAssignment && (
-                  <div
-                    id="ketik-assignment-status"
-                    role={assignmentState === "error" ? "alert" : "status"}
-                    className="max-w-prose text-label text-fg2"
-                  >
-                    {assignmentState === "loading"
-                      ? "Memuat penugasan…"
-                      : assignmentState === "error"
-                        ? "Penugasan belum bisa dimuat. Coba lagi."
-                        : assignment.assigned
-                          ? "Skenario sudah ditugaskan. Pengaturan pribadi dapat Anda sesuaikan."
-                          : "Belum ada penugasan. Hubungi trainer untuk mendapatkan skenario latihan."}
-                    {(assignmentState === "error" ||
-                      (assignmentState === "ready" &&
-                        !assignment.assigned)) && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="mt-2 min-h-[44px]"
-                        onClick={() => setAssignmentAttempt((n) => n + 1)}
-                      >
-                        Coba muat penugasan
-                      </Button>
-                    )}
+
+                  <div className="mt-3 flex flex-col gap-2 sm:items-center">
+                    <QuotaLine id="ketik-quota-status" status={quota.status} />
+                    {startNotice}
                   </div>
-                )}
-              </div>
 
-              <div className="mt-8 w-full sm:mt-10">
-                <KetikStagePreview />
-              </div>
-            </section>
+                  <div className="mt-8 w-full sm:mt-10">
+                    <KetikStagePreview />
+                  </div>
+                </section>
 
-            <KetikLandingOverview
-              summary={summary}
-              historyState={historyState}
-              onRetryHistory={() => void loadHistory()}
-              onOpenSession={openSession}
-              onOpenHistory={openHistory}
-            />
+                <KetikLandingOverview
+                  summary={summary}
+                  historyState={historyState}
+                  onRetryHistory={() => void loadHistory()}
+                  onOpenSession={openSession}
+                  onOpenHistory={openHistory}
+                />
+              </>
+            ) : (
+              <KetikLandingMobile
+                summary={summary}
+                historyState={historyState}
+                onRetryHistory={() => void loadHistory()}
+                onOpenSession={openSession}
+                tools={tools}
+                notice={
+                  (settingsState !== "ready" || needsAssignment) && (
+                    <div className="flex flex-col gap-2">{startNotice}</div>
+                  )
+                }
+                start={{
+                  onClick: requestStartSimulation,
+                  disabled: startDisabled,
+                  describedBy: startDescribedBy,
+                  note: (
+                    <QuotaLine id="ketik-quota-status" status={quota.status} />
+                  ),
+                }}
+              />
+            )}
           </motion.div>
         )}
 

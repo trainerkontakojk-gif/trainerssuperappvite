@@ -121,8 +121,8 @@ function hasDelta(delta: UsageDelta | null | undefined): delta is UsageDelta {
 interface UsagePopoverProps {
   module: UsagePopoverModule;
   triggerClassName?: string;
-  /** Kelas untuk label "Pemakaian AI", mis. `max-sm:sr-only` di header sempit. */
-  labelClassName?: string;
+  /** Tampilkan "Pemakaian" saja; nama lengkap tetap untuk pembaca layar. */
+  shortLabel?: boolean;
   /** Isi tambahan di tombol pemicu, mis. lencana kenaikan sesi terakhir. */
   triggerBadge?: ReactNode;
   sessionDelta?: UsageDelta | null;
@@ -133,7 +133,7 @@ interface UsagePopoverProps {
 export function UsagePopover({
   module,
   triggerClassName,
-  labelClassName,
+  shortLabel = false,
   triggerBadge,
   sessionDelta,
   sessionDeltaPending,
@@ -166,7 +166,10 @@ export function UsagePopover({
         }
       >
         <BarChart3 data-icon="inline-start" />
-        <span className={labelClassName}>Pemakaian AI</span>
+        <span>
+          Pemakaian
+          <span className={shortLabel ? "sr-only" : undefined}> AI</span>
+        </span>
         {triggerBadge}
       </PopoverTrigger>
       <PopoverContent className="flex w-[min(360px,calc(100vw-32px))] flex-col gap-4">

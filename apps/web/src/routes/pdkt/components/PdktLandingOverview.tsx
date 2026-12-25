@@ -16,7 +16,8 @@ import {
 import type { SessionHistory } from "../utils/sessionHistory";
 import {
   formatPdktDate,
-  formatPdktRelativeDay,
+  isNewPdktUser,
+  withPdktArrival,
   type PdktLandingSummary,
 } from "../utils/landingSummary";
 import {
@@ -37,12 +38,6 @@ interface PdktLandingOverviewProps {
   onOpenMailbox: (mailboxId?: string) => void;
   onOpenSession: (session: SessionHistory) => void;
   onOpenHistory: () => void;
-}
-
-/** "… · masuk 3 hari lalu"; tanpa keterangan bila tanggalnya tidak terbaca. */
-function withArrival(meta: string, createdAt: string): string {
-  const day = formatPdktRelativeDay(createdAt);
-  return day === "-" ? meta : `${meta} · masuk ${day.toLowerCase()}`;
 }
 
 /** Kalimat progres: angka tebal di dalam kalimat, bukan angka besar berlabel. */
@@ -230,18 +225,11 @@ export function PdktLandingOverview({
   const mailboxReady = mailboxState === "ready";
   const mailboxLocked = mailboxState === "locked";
   const mailboxSettled = mailboxReady || mailboxLocked;
-  const { waiting, average, reviewing, unreplied, failed, recent } = summary;
+  const { unreplied, failed, recent } = summary;
   const latestReviewed = recent[0]?.session;
   // Pengguna baru: belum ada email yang menunggu dan belum ada sesi sama sekali.
   const isNewUser =
-    historyState === "ready" &&
-    mailboxSettled &&
-    waiting.count === 0 &&
-    unreplied.length === 0 &&
-    failed.length === 0 &&
-    reviewing === 0 &&
-    recent.length === 0 &&
-    !average;
+    historyState === "ready" && mailboxSettled && isNewPdktUser(summary);
   const visibleRecent =
     filter === "fix"
       ? recent.filter((row) => row.score < PDKT_LOW_DIMENSION_SCORE)
@@ -362,7 +350,7 @@ export function PdktLandingOverview({
                   <FollowUpRow
                     key={email.id}
                     title={email.subject}
-                    meta={withArrival(email.meta, email.createdAt)}
+                    meta={withPdktArrival(email.meta, email.createdAt)}
                     status="Belum dibalas"
                     warn
                     onClick={() => onOpenMailbox(email.id)}

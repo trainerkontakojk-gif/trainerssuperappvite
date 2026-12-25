@@ -239,3 +239,18 @@ export function formatPdktDate(value: string): string {
   const time = toTime(value);
   return time ? WIB_DATE.format(time) : "-";
 }
+
+/** "… · masuk 3 hari lalu"; tanpa keterangan bila tanggalnya tidak terbaca. */
+export function withPdktArrival(meta: string, createdAt: string): string {
+  const day = formatPdktRelativeDay(createdAt);
+  return day === "-" ? meta : `${meta} · masuk ${day.toLowerCase()}`;
+}
+
+/** Pengguna baru: belum ada satu pun sesi yang bisa diringkas. */
+export const isNewPdktUser = (summary: PdktLandingSummary): boolean =>
+  summary.waiting.count === 0 &&
+  summary.unreplied.length === 0 &&
+  summary.failed.length === 0 &&
+  summary.reviewing === 0 &&
+  summary.recent.length === 0 &&
+  !summary.average;

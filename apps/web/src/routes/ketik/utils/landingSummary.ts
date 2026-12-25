@@ -1,4 +1,7 @@
-import type { KetikSessionHistoryItem } from "@trainers/types";
+import type {
+  KetikLandingSummary as ServerSummary,
+  KetikSessionHistoryItem,
+} from "@trainers/types";
 import {
   KETIK_ASPECTS,
   lowestAspect,
@@ -48,7 +51,11 @@ function wibMonth(value: string | number): string | null {
 }
 
 function followUpMeta(session: KetikSessionHistoryItem): string {
-  return [sessionParticipantLabel(session), session.consumerName, session.consumerCity]
+  return [
+    sessionParticipantLabel(session),
+    session.consumerName,
+    session.consumerCity,
+  ]
     .filter(Boolean)
     .join(" · ");
 }
@@ -129,3 +136,10 @@ export function summarizeKetikLanding(
     })),
   };
 }
+
+/** Pengguna baru: belum ada satu pun sesi yang bisa diringkas. */
+export const isNewKetikUser = (summary: ServerSummary): boolean =>
+  summary.sessionsThisMonth === 0 &&
+  summary.followUps.length === 0 &&
+  summary.recent.length === 0 &&
+  summary.reviewing === 0;

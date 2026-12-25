@@ -55,10 +55,10 @@ test.describe("Telefun landing (hermetic)", () => {
       ).toBeVisible();
     }
 
-    // Menu modul duduk di header aplikasi, sebaris dengan breadcrumb, dan
-    // tetap satu baris di ponsel (ikon saja, nama tetap terbaca pembaca layar).
+    // Menu modul duduk di header aplikasi, sebaris dengan breadcrumb. Tata letak HP
+    // diuji landing-simulasi-hp.spec.ts.
     const breadcrumb = page.getByRole("navigation", { name: "Breadcrumb" });
-    for (const width of [1280, 390]) {
+    for (const width of [1280, 1024]) {
       await page.setViewportSize({ width, height: 900 });
       const crumbBox = await breadcrumb.boundingBox();
       const menuBox = await menu.boundingBox();

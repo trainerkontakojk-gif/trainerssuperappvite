@@ -17,6 +17,7 @@ import {
   type ResultFilterValue,
 } from "../../../components/simulation/landing/LandingParts";
 import { cn } from "@/lib/utils";
+import { isNewKetikUser } from "../utils/landingSummary";
 import {
   KETIK_FIX_THRESHOLD,
   formatKetikDate,
@@ -154,14 +155,9 @@ export function KetikLandingOverview({
   const [filter, setFilter] = useState<ResultFilterValue>("all");
   const busy = historyState === "loading";
   const failed = historyState === "error";
-  const { sessionsThisMonth, reviewing, followUps, recent } = summary;
+  const { followUps, recent } = summary;
   const latestReviewed = recent[0]?.session;
-  const isNewUser =
-    historyState === "ready" &&
-    sessionsThisMonth === 0 &&
-    followUps.length === 0 &&
-    recent.length === 0 &&
-    reviewing === 0;
+  const isNewUser = historyState === "ready" && isNewKetikUser(summary);
   const visibleRecent =
     filter === "fix"
       ? recent.filter((row) => row.score < KETIK_FIX_THRESHOLD)

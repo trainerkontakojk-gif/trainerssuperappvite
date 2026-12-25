@@ -3,65 +3,50 @@ import {
   useId,
   useRef,
   useState,
-  useSyncExternalStore,
   type KeyboardEvent,
 } from "react";
 
-/** Breakpoint `sm` Tailwind: di bawahnya daftar contoh jadi baris horizontal. */
-const VERTICAL_QUERY = "(min-width: 640px)";
-
-let verticalQuery: MediaQueryList | null = null;
-
-/** Satu `MediaQueryList` untuk semua pemakai; dibuat saat pertama diminta. */
-function getVerticalQuery() {
-  verticalQuery ??= window.matchMedia(VERTICAL_QUERY);
-  return verticalQuery;
-}
-
-function subscribeVertical(onChange: () => void) {
-  const query = getVerticalQuery();
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-}
-
-function isVertical() {
-  return getVerticalQuery().matches;
-}
+/** `framed`: daftar vertikal berbingkai (laptop). `plain`: chip mendatar (HP). */
+export type SamplePreviewLayout = "framed" | "plain";
 
 /**
  * Pilihan contoh di "Contoh telaah" landing simulasi: satu tablist yang
- * vertikal di layar lebar dan baris horizontal yang bisa digeser di ponsel.
+ * vertikal di laptop dan baris chip yang bisa digeser di HP.
  * Pilihan mengikuti fokus; panah di kedua sumbu, Home, dan End berpindah tab.
  */
-export function useSampleCaseTabs(count: number) {
+export function useSampleCaseTabs(
+  count: number,
+  layout: SamplePreviewLayout = "framed",
+) {
   const baseId = useId();
+  const plain = layout === "plain";
   const [selected, setSelected] = useState(0);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const vertical = useSyncExternalStore(
-    subscribeVertical,
-    isVertical,
-    () => true,
-  );
 
   const tabId = useCallback(
     (index: number) => `${baseId}-tab-${index}`,
     [baseId],
   );
 
-  const select = useCallback((index: number, focus = false) => {
-    setSelected(index);
-    const tab = tabRefs.current[index];
-    const list = tab?.parentElement;
-    if (!tab || !list) return;
-    if (focus) tab.focus({ preventScroll: true });
-    if (list.scrollWidth <= list.clientWidth) return;
+  const select = useCallback(
+    (index: number, focus = false) => {
+      setSelected(index);
+      const tab = tabRefs.current[index];
+      const list = tab?.parentElement;
+      if (!tab || !list) return;
+      if (focus) tab.focus({ preventScroll: true });
+      if (list.scrollWidth <= list.clientWidth) return;
 
-    const tabBounds = tab.getBoundingClientRect();
-    const listBounds = list.getBoundingClientRect();
-    const left = Math.min(0, tabBounds.left - listBounds.left);
-    const right = Math.max(0, tabBounds.right - listBounds.right);
-    list.scrollBy({ left: left || right, behavior: "instant" });
-  }, []);
+      const tabBounds = tab.getBoundingClientRect();
+      const listBounds = list.getBoundingClientRect();
+      // Chip HP (`px-4`) berhenti sejajar isi halaman, bukan di tepi layar.
+      const edge = plain ? 16 : 0;
+      const left = Math.min(0, tabBounds.left - listBounds.left - edge);
+      const right = Math.max(0, tabBounds.right - listBounds.right + edge);
+      list.scrollBy({ left: left || right, behavior: "instant" });
+    },
+    [plain],
+  );
 
   const onKeyDown = useCallback(
     (event: KeyboardEvent<HTMLButtonElement>) => {
@@ -89,7 +74,7 @@ export function useSampleCaseTabs(count: number) {
     onKeyDown,
     tabRefs,
     tabId,
-    vertical,
+    plain,
     panelProps: {
       role: "tabpanel" as const,
       "aria-labelledby": tabId(selected),

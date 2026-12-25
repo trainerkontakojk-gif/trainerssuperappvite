@@ -183,7 +183,10 @@ test.describe("PDKT (hermetic)", () => {
           });
           await waitForMockedApi(audit, ["/pdkt/history", "/pdkt/mailbox"]);
           await expect(
-            page.getByRole("region", { name: "Perlu tindak lanjut" }),
+            page.getByRole("region", {
+              // Landing HP memisahkan email yang menunggu dari telaah gagal.
+              name: width === 390 ? /^Belum dibalas/ : "Perlu tindak lanjut",
+            }),
           ).toBeVisible({ timeout: 20000 });
         } else {
           audit = await openWorkspace(page, [

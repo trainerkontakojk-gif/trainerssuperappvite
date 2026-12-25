@@ -85,8 +85,8 @@ test.describe("PDKT (hermetic)", () => {
       page.getByRole("button", { name: "Jeda animasi" }),
     ).toHaveCount(0);
 
-    // Menu modul duduk di header aplikasi, sebaris dengan breadcrumb, dan
-    // tetap satu baris di ponsel (ikon saja, nama tetap terbaca pembaca layar).
+    // Menu modul duduk di header aplikasi, sebaris dengan breadcrumb. Tata letak HP
+    // diuji landing-simulasi-hp.spec.ts.
     const menu = page.getByRole("navigation", { name: "Menu PDKT" });
     for (const label of ["Riwayat", "Pemakaian AI", "Pengaturan"]) {
       await expect(
@@ -95,7 +95,7 @@ test.describe("PDKT (hermetic)", () => {
       ).toBeVisible();
     }
     const breadcrumb = page.getByRole("navigation", { name: "Breadcrumb" });
-    for (const width of [1280, 390]) {
+    for (const width of [1280, 1024]) {
       await page.setViewportSize({ width, height: 900 });
       const crumbBox = await breadcrumb.boundingBox();
       const menuBox = await menu.boundingBox();
@@ -172,6 +172,7 @@ test.describe("PDKT (hermetic)", () => {
     expect(
       await cases.evaluate((list) => list.getBoundingClientRect().top),
     ).toBe(top);
+    await page.setViewportSize({ width: 1280, height: 900 });
 
     // Pengguna baru: satu blok penjelasan, bukan deretan bagian kosong.
     await waitForMockedApi(audit, ["/pdkt/history", "/pdkt/mailbox"]);
@@ -306,13 +307,6 @@ test.describe("PDKT (hermetic)", () => {
     await expect(firstRow).toContainText("85");
     await expect(firstRow).toContainText("Baik");
     await expectScrollableResultsTable(page);
-    for (const width of [320, 390]) {
-      await page.setViewportSize({ width, height: 900 });
-      await expect(firstRow.getByText("Baik", { exact: true })).toBeVisible();
-      await expect(firstRow.getByRole("rowheader")).toContainText(
-        "Kualitas OJK",
-      );
-    }
 
     // Artefak visual landing lengkap di desktop dan ponsel, kedua tema.
     for (const width of [1280, 390]) {

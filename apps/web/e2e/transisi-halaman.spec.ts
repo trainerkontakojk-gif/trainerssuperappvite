@@ -332,7 +332,7 @@ test.describe("transisi antar halaman", () => {
         if (shown && !now) {
           log.push({
             path: location.pathname,
-            ketikShown: Boolean(document.getElementById("ketik-hero-title")),
+            ketikShown: Boolean(document.querySelector(`nav[aria-label="Menu KETIK"]`)),
           });
         }
         shown = now;
@@ -386,7 +386,7 @@ test.describe("transisi antar halaman", () => {
     // Baru setelah itu KETIK tiba. Garis tipis hanya boleh hilang setelah
     // halaman KETIK tampil.
     releaseKetik();
-    await expect(page.locator("#ketik-hero-title")).toBeVisible({
+    await expect(page.getByRole("navigation", { name: "Menu KETIK" })).toBeVisible({
       timeout: 20000,
     });
     await expect(loadBar).toHaveCount(0);
