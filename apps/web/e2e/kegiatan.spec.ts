@@ -1,4 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
+import { settleFiniteAnimations } from "./helpers/settleAnimations";
 import { expect, test, type Page } from "@playwright/test";
 import type { PublicKegiatanResponse, TrainerActivity } from "@trainers/types";
 import {
@@ -470,6 +471,8 @@ test.describe("Kegiatan Trainers", () => {
       await expect(dialog).toBeVisible();
       // The longest program label stretches a native select to its intrinsic width.
       await dialog.getByLabel("Program").selectOption("ketik");
+      // The zoom-in entrance scales every measured box.
+      await settleFiniteAnimations(page);
 
       const layout = await dialog.evaluate((element) => {
         const box = element.getBoundingClientRect();

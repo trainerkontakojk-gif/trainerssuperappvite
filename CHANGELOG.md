@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-25
 
+- test(kegiatan): ukur formulir setelah animasi masuk dialog selesai, supaya tinggi isian tidak terbaca lebih kecil di CI
 - fix(web): sisa audit tampilan. Tombol, isian, dan pilihan setinggi 38,5px atau kurang di Profiler, Manajemen, Monitoring, Akun, dan SIDAK menjadi 44px; persen di Dashboard SIDAK memakai koma desimal; tabel TNA dan peserta EFEK bertumpuk di bawah 1024px, sama seperti halaman lain
 - fix(web): sepuluh temuan audit tampilan PR #236 sampai #253. Unggah gambar skenario KETIK bisa lewat keyboard; dialog resign bertombol 44px, galatnya berwarna, dan menyimpan tidak lagi memuat ulang seluruh halaman; Ruang nonton PDKT dengan dua peserta bisa digulir di HP dan tidak lagi berhimpitan; isian teks 16px di layar sentuh; Lepas penugasan dikonfirmasi dulu; seluruh baris Prioritas agen bisa diketuk di HP; skor Ranking memakai koma desimal dan jam chat berformat Indonesia
 - docs: 47 penjelasan panjang di komentar 36 file kode dipindah ke `docs/catatan-teknis/` (platform, Telefun, KETIK, SIDAK, jadwal shifting, laporan agen). Di kode tersisa ringkasan atau peringatan singkat dengan tautan ke dokumennya. Perilaku aplikasi tidak berubah
