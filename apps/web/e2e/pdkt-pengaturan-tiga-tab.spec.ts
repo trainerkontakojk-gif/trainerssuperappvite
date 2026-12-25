@@ -13,6 +13,7 @@ import {
   openWorkspace,
   pdktMocks,
 } from "./helpers/pdktFlowHarness";
+import { settleFiniteAnimations } from "./helpers/settleAnimations";
 
 interface SavedSettings {
   scenarios: Array<Record<string, unknown> & { id: string }>;
@@ -216,6 +217,8 @@ test.describe("PDKT Pengaturan tiga tab (hermetic)", () => {
       await page.setViewportSize({ width: 390, height: 844 });
       const { audit, dialog } = await openScenarioSettings(page);
       await expect(dialog.getByRole("tab")).toHaveCount(3, { timeout: 20000 });
+      // Dialog membesar saat dibuka; ukur setelah animasinya selesai.
+      await settleFiniteAnimations(page);
       const frame = (await dialog.boundingBox())!;
 
       for (const name of [/^Skenario/, /^Konsumen/, /^AI & gambar/]) {
