@@ -120,7 +120,7 @@ Pakai Tailwind spacing scale konsisten: `4` (16px), `6` (24px), `8` (32px) sebag
 
 - `StatePanel` (`components/ui/state-panel.tsx`): kartu bergaris tanpa latar warna, titik status + kalimat, deskripsi, paling banyak satu aksi. Kosong bergaris putus-putus. Judul galat menyebut apa yang gagal ("Data ranking belum bisa dimuat"), deskripsi berisi pesan dari server.
 - `InlineAlert`: galat aksi di tingkat halaman, satu baris bergaris atas-bawah dengan titik merah, lalu Coba lagi / Tutup.
-- Tombol di kedua komponen minimal 44px; tulis `min-h-[44px]`, bukan `min-h-11` (root 14px membuatnya 38,5px). Berlaku juga untuk `h-11`, `min-w-11`, dan `size-11` pada semua kontrol yang disentuh. `SelectTrigger` dan `TabsList` punya tinggi bawaan yang mengalahkan `h-[44px]`, jadi pakai `min-h-[44px]`.
+- Tombol di kedua komponen minimal 44px; tulis `min-h-[44px]`, bukan `min-h-11` (root 14px membuatnya 38,5px). Berlaku juga untuk `h-11`, `min-w-11`, dan `size-11` pada semua kontrol yang disentuh. `SelectTrigger` dan `TabsList` punya tinggi bawaan yang mengalahkan `h-[44px]`, jadi pakai `min-h-[44px]`. Lint `design/no-short-touch-target` menolak kelas `-11` itu.
 
 ### Foto orang
 
