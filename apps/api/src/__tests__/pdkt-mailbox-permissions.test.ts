@@ -7,9 +7,17 @@ const { mockProfilesQuery, mockSupabaseAdmin } = vi.hoisted(() => {
     in: vi.fn(),
   };
 
+  const mockLinkedPesertaQuery: any = {
+    select: () => mockLinkedPesertaQuery,
+    eq: () => mockLinkedPesertaQuery,
+    maybeSingle: async () => ({ data: null, error: null }),
+  };
+
   const mockSupabaseAdmin: any = {
     from: vi.fn((table: string) => {
       if (table === "profiles") return mockProfilesQuery;
+      // No official participant is linked to this account.
+      if (table === "profiler_peserta") return mockLinkedPesertaQuery;
       return mockSupabaseAdmin;
     }),
   };
@@ -123,7 +131,7 @@ describe("PDKT Mailbox Permissions and Shared Policy", () => {
         neq: vi.fn().mockReturnThis(),
         or: vi.fn().mockReturnThis(),
         order: vi.fn().mockReturnThis(),
-        limit: vi
+        range: vi
           .fn()
           .mockResolvedValue({ data: mockMailboxItems, error: null }),
       };
@@ -138,7 +146,7 @@ describe("PDKT Mailbox Permissions and Shared Policy", () => {
       expect(mockSupabase.or).toHaveBeenCalledWith(
         "is_shared_copy.eq.false,is_shared_copy.is.null",
       );
-      expect(mockSupabase.limit).toHaveBeenCalledWith(100);
+      expect(mockSupabase.range).toHaveBeenCalledWith(0, 99);
       expect(mockSupabaseAdmin.from).toHaveBeenCalledWith("profiles");
       expect(mockProfilesQuery.select).toHaveBeenCalledWith(
         "id, full_name, role",

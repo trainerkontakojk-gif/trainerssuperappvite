@@ -82,6 +82,28 @@ vi.mock("../lib/gemini", () => ({
   generateGeminiContent: (...args: unknown[]) => generateGeminiContent(...args),
 }));
 
+// The audio pipeline (speech extraction, hearing, report) is not under test:
+// one `generateGeminiContent` reply stands for the finished assessment.
+vi.mock("../lib/telefun-scoring", () => ({
+  scoreTelefunRecording: vi.fn(async () => {
+    const { generateGeminiContent } = await import("../lib/gemini");
+    const reply = (await (generateGeminiContent as any)()) as any;
+    if (!reply.success) return reply;
+    const rawAssessment = JSON.parse(reply.text);
+    return {
+      success: true,
+      rawAssessment,
+      reviewContent: false,
+      speechMetrics: {
+        transcript: rawAssessment.transcript,
+        wordsPerMinute: 125,
+        fillerCount: rawAssessment.fillerWords?.count ?? 0,
+        fillerExamples: rawAssessment.fillerWords?.examples ?? [],
+      },
+    };
+  }),
+}));
+
 vi.mock("../lib/telefun-openai-assessment", () => ({
   TELEFUN_OPENAI_SCORING_DISABLED_REASON:
     "Penilaian OpenAI Realtime tidak lagi tersedia untuk Telefun.",
@@ -110,6 +132,8 @@ vi.mock("../lib/telefun-hold-assessment", () => ({
   applyHoldAssessmentToOverallScore: vi.fn((score: number) => score),
 }));
 
+const { AI_TASK_DEFINITIONS } = await import("@trainers/types");
+const { scoreTelefunRecording } = await import("../lib/telefun-scoring");
 const { analyzeVoiceQuality } = await import("../lib/telefun-analysis");
 const { processScoringJob } =
   await import("../services/telefun-scoring-service");
@@ -304,7 +328,7 @@ describe("processScoringJob OpenAI retirement routing", () => {
     expect(mockUpdates).toEqual([]);
   });
 
-  it("keeps Gemini scoring on the Gemini assessment path", async () => {
+  it("scores a Gemini call with the assessment model and completes the claim", async () => {
     seedSession("s1", {
       status: "completed",
       telefun_model_id: "gemini-3.1-flash-live-preview",
@@ -329,9 +353,16 @@ describe("processScoringJob OpenAI retirement routing", () => {
     });
 
     expect(result).toMatchObject({ success: true, status: "completed" });
-    expect(generateGeminiContent).toHaveBeenCalledWith(
-      expect.objectContaining({ model: "gemini-3.8-flash" }),
+    expect(scoreTelefunRecording).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: "u1",
+        modelId: AI_TASK_DEFINITIONS.telefun_assessment.codeDefault,
+      }),
     );
+    expect(mockRpcs).toContainEqual({
+      name: "complete_telefun_scoring",
+      args: expect.objectContaining({ p_claim_token_hash: "gemini-claim" }),
+    });
     expect(requestOpenAITelefunAssessment).not.toHaveBeenCalled();
   });
 });

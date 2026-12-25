@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 const sourceDir = dirname(fileURLToPath(import.meta.url));
 const serverSource = readFileSync(join(sourceDir, "server.ts"), "utf8");
 
-describe("Telefun Gemini-only server wiring", () => {
+describe("Telefun server wiring", () => {
   it("wires the HTTP broker to a cleanup-only facade rather than a creation manager", () => {
     expect(serverSource).toContain("createOpenAIWebRtcHttpHandler({");
     expect(serverSource).toContain("createWebRtcCleanupManager({");
@@ -24,11 +24,9 @@ describe("Telefun Gemini-only server wiring", () => {
     );
   });
 
-  it("contains no active OpenAI WebSocket adapter, sideband, or usage wiring", () => {
+  it("contains no direct OpenAI WebSocket adapter or sideband; relay usage is only logged", () => {
     expect(serverSource).not.toContain("OpenAIRealtimeAdapter");
     expect(serverSource).not.toContain("createOpenAIAdapter");
-    expect(serverSource).not.toContain("createOpenAIUsageAccumulator");
-    expect(serverSource).not.toContain("flushOpenAIRealtimeUsage");
     expect(serverSource).not.toContain("createSidebandClient");
     expect(serverSource).not.toContain("TELEFUN_OPENAI_ENABLED");
   });

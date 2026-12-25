@@ -40,11 +40,17 @@ vi.mock("../lib/openai", () => ({
 }));
 
 import * as sidakService from "../services/sidak-service";
+import {
+  invalidateIndicators,
+  invalidatePeriods,
+} from "../services/sidak/period-indicator";
 
 describe("sidak-service", () => {
   beforeEach(() => {
     pendingResolve = () => ({ data: [], error: null });
     recordedQueryCalls = [];
+    invalidatePeriods();
+    invalidateIndicators();
   });
 
   describe("getPeriods", () => {
@@ -171,7 +177,7 @@ describe("sidak-service", () => {
       expect(r.inserted).toBe(1);
     });
 
-    it("returns 0 for indicator not matching service_type", async () => {
+    it("rejects the whole batch when an indicator belongs to another service", async () => {
       pendingResolve = (table) => {
         if (table === "qa_periods") return { data: { id: "per1", month: 5, year: 2025 }, error: null };
         if (table === "qa_service_rule_versions") return { data: null, error: null };
@@ -179,13 +185,12 @@ describe("sidak-service", () => {
         if (table === "qa_temuan") return { data: [], error: null };
         return { data: [], error: null };
       };
-      const r = await sidakService.createTemuanBatch({
+      await expect(sidakService.createTemuanBatch({
         peserta_id: "p1",
         period_id: "per1",
         service_type: "call",
         items: [{ indicator_id: "i1", nilai: 0 }],
-      });
-      expect(r.inserted).toBe(0);
+      })).rejects.toThrow('Indikator "Wrong" milik layanan email, bukan call');
     });
 
     it("friendly msg for FK error", async () => {

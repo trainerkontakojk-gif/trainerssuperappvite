@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import type { User } from "@supabase/supabase-js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_KETIK_SETTINGS } from "@trainers/types";
+import { DEFAULT_KETIK_SETTINGS, KETIK_ERROR_MESSAGES } from "@trainers/types";
 
 const {
   mockGetSettingsSnapshot,
@@ -91,7 +91,10 @@ describe("KETIK settings conflict response", () => {
     expect(response.status).toBe(500);
     expect(await response.json()).toEqual({
       success: false,
-      error: { code: "INTERNAL_ERROR", message: "DB unavailable" },
+      error: {
+        code: "SETTINGS_LOAD_FAILED",
+        message: KETIK_ERROR_MESSAGES.SETTINGS_LOAD_FAILED,
+      },
     });
   });
 
@@ -170,7 +173,8 @@ describe("KETIK settings conflict response", () => {
       success: false,
       error: {
         code: "SETTINGS_CONFLICT",
-        message: "Settings changed elsewhere.",
+        message:
+          "Pengaturan berubah di tempat lain. Silakan muat ulang dan coba lagi.",
       },
     });
   });
@@ -231,7 +235,8 @@ describe("KETIK settings conflict response", () => {
       success: false,
       error: {
         code: "SETTINGS_CONFLICT",
-        message: "Settings changed elsewhere.",
+        message:
+          "Pengaturan berubah di tempat lain. Silakan muat ulang dan coba lagi.",
       },
     });
   });

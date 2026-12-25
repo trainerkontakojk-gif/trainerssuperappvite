@@ -24,7 +24,7 @@ const mocks = vi.hoisted(() => ({
   remove: vi.fn(),
   analyze: vi.fn(),
   coaching: vi.fn(),
-  permanentlyFail: vi.fn(),
+  retire: vi.fn(),
 }));
 
 vi.mock("../lib/supabase", () => ({
@@ -65,9 +65,9 @@ vi.mock("../services/telefun-scoring-service", () => ({
       state.agent_recording_path ===
         `${userId}/${sessionId}/agent_only.seekable.webm`),
   ),
-  permanentlyFailRetiredOpenAiScoring: mocks.permanentlyFail,
+  retireHistoricalOpenAiScoring: mocks.retire,
   newScoringClaim: vi.fn(() => ({ claimToken: "token", claimTokenHash: "hash" })),
-  TELEFUN_SCORING_CLAIM_TIMEOUT_SECONDS: 300,
+  TELEFUN_SCORING_CLAIM_TIMEOUT_SECONDS: 600,
   TELEFUN_SCORING_CLAIM_OWNER_API_ROUTE: "api-route",
 }));
 
@@ -124,7 +124,7 @@ describe("Telefun Phase 4 recording and server-owned lifecycle", () => {
     }));
     mocks.analyze.mockResolvedValue({ success: true });
     mocks.coaching.mockResolvedValue({ success: true });
-    mocks.permanentlyFail.mockResolvedValue(true);
+    mocks.retire.mockResolvedValue(true);
   });
 
   it("persists upload state through the recording RPC without completing the session", async () => {
@@ -172,15 +172,9 @@ describe("Telefun Phase 4 recording and server-owned lifecycle", () => {
     expect(body.error).toMatchObject({
       code: "TELEFUN_OPENAI_SCORING_DISABLED",
     });
-    expect(mocks.rpc).toHaveBeenCalledWith("claim_telefun_scoring", {
-      p_session_id: "019f45e3-5fac-7cd2-afeb-8069c2f813b3",
-      p_claim_timeout_seconds: 300,
-      p_claim_token_hash: "hash",
-      p_claim_owner: "api-route",
-    });
-    expect(mocks.permanentlyFail).toHaveBeenCalledWith(
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    expect(mocks.retire).toHaveBeenCalledWith(
       "019f45e3-5fac-7cd2-afeb-8069c2f813b3",
-      "hash",
     );
     expect(mocks.analyze).not.toHaveBeenCalled();
   });
@@ -214,7 +208,7 @@ describe("Telefun Phase 4 recording and server-owned lifecycle", () => {
       "complete_telefun_scoring",
       expect.anything(),
     );
-    expect(mocks.permanentlyFail).toHaveBeenCalledWith("session-1", "hash");
+    expect(mocks.retire).toHaveBeenCalledWith("session-1");
   });
 
   it("rejects deletion of an active WebRTC session before touching storage", async () => {

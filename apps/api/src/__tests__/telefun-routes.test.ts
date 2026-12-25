@@ -104,8 +104,8 @@ beforeEach(() => {
   mocks.createAdminClient.mockReturnValue(noDatabaseClient());
 });
 
-describe("Gemini-only Telefun public model and capability reads", () => {
-  it("returns only active Gemini Live records from GET /models?module=telefun", async () => {
+describe("Telefun public model and capability reads", () => {
+  it("returns every active Live record from GET /models?module=telefun", async () => {
     const response = await buildApp(ai).request("/models?module=telefun");
 
     expect(response.status).toBe(200);
@@ -115,29 +115,24 @@ describe("Gemini-only Telefun public model and capability reads", () => {
       "gemini-3.8-live",
       "gemini-4-live",
       "gemini-3.1-flash-live-preview",
+      "openai-gpt-live-1.2",
+      "openai-gpt-live-1.1",
+      "openai-realtime-2.1",
+      "openai-realtime-2.1-mini",
+      "elevenlabs-realtime-v1-max",
+      "elevenlabs-realtime-v1-mini",
     ]);
   });
 
-  it("keeps direct OpenAI text generation available outside Telefun", async () => {
-    mocks.generateOpenAIContent.mockResolvedValue({
-      success: true,
-      text: "Direct OpenAI text remains available.",
-    });
-
+  it("no longer serves free-form text generation to the browser", async () => {
     const response = await buildApp(ai).request("/generate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ model: "gpt-5.6-luna", prompt: "Halo" }),
     });
 
-    expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({
-      success: true,
-      data: { text: "Direct OpenAI text remains available." },
-    });
-    expect(mocks.generateOpenAIContent).toHaveBeenCalledWith(
-      expect.objectContaining({ model: "gpt-5.6-luna" }),
-    );
+    expect(response.status).toBe(404);
+    expect(mocks.generateOpenAIContent).not.toHaveBeenCalled();
   });
 
   it("hard-disables WebRTC capability regardless of supplied rollout values", async () => {
@@ -469,7 +464,8 @@ describe("active Gemini scoring failure fencing", () => {
     };
     const rpc = vi.fn(async (name: string, _args: Record<string, unknown>) => {
       if (name === "claim_telefun_scoring") return { data: true, error: null };
-      if (name === "fail_telefun_scoring") return { data: true, error: null };
+      if (name === "fail_telefun_scoring_permanently")
+        return { data: true, error: null };
       return { data: null, error: null };
     });
     const maybeSingle = vi.fn(async () => ({ data: session, error: null }));
@@ -504,7 +500,7 @@ describe("active Gemini scoring failure fencing", () => {
       ([name]) => name === "claim_telefun_scoring",
     );
     const failCall = rpc.mock.calls.find(
-      ([name]) => name === "fail_telefun_scoring",
+      ([name]) => name === "fail_telefun_scoring_permanently",
     );
     expect(claimCall?.[1]).toMatchObject({
       p_claim_token_hash: expect.any(String),
@@ -562,8 +558,7 @@ describe("historical OpenAI scoring suppression", () => {
       },
     });
     expect(rpc.mock.calls.map(([name]) => name)).toEqual([
-      "claim_telefun_scoring",
-      "fail_telefun_scoring",
+      "retire_telefun_openai_scoring",
     ]);
   });
 

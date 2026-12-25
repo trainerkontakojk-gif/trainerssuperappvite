@@ -23,6 +23,7 @@ vi.mock("../lib/supabase", () => ({
 
 vi.mock("../lib/fetchAuthProfile", () => ({
   fetchAuthProfile: (id: string) => mockFetchAuthProfile(id),
+  fetchRecentAuthProfile: (id: string) => mockFetchAuthProfile(id),
 }));
 
 vi.mock("../hooks/useApi", () => ({

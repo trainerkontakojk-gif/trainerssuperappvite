@@ -132,6 +132,28 @@ vi.mock("../lib/gemini", () => ({
   generateGeminiContent: vi.fn(),
 }));
 
+// The audio pipeline (speech extraction, hearing, report) is not under test:
+// one `generateGeminiContent` reply stands for the finished assessment.
+vi.mock("../lib/telefun-scoring", () => ({
+  scoreTelefunRecording: vi.fn(async () => {
+    const { generateGeminiContent } = await import("../lib/gemini");
+    const reply = (await (generateGeminiContent as any)()) as any;
+    if (!reply.success) return reply;
+    const rawAssessment = JSON.parse(reply.text);
+    return {
+      success: true,
+      rawAssessment,
+      reviewContent: false,
+      speechMetrics: {
+        transcript: rawAssessment.transcript,
+        wordsPerMinute: 125,
+        fillerCount: rawAssessment.fillerWords?.count ?? 0,
+        fillerExamples: rawAssessment.fillerWords?.examples ?? [],
+      },
+    };
+  }),
+}));
+
 vi.mock("../lib/telefun-hold-assessment", () => ({
   normalizeTelefunHoldMetrics: vi.fn(() => ({
     count: 0,
@@ -265,23 +287,23 @@ describe("claimJob", () => {
       Number.NaN,
       Number.POSITIVE_INFINITY,
       120,
-      180,
-      299,
+      300,
+      599,
     ]) {
       await expect(claimJob("session-1", timeoutSeconds)).rejects.toThrow(
-        "integer >= 300",
+        "integer >= 600",
       );
     }
     expect(mockRpcs).toEqual([]);
   });
 
-  it("accepts the shared 300 second lease floor and forwards it unchanged", async () => {
+  it("accepts the shared 600 second lease floor and forwards it unchanged", async () => {
     mockRpcResult = { data: true, error: null };
 
-    await expect(claimJob("session-1", 300)).resolves.toMatchObject({
+    await expect(claimJob("session-1", 600)).resolves.toMatchObject({
       claimed: true,
     });
-    expect(mockRpcs[0].args.p_claim_timeout_seconds).toBe(300);
+    expect(mockRpcs[0].args.p_claim_timeout_seconds).toBe(600);
   });
 });
 
@@ -358,8 +380,16 @@ describe("fetchPendingJobs", () => {
 
     const result = await fetchPendingJobs(5);
     expect(result).toHaveLength(2);
-    expect(result[0]).toEqual({ sessionId: "s1", userId: "u1" });
-    expect(result[1]).toEqual({ sessionId: "s2", userId: "u2" });
+    expect(result[0]).toEqual({
+      sessionId: "s1",
+      userId: "u1",
+      retiredOpenAi: false,
+    });
+    expect(result[1]).toEqual({
+      sessionId: "s2",
+      userId: "u2",
+      retiredOpenAi: false,
+    });
   });
 
   it("includes processing sessions so stale leases can be reclaimed", async () => {
@@ -398,7 +428,9 @@ describe("fetchPendingJobs", () => {
 
     const result = await fetchPendingJobs(5);
 
-    expect(result).toEqual([{ sessionId: "webrtc-ready", userId: "u2" }]);
+    expect(result).toEqual([
+      { sessionId: "webrtc-ready", userId: "u2", retiredOpenAi: true },
+    ]);
   });
 
   it("includes terminal historical OpenAI jobs before the retired WebRTC readiness gate", async () => {
@@ -414,7 +446,7 @@ describe("fetchPendingJobs", () => {
     });
 
     await expect(fetchPendingJobs(5)).resolves.toEqual([
-      { sessionId: "historical-webrtc", userId: "u1" },
+      { sessionId: "historical-webrtc", userId: "u1", retiredOpenAi: true },
     ]);
   });
 
@@ -431,7 +463,11 @@ describe("fetchPendingJobs", () => {
     });
 
     await expect(fetchPendingJobs(5)).resolves.toEqual([
-      { sessionId: "transport-only-terminal", userId: "u1" },
+      {
+        sessionId: "transport-only-terminal",
+        userId: "u1",
+        retiredOpenAi: true,
+      },
     ]);
   });
 

@@ -4,11 +4,11 @@ const { generateContent } = vi.hoisted(() => ({
   generateContent: vi.fn(),
 }));
 
-vi.mock("../lib/ai-models", () => ({
-  AI_MODELS: [],
-  DEFAULT_AI_MODEL_ID: "gemini-test",
-  getGeminiClient: () => ({ models: { generateContent } }),
-  getProviderFromModelId: () => "gemini",
+vi.mock("@google/genai", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@google/genai")>()),
+  GoogleGenAI: class {
+    models = { generateContent };
+  },
 }));
 
 vi.mock("../lib/ai-usage", () => ({
@@ -48,7 +48,7 @@ describe("Gemini sampling parameter compatibility", () => {
     expect(result).toMatchObject({ success: true, text: "ok" });
     expect(generateContent).toHaveBeenCalledTimes(2);
     const retry = generateContent.mock.calls[1][0];
-    expect(retry.config).not.toHaveProperty("systemInstruction");
+    expect(retry.config.systemInstruction).toBeUndefined();
     expect(retry.contents[0].parts[0].text).toContain("Return a short answer.");
     expect(retry.config).not.toHaveProperty("temperature");
   });

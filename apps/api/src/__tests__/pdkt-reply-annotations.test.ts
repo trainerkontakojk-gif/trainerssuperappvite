@@ -4,6 +4,13 @@ const mockCallAI = vi.hoisted(() => vi.fn());
 
 // evaluation-service mengimpor klien AI/Supabase lewat shared-utils; tes ini
 // memakai jawaban AI tiruan.
+vi.mock("../lib/supabase", () => ({
+  createAdminClient: () => ({
+    // No stored model policy: every AI task uses its code default.
+    from: () => ({ select: async () => ({ data: [], error: null }) }),
+  }),
+}));
+
 vi.mock("../services/pdkt/shared-utils", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../services/pdkt/shared-utils")>()),
   callAI: mockCallAI,

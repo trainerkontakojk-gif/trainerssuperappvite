@@ -27,7 +27,9 @@ vi.mock("../lib/supabase", () => ({
   createAdminClient: vi.fn(),
 }));
 
+import { invalidatePublishedRuleVersions } from "../services/sidak/rule-version-resolver";
 import {
+  invalidateRuleIndicatorSnapshots,
   normalizePeriodScoringRows,
   loadPeriodScoringContext,
   mergeServiceWeights,
@@ -205,6 +207,8 @@ describe("mergeServiceWeights", () => {
 describe("loadPeriodScoringContext", () => {
   beforeEach(() => {
     pendingResolve = () => ({ data: [], error: null });
+    invalidatePublishedRuleVersions();
+    invalidateRuleIndicatorSnapshots();
   });
 
   it("returns fallback when no rule version exists", async () => {

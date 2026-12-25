@@ -13,8 +13,8 @@ const mockKetikData = [
     consumer_city: "Bandung",
     simulation_duration: 90,
     messages: [
-      { role: "user", text: "Halo", timestamp: "2026-05-20T10:00:00Z" },
-      { role: "ai", text: "Halo juga", timestamp: "2026-05-20T10:05:00Z" },
+      { id: "m1", sender: "agent", text: "Halo", timestamp: "2026-05-20T10:00:00Z" },
+      { id: "m2", sender: "consumer", text: "Halo juga", timestamp: "2026-05-20T10:05:00Z" },
     ],
     final_score: 82,
     empathy_score: 80,
@@ -213,7 +213,8 @@ describe("getMonitoringHistory — enriched data", () => {
     const result = await getMonitoringHistory();
     const ketik = result.find((e) => e.id === "ketik-1");
     expect(ketik).toBeDefined();
-    expect(ketik!.duration_seconds).toBe(90);
+    // First to last message; simulation_duration is only the chosen limit.
+    expect(ketik!.duration_seconds).toBe(300);
     expect(ketik!.scores).toBeDefined();
     expect(ketik!.scores!.final).toBe(82);
     expect(ketik!.scores!.empathy).toBe(80);

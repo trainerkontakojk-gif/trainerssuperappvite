@@ -26,6 +26,8 @@ vi.mock("../lib/api", () => ({
     settings: {
       $get: vi.fn().mockResolvedValue({
         headers: new Headers({ "x-settings-version": "absent" }),
+        scenarios: [],
+        consumerTypes: [],
       }),
     },
     mailbox: { ":id": { $get: mailboxDetailGetMock } },

@@ -2,6 +2,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockCallAI = vi.hoisted(() => vi.fn());
 
+vi.mock("../lib/supabase", () => ({
+  createAdminClient: () => ({
+    // No stored model policy: every AI task uses its code default.
+    from: () => ({ select: async () => ({ data: [], error: null }) }),
+  }),
+}));
+
 vi.mock("../services/pdkt/shared-utils", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("../services/pdkt/shared-utils")>();
@@ -41,6 +48,16 @@ function makeEmail(
   };
 }
 
+const CONSUMER_POINTS = [
+  {
+    quote: "Test body content.",
+    summary: "Konsumen meminta penjelasan.",
+    status: "answered",
+    reason: null,
+    replyQuote: null,
+  },
+];
+
 function makeAiEvaluation(
   overrides: Record<string, unknown> = {},
 ): Record<string, unknown> {
@@ -58,6 +75,7 @@ function makeAiEvaluation(
     contentGaps: [],
     feedback: "Baik.",
     annotations: [],
+    consumerPoints: CONSUMER_POINTS,
     ...overrides,
   };
 }
@@ -263,6 +281,7 @@ describe("evaluateAgentResponse single-turn invariant", () => {
       success: true,
       text: JSON.stringify({
         annotations: [],
+        consumerPoints: CONSUMER_POINTS,
         score: 92,
         scoreBreakdown: {
           recipientDirectionScore: 91,
@@ -504,6 +523,7 @@ describe("evaluateAgentResponse single-turn invariant", () => {
       success: true,
       text: JSON.stringify({
         annotations: [],
+        consumerPoints: CONSUMER_POINTS,
         score: 87,
         feedback: "Baik.",
         extraField: "ignored",
@@ -533,6 +553,7 @@ describe("evaluateAgentResponse single-turn invariant", () => {
       success: true,
       text: JSON.stringify({
         annotations: [],
+        consumerPoints: CONSUMER_POINTS,
         scoreBreakdown: {
           recipientDirectionScore: 91,
           normativeResponseScore: 94,
@@ -584,6 +605,7 @@ describe("evaluateAgentResponse single-turn invariant", () => {
 
     expect(result).toEqual({
       success: false,
+      errorCode: "ai_invalid_output",
       error: "Respons evaluasi AI tidak sesuai format yang diharapkan.",
     });
     expect(mockCallAI).toHaveBeenCalledTimes(3);
@@ -639,6 +661,7 @@ describe("evaluateAgentResponse single-turn invariant", () => {
 
     expect(result).toEqual({
       success: false,
+      errorCode: "ai_invalid_output",
       error: "Respons evaluasi AI tidak sesuai format yang diharapkan.",
     });
     expect(mockCallAI).toHaveBeenCalledTimes(3);
@@ -660,6 +683,7 @@ describe("evaluateAgentResponse single-turn invariant", () => {
 
     expect(result).toEqual({
       success: false,
+      errorCode: "ai_unavailable",
       error: "Provider rejected the request.",
     });
     expect(mockCallAI).toHaveBeenCalledTimes(1);
@@ -670,6 +694,7 @@ describe("evaluateAgentResponse single-turn invariant", () => {
       success: true,
       text: JSON.stringify({
         annotations: [],
+        consumerPoints: CONSUMER_POINTS,
         score: 96,
         scoreBreakdown: {
           recipientDirectionScore: 96,
@@ -718,7 +743,9 @@ describe("evaluateAgentResponse single-turn invariant", () => {
     expect(result.scoreBreakdown?.recipientDirectionScore).toBe(60);
     expect(result.scoreBreakdown?.normativeResponseScore).toBe(95);
     expect(result.feedback).toContain("Catatan sistem");
-    expect(result.feedback).toContain("recipient conflict");
+    expect(result.feedback).toContain(
+      "sapaan atau penutup balasan tidak sesuai dengan penerima email",
+    );
   });
 
   it("does not append a cap note when deterministic caps change no persisted value", async () => {
@@ -776,6 +803,7 @@ describe("evaluateAgentResponse single-turn invariant", () => {
 
     expect(result).toEqual({
       success: false,
+      errorCode: "evaluation_failed",
       error:
         "Invalid email context for evaluation. Need exactly one consumer email and one agent reply.",
     });

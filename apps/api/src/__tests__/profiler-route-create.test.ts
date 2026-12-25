@@ -60,6 +60,7 @@ describe("POST /profiler/peserta", () => {
     expect(json.success).toBe(true);
     expect(mockCreatePeserta).toHaveBeenCalledWith(
       expect.objectContaining({ nama: "Agent A", foto_url: expect.stringContaining("profiler-foto") }),
+      "test-user-id",
     );
   });
 

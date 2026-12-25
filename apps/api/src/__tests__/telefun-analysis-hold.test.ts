@@ -60,6 +60,28 @@ vi.mock("../lib/gemini", () => ({
   generateGeminiContent: vi.fn(() => Promise.resolve(mockState.geminiResponse)),
 }));
 
+// The audio pipeline (speech extraction, hearing, report) is not under test:
+// one `generateGeminiContent` reply stands for the finished assessment.
+vi.mock("../lib/telefun-scoring", () => ({
+  scoreTelefunRecording: vi.fn(async () => {
+    const { generateGeminiContent } = await import("../lib/gemini");
+    const reply = (await (generateGeminiContent as any)()) as any;
+    if (!reply.success) return reply;
+    const rawAssessment = JSON.parse(reply.text);
+    return {
+      success: true,
+      rawAssessment,
+      reviewContent: false,
+      speechMetrics: {
+        transcript: rawAssessment.transcript,
+        wordsPerMinute: 125,
+        fillerCount: rawAssessment.fillerWords?.count ?? 0,
+        fillerExamples: rawAssessment.fillerWords?.examples ?? [],
+      },
+    };
+  }),
+}));
+
 vi.mock("../lib/telefun-communication-profile", () => ({
   enrichAssessmentWithCommunicationProfile: vi.fn((a: any) => a),
 }));
@@ -222,7 +244,8 @@ describe("Telefun analysis with hold assessment", () => {
     });
 
     expect(result.success).toBe(true);
-    expect(result.assessment?.overallScore).toBe(8);
+    // The average of the five indicators, not the number the model wrote.
+    expect(result.assessment?.overallScore).toBe(7.8);
     expect(mockState.updates).toEqual([]);
   });
 
@@ -265,7 +288,7 @@ describe("Telefun analysis with hold assessment", () => {
     expect(result.success).toBe(true);
     expect(result.assessment?.holdManagement?.verdict).toBe("Kurang");
     expect(result.assessment?.holdManagement?.score).toBe(4);
-    expect(result.assessment?.overallScore).toBe(7.3);
+    expect(result.assessment?.overallScore).toBe(7.2);
   });
 
   it.each([undefined, null, ""])(

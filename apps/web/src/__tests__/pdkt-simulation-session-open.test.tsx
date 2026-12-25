@@ -163,7 +163,10 @@ describe("PDKT simulation session open", () => {
 
     expect(await screen.findByText(/Lampiran \(1\)/)).toBeDefined();
     expect(mailboxDetailGetMock).toHaveBeenCalledTimes(1);
-    expect(mailboxDetailGetMock).toHaveBeenCalledWith({ param: { id: "m1" } });
+    expect(mailboxDetailGetMock).toHaveBeenCalledWith({
+      param: { id: "m1" },
+      query: {},
+    });
   });
 
   it("keeps the settings version and synchronizes a newer revision to the landing page", async () => {
@@ -193,7 +196,10 @@ describe("PDKT simulation session open", () => {
     await user.click(
       await screen.findByRole("menuitem", { name: "Pengaturan" }),
     );
-    await user.click(await screen.findByRole("button", { name: "Simpan" }));
+    // Simpan is only enabled once something has changed.
+    await user.click(await screen.findByRole("tab", { name: /^Konsumen/ }));
+    await user.click(screen.getByRole("radio", { name: /^Realistis/ }));
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
 
     expect(settingsPostMock).toHaveBeenCalledTimes(1);
     expect(settingsPostMock.mock.calls[0][1]).toEqual({

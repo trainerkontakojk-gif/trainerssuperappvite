@@ -1,26 +1,31 @@
-import { describe, it, expect, vi } from "vitest";
-import * as ketikService from "../services/ketik-service";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { mockRpc } = vi.hoisted(() => ({ mockRpc: vi.fn() }));
 
 vi.mock("../lib/supabase", () => ({
   createAdminClient: () => ({
-    from: vi.fn().mockReturnThis(),
-    select: vi.fn().mockReturnThis(),
-    eq: vi.fn().mockReturnThis(),
-    maybeSingle: vi
-      .fn()
-      .mockResolvedValue({ data: { session_id: "sess1" }, error: null }),
-    update: vi.fn().mockReturnThis(),
-    or: vi.fn().mockReturnThis(),
-    order: vi.fn().mockReturnThis(),
-    limit: vi.fn().mockReturnThis(),
+    // No stored model policy: every AI task uses its code default.
+    from: () => ({ select: async () => ({ data: [], error: null }) }),
+    rpc: mockRpc,
   }),
 }));
 
+import * as ketikService from "../services/ketik-service";
+
 describe("KETIK Worker Service", () => {
-  it("should process oldest queued job", async () => {
-    // Mocking the behavior of claimAndProcessKetikReviewJob as well if needed
-    // But let's just test that it tries to find a job
+  beforeEach(() => {
+    mockRpc.mockReset();
+  });
+
+  it("asks the database for the oldest queued job and reports an empty queue", async () => {
+    mockRpc.mockResolvedValue({ data: null, error: null });
+
     const result = await ketikService.processOldestQueuedJob("worker1");
-    expect(result).toBeDefined();
+
+    expect(result).toEqual({ status: "no_jobs" });
+    expect(mockRpc).toHaveBeenCalledWith(
+      "claim_ketik_review",
+      expect.objectContaining({ p_worker: "worker1", p_session: null }),
+    );
   });
 });

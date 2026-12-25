@@ -22,7 +22,7 @@ import {
 const cursor: SidakSimulationCursor = {
   occurredAt: "2026-09-10T10:00:00.000Z",
   module: "pdkt",
-  historyId: "00000000-0000-0000-0000-000000000002",
+  historyId: "00000000-0000-4000-8000-000000000002",
 };
 
 describe("SIDAK agent simulation contracts", () => {

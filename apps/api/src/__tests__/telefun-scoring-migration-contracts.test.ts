@@ -133,7 +133,10 @@ describe("Telefun scoring lifecycle migration contract", () => {
       "20261026150000_telefun_failed_capture_scoring_policy.sql";
     const serviceRoleGuardFile =
       "20261008150000_guard_exposed_service_role_functions.sql";
+    const permanentFailureFile =
+      "20261104090000_telefun_scoring_permanent_failure.sql";
     const allowed = new Set([
+      permanentFailureFile,
       retryFile,
       terminalFile,
       phase4File,

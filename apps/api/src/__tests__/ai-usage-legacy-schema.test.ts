@@ -1,11 +1,29 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockFrom } = vi.hoisted(() => ({
-  mockFrom: vi.fn(),
-}));
+const { mockFrom, missingScheduleTable } = vi.hoisted(() => {
+  // An older database has no price schedule either.
+  const missingScheduleTable: any = {
+    select: () => missingScheduleTable,
+    eq: () => missingScheduleTable,
+    lte: () => missingScheduleTable,
+    order: () => missingScheduleTable,
+    limit: () => missingScheduleTable,
+    maybeSingle: async () => ({
+      data: null,
+      error: {
+        code: "PGRST205",
+        message: "Could not find the table 'public.ai_pricing_schedule'",
+      },
+    }),
+  };
+  return { mockFrom: vi.fn(), missingScheduleTable };
+});
 
 vi.mock("../lib/supabase", () => ({
-  createAdminClient: vi.fn(() => ({ from: mockFrom })),
+  createAdminClient: vi.fn(() => ({
+    from: (table: string) =>
+      table === "ai_pricing_schedule" ? missingScheduleTable : mockFrom(table),
+  })),
 }));
 
 import { logAiUsage } from "../lib/ai-usage";

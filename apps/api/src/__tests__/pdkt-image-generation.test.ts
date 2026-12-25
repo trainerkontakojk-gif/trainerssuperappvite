@@ -13,6 +13,13 @@ const buildValidGeneratedBody = vi.hoisted(() => (wordCount = 600) => {
 });
 
 // Mock AI libraries
+vi.mock("../lib/supabase", () => ({
+  createAdminClient: () => ({
+    // No stored model policy: every AI task uses its code default.
+    from: () => ({ select: async () => ({ data: [], error: null }) }),
+  }),
+}));
+
 vi.mock("../lib/gemini", () => ({
   generateGeminiContent: vi.fn().mockResolvedValue({ success: true, text: JSON.stringify({ subject: "Test Subject", body: buildValidGeneratedBody() }) }),
 }));

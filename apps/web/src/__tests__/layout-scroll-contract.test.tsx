@@ -44,6 +44,16 @@ vi.mock("../lib/session-logout", () => ({
 import { DashboardLayout } from "../components/Layout";
 import { MobileTabBar } from "../components/layout/MobileTabBar";
 
+// jsdom has no ResizeObserver; the layout only uses it to track its own size.
+vi.stubGlobal(
+  "ResizeObserver",
+  class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  },
+);
+
 describe("DashboardLayout workspace scroll contract", () => {
   it("keeps the workspace lane shrinkable and keyboard reachable", () => {
     render(<DashboardLayout />);

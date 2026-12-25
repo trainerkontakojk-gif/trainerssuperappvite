@@ -29,7 +29,7 @@ describe("KETIK Service - Settings", () => {
       expect(settings.simulationDuration).toBe(5);
     });
 
-    it("keeps the historical default fallback when the settings read fails", async () => {
+    it("surfaces a failed settings read instead of pretending defaults were saved", async () => {
       mockFrom.mockReturnValue({
         select: vi.fn().mockReturnThis(),
         eq: vi.fn().mockReturnThis(),
@@ -38,12 +38,9 @@ describe("KETIK Service - Settings", () => {
           .mockResolvedValue({ data: null, error: { message: "DB error" } }),
       });
 
-      await expect(ketikService.getSettings("user1")).resolves.toEqual(
-        expect.objectContaining({
-          selectedModel: "gemini-3.8-flash",
-          simulationDuration: 5,
-        }),
-      );
+      await expect(ketikService.getSettings("user1")).rejects.toMatchObject({
+        message: "DB error",
+      });
     });
 
     it("returns a settings snapshot with an absent version when no row exists", async () => {
@@ -70,7 +67,7 @@ describe("KETIK Service - Settings", () => {
           data: {
             settings: {
               ketik: {
-                selectedModel: "openai/gpt-4o-mini",
+                selectedModel: "gemini-3.5-flash-lite",
                 simulationDuration: 10,
                 responsePacingMode: "training_fast",
               },
@@ -80,7 +77,7 @@ describe("KETIK Service - Settings", () => {
         }),
       });
       const settings = await ketikService.getSettings("user1");
-      expect(settings.selectedModel).toBe("gpt-5.4-mini");
+      expect(settings.selectedModel).toBe("gemini-3.5-flash-lite");
       expect(settings.simulationDuration).toBe(10);
       expect(settings.responsePacingMode).toBe("training_fast");
     });
