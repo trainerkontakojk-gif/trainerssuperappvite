@@ -10,7 +10,7 @@ import {
   loadLiveRoom,
   type LiveRoomSnapshot,
 } from "./snapshot";
-import { toUpdate } from "./view";
+import { participantState, toUpdate } from "./view";
 
 async function linkedParticipant(actor: Actor) {
   const { data, error } = await supabaseAdmin
@@ -40,7 +40,7 @@ export async function watchLiveRoom(
   const linked = await linkedParticipant(actor);
   const own = room.participants.find((row) => row.peserta_id === linked?.id);
   // Watching the others first would give the answers away.
-  if (own && (!own.session || own.session.state === "active"))
+  if (own && participantState(own) !== "selesai")
     throw new LiveRoomError("LIVE_ROOM_OWN_TURN");
   admitViewer(
     room.id,

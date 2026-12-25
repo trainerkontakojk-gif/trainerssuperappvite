@@ -19,6 +19,8 @@ interface ReplyComposerProps {
   /** Mengirim balasan; `true` bila berhasil sehingga draf boleh dibuang. */
   onSend: (text: string) => Promise<boolean> | void;
   isLoading: boolean;
+  /** Draf saat ini, dan apakah dialog konfirmasi kirim terbuka. */
+  onDraft?: (draft: { text: string; confirming: boolean }) => void;
 }
 
 function readDraft(key: string) {
@@ -65,6 +67,7 @@ export function ReplyComposer({
   subject,
   onSend,
   isLoading,
+  onDraft,
 }: ReplyComposerProps) {
   const draftKey = `pdkt_draft_${mailboxId}`;
   const textareaId = useId();
@@ -100,6 +103,10 @@ export function ReplyComposer({
     },
     [draftKey],
   );
+
+  useEffect(() => {
+    onDraft?.({ text: replyText, confirming: confirmOpen });
+  }, [onDraft, replyText, confirmOpen]);
 
   const words = replyText.trim() ? replyText.trim().split(/\s+/).length : 0;
   const sending = isLoading || phase === "sending";

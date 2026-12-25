@@ -3,9 +3,10 @@ import {
   LIVE_ROOM_MAX_PARTICIPANTS,
   type AssignableParticipant,
   type LiveRoomEntry,
+  type LiveRoomModule,
 } from "@trainers/types";
 import { ApiError } from "@/lib/api";
-import { liveRoomsApi } from "@/lib/live-rooms";
+import { LIVE_ROOM_MODULE_LABELS, liveRoomsApi } from "@/lib/live-rooms";
 import { simulationAssignmentsApi } from "@/lib/simulation-assignments";
 import { useAuthStore } from "@/store/authStore";
 import { ketikApi } from "@/routes/ketik/ketikApi";
@@ -26,6 +27,10 @@ import {
 type Choices = {
   participants: AssignableParticipant[];
   scenarios: { value: string; label: string }[];
+  /** Label of each participant's own KETIK assignment. */
+  assigned: ReadonlyMap<string, string>;
+  /** Unanswered PDKT emails per participant. */
+  waitingEmails: Record<string, number>;
 };
 type State =
   | { status: "memuat" }
@@ -57,6 +62,9 @@ function reducer(state: State, event: Event): State {
         : state;
   }
 }
+
+/** Dropdown value for "use the assignment"; the API calls it null. */
+const ASSIGNED = "@penugasan";
 
 const ENTRIES: { value: LiveRoomEntry; title: string; detail: string }[] = [
   {
@@ -131,7 +139,8 @@ export function CreateLiveRoomDialog({
   const userId = useAuthStore((store) => store.session?.user.id);
   const [state, dispatch] = useReducer(reducer, { status: "memuat" });
   const [name, setName] = useState("");
-  const [scenarioId, setScenarioId] = useState<string | null>(null);
+  const [module, setModule] = useState<LiveRoomModule>("ketik");
+  const [picked, setPicked] = useState<Record<string, string>>({});
   const [people, setPeople] = useState<ReadonlySet<string>>(new Set());
   const [entry, setEntry] = useState<LiveRoomEntry>("terbuka");
   const [guestLink, setGuestLink] = useState(false);
@@ -146,8 +155,10 @@ export function CreateLiveRoomDialog({
     Promise.all([
       simulationAssignmentsApi.participants(),
       ketikApi.getSettings(userId),
+      simulationAssignmentsApi.list("ketik"),
+      liveRoomsApi.waitingEmails(),
     ])
-      .then(([participants, settings]) => {
+      .then(([participants, settings, assignments, waitingEmails]) => {
         if (cancelled) return;
         dispatch({
           type: "loaded",
@@ -157,6 +168,15 @@ export function CreateLiveRoomDialog({
               value: id,
               label: title,
             })),
+            assigned: new Map(
+              assignments.map(({ participantId, scenarios }) => [
+                participantId,
+                scenarios.length === 1
+                  ? `Sesuai Penugasan: ${scenarios[0].title}`
+                  : `Sesuai Penugasan: ${scenarios.length} skenario, diacak`,
+              ]),
+            ),
+            waitingEmails,
           },
         });
       })
@@ -168,15 +188,34 @@ export function CreateLiveRoomDialog({
     };
   }, [loading, userId]);
 
-  const complete = name.trim() !== "" && scenarioId !== null && people.size > 0;
+  const choices = "choices" in state ? state.choices : null;
+  const scenarioOf = (id: string) =>
+    picked[id] ?? (choices?.assigned.has(id) ? ASSIGNED : null);
+  const undecided =
+    module === "ketik"
+      ? choices?.participants.find(
+          ({ id }) => people.has(id) && scenarioOf(id) === null,
+        )
+      : undefined;
+  const complete = name.trim() !== "" && people.size > 0 && !undecided;
   const create = async () => {
     if (state.status !== "siap" || !complete) return;
     dispatch({ type: "save" });
     try {
       const { id } = await liveRoomsApi.create({
+        ...(module === "ketik"
+          ? {
+              module,
+              participants: [...people].map((id) => {
+                const scenarioId = scenarioOf(id);
+                return {
+                  id,
+                  scenarioId: scenarioId === ASSIGNED ? null : scenarioId,
+                };
+              }),
+            }
+          : { module, participantIds: [...people] }),
         name: name.trim(),
-        scenarioId,
-        participantIds: [...people],
         entry,
         guestLink,
         maskNames,
@@ -210,7 +249,7 @@ export function CreateLiveRoomDialog({
             Buat ruang nonton
           </DialogTitle>
           <DialogDescription className="text-caption text-fg2">
-            Simulasi KETIK pertama yang dimulai peserta ini otomatis masuk ke
+            Peserta tidak mendapat pemberitahuan. Simulasinya otomatis tampil di
             ruang.
           </DialogDescription>
         </header>
@@ -253,23 +292,22 @@ export function CreateLiveRoomDialog({
                   className="h-[44px] bg-background"
                 />
               </div>
-              <div className="flex flex-col gap-2">
-                <label
-                  htmlFor="skenario-ruang"
-                  className="text-label font-semibold text-foreground"
-                >
-                  Skenario KETIK
-                </label>
-                <SettingsDropdown
-                  id="skenario-ruang"
-                  label="Skenario KETIK"
-                  value={scenarioId}
-                  options={state.choices.scenarios}
-                  onValueChange={setScenarioId}
-                  placeholder="Pilih skenario"
-                  container={container}
-                />
-              </div>
+              <Group legend="Modul">
+                <div className="grid grid-cols-2 gap-2">
+                  {(["ketik", "pdkt"] as const).map((value) => (
+                    <Button
+                      key={value}
+                      type="button"
+                      variant={module === value ? "default" : "outline"}
+                      aria-pressed={module === value}
+                      className="min-h-[44px]"
+                      onClick={() => setModule(value)}
+                    >
+                      {LIVE_ROOM_MODULE_LABELS[value]}
+                    </Button>
+                  ))}
+                </div>
+              </Group>
               <Group
                 legend={`Peserta yang tampil (${people.size} dari ${LIVE_ROOM_MAX_PARTICIPANTS})`}
               >
@@ -281,6 +319,41 @@ export function CreateLiveRoomDialog({
                     limit={LIVE_ROOM_MAX_PARTICIPANTS}
                     disabled={saving}
                     container={container}
+                    statusOf={
+                      module === "pdkt"
+                        ? (id) => {
+                            const count = state.choices.waitingEmails[id];
+                            return count
+                              ? `${count} email belum dibalas`
+                              : "Belum ada email";
+                          }
+                        : undefined
+                    }
+                    renderSelected={
+                      module === "ketik"
+                        ? ({ id, nama }) => {
+                            const own = state.choices.assigned.get(id);
+                            return (
+                              <SettingsDropdown
+                                id={`skenario-${id}`}
+                                label={`Skenario ${nama}`}
+                                value={scenarioOf(id)}
+                                options={[
+                                  ...(own
+                                    ? [{ value: ASSIGNED, label: own }]
+                                    : []),
+                                  ...state.choices.scenarios,
+                                ]}
+                                onValueChange={(value) =>
+                                  setPicked((all) => ({ ...all, [id]: value }))
+                                }
+                                placeholder="Pilih skenario"
+                                container={container}
+                              />
+                            );
+                          }
+                        : undefined
+                    }
                     onToggle={(id) => {
                       const next = new Set(people);
                       if (!next.delete(id)) next.add(id);
@@ -288,6 +361,13 @@ export function CreateLiveRoomDialog({
                     }}
                   />
                 </div>
+                <p className="text-caption text-fg2">
+                  {module === "pdkt"
+                    ? "Email yang dibuka peserta langsung tampil. Buat emailnya lewat Penugasan di PDKT."
+                    : undecided
+                      ? `Pilih skenario untuk ${undecided.nama}.`
+                      : "Skenario yang dipilih di sini hanya untuk ruang ini. Penugasan peserta tidak berubah."}
+                </p>
               </Group>
               <Group legend="Yang bisa menonton">
                 <div className={checklistClass}>

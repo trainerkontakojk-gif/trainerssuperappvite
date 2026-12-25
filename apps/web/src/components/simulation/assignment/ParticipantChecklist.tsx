@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import type { AssignableParticipant } from "@trainers/types";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
@@ -19,6 +19,7 @@ export function ChecklistRow({
   status,
   radioGroup,
   onToggle,
+  children,
 }: {
   checked: boolean;
   disabled?: boolean;
@@ -28,6 +29,8 @@ export function ChecklistRow({
   /** Only one row of this group can be picked. */
   radioGroup?: string;
   onToggle: () => void;
+  /** Shown under the row, lined up with the title. */
+  children?: ReactNode;
 }) {
   return (
     <li>
@@ -52,6 +55,7 @@ export function ChecklistRow({
           </span>
         )}
       </label>
+      {children && <div className="pr-3.5 pb-3 pl-11">{children}</div>}
     </li>
   );
 }
@@ -63,6 +67,7 @@ export function ParticipantChecklist({
   selected,
   onToggle,
   statusOf,
+  renderSelected,
   disabled,
   limit = Infinity,
   container,
@@ -72,6 +77,8 @@ export function ParticipantChecklist({
   selected: ReadonlySet<string>;
   onToggle: (participantId: string) => void;
   statusOf?: (participantId: string) => string;
+  /** What to set for a picked participant, under their name. */
+  renderSelected?: (person: AssignableParticipant) => ReactNode;
   disabled?: boolean;
   /** Once this many are picked, the others cannot be added. */
   limit?: number;
@@ -137,7 +144,9 @@ export function ParticipantChecklist({
                 disabled || (selected.size >= limit && !selected.has(person.id))
               }
               onToggle={() => onToggle(person.id)}
-            />
+            >
+              {selected.has(person.id) && renderSelected?.(person)}
+            </ChecklistRow>
           ))}
         </ul>
       ) : (

@@ -22,6 +22,10 @@ const errors = {
     409,
     "Ada peserta yang masih tampil di ruang lain. Tutup ruang itu dulu.",
   ],
+  LIVE_ROOM_ASSIGNMENT_MISSING: [
+    409,
+    "Ada peserta yang belum punya Penugasan. Pilih skenarionya di ruang ini.",
+  ],
   LIVE_ROOM_PARTICIPANT_MISSING: [
     404,
     "Ada peserta yang sudah tidak terdaftar. Muat ulang daftar peserta.",

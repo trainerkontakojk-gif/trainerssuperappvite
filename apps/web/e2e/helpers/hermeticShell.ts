@@ -209,6 +209,12 @@ const NO_SIMULATION_ASSIGNMENTS: ApiMock[] = [
     path: "/api/v1/pdkt/mailbox/locked",
     body: { success: true, data: [] },
   },
+  // Tidak ada ruang nonton yang menampilkan email PDKT yang sedang dibuka.
+  {
+    method: "POST",
+    path: "/api/v1/live-rooms/activity",
+    body: { success: true, data: { live: false } },
+  },
 ];
 
 function matchesApiMock(
