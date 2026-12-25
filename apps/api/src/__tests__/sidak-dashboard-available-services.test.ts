@@ -13,6 +13,15 @@ let mvState: "returns-data" | "returns-null" | "throws-error" = "returns-null";
 let mvData: Record<string, any> | null = null;
 let mockTemuan: any[] = [];
 
+// Session selection has its own coverage; here the default mode applies.
+vi.mock("../services/sidak/scoring-policy", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("../services/sidak/scoring-policy")
+  >()),
+  getSidakSessionSelection: vi.fn().mockResolvedValue("nilai_terburuk"),
+  loadSessionCutoffResolver: vi.fn().mockResolvedValue(() => null),
+}));
+
 vi.mock("../lib/supabase", () => ({
   supabaseAdmin: {
     from: vi.fn((tableName: string) => {

@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
+  applyKeysetPage,
   mockIndicators,
   mockWeights,
+  pesertaFromTemuan,
 } from "./helpers/sidak-dashboard-fixtures";
 
 const mockPeriods = [
@@ -30,6 +32,7 @@ function applyQueryFilters(
     eq: Array<{ column: string; value: unknown }>;
     in: Array<{ column: string; values: unknown[] }>;
     not: Array<{ column: string; operator: string; value: unknown }>;
+    page: { gte?: string; gt?: string; lt?: string; limit?: number };
     rangeFrom: number;
     rangeTo: number;
   },
@@ -56,7 +59,7 @@ function applyQueryFilters(
     filtered = filtered.filter((row) => !excluded.has(String(row[column])));
   }
 
-  return filtered.slice(state.rangeFrom, state.rangeTo + 1);
+  return applyKeysetPage(filtered, state.page).slice(state.rangeFrom, state.rangeTo + 1);
 }
 
 function buildQueryResult(
@@ -65,6 +68,7 @@ function buildQueryResult(
     eq: Array<{ column: string; value: unknown }>;
     in: Array<{ column: string; values: unknown[] }>;
     not: Array<{ column: string; operator: string; value: unknown }>;
+    page: { gte?: string; gt?: string; lt?: string; limit?: number };
     rangeFrom: number;
     rangeTo: number;
   },
@@ -92,7 +96,12 @@ function buildQueryResult(
     return { data: null, error: null };
   }
   if (tableName === "profiler_peserta") {
-    const rows = applyQueryFilters(mockProfilerRows, state);
+    const rows = applyQueryFilters(
+      mockProfilerRows.length > 0
+        ? mockProfilerRows
+        : pesertaFromTemuan(mockTemuanRows),
+      state,
+    );
     return { data: rows, error: null };
   }
   if (tableName === "qa_temuan") {
@@ -107,6 +116,7 @@ function mockBuildQuery(tableName: string) {
     eq: [] as Array<{ column: string; value: unknown }>,
     in: [] as Array<{ column: string; values: unknown[] }>,
     not: [] as Array<{ column: string; operator: string; value: unknown }>,
+    page: {} as { gte?: string; gt?: string; lt?: string; limit?: number },
     rangeFrom: 0,
     rangeTo: Number.MAX_SAFE_INTEGER,
   };
@@ -136,6 +146,18 @@ function mockBuildQuery(tableName: string) {
             return q;
           };
         }
+        if (prop === "gte" || prop === "gt" || prop === "lt") {
+          return (column: string, value: string) => {
+            if (column === "id") state.page[prop] = value;
+            return q;
+          };
+        }
+        if (prop === "limit") {
+          return (value: number) => {
+            state.page.limit = value;
+            return q;
+          };
+        }
         if (prop === "range") {
           return (from: number, to: number) => {
             state.rangeFrom = from;
@@ -151,8 +173,18 @@ function mockBuildQuery(tableName: string) {
   return q;
 }
 
+// Session selection has its own coverage; here the default mode applies.
+vi.mock("../services/sidak/scoring-policy", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("../services/sidak/scoring-policy")
+  >()),
+  getSidakSessionSelection: vi.fn().mockResolvedValue("nilai_terburuk"),
+  loadSessionCutoffResolver: vi.fn().mockResolvedValue(() => null),
+}));
+
 vi.mock("../lib/supabase", () => ({
   supabaseAdmin: {
+    rpc: vi.fn(async () => ({ data: 1, error: null })),
     from: vi.fn((tableName: string) => {
       return mockBuildQuery(tableName);
     }),
@@ -161,6 +193,7 @@ vi.mock("../lib/supabase", () => ({
 }));
 
 import * as sidakService from "../services/sidak-service";
+import { invalidateTemuanRowCache } from "../services/sidak/temuan-row-cache";
 
 function generateTemuanRows(count: number) {
   return Array.from({ length: count }, (_, i) => ({
@@ -187,6 +220,7 @@ describe("SIDAK Dashboard pagination (>1000 rows)", () => {
   beforeEach(() => {
     mockTemuanRows = [];
     mockProfilerRows = [];
+    invalidateTemuanRowCache();
   });
 
   it("processes 100 rows correctly (baseline sanity)", async () => {
@@ -377,6 +411,7 @@ describe("SIDAK Dashboard pagination (>1000 rows)", () => {
       year: 2026,
       period_ids: ["period-1"],
       limit: 0,
+      excludeStaff: true,
     });
 
     expect(result.summary!.totalAgents).toBe(1);

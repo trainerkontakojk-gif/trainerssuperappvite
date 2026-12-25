@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   mockBuildQuery,
+  pesertaFromTemuan,
   mockPeriods,
   mockFolders,
   mockIndicators,
@@ -13,8 +14,18 @@ let allowSummaryQueries = false;
 let mvData: Record<string, any> | null = null;
 let mockTemuanRows: any[] = [];
 
+// Session selection has its own coverage; here the default mode applies.
+vi.mock("../services/sidak/scoring-policy", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("../services/sidak/scoring-policy")
+  >()),
+  getSidakSessionSelection: vi.fn().mockResolvedValue("nilai_terburuk"),
+  loadSessionCutoffResolver: vi.fn().mockResolvedValue(() => null),
+}));
+
 vi.mock("../lib/supabase", () => ({
   supabaseAdmin: {
+    rpc: vi.fn(async () => ({ data: 1, error: null })),
     from: vi.fn((tableName: string) => {
       const forbiddenSummaryTables = new Set([
         "mv_qa_period_summary",
@@ -57,6 +68,12 @@ vi.mock("../lib/supabase", () => ({
       if (tableName === "qa_dashboard_period_summary") {
         return mockBuildQuery(tableName, () => ({ data: null, error: null }));
       }
+      if (tableName === "profiler_peserta") {
+        return mockBuildQuery(tableName, () => ({
+          data: pesertaFromTemuan(mockTemuanRows),
+          error: null,
+        }));
+      }
       if (tableName === "qa_temuan") {
         return mockBuildQuery(tableName, () => ({ data: mockTemuanRows, error: null }));
       }
@@ -69,6 +86,7 @@ vi.mock("../lib/supabase", () => ({
 
 import { supabaseAdmin } from "../lib/supabase";
 import * as sidakService from "../services/sidak-service";
+import { invalidateTemuanRowCache } from "../services/sidak/temuan-row-cache";
 
 describe("Dashboard Materialized View Fallback", () => {
   beforeEach(() => {
@@ -76,6 +94,7 @@ describe("Dashboard Materialized View Fallback", () => {
     mvData = null;
     mockTemuanRows = [
       {
+        id: "temuan-1",
         period_id: "period-1",
         peserta_id: "agent-1",
         service_type: "call",
@@ -97,6 +116,7 @@ describe("Dashboard Materialized View Fallback", () => {
       },
     ];
     vi.clearAllMocks();
+    invalidateTemuanRowCache();
   });
 
   it("should calculate summary solely using app scoring engine and not query MV or cache tables", async () => {

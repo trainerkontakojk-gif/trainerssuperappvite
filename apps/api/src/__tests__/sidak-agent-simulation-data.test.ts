@@ -77,11 +77,12 @@ describe("SIDAK simulation history data projection", () => {
     state.rows = {
       ketik_history: [
         {
-          id: "00000000-0000-0000-0000-000000000001",
+          id: "00000000-0000-4000-8000-000000000001",
           user_id: "actor-1",
           date: "2026-09-10T10:00:00.000Z",
           scenario_title: "Chat Tagihan",
-          simulation_duration: 0,
+          first_message_at: "2026-09-10T10:00:00.000Z",
+          last_message_at: "2026-09-10T10:00:00.000Z",
           final_score: 0,
           review_status: "pending",
           simulation_subject_type: "participant",
@@ -91,7 +92,7 @@ describe("SIDAK simulation history data projection", () => {
           simulation_subject_team: "Tim A",
         },
         {
-          id: "00000000-0000-0000-0000-000000000002",
+          id: "00000000-0000-4000-8000-000000000002",
           user_id: "actor-1",
           date: "2026-09-10T09:00:00.000Z",
           final_score: 99,
@@ -99,7 +100,7 @@ describe("SIDAK simulation history data projection", () => {
           simulation_subject_peserta_id: null,
         },
         {
-          id: "00000000-0000-0000-0000-000000000003",
+          id: "00000000-0000-4000-8000-000000000003",
           user_id: "actor-1",
           date: "2026-09-10T08:00:00.000Z",
           final_score: 98,
@@ -109,7 +110,7 @@ describe("SIDAK simulation history data projection", () => {
       ],
       pdkt_history: [
         {
-          id: "00000000-0000-0000-0000-000000000004",
+          id: "00000000-0000-4000-8000-000000000004",
           user_id: "actor-1",
           timestamp: "2026-09-10T10:00:00.000Z",
           scenarios: [{ title: "Email Tagihan" }],
@@ -126,7 +127,7 @@ describe("SIDAK simulation history data projection", () => {
       ],
       telefun_history: [
         {
-          id: "00000000-0000-0000-0000-000000000005",
+          id: "00000000-0000-4000-8000-000000000005",
           user_id: "actor-1",
           created_at: "2026-09-10T10:00:00.000Z",
           scenario_title: "Panggilan Tagihan",
@@ -185,7 +186,10 @@ describe("SIDAK simulation history data projection", () => {
       durationSeconds: 0,
       reviewStatus: "failed",
     });
-    expect(state.selects.find((query) => query.table === "ketik_history")?.columns).not.toContain("messages");
+    // Only the first and last timestamps are read, never the conversation.
+    const ketikSelect = state.selects.find((query) => query.table === "ketik_history")?.columns;
+    expect(ketikSelect).toContain("first_message_at:messages->0->>timestamp");
+    expect(ketikSelect).not.toContain(", messages,");
     const pdktSelect = state.selects.find((query) => query.table === "pdkt_history")?.columns;
     expect(pdktSelect).toContain("scenarios:config->scenarios");
     expect(pdktSelect).toContain("evaluation_score:evaluation->score");
@@ -198,7 +202,7 @@ describe("SIDAK simulation history data projection", () => {
   it("uses the page size and applies the global cursor tie-break per source", async () => {
     state.rows = {
       ketik_history: Array.from({ length: 6 }, (_, index) => ({
-        id: `00000000-0000-0000-0000-00000000000${index + 1}`,
+        id: `00000000-0000-4000-8000-00000000000${index + 1}`,
         date: "2026-09-10T10:00:00.000Z",
         final_score: index,
         simulation_subject_type: "participant",
@@ -220,7 +224,7 @@ describe("SIDAK simulation history data projection", () => {
       decodeSidakSimulationCursor(firstPage.nextCursor),
     ).toMatchObject({
       module: "ketik",
-      historyId: "00000000-0000-0000-0000-000000000005",
+      historyId: "00000000-0000-4000-8000-000000000005",
     });
 
     state.filters = [];
@@ -230,7 +234,7 @@ describe("SIDAK simulation history data projection", () => {
       cursor: encodeSidakSimulationCursor({
         occurredAt: "2026-09-10T10:00:00.000Z",
         module: "pdkt",
-        historyId: "00000000-0000-0000-0000-000000000004",
+        historyId: "00000000-0000-4000-8000-000000000004",
       }),
     });
 
@@ -245,7 +249,7 @@ describe("SIDAK simulation history data projection", () => {
           table: "pdkt_history",
           operator: "or",
           args: [
-            "timestamp.lt.2026-09-10T10:00:00.000Z,and(timestamp.eq.2026-09-10T10:00:00.000Z,id.gt.00000000-0000-0000-0000-000000000004)",
+            "timestamp.lt.2026-09-10T10:00:00.000Z,and(timestamp.eq.2026-09-10T10:00:00.000Z,id.gt.00000000-0000-4000-8000-000000000004)",
           ],
         },
         {
@@ -265,7 +269,7 @@ describe("SIDAK simulation history data projection", () => {
         cursor: encodeSidakSimulationCursor({
           occurredAt: "2026-09-10T10:00:00.000Z",
           module: "pdkt",
-          historyId: "00000000-0000-0000-0000-000000000004",
+          historyId: "00000000-0000-4000-8000-000000000004",
         }),
       }),
     ).rejects.toMatchObject({ source: "cursor" });
@@ -300,7 +304,7 @@ describe("SIDAK simulation history data projection", () => {
         getSidakAgentSimulationDetail({
           agentId,
           module: "telefun",
-          historyId: "00000000-0000-0000-0000-000000000006",
+          historyId: "00000000-0000-4000-8000-000000000006",
           canPlayTelefunRecording: true,
         }),
       ),
@@ -309,7 +313,7 @@ describe("SIDAK simulation history data projection", () => {
     expect(getReviewDetail).not.toHaveBeenCalled();
     expect(state.filters).toEqual(
       expect.arrayContaining([
-        { table: "telefun_history", operator: "eq", args: ["id", "00000000-0000-0000-0000-000000000006"] },
+        { table: "telefun_history", operator: "eq", args: ["id", "00000000-0000-4000-8000-000000000006"] },
         { table: "telefun_history", operator: "eq", args: ["simulation_subject_type", "participant"] },
         { table: "telefun_history", operator: "eq", args: ["simulation_subject_peserta_id", agentId] },
       ]),
@@ -317,7 +321,7 @@ describe("SIDAK simulation history data projection", () => {
   });
 
   it("loads detail only after ownership and forwards the scoped recording decision", async () => {
-    const historyId = "00000000-0000-0000-0000-000000000007";
+    const historyId = "00000000-0000-4000-8000-000000000007";
     const detail = { module: "telefun", recording_url: null };
     state.detailRow = { id: historyId };
     getReviewDetail.mockResolvedValue(detail);

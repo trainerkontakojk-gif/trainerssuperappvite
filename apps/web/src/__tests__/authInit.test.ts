@@ -33,6 +33,7 @@ vi.mock("../lib/fetchAuthProfile", () => ({
       role: "agent",
       status: "active",
     }),
+  forgetRecentAuthProfile: vi.fn(),
 }));
 
 const { initAuth } = await import("../store/authInit");

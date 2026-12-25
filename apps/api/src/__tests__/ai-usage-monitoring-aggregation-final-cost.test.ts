@@ -35,7 +35,8 @@ function buildChain(data: any[]) {
     lte: vi.fn(() => query),
     eq: vi.fn(() => query),
     in: vi.fn(() => query),
-    order: vi.fn(async () => ({ data, error: null })),
+    order: vi.fn(() => query),
+    range: vi.fn(async () => ({ data, error: null })),
     then: (resolve: any) => resolve({ data, error: null }),
   };
   return query;

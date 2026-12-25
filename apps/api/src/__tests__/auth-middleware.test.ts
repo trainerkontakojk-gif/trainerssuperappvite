@@ -164,15 +164,13 @@ describe("authMiddleware", () => {
       expect(getStored("profile").status).toBe("active");
     });
 
-    it("selects is_deleted column along with status, role, full_name", async () => {
+    it("reads the whole profile row so a newly added column never locks users out", async () => {
       const { c } = mockContext({ Authorization: "Bearer valid-token" });
       const next = vi.fn();
       await authMiddleware(c, next);
 
-      expect(selectCalls.some((call) => call.includes("is_deleted"))).toBe(true);
-      expect(selectCalls.some((call) => call.includes("status"))).toBe(true);
-      expect(selectCalls.some((call) => call.includes("role"))).toBe(true);
-      expect(selectCalls.some((call) => call.includes("full_name"))).toBe(true);
+      expect(selectCalls).toEqual(["*"]);
+      expect(next).toHaveBeenCalled();
     });
 
     it("queries profile with the user-scoped client so RLS still applies", async () => {

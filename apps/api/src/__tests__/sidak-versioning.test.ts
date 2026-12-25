@@ -20,6 +20,7 @@ let pendingResolve: () => any = () => ({ data: [], error: null });
 vi.mock("../lib/supabase", () => ({
   supabaseAdmin: {
     from: vi.fn(() => buildQuery(() => pendingResolve())),
+    rpc: vi.fn(),
   },
   createAdminClient: vi.fn(),
 }));
@@ -101,44 +102,11 @@ describe("sidak-service versioning parity", () => {
   });
 
   describe("publishRuleVersion", () => {
-    it("only supersedes published versions in the same target period", async () => {
-      const draftVersion = {
-        id: "draft-mei-id",
-        service_type: "call",
-        status: "draft",
-        effective_period_id: "p-mei",
-        version_number: 1,
-      };
-
-      let queryCount = 0;
-      pendingResolve = () => {
-        queryCount++;
-        // First query: from("qa_service_rule_versions").select("status, ...").eq("id", "draft-mei-id").single()
-        if (queryCount === 1) {
-          return { data: draftVersion, error: null };
-        }
-        // Second query: from("qa_service_rule_versions").select("id").eq("service_type", "call").eq("effective_period_id", "p-mei").eq("status", "published").neq("id", "draft-mei-id")
-        // We will verify this query's filters in our assert logic or query recording if needed.
-        if (queryCount === 2) {
-          return { data: [{ id: "published-mei-id" }], error: null };
-        }
-        // Third query: from("qa_service_rule_versions").update({ status: "superseded" }).in("id", ["published-mei-id"])
-        if (queryCount === 3) {
-          return { data: null, error: null };
-        }
-        // Fourth query: from("qa_service_rule_versions").update({ status: "published" }).eq("id", "draft-mei-id").single()
-        if (queryCount === 4) {
-          return {
-            data: { ...draftVersion, status: "published" },
-            error: null,
-          };
-        }
-        return { data: [], error: null };
-      };
-
-      // We spy on from() queries using a wrapper if we want, but since we are mocking, we can just assert on the queries recorded.
-      // Wait, we can mock the supabaseAdmin.from call to record the filters used.
-      const fromSpy = vi.spyOn(supabaseAdmin, "from");
+    it("publishes through one database transaction for the target period", async () => {
+      vi.mocked(supabaseAdmin.rpc).mockResolvedValue({
+        data: { id: "draft-mei-id", status: "published" },
+        error: null,
+      } as any);
 
       const result = await sidakService.publishRuleVersion(
         "draft-mei-id",
@@ -146,15 +114,18 @@ describe("sidak-service versioning parity", () => {
         "reason",
         "p-mei",
       );
-      expect(result).toBeDefined();
+
       expect(result.status).toBe("published");
-
-      // Verify that the second query filtered by effective_period_id = "p-mei"
-      // Wait, since supabaseAdmin.from is mocked to return the Proxy/Proxy chain, let's verify if the test compiles and runs.
-      // Let's assert on the spy if needed, or simply make sure the chain works.
-      expect(fromSpy).toHaveBeenCalledWith("qa_service_rule_versions");
-
-      fromSpy.mockRestore();
+      expect(supabaseAdmin.rpc).toHaveBeenCalledWith(
+        "publish_sidak_rule_version",
+        {
+          p_id: "draft-mei-id",
+          p_user_id: "user-id",
+          p_change_reason: "reason",
+          p_change_reason_is_set: true,
+          p_effective_period_id: "p-mei",
+        },
+      );
     });
   });
 

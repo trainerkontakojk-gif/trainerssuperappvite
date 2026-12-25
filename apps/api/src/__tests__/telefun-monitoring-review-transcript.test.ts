@@ -2,10 +2,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Hono } from "hono";
 
 const single = vi.fn();
+const maybeSingle = vi.fn();
 const select = vi.fn(() => ({
   eq: vi.fn(() => ({
-    single,
-    maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+    match: vi.fn(() => ({ single })),
+    maybeSingle,
   })),
 }));
 const createSignedUrl = vi.fn();
@@ -29,6 +30,17 @@ vi.mock("../lib/supabase", () => ({
   }),
 }));
 
+const LEADER_PARTICIPANT_ID = "123e4567-e89b-42d3-a456-426614174000";
+vi.mock("../services/access/leader-scope", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../services/access/leader-scope")>()),
+  getLeaderScopeSnapshot: vi.fn(async () => ({
+    requestIds: ["request-1"],
+    pesertaIds: [LEADER_PARTICIPANT_ID],
+    batchNames: [],
+    tims: [],
+  })),
+}));
+
 import { ai } from "../routes/ai";
 
 function buildApp() {
@@ -46,6 +58,7 @@ describe("Telefun monitoring review transcript", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     currentRole = "trainer";
+    maybeSingle.mockResolvedValue({ data: null, error: null });
     createSignedUrl.mockResolvedValue({
       data: { signedUrl: "https://storage.example/signed-full-call.webm" },
       error: null,
@@ -59,9 +72,9 @@ describe("Telefun monitoring review transcript", () => {
         score: 8,
         user_id: "trainer-1",
         recording_path:
-          "trainer-1/00000000-0000-0000-0000-000000000001/full_call.webm",
+          "trainer-1/00000000-0000-4000-8000-000000000001/full_call.webm",
         agent_recording_path:
-          "trainer-1/00000000-0000-0000-0000-000000000001/agent_only.webm",
+          "trainer-1/00000000-0000-4000-8000-000000000001/agent_only.webm",
         scenario_title: "Tagihan",
         duration_seconds: 60,
         voice_assessment: null,
@@ -89,7 +102,7 @@ describe("Telefun monitoring review transcript", () => {
     });
 
     const response = await buildApp().request(
-      "/monitoring/history/telefun/00000000-0000-0000-0000-000000000001/review",
+      "/monitoring/history/telefun/00000000-0000-4000-8000-000000000001/review",
     );
     const body = await response.json();
 
@@ -115,14 +128,14 @@ describe("Telefun monitoring review transcript", () => {
       team: "Tim Alpha",
     });
     expect(createSignedUrl).toHaveBeenCalledWith(
-      "trainer-1/00000000-0000-0000-0000-000000000001/full_call.webm",
+      "trainer-1/00000000-0000-4000-8000-000000000001/full_call.webm",
       3600,
     );
     expect(body.data.recording_url).toBe(
       "https://storage.example/signed-full-call.webm",
     );
     expect(body.data.agent_recording_path).toBe(
-      "trainer-1/00000000-0000-0000-0000-000000000001/agent_only.webm",
+      "trainer-1/00000000-0000-4000-8000-000000000001/agent_only.webm",
     );
     expect(body.data.consumer_phone).toBe("08123456789");
     expect(body.data.consumer_city).toBe("Bandung");
@@ -166,7 +179,7 @@ describe("Telefun monitoring review transcript", () => {
       error: null,
     });
     const response = await buildApp().request(
-      "/monitoring/history/telefun/00000000-0000-0000-0000-000000000001/review",
+      "/monitoring/history/telefun/00000000-0000-4000-8000-000000000001/review",
     );
     const body = await response.json();
     expect(body.data.review_status).toBe("completed");
@@ -205,7 +218,7 @@ describe("Telefun monitoring review transcript", () => {
       error: null,
     });
     const response = await buildApp().request(
-      "/monitoring/history/telefun/00000000-0000-0000-0000-000000000001/review",
+      "/monitoring/history/telefun/00000000-0000-4000-8000-000000000001/review",
     );
     const body = await response.json();
     expect(body.data.coaching_recommendations).toEqual([
@@ -234,7 +247,7 @@ describe("Telefun monitoring review transcript", () => {
     });
 
     const response = await buildApp().request(
-      "/monitoring/history/pdkt/00000000-0000-0000-0000-000000000001/review",
+      "/monitoring/history/pdkt/00000000-0000-4000-8000-000000000001/review",
     );
     const body = await response.json();
 
@@ -273,7 +286,7 @@ describe("Telefun monitoring review transcript", () => {
     });
 
     const response = await buildApp().request(
-      "/monitoring/history/ketik/00000000-0000-0000-0000-000000000001/review",
+      "/monitoring/history/ketik/00000000-0000-4000-8000-000000000001/review",
     );
     const body = await response.json();
 
@@ -322,7 +335,7 @@ describe("Telefun monitoring review transcript", () => {
       error: null,
     });
     const response = await buildApp().request(
-      "/monitoring/history/telefun/00000000-0000-0000-0000-000000000001/review",
+      "/monitoring/history/telefun/00000000-0000-4000-8000-000000000001/review",
     );
     const body = await response.json();
     expect(response.status).toBe(200);
@@ -349,7 +362,7 @@ describe("Telefun monitoring review transcript", () => {
       error: { message: "coaching unavailable" },
     });
     const response = await buildApp().request(
-      "/monitoring/history/telefun/00000000-0000-0000-0000-000000000001/review",
+      "/monitoring/history/telefun/00000000-0000-4000-8000-000000000001/review",
     );
     expect(response.status).toBe(500);
   });
@@ -373,7 +386,7 @@ describe("Telefun monitoring review transcript", () => {
       error: null,
     });
     const response = await buildApp().request(
-      "/monitoring/history/ketik/00000000-0000-0000-0000-000000000001/review",
+      "/monitoring/history/ketik/00000000-0000-4000-8000-000000000001/review",
     );
     const body = await response.json();
     expect(response.status).toBe(200);
@@ -384,14 +397,22 @@ describe("Telefun monitoring review transcript", () => {
 
   it("does not sign monitoring recording URLs for leader", async () => {
     currentRole = "leader";
+    // The session belongs to a participant in this leader's approved team.
+    maybeSingle.mockResolvedValue({
+      data: {
+        user_id: "trainer-1",
+        simulation_subject_peserta_id: LEADER_PARTICIPANT_ID,
+      },
+      error: null,
+    });
     single.mockResolvedValue({
       data: {
         score: 8,
         user_id: "trainer-1",
         recording_path:
-          "trainer-1/00000000-0000-0000-0000-000000000001/full_call.webm",
+          "trainer-1/00000000-0000-4000-8000-000000000001/full_call.webm",
         agent_recording_path:
-          "trainer-1/00000000-0000-0000-0000-000000000001/agent_only.webm",
+          "trainer-1/00000000-0000-4000-8000-000000000001/agent_only.webm",
         scenario_title: "Tagihan",
         duration_seconds: 60,
         voice_assessment: null,
@@ -405,7 +426,7 @@ describe("Telefun monitoring review transcript", () => {
     });
 
     const response = await buildApp().request(
-      "/monitoring/history/telefun/00000000-0000-0000-0000-000000000001/review",
+      "/monitoring/history/telefun/00000000-0000-4000-8000-000000000001/review",
     );
     const body = await response.json();
 
@@ -413,7 +434,7 @@ describe("Telefun monitoring review transcript", () => {
     expect(createSignedUrl).not.toHaveBeenCalled();
     expect(body.data.recording_url).toBeNull();
     expect(body.data.recording_path).toBe(
-      "trainer-1/00000000-0000-0000-0000-000000000001/full_call.webm",
+      "trainer-1/00000000-0000-4000-8000-000000000001/full_call.webm",
     );
   });
 });

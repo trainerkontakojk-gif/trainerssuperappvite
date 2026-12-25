@@ -85,9 +85,11 @@ describe("settings draft normalizers", () => {
       pdktScenarioSchema.parse({ ...legacyScenario, expectedAnswer: "Jawaban" })
         .expectedAnswer,
     ).toBe("Jawaban");
+    // Written as undefined, so clearing the field also clears the saved value.
     expect(
-      normalizePdktScenarioDraft({ ...legacyScenario, expectedAnswer: "  " }),
-    ).not.toHaveProperty("expectedAnswer");
+      normalizePdktScenarioDraft({ ...legacyScenario, expectedAnswer: "  " })
+        .expectedAnswer,
+    ).toBeUndefined();
   });
 
   it("normalizes PDKT scenario and consumer defaults", () => {

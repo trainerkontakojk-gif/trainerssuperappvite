@@ -124,9 +124,9 @@ vi.mock("../lib/scoring", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../lib/scoring")>();
   return {
     ...actual,
-    calculateQAScoreFromTemuan: vi.fn((_indicators, temuan) => {
+    calculateQAScoreFromTemuan: vi.fn((indicators, temuan) => {
       const first = temuan[0];
-      if (first?.service_type === "email") {
+      if (indicators[0]?.service_type === "email") {
         return { finalScore: 100, sessionCount: 1 };
       }
       if (first?.period_id === "p-jun") {

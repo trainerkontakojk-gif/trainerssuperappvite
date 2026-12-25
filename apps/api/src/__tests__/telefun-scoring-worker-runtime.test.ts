@@ -32,7 +32,7 @@ const VALID_ENV: Record<string, string | undefined> = {
   TELEFUN_SCORING_WORKER_ENABLED: "true",
   TELEFUN_SCORING_WORKER_INTERVAL_MS: "30000",
   TELEFUN_SCORING_WORKER_BATCH_SIZE: "5",
-  TELEFUN_SCORING_WORKER_CLAIM_TIMEOUT_SECONDS: "300",
+  TELEFUN_SCORING_WORKER_CLAIM_TIMEOUT_SECONDS: "600",
   TELEFUN_SCORING_WORKER_HEALTH_PORT: "9100",
   TELEFUN_INTERNAL_TOKEN: "secret-token",
 };
@@ -41,7 +41,7 @@ const CONFIG: WorkerConfig = {
   enabled: true,
   intervalMs: 30000,
   batchSize: 5,
-  claimTimeoutSeconds: 300,
+  claimTimeoutSeconds: 600,
   healthPort: null,
   internalToken: null,
 };
@@ -132,10 +132,10 @@ describe("parseWorkerConfig", () => {
     if (ok.ok) expect(ok.config.batchSize).toBe(50);
   });
 
-  it("defaults claim timeout to 300 and rejects invalid explicit values", () => {
+  it("defaults claim timeout to 600 and rejects invalid explicit values", () => {
     const ok = parseWorkerConfig({ ...VALID_ENV, TELEFUN_SCORING_WORKER_CLAIM_TIMEOUT_SECONDS: undefined });
     expect(ok.ok).toBe(true);
-    if (ok.ok) expect(ok.config.claimTimeoutSeconds).toBe(300);
+    if (ok.ok) expect(ok.config.claimTimeoutSeconds).toBe(600);
 
     for (const claim of ["0", "-1", "abc", "1.5"]) {
       const result = parseWorkerConfig({ ...VALID_ENV, TELEFUN_SCORING_WORKER_CLAIM_TIMEOUT_SECONDS: claim });
@@ -144,18 +144,18 @@ describe("parseWorkerConfig", () => {
     }
   });
 
-  it("rejects explicit claim timeout below the 300s lease floor (RED)", () => {
-    // Lease must exceed the Gemini provider timeout (~180s) with margin, or a
-    // slow job is reclaimed mid-call and billed twice. Values below 300 are
+  it("rejects explicit claim timeout below the 600s lease floor (RED)", () => {
+    // Lease must exceed both provider calls (2 x 180s) with margin, or a
+    // slow job is reclaimed mid-call and billed twice. Values below 600 are
     // rejected fail-fast instead of silently accepted.
-    for (const claim of ["1", "120", "180", "299"]) {
+    for (const claim of ["1", "180", "300", "599"]) {
       const result = parseWorkerConfig({ ...VALID_ENV, TELEFUN_SCORING_WORKER_CLAIM_TIMEOUT_SECONDS: claim });
       expect(result.ok).toBe(false);
       if (!result.ok) expect(result.code).toBe("INVALID_CLAIM_TIMEOUT_SECONDS");
     }
-    const ok = parseWorkerConfig({ ...VALID_ENV, TELEFUN_SCORING_WORKER_CLAIM_TIMEOUT_SECONDS: "300" });
+    const ok = parseWorkerConfig({ ...VALID_ENV, TELEFUN_SCORING_WORKER_CLAIM_TIMEOUT_SECONDS: "600" });
     expect(ok.ok).toBe(true);
-    if (ok.ok) expect(ok.config.claimTimeoutSeconds).toBe(300);
+    if (ok.ok) expect(ok.config.claimTimeoutSeconds).toBe(600);
   });
 
   it("rejects invalid health ports and accepts valid ones", () => {
@@ -198,7 +198,7 @@ describe("parseWorkerConfig", () => {
         enabled: true,
         intervalMs: 30000,
         batchSize: 5,
-        claimTimeoutSeconds: 300,
+        claimTimeoutSeconds: 600,
         healthPort: 9100,
         internalToken: "secret-token",
       });
@@ -983,7 +983,7 @@ describe("process separation", () => {
       enabled: true,
       intervalMs: 30000,
       batchSize: 5,
-      claimTimeoutSeconds: 300,
+      claimTimeoutSeconds: 600,
     });
     expect(JSON.stringify(startup)).not.toContain("secret-token");
 

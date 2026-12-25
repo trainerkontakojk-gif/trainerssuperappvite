@@ -1,5 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("../lib/supabase", () => ({
+  createAdminClient: () => ({
+    // No stored model policy: every AI task uses its code default.
+    from: () => ({ select: async () => ({ data: [], error: null }) }),
+  }),
+}));
+
 vi.mock("../lib/gemini", () => ({ generateGeminiContent: vi.fn() }));
 vi.mock("../lib/openai", () => ({ generateOpenAIContent: vi.fn() }));
 vi.mock("../lib/ai-models", () => ({
@@ -107,7 +114,9 @@ describe("PDKT generation output contracts", () => {
     const result = await generateScenarioEmailTemplate(scenario, buildConfig());
 
     expect(result.success).toBe(false);
-    expect(result.error).toContain("format output");
+    expect(result.error).toBe(
+      "AI belum bisa membuat template. Coba lagi beberapa saat lagi.",
+    );
   });
 
   it("preserves a legitimate empty template subject", async () => {
@@ -128,7 +137,9 @@ describe("PDKT generation output contracts", () => {
     const result = await initializeEmailSession(buildConfig());
 
     expect(result.success).toBe(false);
-    expect(result.error).toContain("format output");
+    expect(result.error).toBe(
+      "AI belum bisa membuat email konsumen. Coba lagi beberapa saat lagi.",
+    );
   });
 });
 

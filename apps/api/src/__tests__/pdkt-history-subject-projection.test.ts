@@ -5,17 +5,8 @@ const VALID_UUID = "123e4567-e89b-12d3-a456-426614174000";
 
 const { mockFrom } = vi.hoisted(() => ({ mockFrom: vi.fn() }));
 
-vi.mock("../../services/pdkt-service", () => ({
-  getScenarios: vi.fn(),
-  getConsumerTypes: vi.fn(),
-  generateRandomIdentity: vi.fn(),
-  resolvePdktGenerationConfig: vi.fn(),
-  generateScenarioEmailTemplate: vi.fn(),
-  initializeEmailSession: vi.fn(),
-}));
-
-vi.mock("../../middleware/role", () => ({
-  requireRole: () => async (c: any, next: any) => await next(),
+vi.mock("../lib/supabase", () => ({
+  createAdminClient: () => ({ from: mockFrom }),
 }));
 
 import { history } from "../routes/pdkt/history";
@@ -32,8 +23,6 @@ function buildApp() {
   return app;
 }
 
-// getUserClient reads token? Check route-utils: it likely uses c.get userClient or creates from header.
-// Simplify: mock getUserClient via route-utils mock
 vi.mock("../routes/pdkt/route-utils", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("../routes/pdkt/route-utils")>();
@@ -42,6 +31,17 @@ vi.mock("../routes/pdkt/route-utils", async (importOriginal) => {
     getUserClient: () => ({ from: mockFrom }),
   };
 });
+
+// First query: IDs the caller may see (RLS). Second: their full rows (admin).
+function mockHistoryRow(row: { id: string }) {
+  const chain: any = {};
+  chain.select = vi.fn(() => chain);
+  chain.eq = vi.fn(() => chain);
+  chain.order = vi.fn(() => chain);
+  chain.range = vi.fn(() => Promise.resolve({ data: [row], error: null }));
+  chain.in = vi.fn(() => Promise.resolve({ data: [row], error: null }));
+  mockFrom.mockReturnValue(chain);
+}
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -65,11 +65,7 @@ describe("pdkt history projection", () => {
       simulation_subject_batch_name: "Batch 12",
       simulation_subject_team: "Tim Alpha",
     };
-    const chain: any = {};
-    chain.select = vi.fn(() => chain);
-    chain.eq = vi.fn(() => chain);
-    chain.order = vi.fn(() => Promise.resolve({ data: [row], error: null }));
-    mockFrom.mockReturnValue(chain);
+    mockHistoryRow(row);
 
     const res = await buildApp().request("/");
     expect(res.status).toBe(200);
@@ -98,11 +94,7 @@ describe("pdkt history projection", () => {
       simulation_subject_batch_name: null,
       simulation_subject_team: null,
     };
-    const chain: any = {};
-    chain.select = vi.fn(() => chain);
-    chain.eq = vi.fn(() => chain);
-    chain.order = vi.fn(() => Promise.resolve({ data: [row], error: null }));
-    mockFrom.mockReturnValue(chain);
+    mockHistoryRow(row);
 
     const res = await buildApp().request("/");
     const json = await res.json();

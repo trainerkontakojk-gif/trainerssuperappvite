@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const updateCalls: any[] = [];
+const rpcCalls: Array<{ name: string; args: any }> = [];
+let rpcError: { code?: string; message: string } | null = null;
 
 function buildQuery(onAwait: () => any) {
   const q = new Proxy(
@@ -26,6 +28,10 @@ let pendingResolve: () => any = () => ({ data: [], error: null });
 vi.mock("../lib/supabase", () => ({
   supabaseAdmin: {
     from: vi.fn(() => buildQuery(() => pendingResolve())),
+    rpc: vi.fn(async (name: string, args: any) => {
+      rpcCalls.push({ name, args });
+      return { data: null, error: rpcError };
+    }),
   },
   createAdminClient: vi.fn(),
 }));
@@ -36,6 +42,8 @@ describe("admin-service", () => {
   beforeEach(() => {
     pendingResolve = () => ({ data: [], error: null });
     updateCalls.length = 0;
+    rpcCalls.length = 0;
+    rpcError = null;
   });
 
   describe("getUsers", () => {
@@ -237,199 +245,78 @@ describe("admin-service", () => {
     });
   });
 
+  // The database function applies each change in one transaction, so a failure
+  // never leaves a half-saved request behind.
   describe("approveLeaderRequest", () => {
     it("self-approve guard", async () => {
-      pendingResolve = () => ({
-        data: {
-          id: "req-1",
-          status: "pending",
-          leader_user_id: "caller-id",
-        },
-        error: null,
-      });
+      rpcError = { code: "P0001", message: "LEADER_ACCESS_SELF_REVIEW" };
       await expect(
         adminService.approveLeaderRequest("req-1", ["g1"], "caller-id"),
-      ).rejects.toThrow(
-        "Anda tidak dapat menyetujui request akses milik sendiri",
-      );
+      ).rejects.toMatchObject({
+        status: 403,
+        message: "Akses milik sendiri tidak dapat disetujui atau diubah.",
+      });
     });
 
-    it("approves request with group linking and rollback on link failure", async () => {
-      let callCount = 0;
-      pendingResolve = () => {
-        callCount++;
-        if (callCount === 1)
-          return {
-            data: {
-              id: "req-1",
-              status: "pending",
-              leader_user_id: "other-user",
-            },
-            error: null,
-          };
-        if (callCount === 2)
-          return { data: [{ id: "g1" }], error: null };
-        if (callCount === 3)
-          return { error: null };
-        if (callCount === 4)
-          return { error: { message: "link failed" } };
-        return { error: null };
-      };
+    it("hides the database error and writes nothing itself when saving fails", async () => {
+      rpcError = { code: "23503", message: "link failed" };
       await expect(
         adminService.approveLeaderRequest("req-1", ["g1"], "caller-id"),
-      ).rejects.toThrow("Gagal menautkan access group");
-      expect(
-        updateCalls.some(
-          (call) =>
-            call.method === "update" &&
-            call.payload?.status === "pending" &&
-            call.payload?.reviewed_by === null,
-        ),
-      ).toBe(true);
+      ).rejects.toMatchObject({
+        status: 500,
+        message:
+          "Perubahan akses belum tersimpan. Coba lagi beberapa saat lagi.",
+      });
+      expect(updateCalls).toEqual([]);
     });
   });
 
   describe("reassignLeaderRequestGroups", () => {
     it("self-reassign guard", async () => {
-      pendingResolve = () => ({
-        data: {
-          id: "req-1",
-          status: "approved",
-          leader_user_id: "caller-id",
-        },
-        error: null,
-      });
+      rpcError = { code: "P0001", message: "LEADER_ACCESS_SELF_REVIEW" };
       await expect(
-        adminService.reassignLeaderRequestGroups(
-          "req-1",
-          ["g1"],
-          "caller-id",
-        ),
-      ).rejects.toThrow("Anda tidak dapat mengubah akses milik sendiri");
-    });
-
-    it("re-check throws when request no longer approved", async () => {
-      let callCount = 0;
-      pendingResolve = () => {
-        callCount++;
-        if (callCount === 1)
-          return {
-            data: {
-              id: "req-1",
-              status: "approved",
-              leader_user_id: "other-user",
-            },
-            error: null,
-          };
-        if (callCount === 2)
-          return { data: [{ id: "g1" }], error: null };
-        if (callCount === 3)
-          return {
-            data: [{ access_group_id: "old-g" }],
-            error: null,
-          };
-        if (callCount === 4)
-          return { data: null, error: { message: "not found" } };
-        return { error: null };
-      };
-      await expect(
-        adminService.reassignLeaderRequestGroups(
-          "req-1",
-          ["g1"],
-          "caller-id",
-        ),
+        adminService.reassignLeaderRequestGroups("req-1", ["g1"], "caller-id"),
       ).rejects.toThrow(
-        "Akses sudah tidak aktif. Permintaan mungkin sudah dicabut.",
+        "Akses milik sendiri tidak dapat disetujui atau diubah.",
       );
     });
 
-    it("rolls back old links when insert fails", async () => {
-      let callCount = 0;
-      pendingResolve = () => {
-        callCount++;
-        if (callCount === 1)
-          return {
-            data: {
-              id: "req-1",
-              status: "approved",
-              leader_user_id: "other-user",
-            },
-            error: null,
-          };
-        if (callCount === 2)
-          return { data: [{ id: "g1" }], error: null };
-        if (callCount === 3)
-          return {
-            data: [{ access_group_id: "old-g" }],
-            error: null,
-          };
-        if (callCount === 4)
-          return {
-            data: { id: "req-1", status: "approved" },
-            error: null,
-          };
-        if (callCount === 5)
-          return { error: null };
-        if (callCount === 6)
-          return { error: { message: "insert failed" } };
-        return { error: null };
-      };
+    it("reports a conflict when the request is no longer approved", async () => {
+      rpcError = { code: "P0001", message: "LEADER_ACCESS_CONFLICT" };
       await expect(
-        adminService.reassignLeaderRequestGroups(
-          "req-1",
-          ["g1"],
-          "caller-id",
-        ),
-      ).rejects.toThrow("Gagal menyimpan access group baru. Perubahan dibatalkan.");
-      const rollbackInserts = updateCalls.filter(
-        (call) =>
-          call.method === "insert" &&
-          Array.isArray(call.payload) &&
-          call.payload.some(
-            (item: any) => item?.access_group_id === "old-g",
-          ),
-      );
-      expect(rollbackInserts.length).toBeGreaterThanOrEqual(1);
+        adminService.reassignLeaderRequestGroups("req-1", ["g1"], "caller-id"),
+      ).rejects.toMatchObject({
+        status: 409,
+        message: "Permintaan akses sudah berubah. Muat ulang lalu coba lagi.",
+      });
+    });
+
+    it("rejects groups that are no longer active", async () => {
+      rpcError = { code: "P0001", message: "LEADER_ACCESS_INVALID_GROUPS" };
+      await expect(
+        adminService.reassignLeaderRequestGroups("req-1", ["g1"], "caller-id"),
+      ).rejects.toMatchObject({
+        status: 400,
+        message: "Pilih grup akses yang masih aktif.",
+      });
     });
 
     it("completes reassign successfully", async () => {
-      let callCount = 0;
-      pendingResolve = () => {
-        callCount++;
-        if (callCount === 1)
-          return {
-            data: {
-              id: "req-1",
-              status: "approved",
-              leader_user_id: "other-user",
-            },
-            error: null,
-          };
-        if (callCount === 2)
-          return { data: [{ id: "g1" }], error: null };
-        if (callCount === 3)
-          return {
-            data: [{ access_group_id: "old-g" }],
-            error: null,
-          };
-        if (callCount === 4)
-          return {
-            data: { id: "req-1", status: "approved" },
-            error: null,
-          };
-        if (callCount === 5)
-          return { error: null };
-        if (callCount === 6)
-          return { error: null };
-        return { error: null };
-      };
       await expect(
-        adminService.reassignLeaderRequestGroups(
-          "req-1",
-          ["g1"],
-          "caller-id",
-        ),
+        adminService.reassignLeaderRequestGroups("req-1", ["g1"], "caller-id"),
       ).resolves.toBeUndefined();
+      expect(rpcCalls).toEqual([
+        {
+          name: "transition_leader_access",
+          args: {
+            p_request_id: "req-1",
+            p_reviewer_id: "caller-id",
+            p_action: "groups",
+            p_group_ids: ["g1"],
+            p_note: null,
+          },
+        },
+      ]);
     });
   });
 });

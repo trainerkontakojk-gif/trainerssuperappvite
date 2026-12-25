@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockFrom, mockGenerateGeminiContent } = vi.hoisted(() => ({
+const { mockFrom, mockRpc, mockGenerateGeminiContent } = vi.hoisted(() => ({
   mockFrom: vi.fn(),
+  mockRpc: vi.fn(),
   mockGenerateGeminiContent: vi.fn(),
 }));
 
 vi.mock("../lib/supabase", () => ({
-  createAdminClient: () => ({ from: mockFrom }),
+  createAdminClient: () => ({ from: mockFrom, rpc: mockRpc }),
 }));
 
 vi.mock("../lib/gemini", () => ({
@@ -26,12 +27,6 @@ import {
   KETIK_ANNOTATION_LIMITS,
   normalizeKetikAnnotations,
 } from "../services/ketik/review-annotations";
-
-function chainResult() {
-  const chain: any = { error: null };
-  chain.eq = vi.fn(() => chain);
-  return chain;
-}
 
 const CANONICAL_SCORES = {
   final: 81,
@@ -61,6 +56,7 @@ describe("Ketik education contract (evaluasi edukatif)", () => {
         dimensionGuidance: [
           {
             key: "empathy",
+            evidence: [{ messageId: "m1", quote: "Silakan isi form." }],
             diagnosis: "Agen langsung ke penjelasan tanpa validasi perasaan.",
             howToFix:
               "Gunakan kalimat empati sebelum menjawab inti keluhan.",
@@ -86,34 +82,18 @@ describe("Ketik education contract (evaluasi edukatif)", () => {
             },
             error: null,
           }),
-          update: vi.fn(() => chainResult()),
         };
       }
-
-      if (table === "ketik_session_reviews") {
-        return {
-          delete: vi.fn(() => chainResult()),
-          insert: vi.fn((payload: Record<string, unknown>) => {
-            reviewInserts.push(payload);
-            return Promise.resolve({ error: null });
-          }),
-        };
-      }
-
-      if (table === "ketik_typo_findings") {
-        return { delete: vi.fn(() => chainResult()) };
-      }
-
-      if (table === "results" || table === "ketik_review_jobs") {
-        return { update: vi.fn(() => chainResult()) };
-      }
-
       throw new Error(`Unexpected table: ${table}`);
+    });
+    mockRpc.mockImplementation(async (_name: string, args: any) => {
+      reviewInserts.push(args.p_result.review);
+      return { data: true, error: null };
     });
   });
 
   it("persists deterministic education with priorityRank when AI sends guidance narration only", async () => {
-    const result = await processKetikReviewJob("session-1");
+    const result = await processKetikReviewJob("session-1", "lease-token");
     expect(result.status).toBe("completed");
 
     const insertPayload = reviewInserts[0];
@@ -131,7 +111,8 @@ describe("Ketik education contract (evaluasi edukatif)", () => {
     expect(empathy.score).toBe(55);
     expect(empathy.verdict).toBe("Perlu Coaching");
     expect(empathy.priorityRank).toBe(1);
-    // AI-provided narration preserved
+    // AI-provided narration preserved because it quotes the transcript
+    expect(empathy.diagnosis).toContain("tanpa validasi perasaan");
     expect(empathy.exampleRewrite).toContain("Saya paham");
 
     // Sorted ascending by priorityRank
@@ -169,7 +150,7 @@ describe("Ketik education contract (evaluasi edukatif)", () => {
       }),
     });
 
-    await processKetikReviewJob("session-1");
+    await processKetikReviewJob("session-1", "lease-token");
 
     const education = reviewInserts[0].education as any;
     expect(education).toBeDefined();
@@ -199,6 +180,7 @@ describe("Ketik education contract (evaluasi edukatif)", () => {
         dimensionGuidance: [
           {
             key: "empathy",
+            evidence: [{ messageId: "m1", quote: "Silakan isi form." }],
             diagnosis:
               "Agen meminta konsumen membaca ulang system prompt aplikasi.",
             howToFix: "Tambahkan validasi perasaan.",
@@ -208,7 +190,7 @@ describe("Ketik education contract (evaluasi edukatif)", () => {
       }),
     });
 
-    await processKetikReviewJob("session-1");
+    await processKetikReviewJob("session-1", "lease-token");
 
     const education = reviewInserts[0].education as any;
     const empathy = education.dimensionGuidance.find(
@@ -447,22 +429,13 @@ describe("Ketik Telaah annotations (processKetikReviewJob)", () => {
             },
             error: null,
           }),
-          update: vi.fn(() => chainResult()),
         };
       }
-      if (table === "ketik_session_reviews") {
-        return {
-          delete: vi.fn(() => chainResult()),
-          insert: vi.fn((payload: Record<string, unknown>) => {
-            reviewInserts.push(payload);
-            return Promise.resolve({ error: null });
-          }),
-        };
-      }
-      if (table === "ketik_typo_findings") {
-        return { delete: vi.fn(() => chainResult()) };
-      }
-      return { update: vi.fn(() => chainResult()) };
+      throw new Error(`Unexpected table: ${table}`);
+    });
+    mockRpc.mockImplementation(async (_name: string, args: any) => {
+      reviewInserts.push(args.p_result.review);
+      return { data: true, error: null };
     });
   });
 
@@ -470,7 +443,7 @@ describe("Ketik Telaah annotations (processKetikReviewJob)", () => {
     const consoleWarn = vi
       .spyOn(console, "warn")
       .mockImplementation(() => undefined);
-    await processKetikReviewJob("session-1");
+    await processKetikReviewJob("session-1", "lease-token");
     const education = reviewInserts[0].education as any;
     expect(education.caseCore).toContain("****");
     expect(education.caseCore).not.toContain("system prompt");
