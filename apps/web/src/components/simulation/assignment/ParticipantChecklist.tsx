@@ -10,13 +10,14 @@ const ALL = "";
 export const checklistClass =
   "flex shrink-0 flex-col divide-y divide-border overflow-hidden rounded-xl border border-border bg-card";
 
-/** One 44px+ row: checkbox, title, one supporting line, optional status. */
+/** One 44px+ row: checkbox (or radio, with a group name), title, one supporting line, optional status. */
 export function ChecklistRow({
   checked,
   disabled,
   title,
   detail,
   status,
+  radioGroup,
   onToggle,
 }: {
   checked: boolean;
@@ -24,13 +25,16 @@ export function ChecklistRow({
   title: string;
   detail: string;
   status?: string;
+  /** Only one row of this group can be picked. */
+  radioGroup?: string;
   onToggle: () => void;
 }) {
   return (
     <li>
       <label className="flex min-h-14 cursor-pointer items-center gap-3 px-3.5 py-2 hover:bg-muted/50 has-disabled:cursor-not-allowed">
         <input
-          type="checkbox"
+          type={radioGroup ? "radio" : "checkbox"}
+          name={radioGroup}
           className="size-[18px] shrink-0 accent-foreground"
           checked={checked}
           disabled={disabled}
