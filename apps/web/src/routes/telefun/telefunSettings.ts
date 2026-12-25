@@ -117,8 +117,8 @@ export type TelefunAppSettings = {
   telefunModelId: string;
   telefunTransport?: TelefunTransport;
   telefunModelWarningReason?: TelefunLiveModelWarningReason;
-  /** Per call, from /telefun?prompt=ringkas; never saved with the settings. */
-  promptVariant?: "ringkas";
+  /** Per call, from /telefun?prompt=lama; never saved with the settings. */
+  promptVariant?: "lama";
   activeScenario?: TelefunScenario;
   activeConsumerType?: TelefunConsumerType;
   sessionId?: string;

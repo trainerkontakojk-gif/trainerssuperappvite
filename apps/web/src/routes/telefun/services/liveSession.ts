@@ -966,9 +966,9 @@ export class LiveSession {
     });
 
     const buildInstruction =
-      this.config.promptVariant === "ringkas"
-        ? buildCompactTelefunInstruction
-        : buildTelefunLiveSystemInstruction;
+      this.config.promptVariant === "lama"
+        ? buildTelefunLiveSystemInstruction
+        : buildCompactTelefunInstruction;
     const systemInstructionText = buildInstruction({
       identity: resolvedIdentity,
       scenario: this.config.activeScenario ?? this.config.scenarios[0],

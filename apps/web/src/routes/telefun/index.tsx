@@ -126,7 +126,7 @@ export default function TelefunLanding() {
     "simulation.subject.select",
   );
 
-  // Uji banding prompt hanya untuk admin dan trainer.
+  // Prompt lama hanya bisa dibuka admin dan trainer.
   const promptVariant = canPickParticipant ? requestedPrompt : undefined;
 
   const [settings, setSettings] = useState<TelefunAppSettings>(
@@ -380,9 +380,7 @@ export default function TelefunLanding() {
         consumer_city: identity.city,
         persona_config: {
           consumerType: consumerType?.name || consumerType?.id,
-          ...(config.promptVariant
-            ? { promptVariant: config.promptVariant }
-            : {}),
+          promptVariant: config.promptVariant ?? "ringkas",
         },
         configured_duration: config.maxCallDuration * 60,
         response_pacing_mode: config.responsePacingMode,
@@ -414,8 +412,8 @@ export default function TelefunLanding() {
       })
       .catch(() => {});
 
-    if (config.promptVariant === "ringkas") {
-      notify.info("Panggilan ini memakai prompt ringkas (uji coba).");
+    if (config.promptVariant === "lama") {
+      notify.info("Panggilan ini memakai prompt lama.");
     }
     setActiveCall({
       config,
