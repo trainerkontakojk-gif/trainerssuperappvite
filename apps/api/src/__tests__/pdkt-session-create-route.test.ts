@@ -24,28 +24,19 @@ function buildMockClient() {
 
 const mockSupabaseAdmin = buildMockClient();
 
+// Practice limits have their own coverage; here every module is open.
+vi.mock("../services/practice-quota", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../services/practice-quota")>()),
+  assertPracticeOpen: vi.fn().mockResolvedValue(undefined),
+  consumePracticeQuota: vi.fn().mockResolvedValue(true),
+  ensurePdktReplyCounted: vi.fn().mockResolvedValue(undefined),
+  refundPracticeQuota: vi.fn().mockResolvedValue(undefined),
+}));
+
 vi.mock("../lib/supabase", () => ({
   createAdminClient: () => mockSupabaseAdmin,
   createUserClient: (_token: string) => buildMockClient(),
   supabaseAdmin: mockSupabaseAdmin,
-}));
-
-vi.mock("../middleware/role", () => ({
-  requireRole: (...roles: string[]) => {
-    return async (c: any, next: any) => {
-      const profile = c.get("profile");
-      if (!profile || !roles.includes(profile.role)) {
-        return c.json(
-          {
-            success: false,
-            error: { code: "FORBIDDEN", message: "Access denied." },
-          },
-          403,
-        );
-      }
-      await next();
-    };
-  },
 }));
 
 vi.mock("../middleware/rateLimit", () => ({
@@ -440,12 +431,8 @@ describe("PDKT Unified Session Create Route", () => {
       expect.objectContaining({ subject: "Test Subject" }),
     );
     expect(json.error.details.retryDraft.token).toMatch(/^v2\./);
-    expect(
-      json.error.details.retryDraft.batch.scenario_snapshot,
-    ).not.toHaveProperty("expectedAnswer");
-    expect(
-      json.error.details.retryDraft.batch.config_snapshot.scenarios[0],
-    ).not.toHaveProperty("expectedAnswer");
+    // The draft travels only as an encrypted token.
+    expect(json.error.details.retryDraft).not.toHaveProperty("batch");
     expect(JSON.stringify(json)).not.toContain(expectedAnswer);
   });
 
@@ -614,24 +601,22 @@ describe("PDKT Unified Session Create Route", () => {
     const json = await res.json();
     expect(res.status).toBe(200);
     expect(json.success).toBe(true);
-    expect(json.data.message.to).toBe(
-      "konsumen@ojk.go.id, alpha@test.com, beta@test.com",
-    );
-    expect(json.data.message.recipientContext).toEqual({
-      primaryRecipientType: "reported_company",
-      primaryRecipientAddress: "alpha@test.com",
-      ccRecipients: ["konsumen@ojk.go.id", "beta@test.com"],
-      replyIntent: "reply_to_company_with_ojk_cc",
-    });
+    // Choosing the right recipient is part of the test, so the trainee's copy
+    // hides it; only the stored email carries it.
+    expect(json.data.message.to).toBe("");
+    expect(json.data.message).not.toHaveProperty("recipientContext");
 
     expect(mockRpc).toHaveBeenCalledWith(
       "submit_pdkt_mailbox_batch",
       expect.objectContaining({
-        p_config_snapshot: expect.objectContaining({
-          recipientContext: expect.objectContaining({
+        p_inbound_email: expect.objectContaining({
+          to: "konsumen@ojk.go.id, alpha@test.com, beta@test.com",
+          recipientContext: {
             primaryRecipientType: "reported_company",
+            primaryRecipientAddress: "alpha@test.com",
+            ccRecipients: ["konsumen@ojk.go.id", "beta@test.com"],
             replyIntent: "reply_to_company_with_ojk_cc",
-          }),
+          },
         }),
       }),
     );
@@ -678,12 +663,14 @@ describe("PDKT Unified Session Create Route", () => {
     const json = await res.json();
     expect(res.status).toBe(200);
     expect(json.success).toBe(true);
-    expect(json.data.message.to).toContain("konsumen@ojk.go.id");
-    expect(json.data.message.recipientContext.primaryRecipientAddress).toBe(
+    expect(json.data.message.to).toBe("");
+    const stored = mockRpc.mock.calls.find(
+      ([name]) => name === "submit_pdkt_mailbox_batch",
+    )?.[1].p_inbound_email;
+    expect(stored.to).toContain("konsumen@ojk.go.id");
+    expect(stored.recipientContext.primaryRecipientAddress).toBe(
       "konsumen@ojk.go.id",
     );
-    expect(json.data.message.recipientContext.ccRecipients).toContain(
-      "company@test.com",
-    );
+    expect(stored.recipientContext.ccRecipients).toContain("company@test.com");
   });
 });

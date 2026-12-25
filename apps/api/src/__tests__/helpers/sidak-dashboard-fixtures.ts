@@ -47,13 +47,61 @@ export const mockWeights = [
   },
 ];
 
+/** Unique peserta embedded in the finding fixtures, as `profiler_peserta` rows. */
+export function pesertaFromTemuan(rows: any[]): any[] {
+  return [
+    ...new Map(
+      rows
+        .filter((row) => row.profiler_peserta)
+        .map((row) => [row.profiler_peserta.id, row.profiler_peserta]),
+    ).values(),
+  ];
+}
+
+/** Applies the `id` bounds, order, and limit of a keyset-paged read. */
+export function applyKeysetPage(
+  rows: any[],
+  page: { gte?: string; gt?: string; lt?: string; limit?: number },
+): any[] {
+  if (page.gte === undefined) return rows;
+  return rows
+    .filter(
+      (row) =>
+        row.id >= page.gte! &&
+        (page.gt === undefined || row.id > page.gt) &&
+        (page.lt === undefined || row.id < page.lt),
+    )
+    .sort((a, b) => (a.id < b.id ? -1 : 1))
+    .slice(0, page.limit);
+}
+
 export function mockBuildQuery(tableName: string, onAwait: () => any) {
+  const page: { gte?: string; gt?: string; lt?: string; limit?: number } = {};
   const q: any = new Proxy(
     {},
     {
       get(_target, prop) {
         if (prop === "then") {
-          return (resolve: any) => resolve(onAwait());
+          return (resolve: any) => {
+            const result = onAwait();
+            resolve(
+              Array.isArray(result?.data)
+                ? { ...result, data: applyKeysetPage(result.data, page) }
+                : result,
+            );
+          };
+        }
+        if (prop === "gte" || prop === "gt" || prop === "lt") {
+          return (column: string, value: string) => {
+            if (column === "id") page[prop] = value;
+            return q;
+          };
+        }
+        if (prop === "limit") {
+          return (value: number) => {
+            page.limit = value;
+            return q;
+          };
         }
         return (..._args: any[]) => q;
       },

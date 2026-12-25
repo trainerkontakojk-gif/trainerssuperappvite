@@ -20,6 +20,15 @@ let pendingResolve: (table?: string) => any = () => ({
   error: null,
 });
 
+// Session selection has its own coverage; here the default mode applies.
+vi.mock("../services/sidak/scoring-policy", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("../services/sidak/scoring-policy")
+  >()),
+  getSidakSessionSelection: vi.fn().mockResolvedValue("nilai_terburuk"),
+  loadSessionCutoffResolver: vi.fn().mockResolvedValue(() => null),
+}));
+
 vi.mock("../lib/supabase", () => ({
   supabaseAdmin: {
     from: vi.fn((table) => buildQuery(() => pendingResolve(table))),

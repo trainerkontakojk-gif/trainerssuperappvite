@@ -33,6 +33,7 @@ vi.mock("../lib/supabase", () => ({
     eq: vi.fn().mockReturnThis(),
     in: vi.fn().mockResolvedValue({ data: [], error: null }),
     single: vi.fn().mockResolvedValue({ data: {}, error: null }),
+    maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
   },
 }));
 
@@ -46,7 +47,7 @@ describe("PDKT Service", () => {
       or: vi.fn().mockReturnThis(),
       in: vi.fn().mockResolvedValue({ data: [], error: null }),
       order: vi.fn().mockReturnThis(),
-      limit: vi.fn().mockResolvedValue({ data: [{ id: "1" }], error: null }),
+      range: vi.fn().mockResolvedValue({ data: [{ id: "1" }], error: null }),
     };
     const items = await pdktService.fetchMailboxItems(
       mockSupabase as unknown as Parameters<typeof pdktService.fetchMailboxItems>[0],
@@ -54,7 +55,7 @@ describe("PDKT Service", () => {
     );
     expect(items).toHaveLength(1);
     expect(mockSupabase.from).toHaveBeenCalledWith("pdkt_mailbox_items");
-    expect(mockSupabase.limit).toHaveBeenCalledWith(100);
+    expect(mockSupabase.range).toHaveBeenCalledWith(0, 99);
   });
 
   it("should create mailbox item via RPC", async () => {

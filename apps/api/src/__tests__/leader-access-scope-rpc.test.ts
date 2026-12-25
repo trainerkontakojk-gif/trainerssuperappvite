@@ -110,6 +110,6 @@ describe("getLeaderScopeSnapshot RPC", () => {
 
     await expect(
       getLeaderScopeSnapshot("leader-1", "sidak"),
-    ).rejects.toThrow("rpc failed");
+    ).rejects.toThrow("Scope akses tidak dapat diverifikasi");
   });
 });

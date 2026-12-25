@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockFrom, mockGenerateGeminiContent } = vi.hoisted(() => ({
+const { mockFrom, mockRpc, mockGenerateGeminiContent } = vi.hoisted(() => ({
   mockFrom: vi.fn(),
+  mockRpc: vi.fn(),
   mockGenerateGeminiContent: vi.fn(),
 }));
 
 vi.mock("../lib/supabase", () => ({
-  createAdminClient: () => ({ from: mockFrom }),
+  createAdminClient: () => ({ from: mockFrom, rpc: mockRpc }),
 }));
 
 vi.mock("../lib/gemini", () => ({
@@ -19,18 +20,9 @@ vi.mock("../lib/openai", () => ({
 
 import { processKetikReviewJob } from "../services/ketik/review-processor";
 
-function chainResult() {
-  const chain: any = { error: null };
-  chain.eq = vi.fn(() => chain);
-  return chain;
-}
-
 describe("processKetikReviewJob five-dimension contract", () => {
-  let historyUpdate: Record<string, unknown> | undefined;
-
   beforeEach(() => {
     vi.clearAllMocks();
-    historyUpdate = undefined;
 
     mockGenerateGeminiContent.mockResolvedValue({
       success: true,
@@ -66,34 +58,15 @@ describe("processKetikReviewJob five-dimension contract", () => {
             },
             error: null,
           }),
-          update: vi.fn((payload: Record<string, unknown>) => {
-            historyUpdate = payload;
-            return chainResult();
-          }),
         };
       }
-
-      if (table === "ketik_session_reviews") {
-        return {
-          delete: vi.fn(() => chainResult()),
-          insert: vi.fn().mockResolvedValue({ error: null }),
-        };
-      }
-
-      if (table === "ketik_typo_findings") {
-        return { delete: vi.fn(() => chainResult()) };
-      }
-
-      if (table === "results" || table === "ketik_review_jobs") {
-        return { update: vi.fn(() => chainResult()) };
-      }
-
       throw new Error(`Unexpected table: ${table}`);
     });
+    mockRpc.mockResolvedValue({ data: true, error: null });
   });
 
   it("requests, calculates, and persists all five review dimensions", async () => {
-    const result = await processKetikReviewJob("session-1");
+    const result = await processKetikReviewJob("session-1", "lease-token");
 
     expect(result).toEqual({
       status: "completed",
@@ -106,15 +79,14 @@ describe("processKetikReviewJob five-dimension contract", () => {
         compliance: 100,
       },
     });
-    expect(historyUpdate).toMatchObject({
-      final_score: 80,
-      empathy_score: 80,
-      probing_score: 70,
-      resolution_score: 60,
-      typo_score: 90,
-      compliance_score: 100,
-      review_status: "completed",
-    });
+    expect(mockRpc).toHaveBeenCalledWith(
+      "settle_ketik_review",
+      expect.objectContaining({
+        p_session: "session-1",
+        p_token: "lease-token",
+        p_result: expect.objectContaining({ scores: result.scores }),
+      }),
+    );
 
     const options = mockGenerateGeminiContent.mock.calls[0][0];
     expect(options.model).toBe("gemini-3.8-flash");
@@ -139,13 +111,14 @@ describe("processKetikReviewJob five-dimension contract", () => {
       .spyOn(console, "error")
       .mockImplementation(() => undefined);
 
-    await expect(processKetikReviewJob("session-1")).rejects.toThrow(
-      "AI response JSON tidak valid",
-    );
+    await expect(
+      processKetikReviewJob("session-1", "lease-token"),
+    ).rejects.toThrow("AI response JSON tidak valid");
 
     expect(JSON.stringify(consoleError.mock.calls)).not.toContain(
       sensitiveOutput,
     );
+    expect(mockRpc).not.toHaveBeenCalled();
     consoleError.mockRestore();
   });
 });

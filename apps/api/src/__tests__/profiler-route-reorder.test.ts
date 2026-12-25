@@ -46,8 +46,8 @@ describe("Profiler reorder route", () => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         updates: [
-          { id: "11111111-1111-1111-1111-111111111111", nomor_urut: 1 },
-          { id: "22222222-2222-2222-2222-222222222222", nomor_urut: 2 },
+          { id: "11111111-1111-4111-8111-111111111111", nomor_urut: 1 },
+          { id: "22222222-2222-4222-8222-222222222222", nomor_urut: 2 },
         ],
       }),
     });
@@ -56,8 +56,8 @@ describe("Profiler reorder route", () => {
     expect(res.status).toBe(200);
     expect(json.success).toBe(true);
     expect(mockBulkReorder).toHaveBeenCalledWith([
-      { id: "11111111-1111-1111-1111-111111111111", nomor_urut: 1 },
-      { id: "22222222-2222-2222-2222-222222222222", nomor_urut: 2 },
+      { id: "11111111-1111-4111-8111-111111111111", nomor_urut: 1 },
+      { id: "22222222-2222-4222-8222-222222222222", nomor_urut: 2 },
     ]);
   });
 
@@ -67,7 +67,7 @@ describe("Profiler reorder route", () => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        updates: [{ id: "11111111-1111-1111-1111-111111111111", nomor_urut: 1 }],
+        updates: [{ id: "11111111-1111-4111-8111-111111111111", nomor_urut: 1 }],
       }),
     });
 
@@ -81,7 +81,7 @@ describe("Profiler reorder route", () => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        updates: [{ id: "11111111-1111-1111-1111-111111111111", nomor_urut: 1 }],
+        updates: [{ id: "11111111-1111-4111-8111-111111111111", nomor_urut: 1 }],
       }),
     });
 

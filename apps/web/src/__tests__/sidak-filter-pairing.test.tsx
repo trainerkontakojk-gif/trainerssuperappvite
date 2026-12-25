@@ -43,6 +43,11 @@ vi.mock("../components/sidak/KpiCard", () => ({
   default: () => <div />,
 }));
 
+// It loads its own ranking; the filters under test do not depend on it.
+vi.mock("../components/sidak/SidakDashboardQuadrant", () => ({
+  default: () => <div />,
+}));
+
 vi.mock("../components/sidak/ParamTrendChart", () => ({
   default: () => <div />,
 }));
@@ -198,6 +203,7 @@ function mockSidakApi(
   folders: unknown[],
   refetch = vi.fn(),
 ) {
+  vi.spyOn(window, "matchMedia").mockImplementation(desktopMedia);
   useApiMock.mockImplementation((path: string | null) => ({
     data:
       path === null
@@ -209,6 +215,15 @@ function mockSidakApi(
     error: null,
     refetch,
   }));
+}
+
+/** The filter bar is a row on desktop, a sheet behind a button on phones. */
+function desktopMedia(query: string) {
+  return {
+    matches: query.includes("min-width"),
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  } as unknown as MediaQueryList;
 }
 
 function lastPagePath(): string {

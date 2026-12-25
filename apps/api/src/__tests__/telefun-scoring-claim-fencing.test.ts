@@ -57,17 +57,17 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-describe("claim lease 300s + token fencing (RED)", () => {
-  it("exposes a 300s shared claim timeout constant", () => {
-    expect(TELEFUN_SCORING_CLAIM_TIMEOUT_SECONDS).toBe(300);
+describe("claim lease 600s + token fencing (RED)", () => {
+  it("exposes a 600s shared claim timeout constant", () => {
+    expect(TELEFUN_SCORING_CLAIM_TIMEOUT_SECONDS).toBe(600);
   });
 
-  it("claimJob sends p_claim_timeout_seconds 300 with a token hash + owner", async () => {
+  it("claimJob sends p_claim_timeout_seconds 600 with a token hash + owner", async () => {
     const result = await claimJob("session-1");
     expect(result.claimed).toBe(true);
     const call = mockRpcs.find((r) => r.name === "claim_telefun_scoring");
     expect(call).toBeDefined();
-    expect(call!.args.p_claim_timeout_seconds).toBe(300);
+    expect(call!.args.p_claim_timeout_seconds).toBe(600);
     expect(call!.args.p_claim_token_hash).toMatch(/^[0-9a-f]{64}$/);
     expect(typeof call!.args.p_claim_owner).toBe("string");
     expect(result.claimTokenHash).toBe(call!.args.p_claim_token_hash);

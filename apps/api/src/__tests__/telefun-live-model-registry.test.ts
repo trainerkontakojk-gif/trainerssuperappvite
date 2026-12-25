@@ -46,6 +46,42 @@ describe("Telefun live model registry", () => {
         transport: "gemini-live",
         voiceProvider: "gemini",
       },
+      {
+        id: "openai-gpt-live-1.2",
+        provider: "openai",
+        transport: "gemini-live",
+        voiceProvider: "openai",
+      },
+      {
+        id: "openai-gpt-live-1.1",
+        provider: "openai",
+        transport: "gemini-live",
+        voiceProvider: "openai",
+      },
+      {
+        id: "openai-realtime-2.1",
+        provider: "openai",
+        transport: "gemini-live",
+        voiceProvider: "openai",
+      },
+      {
+        id: "openai-realtime-2.1-mini",
+        provider: "openai",
+        transport: "gemini-live",
+        voiceProvider: "openai",
+      },
+      {
+        id: "elevenlabs-realtime-v1-max",
+        provider: "elevenlabs",
+        transport: "gemini-live",
+        voiceProvider: "elevenlabs",
+      },
+      {
+        id: "elevenlabs-realtime-v1-mini",
+        provider: "elevenlabs",
+        transport: "gemini-live",
+        voiceProvider: "elevenlabs",
+      },
     ]);
   });
 

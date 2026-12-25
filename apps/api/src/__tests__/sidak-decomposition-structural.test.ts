@@ -5,8 +5,6 @@ import { roundTo as mathRoundTo } from "../lib/math-utils";
 describe("Sidak Decomposition - Structural Property Tests", () => {
   it("verifies barrel export completeness", () => {
     const EXPECTED_EXPORTS = [
-      "TRAINER_ROLES",
-      "LEADER_ROLES",
       "EXCLUDED_FOLDERS",
       "EXCLUDED_JABATAN",
       "hasMeaningfulNote",

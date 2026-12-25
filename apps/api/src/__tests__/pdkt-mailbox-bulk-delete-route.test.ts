@@ -33,24 +33,6 @@ vi.mock("../lib/supabase", () => ({
   supabaseAdmin: mockSupabaseAdmin,
 }));
 
-vi.mock("../middleware/role", () => ({
-  requireRole: (...roles: string[]) => {
-    return async (c: any, next: any) => {
-      const profile = c.get("profile");
-      if (!profile || !roles.includes(profile.role)) {
-        return c.json(
-          {
-            success: false,
-            error: { code: "FORBIDDEN", message: "Access denied." },
-          },
-          403,
-        );
-      }
-      await next();
-    };
-  },
-}));
-
 vi.mock("../middleware/rateLimit", () => ({
   aiRateLimitMiddleware: async (c: any, next: any) => await next(),
 }));
@@ -93,13 +75,13 @@ describe("PDKT Mailbox Bulk Delete Route E2E", () => {
     await createAuthenticatedApp("trainer");
 
     mockMailboxItems = [
-      { id: "00000000-0000-0000-0000-000000000001", user_id: "test-user-id", created_by_user_id: "test-user-id" },
-      { id: "00000000-0000-0000-0000-000000000002", user_id: "test-user-id", created_by_user_id: "test-user-id" },
+      { id: "00000000-0000-4000-8000-000000000001", user_id: "test-user-id", created_by_user_id: "test-user-id" },
+      { id: "00000000-0000-4000-8000-000000000002", user_id: "test-user-id", created_by_user_id: "test-user-id" },
     ];
 
     const ids = [
-      "00000000-0000-0000-0000-000000000001",
-      "00000000-0000-0000-0000-000000000002",
+      "00000000-0000-4000-8000-000000000001",
+      "00000000-0000-4000-8000-000000000002",
     ];
 
     const res = await app.request("/api/v1/pdkt/mailbox/batch-delete", {
@@ -124,20 +106,20 @@ describe("PDKT Mailbox Bulk Delete Route E2E", () => {
 
     mockMailboxItems = [
       {
-        id: "00000000-0000-0000-0000-000000000001",
+        id: "00000000-0000-4000-8000-000000000001",
         user_id: "test-user-id",
         created_by_user_id: "test-user-id",
       },
       {
-        id: "00000000-0000-0000-0000-000000000002",
+        id: "00000000-0000-4000-8000-000000000002",
         user_id: "other-user-id",
         created_by_user_id: "other-user-id",
       },
     ];
 
     const ids = [
-      "00000000-0000-0000-0000-000000000001",
-      "00000000-0000-0000-0000-000000000002",
+      "00000000-0000-4000-8000-000000000001",
+      "00000000-0000-4000-8000-000000000002",
     ];
 
     const res = await app.request("/api/v1/pdkt/mailbox/batch-delete", {
@@ -157,7 +139,7 @@ describe("PDKT Mailbox Bulk Delete Route E2E", () => {
     expect(json.data.errors[0]).toContain("tidak diizinkan");
     expect(mockRpc).toHaveBeenCalledTimes(1);
     expect(mockRpc).toHaveBeenCalledWith("soft_delete_pdkt_mailbox_item", {
-      p_mailbox_id: "00000000-0000-0000-0000-000000000001",
+      p_mailbox_id: "00000000-0000-4000-8000-000000000001",
     });
   });
 

@@ -160,6 +160,15 @@ const weightsQuery = {
   })),
 };
 
+// Session selection has its own coverage; here the default mode applies.
+vi.mock("../services/sidak/scoring-policy", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("../services/sidak/scoring-policy")
+  >()),
+  getSidakSessionSelection: vi.fn().mockResolvedValue("nilai_terburuk"),
+  loadSessionCutoffResolver: vi.fn().mockResolvedValue(() => null),
+}));
+
 vi.mock("../lib/supabase", () => ({
   supabaseAdmin: {
     from: vi.fn((table: string) =>
@@ -231,8 +240,8 @@ describe("sidak agent forecast service", () => {
     expect(queryCalls).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
-          method: "eq",
-          args: ["tahun", 2026],
+          method: "in",
+          args: ["tahun", [2025, 2026]],
         }),
         expect.objectContaining({
           method: "eq",

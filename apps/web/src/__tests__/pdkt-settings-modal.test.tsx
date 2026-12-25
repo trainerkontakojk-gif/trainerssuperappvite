@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   fireEvent,
@@ -66,18 +67,39 @@ function renderModal(
 ) {
   const onSave = vi.fn().mockResolvedValue(undefined);
   const onClose = vi.fn();
-  render(
-    <SettingsModal
-      isOpen
-      onClose={onClose}
-      settings={initialSettings}
-      onSave={onSave}
-      defaultScenarios={initialSettings.scenarios}
-      defaultConsumerTypes={initialSettings.consumerTypes}
-      {...overrides}
-    />,
-  );
+  const {
+    settings = initialSettings,
+    onSave: save = onSave,
+    ...props
+  } = overrides;
+  // Like the page: a successful save becomes the settings the dialog shows.
+  function Host() {
+    const [saved, setSaved] = useState(settings);
+    return (
+      <SettingsModal
+        isOpen
+        onClose={onClose}
+        settings={saved}
+        onSave={async (next) => {
+          await save(next);
+          setSaved(next);
+        }}
+        defaultScenarios={initialSettings.scenarios}
+        defaultConsumerTypes={initialSettings.consumerTypes}
+        {...props}
+      />
+    );
+  }
+  render(<Host />);
   return { onSave, onClose };
+}
+
+function desktopMedia(query: string) {
+  return {
+    matches: query.includes("min-width"),
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  } as unknown as MediaQueryList;
 }
 
 type User = ReturnType<typeof userEvent.setup>;
@@ -114,8 +136,15 @@ function openEditScenario(user: User, title = "SOP") {
   return user.click(screen.getByRole("button", { name: `Ubah ${title}` }));
 }
 
+function pickOption(dropdown: HTMLElement, name: string) {
+  fireEvent.click(dropdown);
+  const option = screen.getByRole("option", { name });
+  fireEvent.pointerDown(option, { pointerType: "mouse" });
+  fireEvent.click(option);
+}
+
 async function fillCase(user: User, title = " Wizard") {
-  await user.selectOptions(editor().getByLabelText(/Kategori/), "Kepatuhan");
+  pickOption(editor().getByRole("combobox", { name: "Kategori" }), "Kepatuhan");
   fireEvent.change(editor().getByLabelText(/Judul skenario/), {
     target: { value: title },
   });
@@ -153,8 +182,25 @@ function fillScenarioIdentity(identity: Identity) {
 
 function applyButton() {
   return editor().getByRole("button", {
-    name: /^(Tambahkan skenario|Terapkan perubahan)$/,
+    name: "Simpan skenario",
   });
+}
+
+/** Saves the scenario straight to the server and returns to the list. */
+async function saveScenario(user: User) {
+  await user.click(applyButton());
+  await waitFor(() =>
+    expect(document.getElementById("scenario-form")).toBeNull(),
+  );
+}
+
+function openConsumers(user: User) {
+  return user.click(screen.getByRole("tab", { name: /^Konsumen/ }));
+}
+
+async function chooseRealisticStyle(user: User) {
+  await openConsumers(user);
+  await user.click(screen.getByRole("radio", { name: /^Realistis/ }));
 }
 
 async function createScenarioWithIdentity(
@@ -166,7 +212,7 @@ async function createScenarioWithIdentity(
   await fillCase(user, title);
   await openAdvanced(user);
   fillScenarioIdentity(identity);
-  await user.click(applyButton());
+  await saveScenario(user);
 }
 
 function fileInput() {
@@ -207,23 +253,27 @@ function controlledFileReader() {
 describe("PDKT scenario editor", { timeout: 30_000 }, () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    // "Pulihkan bawaan" sits in the footer on desktop, in a menu on phones.
+    vi.spyOn(window, "matchMedia").mockImplementation(desktopMedia);
     vi.mocked(notify.error).mockClear();
     vi.mocked(notify.warning).mockClear();
   });
 
-  it("shows the PDKT model registry in the style and AI tab", async () => {
+  it("shows the PDKT model registry in the AI tab", async () => {
     const user = userEvent.setup();
     renderModal();
 
-    await user.click(screen.getByRole("tab", { name: "Gaya & AI" }));
+    await user.click(screen.getByRole("tab", { name: /^AI & gambar/ }));
+    fireEvent.click(screen.getByRole("combobox", { name: "Model AI" }));
 
-    const models = screen.getByRole("radiogroup", { name: "Model AI" });
+    // The default model's label also says that it is the default.
+    const labels = screen
+      .getAllByRole("option")
+      .map((option) => option.textContent ?? "");
+    expect(labels).toHaveLength(TEXT_MODELS.length);
     for (const model of TEXT_MODELS) {
-      expect(within(models).getByText(model.name)).toBeDefined();
+      expect(labels.some((label) => label.startsWith(model.name))).toBe(true);
     }
-    expect(within(models).getAllByRole("radio")).toHaveLength(
-      TEXT_MODELS.length,
-    );
     expect(screen.queryByText(/OpenRouter/i)).toBeNull();
   });
 
@@ -269,7 +319,7 @@ describe("PDKT scenario editor", { timeout: 30_000 }, () => {
     expect(editor().queryByRole("button", { name: "Generate" })).toBeNull();
   });
 
-  it("uses the apply-changes label while editing an existing scenario", async () => {
+  it("offers save and delete while editing an existing scenario", async () => {
     const user = userEvent.setup();
     renderModal({
       settings: { ...initialSettings, scenarios: [MANUAL_SCENARIO] },
@@ -281,11 +331,11 @@ describe("PDKT scenario editor", { timeout: 30_000 }, () => {
       editor().getByRole("heading", { name: "Ubah skenario" }),
     ).toBeDefined();
     expect(
-      editor().getByRole("button", { name: "Terapkan perubahan" }),
+      editor().getByRole("button", { name: "Simpan skenario" }),
     ).toBeDefined();
     expect(
-      editor().queryByRole("button", { name: "Tambahkan skenario" }),
-    ).toBeNull();
+      editor().getByRole("button", { name: "Hapus skenario" }),
+    ).toBeDefined();
   });
 
   it("saves and reloads the optional evaluation-only expected answer", async () => {
@@ -304,13 +354,12 @@ describe("PDKT scenario editor", { timeout: 30_000 }, () => {
       editor().getByRole("radio", { name: /Langsung ke OJK/ }),
     ).toBeChecked();
 
-    await user.click(applyButton());
+    await saveScenario(user);
     await openEditScenario(user, "Jawaban Referensi");
     expect(editor().getByRole("textbox", { name: "Kunci jawaban" })).toHaveValue(
       expectedAnswer,
     );
     await user.click(editor().getByRole("button", { name: "Batal" }));
-    await saveSettings(user);
 
     expect(onSave.mock.calls[0][0].scenarios).toEqual(
       expect.arrayContaining([
@@ -473,8 +522,7 @@ describe("PDKT scenario editor", { timeout: 30_000 }, () => {
     await openAdvanced(user);
     expect(editor().getByDisplayValue("Profil Baru")).toBeDefined();
 
-    await user.click(applyButton());
-    await saveSettings(user);
+    await saveScenario(user);
     expect(onSave.mock.calls[0][0].scenarios.at(-1)).toMatchObject({
       title: expect.stringContaining("Wizard"),
       identity: { name: "Profil Baru" },
@@ -495,12 +543,11 @@ describe("PDKT scenario editor", { timeout: 30_000 }, () => {
     });
     expect(
       editor().getByText(
-        "Kosongkan untuk memakai pengaturan di tab Identitas konsumen.",
+        "Kosongkan untuk memakai pengaturan di tab Konsumen.",
       ),
     ).toBeDefined();
 
-    await user.click(applyButton());
-    await saveSettings(user);
+    await saveScenario(user);
 
     const savedSettings = onSave.mock.calls[0][0];
     expect(savedSettings.customIdentity).toEqual(
@@ -568,7 +615,7 @@ describe("PDKT scenario editor", { timeout: 30_000 }, () => {
       await screen.findByRole("button", { name: "Buang perubahan" }),
     );
 
-    await user.click(screen.getByRole("tab", { name: /Identitas konsumen/ }));
+    await openConsumers(user);
     expect(screen.getByLabelText(/Nama lengkap/)).toHaveValue("Jane Doe");
   });
 
@@ -620,15 +667,14 @@ describe("PDKT scenario editor", { timeout: 30_000 }, () => {
     await user.click(
       editor().getByRole("radio", { name: "Ditulis sendiri (email tetap)" }),
     );
-    await user.selectOptions(editor().getByLabelText(/Kategori/), "Kepatuhan");
+    pickOption(editor().getByRole("combobox", { name: "Kategori" }), "Kepatuhan");
     await user.type(editor().getByLabelText(/Judul skenario/), "Email Manual");
     const body = editor().getByRole("textbox", { name: /^Isi email/ });
     await user.type(body, "Isi email yang ditulis trainer.");
     await user.clear(body);
     await user.type(body, "Email manual yang diperbarui.");
 
-    await user.click(applyButton());
-    await saveSettings(user);
+    await saveScenario(user);
 
     expect(onSave.mock.calls[0][0].scenarios.at(-1)).toMatchObject({
       description: "Email manual yang diperbarui.",
@@ -657,9 +703,7 @@ describe("PDKT scenario editor", { timeout: 30_000 }, () => {
       { target: { value: "audit@example.com" } },
     );
 
-    await user.click(applyButton());
-    expect(document.getElementById("scenario-form")).toBeNull();
-    await saveSettings(user);
+    await saveScenario(user);
 
     expect(onSave).toHaveBeenCalledTimes(1);
     const savedScenario = onSave.mock.calls[0][0].scenarios.find(
@@ -698,8 +742,7 @@ describe("PDKT scenario editor", { timeout: 30_000 }, () => {
       settings: { ...initialSettings, scenarios: [legacyScenario] },
     });
 
-    await user.click(screen.getByRole("tab", { name: "Gaya & AI" }));
-    await user.click(screen.getByRole("radio", { name: /^Realistis/ }));
+    await chooseRealisticStyle(user);
     await saveSettings(user);
 
     expect(onSave).toHaveBeenCalled();
@@ -771,8 +814,7 @@ describe("PDKT scenario editor", { timeout: 30_000 }, () => {
     );
     expect(editor().getByText("PDF")).toBeDefined();
 
-    await user.click(applyButton());
-    await saveSettings(user);
+    await saveScenario(user);
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({
         scenarios: expect.arrayContaining([
@@ -838,8 +880,7 @@ describe("PDKT scenario editor", { timeout: 30_000 }, () => {
       Reader.instances[1].complete("data:image/png;base64,two");
       Reader.instances[0].complete("data:application/pdf;base64,one");
       await waitFor(() => expect(applyButton()).not.toBeDisabled());
-      await user.click(applyButton());
-      await saveSettings(user);
+      await saveScenario(user);
 
       expect(onSave).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -937,6 +978,7 @@ describe("PDKT scenario editor", { timeout: 30_000 }, () => {
     const user = userEvent.setup();
     const { onClose } = renderModal({ onSave });
 
+    await chooseRealisticStyle(user);
     await saveSettings(user);
     const savingButton = screen.getByRole("button", { name: "Menyimpan…" });
     expect(savingButton).toBeDisabled();
@@ -973,6 +1015,7 @@ describe("PDKT scenario editor", { timeout: 30_000 }, () => {
       .mockRejectedValue(new ApiError("SETTINGS_CONFLICT", "stale settings"));
     renderModal({ onSave });
 
+    await chooseRealisticStyle(user);
     await saveSettings(user);
     await waitFor(() =>
       expect(notify.error).toHaveBeenCalledWith(
@@ -992,7 +1035,7 @@ describe("PDKT scenario editor", { timeout: 30_000 }, () => {
     const user = userEvent.setup();
     renderModal({ onSave });
 
-    await user.click(screen.getByRole("tab", { name: /Identitas konsumen/ }));
+    await openConsumers(user);
     const sender = screen.getByLabelText(/Nama lengkap/);
     await user.clear(sender);
     await user.type(sender, "Draft yang harus dipertahankan");
@@ -1019,7 +1062,7 @@ describe("PDKT scenario editor", { timeout: 30_000 }, () => {
   it("scopes editor cancel to scenario changes and preserves unrelated modal edits", async () => {
     const user = userEvent.setup();
     renderModal();
-    await user.click(screen.getByRole("tab", { name: /Identitas konsumen/ }));
+    await openConsumers(user);
     const sender = screen.getByLabelText(/Nama lengkap/);
     await user.clear(sender);
     await user.type(sender, "Edit sebelum editor");
@@ -1031,7 +1074,7 @@ describe("PDKT scenario editor", { timeout: 30_000 }, () => {
       await screen.findByRole("button", { name: "Buang perubahan" }),
     );
 
-    await user.click(screen.getByRole("tab", { name: /Identitas konsumen/ }));
+    await openConsumers(user);
     expect(screen.getByDisplayValue("Edit sebelum editor")).toBeDefined();
   });
 

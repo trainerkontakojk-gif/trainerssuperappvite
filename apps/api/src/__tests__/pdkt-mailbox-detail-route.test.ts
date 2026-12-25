@@ -3,12 +3,17 @@ import { Hono } from "hono";
 
 const mockFetchMailboxItemById = vi.hoisted(() => vi.fn());
 
-vi.mock("../services/pdkt-service", () => ({
-  fetchMailboxItemById: mockFetchMailboxItemById,
+// Practice limits have their own coverage; here every module is open.
+vi.mock("../services/practice-quota", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../services/practice-quota")>()),
+  assertPracticeOpen: vi.fn().mockResolvedValue(undefined),
+  consumePracticeQuota: vi.fn().mockResolvedValue(true),
+  ensurePdktReplyCounted: vi.fn().mockResolvedValue(undefined),
+  refundPracticeQuota: vi.fn().mockResolvedValue(undefined),
 }));
 
-vi.mock("../middleware/role", () => ({
-  requireRole: () => async (_c: unknown, next: () => Promise<void>) => next(),
+vi.mock("../services/pdkt-service", () => ({
+  fetchMailboxItemById: mockFetchMailboxItemById,
 }));
 
 vi.mock("../middleware/rateLimit", () => ({
@@ -55,6 +60,7 @@ describe("GET /mailbox/:id", () => {
       expect.anything(),
       { id: "trainer-1", role: "trainer" },
       "m-1",
+      null,
     );
   });
 

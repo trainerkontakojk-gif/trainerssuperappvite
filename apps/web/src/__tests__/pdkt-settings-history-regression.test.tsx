@@ -101,14 +101,13 @@ describe("PDKT settings and riwayat dialog shell", () => {
       tabs.map((tab) => tab.querySelector("span")?.textContent),
     ).toEqual([
       "Skenario",
-      "Karakter konsumen",
-      "Identitas konsumen",
-      "Gaya & AI",
+      "Konsumen",
+      "AI & gambar",
     ]);
 
-    await user.click(screen.getByRole("tab", { name: "Gaya & AI" }));
+    await user.click(screen.getByRole("tab", { name: /^Konsumen/ }));
     expect(
-      screen.getByRole("radiogroup", { name: "Gaya tulisan konsumen" }),
+      screen.getByRole("radiogroup", { name: "Gaya tulisan" }),
     ).toBeTruthy();
   });
 });

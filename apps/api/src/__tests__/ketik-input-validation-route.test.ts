@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import type { User } from "@supabase/supabase-js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_KETIK_SETTINGS, KETIK_PROMPT_LIMITS } from "@trainers/types";
+import { DEFAULT_KETIK_SETTINGS } from "@trainers/types";
 
 const { mockPersistSession, mockSaveSettings } = vi.hoisted(() => ({
   mockPersistSession: vi.fn(),
@@ -70,7 +70,7 @@ async function requestJson(
   });
 }
 
-describe("KETIK settings and history input validation", () => {
+describe("KETIK settings input validation", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockSaveSettings.mockResolvedValue(undefined);
@@ -189,7 +189,7 @@ describe("KETIK settings and history input validation", () => {
     expect(mockSaveSettings).not.toHaveBeenCalled();
   });
 
-  it("accepts a valid history message and persists the session", async () => {
+  it("refuses browser-written history because the server owns the session", async () => {
     const response = await requestJson(
       buildApp(),
       "/history",
@@ -197,65 +197,10 @@ describe("KETIK settings and history input validation", () => {
       validHistory,
     );
 
-    expect(response.status).toBe(200);
-    expect(mockPersistSession).toHaveBeenCalledWith(
-      "user-1",
-      expect.objectContaining({
-        ...validHistory,
-        simulationSubjectSnapshot: expect.objectContaining({ type: "self" }),
-      }),
+    expect(response.status).toBe(410);
+    expect(((await response.json()) as any).error.code).toBe(
+      "LEGACY_SESSION_WRITE_DISABLED",
     );
-  });
-
-  it("accepts a history message at the 20,000-character limit and persists", async () => {
-    const historyWithLongMessage = {
-      ...validHistory,
-      messages: [
-        {
-          ...validMessage,
-          text: "x".repeat(KETIK_PROMPT_LIMITS.chatMessageText),
-        },
-      ],
-    };
-    const response = await requestJson(
-      buildApp(),
-      "/history",
-      "POST",
-      historyWithLongMessage,
-    );
-
-    expect(response.status).toBe(200);
-    expect(mockPersistSession).toHaveBeenCalledWith(
-      "user-1",
-      expect.objectContaining({
-        ...historyWithLongMessage,
-        simulationSubjectSnapshot: expect.objectContaining({ type: "self" }),
-      }),
-    );
-  });
-
-  it.each([
-    ["message without text", { ...validMessage, text: undefined }],
-    ["invalid sender", { ...validMessage, sender: "customer" }],
-    ["non-string timestamp", { ...validMessage, timestamp: 123 }],
-    [
-      "invalid pacing metadata",
-      { ...validMessage, pacingMeta: { mode: "unknown" } },
-    ],
-    [
-      "message above prompt limit",
-      {
-        ...validMessage,
-        text: "x".repeat(KETIK_PROMPT_LIMITS.chatMessageText + 1),
-      },
-    ],
-  ])("rejects %s without persisting history", async (_label, message) => {
-    const response = await requestJson(buildApp(), "/history", "POST", {
-      ...validHistory,
-      messages: [message],
-    });
-
-    expect(response.status).toBe(400);
     expect(mockPersistSession).not.toHaveBeenCalled();
   });
 });
