@@ -2,6 +2,7 @@
 
 Satu baris per keputusan, terbaru di atas: tanggal, keputusannya, siapa yang memutuskan, dan alasan singkat. Untuk desain teknis yang panjang, pakai file di `docs/adr/`. Aturan yang dihapus dari `AGENTS.md` saat ditinjau juga dicatat di sini.
 
+- 2026-12-25: PDKT mendapat menu Penugasan untuk admin dan trainer. Tiap pembuatan menambah email baru dari satu skenario; email lama tidak diganti dan tidak ada "Lepas penugasan", karena email itu sendiri penugasannya. (Fajar)
 - 2026-12-25: Temuan kritikal tidak lagi tampil di tabel Ranking SIDAK dan tidak ikut menentukan peringkat; jumlah temuan yang sama diputus oleh skor QA. Berlaku juga untuk peringkat di Dashboard dan detail agen supaya nomornya cocok. (Fajar)
 - 2026-12-25: Simulasi KETIK bisa ditonton langsung lewat Ruang nonton. Hanya trainer dan admin yang membuat dan mengaturnya; peserta tidak mendapat notifikasi atau tombol; orang tanpa akun boleh menonton lewat tautan tamu yang mati saat ruang ditutup. PDKT menyusul, Telefun tidak termasuk. (Fajar)
 - 2026-12-24: Akun pemantau PDKT, seperti Tim QA, mendapat izin khusus per akun untuk membaca semua email tanpa bisa membalas milik peserta, bukan dijadikan trainer, supaya aksesnya tidak lebih luas dari yang perlu. (Fajar)

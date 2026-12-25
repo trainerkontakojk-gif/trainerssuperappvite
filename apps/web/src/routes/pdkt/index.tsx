@@ -9,7 +9,7 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { SimulationSubjectPicker } from "../../components/simulation/SimulationSubjectPicker";
 import { useAuthStore } from "../../store/authStore";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import { ArrowRight, History, SlidersHorizontal } from "lucide-react";
+import { ArrowRight, ClipboardList, History, SlidersHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "../../components/ui/button";
 import { HeaderActions } from "../../components/layout/HeaderActions";
@@ -29,6 +29,7 @@ import {
   summarizePdktLanding,
 } from "./utils/landingSummary";
 import PdktSimulation from "./simulation";
+import { PdktAssignmentDialog } from "./components/PdktAssignmentDialog";
 import { SettingsModal } from "./components/SettingsModal";
 import { PdktSettingsNotice } from "./components/PdktSettingsNotice";
 import { usePdktSettings } from "./utils/usePdktSettings";
@@ -102,7 +103,9 @@ function PdktLandingForAccount() {
     participantName,
     selectSubject,
   } = usePdktSubject(accountKey, canPickParticipant);
+  const canAssign = can(profile?.role, "simulation.assignments.write");
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isAssignmentOpen, setIsAssignmentOpen] = useState(false);
 
   const settingsResource = usePdktSettings(accountKey);
   const { settings } = settingsResource;
@@ -431,6 +434,18 @@ function PdktLandingForAccount() {
                   <History data-icon="inline-start" />
                   <span className={landingNavLabelClass}>Riwayat</span>
                 </Button>
+                {canAssign && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => setIsAssignmentOpen(true)}
+                    disabled={settingsResource.status !== "ready"}
+                    className={landingNavButtonClass}
+                  >
+                    <ClipboardList data-icon="inline-start" />
+                    <span className={landingNavLabelClass}>Penugasan</span>
+                  </Button>
+                )}
                 <UsagePopover
                   module="pdkt"
                   labelClassName={landingNavLabelClass}
@@ -657,6 +672,13 @@ function PdktLandingForAccount() {
           onCancel={() => {
             setShowSubjectPicker(false);
           }}
+        />
+      )}
+      {isAssignmentOpen && canAssign && (
+        <PdktAssignmentDialog
+          settings={currentSettings}
+          onCreated={() => void refetchMailbox()}
+          onClose={() => setIsAssignmentOpen(false)}
         />
       )}
       <SettingsModal
