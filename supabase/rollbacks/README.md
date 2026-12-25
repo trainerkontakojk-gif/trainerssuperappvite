@@ -272,3 +272,7 @@ done
   LOSS: every room, its code, guest link and participant list is dropped; KETIK
   chats and history stay. Revert the API first: it reads these tables each time
   a KETIK session starts.
+- `rollback_20261225140000_live_rooms_pdkt_and_scenarios.sql` removes
+  PDKT rooms and the scenario per participant. DATA LOSS: PDKT rooms are
+  dropped; a KETIK room keeps only the first participant's scenario. Emails,
+  replies and chats stay. Revert the API and web first.

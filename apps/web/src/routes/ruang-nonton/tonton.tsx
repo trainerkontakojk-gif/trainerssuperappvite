@@ -131,7 +131,6 @@ function LiveRoomWatch({ id }: { id: string }) {
       viewerCount={state.data.viewerCount}
       clockOffset={state.clockOffset}
       disconnected={state.status === "terputus"}
-      subtitle="Simulasi KETIK"
       canPick={!projector}
       projector={projector}
       onLeave={projector ? undefined : leave}

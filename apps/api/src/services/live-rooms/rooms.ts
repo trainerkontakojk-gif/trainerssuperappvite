@@ -4,6 +4,7 @@ import {
   LIVE_ROOM_CODE_LENGTH,
   nextLiveRoomStatus,
   type CreateLiveRoom,
+  type KetikTrainingConfiguration,
   type LiveRoomAction,
   type LiveRoomControl,
   type LiveRoomSummary,
@@ -11,7 +12,11 @@ import {
 import type { Actor } from "../../middleware/role";
 import { externalizeScenarioAttachments } from "../../lib/scenario-attachments";
 import { supabaseAdmin } from "../../lib/supabase";
-import { buildKetikConfiguration } from "../simulation-assignments";
+import { fetchAllPages } from "../../lib/supabase-pagination";
+import {
+  buildKetikConfiguration,
+  getAssignedKetikConfiguration,
+} from "../simulation-assignments";
 import { LiveRoomError } from "./errors";
 import { viewerGroups } from "./presence";
 import {
@@ -20,6 +25,11 @@ import {
   type LiveRoomSnapshot,
 } from "./snapshot";
 import { toUpdate } from "./view";
+
+type KetikRoomParticipant = Extract<
+  CreateLiveRoom,
+  { module: "ketik" }
+>["participants"][number];
 
 // Without 0/O, 1/I/L: the code is read aloud in class.
 const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -58,7 +68,7 @@ export async function listLiveRooms(actor: Actor): Promise<LiveRoomSummary[]> {
   const { data, error } = await supabaseAdmin
     .from("live_rooms")
     .select(
-      "id,name,status,entry,created_by,participants:live_room_participants(position)",
+      "id,name,module,status,entry,created_by,participants:live_room_participants(position)",
     )
     .neq("status", "ditutup")
     .gt("closes_at", new Date().toISOString())
@@ -72,6 +82,7 @@ export async function listLiveRooms(actor: Actor): Promise<LiveRoomSummary[]> {
       {
         id: row.id,
         name: row.name,
+        module: row.module,
         status: row.status,
         entry: row.entry,
         participantCount: row.participants.length,
@@ -81,23 +92,64 @@ export async function listLiveRooms(actor: Actor): Promise<LiveRoomSummary[]> {
   });
 }
 
+/**
+ * What this participant plays in the room, copied now so a later change of
+ * the settings or the assignment does not touch an open room.
+ */
+async function ketikConfiguration(
+  actor: Actor,
+  { id, scenarioId }: KetikRoomParticipant,
+): Promise<KetikTrainingConfiguration> {
+  const configuration = scenarioId
+    ? await buildKetikConfiguration(actor, [scenarioId])
+    : (await getAssignedKetikConfiguration(id))?.configuration;
+  if (!configuration) throw new LiveRoomError("LIVE_ROOM_ASSIGNMENT_MISSING");
+  return externalizeScenarioAttachments(configuration);
+}
+
+/** Unanswered PDKT emails per participant, for the form that opens a room. */
+export async function countWaitingEmails(): Promise<Record<string, number>> {
+  const rows = await fetchAllPages<{ simulation_subject_peserta_id: string }>({
+    pageSize: 1_000,
+    build: async ({ from, to }) =>
+      supabaseAdmin
+        .from("pdkt_mailbox_items")
+        .select("simulation_subject_peserta_id")
+        .eq("status", "open")
+        .or("is_shared_copy.eq.false,is_shared_copy.is.null")
+        .not("simulation_subject_peserta_id", "is", null)
+        .order("id")
+        .range(from, to),
+  });
+  const counts: Record<string, number> = {};
+  for (const { simulation_subject_peserta_id: id } of rows)
+    counts[id] = (counts[id] ?? 0) + 1;
+  return counts;
+}
+
 export async function createLiveRoom(
   actor: Actor,
   input: CreateLiveRoom,
 ): Promise<{ id: string }> {
-  const configuration = await externalizeScenarioAttachments(
-    await buildKetikConfiguration(actor, [input.scenarioId]),
-  );
+  const ketik = input.module === "ketik";
   const { data, error } = await supabaseAdmin.rpc("create_live_room", {
     p_created_by: actor.id,
     p_name: input.name,
-    p_scenario_title: configuration.scenarios[0].title,
-    p_configuration: configuration,
+    p_module: input.module,
+    p_scenario_title: null,
+    p_configuration: null,
+    p_configurations: ketik
+      ? await Promise.all(
+          input.participants.map((row) => ketikConfiguration(actor, row)),
+        )
+      : null,
     p_entry: input.entry,
     p_code: input.entry === "kode" ? newCode() : null,
     p_guest_token: input.guestLink ? newGuestToken() : null,
     p_mask_names: input.maskNames,
-    p_peserta: input.participantIds,
+    p_peserta: ketik
+      ? input.participants.map(({ id }) => id)
+      : input.participantIds,
   });
   if (error?.code === "PT409")
     throw new LiveRoomError("LIVE_ROOM_PARTICIPANT_BUSY");

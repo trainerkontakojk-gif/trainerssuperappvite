@@ -319,6 +319,8 @@ const rows = [
   ],
   ["GET", "/v1/live-rooms", "live.rooms.watch", ALL],
   ["POST", "/v1/live-rooms", "live.rooms.manage", MANAGERS],
+  ["GET", "/v1/live-rooms/waiting-emails", "live.rooms.manage", MANAGERS],
+  ["POST", "/v1/live-rooms/activity", "pdkt.mailbox.reply", ALL],
   ["GET", "/v1/live-rooms/:id/watch", "live.rooms.watch", ALL],
   ["GET", "/v1/live-rooms/:id/control", "live.rooms.manage", MANAGERS],
   ["POST", "/v1/live-rooms/:id/status", "live.rooms.manage", MANAGERS],
