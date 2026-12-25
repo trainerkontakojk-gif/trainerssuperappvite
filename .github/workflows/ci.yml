@@ -318,12 +318,13 @@ jobs:
 
       # Reaksi konsumen Telefun saat dipotong agen: Marah dan Kritis menegur
       # wajar tetapi tetap memberi giliran (full duplex GPT-Live 1.1).
-      - name: Hermetic browser E2E (reaksi Telefun saat dipotong)
+      - name: Hermetic browser E2E (reaksi Telefun saat dipotong, prompt ringkas)
         if: ${{ !cancelled() }}
         working-directory: apps/web
         run: >-
           pnpm exec playwright test
           telefun-interruption-reaction.spec.ts
+          telefun-prompt-ringkas.spec.ts
           --reporter=line
 
       # Pindah halaman lebih cepat (plans/markdown/pindah-halaman-cepat.md):

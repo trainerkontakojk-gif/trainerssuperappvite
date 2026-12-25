@@ -112,7 +112,9 @@ async function fetchDetail(sessionId: string): Promise<CallRecord | null> {
 
 export default function TelefunLanding() {
   const navigate = useNavigate();
-  const { sesi: requestedSessionId } = useSearch({ from: "/telefun" });
+  const { sesi: requestedSessionId, prompt: requestedPrompt } = useSearch({
+    from: "/telefun",
+  });
   const shouldReduceMotion = useReducedMotion();
   const isDesktop = useMediaQuery(LG_MEDIA_QUERY);
   const toolClass = isDesktop ? landingNavButtonClass : mobileToolClass;
@@ -123,6 +125,9 @@ export default function TelefunLanding() {
     authProfile?.role,
     "simulation.subject.select",
   );
+
+  // Uji banding prompt hanya untuk admin dan trainer.
+  const promptVariant = canPickParticipant ? requestedPrompt : undefined;
 
   const [settings, setSettings] = useState<TelefunAppSettings>(
     DEFAULT_TELEFUN_SETTINGS,
@@ -362,6 +367,7 @@ export default function TelefunLanding() {
           consumerGender: sessionIdentity.gender,
           voiceName: sessionIdentity.voiceName || training.voiceName,
           resolvedIdentity: sessionIdentity,
+          promptVariant,
         };
 
     let sessionId: string;
@@ -374,6 +380,9 @@ export default function TelefunLanding() {
         consumer_city: identity.city,
         persona_config: {
           consumerType: consumerType?.name || consumerType?.id,
+          ...(config.promptVariant
+            ? { promptVariant: config.promptVariant }
+            : {}),
         },
         configured_duration: config.maxCallDuration * 60,
         response_pacing_mode: config.responsePacingMode,
@@ -405,6 +414,9 @@ export default function TelefunLanding() {
       })
       .catch(() => {});
 
+    if (config.promptVariant === "ringkas") {
+      notify.info("Panggilan ini memakai prompt ringkas (uji coba).");
+    }
     setActiveCall({
       config,
       accessToken: token,

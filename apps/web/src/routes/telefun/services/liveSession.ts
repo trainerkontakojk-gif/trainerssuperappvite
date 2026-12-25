@@ -49,6 +49,7 @@ import {
   buildGeminiControlCueMessage,
   buildGeminiToneNoteMessage,
 } from "./liveProtocol";
+import { buildCompactTelefunInstruction } from "./compactPromptBuilder";
 import { buildTelefunLiveSystemInstruction } from "./promptBuilder";
 import {
   AGENT_SILENT_CUE,
@@ -964,7 +965,11 @@ export class LiveSession {
       gender: resolvedIdentity.gender,
     });
 
-    const systemInstructionText = buildTelefunLiveSystemInstruction({
+    const buildInstruction =
+      this.config.promptVariant === "ringkas"
+        ? buildCompactTelefunInstruction
+        : buildTelefunLiveSystemInstruction;
+    const systemInstructionText = buildInstruction({
       identity: resolvedIdentity,
       scenario: this.config.activeScenario ?? this.config.scenarios[0],
       consumerType,
