@@ -116,3 +116,12 @@ into one `apps/web/e2e/helpers/<flow>Harness.ts` module. Repeat file-level setup
 depend on an earlier serial test in the same file, and list the new files in any Playwright
 config whose `testMatch` names the spec. Shared fixtures and harnesses live in
 `apps/web/e2e/helpers/`; keep a harness free of feature-specific state when more than one spec uses it.
+
+## Hermetic specs in CI
+
+CI runs hermetic browser specs only when `.github/workflows/ci.yml` names them. Since
+2026-12-24 they are split over three jobs that run side by side, `web-e2e-hermetic-1`,
+`-2` and `-3`; a new spec goes into whichever part is lightest. The check named
+`web-e2e-hermetic` still exists and passes only when all three parts pass, so anything that
+waits on that name is unchanged. Tests tagged `@hp` need no entry: the last step of the third
+part runs every `@hp` test in any hermetic spec at phone size (project `hp`).
