@@ -13,7 +13,9 @@ import {
   type ApiMock,
 } from "./helpers/hermeticShell";
 import {
+  COMPANY_SCENARIO,
   mailboxItem,
+  OJK_SCENARIO,
   pdktMocks,
   SAVED_SETTINGS,
 } from "./helpers/pdktFlowHarness";
@@ -50,6 +52,57 @@ const assignedStatus = (assigned: boolean): ApiMock => ({
   path: /\/simulation-assignments\/(ketik|telefun)\/status/,
   body: { success: true, data: { assigned } },
 });
+
+/** What creating an email needs: settings with a character, and an identity. */
+const pdktCreateMocks = (
+  mailbox: readonly ReturnType<typeof mailboxItem>[] = [],
+): ApiMock[] => [
+  {
+    method: "GET",
+    path: "/api/v1/pdkt/settings",
+    body: {
+      success: true,
+      data: {
+        ...SAVED_SETTINGS,
+        consumerTypes: [{ id: "ramah", name: "Ramah", description: "Sopan." }],
+      },
+    },
+  },
+  {
+    method: "POST",
+    path: "/api/v1/pdkt/generate-identity",
+    body: {
+      success: true,
+      data: { name: "Rina", email: "rina@local.test", city: "Bandung" },
+    },
+  },
+  ...pdktMocks([], mailbox).filter(
+    (mock) => mock.path !== "/api/v1/pdkt/settings",
+  ),
+];
+const mailFor = (
+  id: string,
+  person: typeof BUDI,
+  status: "open" | "replied" = "open",
+) =>
+  mailboxItem(id, status, {
+    simulationSubject: {
+      type: "participant",
+      participantId: person.id,
+      displayName: person.nama,
+      batchName: person.batch_name,
+      team: person.tim,
+    },
+  });
+
+async function openPdktAssignment(page: Page) {
+  await page.getByRole("button", { name: "Penugasan", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Penugasan PDKT" });
+  await expect(
+    dialog.getByRole("list", { name: "Peserta" }).getByRole("listitem"),
+  ).toHaveCount(2);
+  return dialog;
+}
 
 async function noSideScroll(page: Page) {
   expect(
@@ -409,33 +462,7 @@ test.describe("Penugasan ke peserta resmi (hermetic)", () => {
       const audit = await openHermeticShell(page, {
         path: "/pdkt?ruang=1",
         waitForUrl: /\/pdkt/,
-        apiMocks: [
-          participants,
-          {
-            method: "GET",
-            path: "/api/v1/pdkt/settings",
-            body: {
-              success: true,
-              data: {
-                ...SAVED_SETTINGS,
-                consumerTypes: [
-                  { id: "ramah", name: "Ramah", description: "Sopan." },
-                ],
-              },
-            },
-          },
-          {
-            method: "POST",
-            path: "/api/v1/pdkt/generate-identity",
-            body: {
-              success: true,
-              data: { name: "Rina", email: "rina@local.test", city: "Bandung" },
-            },
-          },
-          ...pdktMocks([]).filter(
-            (mock) => mock.path !== "/api/v1/pdkt/settings",
-          ),
-        ],
+        apiMocks: [participants, ...pdktCreateMocks()],
       });
       let body: Record<string, any> | null = null;
       await page.route("**/api/v1/pdkt/session/create", async (route) => {
@@ -466,6 +493,146 @@ test.describe("Penugasan ke peserta resmi (hermetic)", () => {
       expectHermetic(audit);
     },
   );
+
+  test(
+    "trainer membuat email PDKT dari menu Penugasan tanpa memulai simulasi",
+    { tag: "@hp" },
+    async ({ page }, info) => {
+      const audit = await openHermeticShell(page, {
+        path: "/pdkt",
+        apiMocks: [participants, ...pdktCreateMocks()],
+      });
+      // Email yang sudah dibalas tidak ikut dihitung.
+      let mailbox = [
+        mailFor("a", BUDI),
+        mailFor("b", BUDI),
+        mailFor("c", SITI, "replied"),
+      ];
+      await page.route("**/api/v1/pdkt/mailbox", (route) =>
+        route.fulfill({
+          json: { success: true, data: mailbox.map(({ list }) => list) },
+        }),
+      );
+      let body: Record<string, any> | null = null;
+      await page.route("**/api/v1/pdkt/session/create", async (route) => {
+        body = route.request().postDataJSON();
+        mailbox = [...mailbox, mailFor("d", BUDI), mailFor("e", SITI)];
+        await route.fulfill({
+          json: {
+            success: true,
+            data: { id: "d", createdCount: 2, failedNames: [] },
+          },
+        });
+      });
+
+      const dialog = await openPdktAssignment(page);
+      const people = dialog.getByRole("list", { name: "Peserta" });
+      const budi = people.getByRole("listitem").filter({ hasText: BUDI.nama });
+      const siti = people.getByRole("listitem").filter({ hasText: SITI.nama });
+      await expect(budi).toContainText("2 belum dibalas");
+      await expect(siti).toContainText("Belum ada");
+      await expect(
+        dialog.getByRole("button", { name: "Buat email", exact: true }),
+      ).toBeDisabled();
+
+      await budi.getByRole("checkbox").check();
+      await siti.getByRole("checkbox").check();
+      // Satu skenario sekali buat.
+      await dialog.getByRole("radio", { name: OJK_SCENARIO.title }).check();
+      await expect(
+        dialog.getByRole("radio", { name: COMPANY_SCENARIO.title }),
+      ).not.toBeChecked();
+      await noSideScroll(page);
+      await page.screenshot({ path: info.outputPath("penugasan-pdkt.png") });
+      await dialog
+        .getByRole("button", { name: "Buat untuk 2 peserta" })
+        .click();
+
+      await expect(dialog.getByRole("status")).toHaveText(
+        "Email dibuat untuk 2 peserta.",
+      );
+      await expect(budi).toContainText("3 belum dibalas");
+      await expect(siti).toContainText("1 belum dibalas");
+      await expect(budi.getByRole("checkbox")).not.toBeChecked();
+      expect(body!.participantIds).toEqual([BUDI.id, SITI.id]);
+      expect(body!.scenarioId).toBe(OJK_SCENARIO.id);
+      await page.screenshot({ path: info.outputPath("pdkt-dibuat.png") });
+      await dialog.getByRole("button", { name: "Tutup" }).click();
+      await expect(dialog).toBeHidden();
+      await expect(page).toHaveURL(/\/pdkt$/);
+      expectHermetic(audit);
+    },
+  );
+
+  test("email PDKT yang gagal tersimpan bisa disimpan lagi tanpa dibuat ulang", async ({
+    page,
+  }) => {
+    const audit = await openHermeticShell(page, {
+      path: "/pdkt",
+      apiMocks: [participants, ...pdktCreateMocks()],
+    });
+    const creates: Record<string, any>[] = [];
+    await page.route("**/api/v1/pdkt/session/create", async (route) => {
+      creates.push(route.request().postDataJSON());
+      await route.fulfill({
+        status: 503,
+        json: {
+          success: false,
+          error: {
+            code: "SERVICE_UNAVAILABLE",
+            message: "raw database error",
+            details: {
+              retryable: true,
+              retryDraft: {
+                token: "draf-1",
+                inbound_email: mailFor("a", BUDI).detail.inbound_email,
+              },
+            },
+          },
+        },
+      });
+    });
+    const saves: unknown[] = [];
+    await page.route("**/api/v1/pdkt/mailbox/batch", async (route) => {
+      saves.push(route.request().postDataJSON());
+      await route.fulfill({ json: { success: true, data: "a" } });
+    });
+
+    const dialog = await openPdktAssignment(page);
+    const budi = dialog.getByRole("checkbox", { name: /Budi Santoso/ });
+    await budi.check();
+    await dialog.getByRole("button", { name: "Buat untuk 1 peserta" }).click();
+    await expect(dialog.getByRole("alert")).toHaveText(
+      "Email sudah dibuat, tetapi belum tersimpan. Pilih Simpan lagi.",
+    );
+    await expect(budi).toBeDisabled();
+    await dialog.getByRole("button", { name: "Simpan lagi" }).click();
+    await expect(dialog.getByRole("status")).toHaveText(
+      "Email dibuat untuk 1 peserta.",
+    );
+    expect(creates).toHaveLength(1);
+    expect(creates[0].simulationSubject).toEqual({
+      type: "participant",
+      participantId: BUDI.id,
+    });
+    expect(saves).toEqual([{ mailboxDraftToken: "draf-1" }]);
+    expectHermetic(audit);
+  });
+
+  test("agen tidak melihat menu Penugasan di PDKT", async ({ page }) => {
+    const audit = await openHermeticShell(page, {
+      path: "/pdkt",
+      auth: { role: "agent" },
+      apiMocks: pdktCreateMocks(),
+    });
+    await expect(
+      page.getByRole("button", { name: "Pengaturan", exact: true }),
+    ).toBeEnabled();
+    await expect(
+      page.getByRole("button", { name: "Penugasan", exact: true }),
+    ).toHaveCount(0);
+    expectHermetic(audit);
+  });
 
   test(
     "akun pemantau membaca email peserta tanpa tombol balas",
@@ -556,7 +723,9 @@ test.describe("Penugasan ke peserta resmi (hermetic)", () => {
       await noSideScroll(page);
       await page.screenshot({ path: info.outputPath("izin-pantau.png") });
       await panel.getByRole("button", { name: "Cabut izin" }).click();
-      await expect(panel.getByRole("button", { name: "Izinkan" })).toBeVisible();
+      await expect(
+        panel.getByRole("button", { name: "Izinkan" }),
+      ).toBeVisible();
       expect(sent).toEqual([{ enabled: true }, { enabled: false }]);
       expectHermetic(audit);
     },
