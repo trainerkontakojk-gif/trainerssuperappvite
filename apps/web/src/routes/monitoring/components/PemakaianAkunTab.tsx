@@ -137,7 +137,7 @@ function UsageTable({ items }: { items: AccountUsageItem[] }) {
           <li
             key={rowKey(item)}
             style={rowMotion(index)}
-            className="motion-row flex min-h-11 flex-col gap-1 px-4 py-3"
+            className="motion-row flex min-h-[44px] flex-col gap-1 px-4 py-3"
           >
             <span className="flex items-start justify-between gap-3">
               <span
@@ -216,7 +216,7 @@ export function PemakaianAkunTab() {
         >
           <SelectTrigger
             aria-label="Rentang waktu"
-            className="min-h-11 md:w-48"
+            className="min-h-[44px] md:w-48"
           >
             <SelectValue />
           </SelectTrigger>
@@ -238,7 +238,7 @@ export function PemakaianAkunTab() {
             type="button"
             variant="ghost"
             onClick={() => setAttempt((n) => n + 1)}
-            className="ml-auto min-h-11"
+            className="ml-auto min-h-[44px]"
           >
             Coba lagi
           </Button>

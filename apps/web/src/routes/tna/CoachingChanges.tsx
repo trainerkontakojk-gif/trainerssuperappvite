@@ -60,7 +60,7 @@ function Person({
         <Link
           to="/tna/agen/$id"
           params={{ id }}
-          className={`${tnaLinkClass} inline-flex items-center max-sm:min-h-[44px]`}
+          className={`${tnaLinkClass} inline-flex items-center max-lg:min-h-[44px]`}
         >
           {name}
         </Link>

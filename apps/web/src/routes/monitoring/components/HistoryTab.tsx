@@ -114,7 +114,7 @@ function EmptyState({
           type="button"
           variant="outline"
           onClick={onClear}
-          className="mt-1 min-h-11"
+          className="mt-1 min-h-[44px]"
         >
           Hapus filter
         </Button>
@@ -371,7 +371,7 @@ export function HistoryTab() {
             type="button"
             variant="ghost"
             onClick={() => void fetchPage()}
-            className="ml-auto min-h-11"
+            className="ml-auto min-h-[44px]"
           >
             Coba lagi
           </Button>

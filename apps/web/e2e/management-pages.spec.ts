@@ -222,6 +222,56 @@ test.describe("Management pages (hermetic)", () => {
     expectHermetic(audit);
   });
 
+  test.describe("layar sentuh", () => {
+    test.use({
+      hasTouch: true,
+      isMobile: true,
+      viewport: { width: 390, height: 844 },
+    });
+
+    test("HP: kontrol daftar pengguna minimal 44px", { tag: "@hp" }, async ({
+      page,
+    }, testInfo) => {
+      const audit = await openHermeticShell(page, {
+        path: "/dashboard/users",
+        apiMocks: [
+          { method: "GET", path: "/api/v1/admin/users", body: ok(USERS) },
+          { method: "GET", path: "/api/v1/admin/peserta-options", body: ok([]) },
+          {
+            method: "GET",
+            path: "/api/v1/admin/practice-limits",
+            body: ok({
+              rules: [],
+              overrides: [],
+              today: {
+                started: { ketik: 0, pdkt: 0, telefun: 0 },
+                users_at_limit: 0,
+              },
+            }),
+          },
+        ],
+      });
+      await expect(page.getByText("Budi Santoso").first()).toBeVisible({
+        timeout: 20000,
+      });
+      const controls = page
+        .getByRole("main")
+        .locator('button:visible, [role="combobox"]:visible, input:visible:not([type="checkbox"])');
+      const small = await controls.evaluateAll((nodes) =>
+        nodes
+          .filter((node) => node.getAttribute("role") !== "checkbox")
+          .map((node) => ({
+            name: node.getAttribute("aria-label") || node.textContent,
+            height: node.getBoundingClientRect().height,
+          }))
+          .filter(({ height }) => height < 44),
+      );
+      await page.screenshot({ path: testInfo.outputPath("pengguna.png") });
+      expect(small).toEqual([]);
+      expectHermetic(audit);
+    });
+  });
+
   test("persetujuan: approve butuh grup, cabut akses butuh alasan", async ({
     page,
   }) => {

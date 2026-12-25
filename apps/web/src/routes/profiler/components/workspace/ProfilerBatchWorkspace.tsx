@@ -195,7 +195,7 @@ export default function ProfilerBatchWorkspace({
                   <Button
                     type="button"
                     size="lg"
-                    className="min-h-11 flex-1 sm:flex-none"
+                    className="min-h-[44px] flex-1 sm:flex-none"
                   />
                 }
               >
@@ -204,7 +204,7 @@ export default function ProfilerBatchWorkspace({
                 <ChevronDown data-icon="inline-end" aria-hidden="true" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-60">
-                <DropdownMenuItem onClick={onPickPeserta} className="min-h-11">
+                <DropdownMenuItem onClick={onPickPeserta} className="min-h-[44px]">
                   <ListPlus aria-hidden="true" />
                   Pilih dari folder lain
                 </DropdownMenuItem>
@@ -215,7 +215,7 @@ export default function ProfilerBatchWorkspace({
                       search: { ...search, view: "tambah" },
                     })
                   }
-                  className="min-h-11"
+                  className="min-h-[44px]"
                 >
                   <PenLine aria-hidden="true" />
                   Isi manual
@@ -227,13 +227,13 @@ export default function ProfilerBatchWorkspace({
                       search: { ...search, view: "impor" },
                     })
                   }
-                  className="min-h-11"
+                  className="min-h-[44px]"
                 >
                   <FileSpreadsheet aria-hidden="true" />
                   Impor dari Excel
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={onOpenTeams} className="min-h-11">
+                <DropdownMenuItem onClick={onOpenTeams} className="min-h-[44px]">
                   <Settings2 aria-hidden="true" />
                   Kelola daftar tim
                 </DropdownMenuItem>
@@ -260,7 +260,7 @@ export default function ProfilerBatchWorkspace({
                   // tab lain cocok parsial (Slide membawa `participant`).
                   activeOptions={{ exact: tab.view === null }}
                   className={cn(
-                    "inline-flex min-h-11 items-center border-b-2 px-3 text-label transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "inline-flex min-h-[44px] items-center border-b-2 px-3 text-label transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     isActive
                       ? "border-foreground font-semibold text-foreground"
                       : "border-transparent text-muted-foreground hover:text-foreground",
@@ -283,7 +283,7 @@ export default function ProfilerBatchWorkspace({
               variant="outline"
               size="lg"
               onClick={onRetry}
-              className="min-h-11"
+              className="min-h-[44px]"
             >
               Coba lagi
             </Button>
@@ -336,7 +336,7 @@ export default function ProfilerBatchWorkspace({
             <button
               type="button"
               onClick={onShowBirthdays}
-              className="flex min-h-11 w-full items-center gap-3 rounded-lg border border-border bg-card px-4 py-2.5 text-left text-label transition-colors outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex min-h-[44px] w-full items-center gap-3 rounded-lg border border-border bg-card px-4 py-2.5 text-left text-label transition-colors outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring"
             >
               <Cake
                 aria-hidden="true"

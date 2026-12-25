@@ -177,7 +177,7 @@ export default function UsersPage() {
         >
           <SelectTrigger
             aria-label="Filter peserta KTP"
-            className="h-11 w-full sm:h-9 lg:w-48"
+            className="min-h-[44px] w-full sm:min-h-9 lg:w-48"
           >
             <SelectValue>{LINK_FILTER_LABEL[linkFilter]}</SelectValue>
           </SelectTrigger>
@@ -368,7 +368,7 @@ export default function UsersPage() {
                         <div className="flex items-center justify-end gap-2">
                           {canManage(entry) && isPending ? (
                             <Button
-                              className="h-11 sm:h-8"
+                              className="h-[44px] sm:h-8"
                               onClick={(event) => {
                                 event.stopPropagation();
                                 setApproving(entry);
@@ -395,7 +395,7 @@ export default function UsersPage() {
               <div className="border-t border-border px-4 py-2 text-label">
                 <Button
                   variant="link"
-                  className="h-auto min-h-11 px-0 sm:min-h-8"
+                  className="h-auto min-h-[44px] px-0 sm:min-h-8"
                   onClick={selectAllFiltered}
                 >
                   Pilih semua {filteredSelectable.length} hasil filter

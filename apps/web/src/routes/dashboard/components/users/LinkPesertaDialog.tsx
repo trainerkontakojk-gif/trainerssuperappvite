@@ -138,7 +138,7 @@ export function LinkPesertaDialog({
                 return (
                   <label
                     key={option.id}
-                    className={`grid min-h-11 cursor-pointer grid-cols-[2rem_minmax(0,1fr)] items-center gap-x-3 gap-y-0.5 border-b border-border px-3 py-2 text-label last:border-b-0 hover:bg-muted/40 has-[:checked]:bg-muted/60 sm:grid-cols-[2rem_minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.2fr)] ${takenByOther || current ? "cursor-not-allowed opacity-50 hover:bg-transparent" : ""}`}
+                    className={`grid min-h-[44px] cursor-pointer grid-cols-[2rem_minmax(0,1fr)] items-center gap-x-3 gap-y-0.5 border-b border-border px-3 py-2 text-label last:border-b-0 hover:bg-muted/40 has-[:checked]:bg-muted/60 sm:grid-cols-[2rem_minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.2fr)] ${takenByOther || current ? "cursor-not-allowed opacity-50 hover:bg-transparent" : ""}`}
                   >
                     <input
                       type="radio"
@@ -180,14 +180,14 @@ export function LinkPesertaDialog({
         <DialogFooter>
           <Button
             variant="outline"
-            className="min-h-11 sm:min-h-9"
+            className="min-h-[44px] sm:min-h-9"
             disabled={saving}
             onClick={onClose}
           >
             Batal
           </Button>
           <Button
-            className="min-h-11 sm:min-h-9"
+            className="min-h-[44px] sm:min-h-9"
             disabled={!selected || saving}
             onClick={() =>
               selected &&

@@ -166,7 +166,7 @@ function UserTable({
               to="/monitoring/biaya/$pengguna"
               params={{ pengguna: row.user_id }}
               search={search}
-              className="flex min-h-11 flex-col gap-1 px-4 py-3 hover:bg-muted/40"
+              className="flex min-h-[44px] flex-col gap-1 px-4 py-3 hover:bg-muted/40"
             >
               <span className="flex items-start justify-between gap-3">
                 <span className="min-w-0 break-words font-medium text-foreground">
@@ -264,7 +264,7 @@ export function BiayaTab() {
             });
           }}
         >
-          <SelectTrigger aria-label="Modul" className="min-h-11 md:w-44">
+          <SelectTrigger aria-label="Modul" className="min-h-[44px] md:w-44">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -289,7 +289,7 @@ export function BiayaTab() {
               setQuery(event.target.value);
               update({ q: event.target.value || undefined });
             }}
-            className="min-h-11 pl-9"
+            className="min-h-[44px] pl-9"
           />
         </div>
       </div>
@@ -302,7 +302,7 @@ export function BiayaTab() {
             type="button"
             variant="ghost"
             onClick={() => setAttempt((n) => n + 1)}
-            className="ml-auto min-h-11"
+            className="ml-auto min-h-[44px]"
           >
             Coba lagi
           </Button>

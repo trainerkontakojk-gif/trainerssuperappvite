@@ -56,7 +56,7 @@ function RowMenu({
             variant="ghost"
             size="icon"
             aria-label={`Aksi sesi ${row.scenario_title}`}
-            className="size-11"
+            className="size-[44px]"
             onClick={(event) => event.stopPropagation()}
           />
         }
@@ -64,17 +64,17 @@ function RowMenu({
         <MoreHorizontal className="size-4" aria-hidden="true" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-48 p-1.5">
-        <DropdownMenuItem className="min-h-11" onClick={onOpen}>
+        <DropdownMenuItem className="min-h-[44px]" onClick={onOpen}>
           Buka detail
         </DropdownMenuItem>
-        <DropdownMenuItem className="min-h-11" onClick={onCopyLink}>
+        <DropdownMenuItem className="min-h-[44px]" onClick={onCopyLink}>
           Salin tautan
         </DropdownMenuItem>
         {canDelete ? (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem
-              className="min-h-11 text-destructive-text"
+              className="min-h-[44px] text-destructive-text"
               onClick={onDelete}
             >
               Hapus sesi…
@@ -199,7 +199,7 @@ export function HistoryTable({
             <Link
               to="/monitoring/sesi/$modul/$id"
               params={{ modul: row.module, id: row.id }}
-              className="flex w-full min-h-11 flex-col gap-1 px-4 py-3 text-left hover:bg-muted/40"
+              className="flex w-full min-h-[44px] flex-col gap-1 px-4 py-3 text-left hover:bg-muted/40"
             >
               <span className="flex items-start justify-between gap-3">
                 <span className="font-medium text-foreground">
@@ -255,7 +255,7 @@ export function HistoryPager({
           variant="outline"
           disabled={page <= 1}
           onClick={() => onPage(page - 1)}
-          className="min-h-11"
+          className="min-h-[44px]"
         >
           <ChevronLeft data-icon="inline-start" aria-hidden="true" />
           Sebelumnya
@@ -265,7 +265,7 @@ export function HistoryPager({
           variant="outline"
           disabled={last >= total}
           onClick={() => onPage(page + 1)}
-          className="min-h-11"
+          className="min-h-[44px]"
         >
           Berikutnya
           <ChevronRight data-icon="inline-end" aria-hidden="true" />

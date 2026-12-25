@@ -143,7 +143,7 @@ function BarList({
                 type="button"
                 onClick={() => onSelect(row.name)}
                 aria-label={`${row.name}: ${row.value} peserta (${percent}%). Lihat pesertanya`}
-                className="grid min-h-11 w-full grid-cols-[minmax(0,8rem)_minmax(0,1fr)_5.5rem] items-center gap-3 rounded-md px-1 text-left text-label outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring"
+                className="grid min-h-[44px] w-full grid-cols-[minmax(0,8rem)_minmax(0,1fr)_5.5rem] items-center gap-3 rounded-md px-1 text-left text-label outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <span className="truncate text-foreground">{row.name}</span>
                 <span className="h-2.5 overflow-hidden rounded-full bg-muted">

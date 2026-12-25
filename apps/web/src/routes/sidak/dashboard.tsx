@@ -14,6 +14,7 @@ import {
 import { RefreshCw, Loader2, ArrowUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import KpiCard from "../../components/sidak/KpiCard";
+import { formatOneDecimal } from "../../lib/format-number";
 import { buildKpiDelta } from "../../lib/sidak-kpi-delta";
 import { hasSidakForecastHistory } from "../../utils/forecastFormat";
 import { SIDAK_QA_TARGET } from "../../utils/sidakScoreStatus";
@@ -365,7 +366,7 @@ export default function SidakDashboardPage() {
   const complianceLabel =
     startMonth !== endMonth ? "Rata-rata Kepatuhan" : "Tingkat Kepatuhan";
 
-  const percentLabel = (value: number) => `${value.toFixed(1)}%`;
+  const percentLabel = (value: number) => `${formatOneDecimal(value)}%`;
   const numberLabel = (value: number) =>
     value.toLocaleString("id-ID", { maximumFractionDigits: 1 });
   const latestCompliance = sparklines.compliance?.at(-1);

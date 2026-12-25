@@ -80,7 +80,7 @@ export function UserPracticeLimits({
                 <Button
                   variant="outline"
                   size="sm"
-                  className="min-h-11 sm:min-h-8"
+                  className="min-h-[44px] sm:min-h-8"
                   aria-label={`Ubah batas ${PRACTICE_MODULE_LABELS[entry.module]}`}
                   onClick={() => setEditing(entry)}
                 >

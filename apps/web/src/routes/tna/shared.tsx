@@ -179,7 +179,7 @@ export function StatusDot({
 }
 
 /**
- * Tabel data TNA. Di layar di bawah 640px baris ditumpuk jadi daftar dua
+ * Tabel data TNA. Di layar di bawah 1024px baris ditumpuk jadi daftar dua
  * kolom (label dari `data-label` tiap sel), jadi tidak perlu geser ke samping.
  */
 export function DataTable({

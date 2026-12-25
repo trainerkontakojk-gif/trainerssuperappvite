@@ -14,8 +14,8 @@ export function PdktInboxLoading({ onBack }: { onBack?: () => void }) {
         <span className="sr-only">Memuat kotak masuk…</span>
         <div className="flex w-full flex-col gap-4 border-r border-border p-4 md:w-[22rem]">
           <Skeleton className="h-6 w-28" />
-          <Skeleton className="h-11 w-full" />
-          <Skeleton className="h-11 w-full" />
+          <Skeleton className="h-[44px] w-full" />
+          <Skeleton className="h-[44px] w-full" />
           {[1, 2, 3, 4].map((row) => (
             <div key={row} className="flex flex-col gap-2 py-2">
               <Skeleton className="h-4 w-1/2" />

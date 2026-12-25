@@ -356,7 +356,7 @@ export default function AccessApprovalPage() {
                           <label
                             key={group.id}
                             className={cn(
-                              "flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5 transition-colors has-disabled:cursor-default",
+                              "flex min-h-[44px] cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5 transition-colors has-disabled:cursor-default",
                               checked
                                 ? "border-foreground/40 bg-muted"
                                 : "border-border hover:bg-muted/50",
@@ -404,14 +404,14 @@ export default function AccessApprovalPage() {
                   <>
                     <Button
                       variant="outline"
-                      className="h-11 sm:h-9"
+                      className="h-[44px] sm:h-9"
                       disabled={processing || !rejectNote.trim()}
                       onClick={() => runAction("reject", rejectNote.trim())}
                     >
                       Tolak
                     </Button>
                     <Button
-                      className="h-11 sm:h-9"
+                      className="h-[44px] sm:h-9"
                       disabled={processing || selectedGroupIds.length === 0}
                       onClick={() => runAction("approve")}
                     >
@@ -422,7 +422,7 @@ export default function AccessApprovalPage() {
                   <>
                     <Button
                       variant="outline"
-                      className="h-11 sm:h-9"
+                      className="h-[44px] sm:h-9"
                       disabled={processing}
                       onClick={() => {
                         setEditingGroups(false);
@@ -436,7 +436,7 @@ export default function AccessApprovalPage() {
                       Batal
                     </Button>
                     <Button
-                      className="h-11 sm:h-9"
+                      className="h-[44px] sm:h-9"
                       disabled={processing || selectedGroupIds.length === 0}
                       onClick={() => runAction("update_groups")}
                     >
@@ -447,7 +447,7 @@ export default function AccessApprovalPage() {
                   <>
                     <Button
                       variant="destructive"
-                      className="h-11 sm:h-9"
+                      className="h-[44px] sm:h-9"
                       disabled={processing}
                       onClick={() => setRevokeOpen(true)}
                     >
@@ -455,7 +455,7 @@ export default function AccessApprovalPage() {
                     </Button>
                     <Button
                       variant="outline"
-                      className="h-11 sm:h-9"
+                      className="h-[44px] sm:h-9"
                       disabled={processing}
                       onClick={() => setEditingGroups(true)}
                     >

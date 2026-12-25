@@ -69,7 +69,7 @@ export function KetikConsumerDataPanel({
           size="icon"
           onClick={onClose}
           aria-label="Tutup data konsumen"
-          className="size-11 shrink-0 lg:hidden"
+          className="size-[44px] shrink-0 lg:hidden"
         >
           <X />
         </Button>
@@ -100,7 +100,7 @@ export function KetikConsumerDataPanel({
                 size="icon"
                 onClick={() => void copy(row.value ?? "", row.label)}
                 aria-label={`Salin ${row.copyLabel}`}
-                className="size-11 shrink-0 text-fg2"
+                className="size-[44px] shrink-0 text-fg2"
               >
                 <Copy />
               </Button>

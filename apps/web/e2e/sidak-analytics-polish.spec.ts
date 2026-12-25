@@ -153,10 +153,10 @@ test.describe("Perapian analitik SIDAK (hermetic)", () => {
     const table = page.getByRole("region", { name: "Daftar ranking agen" });
     const cell = (text: string) =>
       table.getByRole("cell", { name: text, exact: true });
-    await expect(cell("90.0%")).toHaveClass(/\btext-warning\b/);
-    await expect(cell("90.0%")).not.toHaveClass(/\btext-success\b/);
-    await expect(cell("96.0%")).toHaveClass(/\btext-success\b/);
-    await expect(cell("70.0%")).toHaveClass(/\btext-destructive-text\b/);
+    await expect(cell("90,0%")).toHaveClass(/\btext-warning\b/);
+    await expect(cell("90,0%")).not.toHaveClass(/\btext-success\b/);
+    await expect(cell("96,0%")).toHaveClass(/\btext-success\b/);
+    await expect(cell("70,0%")).toHaveClass(/\btext-destructive-text\b/);
     expectHermetic(audit);
   });
 

@@ -161,10 +161,10 @@ export function PricingTab({
           type="number"
           value={localRate}
           onChange={(e) => setLocalRate(Number(e.target.value))}
-          className="min-h-11 w-36 text-right tabular-nums"
+          className="min-h-[44px] w-36 text-right tabular-nums"
           min={1}
         />
-        <Button type="button" onClick={handleSaveBilling} className="min-h-11">
+        <Button type="button" onClick={handleSaveBilling} className="min-h-[44px]">
           Simpan kurs
         </Button>
         <p className="text-label text-muted-foreground">
@@ -225,7 +225,7 @@ export function PricingTab({
                       variant="ghost"
                       aria-expanded={showLegacy}
                       onClick={() => setShowLegacy((open) => !open)}
-                      className="min-h-11 gap-1.5 text-caption font-semibold uppercase tracking-wide text-muted-foreground"
+                      className="min-h-[44px] gap-1.5 text-caption font-semibold uppercase tracking-wide text-muted-foreground"
                     >
                       <ChevronRight
                         aria-hidden="true"

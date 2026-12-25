@@ -80,7 +80,7 @@ function SelectField({
           else if (nextValue) onChange(nextValue);
         }}
       >
-        <SelectTrigger id={id} className="min-h-11 w-full bg-background">
+        <SelectTrigger id={id} className="min-h-[44px] w-full bg-background">
           <SelectValue placeholder="Pilih" />
         </SelectTrigger>
         <SelectContent align="start">
@@ -234,7 +234,7 @@ export default function ProfilerAddForm({
         type="button"
         variant="outline"
         size="lg"
-        className="min-h-11"
+        className="min-h-[44px]"
         onClick={onCancel}
         disabled={loading}
       >
@@ -243,7 +243,7 @@ export default function ProfilerAddForm({
       <Button
         type="button"
         size="lg"
-        className="min-h-11"
+        className="min-h-[44px]"
         onClick={handleSubmit}
         disabled={loading}
       >
@@ -318,7 +318,7 @@ export default function ProfilerAddForm({
                     type="button"
                     variant="outline"
                     size="lg"
-                    className="min-h-11"
+                    className="min-h-[44px]"
                     onClick={() => fotoInputRef.current?.click()}
                   >
                     <Upload data-icon="inline-start" aria-hidden="true" /> Pilih
@@ -363,7 +363,7 @@ export default function ProfilerAddForm({
                       type="button"
                       variant={selectedTim === tim ? "default" : "outline"}
                       size="lg"
-                      className="min-h-11"
+                      className="min-h-[44px]"
                       aria-pressed={selectedTim === tim}
                       onClick={() => handleSelectTim(tim)}
                     >
@@ -374,7 +374,7 @@ export default function ProfilerAddForm({
                     type="button"
                     variant="ghost"
                     size="lg"
-                    className="min-h-11"
+                    className="min-h-[44px]"
                     onClick={() => setShowAddTim((value) => !value)}
                     disabled={timLoading}
                   >
@@ -398,7 +398,7 @@ export default function ProfilerAddForm({
                     <Button
                       type="button"
                       size="lg"
-                      className="min-h-11"
+                      className="min-h-[44px]"
                       onClick={() => void handleAddTim()}
                       disabled={timLoading}
                     >

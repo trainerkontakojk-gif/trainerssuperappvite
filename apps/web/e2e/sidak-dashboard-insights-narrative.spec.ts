@@ -28,6 +28,27 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
     await page.clock.setFixedTime(FIXED_NOW);
   });
 
+  test("HP: angka persen memakai koma desimal", { tag: "@hp" }, async ({
+    page,
+  }, testInfo) => {
+    const audit = await openHermeticShell(page, {
+      path: "/sidak/dashboard",
+      apiMocks: DASHBOARD_READY_MOCKS,
+    });
+    const kpis = page.getByRole("region", { name: "Indikator utama" });
+    await expect(kpis.getByText("92,4%", { exact: true })).toBeVisible({
+      timeout: 20000,
+    });
+    const summary = page.getByRole("region", { name: "Ringkasan temuan" });
+    await expect(summary.getByText("62,5%", { exact: true })).toBeVisible();
+    await expect(page.getByRole("main").getByText(/\d\.\d%/)).toHaveCount(0);
+    await page.screenshot({
+      path: testInfo.outputPath("dashboard-hp.png"),
+      fullPage: true,
+    });
+    expectHermetic(audit);
+  });
+
   test("menjelaskan kondisi dari data aktif dan memuat ulang dashboard", async ({
     page,
   }, testInfo) => {
@@ -80,7 +101,7 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
     // counted per parameter and per ticket; the per-agent average is gone.
     const kpis = page.getByRole("region", { name: "Indikator utama" });
     await expect(kpis.locator("article")).toHaveCount(4);
-    for (const value of ["108", "41", "92.4%", "65.0%"]) {
+    for (const value of ["108", "41", "92,4%", "65,0%"]) {
       await expect(kpis.getByText(value, { exact: true })).toBeVisible();
     }
     await expect(
@@ -101,7 +122,7 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
       summary.getByText(LATEST_LABEL, { exact: true }),
     ).toBeVisible();
     await expect(
-      summary.getByText(`20.0% lebih sedikit dari ${PREVIOUS_LABEL}.`),
+      summary.getByText(`20,0% lebih sedikit dari ${PREVIOUS_LABEL}.`),
     ).toBeVisible();
     await expect(
       summary.getByText("Perubahan jumlah, bukan tingkat temuan."),
@@ -109,7 +130,7 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
     await expect(
       summary.getByRole("heading", { name: "Temuan kritikal" }),
     ).toBeVisible();
-    await expect(summary.getByText("62.5%", { exact: true })).toBeVisible();
+    await expect(summary.getByText("62,5%", { exact: true })).toBeVisible();
     await expect(
       summary.getByText("35 dari 56 temuan berkategori"),
     ).toBeVisible();

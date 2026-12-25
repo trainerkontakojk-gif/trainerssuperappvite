@@ -234,7 +234,7 @@ export function PdktStagePreview() {
           {...tabs.panelProps}
           className="flex min-w-0 flex-col @container focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
         >
-          <div className="flex min-h-11 items-center justify-between gap-3 border-b border-border px-3.5 py-2">
+          <div className="flex min-h-[44px] items-center justify-between gap-3 border-b border-border px-3.5 py-2">
             <span className="flex min-w-0 flex-col @md:flex-row @md:items-baseline @md:gap-2">
               <span className="truncate text-label font-semibold text-foreground">
                 {active.title}

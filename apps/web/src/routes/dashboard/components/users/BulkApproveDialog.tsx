@@ -131,7 +131,7 @@ export function BulkApproveDialog({
           >
             <SelectTrigger
               aria-label="Role untuk semua"
-              className="h-11 w-full sm:h-9"
+              className="min-h-[44px] w-full sm:min-h-9"
             >
               <SelectValue>{roleLabel(role)}</SelectValue>
             </SelectTrigger>
@@ -169,7 +169,7 @@ export function BulkApproveDialog({
                 return (
                   <li key={entry.id} className="text-label">
                     {peserta ? (
-                      <label className="flex min-h-11 cursor-pointer items-center gap-3">
+                      <label className="flex min-h-[44px] cursor-pointer items-center gap-3">
                         <input
                           type="checkbox"
                           aria-label={`Tautkan ${name} ke ${peserta.nama}`}
@@ -198,7 +198,7 @@ export function BulkApproveDialog({
                         </span>
                       </label>
                     ) : (
-                      <p className="flex min-h-11 items-center pl-7">
+                      <p className="flex min-h-[44px] items-center pl-7">
                         <span>
                           <b className="font-medium">{name}</b>
                           <span className="text-muted-foreground">
@@ -226,14 +226,14 @@ export function BulkApproveDialog({
         <DialogFooter>
           <Button
             variant="outline"
-            className="min-h-11 sm:min-h-9"
+            className="min-h-[44px] sm:min-h-9"
             disabled={saving}
             onClick={onClose}
           >
             Batal
           </Button>
           <Button
-            className="min-h-11 sm:min-h-9"
+            className="min-h-[44px] sm:min-h-9"
             disabled={
               saving || suggestions === null || !activeUntilValid(activeUntil)
             }

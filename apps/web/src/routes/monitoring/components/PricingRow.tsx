@@ -81,7 +81,7 @@ export function PricingRow({
                 type="button"
                 variant="ghost"
                 onClick={() => onCancelSchedule(entry)}
-                className="min-h-11 px-3 text-label"
+                className="min-h-[44px] px-3 text-label"
               >
                 Batalkan jadwal
               </Button>
@@ -90,7 +90,7 @@ export function PricingRow({
               type="button"
               variant="outline"
               onClick={() => onEdit(entry)}
-              className="min-h-11 px-3 text-label"
+              className="min-h-[44px] px-3 text-label"
             >
               Ubah
             </Button>

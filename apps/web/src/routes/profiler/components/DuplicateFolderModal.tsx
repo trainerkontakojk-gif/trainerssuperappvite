@@ -101,7 +101,7 @@ export default function DuplicateFolderModal({
             onClick={onClose}
             aria-label="Tutup duplikat folder"
             title="Tutup"
-            className="absolute top-3 right-3 min-h-11 min-w-11"
+            className="absolute top-3 right-3 min-h-[44px] min-w-[44px]"
           >
             <X aria-hidden="true" />
           </Button>
@@ -157,7 +157,7 @@ export default function DuplicateFolderModal({
                       aria-checked={isSelected}
                       onClick={() => setTargetYearId(year.id)}
                       className={cn(
-                        "min-h-11 w-full justify-between px-3 text-left",
+                        "min-h-[44px] w-full justify-between px-3 text-left",
                         isSelected &&
                           "border-primary/40 ring-2 ring-primary/20",
                       )}
@@ -178,7 +178,7 @@ export default function DuplicateFolderModal({
             variant="outline"
             size="lg"
             onClick={onClose}
-            className="min-h-11"
+            className="min-h-[44px]"
           >
             Batal
           </Button>
@@ -187,7 +187,7 @@ export default function DuplicateFolderModal({
             size="lg"
             onClick={handleDuplicate}
             disabled={!targetYearId || loading || success}
-            className="min-h-11"
+            className="min-h-[44px]"
           >
             {loading ? (
               <Loader2

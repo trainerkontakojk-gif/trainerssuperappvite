@@ -5,6 +5,7 @@ import type {
   SidakForecastLookupStatus,
   SidakForecastSummary,
 } from "@trainers/types";
+import { formatOneDecimal } from "../../lib/format-number";
 import { buildKpiDelta } from "../../lib/sidak-kpi-delta";
 import { ForecastActionButton } from "./ForecastActionButton";
 
@@ -53,9 +54,9 @@ function LatestPeriod({ data }: { data: DashboardData }) {
       : null;
   const comparison = delta
     ? delta.direction === "down"
-      ? `${delta.magnitude.toFixed(1)}% lebih sedikit dari ${previous?.label}.`
+      ? `${formatOneDecimal(delta.magnitude)}% lebih sedikit dari ${previous?.label}.`
       : delta.direction === "up"
-        ? `${delta.magnitude.toFixed(1)}% lebih banyak dari ${previous?.label}.`
+        ? `${formatOneDecimal(delta.magnitude)}% lebih banyak dari ${previous?.label}.`
         : `Sama dengan ${previous?.label}.`
     : previous
       ? `Periode sebelumnya ${previous.label}: 0 temuan; persentase tidak dihitung.`
@@ -106,7 +107,7 @@ function CriticalShare({ data }: { data: DashboardData }) {
       {hasData ? (
         <>
           <p className="mt-3 flex flex-wrap items-baseline gap-x-2">
-            <span className={figureClass}>{share.toFixed(1)}%</span>
+            <span className={figureClass}>{formatOneDecimal(share)}%</span>
             <span className="text-label text-fg2">
               {COUNT.format(severity.critical)} dari{" "}
               {COUNT.format(severity.total)} temuan berkategori

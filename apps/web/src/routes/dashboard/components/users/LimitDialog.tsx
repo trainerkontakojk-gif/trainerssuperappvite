@@ -161,7 +161,7 @@ export function LimitDialog({
   };
 
   const option = (value: Mode, content: ReactNode, hint?: string) => (
-    <label className="flex min-h-11 cursor-pointer items-start gap-3 py-2 text-label">
+    <label className="flex min-h-[44px] cursor-pointer items-start gap-3 py-2 text-label">
       <input
         type="radio"
         name="limit-mode"
@@ -221,7 +221,7 @@ export function LimitDialog({
                 >
                   <SelectTrigger
                     aria-label="Pengguna"
-                    className="h-11 w-full sm:h-9"
+                    className="min-h-[44px] w-full sm:min-h-9"
                   >
                     <SelectValue>
                       {target?.name ?? "Pilih pengguna"}
@@ -247,7 +247,7 @@ export function LimitDialog({
               >
                 <SelectTrigger
                   aria-label="Modul"
-                  className="h-11 w-full sm:h-9"
+                  className="min-h-[44px] w-full sm:min-h-9"
                 >
                   <SelectValue>{label}</SelectValue>
                 </SelectTrigger>
@@ -308,7 +308,7 @@ export function LimitDialog({
             value={endsOn}
             disabled={mode === "role"}
             onChange={(event) => setEndsOn(event.target.value)}
-            className="h-11 sm:h-9"
+            className="h-[44px] sm:h-9"
           />
           <span className="text-caption text-muted-foreground">
             Kosongkan untuk berlaku seterusnya. Setelah tanggal ini kembali ke
@@ -323,7 +323,7 @@ export function LimitDialog({
             disabled={mode === "role"}
             onChange={(event) => setNote(event.target.value)}
             placeholder="Misalnya: persiapan sertifikasi"
-            className="h-11 sm:h-9"
+            className="h-[44px] sm:h-9"
           />
         </label>
 
@@ -343,14 +343,14 @@ export function LimitDialog({
         <DialogFooter>
           <Button
             variant="outline"
-            className="min-h-11 sm:min-h-9"
+            className="min-h-[44px] sm:min-h-9"
             disabled={saving}
             onClick={onClose}
           >
             Batal
           </Button>
           <Button
-            className="min-h-11 sm:min-h-9"
+            className="min-h-[44px] sm:min-h-9"
             disabled={!canSave || saving}
             onClick={() => void save()}
           >

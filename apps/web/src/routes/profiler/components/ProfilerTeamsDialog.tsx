@@ -124,12 +124,12 @@ export default function ProfilerTeamsDialog({
                     void handleAddTeam();
                 }}
                 placeholder="Contoh: Tim Social Media"
-                className="min-h-11 flex-1"
+                className="min-h-[44px] flex-1"
               />
               <Button
                 type="button"
                 size="lg"
-                className="min-h-11"
+                className="min-h-[44px]"
                 onClick={() => void handleAddTeam()}
                 disabled={adding || !newName.trim()}
               >
@@ -156,7 +156,7 @@ export default function ProfilerTeamsDialog({
           {loading ? (
             <div className="flex flex-col gap-2" aria-label="Memuat daftar tim">
               {Array.from({ length: 3 }, (_, index) => (
-                <Skeleton key={index} className="h-11 rounded-lg" />
+                <Skeleton key={index} className="h-[44px] rounded-lg" />
               ))}
             </div>
           ) : (
@@ -183,7 +183,7 @@ export default function ProfilerTeamsDialog({
                           type="button"
                           variant="ghost"
                           size="icon-lg"
-                          className="size-11 text-muted-foreground hover:text-destructive-text"
+                          className="size-[44px] text-muted-foreground hover:text-destructive-text"
                           onClick={() => setPendingDelete(team)}
                           disabled={deleting === team.id}
                           aria-label={`Hapus tim ${team.nama}`}
@@ -216,7 +216,7 @@ export default function ProfilerTeamsDialog({
             type="button"
             variant="outline"
             size="lg"
-            className="min-h-11"
+            className="min-h-[44px]"
             onClick={onClose}
           >
             Selesai
@@ -262,7 +262,7 @@ function TeamRow({
   children: ReactNode;
 }) {
   return (
-    <li className="flex min-h-11 items-center justify-between gap-3 border-b border-border text-label">
+    <li className="flex min-h-[44px] items-center justify-between gap-3 border-b border-border text-label">
       <span className="min-w-0 break-words text-foreground">{name}</span>
       {children}
     </li>

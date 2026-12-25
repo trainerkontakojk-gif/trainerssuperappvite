@@ -58,7 +58,7 @@ export function SessionReviewDialog({
                 type="button"
                 variant="ghost"
                 onClick={onRetry}
-                className="ml-auto min-h-11"
+                className="ml-auto min-h-[44px]"
               >
                 Coba lagi
               </Button>

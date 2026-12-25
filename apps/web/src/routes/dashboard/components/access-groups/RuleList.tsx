@@ -38,8 +38,8 @@ export function RuleList({
       {loading && items.length === 0 ? (
         <div role="status" aria-live="polite" className="grid gap-2">
           <span className="sr-only">Memuat aturan…</span>
-          <Skeleton className="h-11 w-full" />
-          <Skeleton className="h-11 w-full" />
+          <Skeleton className="h-[44px] w-full" />
+          <Skeleton className="h-[44px] w-full" />
         </div>
       ) : items.length === 0 ? (
         <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-label text-muted-foreground">
@@ -61,7 +61,7 @@ export function RuleList({
             return (
               <li
                 key={item.id}
-                className="flex min-h-11 items-center justify-between gap-3 px-3 py-1.5"
+                className="flex min-h-[44px] items-center justify-between gap-3 px-3 py-1.5"
               >
                 <span className="min-w-0 text-label text-muted-foreground">
                   {index > 0 ? (
@@ -77,7 +77,7 @@ export function RuleList({
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="size-11 shrink-0 text-muted-foreground hover:text-destructive-text sm:size-8"
+                  className="size-[44px] shrink-0 text-muted-foreground hover:text-destructive-text sm:size-8"
                   aria-label={`Hapus aturan ${typeLabel} ${valueLabel}`}
                   onClick={() => onDelete(item)}
                 >

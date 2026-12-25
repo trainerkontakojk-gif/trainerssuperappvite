@@ -35,7 +35,7 @@ export function ActiveUntilField({
   hint,
 }: ActiveUntilFieldProps) {
   const radio = (dated: boolean, label: ReactNode) => (
-    <label className="flex min-h-11 cursor-pointer items-start gap-3 py-2 text-label">
+    <label className="flex min-h-[44px] cursor-pointer items-start gap-3 py-2 text-label">
       <input
         type="radio"
         name="active-until"
@@ -128,14 +128,14 @@ export function ActiveUntilDialog({
         <DialogFooter>
           <Button
             variant="outline"
-            className="min-h-11 sm:min-h-9"
+            className="min-h-[44px] sm:min-h-9"
             disabled={saving}
             onClick={onClose}
           >
             Batal
           </Button>
           <Button
-            className="min-h-11 sm:min-h-9"
+            className="min-h-[44px] sm:min-h-9"
             disabled={!valid || saving}
             onClick={async () => {
               setSaving(true);

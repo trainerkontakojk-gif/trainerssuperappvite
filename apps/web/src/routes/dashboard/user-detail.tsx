@@ -135,7 +135,7 @@ export default function UserDetailPage() {
             <AlertDescription>{error}</AlertDescription>
             <Button
               variant="ghost"
-              className="ml-auto min-h-11"
+              className="ml-auto min-h-[44px]"
               onClick={() => void refetch()}
             >
               Coba lagi
@@ -279,7 +279,7 @@ export default function UserDetailPage() {
   const statusActions = !manageable ? null : status === "pending" ? (
     <>
       <Button
-        className="min-h-11 sm:min-h-9"
+        className="min-h-[44px] sm:min-h-9"
         disabled={busy}
         onClick={() => setApproving(true)}
       >
@@ -287,7 +287,7 @@ export default function UserDetailPage() {
       </Button>
       <Button
         variant="outline"
-        className="min-h-11 sm:min-h-9"
+        className="min-h-[44px] sm:min-h-9"
         disabled={busy}
         onClick={() => setConfirmKind("reject")}
       >
@@ -297,7 +297,7 @@ export default function UserDetailPage() {
   ) : status === "inactive" ? (
     <Button
       variant="outline"
-      className="min-h-11 sm:min-h-9"
+      className="min-h-[44px] sm:min-h-9"
       disabled={busy}
       onClick={() =>
         void setStatus("pending", "Pengguna dipulihkan ke antrean Menunggu")
@@ -308,7 +308,7 @@ export default function UserDetailPage() {
   ) : (
     <Button
       variant="outline"
-      className="min-h-11 sm:min-h-9"
+      className="min-h-[44px] sm:min-h-9"
       disabled={busy}
       onClick={() => setConfirmKind("suspend")}
     >
@@ -344,7 +344,7 @@ export default function UserDetailPage() {
             {status !== "pending" ? (
               <Button
                 variant="outline"
-                className="min-h-11 sm:min-h-9"
+                className="min-h-[44px] sm:min-h-9"
                 disabled={busy || !account.email}
                 onClick={() => setConfirmKind("reset")}
               >
@@ -382,7 +382,7 @@ export default function UserDetailPage() {
                       >
                         <SelectTrigger
                           aria-label={`Role ${name}`}
-                          className="h-11 w-40 sm:h-9"
+                          className="min-h-[44px] w-40 sm:min-h-9"
                         >
                           <SelectValue>{roleLabel(draftRole)}</SelectValue>
                         </SelectTrigger>
@@ -396,7 +396,7 @@ export default function UserDetailPage() {
                       </Select>
                       <Button
                         variant="outline"
-                        className="min-h-11 sm:min-h-9"
+                        className="min-h-[44px] sm:min-h-9"
                         disabled={
                           busy ||
                           !draftRole ||
@@ -430,7 +430,7 @@ export default function UserDetailPage() {
                       <Button
                         variant="outline"
                         size="sm"
-                        className="min-h-11 sm:min-h-8"
+                        className="min-h-[44px] sm:min-h-8"
                         aria-label={`Ubah masa aktif ${name}`}
                         disabled={busy}
                         onClick={() => setEditingUntil(true)}
@@ -455,7 +455,7 @@ export default function UserDetailPage() {
                     <Button
                       variant="outline"
                       size="sm"
-                      className="min-h-11 sm:min-h-8"
+                      className="min-h-[44px] sm:min-h-8"
                       onClick={() => setLinking(true)}
                     >
                       Ganti
@@ -463,7 +463,7 @@ export default function UserDetailPage() {
                     <Button
                       variant="outline"
                       size="sm"
-                      className="min-h-11 sm:min-h-8"
+                      className="min-h-[44px] sm:min-h-8"
                       disabled={busy}
                       onClick={() => setConfirmKind("unlink")}
                     >
@@ -474,7 +474,7 @@ export default function UserDetailPage() {
                   <Button
                     variant="outline"
                     size="sm"
-                    className="min-h-11 sm:min-h-8"
+                    className="min-h-[44px] sm:min-h-8"
                     onClick={() => setLinking(true)}
                   >
                     Tautkan peserta
@@ -598,7 +598,7 @@ export default function UserDetailPage() {
               action={
                 <Link
                   to="/dashboard/access-approval"
-                  className="inline-flex min-h-11 items-center text-caption text-muted-foreground underline-offset-4 hover:text-foreground hover:underline sm:min-h-8"
+                  className="inline-flex min-h-[44px] items-center text-caption text-muted-foreground underline-offset-4 hover:text-foreground hover:underline sm:min-h-8"
                 >
                   Atur di Persetujuan Akses
                 </Link>
@@ -632,7 +632,7 @@ export default function UserDetailPage() {
               </div>
               <Button
                 variant="destructive"
-                className="min-h-11 w-fit sm:min-h-9"
+                className="min-h-[44px] w-fit sm:min-h-9"
                 disabled={busy}
                 onClick={() => setConfirmKind("delete")}
               >
@@ -647,7 +647,7 @@ export default function UserDetailPage() {
           action={
             <Link
               to="/dashboard/activities"
-              className="inline-flex min-h-11 items-center text-caption text-muted-foreground underline-offset-4 hover:text-foreground hover:underline sm:min-h-8"
+              className="inline-flex min-h-[44px] items-center text-caption text-muted-foreground underline-offset-4 hover:text-foreground hover:underline sm:min-h-8"
             >
               Lihat di Log Aktivitas
             </Link>
@@ -785,7 +785,7 @@ function BackLink() {
   return (
     <Link
       to="/dashboard/users"
-      className="inline-flex min-h-11 items-center gap-1 text-label text-muted-foreground hover:text-foreground"
+      className="inline-flex min-h-[44px] items-center gap-1 text-label text-muted-foreground hover:text-foreground"
     >
       <ChevronLeft className="size-4" aria-hidden="true" />
       Kembali ke Pengguna

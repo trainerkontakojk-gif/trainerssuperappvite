@@ -27,7 +27,7 @@ function BackLink() {
     <Link
       to="/monitoring"
       search={lastHistorySearch()}
-      className="inline-flex min-h-11 items-center gap-1 text-label text-muted-foreground hover:text-foreground"
+      className="inline-flex min-h-[44px] items-center gap-1 text-label text-muted-foreground hover:text-foreground"
     >
       <ChevronLeft className="size-4" aria-hidden="true" />
       Kembali ke Riwayat
@@ -141,7 +141,7 @@ export default function SessionPage() {
           <Button
             type="button"
             variant="outline"
-            className="min-h-11"
+            className="min-h-[44px]"
             onClick={() => void copySessionLink(module, id)}
           >
             <Link2 data-icon="inline-start" aria-hidden="true" />
@@ -151,7 +151,7 @@ export default function SessionPage() {
             <Button
               type="button"
               variant="outline"
-              className="min-h-11 text-destructive-text hover:text-destructive-text"
+              className="min-h-[44px] text-destructive-text hover:text-destructive-text"
               onClick={() => setDeleting(true)}
             >
               Hapus sesi
@@ -168,7 +168,7 @@ export default function SessionPage() {
             type="button"
             variant="ghost"
             onClick={() => setAttempt((n) => n + 1)}
-            className="ml-auto min-h-11"
+            className="ml-auto min-h-[44px]"
           >
             Coba lagi
           </Button>

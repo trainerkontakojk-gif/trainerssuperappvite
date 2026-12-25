@@ -75,7 +75,7 @@ export function ConfirmDialog({
               render={
                 <Button
                   variant="outline"
-                  className="h-11 sm:h-9"
+                  className="h-[44px] sm:h-9"
                   disabled={pending}
                 />
               }
@@ -84,7 +84,7 @@ export function ConfirmDialog({
             </AlertDialog.Close>
             <Button
               variant={tone === "destructive" ? "destructive" : "default"}
-              className="h-11 sm:h-9"
+              className="h-[44px] sm:h-9"
               disabled={pending || reasonMissing}
               onClick={() => onConfirm(reason.trim())}
             >

@@ -70,7 +70,7 @@ export default function ProfilerTeamTable({
                     <button
                       type="button"
                       onClick={() => onSelectBatch(team.name)}
-                      className="-mx-2 flex min-h-11 @max-[760px]:col-start-1 @max-[760px]:row-start-1 min-w-0 items-center gap-1 justify-self-start rounded-md px-2 text-left outline-none transition-[background-color,scale] duration-150 ease-[cubic-bezier(.23,1,.32,1)] hover:bg-muted active:scale-[0.97] motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="-mx-2 flex min-h-[44px] @max-[760px]:col-start-1 @max-[760px]:row-start-1 min-w-0 items-center gap-1 justify-self-start rounded-md px-2 text-left outline-none transition-[background-color,scale] duration-150 ease-[cubic-bezier(.23,1,.32,1)] hover:bg-muted active:scale-[0.97] motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <span className="truncate font-semibold text-foreground">
                         {team.name}
@@ -100,7 +100,7 @@ export default function ProfilerTeamTable({
                               key={batch.id}
                               type="button"
                               onClick={() => onSelectBatch(batch.name)}
-                              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-surface px-3 text-label text-foreground outline-none transition-[background-color,border-color,scale] duration-150 ease-[cubic-bezier(.23,1,.32,1)] hover:border-fg3/40 hover:bg-muted active:scale-[0.97] motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-ring"
+                              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-border bg-surface px-3 text-label text-foreground outline-none transition-[background-color,border-color,scale] duration-150 ease-[cubic-bezier(.23,1,.32,1)] hover:border-fg3/40 hover:bg-muted active:scale-[0.97] motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-ring"
                             >
                               <span className="max-w-[16rem] truncate">
                                 {batch.name}

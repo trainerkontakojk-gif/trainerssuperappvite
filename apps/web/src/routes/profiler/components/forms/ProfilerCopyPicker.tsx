@@ -233,7 +233,7 @@ export default function ProfilerCopyPicker({
               placeholder="Cari nama, NIK OJK, atau folder"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              className="h-11 pl-10"
+              className="h-[44px] pl-10"
             />
           </div>
           <div

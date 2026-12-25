@@ -165,9 +165,9 @@ test.describe("Animasi Dashboard dan Heatmap SIDAK (hermetic)", () => {
 
       const values = kpis.locator(KPI_VALUE);
       await expect(values.nth(0)).toHaveText("108");
-      await expect(values.nth(2)).toHaveText("92.4%");
+      await expect(values.nth(2)).toHaveText("92,4%");
       const seen = await seenTexts(page);
-      expect(seen.at(-1)).toEqual(["108", "41", "92.4%", "65.0%"]);
+      expect(seen.at(-1)).toEqual(["108", "41", "92,4%", "65,0%"]);
       expect(seen.some((texts) => texts[0] !== "108")).toBe(true);
 
       const weekly = page.locator(".sidak-weekday-col");
@@ -259,7 +259,7 @@ test.describe("Animasi Dashboard dan Heatmap SIDAK (hermetic)", () => {
       await expect(kpis.locator(KPI_VALUE).nth(0)).toHaveText("108");
       const seen = await seenTexts(page);
       expect(seen.length).toBeGreaterThan(0);
-      expect(seen.every((texts) => texts.join() === "108,41,92.4%,65.0%")).toBe(
+      expect(seen.every((texts) => texts.join("|") === "108|41|92,4%|65,0%")).toBe(
         true,
       );
 

@@ -46,7 +46,7 @@ export function ProfilerFolderSelect({
         disabled={disabled}
       >
         <SelectTrigger
-          className="h-11 w-full min-w-0 bg-background"
+          className="min-h-[44px] w-full min-w-0 bg-background"
           aria-label={label}
         >
           <SelectValue placeholder="Pilih folder" />

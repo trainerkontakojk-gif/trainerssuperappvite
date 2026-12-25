@@ -51,7 +51,7 @@ export function KetikImageLightbox({ src, onClose }: KetikImageLightboxProps) {
           </motion.div>
           <button
             type="button"
-            className="module-clean-button-secondary absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-xl transition hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-module-ketik focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:right-6 sm:top-6"
+            className="module-clean-button-secondary absolute right-4 top-4 flex h-[44px] w-[44px] items-center justify-center rounded-xl transition hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-module-ketik focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:right-6 sm:top-6"
             onClick={(event) => {
               event.stopPropagation();
               onClose();

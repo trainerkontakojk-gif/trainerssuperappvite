@@ -112,7 +112,7 @@ export function BulkUserActions({
     <Button
       variant="outline"
       size="sm"
-      className="min-h-11 border-background/30 bg-background/10 text-background hover:bg-background/20 hover:text-background aria-disabled:opacity-60 sm:min-h-8"
+      className="min-h-[44px] border-background/30 bg-background/10 text-background hover:bg-background/20 hover:text-background aria-disabled:opacity-60 sm:min-h-8"
       aria-disabled={offReason ? true : undefined}
       title={offReason ?? undefined}
       onClick={() => (offReason ? notify.info(offReason) : setOpen(key))}
@@ -159,7 +159,7 @@ export function BulkUserActions({
           <Button
             variant="ghost"
             size="sm"
-            className="min-h-11 text-background hover:bg-background/20 hover:text-background sm:min-h-8"
+            className="min-h-[44px] text-background hover:bg-background/20 hover:text-background sm:min-h-8"
             onClick={onClear}
           >
             Batal pilih
@@ -287,7 +287,7 @@ export function BulkUserActions({
             </dl>
             <DialogFooter>
               <Button
-                className="min-h-11 sm:min-h-9"
+                className="min-h-[44px] sm:min-h-9"
                 onClick={() => setResult(null)}
               >
                 Tutup

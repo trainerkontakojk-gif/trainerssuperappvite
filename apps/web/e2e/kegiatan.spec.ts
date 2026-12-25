@@ -499,9 +499,6 @@ test.describe("Kegiatan Trainers", () => {
         );
         return {
           closeHit: Boolean(probe && close.contains(probe)),
-          rootFontSize: parseFloat(
-            getComputedStyle(document.documentElement).fontSize,
-          ),
           width: box.width,
           left: box.left,
           right: box.right,
@@ -522,8 +519,8 @@ test.describe("Kegiatan Trainers", () => {
           layout.right,
         );
       }
-      // Every field shares one height and corner, at the repo's min-h-11 touch target.
-      const touchTarget = 2.75 * layout.rootFontSize;
+      // Every field shares one height and corner, at the 44px touch target.
+      const touchTarget = 44;
       for (const rect of layout.rects) {
         expect(
           Math.abs(rect.height - touchTarget),

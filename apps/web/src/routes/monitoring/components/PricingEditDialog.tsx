@@ -122,7 +122,7 @@ export function PricingEditDialog({
                     [field]: event.target.value,
                   }))
                 }
-                className="min-h-11 text-right tabular-nums"
+                className="min-h-[44px] text-right tabular-nums"
               />
             </div>
           ))}
@@ -166,7 +166,7 @@ export function PricingEditDialog({
               min={tomorrowWib()}
               value={date}
               onChange={(event) => setDate(event.target.value)}
-              className="min-h-11"
+              className="min-h-[44px]"
             />
           </div>
         ) : null}
@@ -177,7 +177,7 @@ export function PricingEditDialog({
             variant="outline"
             disabled={saving}
             onClick={onClose}
-            className="min-h-11"
+            className="min-h-[44px]"
           >
             Batal
           </Button>
@@ -185,7 +185,7 @@ export function PricingEditDialog({
             type="button"
             disabled={saving || invalid}
             onClick={submit}
-            className="min-h-11"
+            className="min-h-[44px]"
           >
             {scheduled ? "Jadwalkan" : "Simpan"}
           </Button>

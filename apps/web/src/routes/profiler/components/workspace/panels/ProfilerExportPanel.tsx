@@ -411,7 +411,7 @@ export default function ProfilerExportPanel({
                 type="button"
                 variant={format.id === "xlsx" ? "default" : "outline"}
                 size="lg"
-                className="min-h-11"
+                className="min-h-[44px]"
                 disabled={disabled}
                 onClick={() => run(format.id)}
               >

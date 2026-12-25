@@ -232,7 +232,7 @@ export function MonthPicker({
         aria-label="Bulan sebelumnya"
         disabled={isFirstUsageMonth(month)}
         onClick={() => onChange(shiftMonth(month, -1))}
-        className="size-11 shrink-0"
+        className="size-[44px] shrink-0"
       >
         <ChevronLeft className="size-4" aria-hidden="true" />
       </Button>
@@ -247,7 +247,7 @@ export function MonthPicker({
       >
         <SelectTrigger
           aria-label="Bulan"
-          className="min-h-11 min-w-0 flex-1 sm:w-44 sm:flex-none"
+          className="min-h-[44px] min-w-0 flex-1 sm:w-44 sm:flex-none"
         >
           <SelectValue />
         </SelectTrigger>
@@ -266,7 +266,7 @@ export function MonthPicker({
         aria-label="Bulan berikutnya"
         disabled={isCurrentUsageMonth(month)}
         onClick={() => onChange(shiftMonth(month, 1))}
-        className="size-11 shrink-0"
+        className="size-[44px] shrink-0"
       >
         <ChevronRight className="size-4" aria-hidden="true" />
       </Button>

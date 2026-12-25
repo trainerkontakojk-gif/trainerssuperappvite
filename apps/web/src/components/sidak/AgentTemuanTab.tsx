@@ -212,7 +212,7 @@ export default function AgentTemuanTab({
                         id={headingId}
                         variant="ghost"
                         size="lg"
-                        className="h-auto min-h-11 w-full justify-between rounded-none px-0 py-3.5 text-left hover:bg-transparent"
+                        className="h-auto min-h-[44px] w-full justify-between rounded-none px-0 py-3.5 text-left hover:bg-transparent"
                         aria-controls={panelId}
                       />
                     }
@@ -308,7 +308,7 @@ export default function AgentTemuanTab({
                                         aria-label={"Edit temuan " + item.indicatorName}
                                         title="Edit temuan"
                                         onClick={() => onEdit(item)}
-                                        className="min-h-11 min-w-11 text-info hover:bg-info/10 hover:text-info dark:hover:bg-info/10"
+                                        className="min-h-[44px] min-w-[44px] text-info hover:bg-info/10 hover:text-info dark:hover:bg-info/10"
                                       >
                                         <Pencil className="size-4" aria-hidden="true" />
                                       </Button>
@@ -320,7 +320,7 @@ export default function AgentTemuanTab({
                                         title="Hapus temuan"
                                         onClick={() => onDelete(item.id)}
                                         disabled={deletingId === item.id}
-                                        className="min-h-11 min-w-11 text-destructive-text hover:bg-destructive/10 hover:text-destructive-text dark:hover:bg-destructive/10"
+                                        className="min-h-[44px] min-w-[44px] text-destructive-text hover:bg-destructive/10 hover:text-destructive-text dark:hover:bg-destructive/10"
                                       >
                                         {deletingId === item.id ? (
                                           <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />

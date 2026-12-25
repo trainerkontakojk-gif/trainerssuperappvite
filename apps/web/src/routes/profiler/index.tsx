@@ -695,7 +695,7 @@ function ProfilerWorkspacePage() {
                 }
                 min={2000}
                 max={2100}
-                className="h-11"
+                className="h-[44px]"
                 autoFocus
               />
             </div>
@@ -710,7 +710,7 @@ function ProfilerWorkspacePage() {
                 variant="outline"
                 size="lg"
                 onClick={() => setShowAddYear(false)}
-                className="min-h-11"
+                className="min-h-[44px]"
               >
                 Batal
               </Button>
@@ -718,7 +718,7 @@ function ProfilerWorkspacePage() {
                 type="button"
                 size="lg"
                 onClick={handleAddYear}
-                className="min-h-11"
+                className="min-h-[44px]"
               >
                 Simpan
               </Button>
@@ -750,7 +750,7 @@ function ProfilerWorkspacePage() {
                 value={newFolderName}
                 onChange={(event) => setNewFolderName(event.target.value)}
                 placeholder="Contoh: Tim Call"
-                className="h-11"
+                className="h-[44px]"
                 autoFocus
               />
             </div>
@@ -765,7 +765,7 @@ function ProfilerWorkspacePage() {
                 variant="outline"
                 size="lg"
                 onClick={() => setShowAddFolder(null)}
-                className="min-h-11"
+                className="min-h-[44px]"
               >
                 Batal
               </Button>
@@ -774,7 +774,7 @@ function ProfilerWorkspacePage() {
                 size="lg"
                 onClick={handleAddFolder}
                 disabled={!newFolderName.trim()}
-                className="min-h-11"
+                className="min-h-[44px]"
               >
                 Simpan
               </Button>
@@ -801,7 +801,7 @@ function ProfilerWorkspacePage() {
                 id="profiler-rename-folder"
                 value={renameValue}
                 onChange={(event) => setRenameValue(event.target.value)}
-                className="h-11"
+                className="h-[44px]"
                 autoFocus
               />
             </div>
@@ -816,7 +816,7 @@ function ProfilerWorkspacePage() {
                 variant="outline"
                 size="lg"
                 onClick={() => setRenamingFolder(null)}
-                className="min-h-11"
+                className="min-h-[44px]"
               >
                 Batal
               </Button>
@@ -828,7 +828,7 @@ function ProfilerWorkspacePage() {
                   !renameValue.trim() ||
                   renameValue.trim() === renamingFolder?.name
                 }
-                className="min-h-11"
+                className="min-h-[44px]"
               >
                 Simpan
               </Button>

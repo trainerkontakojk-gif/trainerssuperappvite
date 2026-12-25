@@ -157,7 +157,7 @@ export function ApproveDialog({
     );
 
   const radio = (value: Choice, label: string, hint?: string) => (
-    <label className="flex min-h-11 cursor-pointer items-start gap-3 py-2 text-label">
+    <label className="flex min-h-[44px] cursor-pointer items-start gap-3 py-2 text-label">
       <input
         type="radio"
         name="approve-peserta"
@@ -204,7 +204,7 @@ export function ApproveDialog({
                 value={role}
                 onValueChange={(next) => next && setRole(next as Role)}
               >
-                <SelectTrigger aria-label="Role" className="h-11 w-full sm:h-9">
+                <SelectTrigger aria-label="Role" className="min-h-[44px] w-full sm:min-h-9">
                   <SelectValue>{roleLabel(role)}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
@@ -265,7 +265,7 @@ export function ApproveDialog({
             <>
               <Button
                 variant="outline"
-                className="min-h-11 sm:min-h-9"
+                className="min-h-[44px] sm:min-h-9"
                 disabled={saving}
                 onClick={() => setRejecting(false)}
               >
@@ -273,7 +273,7 @@ export function ApproveDialog({
               </Button>
               <Button
                 variant="destructive"
-                className="min-h-11 sm:min-h-9"
+                className="min-h-[44px] sm:min-h-9"
                 disabled={saving}
                 onClick={() => void reject()}
               >
@@ -284,7 +284,7 @@ export function ApproveDialog({
             <>
               <Button
                 variant="outline"
-                className="min-h-11 sm:min-h-9"
+                className="min-h-[44px] sm:min-h-9"
                 disabled={saving}
                 onClick={() => setRejecting(true)}
               >
@@ -293,14 +293,14 @@ export function ApproveDialog({
               <div className="flex flex-col-reverse gap-2 sm:flex-row">
                 <Button
                   variant="outline"
-                  className="min-h-11 sm:min-h-9"
+                  className="min-h-[44px] sm:min-h-9"
                   disabled={saving}
                   onClick={onClose}
                 >
                   Batal
                 </Button>
                 <Button
-                  className="min-h-11 sm:min-h-9"
+                  className="min-h-[44px] sm:min-h-9"
                   disabled={
                     saving ||
                     (choice === "other" && !other) ||

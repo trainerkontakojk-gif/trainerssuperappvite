@@ -182,7 +182,7 @@ export default function ProfilerPesertaPanel({
               type="button"
               variant="outline"
               size="lg"
-              className="min-h-11"
+              className="min-h-[44px]"
               onClick={() => setSortDraft(null)}
               disabled={savingOrder}
             >
@@ -191,7 +191,7 @@ export default function ProfilerPesertaPanel({
             <Button
               type="button"
               size="lg"
-              className="min-h-11"
+              className="min-h-[44px]"
               onClick={saveOrder}
               disabled={savingOrder}
             >
@@ -218,7 +218,7 @@ export default function ProfilerPesertaPanel({
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Filter folder ini: nama, NIK, email"
                 aria-label="Filter peserta di folder ini"
-                className="h-11 pl-9"
+                className="h-[44px] pl-9"
               />
             </div>
             {teams.length > 1 ? (
@@ -272,7 +272,7 @@ export default function ProfilerPesertaPanel({
                   type="button"
                   variant={selectMode ? "default" : "outline"}
                   size="lg"
-                  className="min-h-11"
+                  className="min-h-[44px]"
                   onClick={() =>
                     selectMode ? exitSelectMode() : setSelectMode(true)
                   }
@@ -284,7 +284,7 @@ export default function ProfilerPesertaPanel({
                   type="button"
                   variant="outline"
                   size="lg"
-                  className="min-h-11"
+                  className="min-h-[44px]"
                   onClick={() => {
                     exitSelectMode();
                     resetFilters();
@@ -358,7 +358,7 @@ export default function ProfilerPesertaPanel({
             <Button
               type="button"
               size="lg"
-              className="min-h-11"
+              className="min-h-[44px]"
               onClick={() => setShowMove(true)}
             >
               <FolderInput data-icon="inline-start" aria-hidden="true" />
@@ -368,7 +368,7 @@ export default function ProfilerPesertaPanel({
               type="button"
               variant="ghost"
               size="icon-lg"
-              className="size-11"
+              className="size-[44px]"
               aria-label="Batalkan pilihan"
               onClick={() => setSelectedIds(new Set())}
             >
@@ -437,7 +437,7 @@ function LayoutOption({
       aria-checked={active}
       onClick={onClick}
       className={cn(
-        "inline-flex min-h-9 items-center gap-1.5 rounded-md px-3 text-label transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-4",
+        "inline-flex min-h-[44px] lg:min-h-9 items-center gap-1.5 rounded-md px-3 text-label transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-4",
         active
           ? "bg-primary text-primary-foreground"
           : "text-muted-foreground hover:text-foreground",

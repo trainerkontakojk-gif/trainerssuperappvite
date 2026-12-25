@@ -166,13 +166,13 @@ export default function AccountPage() {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Masukkan nama"
-                className="min-h-11"
+                className="min-h-[44px]"
               />
             </div>
             <Button
               type="submit"
               disabled={savingName || loadingProfile}
-              className="min-h-11"
+              className="min-h-[44px]"
             >
               {savingName ? "Menyimpan..." : "Simpan nama"}
             </Button>
@@ -202,7 +202,7 @@ export default function AccountPage() {
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="••••••••"
-                className="min-h-11"
+                className="min-h-[44px]"
               />
             </div>
             <div className="space-y-2">
@@ -215,13 +215,13 @@ export default function AccountPage() {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="••••••••"
-                className="min-h-11"
+                className="min-h-[44px]"
               />
             </div>
             <Button
               type="submit"
               disabled={savingPassword}
-              className="min-h-11"
+              className="min-h-[44px]"
             >
               {savingPassword ? "Menyimpan..." : "Perbarui password"}
             </Button>
@@ -248,7 +248,7 @@ export default function AccountPage() {
             variant="destructive"
             onClick={() => setConfirmRevokeOpen(true)}
             disabled={revokingSessions}
-            className="min-h-11"
+            className="min-h-[44px]"
           >
             <LogOut aria-hidden="true" />
             {revokingSessions ? "Memproses..." : "Logout dari Semua Perangkat"}
