@@ -546,7 +546,6 @@ export default function SidakRankingPage() {
                 </div>
               ) : null}
 
-              {/* RANKING TABLE */}
               <section
                 aria-label="Daftar ranking agen"
                 className="overflow-hidden rounded-xl border border-border bg-surface-elevated"

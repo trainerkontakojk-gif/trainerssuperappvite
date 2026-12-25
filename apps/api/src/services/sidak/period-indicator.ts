@@ -200,7 +200,6 @@ export async function getResolvedInputConfig(
 
   if (activeVersion) {
     ruleVersionId = activeVersion.id;
-    // Load rule indicators ordered by sort_order
     const { data: ruleIndicators, error: riErr } = await supabaseAdmin
       .from("qa_service_rule_indicators")
       .select("*")
@@ -253,7 +252,6 @@ export async function getResolvedInputConfig(
       }));
     }
 
-    // Resolve weight
     const { data: dbWeight } = await supabaseAdmin
       .from("qa_service_weights")
       .select("*")
@@ -268,7 +266,6 @@ export async function getResolvedInputConfig(
         scoring_mode: dbWeight.scoring_mode,
       };
     } else {
-      // Fallback to DEFAULT_SERVICE_WEIGHTS
       const defaultWeight = DEFAULT_SERVICE_WEIGHTS[serviceType];
       if (defaultWeight) {
         weight = {

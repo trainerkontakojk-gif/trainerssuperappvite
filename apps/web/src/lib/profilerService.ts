@@ -22,7 +22,6 @@ function readFileAsDataUrl(file: File): Promise<string> {
 }
 
 export const profilerApi = {
-  // Years
   getYears: (): Promise<ProfilerYear[]> =>
     unwrapResponse(profilerClient.years.$get()) as Promise<ProfilerYear[]>,
   createYear: (year: number): Promise<ProfilerYear> =>
@@ -30,7 +29,6 @@ export const profilerApi = {
   deleteYear: (id: string): Promise<void> =>
     unwrapResponse(profilerClient.years[":id"].$delete({ param: { id } })) as Promise<void>,
 
-  // Folders
   getFolders: (): Promise<ProfilerFolder[]> =>
     unwrapResponse(profilerClient.folders.$get()) as Promise<ProfilerFolder[]>,
   createFolder: (data: {
@@ -63,11 +61,9 @@ export const profilerApi = {
       skipped?: number;
     }>,
 
-  // Counts
   getFolderCounts: (): Promise<Record<string, number>> =>
     unwrapResponse(profilerClient.counts.$get()) as Promise<Record<string, number>>,
 
-  // Peserta
   getPeserta: (params?: {
     batch_name?: string;
     tim?: string;
@@ -163,7 +159,6 @@ export const profilerApi = {
       profilerClient.peserta["upcoming-birthdays"].$get({ query: { limit: String(limit) } }),
     ) as Promise<ProfilerUpcomingBirthday[]>,
 
-  // Teams
   getTeams: (): Promise<ProfilerTim[]> =>
     unwrapResponse(profilerClient.teams.$get()) as Promise<ProfilerTim[]>,
   createTeam: (nama: string): Promise<ProfilerTim> =>

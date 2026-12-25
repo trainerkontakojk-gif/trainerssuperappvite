@@ -39,10 +39,6 @@ import {
 import type { ScoringJob, ScoringResult } from "../services/telefun-scoring-service";
 import type { VoiceQualityAssessment } from "@trainers/types";
 
-// ---------------------------------------------------------------------------
-// Constants
-// ---------------------------------------------------------------------------
-
 export const TELEFUN_SCORING_WORKER_INTERVAL_MS_MIN = 1000;
 export const TELEFUN_SCORING_WORKER_INTERVAL_MS_MAX = 600000;
 export const TELEFUN_SCORING_WORKER_BATCH_SIZE_MIN = 1;
@@ -56,10 +52,6 @@ export const TELEFUN_SCORING_WORKER_CLAIM_TIMEOUT_SECONDS_DEFAULT =
  *  Explicit env values below this are rejected fail-fast. */
 export const TELEFUN_SCORING_WORKER_CLAIM_TIMEOUT_SECONDS_MIN =
   TELEFUN_SCORING_CLAIM_TIMEOUT_SECONDS;
-
-// ---------------------------------------------------------------------------
-// Config parsing (fail-fast)
-// ---------------------------------------------------------------------------
 
 export type WorkerConfigErrorCode =
   | "DISABLED"
@@ -323,10 +315,6 @@ export function createDefaultBoundary(): ScoringWorkerBoundary {
   };
 }
 
-// ---------------------------------------------------------------------------
-// Health snapshot
-// ---------------------------------------------------------------------------
-
 export interface WorkerHealthSnapshot {
   enabled: boolean;
   loopAlive: boolean;
@@ -335,10 +323,6 @@ export interface WorkerHealthSnapshot {
   queue: { pending: number; processing: number; failed: number } | null;
   oldestEligiblePendingAgeMs: number | null;
 }
-
-// ---------------------------------------------------------------------------
-// Runtime (loop + graceful shutdown)
-// ---------------------------------------------------------------------------
 
 export interface RuntimeOptions {
   config: WorkerConfig;

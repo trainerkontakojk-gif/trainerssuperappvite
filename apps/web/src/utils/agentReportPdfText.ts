@@ -110,10 +110,6 @@ export function pdfSafeText(value: unknown): string {
   return text.replace(/\s+/g, " ").trim();
 }
 
-// ---------------------------------------------------------------------------
-// Pengukuran & pembungkusan baris
-// ---------------------------------------------------------------------------
-
 export type Measure = (
   text: string,
   font: "normal" | "bold",

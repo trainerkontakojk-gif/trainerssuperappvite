@@ -95,7 +95,6 @@ export async function resolveTaskModel(
     const row = policies.get(task);
 
     if (row && row.model_id) {
-      // Validate that the model is still in eligibleModelsForTask
       const eligible = eligibleModelsForTask(task);
       const isEligible = eligible.some((m) => m.id === row.model_id);
       if (isEligible) {
@@ -177,9 +176,6 @@ export async function listTaskModelPolicies(
   return result;
 }
 
-/**
- * Updates or sets the policy for a task via atomic RPC.
- */
 export async function setTaskModelPolicy(
   admin: AdminClient,
   task: string,
@@ -290,9 +286,6 @@ export async function deleteTaskModelPolicy(
   invalidateAiModelPolicyCache();
 }
 
-/**
- * Lists audit logs for AI model policy changes.
- */
 export async function listTaskModelPolicyAudit(
   admin: AdminClient,
   limit = 20,

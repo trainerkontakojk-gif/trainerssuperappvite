@@ -26,9 +26,6 @@ export class MonitoringHistoryDeleteError extends UserFacingError {
   }
 }
 
-/**
- * Deletes a monitoring history entry atomically using a Supabase RPC.
- */
 export async function deleteMonitoringHistory(
   module: MonitoringHistoryModule,
   id: string,

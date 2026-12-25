@@ -275,7 +275,6 @@ export function buildBreadcrumb(
 ): BreadcrumbSegment[] {
   const crumbs: BreadcrumbSegment[] = [];
 
-  // Root
   if (pathname === "/dashboard") {
     return [{ label: "Beranda" }];
   }
@@ -319,7 +318,6 @@ export function buildBreadcrumb(
     return [{ label: "SIDAK saya" }];
   if (pathname === "/profiler/saya") return [{ label: "KTP saya" }];
 
-  // Module root detection
   if (pathname.startsWith("/sidak")) {
     crumbs.push({ label: "SIDAK", href: "/sidak" });
     if (pathname === "/sidak")
@@ -453,7 +451,6 @@ export function buildBreadcrumb(
     return [{ label: "Akun" }];
   }
 
-  // Dashboard management
   if (pathname === "/dashboard/users") {
     return [
       { label: "Beranda", href: "/dashboard" },

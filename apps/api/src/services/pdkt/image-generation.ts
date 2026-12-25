@@ -11,10 +11,6 @@ import { Modality } from "@google/genai";
 const MAX_ATTACHMENTS = 3;
 const MAX_DATA_URI_LENGTH = 650_000;
 
-/**
- * Service to generate AI images for PDKT scenarios.
- * This is decoupled from text generation to maintain maintainability.
- */
 export type PdktImageGenerationDiagnostics = {
   attemptedModel: string;
   provider: AIProvider;
@@ -30,10 +26,6 @@ export interface PdktImageGenerationResult {
   diagnostics: PdktImageGenerationDiagnostics;
 }
 
-/**
- * Service to generate AI images for PDKT scenarios.
- * This is decoupled from text generation to maintain maintainability.
- */
 export async function generatePdktScenarioImages(
   scenario: PdktScenario,
   emailContent: { subject: string; body: string },
@@ -53,7 +45,6 @@ export async function generatePdktScenarioImages(
     mode = getImageGenerationMode(resolvedModel);
   }
 
-  // If model mode is still none, abort image generation
   if (mode === "none") {
     return {
       success: false,
@@ -68,7 +59,6 @@ export async function generatePdktScenarioImages(
     };
   }
 
-  // If image generation is disabled in config, skip
   if (!config.enableImageGeneration) {
     return {
       success: true,

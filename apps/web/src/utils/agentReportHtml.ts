@@ -74,10 +74,6 @@ export interface AgentReportHtmlInput extends AgentReportSnapshot {
   variant: AgentHtmlVariant;
 }
 
-// ---------------------------------------------------------------------------
-// Potongan dokumen
-// ---------------------------------------------------------------------------
-
 type ReportPanel = "summary" | "trend" | "temuanTren" | "temuan";
 
 function panelAttributes(
@@ -675,10 +671,6 @@ function buildColophon(
   ].join("");
 }
 
-// ---------------------------------------------------------------------------
-// Script interaktif (tab saja)
-// ---------------------------------------------------------------------------
-
 function buildInteractiveReportScript(variant: AgentHtmlVariant): string {
   if (variant !== "interactive") return "";
   return `<script>
@@ -724,10 +716,6 @@ function buildInteractiveReportScript(variant: AgentHtmlVariant): string {
 })();
 </script>`;
 }
-
-// ---------------------------------------------------------------------------
-// Dokumen
-// ---------------------------------------------------------------------------
 
 export function buildAgentReportHtml(input: AgentReportHtmlInput): string {
   const variant = input.variant;

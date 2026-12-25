@@ -29,10 +29,6 @@ import {
 import { SERVICE_LABELS } from "../lib/scoring";
 import { SIDAK_QA_TARGET } from "./sidakScoreStatus";
 
-// ---------------------------------------------------------------------------
-// Kontrak snapshot laporan
-// ---------------------------------------------------------------------------
-
 export interface TicketScoreExport {
   no_tiket: string;
   scoreDeduction: number;
@@ -72,10 +68,6 @@ export interface AgentReportSnapshot {
   selectedService: string;
   context: AgentHtmlExportContext;
 }
-
-// ---------------------------------------------------------------------------
-// Angka
-// ---------------------------------------------------------------------------
 
 /** Ambang QA yang sama dengan `MonthRail`/`AgentAuditDossier` di aplikasi. */
 export const QA_TARGET = SIDAK_QA_TARGET;
@@ -126,10 +118,6 @@ export function formatPercentDelta(value: number | null): string {
 export function yearText(value: unknown, fallback = 0): string {
   return String(Math.trunc(finiteNumber(value, fallback)));
 }
-
-// ---------------------------------------------------------------------------
-// Kamus label
-// ---------------------------------------------------------------------------
 
 export const MONTHS_FULL = [
   "Januari",
@@ -253,10 +241,6 @@ export function qaStatusLabel(score: number): string {
     : `Di bawah target ${QA_TARGET}`;
 }
 
-// ---------------------------------------------------------------------------
-// Bulan aktif & skor
-// ---------------------------------------------------------------------------
-
 export function resolveActiveMonth(snapshot: AgentReportSnapshot): number | null {
   return (
     snapshot.context.selectedMonth ??
@@ -288,10 +272,6 @@ export function resolveActiveScore(
     : null;
   return { current, previous, delta };
 }
-
-// ---------------------------------------------------------------------------
-// Cakupan
-// ---------------------------------------------------------------------------
 
 export interface ReportScopes {
   /** Satu kalimat di header: layanan, tahun, dan bulan terpilih. */
@@ -353,10 +333,6 @@ export function comparisonScopeLabel(data: AgentDetailData): string {
   );
 }
 
-// ---------------------------------------------------------------------------
-// Perbandingan
-// ---------------------------------------------------------------------------
-
 export type Tone = "ok" | "warn" | "bad" | "flat";
 
 /** Selisih persen jumlah temuan agen terhadap rata-rata pembanding. */
@@ -392,10 +368,6 @@ export function scoreDeltaTone(delta: number | null): Tone {
   if (delta < 0) return "bad";
   return "flat";
 }
-
-// ---------------------------------------------------------------------------
-// Temuan per parameter
-// ---------------------------------------------------------------------------
 
 export interface FindingOccurrence {
   month: number;
@@ -523,10 +495,6 @@ export function flatFindingRows(items: TemuanDisplayItemExport[]): Array<{
       sebaiknya: item.sebaiknya?.trim() || "—",
     }));
 }
-
-// ---------------------------------------------------------------------------
-// Tren
-// ---------------------------------------------------------------------------
 
 export interface TrendSeries {
   key: string;
@@ -663,10 +631,6 @@ export function countAxis(values: Array<number | null>): {
   const step = Math.ceil(top / 5 / 1000) * 1000;
   return { min: 0, max: step * Math.ceil(top / step), step };
 }
-
-// ---------------------------------------------------------------------------
-// Kesimpulan Utama
-// ---------------------------------------------------------------------------
 
 /**
  * Tiga sampai lima kalimat yang menjawab "agen ini bagaimana, dan apa yang

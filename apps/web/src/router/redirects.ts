@@ -2,7 +2,6 @@ import { createRoute, redirect } from "@tanstack/react-router";
 import { rootRoute } from "./root";
 import { redirectToProfilerView } from "./guards";
 
-// Legacy Compatibility Redirect Routes
 const qaAnalyzerRedirectRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/qa-analyzer",

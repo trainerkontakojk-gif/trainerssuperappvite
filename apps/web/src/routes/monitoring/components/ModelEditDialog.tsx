@@ -33,7 +33,6 @@ export function ModelEditDialog({
 }: ModelEditDialogProps) {
   const [selectedModelId, setSelectedModelId] = useState<string>("");
 
-  // Initialize selected model whenever dialog opens for a policy
   const handleOpen = (isOpen: boolean) => {
     if (isOpen && policy) {
       setSelectedModelId(policy.modelId);

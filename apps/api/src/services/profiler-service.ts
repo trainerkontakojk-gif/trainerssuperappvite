@@ -33,7 +33,6 @@ export async function getAccessiblePesertaIds(
   );
 }
 
-// ── Peserta ──────────────────────────────────────────────
 export async function getPeserta(
   params: {
     batch_name?: string;

@@ -60,7 +60,6 @@ export function ChecklistRow({
   );
 }
 
-/** Pick official participants by name and batch. */
 export function ParticipantChecklist({
   id,
   participants,

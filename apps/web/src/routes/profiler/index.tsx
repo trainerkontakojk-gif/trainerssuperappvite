@@ -81,7 +81,6 @@ function ProfilerWorkspacePage() {
   const [selectedYearId, setSelectedYearId] = useState<string | null>(null);
   const [isManageOpen, setIsManageOpen] = useState(false);
 
-  // Modals
   const [showAddYear, setShowAddYear] = useState(false);
   // Galat aksi tahun/folder ditampilkan di dialog yang sedang terbuka.
   const [libraryActionError, setLibraryActionError] = useState<string | null>(
@@ -661,7 +660,6 @@ function ProfilerWorkspacePage() {
           </DialogContent>
         </Dialog>
 
-        {/* Modals */}
         <Dialog open={showAddYear} onOpenChange={setShowAddYear}>
           <DialogContent className="bg-card sm:max-w-sm">
             <DialogHeader>

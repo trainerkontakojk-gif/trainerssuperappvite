@@ -294,21 +294,17 @@ export function observeLiveUsageMetadata(
   const key = buildSnapshotKey(snapshot);
   const ts = observedAtMs ?? Date.now();
 
-  // Update latestSnapshot always
   accumulator.latestSnapshot = snapshot;
 
-  // If same as current pending, just update latest
   if (accumulator.pending && accumulator.pending.key === key) {
     accumulator.pending.snapshot = snapshot;
     return false;
   }
 
-  // If already committed, ignore
   if (accumulator.seenKeys.has(key)) {
     return false;
   }
 
-  // Set as new pending
   accumulator.pending = {
     snapshot,
     rawUsageMetadata: (rawUsageMetadata as Record<string, unknown>) ?? {},

@@ -62,7 +62,6 @@ export function normalizeText(raw) {
     .toLowerCase()
     .normalize("NFKD");
 
-  // Expand abbreviations (word-boundary aware)
   for (const [abbr, full] of Object.entries(ABBREVIATIONS)) {
     // Use word boundary to avoid partial matches
     const escaped = abbr.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -149,7 +148,6 @@ export function extractTopPhrases(fallbackRows, options = {}) {
     maxNgram = 3,
   } = options;
 
-  // Build combined text per row
   const rowTexts = fallbackRows.map((row) => {
     const combined = [
       row.ketidaksesuaian,
@@ -164,7 +162,6 @@ export function extractTopPhrases(fallbackRows, options = {}) {
     };
   });
 
-  // Count n-grams across all rows
   const phraseCounts = new Map(); // phrase -> { count, sampleIds: Set }
   const phraseSource = new Map(); // phrase -> normalized form (display)
 

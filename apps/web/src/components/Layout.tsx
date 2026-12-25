@@ -49,7 +49,6 @@ function DashboardLayoutContent() {
   );
 
   useEffect(() => {
-    // Close mobile drawer on route change
     setMobileDrawerOpen(false);
   }, [pathname]);
 
@@ -79,7 +78,6 @@ function DashboardLayoutContent() {
           Lewati ke konten
         </a>
 
-        {/* Sidebar */}
         <Sidebar
           pathname={pathname}
           profile={profile}
@@ -89,14 +87,12 @@ function DashboardLayoutContent() {
           handleLogout={handleLogout}
         />
 
-        {/* Main Content Area */}
         <main
           className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden pb-[calc(var(--tab-bar-h)+env(safe-area-inset-bottom,0px))] lg:pb-0"
           style={
             { "--tab-bar-h": `${MOBILE_TAB_BAR_HEIGHT}px` } as CSSProperties
           }
         >
-          {/* Sticky Glass Header */}
           {!pathname.startsWith("/profiler") && (
             <AppHeader
               onOpenMobileMenu={() => setMobileDrawerOpen(true)}
@@ -113,7 +109,6 @@ function DashboardLayoutContent() {
             <PageLoadBar signal={pageSignal} />
           </div>
 
-          {/* Scrollable Workspace Content */}
           <section
             ref={contentRef}
             id="konten-halaman"
@@ -135,14 +130,12 @@ function DashboardLayoutContent() {
           </section>
         </main>
 
-        {/* Bottom Tab Bar — Mobile Only */}
         <MobileTabBar
           profile={profile}
           onOpenDrawer={() => setMobileDrawerOpen(true)}
           drawerOpen={mobileDrawerOpen}
         />
 
-        {/* Mobile drawer bottom sheet */}
         <MobileDrawer
           isOpen={mobileDrawerOpen}
           onClose={() => setMobileDrawerOpen(false)}

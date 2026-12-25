@@ -28,7 +28,7 @@ const TMP_DIR = "/tmp";
 export async function checkFFmpegAvailable(): Promise<string | null> {
   try {
     const { stdout } = await execFileAsync("ffmpeg", ["-version"]);
-    return stdout.split("\n")[0]; // First line has version info
+    return stdout.split("\n")[0];
   } catch {
     return null;
   }
@@ -49,7 +49,6 @@ export async function remuxWebM(inputBuffer: Buffer): Promise<Buffer> {
   const outputPath = join(TMP_DIR, `telefun_output_${id}.webm`);
 
   try {
-    // Write input buffer to temp file
     await writeFile(inputPath, inputBuffer);
 
     // Remux with FFmpeg — copy codec, fix container metadata
@@ -58,21 +57,19 @@ export async function remuxWebM(inputBuffer: Buffer): Promise<Buffer> {
     // -fflags +genpts: generate PTS if missing
     await execFileAsync("ffmpeg", [
       "-y",                    // Overwrite output
-      "-i", inputPath,         // Input file
+      "-i", inputPath,
       "-c", "copy",            // No re-encoding
       "-fflags", "+genpts",    // Generate timestamps if missing
       "-f", "webm",            // Force WebM format
-      outputPath,              // Output file
-    ], { timeout: 30_000 }); // 30s timeout
+      outputPath,
+    ], { timeout: 30_000 });
 
-    // Read the remuxed file
     const outputBuffer = await readFile(outputPath);
     return outputBuffer;
   } catch (error) {
     const msg = error instanceof Error ? error.message : String(error);
     throw new Error(`FFmpeg remux failed: ${msg}`, { cause: error });
   } finally {
-    // Cleanup temp files (ignore errors)
     await unlink(inputPath).catch(() => {});
     await unlink(outputPath).catch(() => {});
   }

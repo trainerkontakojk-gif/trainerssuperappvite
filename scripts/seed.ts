@@ -16,7 +16,6 @@ import { Client } from "pg";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-/** Patterns that indicate a production database URL */
 const PRODUCTION_HOST_PATTERNS = [
   "supabase.co",
   "supabase.com",
@@ -33,12 +32,10 @@ export function isProductionEnvironment(
   nodeEnv: string | undefined,
   dbUrl: string | undefined,
 ): boolean {
-  // Check NODE_ENV
   if (nodeEnv?.toLowerCase() === "production") {
     return true;
   }
 
-  // Check database URL for production host patterns
   if (dbUrl) {
     const urlLower = dbUrl.toLowerCase();
     for (const pattern of PRODUCTION_HOST_PATTERNS) {
@@ -111,14 +108,10 @@ export async function applySeed(config: {
   }
 }
 
-/**
- * Main entry point for the seed manager CLI.
- */
 async function main(): Promise<void> {
   const nodeEnv = process.env.NODE_ENV;
   const dbUrl = process.env.SUPABASE_DB_URL || process.env.DATABASE_URL;
 
-  // Production guard
   if (isProductionEnvironment(nodeEnv, dbUrl)) {
     console.error(
       "ERROR: Seed data cannot be applied to a production environment.\n" +

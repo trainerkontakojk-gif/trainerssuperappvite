@@ -699,7 +699,6 @@ wss.on("connection", async (ws, req) => {
     scheduleUsageRetry(Math.floor((Date.now() - callStartedAt) / 1000) * 1000);
   });
 
-  // Validate origin
   const origin = req.headers.origin;
   if (
     env.ALLOWED_ORIGINS !== "*" &&

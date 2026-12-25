@@ -26,10 +26,6 @@ import {
 } from "./agentReportPdfTheme";
 import { pdfSafeText, type Measure, wrapPdfText } from "./agentReportPdfText";
 
-// ---------------------------------------------------------------------------
-// Mesin tata letak
-// ---------------------------------------------------------------------------
-
 export interface TextStyle {
   font?: "normal" | "bold";
   size?: number;
@@ -385,10 +381,6 @@ export function columnWidths(columns: PdfColumn[]): number[] {
   }
   return widths;
 }
-
-// ---------------------------------------------------------------------------
-// Blok teks
-// ---------------------------------------------------------------------------
 
 /** Baris berpoin: poin di margin, teks membungkus dengan indentasi. */
 export function bullet(

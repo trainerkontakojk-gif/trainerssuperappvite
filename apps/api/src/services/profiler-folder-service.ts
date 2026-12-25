@@ -25,7 +25,6 @@ function getUniqueScopedBatches(rows: { batch_name: string | null }[]) {
   ] as string[];
 }
 
-// ── Years ────────────────────────────────────────────────
 export async function getYears(
   accessibleIds?: string[] | null,
 ): Promise<ProfilerYear[]> {
@@ -186,7 +185,6 @@ export async function deleteYear(id: string): Promise<void> {
   if (error) throw new Error(error.message);
 }
 
-// ── Folders ──────────────────────────────────────────────
 export async function getFolders(
   accessibleIds?: string[] | null,
 ): Promise<ProfilerFolder[]> {
@@ -271,7 +269,6 @@ export async function renameFolder(
   id: string,
   name: string,
 ): Promise<ProfilerFolder> {
-  // 1. Get old name first
   const { data: folder, error: fetchError } = await supabaseAdmin
     .from("profiler_folders")
     .select("name")
@@ -281,7 +278,6 @@ export async function renameFolder(
 
   const oldName = folder.name;
 
-  // 2. Update folder name
   const { data, error } = await supabaseAdmin
     .from("profiler_folders")
     .update({ name })
@@ -290,7 +286,7 @@ export async function renameFolder(
     .single();
   if (error) throw new Error(error.message);
 
-  // 3. Sync batch_name on all peserta in this folder
+  // Sync batch_name on all peserta in this folder
   const { error: pesertaErr } = await supabaseAdmin
     .from("profiler_peserta")
     .update({ batch_name: name })
@@ -350,7 +346,6 @@ export async function duplicateFolder(
     .single();
   if (error) throw new Error(error.message);
 
-  // Copy participants
   const candidates = await fetchAllPages<any>({
     build: ({ from, to }) =>
       supabaseAdmin
@@ -421,7 +416,6 @@ export async function duplicateFolder(
   };
 }
 
-// ── Counts ───────────────────────────────────────────────
 export async function getFolderCounts(
   accessibleIds?: string[] | null,
 ): Promise<Record<string, number>> {

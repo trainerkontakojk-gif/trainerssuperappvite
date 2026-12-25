@@ -265,7 +265,6 @@ export async function initializeEmailSession(
     recipientContext,
   };
 
-  // Handle Forced Template
   if (scenario.alwaysUseSampleEmail && scenario.sampleEmailTemplate?.body) {
     const rendered = resolvePdktTemplateBody({
       subject: scenario.sampleEmailTemplate.subject || "",
@@ -300,7 +299,6 @@ export async function initializeEmailSession(
     };
   }
 
-  // AI Generation Flow
   const customAttachments: string[] = scenario.attachmentImages || [];
   const hasCustomImages = customAttachments.length > 0;
   const defaultTextModel = (await resolveTaskModel("default_text")).modelId;
@@ -521,8 +519,6 @@ export function resolvePdktGenerationConfig(body: {
 
   return { scenario, consumerType, config };
 }
-
-// ── Policy Wrappers ──────────────────────────────────────
 
 export function getRealisticWritingInstruction(mode: WritingStyleMode): string {
   return policyGetRealisticWritingInstruction(mode);

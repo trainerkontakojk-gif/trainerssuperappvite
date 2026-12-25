@@ -342,8 +342,6 @@ class InvalidPdktEvaluationResponseError extends Error {
   }
 }
 
-// ── Evaluasi Edukatif: deterministic edu builder ─────────────────
-
 const PDKT_DIMENSION_ORDER = PDKT_DIMENSION_KEYS;
 
 const PDKT_DIMENSION_SCORE_KEY: Record<

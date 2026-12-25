@@ -110,8 +110,6 @@ export class WfmScheduleInputError extends UserFacingError {
   }
 }
 
-// ── Konfigurasi server-only ────────────────────────────────────────────────
-
 type WfmConfig = {
   apiUrl: string;
   apiKey: string;
@@ -301,8 +299,6 @@ function readConfig(): WfmConfig {
   };
 }
 
-// ── Tanggal ────────────────────────────────────────────────────────────────
-
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Menolak `2026-02-30`, `2026-13-01`, dan bentuk tanggal non-padded. */
@@ -413,8 +409,6 @@ export function resolveScheduleDate(
   return value;
 }
 
-// ── Bulan ─────────────────────────────────────────────────────────────────
-
 /** Hanya `YYYY-MM` dengan bulan 01–12; `2026-13` dan `2026-9` ditolak. */
 const ISO_MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
@@ -512,8 +506,6 @@ export function resolveScheduleMonth(
   return { month, from, to };
 }
 
-// ── Transport ──────────────────────────────────────────────────────────────
-
 /**
  * Apakah kegagalan ini berasal dari deadline milik kita sendiri?
  *
@@ -530,8 +522,6 @@ function isAbortLike(cause: unknown, signal: AbortSignal): boolean {
     cause instanceof Error ? (cause as { cause?: unknown }).cause : undefined;
   return inner instanceof Error && inner.name === "AbortError";
 }
-
-// ── Query jadwal ───────────────────────────────────────────────────────────
 
 /**
  * Bentuk satu query ke `wfm_schedules`.
@@ -647,8 +637,6 @@ async function queryScheduleRows(
   }
 }
 
-// ── Normalisasi baris ──────────────────────────────────────────────────────
-
 /** Label jam diturunkan dari indeks slot saja — tanpa konversi zona waktu. */
 function slotLabel(slot: number): string {
   const minutesInDay = (slot % SLOTS_PER_DAY) * SLOT_MINUTES;
@@ -761,8 +749,6 @@ function normalizeMonthRow(raw: unknown): JadwalShiftingMonthRow {
     date: row.date,
   };
 }
-
-// ── Entry point ────────────────────────────────────────────────────────────
 
 export type FetchWfmScheduleResult = JadwalShiftingResponse;
 

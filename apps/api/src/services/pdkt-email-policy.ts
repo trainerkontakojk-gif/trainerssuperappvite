@@ -405,7 +405,6 @@ export function cleanNameOccurrences(
     resolved = resolved.replace(new RegExp(`\\b${escBodyName}\\b`, "gi"), "");
   }
 
-  // Collapse multiple spaces
   resolved = resolved.replace(/ {2,}/g, " ");
 
   return resolved;
@@ -671,7 +670,6 @@ export function renderPdktIdentityByMentionPattern(
     resolvedBody = paragraphs.join("\n\n");
   }
 
-  // Clean forbidden names from body to avoid leakage
   for (const fName of forbiddenNames) {
     resolvedBody = cleanNameOccurrences(resolvedBody, fName);
   }
@@ -844,7 +842,6 @@ export function validatePdktEmailPolicyCompliance(
     violations.push(MISSING_MIDDLE_OJK_REQUEST_VIOLATION);
   }
 
-  // Check forbidden name leakage
   if (mentionPattern !== "none") {
     for (const fName of forbiddenNames) {
       if (mentionsName(bodyLower, fName)) {

@@ -146,7 +146,6 @@ app.notFound((c) => {
   );
 });
 
-// ── Non-v1 routes (no auth middleware) ──
 const healthCheck = new Hono()
   .get("/health", (c) =>
     getApiLifecycle() === "draining"
@@ -169,7 +168,6 @@ const healthCheck = new Hono()
   .route("/public", publicKegiatan)
   .route("/public/live-rooms", guestLiveRooms);
 
-// ── V1 routes (behind auth middleware) ──
 const v1Api = new Hono<{ Variables: AuthVariables }>()
   .get(
     "/me/access-status",
@@ -281,7 +279,6 @@ const v1Api = new Hono<{ Variables: AuthVariables }>()
 // Combined for RPC type export — no `.use()` calls, clean type inference
 const _allRoutes = new Hono().route("/", healthCheck).route("/v1", v1Api);
 
-// ── Actual app with middleware ──
 app
   .route("/", healthCheck)
   .use("/v1/*", authMiddleware)

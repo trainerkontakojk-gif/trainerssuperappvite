@@ -137,7 +137,6 @@ export default function SidakInputPage() {
     | null
   >(null);
 
-  // Resolved Config State
   const [resolvedIndicators, setResolvedIndicators] = useState<QAIndicator[]>(
     [],
   );
@@ -260,7 +259,6 @@ export default function SidakInputPage() {
     [loadResolvedConfig, clearResolvedConfig],
   );
 
-  // Initialize Hooks
   const confirmer = useConfirmRequest();
   const editHook = useTemuanEdit({
     temuan,
@@ -660,7 +658,6 @@ export default function SidakInputPage() {
             serviceRequired={serviceRequired}
           />
 
-          {/* PESAN STATUS */}
           {errorMsg ? (
             <StatePanel
               type="error"
@@ -790,7 +787,6 @@ export default function SidakInputPage() {
                 }
               />
 
-              {/* ADD FORM */}
               <AnimatePresence>
                 {formHook.showForm && (
                   <motion.div {...expandMotion} className="overflow-hidden">
@@ -828,7 +824,6 @@ export default function SidakInputPage() {
                 )}
               </AnimatePresence>
 
-              {/* IMPORT PANEL */}
               <AnimatePresence>
                 {importHook.showImport && (
                   <motion.div {...expandMotion} className="overflow-hidden">
@@ -852,7 +847,6 @@ export default function SidakInputPage() {
                 )}
               </AnimatePresence>
 
-              {/* TEMUAN LIST */}
               {loading ? (
                 <div
                   data-testid="temuan-grid-skeleton"

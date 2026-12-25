@@ -10,20 +10,10 @@ import {
   compactPdktPromptData,
 } from "./prompt-contract";
 
-// ── Prompt Builder ────────────────────────────────────────────────────
-
 /** Output tokens are most of what an evaluation costs. */
 const CONCISE_EVALUATION_INSTRUCTION =
   "BATAS PANJANG (utamakan yang paling berdampak, jangan mengulang hal yang sama di dua field): feedback maksimal 4 kalimat; reason tiap dimensi maksimal 2 kalimat; tiap tip, note, dan example 1 kalimat; improvementTips 3 butir; actionItems maksimal 3; annotations maksimal 5; highlights maksimal 3. Batas ini tidak berlaku untuk suggestedRewrite, yang tetap berupa email utuh, dan tidak mengubah cara memberi skor.";
 
-/**
- * Build evaluation prompt from single inbound email + single agent reply.
- *
- * @param input.inboundEmailBody - The consumer's inbound email body.
- * @param input.agentReplyBody - The agent's reply body (target of evaluation).
- * @param input.scenarioTitle - Optional scenario title.
- * @param input.scenarioCategory - Optional scenario category.
- */
 export function buildPdktEvaluationPrompt(input: {
   inboundEmailBody: string;
   agentReplyBody: string;

@@ -10,7 +10,6 @@ type Variables = { user: User; profile: any };
 
 const sidakRuleVersions = new Hono<{ Variables: Variables }>();
 
-// ── QA Rule Versions ────────────────────────────────────
 sidakRuleVersions.get(
   "/rule-versions",
   requireCapability("sidak.config.read"),

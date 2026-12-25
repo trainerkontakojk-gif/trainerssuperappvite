@@ -76,8 +76,6 @@ export function matchesSection(channel: string, slug: string): boolean {
   return channel.trim().toLowerCase() === section.toLowerCase();
 }
 
-// ── Urutan baris harian ────────────────────────────────────────────────────
-
 const nameCollator = new Intl.Collator("id");
 const SHIFT_RANK = new Map(
   ["S1", "H", "S2", "S3", "S4"].map((shift, index) => [shift, index]),
@@ -204,8 +202,6 @@ export function orderScheduleRows<
       nameCollator.compare(a.nama, b.nama),
   );
 }
-
-// ── Kalender matriks (agen × hari) ─────────────────────────────────────────
 
 /** Nama bulan Indonesia; indeks 0 = Januari. */
 export const MONTH_NAMES = [

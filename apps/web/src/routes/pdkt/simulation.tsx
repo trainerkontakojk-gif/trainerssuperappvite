@@ -158,22 +158,18 @@ export default function PdktSimulation({
     null,
   );
 
-  // Modals visibility
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const navigate = useNavigate();
 
-  // Settings state
   const { settings } = settingsResource;
   const canCreateEmail = settingsResource.status === "ready";
   const quota = usePracticeQuota("pdkt");
 
-  // History state
   const [history, setHistory] = useState<SessionHistory[]>(
     initialHistory ?? [],
   );
   const [historyLoading, setHistoryLoading] = useState(!hasInitialHistory);
 
-  // Tab filter state
   const [filter, setFilter] = useState<MailboxFilter>("open");
   const [replayItem, setReplayItem] = useState<PdktMailboxItem | null>(null);
 
@@ -280,7 +276,6 @@ export default function PdktSimulation({
     if (replayItem && replayItem.id !== id) setReplayItem(null);
   };
 
-  // Fetch Settings & History from DB
   const fetchHistory = useCallback(async () => {
     try {
       const res = (await unwrapResponse(
@@ -347,7 +342,6 @@ export default function PdktSimulation({
     }
   }, [selectedId, selectedItem]);
 
-  // Reset reply state when selecting a new item
   useEffect(() => {
     setIsReplyOpen(false);
   }, [selectedId]);
@@ -369,17 +363,14 @@ export default function PdktSimulation({
       onEvaluationFinished: notifyReview,
     });
 
-  // Trigger parent-level usage delta computation on activity
   const notifyBefore = async () => {
     if (onBeforeActivity) await onBeforeActivity();
   };
 
-  // Save Settings handler
   const handleSaveSettings = async (newSettings: PdktAppSettings) => {
     await settingsResource.save(newSettings);
   };
 
-  // Select session from history
   const handleSelectSession = (session: SessionHistory) => {
     const matchingMailbox = visibleMailboxItems.find(
       (item) => item.history_id === session.id,
@@ -414,7 +405,7 @@ export default function PdktSimulation({
     appliedReplayIdRef.current = initialReplaySession.id;
     handleSelectSession(initialReplaySession);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialReplaySession, loading, visibleMailboxItems.length]); // Start new simulation session
+  }, [initialReplaySession, loading, visibleMailboxItems.length]);
   const handleRetryMailboxSave = async () => {
     if (!pendingMailboxRetry) return;
     setIsRetryingMailboxSave(true);
@@ -588,10 +579,8 @@ export default function PdktSimulation({
     return <PdktInboxError onBack={handleBack} onRetry={refetch} />;
   }
 
-  // Active scenarios for CreateEmailModal: fallback to defaultScenarios if no custom settings exist
   const activeScenarios = settings?.scenarios || defaultScenarios || [];
 
-  // Prepared PdktAppSettings for SettingsModal
   const currentSettings: PdktAppSettings = settings || {
     scenarios: defaultScenarios || [],
     consumerTypes: defaultConsumerTypesFromApi || defaultConsumerTypes,

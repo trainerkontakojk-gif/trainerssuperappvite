@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-25
 
+- chore: buang 325 komentar yang hanya mengulang isi kodenya (judul bagian, langkah bernomor, keterangan yang sama dengan nama fungsi) di 86 file `apps`, `packages`, dan `scripts`. Komentar yang menjelaskan alasan, peringatan, satuan, atau arahan alat tetap ada. File TNA, dashboard, dan tes tidak disentuh. Hasil kompilasi tiap file tanpa komentar dibandingkan dengan versi sebelumnya dan sama persis. Perilaku aplikasi tidak berubah
 - test(pdkt): tes HP `pdkt-pengaturan-tiga-tab.spec.ts` mengukur dialog setelah animasi bukanya selesai. Sebelumnya bisa gagal karena selisih 0,04 piksel saat dialog masih membesar
 - chore(deps-dev): vitest dan `@vitest/coverage-v8` naik bersama dari 4.1.12 ke 5.1.2, menggantikan PR Dependabot #230 yang hanya menaikkan vitest. Semua unit test dibandingkan di kedua versi: jumlah lulus dan gagal sama, tidak ada kegagalan baru. `ketik-client-lifecycle.spec.ts` kini menunggu dialog Akhiri chat benar-benar tertutup, karena tombol di dialog yang sedang menutup ikut terhitung. Perilaku aplikasi tidak berubah
 - fix(telefun): naikkan `ws` dari 8.23.1 ke 8.23.4 untuk menutup celah yang bisa membuat server WebSocket macet dari luar (GHSA-8862-65x6-997w, GHSA-25qv-j4h4-x525, GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr). Versinya dikunci di `overrides` `pnpm-workspace.yaml`, jadi PR Dependabot tidak ikut menaikkannya. Perilaku aplikasi tidak berubah

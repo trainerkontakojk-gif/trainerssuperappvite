@@ -53,7 +53,6 @@ async function main() {
     refreshResult: null,
   };
 
-  // 1. Compare qa_temuan non-phantom counts by month/service
   const targetCounts = (
     await newDb.query(
       `select qp.month, qp.year, qt.service_type,
@@ -84,7 +83,6 @@ async function main() {
   ).rows;
   report.legacyCounts.qaLiveCounts = legacyCounts;
 
-  // 2. Target qa_service_rule_versions by service/status
   const versionSummary = (
     await newDb.query(
       `select service_type, status, count(*)::int
@@ -95,7 +93,6 @@ async function main() {
   ).rows;
   report.versionSummary = versionSummary;
 
-  // 3. Target qa_service_rule_indicators by service
   const indicatorSummary = (
     await newDb.query(
       `select service_type, count(*)::int
@@ -106,7 +103,6 @@ async function main() {
   ).rows;
   report.versionSummary.indicators = indicatorSummary;
 
-  // 4. Dashboard summary table counts
   const periodSummaryCount = (
     await newDb.query(
       `select count(*)::int from public.qa_dashboard_period_summary`,
@@ -122,7 +118,6 @@ async function main() {
     agentPeriodSummaryRows: agentSummaryCount?.count ?? 0,
   };
 
-  // 5. MV presence check
   if (checkMv) {
     const mvExists = (
       await newDb.query(
@@ -149,7 +144,6 @@ async function main() {
     }
   }
 
-  // 6. Refresh summaries if requested
   if (refreshSummaries) {
     const result = await newDb.query(
       `select public.refresh_qa_dashboard_summary_for_period(id, '__ALL__')
@@ -171,7 +165,6 @@ async function main() {
     }
   }
 
-  // 7. FK orphan check for synced rows
   const orphanCheck = (
     await newDb.query(
       `select

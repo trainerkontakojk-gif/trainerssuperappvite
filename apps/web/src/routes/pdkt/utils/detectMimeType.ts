@@ -1,7 +1,3 @@
-/**
- * Utility untuk mendeteksi MIME type dari base64 string lampiran.
- */
-
 /** Lampiran baru disimpan di Storage sebagai tautan, bukan base64. */
 function isLinkAttachment(value: string): boolean {
   return /^https?:\/\//i.test(value);

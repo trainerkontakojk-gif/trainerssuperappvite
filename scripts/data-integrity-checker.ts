@@ -87,7 +87,6 @@ async function main(): Promise<void> {
   try {
     await client.connect();
 
-    // Set statement timeout to 60 seconds for performance constraint
     await client.query("SET statement_timeout = '60000ms'");
 
     const report = await handler(client);
@@ -125,7 +124,6 @@ async function main(): Promise<void> {
   }
 }
 
-// Run if executed directly
 const isMainModule =
   typeof process !== "undefined" &&
   process.argv[1] &&

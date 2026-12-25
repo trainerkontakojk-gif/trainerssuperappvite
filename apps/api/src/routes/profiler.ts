@@ -67,7 +67,6 @@ profiler.get("/me", requireCapability("profiler.self.read"), async (c) => {
   }
 });
 
-// ── Years ────────────────────────────────────────────────
 profiler.get("/years", requireCapability("profiler.read"), async (c) => {
   const scope = await resolveKtpScope(c);
   const years = await profilerService.getYears(scope);
@@ -142,7 +141,6 @@ profiler.delete(
   },
 );
 
-// ── Folders ──────────────────────────────────────────────
 profiler.get("/folders", requireCapability("profiler.read"), async (c) => {
   const scope = await resolveKtpScope(c);
   const folders = await profilerService.getFolders(scope);
@@ -301,14 +299,12 @@ profiler.post(
   },
 );
 
-// ── Counts ───────────────────────────────────────────────
 profiler.get("/counts", requireCapability("profiler.read"), async (c) => {
   const scope = await resolveKtpScope(c);
   const counts = await profilerService.getFolderCounts(scope);
   return c.json({ success: true, data: counts });
 });
 
-// ── Peserta ──────────────────────────────────────────────
 profiler.get("/peserta", requireCapability("profiler.read"), async (c) => {
   const batch_name = c.req.query("batch_name");
   const tim = c.req.query("tim");
@@ -1070,7 +1066,6 @@ profiler.post(
   },
 );
 
-// ── Teams ────────────────────────────────────────────────
 profiler.get("/teams", requireCapability("profiler.read"), async (c) => {
   const scope = await resolveKtpScope(c);
   const teams = await profilerService.getTeams(scope);

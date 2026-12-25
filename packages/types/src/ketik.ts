@@ -28,7 +28,6 @@ export const KETIK_ERROR_MESSAGES = {
   NOT_FOUND: "Sesi tidak ditemukan.",
 } as const;
 
-// ── KETIK Types ────────────────────────────────────────
 export type ChatSender = "agent" | "consumer" | "system";
 
 export const KETIK_PROMPT_LIMITS = {
@@ -485,7 +484,6 @@ export interface KetikTypoFinding {
   severity: string;
 }
 
-// ── Zod Validation Schemas ─────────────────────────────
 export const chatSenderSchema = z.enum(["agent", "consumer", "system"]);
 
 export const ketikScenarioSchema = z.object({

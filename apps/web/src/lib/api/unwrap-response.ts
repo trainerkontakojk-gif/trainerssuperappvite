@@ -18,9 +18,6 @@ export type SuccessResponse<TBody> = Extract<
   ? TData
   : never;
 
-/**
- * Error class for API-level errors with structured payload.
- */
 export class ApiError extends Error {
   readonly code: string;
   readonly details?: unknown;
@@ -75,7 +72,6 @@ export async function unwrapResponse<TResponse extends ResponseLike>(
   }
   const contentType = res.headers.get("content-type") ?? "";
 
-  // Empty body (204, 205)
   if (res.status === 204 || res.status === 205) {
     return undefined as Data;
   }
@@ -110,7 +106,6 @@ export async function unwrapResponse<TResponse extends ResponseLike>(
     );
   }
 
-  // Validate envelope shape
   if (body === null || body === undefined || typeof body !== "object") {
     throw new ApiError(
       "INVALID_ENVELOPE",
@@ -124,7 +119,6 @@ export async function unwrapResponse<TResponse extends ResponseLike>(
     return envelope.data;
   }
 
-  // Error envelope
   const errorPayload = envelope.error ?? {
     code: "UNKNOWN_ERROR",
     message: "Terjadi kesalahan yang tidak diketahui.",

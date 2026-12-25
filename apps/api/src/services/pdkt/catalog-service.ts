@@ -4,8 +4,6 @@ import {
   PdktIdentity,
 } from "@trainers/types";
 
-// ── Constants ───────────────────────────────────────────
-
 export const DEFAULT_SCENARIOS: PdktScenario[] = [
   {
     id: "pinjol",
@@ -113,7 +111,6 @@ const DUMMY_CITIES = [
   "Surabaya", "Bandung", "Medan", "Semarang", "Makassar", "Palembang", "Tangerang",
   "Depok", "Bekasi", "Bogor", "Yogyakarta", "Malang", "Denpasar", "Balikpapan",
   "Samarinda", "Banjarmasin", "Pontianak", "Manado", "Padang", "Pekanbaru",
-  // ── Tambahan variasi (total 50) ──
   "Bandar Lampung", "Batam", "Cirebon", "Solo", "Kediri", "Jember", "Mataram",
   "Kupang", "Ambon", "Jayapura", "Sorong", "Banda Aceh", "Bengkulu", "Jambi",
   "Cilegon", "Serang", "Purwokerto", "Magelang", "Palu", "Kendari",
@@ -141,7 +138,6 @@ const DUMMY_PROFILES = [
   { name: "Maya Putri", email: "maya.putri.travel@gmail.com" },
   { name: "Reza Pratama", email: "reza.pratama@gmail.com" },
   { name: "Indah Wulandari", email: "indah.wulandari@gmail.com" },
-  // ── Tambahan variasi (total 50) — ragam suku & daerah ──
   { name: "Lukman Hakim", email: "lukman.hakim96@gmail.com" },
   { name: "Ayu Kartika", email: "ayu.kartika@yahoo.com" },
   { name: "Slamet Widodo", email: "slamet.widodo.solo@gmail.com" },
@@ -173,8 +169,6 @@ const DUMMY_PROFILES = [
   { name: "Ahmad Rifai", email: "ahmad.rifai.balikpapan@gmail.com" },
   { name: "Siti Masitah", email: "siti.masitah.samarinda@outlook.com" },
 ];
-
-// ── Helpers ─────────────────────────────────────────────
 
 export function getScenarios(): PdktScenario[] {
   return DEFAULT_SCENARIOS;

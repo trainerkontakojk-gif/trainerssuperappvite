@@ -1,10 +1,7 @@
-/** Profiler team list (tim) management. */
-
 import { supabaseAdmin } from "../lib/supabase";
 import { fetchAllPages } from "../lib/supabase-pagination";
 import type { ProfilerTim } from "@trainers/types";
 
-// ── Teams ────────────────────────────────────────────────
 export async function getTeams(
   accessibleIds?: string[] | null,
 ): Promise<ProfilerTim[]> {

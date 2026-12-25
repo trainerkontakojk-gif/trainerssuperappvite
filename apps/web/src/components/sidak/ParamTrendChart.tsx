@@ -481,7 +481,6 @@ export default function ParamTrendChart({
             />
           ) : null}
 
-          {/* Parameter lines */}
           {showParameters &&
             datasets.map((ds, i) => {
               if (ds.isTotal) return null;
@@ -553,7 +552,6 @@ export default function ParamTrendChart({
               );
             })}
 
-          {/* Total line */}
           {datasets.map((ds, i) => {
             if (!ds.isTotal) return null;
             if (hideTotal) return null;

@@ -106,9 +106,6 @@ function throwMappedMailboxRpcError(
 type BulkDeleteOutcome =
   { status: "success" } | { status: "failure"; error: string };
 
-/**
- * Checks if an actor can delete a mailbox item.
- */
 export function canDeletePdktMailboxItem(
   actor: { id: string; role?: string | null },
   item: { created_by_user_id?: string | null; user_id?: string | null },

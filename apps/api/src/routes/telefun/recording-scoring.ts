@@ -117,7 +117,6 @@ export async function scoreRecording(
   let activeClaimTokenHash: string | null = null;
 
   try {
-    // === Ownership Check ===
     const { data: sessionOwner, error: ownerError } = await adminClient
       .from("telefun_history")
       .select(
@@ -345,7 +344,6 @@ export async function scoreRecording(
       );
     }
 
-    // === Claim succeeded — proceed with analysis ===
     const { modelId } = await resolveTaskModel("telefun_assessment");
     const result = await analyzeVoiceQuality(id, user.id, undefined, {
       modelId,
@@ -443,7 +441,6 @@ export async function scoreRecording(
       );
     }
 
-    // Mark scoring as completed
     const assessment = result.assessment;
     let completionAccepted = false;
     let completionError: unknown = null;

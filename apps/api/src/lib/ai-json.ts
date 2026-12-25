@@ -1,15 +1,10 @@
 /**
- * Utilities for extracting and parsing JSON from AI model responses.
- */
-
-/**
  * Tries to extract a valid JSON object string from a raw AI response.
  * Handles markdown code blocks and robustly searches for balanced braces if needed.
  */
 export function extractJsonObjectText(raw: string): string {
   const trimmed = raw.trim();
 
-  // 1. Try markdown fenced blocks
   const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
   if (fenced?.[1]) {
     const content = fenced[1].trim();

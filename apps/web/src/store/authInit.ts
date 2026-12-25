@@ -28,7 +28,6 @@ export async function initAuth() {
       useAuthStore.getState().setSession(null);
       useAuthStore.getState().setProfile(null);
 
-      // If we are signed out and currently on a non-public route, redirect to landing
       if (!isPublicRoute(window.location.pathname)) {
         window.location.href = "/";
       }

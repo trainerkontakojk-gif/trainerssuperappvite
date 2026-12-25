@@ -134,7 +134,6 @@ export async function checkDuplicates(client: Client): Promise<DuplicateReport> 
   const duplicateGroups: any[] = [];
   let totalRowsScanned = 0;
 
-  // ── Scan profiler_peserta for duplicates ──
   const pesertaResult = await client.query(
     "SELECT id, nama, batch_name, tim, created_at, trainer_id, foto_url, is_deleted, status FROM profiler_peserta",
   );
@@ -143,7 +142,6 @@ export async function checkDuplicates(client: Client): Promise<DuplicateReport> 
   const pesertaRecords = pesertaResult.rows as Record<string, unknown>[];
   const pesertaDifferingFields = ["created_at", "trainer_id", "foto_url"];
 
-  // Group by (nama, batch_name)
   const namaBatchGroups = groupByNormalizedKey(pesertaRecords, [
     "nama",
     "batch_name",
@@ -185,7 +183,6 @@ export async function checkDuplicates(client: Client): Promise<DuplicateReport> 
     }
   }
 
-  // ── Scan profiles for duplicates ──
   const profilesResult = await client.query(
     "SELECT id, email, full_name, role, status, is_deleted FROM profiles",
   );
@@ -223,7 +220,6 @@ export async function checkNames(client: Client): Promise<NameConsistencyReport>
   const groups: NameInconsistencyGroup[] = [];
   let totalRowsScanned = 0;
 
-  // 1. Fetch all profiler_peserta names
   const pesertaResult = await client.query(
     "SELECT id, nama FROM profiler_peserta WHERE nama IS NOT NULL",
   );
@@ -231,7 +227,6 @@ export async function checkNames(client: Client): Promise<NameConsistencyReport>
 
   const records = pesertaResult.rows as Array<{ id: string; nama: string }>;
 
-  // 2. Detect whitespace issues per record
   for (const record of records) {
     const issues = detectWhitespaceIssues(record.nama);
     if (issues.length > 0) {
@@ -252,7 +247,7 @@ export async function checkNames(client: Client): Promise<NameConsistencyReport>
     }
   }
 
-  // 3. Detect capitalization inconsistencies between records sharing peserta_id in qa_temuan
+  // Detect capitalization inconsistencies between records sharing peserta_id in qa_temuan
   const temuanResult = await client.query(
     `SELECT DISTINCT qt.peserta_id, pp.id AS peserta_record_id, pp.nama
      FROM qa_temuan qt
@@ -280,7 +275,6 @@ export async function checkNames(client: Client): Promise<NameConsistencyReport>
     const uniqueNames = [...new Set(groupRecords.map((r) => r.nama))];
     if (uniqueNames.length < 2) continue;
 
-    // Check if differences are only in capitalization
     const normalized = uniqueNames.map((n) => n.toLowerCase().trim());
     const uniqueNormalized = [...new Set(normalized)];
     if (uniqueNormalized.length === 1) {
@@ -304,7 +298,7 @@ export async function checkNames(client: Client): Promise<NameConsistencyReport>
     }
   }
 
-  // 4. Detect Levenshtein similarity, substring matches, and abbreviations
+  // Detect Levenshtein similarity, substring matches, and abbreviations
   // Build unique name -> record IDs mapping
   const nameToIds = new Map<string, string[]>();
   for (const record of records) {
@@ -326,10 +320,8 @@ export async function checkNames(client: Client): Promise<NameConsistencyReport>
       if (processedPairs.has(pairKey)) continue;
       processedPairs.add(pairKey);
 
-      // Skip if names are identical (case-insensitive)
       if (nameA.toLowerCase() === nameB.toLowerCase()) continue;
 
-      // Check Levenshtein distance
       const distance = levenshteinDistance(
         nameA.toLowerCase(),
         nameB.toLowerCase(),
@@ -360,7 +352,6 @@ export async function checkNames(client: Client): Promise<NameConsistencyReport>
         continue; // Don't double-report
       }
 
-      // Check substring relationship
       if (isSubstringMatch(nameA, nameB)) {
         const idsA = nameToIds.get(nameA)!;
         const idsB = nameToIds.get(nameB)!;
@@ -387,7 +378,6 @@ export async function checkNames(client: Client): Promise<NameConsistencyReport>
         continue; // Don't double-report
       }
 
-      // Check abbreviation
       if (detectAbbreviation(nameA, nameB)) {
         const idsA = nameToIds.get(nameA)!;
         const idsB = nameToIds.get(nameB)!;
@@ -415,7 +405,7 @@ export async function checkNames(client: Client): Promise<NameConsistencyReport>
     }
   }
 
-  // 5. Sort groups by frequency (number of records involved) descending, limit to 500
+  // Sort groups by frequency (number of records involved) descending, limit to 500
   groups.sort((a, b) => b.recordIds.length - a.recordIds.length);
   const limitedGroups = groups.slice(0, 500);
 
@@ -452,13 +442,11 @@ export async function checkFotos(client: Client): Promise<FotoReport> {
   let validCount = 0;
   const matches: IntegrityMatch[] = [];
 
-  // Fetch all profiler_peserta records with id, nama, foto_url
   const result = await client.query(
     "SELECT id, nama, foto_url FROM profiler_peserta",
   );
   const totalRowsScanned = result.rowCount ?? 0;
 
-  // Separate records into null/empty vs non-null foto_url
   const recordsToCheck: FotoRecord[] = [];
 
   for (const row of result.rows) {
@@ -504,7 +492,6 @@ export async function checkFotos(client: Client): Promise<FotoReport> {
     shouldAbort,
   );
 
-  // Categorize results
   for (const { record, result: checkResult } of checkResults) {
     switch (checkResult.status) {
       case "valid":

@@ -330,10 +330,8 @@ export async function generateProfilerTemplate(
   const ExcelJS = (await import("exceljs")).default;
   const workbook = new ExcelJS.Workbook();
 
-  // 1. Sheet Data Peserta
   const sheet = workbook.addWorksheet("Data Peserta");
 
-  // Header Configuration
   const columns = [
     { header: "Nama Lengkap*", key: "nama", width: 30 },
     { header: "Tim*", key: "tim", width: 20 },
@@ -366,7 +364,6 @@ export async function generateProfilerTemplate(
 
   sheet.columns = columns;
 
-  // Styling Header
   sheet.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
   sheet.getRow(1).eachCell((cell, _colNumber) => {
     const headerText = cell.value as string;
@@ -379,7 +376,6 @@ export async function generateProfilerTemplate(
     cell.alignment = { vertical: "middle", horizontal: "center" };
   });
 
-  // 2. Sheet Pilihan (Hidden)
   const choiceSheet = workbook.addWorksheet("_Pilihan");
 
   // Label yang sama dengan pilihan jabatan di aplikasi; impor membaca label ini.
@@ -395,7 +391,6 @@ export async function generateProfilerTemplate(
     pengalaman: ["Pernah", "Tidak Pernah"],
   };
 
-  // Fill choice sheet
   Object.entries(choices).forEach(([key, values], idx) => {
     const col = idx + 1;
     choiceSheet.getCell(1, col).value = key;
@@ -404,10 +399,8 @@ export async function generateProfilerTemplate(
     });
   });
 
-  // Hide choice sheet
   choiceSheet.state = "veryHidden";
 
-  // 3. Apply Data Validations to Data Sheet (1000 rows)
   const getRange = (colIdx: number, count: number) => {
     const colLetter = String.fromCharCode(64 + colIdx);
     return `_Pilihan!$${colLetter}$2:$${colLetter}$${count + 1}`;
@@ -463,7 +456,6 @@ export async function generateProfilerTemplate(
     };
   }
 
-  // 4. Panduan Sheet
   const guideSheet = workbook.addWorksheet("Panduan");
   guideSheet.columns = [{ width: 5 }, { width: 40 }, { width: 60 }];
   guideSheet.addRow(["No", "Kolom", "Keterangan"]);

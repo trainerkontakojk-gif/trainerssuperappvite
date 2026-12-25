@@ -111,7 +111,6 @@ function adminUserFailure(c: Context, error: unknown) {
   );
 }
 
-// ── User Management Endpoints ──────────────────────────────
 admin.get("/users", requireCapability("admin.users"), async (c) => {
   try {
     const data = await adminService.getUsers();
@@ -523,7 +522,6 @@ admin.delete("/users/:id", requireCapability("admin.users"), async (c) => {
   }
 });
 
-// ── Access Groups Endpoints ─────────────────────────────────
 admin.get(
   "/access-groups",
   requireCapability("admin.accessGroups"),
@@ -723,7 +721,6 @@ admin.get(
   },
 );
 
-// ── Leader Request Endpoints ─────────────────────────────────
 admin.get(
   "/leader-requests/pending",
   requireCapability("admin.leaderAccess"),
@@ -848,7 +845,6 @@ admin.put(
   },
 );
 
-// ── Password Reset ────────────────────────────────────────────
 admin.post(
   "/users/:id/reset-password",
   requireCapability("admin.users"),
@@ -873,7 +869,6 @@ admin.post(
   },
 );
 
-// ── Activity Logs ────────────────────────────────────────────
 admin.get(
   "/activity-logs",
   requireCapability("admin.activityLogs.read"),

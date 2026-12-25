@@ -10,8 +10,6 @@ import type {
   ServiceType,
 } from "@trainers/types";
 
-// ─── Registry ───────────────────────────────────────────────────────────────
-
 interface RegistryEntry {
   clusterId: RootCauseClusterId;
   priority: number;
@@ -235,8 +233,6 @@ const FALLBACK_ROOT_CAUSE: RegistryEntry = {
   recommendation: FALLBACK_ROOT_CAUSE_RECOMMENDATION,
 };
 
-// ─── Helpers ────────────────────────────────────────────────────────────────
-
 function normalizeText(value: string | null | undefined): string {
   return (value ?? "")
     .toLowerCase()
@@ -337,8 +333,6 @@ function fallbackPeriodLabel(noTiket?: string): string {
   return "Periode tidak dikenal";
 }
 
-// ─── Internal accumulator types ─────────────────────────────────────────────
-
 interface PeriodAccumulator {
   findingsCount: number;
   criticalFindingsCount: number;
@@ -364,8 +358,6 @@ interface ClusterAccumulator {
   periodMap: Map<string, PeriodAccumulator>; // key = periodId:serviceType
   ticketRefs: Map<string, TicketRefAcc>; // key = NO_TIKET::periodId:serviceType
 }
-
-// ─── Main function ──────────────────────────────────────────────────────────
 
 export interface DeriveAgentRootCausesInput {
   temuan: Array<
@@ -408,7 +400,6 @@ export function deriveAgentRootCauses(
   const groups = new Map<RootCauseClusterId, ClusterAccumulator>();
 
   for (const row of temuan) {
-    // Exclude phantom padding
     if (row.is_phantom_padding === true) continue;
 
     // nilai = 3 recommendation rows carry evidence text and are countable.
@@ -416,21 +407,17 @@ export function deriveAgentRootCauses(
       ? Math.max(0, Math.min(3, Number(row.nilai)))
       : 3;
 
-    // Filter by service type if provided
     if (serviceType && row.service_type !== serviceType) continue;
 
-    // Resolve indicator name
     const indicator = indicatorById.get(row.indicator_id);
     const indicatorName = indicator?.name ?? "Parameter tidak dikenal";
 
-    // Build search text and match cluster
     const searchText = buildSearchText(row, indicatorName);
     const { entry, matchedKeywords } = matchCluster(
       searchText,
       row.service_type,
     );
 
-    // Get or create accumulator
     let accumulator = groups.get(entry.clusterId);
     if (!accumulator) {
       accumulator = {
@@ -447,21 +434,17 @@ export function deriveAgentRootCauses(
       groups.set(entry.clusterId, accumulator);
     }
 
-    // Accumulate metrics
     accumulator.findingsCount += 1;
     if (nilai === 0) accumulator.criticalFindingsCount += 1;
     accumulator.nilaiTotal += nilai;
 
-    // Track unique tickets
     const ticketKey = getTicketKey(row);
     accumulator.ticketSet.add(ticketKey);
 
-    // Track matched keywords
     for (const keyword of matchedKeywords) {
       accumulator.matchedKeywords.add(keyword);
     }
 
-    // Accumulate period breakdown
     const periodKey = `${row.period_id}:${row.service_type}`;
     let periodAcc = accumulator.periodMap.get(periodKey);
     if (!periodAcc) {
@@ -495,7 +478,6 @@ export function deriveAgentRootCauses(
       if (nilai === 0) ticketRef.criticalFindingsCount += 1;
     }
 
-    // Accumulate evidence (limited)
     if (accumulator.evidence.length < maxEvidencePerCluster) {
       accumulator.evidence.push({
         id: row.id,
@@ -508,7 +490,6 @@ export function deriveAgentRootCauses(
     }
   }
 
-  // Build result from accumulators
   const results: RootCauseResult[] = [];
 
   for (const accumulator of groups.values()) {
@@ -573,8 +554,6 @@ export function deriveAgentRootCauses(
     });
   }
 
-  // Sort: findingsCount desc, affectedTickets desc, criticalFindingsCount desc,
-  // priority desc, label asc
   results.sort((a, b) => {
     if (b.findingsCount !== a.findingsCount)
       return b.findingsCount - a.findingsCount;

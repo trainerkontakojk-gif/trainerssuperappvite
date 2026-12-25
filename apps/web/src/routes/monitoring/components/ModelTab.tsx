@@ -91,7 +91,6 @@ export function ModelTab({ onNavigateToPricing }: ModelTabProps) {
 
   return (
     <div className="space-y-8">
-      {/* Policy Table */}
       <div className="rounded-lg border border-border bg-card shadow-xs">
         <div className="border-b border-border/80 p-4 sm:p-5">
           <h2 className="text-body font-semibold text-foreground">
@@ -194,7 +193,6 @@ export function ModelTab({ onNavigateToPricing }: ModelTabProps) {
 
       <ThinkingPolicySection canWrite={canWrite} />
 
-      {/* Audit Log Table */}
       <div className="rounded-lg border border-border bg-card shadow-xs">
         <div className="border-b border-border/80 p-4 sm:p-5">
           <h3 className="text-label font-semibold text-foreground">
@@ -246,7 +244,6 @@ export function ModelTab({ onNavigateToPricing }: ModelTabProps) {
         </div>
       </div>
 
-      {/* Edit Dialog */}
       <ModelEditDialog
         policy={editingPolicy}
         open={Boolean(editingPolicy)}
@@ -256,7 +253,6 @@ export function ModelTab({ onNavigateToPricing }: ModelTabProps) {
         busy={busy}
       />
 
-      {/* Revert Dialog */}
       <ConfirmDialog
         open={Boolean(revertingPolicy)}
         onOpenChange={(open) => !open && setRevertingPolicy(null)}
