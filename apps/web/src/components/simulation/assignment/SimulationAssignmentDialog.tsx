@@ -8,11 +8,10 @@ import { ApiError } from "@/lib/api";
 import { simulationAssignmentsApi } from "@/lib/simulation-assignments";
 import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  AssignmentDialogFrame,
+  AssignmentNotice,
+  AssignmentStep,
+} from "./AssignmentDialogFrame";
 import { assignmentDialogReducer } from "./assignmentDialogLifecycle";
 import {
   ChecklistRow,
@@ -138,102 +137,15 @@ export function SimulationAssignmentDialog({
   const canRemove = participantIds.some(assignmentOf);
 
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open && !saving) onClose();
-      }}
-    >
-      <DialogContent
-        showCloseButton={false}
-        aria-busy={loading || saving}
-        className="flex h-[min(44rem,calc(100dvh-2rem))] w-[calc(100vw-2rem)] max-w-5xl flex-col gap-0 overflow-hidden bg-background p-0 sm:max-w-5xl"
-      >
-        <header className="flex shrink-0 flex-col gap-0.5 border-b border-border bg-card px-5 py-4 sm:px-6">
-          <DialogTitle className="text-h3 tracking-tight">
-            Penugasan {PRACTICE_MODULE_LABELS[module]}
-          </DialogTitle>
-          <DialogDescription className="text-caption text-fg2">
-            Skenario melekat ke peserta resmi dan terpakai otomatis di perangkat
-            mana pun.
-          </DialogDescription>
-        </header>
-
-        {loaded ? (
-          <div className="grid min-h-0 flex-1 content-start overflow-y-auto md:content-stretch md:grid-cols-2 md:overflow-hidden">
-            <section
-              aria-labelledby="assignment-people"
-              className="flex flex-col md:min-h-0 gap-3 px-5 py-5 max-md:border-b sm:px-6 md:overflow-y-auto md:border-r md:border-border"
-            >
-              <h3
-                id="assignment-people"
-                className="text-label font-semibold text-foreground"
-              >
-                1. Pilih peserta
-              </h3>
-              <ParticipantChecklist
-                id="assignment"
-                participants={loaded.participants}
-                selected={people}
-                onToggle={togglePerson}
-                statusOf={(id) => describeAssignment(assignmentOf(id))}
-                disabled={saving}
-                container={container}
-              />
-            </section>
-            <section
-              aria-labelledby="assignment-scenarios"
-              className="flex flex-col md:min-h-0 gap-3 px-5 py-5 sm:px-6 md:overflow-y-auto"
-            >
-              <h3
-                id="assignment-scenarios"
-                className="text-label font-semibold text-foreground"
-              >
-                2. Pilih skenario
-              </h3>
-              <ul aria-label="Skenario" className={checklistClass}>
-                {scenarios.map((scenario) => (
-                  <ChecklistRow
-                    key={scenario.id}
-                    title={scenario.title}
-                    detail={scenario.category || "Tanpa kategori"}
-                    checked={chosen.has(scenario.id)}
-                    disabled={saving}
-                    onToggle={() => {
-                      setChosen(toggled(chosen, scenario.id));
-                      dispatch({ type: "choose" });
-                    }}
-                  />
-                ))}
-              </ul>
-              <p className="text-caption leading-5 text-fg2">
-                Kalau lebih dari satu, sistem memilih acak tiap sesi. Karakter
-                konsumen, durasi, dan model mengikuti Pengaturan Anda saat
-                menugaskan: {copiedSettings}.
-              </p>
-            </section>
-          </div>
-        ) : (
-          <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center text-label text-fg2">
-            {loading ? (
-              <p role="status">Memuat peserta dan penugasan…</p>
-            ) : (
-              <div role="alert" className="flex flex-col items-center gap-3">
-                <p>Penugasan belum bisa dimuat.</p>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="min-h-[44px]"
-                  onClick={() => dispatch({ type: "reload" })}
-                >
-                  Coba lagi
-                </Button>
-              </div>
-            )}
-          </div>
-        )}
-
-        <footer className="flex shrink-0 flex-wrap items-center gap-2 border-t border-border bg-card px-5 py-3 sm:px-6">
+    <AssignmentDialogFrame
+      title={`Penugasan ${PRACTICE_MODULE_LABELS[module]}`}
+      description="Skenario melekat ke peserta resmi dan terpakai otomatis di perangkat mana pun."
+      status={state.status}
+      onReload={() => dispatch({ type: "reload" })}
+      onClose={onClose}
+      containerRef={setContainer}
+      footer={
+        <>
           <Button
             type="button"
             variant="outline"
@@ -259,12 +171,7 @@ export function SimulationAssignmentDialog({
               {extraAction.label}
             </Button>
           )}
-          <p
-            role={loaded?.notice?.tone === "error" ? "alert" : "status"}
-            className="min-w-0 flex-1 text-right text-caption text-fg2 empty:hidden max-md:order-first max-md:basis-full max-md:text-left"
-          >
-            {loaded?.notice?.text}
-          </p>
+          <AssignmentNotice notice={loaded?.notice} />
           <div className="ml-auto flex gap-2 max-sm:w-full">
             <Button
               type="button"
@@ -295,9 +202,46 @@ export function SimulationAssignmentDialog({
                   : "Tugaskan"}
             </Button>
           </div>
-        </footer>
-        <div ref={setContainer} className="contents" />
-      </DialogContent>
-    </Dialog>
+        </>
+      }
+    >
+      {loaded && (
+        <>
+          <AssignmentStep id="assignment-people" title="1. Pilih peserta">
+            <ParticipantChecklist
+              id="assignment"
+              participants={loaded.participants}
+              selected={people}
+              onToggle={togglePerson}
+              statusOf={(id) => describeAssignment(assignmentOf(id))}
+              disabled={saving}
+              container={container}
+            />
+          </AssignmentStep>
+          <AssignmentStep id="assignment-scenarios" title="2. Pilih skenario">
+            <ul aria-label="Skenario" className={checklistClass}>
+              {scenarios.map((scenario) => (
+                <ChecklistRow
+                  key={scenario.id}
+                  title={scenario.title}
+                  detail={scenario.category || "Tanpa kategori"}
+                  checked={chosen.has(scenario.id)}
+                  disabled={saving}
+                  onToggle={() => {
+                    setChosen(toggled(chosen, scenario.id));
+                    dispatch({ type: "choose" });
+                  }}
+                />
+              ))}
+            </ul>
+            <p className="text-caption leading-5 text-fg2">
+              Kalau lebih dari satu, sistem memilih acak tiap sesi. Karakter
+              konsumen, durasi, dan model mengikuti Pengaturan Anda saat
+              menugaskan: {copiedSettings}.
+            </p>
+          </AssignmentStep>
+        </>
+      )}
+    </AssignmentDialogFrame>
   );
 }
