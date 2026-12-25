@@ -41,7 +41,7 @@ Usulkan pekerjaan terpisah `can_access_peserta(auth.uid(), peserta_id, module)` 
 
 ## Ruang nonton
 
-- `live.rooms.manage` (admin/trainer) membuat ruang, dan hanya pembuatnya atau admin yang mengendalikannya; `live.rooms.watch` untuk semua peran, dibatasi cara masuk ruang (terbuka, kode, proyektor). `GET /public/live-rooms/watch` tanpa login: kuncinya token tautan tamu di header, mati saat ruang ditutup atau tautan diganti, dan hanya memuat peserta yang dipasang trainer. Spec `live-rooms-api.spec.ts`.
+- `live.rooms.manage` (admin/trainer) membuat ruang, dan hanya pembuatnya atau admin yang mengendalikannya; `live.rooms.watch` untuk semua peran, dibatasi cara masuk ruang (terbuka, kode, proyektor). Menu Ruang nonton hanya tampil bagi pemegang `live.rooms.manage`; leader dan agen membuka tautan dari trainer. `GET /public/live-rooms/watch` tanpa login: kuncinya token tautan tamu di header, mati saat ruang ditutup atau tautan diganti, dan hanya memuat peserta yang dipasang trainer. Spec `live-rooms-api.spec.ts`.
 
 ## Akses mailbox bersama PDKT
 

@@ -110,7 +110,9 @@ export const APP_MODULES: AppModuleConfig[] = [
     icon: MonitorPlay,
     accentClassName: "text-foreground",
     accentSoftClassName: "bg-muted",
-    capability: "live.rooms.watch",
+    // Menu hanya untuk pengelola ruang; leader dan agen menonton lewat tautan
+    // dari trainer. Rutenya tetap memakai `live.rooms.watch`.
+    capability: "live.rooms.manage",
   },
   {
     id: "profiler",
