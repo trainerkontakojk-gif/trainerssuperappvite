@@ -21,6 +21,7 @@ For Lane B/C/D behaviour work, load `trainers-superapp-tdd` before the first edi
 
 - `thermo-nuclear`: after implementation, before final checks, for Lane C/D code.
 - `ui-ux-pro-max` before a new interface or significant redesign; `impeccable` before the final gate for visible layout, interaction, responsive, or accessibility changes (`docs/design.md` wins over its advice). Not for copy-only or invisible work.
+- `no-comments`: when asked to clean up code comments, or on your own diff before the final checks.
 - Graphify: skip for A, optional for B, narrow symbol/path queries for C, required before decomposing a Lane D cross-module change. One irrelevant answer, one exact retry, then fall back to `rg` and imports. Run `graphify update .` once after the final code batch.
 - Context7: when adding or upgrading a dependency, adopting an external API, or when behaviour depends on the library version.
 - Use only tools the current host exposes; never claim one ran when it did not.

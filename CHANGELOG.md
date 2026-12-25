@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-25
 
+- chore(agents): skill `no-comments` untuk membuang komentar kode yang hanya mengulang isi kodenya, disadur dari pstack (MIT) dan disesuaikan: peringatan singkat tetap di kode, penjelasan panjang pindah ke `docs/catatan-teknis/`. Aplikasi tidak berubah
 - chore(agents): skill Impeccable 4.13.20 (Apache 2.0) dipasang di `.claude/skills/impeccable` supaya sesi cloud bisa menilai dan merapikan tampilan tanpa Mac. `docs/design.md` tetap menang atas sarannya; hook otomatis, telemetri, dan cek pembaruannya dimatikan (`.impeccable/config.json`). Aplikasi tidak berubah
 - fix(web): sepuluh temuan audit tampilan PR #236 sampai #253. Unggah gambar skenario KETIK bisa lewat keyboard; dialog resign bertombol 44px, galatnya berwarna, dan menyimpan tidak lagi memuat ulang seluruh halaman; Ruang nonton PDKT dengan dua peserta bisa digulir di HP dan tidak lagi berhimpitan; isian teks 16px di layar sentuh; Lepas penugasan dikonfirmasi dulu; seluruh baris Prioritas agen bisa diketuk di HP; skor Ranking memakai koma desimal dan jam chat berformat Indonesia
 - docs: 47 penjelasan panjang di komentar 36 file kode dipindah ke `docs/catatan-teknis/` (platform, Telefun, KETIK, SIDAK, jadwal shifting, laporan agen). Di kode tersisa ringkasan atau peringatan singkat dengan tautan ke dokumennya. Perilaku aplikasi tidak berubah
