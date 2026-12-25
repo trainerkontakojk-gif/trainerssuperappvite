@@ -70,7 +70,7 @@ function GuestLiveRoom({ token }: { token: string }) {
       viewerCount={state.data.viewerCount}
       clockOffset={state.clockOffset}
       disconnected={state.status === "terputus"}
-      subtitle="Menonton sebagai tamu"
+      guest
     />
   );
 }

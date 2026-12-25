@@ -78,11 +78,26 @@ const api = (
   headers?: Record<string, string>,
 ) => request(`/v1${path}`, { token: identity.token, method, body, headers });
 
-async function createRoom(extra: Record<string, unknown> = {}) {
+/** KETIK: semua peserta memakai skenario "ruang", kecuali disebut lain. */
+async function createRoom({
+  participantIds = [budi, siti],
+  scenarioIds = {},
+  ...extra
+}: {
+  participantIds?: string[];
+  scenarioIds?: Record<string, string | null>;
+} & Record<string, unknown> = {}) {
   const created = await api(trainer, "/live-rooms", "POST", {
     name: `Ruang ${ns}`,
-    scenarioId: `${ns}-ruang`,
-    participantIds: [budi, siti],
+    module: "ketik",
+    ...(extra.module === "pdkt"
+      ? { participantIds }
+      : {
+          participants: participantIds.map((id) => ({
+            id,
+            scenarioId: id in scenarioIds ? scenarioIds[id] : `${ns}-ruang`,
+          })),
+        }),
     entry: "terbuka",
     guestLink: false,
     maskNames: true,
@@ -173,6 +188,7 @@ test.beforeAll(async () => {
             })),
             scenario("umum", true),
             scenario("ruang", false),
+            scenario("tugas", false),
           ],
           simulationDuration: 7,
         },
@@ -185,6 +201,7 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   const admin = createAdmin(env);
   await admin.from("live_rooms").delete().in("id", rooms);
+  await admin.from("pdkt_mailbox_items").delete().eq("user_id", trainer.userId);
   await admin.from("profiler_peserta").delete().eq("batch_name", batch);
   await admin.from("profiler_folders").delete().eq("name", batch);
   for (const user of [trainer, otherTrainer, budiAgent, viewer].filter(Boolean))
@@ -215,7 +232,7 @@ test("hanya admin/trainer yang membuat ruang, dan tabelnya tertutup untuk akun",
 
   const missing = await createRoom({ participantIds: [randomUUID()] });
   expect(missing.status).toBe(404);
-  const noScenario = await createRoom({ scenarioId: "hilang" });
+  const noScenario = await createRoom({ scenarioIds: { [siti]: "hilang" } });
   expect(noScenario.status).toBe(409);
   expect((await createRoom({ participantIds: [] })).status).toBe(400);
 });
@@ -406,6 +423,40 @@ test("lampiran tampil hanya setelah konsumen mengirimnya", async () => {
   await change(id, "tutup");
 });
 
+test("tiap peserta punya skenarionya sendiri, dan Penugasan tidak berubah", async () => {
+  // Belum punya Penugasan, jadi tidak bisa "Sesuai Penugasan".
+  const none = await createRoom({ scenarioIds: { [budi]: null } });
+  expect(none.status).toBe(409);
+  expect(none.body.error.code).toBe("LIVE_ROOM_ASSIGNMENT_MISSING");
+
+  const assign = (scenarioId: string) =>
+    api(trainer, "/simulation-assignments/ketik", "PUT", {
+      participantIds: [budi, siti],
+      scenarioIds: [scenarioId],
+    });
+  expect((await assign(`${ns}-tugas`)).status).toBe(200);
+  const id: string = (await createRoom({ scenarioIds: { [budi]: null } })).body
+    .data.id;
+  // Ruang yang sudah terbuka tidak ikut berubah.
+  expect((await assign(`${ns}-umum`)).status).toBe(200);
+
+  const started = async (identity: Identity, subject: unknown) =>
+    (await start(identity, subject)).body.data.scenario.id;
+  expect(await started(budiAgent, { type: "self" })).toBe(`${ns}-tugas`);
+  expect(await started(trainer, participant(siti))).toBe(`${ns}-ruang`);
+  // Sesudah tempatnya di ruang terpakai, Penugasan berlaku lagi.
+  expect(await started(trainer, participant(siti))).toBe(`${ns}-umum`);
+
+  await change(id, "tutup");
+  const removed = await api(
+    trainer,
+    "/simulation-assignments/ketik/remove",
+    "POST",
+    { participantIds: [budi, siti] },
+  );
+  expect(removed.status).toBe(200);
+});
+
 test("cara masuk: kode, proyektor saja, dan daftar ruang", async () => {
   const id: string = (await createRoom({ entry: "kode" })).body.data.id;
   const { code } = await control(id);
@@ -418,6 +469,7 @@ test("cara masuk: kode, proyektor saja, dan daftar ruang", async () => {
   );
   expect(listed).toEqual({
     id,
+    module: "ketik",
     name: `Ruang ${ns}`,
     status: "persiapan",
     entry: "kode",
@@ -480,4 +532,139 @@ test("ruang penuh menolak penonton baru, dan tamu satu Wi-Fi tidak saling memblo
     wrong = (await guest("y".repeat(32))).status;
   expect(wrong).toBe(429);
   await change(id, "tutup");
+});
+
+test("PDKT: email yang dibuka peserta tampil, drafnya terlihat, lalu terkunci setelah dibalas", async () => {
+  const admin = createAdmin(env);
+  for (const id of rooms) await change(id, "tutup");
+  const mail = async (subject: string, pesertaId: string) => {
+    const inbound = {
+      body: `Isi ${subject}`,
+      attachments: [IMAGE],
+      to: "rahasia@example.test",
+    };
+    const { data, error } = await admin
+      .from("pdkt_mailbox_items")
+      .insert({
+        user_id: trainer.userId,
+        created_by_user_id: trainer.userId,
+        sender_name: "Hendra Wijaya",
+        sender_email: "hendra@example.test",
+        subject,
+        snippet: "",
+        scenario_snapshot: { rahasia: "kunci jawaban" },
+        config_snapshot: {},
+        inbound_email: inbound,
+        emails_thread: [inbound],
+        simulation_subject_type: "participant",
+        simulation_subject_peserta_id: pesertaId,
+        simulation_subject_name: "Peserta",
+      })
+      .select("id")
+      .single();
+    if (error) throw error;
+    return data.id as string;
+  };
+  const [first, second, late, sitiMail] = [
+    await mail("Email pertama", budi),
+    await mail("Email kedua", budi),
+    await mail("Email ketiga", budi),
+    await mail("Email Siti", siti),
+  ];
+  const report = async (
+    mailboxId: string,
+    activity: unknown = null,
+    identity = budiAgent,
+    participantId: string | null = null,
+  ) => {
+    const sent = await api(identity, "/live-rooms/activity", "POST", {
+      mailboxId,
+      participantId,
+      activity,
+    });
+    expect(sent.status, JSON.stringify(sent.body)).toBe(200);
+    return sent.body.data.live;
+  };
+  const doing = (step: string, text = "", section: number | null = null) => ({
+    step,
+    text,
+    section,
+  });
+
+  // Form ruang tahu berapa email yang menunggu, tanpa isinya.
+  const waiting = await api(trainer, "/live-rooms/waiting-emails");
+  expect(waiting.body.data).toMatchObject({ [budi]: 3, [siti]: 1 });
+  expect(JSON.stringify(waiting.body)).not.toContain("Email pertama");
+
+  // Tanpa ruang tidak ada yang menonton.
+  expect(await report(first, doing("menulis", "draf bocor"))).toBe(false);
+
+  const id = (await createRoom({ module: "pdkt" })).body.data.id;
+  // Ruang PDKT tidak mengubah KETIK peserta yang sama.
+  const ketik = await start(trainer, participant(budi));
+  expect(ketik.status).toBe(200);
+  expect((await control(id)).view.participants[0].state).toBe("menunggu");
+
+  await change(id, "mulai");
+  expect(await report(first)).toBe(true);
+  expect(await report(second, doing("membaca", "", 2))).toBe(true);
+  // Email orang lain tidak bisa dibawa ke tempat Budi.
+  expect(await report(sitiMail, doing("membaca"))).toBe(false);
+  // Akun agen selalu memakai tautannya sendiri.
+  expect(await report(sitiMail, doing("membaca"), budiAgent, siti)).toBe(false);
+  expect(await report(sitiMail, doing("membaca"), trainer, siti)).toBe(true);
+
+  const seen = async () =>
+    (await watch(id, otherTrainer)).body.data.view.participants[0];
+  expect(await seen()).toMatchObject({
+    state: "berlangsung",
+    pdkt: {
+      email: {
+        subject: "Email kedua",
+        senderName: "Hendra Wijaya",
+        body: "Isi Email kedua",
+        attachments: [IMAGE],
+      },
+      step: "membaca",
+      section: 2,
+      text: "",
+    },
+  });
+  const since = (await seen()).pdkt.since;
+  await report(second, doing("membaca", "", 3));
+  expect((await seen()).pdkt).toMatchObject({ section: 3, since });
+  await report(second, doing("menulis", "Yth. Bapak Hendra"));
+  const live = await watch(id, otherTrainer);
+  expect(live.body.data.view.participants[0].pdkt).toMatchObject({
+    step: "menulis",
+    text: "Yth. Bapak Hendra",
+  });
+  expect(JSON.stringify(live.body)).not.toMatch(/rahasia|kunci jawaban/);
+  // Peserta di ruang itu belum boleh menonton.
+  expect((await watch(id, budiAgent)).body.error.code).toBe(
+    "LIVE_ROOM_OWN_TURN",
+  );
+
+  const answered = await createClient(env.apiUrl, env.anonKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { Authorization: `Bearer ${budiAgent.token}` } },
+  }).rpc("submit_pdkt_mailbox_reply_with_outcome", {
+    p_mailbox_id: second,
+    p_agent_reply: { isAgent: true, body: "Balasan akhir Budi" },
+    p_time_taken: 10,
+  });
+  expect(answered.error).toBeNull();
+  await expect
+    .poll(async () => (await seen()).pdkt)
+    .toMatchObject({ step: "terkirim", text: "Balasan akhir Budi" });
+  expect((await seen()).state).toBe("selesai");
+  // Satu ruang satu jawaban: email berikutnya tidak menggantikannya.
+  expect(await report(late, doing("menulis", "draf lain"))).toBe(false);
+  expect((await seen()).pdkt.email.subject).toBe("Email kedua");
+  expect((await watch(id, budiAgent)).status).toBe(200);
+
+  await change(id, "tutup");
+  expect(await report(sitiMail, doing("menulis", "x"), trainer, siti)).toBe(
+    false,
+  );
 });

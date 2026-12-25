@@ -8,9 +8,12 @@ import {
   type ChatMessage,
   type LiveRoomControl,
   type LiveRoomParticipant,
+  type LiveRoomPdkt,
+  type ReportLivePdkt,
   type LiveRoomView,
 } from "@trainers/types";
 import { base as ketikMocks } from "./helpers/ketikServerChatHarness";
+import { mailboxItem, pdktMocks, SUBJECT_X } from "./helpers/pdktFlowHarness";
 import {
   APP_ORIGIN,
   expectHermetic,
@@ -21,7 +24,7 @@ import { assertLocalDevOnlyTargetAt as assertLocalDevOnlyTarget } from "./helper
 const ROOM = "44444444-4444-4444-8444-444444444444";
 const TOKEN = "a".repeat(32);
 const NOW = "2026-12-25T03:00:00.000Z";
-const [scenario] = DEFAULT_KETIK_SETTINGS.scenarios;
+const [scenario, otherScenario] = DEFAULT_KETIK_SETTINGS.scenarios;
 const PEOPLE = ["Budi Santoso", "Siti Aminah", "Rina Wati", "Dedi", "Eka"].map(
   (nama, index) => ({
     id: `${index + 1}1111111-1111-4111-8111-111111111111`,
@@ -31,6 +34,24 @@ const PEOPLE = ["Budi Santoso", "Siti Aminah", "Rina Wati", "Dedi", "Eka"].map(
   }),
 );
 const [BUDI, SITI] = PEOPLE;
+
+/** Yang dibaca form "Buat ruang"; hanya Budi yang punya Penugasan. */
+const FORM_MOCKS = Object.entries({
+  "live-rooms": [],
+  "live-rooms/waiting-emails": { [BUDI.id]: 2 },
+  "simulation-assignments/participants": PEOPLE,
+  "simulation-assignments/ketik": [
+    {
+      participantId: BUDI.id,
+      scenarios: [{ id: otherScenario.id, title: otherScenario.title }],
+      assignedAt: NOW,
+    },
+  ],
+}).map(([path, data]) => ({
+  method: "GET" as const,
+  path: `/api/v1/${path}`,
+  body: { success: true, data },
+}));
 
 const chat = (who: string, count: number): ChatMessage[] =>
   Array.from({ length: count }, (_, index) => ({
@@ -51,8 +72,35 @@ const person = (
   turn: "peserta",
   messages: chat(nama, 3),
   attachments: [],
+  pdkt: null,
   ...over,
 });
+
+const PARAGRAPHS = Array.from(
+  { length: 14 },
+  (_, index) =>
+    `Paragraf ${index + 1}. Sejak minggu lalu saya dihubungi terus oleh penagih pinjaman, padahal saya tidak pernah mengajukan pinjaman apa pun. Mereka menyebut nama lengkap dan alamat kantor saya.`,
+);
+const pdkt = (over: Partial<LiveRoomPdkt> = {}): LiveRoomPdkt => ({
+  email: {
+    subject: "Pinjaman yang tidak pernah saya ajukan",
+    senderName: "Hendra Wijaya",
+    body: PARAGRAPHS.join("\n\n"),
+    attachments: [],
+  },
+  step: "membaca",
+  since: "2026-12-25T02:59:20.000Z",
+  section: 2,
+  text: "",
+  ...over,
+});
+const writer = (who: (typeof PEOPLE)[number], over?: Partial<LiveRoomPdkt>) =>
+  person(who, {
+    expiresAt: null,
+    turn: null,
+    messages: [],
+    pdkt: pdkt(over),
+  });
 
 const ok = (route: Route, data: unknown) =>
   route.fulfill({ json: { success: true, data } });
@@ -64,6 +112,7 @@ function fakeRoom(initial: Partial<LiveRoomView> = {}) {
   let version = 1;
   let view: LiveRoomView = {
     name: "Latihan Batch 12",
+    module: "ketik",
     status: "siaran",
     stage: [BUDI.id],
     participants: [
@@ -122,19 +171,7 @@ test.describe("Ruang nonton (hermetic)", () => {
       let guestToken = TOKEN;
       const audit = await openHermeticShell(page, {
         path: "/ruang-nonton",
-        apiMocks: [
-          {
-            method: "GET",
-            path: "/api/v1/live-rooms",
-            body: { success: true, data: [] },
-          },
-          {
-            method: "GET",
-            path: "/api/v1/simulation-assignments/participants",
-            body: { success: true, data: PEOPLE },
-          },
-          ...ketikMocks,
-        ],
+        apiMocks: [...FORM_MOCKS, ...ketikMocks],
         beforeNavigate: async (target) => {
           await target.route("**/api/v1/live-rooms", (route) => {
             if (route.request().method() !== "POST") return route.fallback();
@@ -186,8 +223,6 @@ test.describe("Ruang nonton (hermetic)", () => {
       const dialog = page.getByRole("dialog", { name: "Buat ruang nonton" });
       const open = dialog.getByRole("button", { name: "Buka ruang" });
       await dialog.getByLabel("Nama ruang").fill("Latihan Batch 12");
-      await dialog.getByRole("combobox", { name: "Skenario KETIK" }).click();
-      await page.getByRole("option", { name: scenario.title }).click();
       await expect(open).toBeDisabled();
       const people = dialog.getByRole("list", { name: "Peserta" });
       for (const { nama } of PEOPLE.slice(0, 4))
@@ -201,6 +236,24 @@ test.describe("Ruang nonton (hermetic)", () => {
       await expect(
         dialog.getByRole("radio", { name: /Tanpa kode/ }),
       ).toBeChecked();
+      // Budi memakai Penugasannya; Siti belum punya, jadi harus dipilih.
+      await expect(
+        dialog.getByRole("combobox", { name: `Skenario ${BUDI.nama}` }),
+      ).toContainText(`Sesuai Penugasan: ${otherScenario.title}`);
+      await expect(
+        dialog.getByText(`Pilih skenario untuk ${SITI.nama}.`),
+      ).toBeVisible();
+      await expect(open).toBeDisabled();
+      await dialog
+        .getByRole("combobox", { name: `Skenario ${SITI.nama}` })
+        .click();
+      await page.getByRole("option", { name: scenario.title }).click();
+      await expect(open).toBeEnabled();
+      await expect(page.getByRole("listbox")).toHaveCount(0);
+      await noSideScroll(page);
+      await page.screenshot({
+        path: info.outputPath("skenario-per-peserta.png"),
+      });
       await dialog.getByRole("radio", { name: /Pakai kode/ }).check();
       await dialog.getByRole("checkbox", { name: /Buat tautan tamu/ }).check();
       await noSideScroll(page);
@@ -208,9 +261,12 @@ test.describe("Ruang nonton (hermetic)", () => {
       await open.click();
       await expect(page).toHaveURL(new RegExp(`/${ROOM}/kendali$`));
       expect(sent.shift()).toEqual({
+        module: "ketik",
         name: "Latihan Batch 12",
-        scenarioId: scenario.id,
-        participantIds: [BUDI.id, SITI.id],
+        participants: [
+          { id: BUDI.id, scenarioId: null },
+          { id: SITI.id, scenarioId: scenario.id },
+        ],
         entry: "kode",
         guestLink: true,
         maskNames: true,
@@ -458,6 +514,7 @@ test.describe("Ruang nonton (hermetic)", () => {
     const summary = {
       id: ROOM,
       name: "Latihan Batch 12",
+      module: "ketik",
       status: "siaran",
       entry: "kode",
       participantCount: 2,
@@ -499,6 +556,212 @@ test.describe("Ruang nonton (hermetic)", () => {
     await expect(page.getByRole("button", { name: "Buat ruang" })).toHaveCount(
       0,
     );
+    expectHermetic(audit);
+  });
+
+  test(
+    "penonton PDKT melihat email, tanda membaca, dan balasan yang sedang ditulis",
+    { tag: "@hp" },
+    async ({ page }, info) => {
+      const room = fakeRoom({ module: "pdkt", participants: [writer(BUDI)] });
+      const audit = await openHermeticShell(page, {
+        path: `/ruang-nonton/${ROOM}`,
+        auth: { role: "agent" },
+        beforeNavigate: async (target) => {
+          await mockWatch(target, room);
+        },
+      });
+      const email = page.getByRole("article", { name: "Email konsumen" });
+      await expect(email.getByText("Dari Hendra Wijaya")).toBeVisible({
+        timeout: 20_000,
+      });
+      const budi = page.getByRole("region", { name: BUDI.nama });
+      await expect(budi.getByText("Membaca email")).toBeVisible();
+      await expect(
+        budi.getByText("Bagian 2 dari 14, sudah 00:40"),
+      ).toBeVisible();
+      await expect(budi.getByText("Pertanyaan untuk penonton")).toBeVisible();
+      await expect(email.locator('[aria-current="true"]')).toHaveText(
+        /^Paragraf 2\./,
+      );
+      await noSideScroll(page);
+      await page.screenshot({ path: info.outputPath("pdkt-membaca.png") });
+      // Email ikut bergulir ke bagian yang sedang dibaca peserta.
+      room.change({ participants: [writer(BUDI, { section: 13 })] });
+      await expect(email.getByText(/^Paragraf 13\./)).toBeInViewport();
+
+      const draft = Array.from(
+        { length: 40 },
+        (_, index) => `Baris ${index + 1} balasan.`,
+      ).join("\n");
+      room.change({
+        participants: [
+          writer(BUDI, { step: "menulis", section: null, text: draft }),
+        ],
+      });
+      const reply = page.getByRole("log", { name: `Balasan ${BUDI.nama}` });
+      await expect(reply).toContainText("Baris 40 balasan.");
+      await expect
+        .poll(() =>
+          reply.evaluate(
+            (el) => el.scrollHeight - el.scrollTop - el.clientHeight,
+          ),
+        )
+        .toBeLessThan(5);
+      await expect(budi.getByText("120 kata")).toBeVisible();
+      await expect(budi.getByText("Sedang menulis")).toBeVisible();
+      await expect(budi.getByText("Pertanyaan untuk penonton")).toHaveCount(0);
+      await noSideScroll(page);
+      await page.screenshot({ path: info.outputPath("pdkt-menulis.png") });
+
+      // Dua peserta dengan email yang sama: emailnya tampil sekali.
+      room.change({
+        stage: [BUDI.id, SITI.id],
+        participants: [
+          writer(BUDI, { step: "jeda", section: null, text: draft }),
+          writer(SITI, { step: "terkirim", section: null, text: "Selesai." }),
+        ],
+      });
+      await expect(page.getByText("Balasan terkirim")).toBeVisible();
+      await expect(
+        budi.getByText("Berhenti menulis, sudah 00:40"),
+      ).toBeVisible();
+      // Kotak pertanyaan mengecilkan kolom; tulisan terbaru tetap terlihat.
+      await expect
+        .poll(() =>
+          reply.evaluate(
+            (el) => el.scrollHeight - el.scrollTop - el.clientHeight,
+          ),
+        )
+        .toBeLessThan(5);
+      await expect(email).toHaveCount(1);
+      await page.screenshot({ path: info.outputPath("pdkt-berdua.png") });
+      expectHermetic(audit);
+    },
+  );
+
+  test("trainer membuat ruang PDKT tanpa memilih skenario", async ({
+    page,
+  }, info) => {
+    let sent: unknown;
+    const audit = await openHermeticShell(page, {
+      path: "/ruang-nonton",
+      apiMocks: [...FORM_MOCKS, ...ketikMocks],
+      beforeNavigate: async (target) => {
+        await target.route("**/api/v1/live-rooms", (route) => {
+          if (route.request().method() !== "POST") return route.fallback();
+          sent = route.request().postDataJSON();
+          return refuse(
+            route,
+            409,
+            "LIVE_ROOM_PARTICIPANT_BUSY",
+            "Ada peserta yang masih tampil di ruang lain.",
+          );
+        });
+      },
+    });
+    await page
+      .getByRole("button", { name: "Buat ruang" })
+      .click({ timeout: 20_000 });
+    const dialog = page.getByRole("dialog", { name: "Buat ruang nonton" });
+    await dialog.getByLabel("Nama ruang").fill("Latihan email");
+    await dialog.getByRole("button", { name: "PDKT" }).click();
+    await expect(dialog.getByText(/lewat Penugasan di PDKT/)).toBeVisible();
+    await expect(dialog.getByText("2 email belum dibalas")).toBeVisible();
+    await expect(dialog.getByText("Belum ada email")).toHaveCount(4);
+    await page.screenshot({ path: info.outputPath("buat-ruang-pdkt.png") });
+    await dialog.getByRole("checkbox", { name: BUDI.nama }).check();
+    await expect(
+      dialog.getByRole("combobox", { name: /^Skenario/ }),
+    ).toHaveCount(0);
+    await dialog.getByRole("button", { name: "Buka ruang" }).click();
+    await expect(dialog.getByRole("alert")).toHaveText(/masih tampil/);
+    expect(sent).toEqual({
+      module: "pdkt",
+      name: "Latihan email",
+      participantIds: [BUDI.id],
+      entry: "terbuka",
+      guestLink: false,
+      maskNames: true,
+    });
+    expectHermetic(audit);
+  });
+
+  test("layar peserta PDKT mengirim draf hanya selama ada ruang yang menonton", async ({
+    page,
+  }) => {
+    await page.clock.install({ time: new Date(NOW) });
+    const MAIL = "66666666-6666-4666-8666-666666666666";
+    const base = mailboxItem(MAIL, "open", { simulationSubject: SUBJECT_X });
+    const mail = {
+      ...base,
+      detail: {
+        ...base.detail,
+        inbound_email: {
+          ...base.detail.inbound_email,
+          body: PARAGRAPHS.join("\n\n"),
+        },
+      },
+    };
+    let live = false;
+    const reports: ReportLivePdkt[] = [];
+    const last = () => reports.at(-1)?.activity;
+    const audit = await openHermeticShell(page, {
+      path: "/pdkt?ruang=1",
+      auth: { role: "agent" },
+      apiMocks: pdktMocks([], [mail]),
+      beforeNavigate: async (target) => {
+        await target.route("**/api/v1/live-rooms/activity", (route) => {
+          reports.push(route.request().postDataJSON());
+          return ok(route, { live });
+        });
+      },
+    });
+    const write = page.getByRole("button", { name: "Tulis balasan" });
+    await expect(write).toBeVisible({ timeout: 20_000 });
+    await expect.poll(() => reports.length).toBeGreaterThan(0);
+    await write.click();
+    const editor = page.getByRole("textbox", { name: "Balasan Anda" });
+    await editor.fill("Draf rahasia");
+    await page.clock.runFor(20_000);
+    await expect.poll(() => reports.length).toBeGreaterThan(1);
+    // Tidak ada yang menonton: isi draf tidak pernah meninggalkan perangkat.
+    expect(JSON.stringify(reports)).not.toContain("Draf rahasia");
+
+    live = true;
+    await page.clock.runFor(16_000);
+    await expect
+      .poll(async () => {
+        await page.clock.runFor(1_600);
+        return last();
+      })
+      .toEqual({ step: "jeda", section: null, text: "Draf rahasia" });
+    await editor.fill("Yth. Bapak Hendra");
+    await page.clock.runFor(1_600);
+    await expect
+      .poll(last)
+      .toEqual({ step: "menulis", section: null, text: "Yth. Bapak Hendra" });
+
+    // Membaca ulang email: paragraf di layar ikut dikirim.
+    await page.clock.runFor(5_000);
+    await page
+      .getByRole("region", { name: "Email konsumen" })
+      .evaluate((el) => el.scrollTo(0, el.scrollHeight));
+    await expect
+      .poll(async () => {
+        await page.clock.runFor(1_600);
+        return last();
+      })
+      .toMatchObject({ step: "membaca-ulang", section: PARAGRAPHS.length });
+
+    await page.getByRole("button", { name: "Kirim balasan" }).click();
+    await page.clock.runFor(1_600);
+    await expect.poll(() => last()?.step).toBe("memeriksa");
+    expect(new Set(reports.map(({ mailboxId }) => mailboxId))).toEqual(
+      new Set([MAIL]),
+    );
+    // Peserta tidak diberi tahu di layarnya (menu "Ruang nonton" selalu ada).
+    await expect(page.getByText(/penonton|ditonton|siaran/i)).toHaveCount(0);
     expectHermetic(audit);
   });
 });

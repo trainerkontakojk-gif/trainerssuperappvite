@@ -15,23 +15,23 @@ export async function findOpenLiveRoom(
   const { data, error } = await supabaseAdmin
     .from("live_room_participants")
     .select(
-      "session:ketik_sessions(state),room:live_rooms!inner(id,configuration)",
+      "configuration,session:ketik_sessions(state),room:live_rooms!inner(id)",
     )
     .eq("peserta_id", participantId)
+    .eq("room.module", "ketik")
     .neq("room.status", "ditutup")
     .gt("room.closes_at", new Date().toISOString())
     .limit(1)
     .maybeSingle<{
       session: { state: string } | null;
-      room: { id: string; configuration: unknown };
+      configuration: unknown;
+      room: { id: string };
     }>();
   if (error) throw error;
   if (!data || (data.session && data.session.state !== "discarded"))
     return null;
   return {
     id: data.room.id,
-    configuration: ketikTrainingConfigurationSchema.parse(
-      data.room.configuration,
-    ),
+    configuration: ketikTrainingConfigurationSchema.parse(data.configuration),
   };
 }

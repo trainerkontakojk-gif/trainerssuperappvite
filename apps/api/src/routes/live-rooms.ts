@@ -5,14 +5,17 @@ import type { User } from "@supabase/supabase-js";
 import {
   changeLiveRoomStatusSchema,
   createLiveRoomSchema,
+  reportLivePdktSchema,
   setLiveRoomStageSchema,
 } from "@trainers/types";
 import { limitAdmittedGuest } from "../middleware/rateLimit";
 import { getActor, requireCapability } from "../middleware/role";
 import { UserFacingError, publicErrorMessage } from "../lib/user-facing-error";
 import { LiveRoomError } from "../services/live-rooms/errors";
+import { reportPdktActivity } from "../services/live-rooms/pdkt-activity";
 import {
   changeLiveRoomStatus,
+  countWaitingEmails,
   createLiveRoom,
   getLiveRoomControl,
   listLiveRooms,
@@ -83,6 +86,35 @@ export const liveRooms = new Hono<{ Variables: Variables }>()
       return failure(c, error, "SAVE");
     }
   })
+  .get("/waiting-emails", canManage, async (c) => {
+    try {
+      return c.json({
+        success: true as const,
+        data: await countWaitingEmails(),
+      });
+    } catch (error) {
+      return failure(c, error, "LOAD");
+    }
+  })
+  // A participant's PDKT screen: is a room showing this email, and what are
+  // they doing. The draft is only kept when the answer is yes.
+  .post(
+    "/activity",
+    requireCapability("pdkt.mailbox.reply"),
+    zValidator("json", reportLivePdktSchema),
+    async (c) => {
+      try {
+        return c.json({
+          success: true as const,
+          data: {
+            live: await reportPdktActivity(getActor(c), c.req.valid("json")),
+          },
+        });
+      } catch (error) {
+        return failure(c, error, "SAVE");
+      }
+    },
+  )
   // The code travels in a header so it never lands in an access log.
   .get(
     "/:id/watch",

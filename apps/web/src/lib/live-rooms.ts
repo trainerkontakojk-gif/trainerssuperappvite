@@ -2,11 +2,18 @@ import type {
   CreateLiveRoom,
   LiveRoomAction,
   LiveRoomControl,
+  LiveRoomModule,
   LiveRoomSummary,
   LiveRoomUpdate,
+  ReportLivePdkt,
 } from "@trainers/types";
 import { unwrapResponse } from "./api";
 import { guestLiveRoomsClient, liveRoomsClient } from "./api/rpc-client";
+
+export const LIVE_ROOM_MODULE_LABELS: Record<LiveRoomModule, string> = {
+  ketik: "KETIK",
+  pdkt: "PDKT",
+};
 
 const versionQuery = (versi: string | undefined) => (versi ? { versi } : {});
 
@@ -16,6 +23,11 @@ export const liveRoomsApi = {
     unwrapResponse(await liveRoomsClient.index.$get()),
   create: async (json: CreateLiveRoom) =>
     unwrapResponse(await liveRoomsClient.index.$post({ json })),
+  waitingEmails: async () =>
+    unwrapResponse(await liveRoomsClient["waiting-emails"].$get()),
+  /** A participant's PDKT screen; returns whether a room is showing it. */
+  reportPdkt: async (json: ReportLivePdkt): Promise<{ live: boolean }> =>
+    unwrapResponse(await liveRoomsClient.activity.$post({ json })),
   watch: async (
     id: string,
     code: string,

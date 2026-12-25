@@ -12,16 +12,25 @@ interface Props {
   item: PdktMailboxDetailItem;
   onSend: (text: string) => Promise<boolean>;
   isSending: boolean;
+  onEmailScroll?: (scroller: HTMLElement) => void;
+  onDraft?: (draft: { text: string; confirming: boolean }) => void;
 }
 
 /** Tahap Tanggapi: email konsumen di kiri, editor balasan di kanan. */
-export function PdktReplyStage({ item, onSend, isSending }: Props) {
+export function PdktReplyStage({
+  item,
+  onSend,
+  isSending,
+  onEmailScroll,
+  onDraft,
+}: Props) {
   const inbound = readInboundEmail(item);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
       <section
         aria-label="Email konsumen"
+        onScroll={(event) => onEmailScroll?.(event.currentTarget)}
         className="flex shrink-0 flex-col gap-4 overflow-y-auto border-b border-border bg-background px-4 py-6 max-lg:max-h-[40vh] md:px-6 lg:w-[44%] lg:border-r lg:border-b-0"
       >
         <div className="flex items-baseline justify-between gap-3">
@@ -56,6 +65,7 @@ export function PdktReplyStage({ item, onSend, isSending }: Props) {
         subject={`Re: ${item.subject}`}
         onSend={onSend}
         isLoading={isSending}
+        onDraft={onDraft}
       />
     </div>
   );

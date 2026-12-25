@@ -17,10 +17,9 @@ import { PageHeader } from "../../components/ui/page-header";
 import { Skeleton } from "../../components/ui/skeleton";
 import StatePanel, { InlineAlert } from "../../components/ui/state-panel";
 import { LiveMark } from "../../components/live-room/LiveRoomAudience";
-import {
-  Countdown,
-  LiveRoomTranscript,
-} from "../../components/live-room/LiveRoomTranscript";
+import { LiveRoomStage } from "../../components/live-room/LiveRoomStage";
+import { Countdown } from "../../components/live-room/LiveRoomTranscript";
+import { PDKT_STEP_LABELS } from "../../components/live-room/LiveRoomPdktStage";
 import { useLiveRoomFeed } from "../../components/live-room/liveRoomFeed";
 
 const route = getRouteApi("/ruang-nonton/$id/kendali");
@@ -51,6 +50,7 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
 
 function progress(person: LiveRoomParticipant, clockOffset: number) {
   if (person.state === "menunggu") return "Belum mulai";
+  if (person.pdkt) return PDKT_STEP_LABELS[person.pdkt.step];
   const messages = `${person.messages.length} pesan`;
   if (person.state === "selesai" || !person.expiresAt)
     return `Selesai, ${messages}`;
@@ -209,7 +209,7 @@ function LiveRoomControlRoom({ id }: { id: string }) {
         <StatePanel
           type="success"
           title="Ruang sudah ditutup"
-          description="Penonton dan tautan tamu tidak bisa masuk lagi. Percakapan peserta tetap ada di riwayat KETIK."
+          description="Penonton dan tautan tamu tidak bisa masuk lagi. Hasil simulasi peserta tetap ada di riwayat latihan."
           action={back}
         />
       </div>
@@ -379,18 +379,12 @@ function LiveRoomControlRoom({ id }: { id: string }) {
               Penonton melihat layar tunggu sampai Anda menekan Mulai siaran.
             </p>
           )}
-          <div
-            className={cn("grid gap-4", stage.length > 1 && "xl:grid-cols-2")}
-          >
-            {stage.map((participant) => (
-              <LiveRoomTranscript
-                key={participant.id}
-                participant={participant}
-                clockOffset={clockOffset}
-                className="h-[clamp(320px,62dvh,680px)]"
-              />
-            ))}
-          </div>
+          <LiveRoomStage
+            module={view.module}
+            participants={stage}
+            clockOffset={clockOffset}
+            className="h-[clamp(420px,66dvh,720px)] flex-none"
+          />
         </div>
       </div>
       <ConfirmDialog

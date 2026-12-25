@@ -1,11 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { LiveRoomParticipant } from "@trainers/types";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { KetikMessageBubble } from "@/routes/ketik/components/chat/KetikMessageBubble";
+import { useFollowBottom } from "./useFollowBottom";
 import { KetikImageLightbox } from "@/routes/ketik/components/chat/KetikImageLightbox";
-
-const BOTTOM_SLACK_PX = 90;
 
 /** "08:24" left, from the server's clock. */
 export function Countdown({
@@ -56,29 +55,11 @@ export function LiveRoomTranscript({
   large?: boolean;
   className?: string;
 }) {
-  const scroller = useRef<HTMLDivElement>(null);
-  const content = useRef<HTMLDivElement>(null);
-  const [atBottom, setAtBottom] = useState(true);
   const [image, setImage] = useState<string | null>(null);
   const { messages, attachments } = participant;
-  const count = messages.length;
-
-  const toBottom = () => {
-    const element = scroller.current;
-    if (element) element.scrollTop = element.scrollHeight;
-  };
-  useLayoutEffect(() => {
-    if (atBottom) toBottom();
-  }, [count, atBottom]);
-  // A second participant beside this one, a rotated phone or a loaded image
-  // changes the height without a new message.
-  useLayoutEffect(() => {
-    if (!atBottom || !scroller.current || !content.current) return;
-    const observer = new ResizeObserver(toBottom);
-    observer.observe(scroller.current);
-    observer.observe(content.current);
-    return () => observer.disconnect();
-  }, [atBottom]);
+  const { scroller, content, atBottom, onScroll, follow } = useFollowBottom(
+    messages.length,
+  );
 
   const images: string[] = [];
   const alts: string[] = [];
@@ -111,12 +92,7 @@ export function LiveRoomTranscript({
         role="log"
         aria-label={`Percakapan ${participant.name}`}
         tabIndex={0}
-        onScroll={(event) => {
-          const { scrollHeight, scrollTop, clientHeight } = event.currentTarget;
-          setAtBottom(
-            scrollHeight - scrollTop - clientHeight < BOTTOM_SLACK_PX,
-          );
-        }}
+        onScroll={onScroll}
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-background px-4 py-5"
       >
         <div
@@ -140,10 +116,7 @@ export function LiveRoomTranscript({
             type="button"
             variant="outline"
             className="min-h-[44px] px-4"
-            onClick={() => {
-              toBottom();
-              setAtBottom(true);
-            }}
+            onClick={follow}
           >
             Ke pesan terbaru
           </Button>

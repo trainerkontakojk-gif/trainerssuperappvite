@@ -1,10 +1,12 @@
 import type {
   ChatMessage,
   LiveRoomEntry,
+  LiveRoomModule,
   LiveRoomStatus,
 } from "@trainers/types";
 import { supabaseAdmin } from "../../lib/supabase";
 import { LiveRoomError } from "./errors";
+import { loadLiveMail, type LiveMail, type MailboxRef } from "./mail";
 
 const SNAPSHOT_MS = 1_000;
 
@@ -13,11 +15,14 @@ type SessionRow = {
   messages: ChatMessage[] | null;
   expires_at: string;
   consumer_closed: boolean;
+  images: unknown;
+  imageAlts: unknown;
   history: { messages: ChatMessage[] } | null;
 };
 export type LiveRoomSnapshot = {
   id: string;
   name: string;
+  module: LiveRoomModule;
   status: LiveRoomStatus;
   entry: LiveRoomEntry;
   code: string | null;
@@ -25,15 +30,20 @@ export type LiveRoomSnapshot = {
   mask_names: boolean;
   created_by: string | null;
   closes_at: string;
-  images: unknown;
-  imageAlts: unknown;
   participants: {
     peserta_id: string;
     position: number;
     on_stage: boolean;
     peserta: { nama: string };
     session: SessionRow | null;
+    mail: LiveMail | null;
   }[];
+};
+
+type RoomRow = Omit<LiveRoomSnapshot, "participants"> & {
+  participants: (Omit<LiveRoomSnapshot["participants"][number], "mail"> & {
+    mailbox: MailboxRef | null;
+  })[];
 };
 
 /**
@@ -71,26 +81,31 @@ async function read(id: string): Promise<LiveRoomSnapshot> {
   const { data, error } = await supabaseAdmin
     .from("live_rooms")
     .select(
-      `id,name,status,entry,code,guest_token,mask_names,created_by,closes_at,
-       images:configuration->scenarios->0->images,
-       imageAlts:configuration->scenarios->0->imageAlts,
+      `id,name,module,status,entry,code,guest_token,mask_names,created_by,closes_at,
        participants:live_room_participants(
          peserta_id,position,on_stage,
          peserta:profiler_peserta(nama),
          session:ketik_sessions(state,messages,expires_at,consumer_closed,
-           history:ketik_history(messages))
+           images:snapshot->scenario->images,
+           imageAlts:snapshot->scenario->imageAlts,
+           history:ketik_history(messages)),
+         mailbox:pdkt_mailbox_items(id,status)
        )`,
     )
     .eq("id", id)
     .order("position", { referencedTable: "live_room_participants" })
-    .maybeSingle<LiveRoomSnapshot>();
+    .maybeSingle<RoomRow>();
   if (error) throw error;
   if (!data) throw new LiveRoomError("LIVE_ROOM_NOT_FOUND");
   return {
     ...data,
     // Left without a single reply: the participant can start again.
-    participants: data.participants.map((row) =>
-      row.session?.state === "discarded" ? { ...row, session: null } : row,
+    participants: await Promise.all(
+      data.participants.map(async ({ mailbox, ...row }) => ({
+        ...row,
+        session: row.session?.state === "discarded" ? null : row.session,
+        mail: mailbox ? await loadLiveMail(mailbox) : null,
+      })),
     ),
   };
 }
