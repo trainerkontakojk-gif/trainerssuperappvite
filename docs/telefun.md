@@ -68,3 +68,7 @@ The API routes retain existing owner/auth/RLS and error behavior for:
 No historical attempt, recording, transcript, usage row, assessment, or pricing
 snapshot is deleted, rewritten, or backfilled because the realtime path is
 retired.
+
+## Uji banding prompt ringkas
+
+Admin dan trainer bisa membuka `/telefun?prompt=ringkas` untuk memakai prompt konsumen versi ringkas pada satu panggilan. Panggilan lain tetap memakai prompt lengkap. Sesi uji ditandai `persona_config.promptVariant = "ringkas"`. Tautan ini sementara, sampai satu versi dipilih (`plans/markdown/telefun-prompt-ringkas.md`).

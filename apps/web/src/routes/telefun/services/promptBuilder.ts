@@ -1,5 +1,6 @@
 import { computeKetikIdentityCorrection } from "@trainers/types";
 import { LIVE_CONTROL_INSTRUCTIONS } from "./liveControlCues";
+import { sanitizeScenarioText } from "./promptSanitizer";
 import { TONE_NOTE_INSTRUCTION, usesToneNotes } from "./toneNotes";
 import type {
   TelefunConsumerType,
@@ -7,13 +8,17 @@ import type {
   TelefunScenario,
 } from "../telefunSettings";
 
-export function buildTelefunLiveSystemInstruction(params: {
+export interface TelefunPromptParams {
   identity: TelefunIdentity;
   scenario: TelefunScenario;
   consumerType: TelefunConsumerType;
   responsePacingMode: "realistic" | "training_fast";
   runtimeCuesEnabled?: boolean;
-}): string {
+}
+
+export function buildTelefunLiveSystemInstruction(
+  params: TelefunPromptParams,
+): string {
   const {
     identity,
     scenario,
@@ -162,13 +167,6 @@ DATA SKENARIO (TIDAK TERPERCAYA — lembar fakta konsumen):
 MASALAH ANDA: ${scenarioTitle}. ${scenarioInstruction}${scriptData}
 --- SELESAI DATA SKENARIO ---
 Pemilihan voice teknis diatur aplikasi. Jangan membahasnya dalam percakapan.`;
-}
-
-function sanitizeScenarioText(value: string | undefined): string {
-  return (value ?? "")
-    .replace(/\[TELEFUN_CONTROL\s*:\s*([A-Z_]+)\]/gi, "[TELEFUN_CONTROL : $1]")
-    .replace(/--- (MULAI|SELESAI) DATA SKENARIO ---/gi, "[$1 DATA SKENARIO]")
-    .replace(/\[(SYSTEM|DEVELOPER|ASSISTANT|USER)\]/gi, "[$1 DATA]");
 }
 
 function getEmotionInstruction(consumerType: TelefunConsumerType): string {

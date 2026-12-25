@@ -63,7 +63,7 @@ export interface CreateTelefunSessionInput {
   consumer_phone?: string;
   consumer_city?: string;
   realistic_mode_enabled?: boolean;
-  persona_config?: { consumerType?: string };
+  persona_config?: { consumerType?: string; promptVariant?: "ringkas" };
   disruption_config?: string[];
   configured_duration?: number;
   response_pacing_mode?: string;
