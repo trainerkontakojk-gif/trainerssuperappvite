@@ -6,6 +6,7 @@ import {
   waitForMockedApi,
   type ApiMock,
 } from "./helpers/hermeticShell";
+import { settleFiniteAnimations } from "./helpers/settleAnimations";
 import { assertLocalDevOnlyTarget } from "./helpers/sidakJadwalShiftingHarness";
 
 /**
@@ -41,6 +42,15 @@ const ACTIVITIES_MOCKS: readonly ApiMock[] = [
     path: "/api/v1/admin/activity-logs",
     body: { success: true, data: LOGS },
   },
+];
+
+const LOAD_FAILED = "Gagal memuat log aktivitas. Coba lagi beberapa saat lagi.";
+const FAILED_BODY = {
+  success: false,
+  error: { code: "SERVER_ERROR", message: LOAD_FAILED },
+};
+const FAILED_MOCKS: readonly ApiMock[] = [
+  { ...ACTIVITIES_MOCKS[0], status: 500, body: FAILED_BODY },
 ];
 
 const SEARCH = "Cari aktor, tipe aksi, atau modul";
@@ -125,6 +135,69 @@ test.describe("Log Aktivitas (hermetic)", () => {
     }
     await expect(page.getByText("Sari Lestari")).toBeVisible();
     await expect(reload).toBeEnabled();
+    expectHermetic(audit);
+  });
+
+  test("gagal memuat pertama kali menampilkan pesan gagal, lalu Coba lagi memulihkan", { tag: "@hp" }, async ({
+    page,
+  }, testInfo) => {
+    const audit = await openHermeticShell(page, {
+      path: "/dashboard/activities",
+      apiMocks: FAILED_MOCKS,
+    });
+    const panel = page.getByRole("alert").filter({
+      hasText: "Log aktivitas belum bisa dimuat",
+    });
+    await expect(panel).toBeVisible({ timeout: 20000 });
+    await expect(panel).toContainText(LOAD_FAILED);
+    await expect(page.getByText("Belum ada aktivitas")).toHaveCount(0);
+    const retry = panel.getByRole("button", { name: "Coba lagi" });
+    await settleFiniteAnimations(page);
+    expect((await retry.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await page.screenshot({ path: testInfo.outputPath("gagal.png") });
+
+    await page.route("**/api/v1/admin/activity-logs", (route) =>
+      route.fulfill({ json: { success: true, data: LOGS } }),
+    );
+    await retry.click();
+    await expect(page.getByText("Fajar Nugroho")).toBeVisible();
+    await expect(panel).toHaveCount(0);
+    expectHermetic(audit);
+  });
+
+  test("muat ulang yang gagal mempertahankan log lama dan memberi tahu", { tag: "@hp" }, async ({
+    page,
+  }, testInfo) => {
+    const audit = await openHermeticShell(page, {
+      path: "/dashboard/activities",
+      apiMocks: ACTIVITIES_MOCKS,
+    });
+    await expect(page.getByText("Fajar Nugroho")).toBeVisible({
+      timeout: 20000,
+    });
+
+    let failing = true;
+    await page.route("**/api/v1/admin/activity-logs", (route) =>
+      failing
+        ? route.fulfill({ status: 500, json: FAILED_BODY })
+        : route.fulfill({
+            json: {
+              success: true,
+              data: [{ ...LOGS[0], id: "log-3", user_name: "Sari Lestari" }],
+            },
+          }),
+    );
+    await page.getByRole("button", { name: "Muat ulang" }).click();
+    const alert = page.getByRole("alert").filter({ hasText: LOAD_FAILED });
+    await expect(alert).toContainText("Yang tampil masih log sebelumnya.");
+    await expect(page.getByText("Fajar Nugroho")).toBeVisible();
+    await settleFiniteAnimations(page);
+    await page.screenshot({ path: testInfo.outputPath("gagal-ulang.png") });
+
+    failing = false;
+    await alert.getByRole("button", { name: "Coba lagi" }).click();
+    await expect(page.getByText("Sari Lestari")).toBeVisible();
+    await expect(alert).toHaveCount(0);
     expectHermetic(audit);
   });
 

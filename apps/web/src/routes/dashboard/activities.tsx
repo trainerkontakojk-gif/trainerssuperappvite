@@ -12,6 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../../components/ui/select";
+import StatePanel, { InlineAlert } from "../../components/ui/state-panel";
 import { Skeleton } from "../../components/ui/skeleton";
 import {
   Table,
@@ -57,6 +58,7 @@ export default function ActivitiesPage() {
   const {
     data: logs,
     loading: dataLoading,
+    error,
     refetch,
   } = useApi<ActivityLog[]>("/admin/activity-logs", { reuseRecent: true });
   const { refreshing, refresh } = useManualRefresh(refetch);
@@ -115,6 +117,18 @@ export default function ActivitiesPage() {
     link.click();
     URL.revokeObjectURL(url);
   };
+
+  const retryButton = (
+    <Button
+      type="button"
+      variant="outline"
+      className="min-h-[44px]"
+      onClick={() => void refresh()}
+      disabled={loading}
+    >
+      Coba lagi
+    </Button>
+  );
 
   return (
     <ManagementShell
@@ -181,112 +195,127 @@ export default function ActivitiesPage() {
         </Select>
       </div>
 
-      <section
-        aria-label="Daftar log aktivitas"
-        className="overflow-hidden rounded-xl border border-border bg-card"
-      >
-        {loading && !logs ? (
-          <div role="status" aria-live="polite" className="grid gap-3 p-4">
-            <span className="sr-only">Memuat log aktivitas…</span>
-            {Array.from({ length: 6 }, (_, index) => (
-              <Skeleton key={index} className="h-9 w-full" />
-            ))}
-          </div>
-        ) : filteredLogs.length === 0 ? (
-          <EmptyState
-            title="Belum ada aktivitas"
-            description="Belum ada rekaman mutasi yang terekam."
-          />
-        ) : (
-          <>
-            <Table>
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead className="w-24 px-4 text-caption text-muted-foreground">
-                    Waktu
-                  </TableHead>
-                  <TableHead className="px-4 text-caption text-muted-foreground">
-                    Aktor
-                  </TableHead>
-                  <TableHead className="px-4 text-caption text-muted-foreground">
-                    Aksi
-                  </TableHead>
-                  <TableHead className="hidden px-4 text-caption text-muted-foreground md:table-cell">
-                    Modul
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {paginatedLogs.map((log, index) => {
-                  const day = dayKey(log.created_at);
-                  const newDay =
-                    index === 0 ||
-                    dayKey(paginatedLogs[index - 1].created_at) !== day;
-                  return (
-                    <Fragment key={log.id}>
-                      {newDay ? (
-                        <TableRow className="bg-muted/40 hover:bg-muted/40">
-                          <TableHead
-                            colSpan={4}
-                            scope="colgroup"
-                            className="h-8 px-4 text-caption font-medium text-muted-foreground"
-                          >
-                            {day}
-                          </TableHead>
+      {error && logs ? (
+        <InlineAlert actions={retryButton}>
+          {error} Yang tampil masih log sebelumnya.
+        </InlineAlert>
+      ) : null}
+
+      {error && !logs ? (
+        <StatePanel
+          type="error"
+          title="Log aktivitas belum bisa dimuat"
+          description={error}
+          action={retryButton}
+        />
+      ) : (
+        <section
+          aria-label="Daftar log aktivitas"
+          className="overflow-hidden rounded-xl border border-border bg-card"
+        >
+          {!logs ? (
+            <div role="status" aria-live="polite" className="grid gap-3 p-4">
+              <span className="sr-only">Memuat log aktivitas…</span>
+              {Array.from({ length: 6 }, (_, index) => (
+                <Skeleton key={index} className="h-9 w-full" />
+              ))}
+            </div>
+          ) : filteredLogs.length === 0 ? (
+            <EmptyState
+              title="Belum ada aktivitas"
+              description="Belum ada rekaman mutasi yang terekam."
+            />
+          ) : (
+            <>
+              <Table>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="w-24 px-4 text-caption text-muted-foreground">
+                      Waktu
+                    </TableHead>
+                    <TableHead className="px-4 text-caption text-muted-foreground">
+                      Aktor
+                    </TableHead>
+                    <TableHead className="px-4 text-caption text-muted-foreground">
+                      Aksi
+                    </TableHead>
+                    <TableHead className="hidden px-4 text-caption text-muted-foreground md:table-cell">
+                      Modul
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {paginatedLogs.map((log, index) => {
+                    const day = dayKey(log.created_at);
+                    const newDay =
+                      index === 0 ||
+                      dayKey(paginatedLogs[index - 1].created_at) !== day;
+                    return (
+                      <Fragment key={log.id}>
+                        {newDay ? (
+                          <TableRow className="bg-muted/40 hover:bg-muted/40">
+                            <TableHead
+                              colSpan={4}
+                              scope="colgroup"
+                              className="h-8 px-4 text-caption font-medium text-muted-foreground"
+                            >
+                              {day}
+                            </TableHead>
+                          </TableRow>
+                        ) : null}
+                        <TableRow>
+                          <TableCell className="px-4 py-2.5 text-label text-muted-foreground tabular-nums">
+                            {new Date(log.created_at).toLocaleTimeString(
+                              "id-ID",
+                              {
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              },
+                            )}
+                          </TableCell>
+                          <TableCell className="px-4 py-2.5 text-label font-medium text-foreground">
+                            {log.user_name || "-"}
+                          </TableCell>
+                          <TableCell className="px-4 py-2.5">
+                            <StatusDot
+                              tone={actionTone(log.action)}
+                              label={log.action}
+                              className="font-mono"
+                            />
+                            {log.type ? (
+                              <span className="ml-2 hidden text-caption text-muted-foreground sm:inline">
+                                {log.type}
+                              </span>
+                            ) : null}
+                          </TableCell>
+                          <TableCell className="hidden px-4 py-2.5 text-label text-muted-foreground uppercase md:table-cell">
+                            {log.module || "-"}
+                          </TableCell>
                         </TableRow>
-                      ) : null}
-                      <TableRow>
-                        <TableCell className="px-4 py-2.5 text-label text-muted-foreground tabular-nums">
-                          {new Date(log.created_at).toLocaleTimeString(
-                            "id-ID",
-                            {
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            },
-                          )}
-                        </TableCell>
-                        <TableCell className="px-4 py-2.5 text-label font-medium text-foreground">
-                          {log.user_name || "-"}
-                        </TableCell>
-                        <TableCell className="px-4 py-2.5">
-                          <StatusDot
-                            tone={actionTone(log.action)}
-                            label={log.action}
-                            className="font-mono"
-                          />
-                          {log.type ? (
-                            <span className="ml-2 hidden text-caption text-muted-foreground sm:inline">
-                              {log.type}
-                            </span>
-                          ) : null}
-                        </TableCell>
-                        <TableCell className="hidden px-4 py-2.5 text-label text-muted-foreground uppercase md:table-cell">
-                          {log.module || "-"}
-                        </TableCell>
-                      </TableRow>
-                    </Fragment>
-                  );
-                })}
-              </TableBody>
-            </Table>
-            {filteredLogs.length > pageSize ? (
-              <div className="border-t border-border px-4 py-3">
-                <Pagination
-                  page={page}
-                  pageSize={pageSize}
-                  total={filteredLogs.length}
-                  onPageChange={setPage}
-                  onPageSizeChange={(size) => {
-                    setPageSize(size);
-                    setPage(1);
-                  }}
-                  showPageSizeSelector
-                />
-              </div>
-            ) : null}
-          </>
-        )}
-      </section>
+                      </Fragment>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+              {filteredLogs.length > pageSize ? (
+                <div className="border-t border-border px-4 py-3">
+                  <Pagination
+                    page={page}
+                    pageSize={pageSize}
+                    total={filteredLogs.length}
+                    onPageChange={setPage}
+                    onPageSizeChange={(size) => {
+                      setPageSize(size);
+                      setPage(1);
+                    }}
+                    showPageSizeSelector
+                  />
+                </div>
+              ) : null}
+            </>
+          )}
+        </section>
+      )}
     </ManagementShell>
   );
 }
