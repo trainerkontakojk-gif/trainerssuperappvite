@@ -141,6 +141,7 @@ jobs:
           transisi-halaman.spec.ts
           main-landmark.spec.ts
           mobile-shell.spec.ts
+          sidebar-nav-state.spec.ts
           --reporter=line
 
       # Tanda simpan berhasil di Input temuan SIDAK
