@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-26
 
+- feat(ketik): prompt konsumen ringkas menjadi bawaan KETIK. Prompt lama tersimpan dan dipakai lagi dengan `KETIK_PROMPT=lama` di service API, tanpa ubah kode. PDKT tidak berubah. Tes prompt ringkas di `openai-ketik-pdkt-api.spec.ts` RED lalu GREEN; tes prompt lama memakai `KETIK_PROMPT=lama`
 - feat(telefun): prompt konsumen ringkas menjadi bawaan semua panggilan. Prompt lama tersimpan dan bisa dipakai admin dan trainer lewat `/telefun?prompt=lama`; tiap sesi baru mencatat versinya di `persona_config.promptVariant`. `telefun-prompt-ringkas.spec.ts` RED lalu GREEN
 
 ## 2026-12-25

@@ -69,6 +69,19 @@ descriptions, the only image content the backend knows. A reply that already
 has three chats is left as it is: the tag never becomes a fourth chat and is
 never glued onto a chat the consumer wrote.
 
+## Prompt ringkas dan prompt lama
+
+Kode: `apps/api/src/services/ketik/compact-prompt.ts` (bawaan) dan
+`consumer-response.ts` (lama)
+
+Sejak 26 Desember 2026 konsumen KETIK memakai prompt ringkas. Data skenario,
+status waktu, gaya marah per sesi, dan pengiriman lampiran oleh backend sama di
+kedua versi; yang berbeda hanya teks arahannya.
+
+Untuk kembali ke prompt lama tanpa mengubah kode, isi `KETIK_PROMPT=lama` di
+service API (Coolify) lalu restart service itu. Nilai kosong atau lainnya
+berarti prompt ringkas. Berlaku untuk semua chat, termasuk yang sedang berjalan.
+
 ## Perpindahan status pekerja telaah
 
 Kode: `apps/api/src/workers/ketik-review-worker-runtime.ts`

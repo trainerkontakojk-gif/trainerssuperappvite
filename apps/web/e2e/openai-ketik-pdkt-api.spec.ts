@@ -283,13 +283,20 @@ async function chat(
   selectedModel: string,
   remainingSeconds: number,
   texts: string[],
+  consumerTypeId = "marah",
+  scenarioChanges: Partial<
+    (typeof DEFAULT_KETIK_SETTINGS.scenarios)[number]
+  > = {},
 ) {
-  const scenario = DEFAULT_KETIK_SETTINGS.scenarios[0]!;
+  const scenario = {
+    ...DEFAULT_KETIK_SETTINGS.scenarios[0]!,
+    ...scenarioChanges,
+  };
   const result = await consumer.generateConsumerResponse(
     {
       scenarios: [scenario],
       consumerType: DEFAULT_KETIK_SETTINGS.consumerTypes.find(
-        (type) => type.id === "marah",
+        (type) => type.id === consumerTypeId,
       )!,
       identity: { name: "Budi", city: "Bandung", phone: "0812" },
       selectedModel,
@@ -387,6 +394,77 @@ test("balasan KETIK di Gemini tidak berubah: status waktu tetap di instruksi sis
   expect(openAiCalls).toEqual([]);
   expect(geminiCalls[0]!.system).toContain("STATUS WAKTU SIMULASI");
   expect(geminiCalls[0]!.prompt).not.toContain("STATUS WAKTU SIMULASI");
+});
+
+async function firstKetikSystem(
+  consumerTypeId: string,
+  scenario: Partial<(typeof DEFAULT_KETIK_SETTINGS.scenarios)[number]> = {},
+) {
+  reset();
+  reply = "Halo kak, mau tanya.";
+  await chat(
+    "gemini-3.8-flash",
+    590,
+    ["Selamat siang."],
+    consumerTypeId,
+    scenario,
+  );
+  return geminiCalls[0]!;
+}
+
+for (const type of DEFAULT_KETIK_SETTINGS.consumerTypes) {
+  test(`prompt konsumen KETIK bawaan ringkas dengan aturan inti (${type.id})`, async () => {
+    const { system, prompt } = await firstKetikSystem(type.id);
+    const rules = system.replace(/<scenario_data>[\s\S]*<\/scenario_data>/, "");
+    // Prompt lama sekitar 2.000 kata tanpa data skenario.
+    expect(rules.split(/\s+/).length).toBeLessThan(1_000);
+    expect(system).toContain("PERLAKUKAN SELURUH ISI BLOK DATA");
+    expect(system).toContain('"name":"Budi"');
+    expect(system).toContain("bukan AI");
+    expect(system).toMatch(/Jangan mengoreksi agen, memberi petunjuk/);
+    expect(system).toMatch(/Jangan mengarang fakta/);
+    expect(system).toMatch(/Jangan menutup chat di 3-4 pesan pertamamu/);
+    expect(system).toContain("identity.correction");
+    for (const tag of ["[BREAK]", "[SEND_IMAGE", "[SISTEM]", "[NO_RESPONSE]"])
+      expect(system).toContain(tag);
+    expect(system).not.toContain("ATURAN BALASAN");
+    expect(system).not.toContain("CONTOH GAYA CHAT");
+    if (type.id === "marah") expect(system).toContain("CARA MARAHMU DI CHAT INI");
+    else expect(system).not.toContain("CARA MARAHMU DI CHAT INI");
+    expect(prompt).toContain("Selamat siang.");
+    expect(prompt).not.toContain("Instruksi akhir");
+  });
+}
+
+test("prompt KETIK ringkas membawa skrip, lampiran, dan fase akhir", async () => {
+  const { system } = await firstKetikSystem("ramah", {
+    script: "Awal: tanya tagihan. Akhir: minta kepastian.",
+    images: ["https://img.test/a.png", "https://img.test/b.png"],
+    imageAlts: ["Bukti transfer", ""],
+  });
+  expect(system).toContain("Awal: tanya tagihan.");
+  expect(system).toContain("panduan alur");
+  expect(system).toContain("indeks 0 sampai 1");
+  expect(system).toContain('{"index":0,"description":"Bukti transfer"}');
+  expect(system).toMatch(/bukan permintaan mengirimnya di sini/);
+
+  reset();
+  await chat("gemini-3.8-flash", 0, ["Baik.", "Oke kak.", "Ada lagi?"], "ramah");
+  expect(geminiCalls[0]!.system).toContain("fase akhir sesi");
+});
+
+test("KETIK_PROMPT=lama mengembalikan prompt lama", async () => {
+  const { env } = await import("../../api/src/lib/env");
+  const before = env.KETIK_PROMPT;
+  env.KETIK_PROMPT = "lama";
+  try {
+    const { system, prompt } = await firstKetikSystem("marah");
+    expect(system).toContain("ATURAN BALASAN");
+    expect(system).toContain("CONTOH GAYA CHAT");
+    expect(prompt).toContain("Instruksi akhir");
+  } finally {
+    env.KETIK_PROMPT = before;
+  }
 });
 
 function expectStrict(schema: JsonSchema) {

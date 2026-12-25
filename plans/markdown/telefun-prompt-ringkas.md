@@ -19,4 +19,5 @@ Fajar membandingkan prompt konsumen yang ringkas dengan prompt lengkap pada sken
 
 - [x] RED dan GREEN `telefun-prompt-ringkas.spec.ts`
 - [x] Fajar melewati uji banding (26 Desember 2026): prompt ringkas menjadi bawaan, prompt lama lewat `/telefun?prompt=lama`
-- [ ] Setelah prompt ringkas terbukti, hapus prompt lama beserta tautannya
+- [x] KETIK ikut memakai prompt ringkas (`compact-prompt.ts`), prompt lama lewat `KETIK_PROMPT=lama`; PDKT tidak berubah
+- [ ] Setelah prompt ringkas terbukti, hapus prompt lama Telefun dan KETIK beserta tautan dan env-nya

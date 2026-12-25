@@ -299,11 +299,27 @@ ${serializeKetikPromptData({
 </scenario_data>`;
 }
 
+const FULL_TURN_CLOSING = `Instruksi akhir:
+- Balas hanya sebagai konsumen.
+- Biasanya cukup 1 chat pendek. Pakai 2 atau 3 chat (dipisah [BREAK]) hanya kalau ada alasan jelas, misalnya mengirim lampiran atau menyusulkan satu hal yang terlupa.
+- Tanggapi satu hal yang paling penting dari pesan agen. Jangan merangkum ulang semua pertanyaan yang belum dijawab.
+- Makin lama chat berjalan tanpa hasil, balasanmu makin pendek dan lelah, bukan makin panjang.
+- Jangan gunakan prefix nama pembicara.
+- Jangan ulangi isi pesan agen.
+- Hindari mengulang pola kalimat atau frasa yang sama seperti balasan sebelumnya kecuali memang sangat natural.
+
+Balas sebagai konsumen:`;
+
+const COMPACT_TURN_CLOSING =
+  "Balas pesan agen yang terakhir sebagai konsumen, tanpa mengulang pola kalimatmu sebelumnya:";
+
 export function buildKetikTurnPrompt(input: {
   scenarioTitle: string;
   chatHistory: ChatMessage[];
   omittedCount?: number;
   attachmentContext?: KetikAttachmentContext;
+  /** Penutup satu baris untuk prompt ringkas; aturannya sudah di instruksi sistem. */
+  compact?: boolean;
 }): string {
   const history = mapKetikPromptHistory(
     input.chatHistory,
@@ -315,16 +331,7 @@ export function buildKetikTurnPrompt(input: {
 ${serializeKetikPromptData({ scenarioTitle: input.scenarioTitle, history, omittedEarlierMessages: input.omittedCount || 0 })}
 </conversation_data>
 
-Instruksi akhir:
-- Balas hanya sebagai konsumen.
-- Biasanya cukup 1 chat pendek. Pakai 2 atau 3 chat (dipisah [BREAK]) hanya kalau ada alasan jelas, misalnya mengirim lampiran atau menyusulkan satu hal yang terlupa.
-- Tanggapi satu hal yang paling penting dari pesan agen. Jangan merangkum ulang semua pertanyaan yang belum dijawab.
-- Makin lama chat berjalan tanpa hasil, balasanmu makin pendek dan lelah, bukan makin panjang.
-- Jangan gunakan prefix nama pembicara.
-- Jangan ulangi isi pesan agen.
-- Hindari mengulang pola kalimat atau frasa yang sama seperti balasan sebelumnya kecuali memang sangat natural.
-
-Balas sebagai konsumen:`;
+${input.compact ? COMPACT_TURN_CLOSING : FULL_TURN_CLOSING}`;
 }
 
 export function detectKetikPromptInjectionFields(input: {

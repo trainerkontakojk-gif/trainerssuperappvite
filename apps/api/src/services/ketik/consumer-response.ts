@@ -13,6 +13,8 @@ import { resolveAiThinkingLevel } from "../../lib/ai-thinking-policy";
 import { generateCompatibleContent } from "../../lib/ai-text";
 import { resolveModelProvider } from "../../lib/ai-models";
 import { UsageContext } from "../../lib/ai-usage";
+import { env } from "../../lib/env";
+import { buildCompactKetikInstruction } from "./compact-prompt";
 import {
   buildKetikImageInstruction,
   buildKetikScenarioDataBlock,
@@ -439,7 +441,8 @@ Isi skrip tersedia di field \`scenario.script\` pada blok data skenario.
     sessionId,
   );
 
-  const systemInstruction = `
+  const usesOldPrompt = env.KETIK_PROMPT === "lama";
+  const oldSystemInstruction = `
 ROLEPLAY: Kamu adalah KONSUMEN yang sedang chat ke Kontak OJK 157. Kamu orang biasa yang menghubungi karena masalahmu sendiri, bukan agen, bukan petugas, bukan AI, dan bukan asisten yang ingin membantu agen.
 ${scenarioDataBlock}
 
@@ -489,10 +492,24 @@ ATURAN BALASAN:
 13. BATASAN KONTEKS SKENARIO: bahas hanya fakta, isu, produk, atau layanan yang ada di deskripsi skenario, skrip, keterangan lampiran, atau pertanyaan agen yang masih terkait masalah inti. JANGAN menambah isu, produk, atau topik baru (misalnya skenario penipuan tidak tiba-tiba membahas cetak SLIK atau pengajuan kredit). Detail tambahan yang masuk akal sebagai elaborasi masalah yang sama boleh, tetapi jangan mengarang riwayat yang tidak ada di skenario.
   `;
 
+  const systemInstruction = usesOldPrompt
+    ? oldSystemInstruction
+    : buildCompactKetikInstruction({
+        scenarioDataBlock,
+        consumerTypeId: config.consumerType.id,
+        angerStyle:
+          config.consumerType.id === "marah"
+            ? pickKetikAngerStyle(sessionId)
+            : undefined,
+        hasScript,
+        imageCount: scenario.images?.length ?? 0,
+        timeStatus: cacheSystemInstruction ? "" : timeLimitInstruction,
+      });
+
   const usesConservativeTemperature = provider !== "gemini";
 
   const providerSystemInstruction =
-    usesConservativeTemperature && hasScript
+    usesOldPrompt && usesConservativeTemperature && hasScript
       ? `${systemInstruction}\n\nMODEL SCRIPT MODE (WAJIB PATUH):\n- Ikuti system instruction dan skrip percakapan dengan ketat, tetapi tetap terdengar seperti chat manusia sungguhan.\n- Jangan menambah detail baru yang tidak ada di identitas, masalah, skrip, atau keterangan lampiran kecuali benar-benar diperlukan untuk menjawab secara natural.\n- Prioritaskan konsistensi karakter, alur skrip, dan jawaban singkat yang relevan.\n- Jika skrip memberi arah percakapan, anggap itu sebagai batas perilaku utama, bukan sekadar saran ringan.\n- Hindari jawaban template yang berulang, frasa klise yang sama, atau struktur kalimat yang terlalu seragam di setiap balasan.\n- Bila ragu, pilih jawaban yang paling dekat dengan isi skrip dan riwayat chat, sambil tetap mempertahankan variasi diksi yang wajar.`
       : systemInstruction;
 
@@ -521,6 +538,7 @@ ATURAN BALASAN:
     chatHistory: compactedHistory,
     omittedCount,
     attachmentContext,
+    compact: !usesOldPrompt,
   });
 
   const prompt = turnStatus + turnPrompt;
