@@ -225,6 +225,25 @@ jobs:
           sidak-heatmap-time.spec.ts
           --reporter=line
 
+      # Spec yang pernah usang karena tidak dijalankan CI
+      # (plans/markdown/log-aktivitas-dan-ci-spec.md). Tes HP lewat @hp.
+      - name: Hermetic browser E2E (SIDAK lain, Profiler, Log Aktivitas, biaya KETIK)
+        if: ${{ !cancelled() }}
+        working-directory: apps/web
+        run: >-
+          pnpm exec playwright test
+          sidak-dashboard-insights-narrative.spec.ts
+          sidak-analytics-polish.spec.ts
+          sidak-minor-polish.spec.ts
+          sidak-agent-detail.spec.ts
+          sidak-heatmap.spec.ts
+          sidak-periods.spec.ts
+          profiler-phase4-overview-stats-slides.spec.ts
+          activities.spec.ts
+          ketik-usage-lifecycle.spec.ts
+          --project=chromium
+          --reporter=line
+
       # Pergantian tahun periode QA (Januari mulai 16 Desember): tahun depan
       # harus bisa dipilih di Data & laporan sejak 16 Desember, di tahun
       # berapa pun, dan di pemilih Tahun halaman Agen.
