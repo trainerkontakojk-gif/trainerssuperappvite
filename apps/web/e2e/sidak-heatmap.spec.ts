@@ -7,6 +7,7 @@
  * informasi tanggal tanpa bergantung pada warna, dan penolakan role.
  */
 
+import { settleFiniteAnimations } from "./helpers/settleAnimations";
 import { expect, test, type Page } from "@playwright/test";
 import { mockSupabaseAuth } from "./helpers/mockAuth";
 import { createResponseGate } from "./helpers/responseGate";
@@ -206,6 +207,7 @@ test.describe("Halaman Heatmap", () => {
     await expect(calendar).toBeVisible();
     await expect(page.getByRole("heading", { name: "Kalender 2026" })).toBeVisible();
     await expect(calendar.getByRole("button", { name: "31/12/2026: 0 temuan" })).toBeVisible();
+    await settleFiniteAnimations(page);
     const box = async (name: string) => {
       const b = await calendar.getByRole("button", { name }).boundingBox();
       if (!b) throw new Error(`hari ${name} tidak ter-render`);
@@ -422,6 +424,8 @@ test.describe("Halaman Heatmap", () => {
       "false",
     );
 
+    await expect(day("05/01/2026: 3 temuan")).toBeVisible();
+    await settleFiniteAnimations(page);
     const mon = await day("05/01/2026: 3 temuan").boundingBox();
     const tue = await day("06/01/2026: 0 temuan").boundingBox();
     const nextMon = await day("12/01/2026: 0 temuan").boundingBox();

@@ -210,7 +210,13 @@ test.describe("Profiler tahap 4: ringkasan, statistik, slide, HP", () => {
     await expect(rina).toBeVisible({ timeout: 20000 });
     await expect(rina).toContainText("CCA · Tim Call");
     const box = await rina.boundingBox();
-    expect(box?.height ?? 999).toBeLessThan(90);
+    // Satu baris: nama di samping foto, dan tinggi kartu hanya foto + jarak tepi.
+    const photo = await rina.locator('[data-slot="avatar"]').boundingBox();
+    const name = await rina.getByRole("heading").boundingBox();
+    expect(name!.x).toBeGreaterThan(photo!.x + photo!.width);
+    expect(name!.y).toBeGreaterThanOrEqual(photo!.y);
+    expect(name!.y + name!.height).toBeLessThan(photo!.y + photo!.height);
+    expect(box!.height - photo!.height).toBeLessThan(60);
 
     const dimas = page.getByRole("button", {
       name: "Buka profil Dimas Prasetyo",

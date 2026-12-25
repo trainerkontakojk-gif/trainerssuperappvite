@@ -44,9 +44,18 @@ function agent(
     trend: "same",
     trendValue: null,
     atRisk,
-    periodMonth: null,
+    periodMonth: 9,
+    hasAuditRecord: true,
+    hasAuditHistory: true,
+    lastAuditMonth: null,
+    previousAuditScore: null,
+    trendMonth: null,
+    findingsCount: 1,
   };
 }
+
+const NOW = new Date("2026-12-10T03:00:00.000Z");
+const PERIOD = { year: 2026, month: 9, latestMonth: 9, recordedAgents: 3 };
 
 const AGENTS_MOCKS: readonly ApiMock[] = [
   ACCESS_MOCK,
@@ -61,6 +70,7 @@ const AGENTS_MOCKS: readonly ApiMock[] = [
           agent("a-2", "Bima Saputra", "batch beta"),
         ],
         batches: ["batch alpha", "batch beta"],
+        period: PERIOD,
       },
     },
   },
@@ -78,6 +88,7 @@ test.describe("Sisa perapian SIDAK (hermetic)", () => {
   test("Daftar agen: filter batch memakai ui/select 44px dan tetap menyaring", async ({
     page,
   }) => {
+    await page.clock.setFixedTime(NOW);
     const audit = await openHermeticShell(page, {
       path: "/sidak/agents",
       apiMocks: AGENTS_MOCKS,
@@ -106,6 +117,7 @@ test.describe("Sisa perapian SIDAK (hermetic)", () => {
   test("Daftar agen: warna skor mengikuti target QA 95 seperti detail agent", async ({
     page,
   }) => {
+    await page.clock.setFixedTime(NOW);
     const audit = await openHermeticShell(page, {
       path: "/sidak/agents",
       apiMocks: [
@@ -122,6 +134,7 @@ test.describe("Sisa perapian SIDAK (hermetic)", () => {
                 agent("a-3", "Citra Lestari", "batch alpha", 72, true),
               ],
               batches: ["batch alpha"],
+              period: PERIOD,
             },
           },
         },
@@ -130,13 +143,13 @@ test.describe("Sisa perapian SIDAK (hermetic)", () => {
     await waitForMockedApi(audit, ["/sidak/agents"]);
 
     // Same tones as utils/sidakScoreStatus.ts: >=95 met, >=85 near, else attention.
-    await expect(page.getByText("96.0%", { exact: true })).toHaveClass(
+    await expect(page.getByText("96%", { exact: true })).toHaveClass(
       /\btext-success\b/,
     );
-    await expect(page.getByText("88.0%", { exact: true })).toHaveClass(
+    await expect(page.getByText("88%", { exact: true })).toHaveClass(
       /\btext-warning\b/,
     );
-    await expect(page.getByText("72.0%", { exact: true })).toHaveClass(
+    await expect(page.getByText("72%", { exact: true })).toHaveClass(
       /\btext-destructive-text\b/,
     );
     expectHermetic(audit);
