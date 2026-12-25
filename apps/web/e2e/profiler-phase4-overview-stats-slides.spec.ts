@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { settleFiniteAnimations } from "./helpers/settleAnimations";
 import {
   expectHermetic,
   formatAudit,
@@ -209,6 +210,7 @@ test.describe("Profiler tahap 4: ringkasan, statistik, slide, HP", () => {
     const rina = page.getByRole("button", { name: "Buka profil Rina Kartika" });
     await expect(rina).toBeVisible({ timeout: 20000 });
     await expect(rina).toContainText("CCA · Tim Call");
+    await settleFiniteAnimations(page);
     const box = await rina.boundingBox();
     // Satu baris: nama di samping foto, dan tinggi kartu hanya foto + jarak tepi.
     const photo = await rina.locator('[data-slot="avatar"]').boundingBox();

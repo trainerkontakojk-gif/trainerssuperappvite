@@ -2,6 +2,7 @@ import { Fragment, useEffect, useState } from "react";
 import { ArrowDownToLine, RefreshCw } from "lucide-react";
 import type { ActivityLog } from "@trainers/types";
 import { useApi } from "../../hooks/useApi";
+import { useManualRefresh } from "../../hooks/useManualRefresh";
 import { Pagination } from "../../components/ui/Pagination";
 import { Button } from "../../components/ui/button";
 import {
@@ -55,9 +56,11 @@ function csvCell(value: string) {
 export default function ActivitiesPage() {
   const {
     data: logs,
-    loading,
+    loading: dataLoading,
     refetch,
   } = useApi<ActivityLog[]>("/admin/activity-logs", { reuseRecent: true });
+  const { refreshing, refresh } = useManualRefresh(refetch);
+  const loading = dataLoading || refreshing;
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedActionType, setSelectedActionType] = useState("ALL");
   const [page, setPage] = useState(1);
@@ -122,7 +125,7 @@ export default function ActivitiesPage() {
           <Button
             variant="outline"
             className="h-[44px] sm:h-9"
-            onClick={() => refetch()}
+            onClick={() => void refresh()}
             disabled={loading}
           >
             <RefreshCw

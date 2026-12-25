@@ -6,6 +6,9 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-25
 
+- test(sidak): tes yang mengukur kotak di Heatmap, Periode QA, Daftar agen, dan Profiler menunggu animasi masuk selesai
+- ci: sembilan spec browser yang belum dijalankan CI kini jalan di setiap PR, supaya tidak usang tanpa ketahuan
+- fix(web): tombol Muat ulang di Log Aktivitas terkunci dan berputar sampai log terbaru tampil
 - fix(web): biaya AI dalam juta di KETIK, PDKT, dan Telefun memakai koma desimal (`+Rp1,5jt`)
 - fix(sidak): tombol Perbarui data di Dashboard kembali menampilkan "Memperbarui data…" selama data dimuat; tujuh tes browser yang usang dan satu yang tidak stabil dirapikan
 - chore(lint): kelas `h-11`, `min-h-11`, `min-w-11`, dan `size-11` ditolak karena hanya 38,5px, bukan 44px

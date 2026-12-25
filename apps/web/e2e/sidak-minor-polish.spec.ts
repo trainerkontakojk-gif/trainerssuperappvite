@@ -1,4 +1,5 @@
 import { expect, test, type Locator } from "@playwright/test";
+import { settleFiniteAnimations } from "./helpers/settleAnimations";
 import {
   expectHermetic,
   openHermeticShell,
@@ -99,6 +100,7 @@ test.describe("Sisa perapian SIDAK (hermetic)", () => {
     await expect(page.locator("select")).toHaveCount(0);
     const trigger = selectTrigger(page, "Batch");
     await expect(trigger).toBeVisible();
+    await settleFiniteAnimations(page);
     const box = await trigger.boundingBox();
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
     expect(
