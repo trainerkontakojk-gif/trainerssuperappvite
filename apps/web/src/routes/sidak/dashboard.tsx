@@ -138,7 +138,15 @@ export default function SidakDashboardPage() {
     { reuseRecent: true },
   );
   // Memilih tim bawaan bagian dari pemuatan pertama, bukan keadaan "kosong".
-  const loading = dataLoading || !teamReady;
+  // `reuseRecent` keeps the old data on screen while it reloads, so the button
+  // tracks the reload the user asked for.
+  const [refreshing, setRefreshing] = useState(false);
+  const refresh = async () => {
+    setRefreshing(true);
+    await refetch();
+    setRefreshing(false);
+  };
+  const loading = dataLoading || refreshing || !teamReady;
 
   const [allFolders, setAllFolders] = useState<NormalizedSidakFolderOption[]>(
     [],
@@ -489,7 +497,7 @@ export default function SidakDashboardPage() {
           actions={
             <button
               type="button"
-              onClick={() => void refetch()}
+              onClick={() => void refresh()}
               disabled={loading}
               aria-busy={loading}
               className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-md border border-border bg-surface px-4 py-2 text-label font-medium text-foreground transition-colors hover:bg-muted active:bg-muted/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
@@ -548,7 +556,7 @@ export default function SidakDashboardPage() {
             </div>
             <button
               type="button"
-              onClick={() => void refetch()}
+              onClick={() => void refresh()}
               disabled={loading}
               className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-border px-4 py-2 text-label font-medium text-foreground transition-colors hover:bg-muted active:bg-muted/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
             >
@@ -571,7 +579,7 @@ export default function SidakDashboardPage() {
                 type="button"
                 variant="outline"
                 className="min-h-[44px]"
-                onClick={() => void refetch()}
+                onClick={() => void refresh()}
               >
                 Coba lagi
               </Button>

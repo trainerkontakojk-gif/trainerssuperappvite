@@ -40,7 +40,7 @@ describe("computeUsageDelta", () => {
 
 describe("formatCompactIdr", () => {
   it("formats millions as jt", () => {
-    expect(formatCompactIdr(1_500_000)).toBe("Rp1.5jt");
+    expect(formatCompactIdr(1_500_000)).toBe("Rp1,5jt");
   });
 
   it("formats thousands as rb", () => {

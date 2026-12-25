@@ -136,7 +136,7 @@ export function SessionReplayModal({
       >
         <header className="px-5 py-4 sm:px-6 sm:py-5 border-b flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center">
+            <div className="size-[44px] rounded-xl bg-primary/10 flex items-center justify-center">
               <Play className="w-5 h-5 text-primary fill-current" />
             </div>
             <div>

@@ -123,26 +123,26 @@ test.describe("Detail agent SIDAK: tab", () => {
     ).toBeHidden();
   });
 
-  test("panah, Home, dan End memindahkan tab aktif", async ({ page }) => {
+  test("panah, Home, dan End memindahkan fokus; Enter membuka tab", async ({ page }) => {
     const audit = startAudit();
     await openAgentDetail(page, audit);
 
     const summaryTab = page.getByRole("tab", { name: "Ringkasan" });
     await summaryTab.focus();
 
-    await summaryTab.press("ArrowRight");
-    await expect(page.getByRole("tab", { name: "Tren" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    // Panah hanya memindahkan fokus; Enter yang membuka panelnya.
+    const trendTab = page.getByRole("tab", { name: "Tren" });
+    await page.keyboard.press("ArrowRight");
+    await expect(trendTab).toBeFocused();
+    await expect(summaryTab).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("Enter");
+    await expect(trendTab).toHaveAttribute("aria-selected", "true");
 
-    await summaryTab.press("End");
-    await expect(page.getByRole("tab", { name: "Simulasi" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
-
-    await summaryTab.press("Home");
+    await page.keyboard.press("End");
+    await expect(page.getByRole("tab").last()).toBeFocused();
+    await page.keyboard.press("Home");
+    await expect(summaryTab).toBeFocused();
+    await page.keyboard.press("Enter");
     await expect(summaryTab).toHaveAttribute("aria-selected", "true");
   });
 

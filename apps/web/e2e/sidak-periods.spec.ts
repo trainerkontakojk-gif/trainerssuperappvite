@@ -30,12 +30,15 @@ test.beforeAll(async () => {
   await assertLocalDevOnlyTarget();
 });
 
-test.beforeEach(() => {
+// Sebelum 16 Desember, saat periode QA berjalan masih bulan kalender ini.
+const now = new Date("2026-12-10T03:00:00.000Z");
+const currentYear = now.getFullYear();
+
+test.beforeEach(async ({ page }) => {
   resetStore();
+  await page.clock.setFixedTime(now);
 });
 
-const now = new Date();
-const currentYear = now.getFullYear();
 const MONTHS = [
   "Januari",
   "Februari",

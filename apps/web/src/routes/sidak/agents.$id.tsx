@@ -235,7 +235,7 @@ export default function SidakAgentDetailPage() {
         role="status"
         aria-label="Memuat profil agen"
       >
-        <Skeleton className="size-11 rounded-xl motion-reduce:animate-none" />
+        <Skeleton className="size-[44px] rounded-xl motion-reduce:animate-none" />
         <Skeleton className="h-28 rounded-xl motion-reduce:animate-none" />
         <Skeleton className="h-20 rounded-xl motion-reduce:animate-none" />
         <Skeleton className="h-12 rounded-xl motion-reduce:animate-none" />

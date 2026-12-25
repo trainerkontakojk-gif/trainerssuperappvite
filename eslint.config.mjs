@@ -25,6 +25,10 @@ const LEGACY_TEXT_SIZE = /(?:^|[\s"'`:])text-(?:xs|sm|base|lg|2xl|3xl)(?=$|[\s"'
 const RAW_PALETTE =
   /(?:^|[\s"'`:])(?:text|bg|border(?:-[trblxy])?|ring|fill|stroke|from|to|via|divide|outline|decoration)-(?:red|rose|amber|yellow|orange|emerald|green|blue|sky|indigo|slate|gray|zinc|neutral|stone|violet|purple|pink|teal|cyan|lime|fuchsia)-\d{2,3}(?=$|[\s"'`/])/;
 
+// Skala Tailwind ikut root 14px: `h-11` hanya 38,5px, bukan 44px.
+const SHORT_TOUCH_TARGET =
+  /(?:^|[\s"'`:!])(?:(?:min-|max-)?[hw]|size)-11(?=$|[\s"'`!])/;
+
 function classPatternRule(pattern, message) {
   return {
     meta: { type: 'suggestion', schema: [] },
@@ -49,6 +53,10 @@ const designPlugin = {
     'no-raw-palette-color': classPatternRule(
       RAW_PALETTE,
       'Pakai token warna (text-foreground/fg2/muted-foreground, text-destructive-text, success, warning, info, bg-card/surface/muted, border-border) supaya mode gelap dan kontras ikut. Lihat docs/design.md bagian Warna.',
+    ),
+    'no-short-touch-target': classPatternRule(
+      SHORT_TOUCH_TARGET,
+      'Kelas -11 (h-11, min-h-11, min-w-11, size-11) hanya 38,5px karena root 14px. Untuk target sentuh 44px tulis min-h-[44px] atau size-[44px]; di SelectTrigger dan TabsList pakai min-h-[44px], karena tinggi bawaannya mengalahkan h-[44px]. Lihat docs/design.md.',
     ),
   },
 };
@@ -295,6 +303,14 @@ export default tseslint.config(
     ],
     plugins: { design: designPlugin },
     rules: { 'design/no-raw-palette-color': 'error' },
+  },
+
+  // Target sentuh minimal 44px, tanpa pengecualian berkas.
+  {
+    files: ['apps/web/src/**/*.{ts,tsx}'],
+    ignores: [...TEST_FILES],
+    plugins: { design: designPlugin },
+    rules: { 'design/no-short-touch-target': 'error' },
   },
 
   // Vitest test files
