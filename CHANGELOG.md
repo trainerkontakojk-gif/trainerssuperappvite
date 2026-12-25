@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-25
 
+- fix(telefun): naikkan `ws` dari 8.23.1 ke 8.23.4 untuk menutup celah yang bisa membuat server WebSocket macet dari luar (GHSA-8862-65x6-997w, GHSA-25qv-j4h4-x525, GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr). Versinya dikunci di `overrides` `pnpm-workspace.yaml`, jadi PR Dependabot tidak ikut menaikkannya. Perilaku aplikasi tidak berubah
 - feat(web): menu Ruang nonton disembunyikan dari leader dan agen di sidebar dan Menu HP; mereka tetap bisa menonton lewat tautan dari trainer. Hak akses rute dan API tidak berubah. `authenticated-shell.spec.ts` RED lalu GREEN, dan `agent-self-browser.spec.ts` (daftar menu agen) kembali lulus
 - test(latihan): Tipe mock form ruang nonton di `ruang-nonton.spec.ts` diperbaiki supaya typecheck E2E lulus
 - feat(latihan): Di ruang nonton KETIK, skenario kini dipilih per peserta, bukan satu untuk seluruh ruang. Peserta yang punya Penugasan otomatis memakai Penugasannya; pilihan lain hanya berlaku di ruang itu dan tidak mengubah Penugasan. Isinya disalin saat ruang dibuat. Di form PDKT terlihat jumlah email yang belum dibalas tiap peserta (`GET /v1/live-rooms/waiting-emails`)
