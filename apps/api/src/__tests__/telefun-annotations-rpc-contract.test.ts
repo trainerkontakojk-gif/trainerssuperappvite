@@ -32,6 +32,15 @@ vi.mock("../lib/supabase", () => ({
   createAdminClient: mockCreateAdminClient,
 }));
 
+// Annotations follow the assessment model policy; pin it to Gemini here.
+vi.mock("../lib/ai-model-policy", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../lib/ai-model-policy")>()),
+  resolveTaskModel: vi.fn(async () => ({
+    modelId: "gemini-3.8-flash",
+    source: "policy",
+  })),
+}));
+
 // Mock Gemini
 vi.mock("../lib/gemini", () => ({
   generateGeminiContent: mockGenerateGeminiContent,
@@ -180,12 +189,13 @@ describe("Telefun Annotations RPC Contract & Checksum", () => {
       });
 
       mockGenerateGeminiContent.mockResolvedValue({
+        success: true,
         text: JSON.stringify({
           annotations: [
             {
               timestamp_ms: 1000,
               category: "strength",
-              moment: "",
+              moment: "technique_usage",
               text: "a".repeat(1000),
             },
           ],
@@ -201,7 +211,7 @@ describe("Telefun Annotations RPC Contract & Checksum", () => {
       expect(res.status).toBe(200);
       const persistedRows = insert.mock.calls[0][0];
       expect(persistedRows[0]).toMatchObject({
-        moment: "",
+        moment: "technique_usage",
         text: "a".repeat(500),
       });
 
@@ -247,6 +257,7 @@ describe("Telefun Annotations RPC Contract & Checksum", () => {
 
       // Mock Gemini response
       mockGenerateGeminiContent.mockResolvedValue({
+        success: true,
         text: JSON.stringify({
           annotations: [
             {
@@ -324,6 +335,7 @@ describe("Telefun Annotations RPC Contract & Checksum", () => {
       });
 
       mockGenerateGeminiContent.mockResolvedValue({
+        success: true,
         text: JSON.stringify({
           annotations: [
             {
@@ -350,7 +362,10 @@ describe("Telefun Annotations RPC Contract & Checksum", () => {
       expect(res.status).toBe(500);
       const json = await res.json() as any;
       expect(json.success).toBe(false);
-      expect(json.error.message).toContain("Gagal menyimpan coaching summary");
+      expect(json.error.message).toBe(
+        "Gagal menghasilkan anotasi. Silakan coba lagi.",
+      );
+      expect(JSON.stringify(json)).not.toContain("Database constraint");
     });
   });
 });

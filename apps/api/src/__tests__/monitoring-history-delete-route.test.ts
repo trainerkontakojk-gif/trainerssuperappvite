@@ -45,7 +45,7 @@ describe("Monitoring History Delete Route", () => {
   it("returns 403 for unauthorized role (agent)", async () => {
     const app = buildApp();
     const res = await app.request(
-      "/monitoring/history/telefun/00000000-0000-0000-0000-000000000001",
+      "/monitoring/history/telefun/00000000-0000-4000-8000-000000000001",
       {
         method: "DELETE",
         headers: { Authorization: "Bearer agent-token" },
@@ -57,7 +57,7 @@ describe("Monitoring History Delete Route", () => {
   it("returns 400 for unsupported modules", async () => {
     const app = buildApp();
     const res = await app.request(
-      "/monitoring/history/unknown/00000000-0000-0000-0000-000000000001",
+      "/monitoring/history/unknown/00000000-0000-4000-8000-000000000001",
       {
         method: "DELETE",
         headers: { Authorization: "Bearer admin-token" },
@@ -84,7 +84,7 @@ describe("Monitoring History Delete Route", () => {
 
   it("delegates to service and returns 200 on success", async () => {
     const app = buildApp();
-    const sessionId = "00000000-0000-0000-0000-000000000001";
+    const sessionId = "00000000-0000-4000-8000-000000000001";
     vi.mocked(deleteService.deleteMonitoringHistory).mockResolvedValue({
       module: "telefun",
       id: sessionId,
@@ -108,7 +108,7 @@ describe("Monitoring History Delete Route", () => {
 
   it("returns 404 when service throws NOT_FOUND", async () => {
     const app = buildApp();
-    const sessionId = "00000000-0000-0000-0000-000000000002";
+    const sessionId = "00000000-0000-4000-8000-000000000002";
     vi.mocked(deleteService.deleteMonitoringHistory).mockRejectedValue(
       new deleteService.MonitoringHistoryDeleteError("NOT_FOUND", "Not found"),
     );
@@ -125,7 +125,7 @@ describe("Monitoring History Delete Route", () => {
 
   it("returns 500 when service throws DELETE_FAILED", async () => {
     const app = buildApp();
-    const sessionId = "00000000-0000-0000-0000-000000000003";
+    const sessionId = "00000000-0000-4000-8000-000000000003";
     vi.mocked(deleteService.deleteMonitoringHistory).mockRejectedValue(
       new deleteService.MonitoringHistoryDeleteError("DELETE_FAILED", "Failed"),
     );
@@ -142,7 +142,7 @@ describe("Monitoring History Delete Route", () => {
 
   it("does not expose unexpected internal error messages", async () => {
     const app = buildApp();
-    const sessionId = "00000000-0000-0000-0000-000000000004";
+    const sessionId = "00000000-0000-4000-8000-000000000004";
     vi.mocked(deleteService.deleteMonitoringHistory).mockRejectedValue(
       new Error("password=secret internal SQL detail"),
     );

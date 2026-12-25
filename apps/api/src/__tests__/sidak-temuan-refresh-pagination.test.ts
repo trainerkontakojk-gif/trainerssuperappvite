@@ -54,11 +54,21 @@ function makePaginatedMock(allRows: any[]) {
   };
 }
 
+// Session selection has its own coverage; here the default mode applies.
+vi.mock("../services/sidak/scoring-policy", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("../services/sidak/scoring-policy")
+  >()),
+  getSidakSessionSelection: vi.fn().mockResolvedValue("nilai_terburuk"),
+  loadSessionCutoffResolver: vi.fn().mockResolvedValue(() => null),
+}));
+
 vi.mock("../lib/supabase", () => ({
   supabaseAdmin: { from: vi.fn() },
 }));
 
 vi.mock("../services/sidak/period-indicator", () => ({
+  getPeriods: vi.fn().mockResolvedValue([{ id: "p1", month: 1, year: 2026 }]),
   getIndicators: vi.fn().mockResolvedValue([
     { id: "ind-1", name: "Indicator 1", category: "critical", service_type: "call" },
   ]),
@@ -83,6 +93,7 @@ vi.mock("../services/sidak/period-scoring-context", () => ({
     weight: { critical_weight: 2, non_critical_weight: 1, scoring_mode: "weighted" },
     indicators: [{ id: "ind-1", name: "Indicator 1", category: "critical", service_type: "call" }],
   }),
+  freshPeriodScoringLoaders: {},
   normalizePeriodScoringRows: vi.fn((_rows: any[]) => _rows.map((r: any) => ({ ...r, indicator_category: "critical", weight: 2 }))),
 }));
 

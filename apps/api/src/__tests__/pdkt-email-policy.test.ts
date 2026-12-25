@@ -506,7 +506,7 @@ describe("pdkt-email-policy", () => {
       const instruction = buildPdktSystemInstruction(policy);
 
       expect(instruction).toContain("GAYA PENULISAN REALISTIS");
-      expect(instruction).toContain("typo");
+      expect(instruction).toContain("salah ketik");
     });
 
     it("does not include realistic writing instructions when style is training", () => {

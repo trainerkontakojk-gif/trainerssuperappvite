@@ -38,7 +38,8 @@ function buildMockClient(overrides: Record<string, any> = {}) {
     eq: vi.fn(() => m),
     in: vi.fn(() => m),
     order: vi.fn(() => m),
-    limit: vi.fn().mockResolvedValue({ data: [{ id: "1" }], error: null }),
+    limit: vi.fn(() => m),
+    range: vi.fn().mockResolvedValue({ data: [{ id: "1" }], error: null }),
     neq: vi.fn(() => m),
     or: vi.fn(() => m),
     insert: vi.fn(() => m),
@@ -452,7 +453,7 @@ function makeStoredMailboxRow(overrides: Record<string, any> = {}) {
 describe("fetchMailboxItems", () => {
   it("returns empty array when no data", async () => {
     const client = buildMockClient({
-      limit: vi.fn().mockResolvedValue({ data: [], error: null }),
+      range: vi.fn().mockResolvedValue({ data: [], error: null }),
     });
     const result = await fetchMailboxItems(client, agentActor);
     expect(result).toEqual([]);
@@ -460,18 +461,18 @@ describe("fetchMailboxItems", () => {
 
   it("throws on error", async () => {
     const client = buildMockClient({
-      limit: vi
+      range: vi
         .fn()
         .mockResolvedValue({ data: null, error: { message: "fail" } }),
     });
-    await expect(fetchMailboxItems(client, agentActor)).rejects.toThrow(
-      "Gagal mengambil data mailbox.",
-    );
+    await expect(fetchMailboxItems(client, agentActor)).rejects.toEqual({
+      message: "fail",
+    });
   });
 
   it("keeps the list payload free of inline attachment base64", async () => {
     const client = buildMockClient({
-      limit: vi.fn().mockResolvedValue({
+      range: vi.fn().mockResolvedValue({
         data: [makeStoredMailboxRow()],
         error: null,
       }),
@@ -490,7 +491,7 @@ describe("fetchMailboxItems", () => {
   it("shrinks the stored row by every duplicated inline attachment copy", async () => {
     const storedRow = makeStoredMailboxRow();
     const client = buildMockClient({
-      limit: vi.fn().mockResolvedValue({ data: [storedRow], error: null }),
+      range: vi.fn().mockResolvedValue({ data: [storedRow], error: null }),
     });
 
     const [listRow] = await fetchMailboxItems(client, agentActor);
@@ -508,7 +509,7 @@ describe("fetchMailboxItems", () => {
 
   it("keeps lightweight mailbox fields and permissions intact", async () => {
     const client = buildMockClient({
-      limit: vi.fn().mockResolvedValue({
+      range: vi.fn().mockResolvedValue({
         data: [makeStoredMailboxRow()],
         error: null,
       }),
@@ -517,7 +518,10 @@ describe("fetchMailboxItems", () => {
     const [item] = await fetchMailboxItems(client, agentActor);
     expect(item.subject).toBe("Keluhan transaksi");
     expect(item.status).toBe("open");
-    expect(item.permissions).toEqual({ can_delete: true });
+    expect(item.permissions).toEqual({
+      can_delete: true,
+      can_reply: true,
+    });
 
     const projection = client.select.mock.calls[0]?.[0];
     expect(projection).not.toBe("*");

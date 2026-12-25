@@ -433,7 +433,11 @@ describe("POST /score/:id/rerun", () => {
       SESSION_ID,
       USER_ID,
       undefined,
-      { fresh: true, claimTokenHash: claimedToken },
+      {
+        fresh: true,
+        claimTokenHash: claimedToken,
+        modelId: expect.any(String),
+      },
     );
     expect(typeof claimedToken).toBe("string");
     expect(db.client.rpc).toHaveBeenCalledWith(
@@ -462,6 +466,7 @@ describe("POST /score/:id/rerun", () => {
     expect(mocks.generateCoachingSummary).toHaveBeenCalledWith(
       SESSION_ID,
       USER_ID,
+      undefined,
     );
   });
 

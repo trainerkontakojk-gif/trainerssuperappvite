@@ -204,6 +204,7 @@ function buildQueryResult(data: Record<string, unknown> | null) {
     eq: vi.fn(() => query),
     order: vi.fn(() => query),
     limit: vi.fn(() => query),
+    lte: vi.fn(() => query),
     maybeSingle: vi.fn(async () => ({ data, error: null })),
   };
   return query;
@@ -219,6 +220,7 @@ describe("flushLiveUsage — per-minute billing payload", () => {
           output_price_usd_per_million: 12,
         });
       }
+      if (table === "ai_pricing_schedule") return buildQueryResult(null);
       if (table === "ai_billing_settings") {
         return buildQueryResult({ usd_to_idr_rate: 15_000 });
       }

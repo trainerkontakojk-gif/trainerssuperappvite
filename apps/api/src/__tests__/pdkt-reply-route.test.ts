@@ -24,12 +24,22 @@ function buildMockClient() {
     update: vi.fn(() => m),
     neq: vi.fn(() => m),
     or: vi.fn(() => m),
+    range: vi.fn(() => ({ data: [], error: null })),
     maybeSingle: mockMaybeSingle,
   };
   return m;
 }
 
 const mockSupabaseAdmin = buildMockClient();
+
+// Practice limits have their own coverage; here every module is open.
+vi.mock("../services/practice-quota", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../services/practice-quota")>()),
+  assertPracticeOpen: vi.fn().mockResolvedValue(undefined),
+  consumePracticeQuota: vi.fn().mockResolvedValue(true),
+  ensurePdktReplyCounted: vi.fn().mockResolvedValue(undefined),
+  refundPracticeQuota: vi.fn().mockResolvedValue(undefined),
+}));
 
 vi.mock("../lib/supabase", () => ({
   createAdminClient: () => mockSupabaseAdmin,
@@ -39,24 +49,6 @@ vi.mock("../lib/supabase", () => ({
     return client;
   },
   supabaseAdmin: mockSupabaseAdmin,
-}));
-
-vi.mock("../middleware/role", () => ({
-  requireRole: (...roles: string[]) => {
-    return async (c: any, next: any) => {
-      const profile = c.get("profile");
-      if (!profile || !roles.includes(profile.role)) {
-        return c.json(
-          {
-            success: false,
-            error: { code: "FORBIDDEN", message: "Access denied." },
-          },
-          403,
-        );
-      }
-      await next();
-    };
-  },
 }));
 
 vi.mock("../middleware/rateLimit", () => ({
@@ -94,7 +86,7 @@ beforeEach(() => {
   mockSingle.mockResolvedValue({ data: null, error: null });
   mockMaybeSingle.mockResolvedValue({ data: null, error: null });
   mockRpc.mockImplementation((name: string) =>
-    name === "submit_pdkt_mailbox_reply_with_outcome"
+    name === "submit_pdkt_mailbox_reply_with_subject"
       ? {
           data: { history_id: "history-123", created: true },
           error: null,
@@ -122,7 +114,7 @@ describe("PDKT Reply Route E2E", () => {
             Authorization: "Bearer test-token",
           },
           body: JSON.stringify({
-            mailboxId: "00000000-0000-0000-0000-000000000001",
+            mailboxId: "00000000-0000-4000-8000-000000000001",
             reply: {
               id: "reply-1",
               from: "cc@ojk.go.id",
@@ -141,11 +133,13 @@ describe("PDKT Reply Route E2E", () => {
         expect(json.success).toBe(true);
         expect(json.data.historyId).toBe("history-123");
         expect(mockRpc).toHaveBeenCalledWith(
-          "submit_pdkt_mailbox_reply_with_outcome",
+          "submit_pdkt_mailbox_reply_with_subject",
           {
-            p_mailbox_id: "00000000-0000-0000-0000-000000000001",
+            p_mailbox_id: "00000000-0000-4000-8000-000000000001",
             p_agent_reply: expect.objectContaining({ isAgent: true }),
             p_time_taken: 60,
+            p_subject_type: "self",
+            p_subject_peserta_id: null,
           },
         );
       },
@@ -169,7 +163,7 @@ describe("PDKT Reply Route E2E", () => {
           Authorization: "Bearer test-token",
         },
         body: JSON.stringify({
-          mailboxId: "00000000-0000-0000-0000-000000000001",
+          mailboxId: "00000000-0000-4000-8000-000000000001",
           reply: {
             id: "reply-retry",
             from: "cc@ojk.go.id",
@@ -186,9 +180,9 @@ describe("PDKT Reply Route E2E", () => {
       expect(res.status).toBe(200);
       expect((await res.json()).data.historyId).toBe("history-existing");
       expect(mockRpc).toHaveBeenCalledWith(
-        "submit_pdkt_mailbox_reply_with_outcome",
+        "submit_pdkt_mailbox_reply_with_subject",
         expect.objectContaining({
-          p_mailbox_id: "00000000-0000-0000-0000-000000000001",
+          p_mailbox_id: "00000000-0000-4000-8000-000000000001",
         }),
       );
     });
@@ -199,7 +193,7 @@ describe("PDKT Reply Route E2E", () => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          mailboxId: "00000000-0000-0000-0000-000000000001",
+          mailboxId: "00000000-0000-4000-8000-000000000001",
           reply: {
             id: "x",
             from: "a",
@@ -245,7 +239,7 @@ describe("PDKT Reply Route E2E", () => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          mailboxId: "00000000-0000-0000-0000-000000000001",
+          mailboxId: "00000000-0000-4000-8000-000000000001",
           reply: { id: "x" }, // missing fields
           timeTaken: 1,
         }),
@@ -260,7 +254,7 @@ describe("PDKT Reply Route E2E", () => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          mailboxId: "00000000-0000-0000-0000-000000000001",
+          mailboxId: "00000000-0000-4000-8000-000000000001",
           reply: {
             id: "reply-1",
             from: "cc@ojk.go.id",
@@ -285,7 +279,7 @@ describe("PDKT Reply Route E2E", () => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          mailboxId: "00000000-0000-0000-0000-000000000001",
+          mailboxId: "00000000-0000-4000-8000-000000000001",
           reply: {
             id: "reply-1",
             from: "cc@ojk.go.id",
@@ -302,7 +296,7 @@ describe("PDKT Reply Route E2E", () => {
 
       expect(res.status).toBe(200);
       expect(mockRpc).toHaveBeenCalledWith(
-        "submit_pdkt_mailbox_reply_with_outcome",
+        "submit_pdkt_mailbox_reply_with_subject",
         expect.objectContaining({
           p_agent_reply: expect.objectContaining({ attachments: [attachment] }),
         }),
@@ -329,7 +323,7 @@ describe("PDKT Reply Route E2E", () => {
             Authorization: "Bearer test-token",
           },
           body: JSON.stringify({
-            mailboxId: "00000000-0000-0000-0000-000000000001",
+            mailboxId: "00000000-0000-4000-8000-000000000001",
             reply: {
               id: "reply-mapped-error",
               from: "cc@ojk.go.id",
@@ -361,7 +355,7 @@ describe("PDKT Reply Route E2E", () => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          mailboxId: "00000000-0000-0000-0000-000000000001",
+          mailboxId: "00000000-0000-4000-8000-000000000001",
           reply: {
             id: "reply-1",
             from: "cc@ojk.go.id",
@@ -408,7 +402,7 @@ describe("PDKT Reply Route E2E", () => {
       });
 
       const res = await app.request(
-        "/api/v1/pdkt/history/eval/00000000-0000-0000-0000-000000000001",
+        "/api/v1/pdkt/history/eval/00000000-0000-4000-8000-000000000001",
         { headers: { Authorization: "Bearer test-token" } },
       );
 
@@ -420,7 +414,7 @@ describe("PDKT Reply Route E2E", () => {
       expect(client.eq).toHaveBeenCalledTimes(1);
       expect(client.eq).toHaveBeenCalledWith(
         "id",
-        "00000000-0000-0000-0000-000000000001",
+        "00000000-0000-4000-8000-000000000001",
       );
     });
 

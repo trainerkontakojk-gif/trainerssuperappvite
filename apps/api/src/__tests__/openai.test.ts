@@ -117,7 +117,13 @@ describe("direct OpenAI Responses API", () => {
     expect(logAiUsage).toHaveBeenCalledTimes(1);
     expect(logAiUsage).toHaveBeenCalledWith(expect.objectContaining({
       status: "success",
-      tokens: { inputTokens: 11, outputTokens: 7, totalTokens: 18 },
+      tokens: {
+        inputTextTokens: 11,
+        cachedInputTextTokens: 0,
+        inputTokens: 11,
+        outputTokens: 7,
+        totalTokens: 18,
+      },
       requestId: expect.stringMatching(/^openai-/),
     }));
   });
@@ -141,7 +147,11 @@ describe("direct OpenAI Responses API", () => {
     expect(result.text).toBeUndefined();
     expect(logAiUsage).toHaveBeenCalledWith(expect.objectContaining({
       status: "failed",
-      tokens: { inputTokens: 0, outputTokens: 0, totalTokens: 0 },
+      tokens: expect.objectContaining({
+        inputTokens: 0,
+        outputTokens: 0,
+        totalTokens: 0,
+      }),
     }));
   });
 

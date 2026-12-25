@@ -19,34 +19,33 @@ function buildMockClient() {
     update: vi.fn(() => m),
     neq: vi.fn(() => m),
     maybeSingle: mockMaybeSingle,
+    storage: {
+      from: () => ({
+        upload: async () => ({ data: {}, error: null }),
+        getPublicUrl: (path: string) => ({
+          data: { publicUrl: `https://storage.test/${path}` },
+        }),
+      }),
+    },
   };
   return m;
 }
 
 const mockSupabaseAdmin = buildMockClient();
 
+// Practice limits have their own coverage; here every module is open.
+vi.mock("../services/practice-quota", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../services/practice-quota")>()),
+  assertPracticeOpen: vi.fn().mockResolvedValue(undefined),
+  consumePracticeQuota: vi.fn().mockResolvedValue(true),
+  ensurePdktReplyCounted: vi.fn().mockResolvedValue(undefined),
+  refundPracticeQuota: vi.fn().mockResolvedValue(undefined),
+}));
+
 vi.mock("../lib/supabase", () => ({
   createAdminClient: () => mockSupabaseAdmin,
   createUserClient: (_token: string) => buildMockClient(),
   supabaseAdmin: mockSupabaseAdmin,
-}));
-
-vi.mock("../middleware/role", () => ({
-  requireRole: (...roles: string[]) => {
-    return async (c: any, next: any) => {
-      const profile = c.get("profile");
-      if (!profile || !roles.includes(profile.role)) {
-        return c.json(
-          {
-            success: false,
-            error: { code: "FORBIDDEN", message: "Access denied." },
-          },
-          403,
-        );
-      }
-      await next();
-    };
-  },
 }));
 
 vi.mock("../middleware/rateLimit", () => ({
@@ -317,8 +316,11 @@ describe("PDKT Mailbox Batch Route E2E", () => {
       expect(mockRpc).toHaveBeenCalledWith(
         "submit_pdkt_mailbox_batch",
         expect.objectContaining({
+          // Stored as a Storage link, never as a base64 copy.
           p_inbound_email: expect.objectContaining({
-            attachments: [attachment],
+            attachments: [
+              expect.stringMatching(/^https:\/\/storage\.test\/.+\.png$/),
+            ],
           }),
         }),
       );

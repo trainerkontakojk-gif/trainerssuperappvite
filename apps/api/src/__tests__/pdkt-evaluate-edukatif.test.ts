@@ -2,6 +2,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockCallAI = vi.hoisted(() => vi.fn());
 
+vi.mock("../lib/supabase", () => ({
+  createAdminClient: () => ({
+    // No stored model policy: every AI task uses its code default.
+    from: () => ({ select: async () => ({ data: [], error: null }) }),
+  }),
+}));
+
 vi.mock("../services/pdkt/shared-utils", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("../services/pdkt/shared-utils")>();

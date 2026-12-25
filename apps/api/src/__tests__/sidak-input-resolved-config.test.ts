@@ -25,10 +25,18 @@ vi.mock("../lib/supabase", () => ({
 }));
 
 import * as sidakService from "../services/sidak-service";
+import {
+  invalidateIndicators,
+  invalidatePeriods,
+} from "../services/sidak/period-indicator";
+import { invalidatePublishedRuleVersions } from "../services/sidak/rule-version-resolver";
 
 describe("getResolvedInputConfig service and API route", () => {
   beforeEach(() => {
     pendingResolve = () => ({ data: [], error: null });
+    invalidatePublishedRuleVersions();
+    invalidateIndicators();
+    invalidatePeriods();
   });
 
   it("resolves BKO indicators from the effective period rule version", async () => {

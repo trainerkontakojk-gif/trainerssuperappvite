@@ -374,6 +374,8 @@ function buildAgentDetailData(selectedService: string | null) {
 
 describe("useAgentDetail", () => {
   beforeEach(() => {
+    // The page opens on the running QA year; the fixtures are from May 2026.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-05-23T12:00:00Z") });
     useAuthStore.setState({ session: null, profile: null });
     useApiMock.mockImplementation((path: string | null) => {
       const serviceType = path
@@ -389,6 +391,7 @@ describe("useAgentDetail", () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.clearAllMocks();
   });
 

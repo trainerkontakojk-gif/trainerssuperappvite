@@ -1,5 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
+vi.mock("../lib/supabase", () => ({
+  createAdminClient: () => ({
+    // No stored model policy: every AI task uses its code default.
+    from: () => ({ select: async () => ({ data: [], error: null }) }),
+  }),
+}));
+
 vi.mock("../lib/gemini", () => ({
   generateGeminiContent: vi.fn(),
 }));
@@ -391,7 +398,9 @@ describe("generateScenarioEmailTemplate", () => {
         buildConfig(),
       );
       expect(result.success).toBe(false);
-      expect(result.error).toContain("Tidak ada data JSON");
+      expect(result.error).toBe(
+        "AI belum bisa membuat template. Coba lagi beberapa saat lagi.",
+      );
     });
 
   });
@@ -635,7 +644,9 @@ describe("initializeEmailSession", () => {
 
       const result = await initializeEmailSession(buildConfig());
       expect(result.success).toBe(false);
-      expect(result.error).toBe("Layanan AI tidak tersedia.");
+      expect(result.error).toBe(
+        "AI belum bisa membuat email konsumen. Coba lagi beberapa saat lagi.",
+      );
     });
   });
 
@@ -765,7 +776,7 @@ describe("resolvePdktGenerationConfig", () => {
         consumerTypeId: "ramah",
         identity: mockIdentity,
       }),
-    ).toThrow("Scenario atau consumer type tidak ditemukan.");
+    ).toThrow("Skenario atau karakter konsumen tidak ditemukan.");
   });
 
   it("throws when consumer type not found", () => {
@@ -775,7 +786,7 @@ describe("resolvePdktGenerationConfig", () => {
         consumerTypeId: "nonexistent",
         identity: mockIdentity,
       }),
-    ).toThrow("Scenario atau consumer type tidak ditemukan.");
+    ).toThrow("Skenario atau karakter konsumen tidak ditemukan.");
   });
 });
 

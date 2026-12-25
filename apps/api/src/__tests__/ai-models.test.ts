@@ -37,7 +37,7 @@ describe("ai model registry", () => {
   it("returns text models for qa-analyzer", () => {
     const models = getModelsForModule("qa-analyzer");
 
-    expect(models.some((model) => model.id === "gemini-3.5-flash")).toBe(true);
+    expect(models.some((model) => model.id === "gemini-3.8-flash")).toBe(true);
     expect(models.every((model) => model.capabilities?.supportsText)).toBe(
       true,
     );
@@ -53,22 +53,29 @@ describe("ai model registry", () => {
       "gemini-3.8-live",
       "gemini-4-live",
       "gemini-3.1-flash-live-preview",
+      "openai-gpt-live-1.2",
+      "openai-gpt-live-1.1",
+      "openai-realtime-2.1",
+      "openai-realtime-2.1-mini",
+      "elevenlabs-realtime-v1-max",
+      "elevenlabs-realtime-v1-mini",
     ]);
-    expect(models.every((model) => model.provider === "gemini")).toBe(true);
     expect(models.every((model) => model.realtime?.supportsAudio)).toBe(true);
   });
 
-  it("exposes only direct Gemini and OpenAI active text models", () => {
+  it("offers only the listed KETIK/PDKT models and still resolves saved older ones", () => {
     expect(
       [
         "gemini-3.8-flash",
         "gemini-3.5-flash-lite",
-        "gpt-5.6-luna",
-        "gpt-5.4-mini",
+        "openai-gpt-6-luna",
+        "gpt-6.1-terra",
       ].every((id) => KETIK_PDKT_MODELS.some((model) => model.id === id)),
     ).toBe(true);
     expect(
-      KETIK_PDKT_MODELS.some((model) => model.id === "gemini-3.7-flash"),
+      KETIK_PDKT_MODELS.some((model) =>
+        ["gemini-3.7-flash", "gpt-5.6-luna", "gpt-5.4-mini"].includes(model.id),
+      ),
     ).toBe(false);
     expect(resolveModelProvider("gpt-5.6-luna")).toMatchObject({
       modelId: "gpt-5.6-luna",
@@ -82,15 +89,15 @@ describe("ai model registry", () => {
     });
     expect(
       KETIK_PDKT_MODELS.every((model) =>
-        ["gemini", "openai"].includes(model.provider),
+        ["gemini", "openai", "sumopod"].includes(model.provider),
       ),
     ).toBe(true);
   });
 
-  it("keeps the active provider contract limited to Gemini and OpenAI", () => {
+  it("keeps the active provider contract limited to Gemini, OpenAI, and SumoPod", () => {
     expect(
       [...TEXT_MODELS, ...IMAGE_GENERATION_MODELS].every((model) =>
-        ["gemini", "openai"].includes(model.provider),
+        ["gemini", "openai", "sumopod"].includes(model.provider),
       ),
     ).toBe(true);
     expect(
