@@ -174,6 +174,11 @@ test.describe("Penugasan ke peserta resmi (hermetic)", () => {
         .getByRole("checkbox", { name: secondScenario.title })
         .check();
       await noSideScroll(page);
+      if (await page.evaluate(() => matchMedia("(any-pointer: coarse)").matches))
+        // Di bawah 16px iPhone memperbesar halaman saat isian diketuk.
+        await expect(
+          dialog.getByRole("searchbox", { name: "Cari peserta" }),
+        ).toHaveCSS("font-size", "16px");
       await page.screenshot({ path: info.outputPath("penugasan.png") });
       await dialog
         .getByRole("button", { name: "Tugaskan ke 2 peserta" })
@@ -188,8 +193,20 @@ test.describe("Penugasan ke peserta resmi (hermetic)", () => {
         },
       ]);
 
+      // Siti belum punya penugasan, jadi hanya Budi yang disebut terdampak.
+      const confirm = page.getByRole("dialog", {
+        name: "Lepas penugasan 1 peserta?",
+      });
+      await dialog.getByRole("button", { name: "Lepas penugasan" }).click();
+      await expect(confirm).toBeVisible();
+      await page.screenshot({ path: info.outputPath("lepas.png") });
+      await confirm.getByRole("button", { name: "Batal" }).click();
+      await expect(confirm).toBeHidden();
+      expect(sent).toHaveLength(1);
+
       await people.getByRole("checkbox", { name: /Siti Aminah/ }).uncheck();
       await dialog.getByRole("button", { name: "Lepas penugasan" }).click();
+      await confirm.getByRole("button", { name: "Lepas penugasan" }).click();
       await expect(dialog.getByRole("status")).toHaveText("Penugasan dilepas.");
       expect(sent[1]).toEqual({ participantIds: [BUDI.id] });
       await expect(people.getByRole("listitem").first()).toContainText(

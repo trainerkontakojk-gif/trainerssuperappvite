@@ -206,7 +206,7 @@ export default function ProfilerYearOverview({
           <label className="flex flex-wrap items-center gap-2 text-label">
             Status peserta
             <select
-              className="min-h-11 rounded-md border bg-background px-3"
+              className="min-h-[44px] rounded-md border bg-background px-3 any-pointer-coarse:text-[16px]"
               value={employment}
               onChange={(e) => setEmployment(e.target.value)}
             >
@@ -290,7 +290,7 @@ export default function ProfilerYearOverview({
                       variant="outline"
                       size="lg"
                       onClick={() => setRetryKey((key) => key + 1)}
-                      className="min-h-11"
+                      className="min-h-[44px]"
                     >
                       Coba lagi
                     </Button>

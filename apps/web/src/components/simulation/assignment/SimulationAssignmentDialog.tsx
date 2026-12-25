@@ -6,6 +6,7 @@ import {
 } from "@trainers/types";
 import { ApiError } from "@/lib/api";
 import { simulationAssignmentsApi } from "@/lib/simulation-assignments";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import {
   AssignmentDialogFrame,
@@ -57,6 +58,7 @@ export function SimulationAssignmentDialog({
   });
   const [people, setPeople] = useState<ReadonlySet<string>>(new Set());
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
+  const [confirmingRemove, setConfirmingRemove] = useState(false);
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
   const mounted = useRef(true);
   const loading = state.status === "loading";
@@ -134,7 +136,7 @@ export function SimulationAssignmentDialog({
   };
 
   const participantIds = [...people];
-  const canRemove = participantIds.some(assignmentOf);
+  const assignedCount = participantIds.filter(assignmentOf).length;
 
   return (
     <AssignmentDialogFrame
@@ -150,13 +152,8 @@ export function SimulationAssignmentDialog({
             type="button"
             variant="outline"
             className="min-h-[44px]"
-            disabled={saving || !canRemove}
-            onClick={() =>
-              void run(
-                () => simulationAssignmentsApi.remove(module, participantIds),
-                "Penugasan dilepas.",
-              )
-            }
+            disabled={saving || !assignedCount}
+            onClick={() => setConfirmingRemove(true)}
           >
             Lepas penugasan
           </Button>
@@ -242,6 +239,22 @@ export function SimulationAssignmentDialog({
           </AssignmentStep>
         </>
       )}
+      <ConfirmDialog
+        open={confirmingRemove}
+        container={container}
+        title={`Lepas penugasan ${assignedCount} peserta?`}
+        description="Skenario yang ditugaskan tidak lagi terpakai otomatis. Untuk mengembalikannya, tugaskan lagi."
+        confirmLabel="Lepas penugasan"
+        confirmVariant="default"
+        onConfirm={() => {
+          setConfirmingRemove(false);
+          void run(
+            () => simulationAssignmentsApi.remove(module, participantIds),
+            "Penugasan dilepas.",
+          );
+        }}
+        onCancel={() => setConfirmingRemove(false)}
+      />
     </AssignmentDialogFrame>
   );
 }

@@ -55,6 +55,7 @@ function ConsumerEmail({
   section,
   owner,
   large,
+  stacked,
 }: {
   email: LiveRoomPdkt["email"];
   /** The paragraph the participant has on screen, from 1. */
@@ -62,6 +63,8 @@ function ConsumerEmail({
   /** Named only when two participants answer different emails. */
   owner: string | null;
   large: boolean;
+  /** Part of a scrolling stack: scrolling past the end moves the stack. */
+  stacked: boolean;
 }) {
   const article = useRef<HTMLElement>(null);
   const touchedAt = useRef(0);
@@ -94,7 +97,10 @@ function ConsumerEmail({
       onKeyDown={touched}
       aria-label="Email konsumen"
       tabIndex={0}
-      className="flex min-h-0 min-w-0 flex-col gap-3 overflow-y-auto overscroll-contain rounded-xl border border-border bg-card px-4 py-4 sm:px-6 sm:py-5"
+      className={cn(
+        "flex min-h-0 min-w-0 flex-col gap-3 overflow-y-auto overscroll-contain rounded-xl border border-border bg-card px-4 py-4 sm:px-6 sm:py-5",
+        stacked && "max-lg:overscroll-auto",
+      )}
     >
       <header className="flex flex-col gap-0.5">
         <span className="text-label font-semibold text-module-pdkt">
@@ -134,10 +140,12 @@ function Draft({
   name,
   text,
   large,
+  stacked,
 }: {
   name: string;
   text: string;
   large: boolean;
+  stacked: boolean;
 }) {
   const { scroller, content, atBottom, onScroll, follow } =
     useFollowBottom(text);
@@ -151,7 +159,10 @@ function Draft({
         aria-live="off"
         tabIndex={0}
         onScroll={onScroll}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6"
+        className={cn(
+          "min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6",
+          stacked && "max-lg:overscroll-auto",
+        )}
       >
         <div
           ref={content}
@@ -183,10 +194,12 @@ function Reply({
   participant: { name, pdkt },
   clockOffset,
   large,
+  stacked,
 }: {
   participant: LiveRoomParticipant;
   clockOffset: number;
   large: boolean;
+  stacked: boolean;
 }) {
   const now = useNow() - clockOffset;
   const text = pdkt?.text ?? "";
@@ -223,7 +236,7 @@ function Reply({
         <span className="text-label text-fg2 tabular-nums">{words} kata</span>
       </header>
       {text ? (
-        <Draft name={name} text={text} large={large} />
+        <Draft name={name} text={text} large={large} stacked={stacked} />
       ) : (
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-1 p-4 text-center">
           <p
@@ -283,6 +296,8 @@ export function LiveRoomPdktStage({
       ) === index,
   );
   const columns = emails.length + participants.length;
+  // Below lg the panels sit under each other; three no longer fit one screen.
+  const stacked = columns > 2;
   return (
     <div
       className={cn(
@@ -290,6 +305,8 @@ export function LiveRoomPdktStage({
         columns === 2 && "lg:grid-cols-2",
         columns === 3 && "lg:grid-cols-3",
         columns === 4 && "lg:grid-cols-2",
+        stacked &&
+          "max-lg:auto-rows-[minmax(340px,1fr)] max-lg:overflow-y-auto",
         className,
       )}
     >
@@ -303,6 +320,7 @@ export function LiveRoomPdktStage({
           }
           owner={emails.length > 1 ? person.name : null}
           large={large}
+          stacked={stacked}
         />
       ))}
       {participants.map((participant) => (
@@ -311,6 +329,7 @@ export function LiveRoomPdktStage({
           participant={participant}
           clockOffset={clockOffset}
           large={large}
+          stacked={stacked}
         />
       ))}
     </div>

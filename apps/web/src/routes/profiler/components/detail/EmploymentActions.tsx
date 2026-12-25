@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { profilerClient, unwrapResponse } from "@/lib/api";
 import { getErrorMessage } from "@/lib/api/unwrap-response";
+import { notify } from "@/lib/toast";
 
 const labels = {
   schedule: "Tandai Resign",
@@ -37,7 +38,7 @@ type State =
 type Event =
   | { type: "open"; action: Action; date: string }
   | { type: "date" | "note" | "error"; value: string }
-  | { type: "save" | "close" };
+  | { type: "save" | "saved" | "close" };
 function reduce(state: State, event: Event): State {
   switch (event.type) {
     case "open":
@@ -49,6 +50,8 @@ function reduce(state: State, event: Event): State {
       };
     case "close":
       return state.status === "saving" ? state : { status: "closed" };
+    case "saved":
+      return { status: "closed" };
     case "save":
       return state.status === "editing"
         ? { ...state, status: "saving", error: undefined }
@@ -62,9 +65,12 @@ function reduce(state: State, event: Event): State {
 export function EmploymentActions({
   person,
   readOnly,
+  onSaved,
 }: {
   person: ProfilerPeserta;
   readOnly: boolean;
+  /** Reloads this person; the dialog stays busy until it is done. */
+  onSaved: () => Promise<void>;
 }) {
   const [state, dispatch] = useReducer(reduce, { status: "closed" });
   const current = person.employment;
@@ -95,7 +101,7 @@ export function EmploymentActions({
           <Button
             key={action}
             variant="outline"
-            className="min-h-11"
+            className="min-h-[44px]"
             onClick={() =>
               dispatch({
                 type: "open",
@@ -140,7 +146,9 @@ export function EmploymentActions({
                       json,
                     }),
                   );
-                  window.location.reload();
+                  await onSaved();
+                  dispatch({ type: "saved" });
+                  notify.success("Status kepegawaian tersimpan");
                 } catch (err) {
                   dispatch({
                     type: "error",
@@ -159,7 +167,7 @@ export function EmploymentActions({
                       ? "Tanggal masuk kembali"
                       : "Hari terakhir bekerja"}
                     <input
-                      className="min-h-11 w-full rounded-md border bg-background px-3"
+                      className="min-h-[44px] w-full rounded-md border bg-background px-3 any-pointer-coarse:text-[16px]"
                       type="date"
                       required
                       max={
@@ -189,7 +197,7 @@ export function EmploymentActions({
                     ? "Alasan koreksi"
                     : "Catatan (opsional)"}
                   <textarea
-                    className="rounded-md border bg-background p-3"
+                    className="rounded-md border bg-background p-3 any-pointer-coarse:text-[16px]"
                     required={state.action === "correct"}
                     value={state.note}
                     maxLength={500}
@@ -219,12 +227,21 @@ export function EmploymentActions({
                       ulang.
                     </label>
                   )}
-                {state.error && <p role="alert">{state.error}</p>}
+                {state.error && (
+                  <p role="alert" className="text-destructive-text">
+                    {state.error}
+                  </p>
+                )}
                 <DialogFooter>
-                  <Button type="button" variant="outline" onClick={close}>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="min-h-[44px] px-4"
+                    onClick={close}
+                  >
                     Batal
                   </Button>
-                  <Button type="submit">
+                  <Button type="submit" className="min-h-[44px] px-4">
                     {saving
                       ? "Menyimpan…"
                       : state.action === "schedule"

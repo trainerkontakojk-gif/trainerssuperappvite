@@ -31,9 +31,9 @@ export const categoryTone: Record<TnaAgentCategory, StatusTone> = {
 };
 export const categoryHelp: Record<TnaAgentCategory, string> = {
   coaching:
-    "Rata-rata di bawah 95 dan minimal dua dari tiga bulan di bawah 95. Yang paling mendesak di atas.",
+    `Rata-rata di bawah ${SIDAK_QA_TARGET} dan minimal dua dari tiga bulan di bawah ${SIDAK_QA_TARGET}. Yang paling mendesak di atas.`,
   pantau:
-    "Ada bulan di bawah 95, atau rata-rata turun minimal 2 poin dari 12 bulan sebelumnya. Cek lagi saat periode berikutnya ditutup.",
+    `Ada bulan di bawah ${SIDAK_QA_TARGET}, atau rata-rata turun minimal 2 poin dari 12 bulan sebelumnya. Cek lagi saat periode berikutnya ditutup.`,
   perbaiki:
     "Skor aman, tetapi parameter yang sama selain Proper Input salah tiga bulan berturut-turut.",
   pertahankan:

@@ -2,6 +2,7 @@ import { wibToday } from "@trainers/types";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { profilerApi } from "../../lib/profilerService";
+import { clearRecentData } from "../../lib/api/recent-data";
 import { notify } from "../../lib/toast";
 import { getErrorMessage } from "../../lib/api/unwrap-response";
 import type {
@@ -362,6 +363,20 @@ function ProfilerWorkspacePage() {
     [],
   );
 
+  const reloadBatch = async (batchName: string) => {
+    // Status kepegawaian juga mengubah daftar dan target di SIDAK dan TNA.
+    clearRecentData();
+    try {
+      handlePesertaChange(
+        batchName,
+        await profilerApi.getPesertaByBatch(batchName),
+      );
+    } catch (err) {
+      console.error("Failed to reload peserta:", err);
+      setPesertaError("Gagal memuat peserta folder ini. Coba lagi.");
+    }
+  };
+
   // Peserta yang dipindah keluar dari folder aktif; daftar folder tujuan
   // dimuat ulang saat dibuka supaya urutannya mengikuti server.
   const handleMoved = useCallback(
@@ -468,7 +483,7 @@ function ProfilerWorkspacePage() {
               <label className="flex flex-wrap items-center gap-2 text-label">
                 Status kepegawaian
                 <select
-                  className="min-h-11 rounded-md border bg-background px-3"
+                  className="min-h-[44px] rounded-md border bg-background px-3 any-pointer-coarse:text-[16px]"
                   value={employmentFilter}
                   onChange={(e) => setEmploymentFilter(e.target.value)}
                 >
@@ -609,6 +624,7 @@ function ProfilerWorkspacePage() {
                 onMoved={(ids, target) =>
                   handleMoved(activeFolder.name, ids, target)
                 }
+                onReload={() => reloadBatch(activeFolder.name)}
                 loading={!batchPeserta && !pesertaError}
                 error={pesertaError}
                 onRetry={() => {

@@ -347,6 +347,10 @@ test.describe("Ruang nonton (hermetic)", () => {
 
       const log = page.getByRole("log", { name: `Percakapan ${BUDI.nama}` });
       await expect(log.getByText(/Pesan 30 Budi/)).toBeInViewport();
+      // Jam pesan berformat Indonesia, apa pun bahasa browsernya.
+      await expect(log.locator("time").first()).toHaveText(
+        /^\d{2}\.\d{2}\.\d{2}$/,
+      );
       await expect(page.getByText("Sisa 08:24")).toBeVisible();
       await expect(
         page.getByText(`Menunggu balasan ${BUDI.nama}`),
@@ -636,6 +640,22 @@ test.describe("Ruang nonton (hermetic)", () => {
         .toBeLessThan(5);
       await expect(email).toHaveCount(1);
       await page.screenshot({ path: info.outputPath("pdkt-berdua.png") });
+      if (page.viewportSize()!.width < 1024) {
+        // Tiga panel tidak dihimpit ke satu layar: tiap balasan terbaca, dan
+        // panel terakhir dicapai dengan menggulir.
+        for (const name of [BUDI.nama, SITI.nama]) {
+          const panel = page.getByRole("region", { name });
+          await panel.scrollIntoViewIfNeeded();
+          await expect(panel.getByRole("log")).toBeInViewport();
+          expect((await panel.boundingBox())!.height).toBeGreaterThanOrEqual(
+            340,
+          );
+        }
+        await noSideScroll(page);
+        await page.screenshot({
+          path: info.outputPath("pdkt-berdua-bawah.png"),
+        });
+      }
       expectHermetic(audit);
     },
   );

@@ -81,7 +81,7 @@ export function KetikScenarioImages({
       <Label className="text-caption font-medium text-muted-foreground">
         Lampiran gambar
       </Label>
-      <label className="flex h-32 w-full cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-border transition-colors hover:border-foreground/30 hover:bg-muted/30">
+      <label className="relative flex h-32 w-full cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-border transition-colors hover:border-foreground/30 hover:bg-muted/30 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring">
         <div className="flex flex-col items-center justify-center py-4">
           <ImageIcon className="mb-2 size-5 text-muted-foreground" />
           <p className="text-caption font-medium text-foreground">
@@ -96,7 +96,7 @@ export function KetikScenarioImages({
           accept="image/*"
           multiple
           onChange={handleImageUpload}
-          className="hidden"
+          className="sr-only"
         />
       </label>
       {pendingReads > 0 && (

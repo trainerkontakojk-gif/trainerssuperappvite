@@ -227,7 +227,7 @@ test("Telaah shows consumer and agent timestamps without inventing legacy times"
     await expect(time).toHaveAttribute("datetime", timestamp);
     const expected = await page.evaluate(
       (value) =>
-        new Date(value).toLocaleTimeString([], {
+        new Date(value).toLocaleTimeString("id-ID", {
           hour: "2-digit",
           minute: "2-digit",
           second: "2-digit",
@@ -396,7 +396,7 @@ test("server pages, search, replay and full filtered CSV have honest progress/fa
   await expect(replayTime).toHaveText(
     await page.evaluate(
       (value) =>
-        new Date(value ?? "").toLocaleTimeString([], {
+        new Date(value ?? "").toLocaleTimeString("id-ID", {
           hour: "2-digit",
           minute: "2-digit",
           second: "2-digit",

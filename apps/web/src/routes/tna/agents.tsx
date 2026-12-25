@@ -41,7 +41,7 @@ function AgentRow({
   target: number;
 }) {
   return (
-    <tr>
+    <tr className="max-sm:relative">
       <td>
         <div className="flex items-center gap-3">
           <PersonPhoto
@@ -59,7 +59,8 @@ function AgentRow({
               params={{ id: a.peserta_id }}
               className={cn(
                 tnaLinkClass,
-                "inline-flex items-center max-sm:min-h-[44px]",
+                // Baris bertumpuk di HP diketuk utuh lewat lapisan ::after.
+                "inline-flex items-center max-sm:min-h-[44px] max-sm:after:absolute max-sm:after:inset-0",
               )}
             >
               {a.nama}

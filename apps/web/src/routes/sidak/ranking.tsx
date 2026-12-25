@@ -72,6 +72,10 @@ const SERVICE_LABELS: Record<string, string> = {
 
 /** Ranking selalu dibaca per rentang bulan cakupan bersama. */
 const RANGE_PERIOD = "range";
+const scoreFormat = new Intl.NumberFormat("id-ID", {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
 const pad2 = (month: number) => String(month).padStart(2, "0");
 
 interface RankingResponse {
@@ -310,7 +314,7 @@ export default function SidakRankingPage() {
           className={`px-0 py-0 text-right align-middle text-label font-semibold tabular-nums lg:table-cell lg:px-4 lg:py-4 lg:text-body ${scoreColor(agent.score)}`}
         >
           <span className="sr-only lg:hidden">Skor QA </span>
-          {agent.score.toFixed(1)}%
+          {scoreFormat.format(agent.score)}%
         </td>
         {showChange ? (
           <td className="sr-only lg:not-sr-only lg:table-cell lg:px-4 lg:py-4 lg:text-left lg:align-middle">

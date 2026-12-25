@@ -252,7 +252,7 @@ export function SimulationSubjectPicker({
               onChange={(e) => subject.onSearchChange(e.target.value)}
               placeholder="Ketik nama peserta…"
               autoComplete="off"
-              className="mt-1 min-h-11 w-full rounded-md border bg-transparent px-3 py-2 text-label focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fg)]"
+              className="mt-1 min-h-11 w-full rounded-md border bg-transparent px-3 py-2 text-label any-pointer-coarse:text-[16px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fg)]"
               style={{ borderColor: "var(--border)" }}
               aria-describedby="sim-subject-hint"
             />

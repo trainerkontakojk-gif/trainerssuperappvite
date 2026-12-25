@@ -563,7 +563,7 @@ export default function UserDetailPage() {
                   <Button
                     variant="outline"
                     size="sm"
-                    className="min-h-11 sm:min-h-8"
+                    className="min-h-[44px] sm:min-h-8"
                     disabled={busy}
                     onClick={() =>
                       void mutate(
