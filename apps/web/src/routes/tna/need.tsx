@@ -51,14 +51,14 @@ export default function TnaNeedPage() {
           label: "Kebutuhan",
           link: need
             ? {
-                to: "/tna",
+                to: "/tna/kelas",
                 search: {
                   service: need.service_type,
                   period: need.period_id,
                   compare: need.compare_count,
                 },
               }
-            : { to: "/tna" },
+            : { to: "/tna/kelas" },
         },
         { label: name },
       ]}

@@ -87,7 +87,7 @@ for (const width of [1440, 390]) {
     page,
   }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
-    const audit = await openTna(page, "/tna", catalogMocks());
+    const audit = await openTna(page, "/tna/kelas", catalogMocks());
     await page.getByRole("link", { name: "Katalog program" }).click();
     await expect(page).toHaveURL(/\/tna\/katalog$/);
     await expect(

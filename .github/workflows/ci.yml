@@ -80,6 +80,7 @@ jobs:
           --project sidak-forecast-cross-year-stub
           --project sidak-forecast-refresh-all-stub
           --project sidak-ranking-matrix-stub
+          --project agent-priority-stub
           --project sidak-session-selection-stub
           --project rate-limit-stub
           --project rate-limit-per-user-stub
@@ -283,6 +284,7 @@ jobs:
         run: >-
           pnpm exec playwright test
           tna-flow.spec.ts
+          tna-agent-priority.spec.ts
           tna-catalog-flow.spec.ts
           tna-effectiveness-flow.spec.ts
           tna-evaluation-flow.spec.ts

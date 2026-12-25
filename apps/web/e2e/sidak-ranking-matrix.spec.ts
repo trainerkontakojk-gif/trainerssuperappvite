@@ -173,7 +173,7 @@ test.describe("Ranking SIDAK: matriks agen (hermetic)", () => {
     const chart = matrix.getByRole("group", { name: /^Grafik skor QA/ });
 
     await expectQuadrants(page, {
-      "Prioritas coaching": ["Agent Fatal"],
+      "Skor rendah, banyak temuan": ["Agent Fatal"],
       "Kurangi Temuan": ["Agent Ringan"],
       "Tingkatkan Skor": ["Agent Berat"],
       Pertahankan: ["Agent Rapi"],
@@ -221,7 +221,7 @@ test.describe("Ranking SIDAK: matriks agen (hermetic)", () => {
     await matrix.getByRole("button", { name: "Jumlah" }).click();
     await pickSelect(page, "Parameter", "Verifikasi data (kritikal)");
     await expectQuadrants(page, {
-      "Prioritas coaching": ["Agent Fatal"],
+      "Skor rendah, banyak temuan": ["Agent Fatal"],
       "Tingkatkan Skor": ["Agent Berat"],
       Pertahankan: ["Agent Ringan", "Agent Rapi"],
     });
@@ -245,7 +245,7 @@ test.describe("Ranking SIDAK: matriks agen (hermetic)", () => {
   }) => {
     await page.setViewportSize({ width: 360, height: 800 });
     const audit = await openMatrix(page);
-    await expect(quadrant(page, "Prioritas coaching")).toBeVisible();
+    await expect(quadrant(page, "Skor rendah, banyak temuan")).toBeVisible();
     const overflow = await page.evaluate(() => {
       const scroller =
         document.querySelector("main") ?? document.documentElement;
@@ -337,7 +337,7 @@ test.describe("Ranking SIDAK: nama dan unduhan matriks (hermetic)", () => {
     for (const { nama } of CROWDED)
       expect(slide1).toContain(`<a:t>${nama}</a:t>`);
     expect(slide1).not.toContain("lainnya");
-    expect(slide1).toContain("Prioritas coaching");
+    expect(slide1).toContain("Skor rendah, banyak temuan");
     expect(slide1).toContain("Kurangi Temuan");
     expect(slide1).toContain("Tingkatkan Skor");
     // Judul kuadran berwarna sama dengan layar: Kurangi Temuan biru, Tingkatkan Skor amber.

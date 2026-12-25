@@ -13,7 +13,7 @@ for (const width of [1440, 390]) {
   }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
     const current = { success: true, data: evaluationDetail("aktif") };
-    const audit = await openTna(page, "/tna", [
+    const audit = await openTna(page, "/tna/kelas", [
       {
         method: "GET",
         path: /\/tna\/plans\?due=1$/,
@@ -351,7 +351,7 @@ test("daftar perlu dievaluasi: gagal, coba lagi, lalu kosong", async ({
     error: { message: "Gagal memuat daftar evaluasi" },
     data: undefined as unknown,
   };
-  const audit = await openTna(page, "/tna", [
+  const audit = await openTna(page, "/tna/kelas", [
     { method: "GET", path: /\/tna\/plans\?due=1$/, body: response },
   ]);
   const region = page.getByRole("region", { name: "Perlu dievaluasi" });

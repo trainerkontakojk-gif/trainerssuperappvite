@@ -18,7 +18,7 @@ test("trainer: semua parameter → validasi → rencana → edit peserta → akt
   page,
 }) => {
   const current = { success: true, data: planDetail() };
-  const audit = await openTna(page, "/tna", [
+  const audit = await openTna(page, "/tna/kelas", [
     {
       method: "GET",
       path: /\/tna\/parameters\?.*scope=all/,
@@ -36,8 +36,8 @@ test("trainer: semua parameter → validasi → rencana → edit peserta → akt
     { method: "GET", path: `/api/v1/tna/plans/${ids.plan}`, body: current },
   ]);
   await expect(
-    page.getByRole("link", { name: "TNA", exact: true }),
-  ).toHaveAttribute("aria-current", "page", { timeout: 20000 });
+    page.getByRole("link", { name: "TNA", description: "Prioritas coaching agen" }),
+  ).toHaveClass(/active/, { timeout: 20000 });
   await expect(
     page.getByLabel("Layanan").locator("option[value='call']"),
   ).toHaveText("Call");
@@ -165,7 +165,7 @@ test("409 mengunci aksi hingga muat ulang", async ({ page }) => {
 test("no_audit tampil sebagai banner, bukan angka nol; nol temuan tidak bisa divalidasi", async ({
   page,
 }) => {
-  const audit = await openTna(page, "/tna", [
+  const audit = await openTna(page, "/tna/kelas", [
     {
       method: "GET",
       path: /\/tna\/parameters\?/,
@@ -221,7 +221,7 @@ test("kosong dan gagal dapat dicoba lagi", async ({ page }) => {
     error: { message: "Gagal memuat parameter" },
     data: undefined as unknown,
   };
-  const audit = await openTna(page, "/tna", [
+  const audit = await openTna(page, "/tna/kelas", [
     { method: "GET", path: /\/tna\/parameters\?/, body: response },
   ]);
   await expect(page.getByRole("alert")).toContainText("Gagal memuat parameter");
@@ -290,7 +290,7 @@ for (const width of [1440, 390]) {
       path: testInfo.outputPath(`tna-${device}-validasi.png`),
     });
     for (const [path, heading, artifact] of [
-      ["/tna", "Kebutuhan pelatihan", "daftar"],
+      ["/tna/kelas", "Kebutuhan pelatihan", "daftar"],
       [`/tna/kebutuhan/${ids.need}`, "Ketelitian verifikasi", "kebutuhan"],
       [`/tna/rencana/${ids.plan}`, "Latihan verifikasi data", "rencana"],
     ]) {
@@ -339,7 +339,7 @@ test("memuat tetap eksplisit sebelum respons parameter tersedia", async ({
       return response;
     };
   });
-  const audit = await openTna(page);
+  const audit = await openTna(page, "/tna/kelas");
   await expect(
     page.getByRole("status", { name: "Memuat data TNA" }).first(),
   ).toBeVisible();
@@ -385,7 +385,7 @@ for (const width of [1440, 390]) {
 test("empty state /tna lolos kontras AA di tema terang", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addInitScript(() => localStorage.setItem("theme", "light"));
-  const audit = await openTna(page, "/tna");
+  const audit = await openTna(page, "/tna/kelas");
   await expect(
     page.getByText("Tidak ada parameter untuk filter ini"),
   ).toBeVisible({ timeout: 20000 });

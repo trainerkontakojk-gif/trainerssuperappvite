@@ -32,7 +32,7 @@ type Copy = {
   cta: string;
   href: string;
   /** Query tambahan pada tautan CTA (mis. filter status daftar agen). */
-  search?: Record<string, string | number>;
+  search?: Record<string, string | number | boolean>;
 };
 
 /**
@@ -66,6 +66,33 @@ function worstAgentsLine(item: HomeAttentionItem): string | null {
   return `Terjauh: ${names}${rest > 0 ? ` dan ${rest} lainnya` : ""}`;
 }
 
+const nameList = ({ count, names }: { count: number; names: string[] }) =>
+  names.join(", ") +
+  (count > names.length ? ` dan ${count - names.length} lainnya` : "");
+
+/** Baris nama di bawah item: agen terjauh, atau siapa yang masuk dan keluar. */
+function detailLines(item: HomeAttentionItem): string[] {
+  const worst = worstAgentsLine(item);
+  if (worst) return [worst];
+  if (!item.coaching) return [];
+  const { entered, left } = item.coaching;
+  return [
+    ...(entered.count ? [`Masuk: ${nameList(entered)}`] : []),
+    ...(left.count ? [`Keluar: ${nameList(left)}`] : []),
+  ];
+}
+
+function coachingTotal(item: HomeAttentionItem): string {
+  if (!item.coaching) return "";
+  const { total, previousTotal } = item.coaching;
+  const change = total - previousTotal;
+  const direction =
+    change === 0
+      ? "jumlah tetap"
+      : `${change > 0 ? "bertambah" : "berkurang"} ${Math.abs(change)}`;
+  return `sekarang ${total} agen, ${direction}`;
+}
+
 /** Label dan tujuan tiap jenis item; backend hanya mengirim `kind`. */
 const COPY: Record<HomeAttentionKind, (item: HomeAttentionItem) => Copy> = {
   leader_access_pending: () => ({
@@ -95,6 +122,21 @@ const COPY: Record<HomeAttentionKind, (item: HomeAttentionItem) => Copy> = {
         bulan: item.period.month,
       }),
     },
+  }),
+  coaching_changes: (item) => ({
+    title: `Daftar coaching berubah: ${item.coaching?.entered.count ?? 0} masuk, ${item.coaching?.left.count ?? 0} keluar`,
+    meta: [
+      item.period &&
+        MONTH.format(Date.UTC(item.period.year, item.period.month - 1)),
+      coachingTotal(item),
+    ]
+      .filter(Boolean)
+      .join(" · "),
+    module: "TNA",
+    moduleColor: "var(--module-tna)",
+    cta: "Lihat perubahan",
+    href: "/tna",
+    search: { perubahan: true },
   }),
   qa_period_missing: (item) => ({
     title: item.period
@@ -222,7 +264,7 @@ export function AttentionList() {
           <ul className="home-attention">
             {state.items.map((item, index) => {
               const copy = COPY[item.kind](item);
-              const worst = worstAgentsLine(item);
+              const lines = detailLines(item);
               return (
                 <li
                   key={item.kind}
@@ -255,11 +297,14 @@ export function AttentionList() {
                       </span>
                       <span>{copy.meta}</span>
                     </p>
-                    {worst && (
-                      <p className="mt-1 text-caption text-fg2 max-[560px]:line-clamp-1">
-                        {worst}
+                    {lines.map((line) => (
+                      <p
+                        key={line}
+                        className="mt-1 text-caption text-fg2 max-[560px]:line-clamp-1"
+                      >
+                        {line}
                       </p>
-                    )}
+                    ))}
                   </div>
                   <Link
                     to={copy.href as any}

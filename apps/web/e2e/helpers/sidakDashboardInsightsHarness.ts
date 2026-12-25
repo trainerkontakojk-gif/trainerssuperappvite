@@ -130,7 +130,7 @@ export const DENSE_DATA = {
 
 /** Ranking cakupan untuk kuadran "Posisi agen" (agen yang sama dengan `topAgents`). */
 export const RANKING_DATA = {
-  // Rata-rata temuan 7: Ayu (12, skor 84,5) di Prioritas coaching, Bayu
+  // Rata-rata temuan 7: Ayu (12, skor 84,5) di Skor rendah, banyak temuan, Bayu
   // (2, skor 97) di Pertahankan.
   rankings: [
     ...DASHBOARD_DATA.topAgents,

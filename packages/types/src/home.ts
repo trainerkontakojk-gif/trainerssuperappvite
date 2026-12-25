@@ -9,6 +9,8 @@ export const HOME_ATTENTION_KINDS = [
   "leader_access_pending",
   /** Agen dengan skor periode terakhir di bawah target (`sidak.read`). */
   "agents_below_target",
+  /** Agen yang masuk atau keluar daftar coaching TNA (`tna.read`). */
+  "coaching_changes",
   /** Periode QA bulan berjalan belum dibuat (`sidak.config.manage`). */
   "qa_period_missing",
   /**
@@ -42,6 +44,16 @@ export interface HomeAttentionBirthday {
   age: number;
 }
 
+/** Perubahan daftar coaching sejak periode SIDAK ditutup sebelumnya. */
+export interface HomeAttentionCoaching {
+  /** Jumlah agen Coaching sekarang dan pada periode sebelumnya. */
+  total: number;
+  previousTotal: number;
+  /** `names` paling banyak tiga; sisanya ada di halaman TNA. */
+  entered: { count: number; names: string[] };
+  left: { count: number; names: string[] };
+}
+
 export interface HomeAttentionItem {
   kind: HomeAttentionKind;
   count: number;
@@ -55,6 +67,8 @@ export interface HomeAttentionItem {
    * dibatasi scope pemanggil.
    */
   worstAgents?: HomeAttentionWorstAgent[];
+  /** Hanya pada `coaching_changes`; `count` = yang masuk ditambah yang keluar. */
+  coaching?: HomeAttentionCoaching;
   /** Hanya pada `upcoming_birthday`. */
   birthday?: HomeAttentionBirthday;
 }

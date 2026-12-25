@@ -45,7 +45,7 @@ export function activeMatrixParameter(
 }
 
 export const QUADRANT_TITLES: Record<QuadrantKey, string> = {
-  prioritas: "Prioritas coaching",
+  prioritas: "Skor rendah, banyak temuan",
   ringan: "Kurangi Temuan",
   berat: "Tingkatkan Skor",
   pertahankan: "Pertahankan",

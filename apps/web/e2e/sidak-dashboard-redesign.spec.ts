@@ -342,7 +342,7 @@ test.describe("Redesign Dashboard SIDAK (hermetic)", () => {
     ).toHaveCount(0);
     const panel = quadrant(page);
     const counts: [string, number][] = [
-      ["Prioritas coaching", 2],
+      ["Skor rendah, banyak temuan", 2],
       ["Kurangi Temuan", 1],
       ["Tingkatkan Skor", 1],
       ["Pertahankan", 2],
@@ -355,7 +355,7 @@ test.describe("Redesign Dashboard SIDAK (hermetic)", () => {
       ).toBeVisible();
     }
     const prioritas = panel.getByRole("button", {
-      name: /^Prioritas coaching/,
+      name: /^Skor rendah, banyak temuan/,
     });
     await expect(prioritas).toHaveAttribute("aria-pressed", "true");
     await expect(panel.locator("circle.matrix-dot")).toHaveCount(
@@ -373,7 +373,7 @@ test.describe("Redesign Dashboard SIDAK (hermetic)", () => {
     for (const text of [
       "1",
       "Ayu Larasati",
-      "Prioritas coaching",
+      "Skor rendah, banyak temuan",
       "Skor 84,5",
       "12",
       "Ada temuan kritikal",
