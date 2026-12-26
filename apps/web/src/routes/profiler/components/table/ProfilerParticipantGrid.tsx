@@ -90,7 +90,7 @@ export const ProfilerParticipantGrid: React.FC<
               onClick={resetFilters}
             >
               <FilterX data-icon="inline-start" aria-hidden="true" />
-              Reset filter
+              Atur ulang filter
             </Button>
           ) : !isReadOnly ? (
             <Button

@@ -292,7 +292,7 @@ export default function AgentTemuanTab({
                                       tone={isCritical ? "bad" : "neutral"}
                                       className="text-caption"
                                     >
-                                      {isCritical ? "Kritis" : "Non-kritis"}
+                                      {isCritical ? "Kritikal" : "Non-kritikal"}
                                     </SidakStatusText>
                                     <h5 className="mt-1 break-words font-display text-body font-bold leading-snug text-foreground">
                                       {item.indicatorName}

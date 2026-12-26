@@ -7,7 +7,7 @@ import {
 import { assertLocalDevOnlyTarget } from "./helpers/sidakJadwalShiftingHarness";
 
 /**
- * Halaman Management (Pengguna, Persetujuan Akses, Grup Akses) — hermetic.
+ * Halaman Management (Pengguna, Persetujuan akses, Grup akses) — hermetic.
  *
  * Kontrak redesain (`docs/archive/plans/management-pages-redesign.md`): satu shell
  * bersama dengan navigasi seksi, tabel pengguna + halaman pengguna, konfirmasi
@@ -124,9 +124,9 @@ async function expectManagementNav(page: Page, active: string) {
   await expect(nav).toBeVisible({ timeout: 20000 });
   for (const label of [
     "Pengguna",
-    "Persetujuan Akses",
-    "Grup Akses",
-    "Log Aktivitas",
+    "Persetujuan akses",
+    "Grup akses",
+    "Log aktivitas",
   ]) {
     await expect(nav.getByRole("link", { name: label })).toBeVisible();
   }
@@ -172,7 +172,7 @@ test.describe("Management pages (hermetic)", () => {
     ).toBeVisible({ timeout: 20000 });
     await expectManagementNav(page, "Pengguna");
 
-    for (const column of ["Pengguna", "Role", "Status", "Terdaftar"]) {
+    for (const column of ["Pengguna", "Peran", "Status", "Terdaftar"]) {
       await expect(
         page.getByRole("columnheader", { name: column }),
       ).toBeVisible();
@@ -299,9 +299,9 @@ test.describe("Management pages (hermetic)", () => {
     });
 
     await expect(
-      page.getByRole("heading", { level: 1, name: "Persetujuan Akses" }),
+      page.getByRole("heading", { level: 1, name: "Persetujuan akses" }),
     ).toBeVisible({ timeout: 20000 });
-    await expectManagementNav(page, "Persetujuan Akses");
+    await expectManagementNav(page, "Persetujuan akses");
 
     await page.getByRole("button", { name: /Dewi Anggraini/ }).click();
     const approve = page.getByRole("button", { name: /Setujui akses KTP/ });
@@ -366,14 +366,14 @@ test.describe("Management pages (hermetic)", () => {
     });
 
     await expect(
-      page.getByRole("heading", { level: 1, name: "Grup Akses" }),
+      page.getByRole("heading", { level: 1, name: "Grup akses" }),
     ).toBeVisible({ timeout: 20000 });
-    await expectManagementNav(page, "Grup Akses");
+    await expectManagementNav(page, "Grup akses");
 
     const rules = page.getByRole("list", { name: "Aturan data Tim Java" });
     await expect(rules.getByRole("listitem")).toHaveCount(2);
     await expect(rules).toContainText("Tim");
-    await expect(rules).toContainText("Java — Semua subfolder");
+    await expect(rules).toContainText("Java — Semua batch");
     await expect(rules).toContainText("atau");
     await expect(rules).toContainText("Call Center");
 
@@ -561,7 +561,7 @@ test.describe("Management pages (hermetic)", () => {
     const value = form.getByRole("combobox", { name: "Tim atau batch" });
     await expect(value).toBeVisible({ timeout: 20000 });
     await expect(
-      value.getByRole("option", { name: "Tim Alpha — Semua subfolder" }),
+      value.getByRole("option", { name: "Tim Alpha — Semua batch" }),
     ).toHaveCount(1);
     await value.selectOption({ label: "Batch B" });
 

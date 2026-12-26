@@ -107,14 +107,14 @@ test("downloaded workbook appends two optional text columns and round-trips with
   const audit = await openInput(page);
   await page.getByRole("button", { name: "Impor Excel", exact: true }).click();
   const downloaded = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download Template" }).last().click();
+  await page.getByRole("button", { name: "Unduh template" }).last().click();
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.readFile((await (await downloaded).path())!);
   const sheet = workbook.getWorksheet("Input Temuan")!;
   expect(sheet.getCell("H1").value).toBe("Jam Layanan (HH:MM)");
   expect(sheet.getCell("I1").value).toBe("Durasi (mm:ss)");
   sheet.getCell("I2").value = "15:01";
-  await page.getByRole("button", { name: "Upload & Preview" }).click();
+  await page.getByRole("button", { name: "Unggah & periksa" }).click();
   const upload = async (book: ExcelJS.Workbook) => {
     await page.locator('input[type="file"]').setInputFiles({
       name: "temuan.xlsx",
@@ -122,11 +122,11 @@ test("downloaded workbook appends two optional text columns and round-trips with
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       buffer: Buffer.from(await book.xlsx.writeBuffer()),
     });
-    await page.getByRole("button", { name: /^Import \d+ Temuan$/ }).click();
+    await page.getByRole("button", { name: /^Impor \d+ temuan$/ }).click();
   };
   await upload(workbook);
   await expect.poll(() => lastBatchItems()[0]?.durasi_detik).toBe(901);
-  await expect(page.getByText(/temuan berhasil diimport/)).toBeVisible();
+  await expect(page.getByText(/temuan berhasil diimpor/)).toBeVisible();
   const legacy = new ExcelJS.Workbook();
   const old = legacy.addWorksheet("Input Temuan");
   old.addRow([
@@ -144,7 +144,7 @@ test("downloaded workbook appends two optional text columns and round-trips with
     "Perbaiki",
   ]);
   await page.getByRole("button", { name: "Impor Excel", exact: true }).click();
-  await page.getByRole("button", { name: "Upload & Preview" }).click();
+  await page.getByRole("button", { name: "Unggah & periksa" }).click();
   await upload(legacy);
   await expect
     .poll(() => lastBatchItems()[0])
@@ -178,7 +178,7 @@ test("agent detail edit sends a Call duration, including zero", async ({
     .click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel(/^Durasi panggilan/).fill("00:00");
-  await dialog.getByRole("button", { name: /Simpan Perubahan/ }).click();
+  await dialog.getByRole("button", { name: /Simpan perubahan/ }).click();
   await expect.poll(() => lastUpdate()?.durasi_detik).toBe(0);
   expect(audit.blockedApi).toEqual([]);
   expect(audit.blockedExternal).toEqual([]);

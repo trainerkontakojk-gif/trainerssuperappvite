@@ -599,7 +599,7 @@ test("audit #8/#15: dialog mengelompokkan tanggal dan mengembalikan fokus", asyn
   const close = dialog.getByRole("button", { name: "Tutup edit temuan" });
   await expect(close).toBeFocused();
   await page.keyboard.press("Shift+Tab");
-  await expect(dialog.getByRole("button", { name: "Simpan Perubahan" })).toBeFocused();
+  await expect(dialog.getByRole("button", { name: "Simpan perubahan" })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(close).toBeFocused();
 

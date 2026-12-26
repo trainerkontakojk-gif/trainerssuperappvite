@@ -410,7 +410,7 @@ export async function sendPasswordReset(
     user_id: actor.id,
     user_name: actor.email,
     target_user_id: userId,
-    action: `Mengirim email reset password ke ${target.email}`,
+    action: `Mengirim email atur ulang kata sandi ke ${target.email}`,
     module: "USER_MGMT",
     type: "reset_password",
   });

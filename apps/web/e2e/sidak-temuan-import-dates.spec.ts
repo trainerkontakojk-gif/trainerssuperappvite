@@ -75,7 +75,7 @@ async function uploadXlsx(
   buffer: Buffer,
 ) {
   await openImportPanel(page);
-  await page.getByRole("button", { name: "Upload & Preview" }).click();
+  await page.getByRole("button", { name: "Unggah & periksa" }).click();
   await expect(page.getByText("Hanya file .xlsx", { exact: true })).toBeVisible();
   await page.locator('input[type="file"]').first().setInputFiles({
     name: "import-sidak.xlsx",
@@ -107,9 +107,9 @@ test.describe("Import batch dengan kolom tanggal", () => {
     await openImportPanel(page);
 
     const downloadPromise = page.waitForEvent("download");
-    // "Download Template" muncul dua kali: sebagai tab dan sebagai tombol aksi.
+    // "Unduh template" muncul dua kali: sebagai tab dan sebagai tombol aksi.
     await page
-      .getByRole("button", { name: "Download Template" })
+      .getByRole("button", { name: "Unduh template" })
       .last()
       .click();
     const download = await downloadPromise;
@@ -182,7 +182,7 @@ test.describe("Import batch dengan kolom tanggal", () => {
 
     const downloadPromise = page.waitForEvent("download");
     await page
-      .getByRole("button", { name: "Download Template" })
+      .getByRole("button", { name: "Unduh template" })
       .last()
       .click();
     const download = await downloadPromise;
@@ -191,7 +191,7 @@ test.describe("Import batch dengan kolom tanggal", () => {
 
     // Unggah ULANG file yang benar-benar diunduh (dengan baris contoh + petunjuk).
     const buffer = readFileSync(path!);
-    await page.getByRole("button", { name: "Upload & Preview" }).click();
+    await page.getByRole("button", { name: "Unggah & periksa" }).click();
     await page.locator('input[type="file"]').first().setInputFiles({
       name: "roundtrip.xlsx",
       mimeType:
@@ -202,7 +202,7 @@ test.describe("Import batch dengan kolom tanggal", () => {
     // Tombol import HANYA muncul bila tidak ada baris error. Di baseline, baris
     // petunjuk menghasilkan error "Parameter kosong" sehingga tombol hilang.
     await expect(
-      page.getByRole("button", { name: /^Import \d+ Temuan$/ }),
+      page.getByRole("button", { name: /^Impor \d+ temuan$/ }),
     ).toBeVisible();
     // Dan memang tidak ada baris error dari petunjuk.
     await expect(page.getByText("Parameter kosong")).toHaveCount(0);
@@ -241,7 +241,7 @@ test.describe("Import batch dengan kolom tanggal", () => {
     ).toBeVisible();
     await expect(page.getByText(/Belum diisi/).first()).toBeVisible();
 
-    await page.getByRole("button", { name: /^Import \d+ Temuan$/ }).click();
+    await page.getByRole("button", { name: /^Impor \d+ temuan$/ }).click();
     await expect.poll(() => lastBatchItems().length).toBe(2);
 
     // Preview dan batch harus membawa nilai yang sama.
@@ -277,7 +277,7 @@ test.describe("Import batch dengan kolom tanggal", () => {
       }),
     );
 
-    await page.getByRole("button", { name: /^Import \d+ Temuan$/ }).click();
+    await page.getByRole("button", { name: /^Impor \d+ temuan$/ }).click();
     await expect.poll(() => lastBatchItems().length).toBe(2);
 
     for (const item of lastBatchItems()) {
@@ -303,7 +303,7 @@ test.describe("Import batch dengan kolom tanggal", () => {
       }),
     );
 
-    await page.getByRole("button", { name: /^Import \d+ Temuan$/ }).click();
+    await page.getByRole("button", { name: /^Impor \d+ temuan$/ }).click();
     await expect.poll(() => lastBatchItems().length).toBe(2);
 
     const items = lastBatchItems();
@@ -345,7 +345,7 @@ test.describe("Import batch dengan kolom tanggal", () => {
       }),
     );
 
-    await page.getByRole("button", { name: /^Import \d+ Temuan$/ }).click();
+    await page.getByRole("button", { name: /^Impor \d+ temuan$/ }).click();
     await expect.poll(() => lastBatchItems().length).toBe(3);
 
     const items = lastBatchItems();
@@ -384,7 +384,7 @@ test.describe("Import batch dengan kolom tanggal", () => {
 
     // Tombol import tidak boleh tersedia selama masih ada error.
     await expect(
-      page.getByRole("button", { name: /^Import \d+ Temuan$/ }),
+      page.getByRole("button", { name: /^Impor \d+ temuan$/ }),
     ).toHaveCount(0);
     expect(allRows().length).toBe(0);
 
@@ -415,7 +415,7 @@ test.describe("Import batch dengan kolom tanggal", () => {
       }),
     );
 
-    await page.getByRole("button", { name: /^Import \d+ Temuan$/ }).click();
+    await page.getByRole("button", { name: /^Impor \d+ temuan$/ }).click();
     await expect.poll(() => allRows().length).toBe(2);
 
     const rows = allRows();
@@ -510,10 +510,10 @@ export async function readWorkbookRawValues(data) {
           .click();
       }
       await expect(
-        page.getByText("Import dari Excel", { exact: true }),
+        page.getByText("Impor dari Excel", { exact: true }),
       ).toBeHidden();
       await openImportPanel(page);
-      await page.getByRole("button", { name: "Upload & Preview" }).click();
+      await page.getByRole("button", { name: "Unggah & periksa" }).click();
       await page.evaluate(() =>
         (
           window as typeof window & { releaseSidakParse?: () => void }
@@ -534,7 +534,7 @@ export async function readWorkbookRawValues(data) {
         page.getByText("STALE-CONTEXT", { exact: true }),
       ).toBeHidden();
       await expect(
-        page.getByRole("button", { name: /^Import \d+ Temuan$/ }),
+        page.getByRole("button", { name: /^Impor \d+ temuan$/ }),
       ).toBeHidden();
       expect(captured("batch")).toEqual([]);
       expectIsolation(audit);

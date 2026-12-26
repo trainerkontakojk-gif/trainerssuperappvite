@@ -18,7 +18,7 @@ export function TnaTabs({
   const due = useNavBadge("tna");
   const tabs = [
     { id: "agen", to: "/tna", label: "Prioritas agen" },
-    { id: "kebutuhan", to: "/tna/kelas", label: "Kelas & kelompok" },
+    { id: "kebutuhan", to: "/tna/kelas", label: "Kebutuhan pelatihan" },
     { id: "hasil", to: "/tna/hasil", label: "Hasil rencana" },
     { id: "efek", to: "/tna/efek", label: "EFEK" },
     { id: "katalog", to: "/tna/katalog", label: "Katalog program" },

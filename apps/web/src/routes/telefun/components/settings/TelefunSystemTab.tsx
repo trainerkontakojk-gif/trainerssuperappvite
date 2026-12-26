@@ -32,7 +32,7 @@ interface TelefunSystemTabProps {
 const PACING_MODES = [
   {
     id: "realistic",
-    label: "Natural",
+    label: "Realistis",
     description: "Kecepatan bicara normal dengan jeda seperti orang sungguhan.",
   },
   {
@@ -44,12 +44,12 @@ const PACING_MODES = [
 
 function modelWarning(reason: AppSettings["telefunModelWarningReason"]) {
   if (reason === "unknown-model") {
-    return "Model tersimpan tidak dikenali. Pilihan dikembalikan ke Gemini 3.8.";
+    return "Model tersimpan tidak dikenali. Pilihan dikembalikan ke model bawaan.";
   }
   if (reason === "provider-unavailable") {
-    return "Pilihan model lama telah dikembalikan ke Gemini 3.8.";
+    return "Pilihan model lama telah dikembalikan ke model bawaan.";
   }
-  return reason ? "Pilihan model lama telah dikembalikan ke Gemini." : null;
+  return reason ? "Pilihan model lama telah dikembalikan ke model bawaan." : null;
 }
 
 export function TelefunSystemTab({

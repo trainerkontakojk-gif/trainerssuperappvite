@@ -209,7 +209,7 @@ export function EmploymentActions({
                 <p className="text-muted-foreground">
                   {state.action === "correct"
                     ? "Koreksi membatalkan catatan resign dan menghitung ulang cakupan audit."
-                    : "Folder, riwayat SIDAK, dan akses login tetap tersimpan. Target audit mengikuti masa kerja."}
+                    : "Folder, riwayat SIDAK, dan akses masuk tetap tersimpan. Target audit mengikuti masa kerja."}
                 </p>
                 {needsDate &&
                   state.action !== "resume" &&

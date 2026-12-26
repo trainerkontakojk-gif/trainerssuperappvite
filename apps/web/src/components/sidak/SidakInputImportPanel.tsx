@@ -68,7 +68,7 @@ export default function SidakInputImportPanel({
       <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-muted/20">
         <div className="flex items-center gap-2">
           <FileSpreadsheet className="w-5 h-5 text-muted-foreground" />
-          <p className="font-semibold text-foreground">Import dari Excel</p>
+          <p className="font-semibold text-foreground">Impor dari Excel</p>
         </div>
         <button
           onClick={onClose}
@@ -89,7 +89,7 @@ export default function SidakInputImportPanel({
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            {tab === "download" ? "Download Template" : "Upload & Preview"}
+            {tab === "download" ? "Unduh template" : "Unggah & periksa"}
           </button>
         ))}
       </div>
@@ -136,7 +136,7 @@ export default function SidakInputImportPanel({
               ) : (
                 <Download className="w-4 h-4" />
               )}
-              {generatingTemplate ? "Menyiapkan..." : "Download Template"}
+              {generatingTemplate ? "Menyiapkan…" : "Unduh template"}
             </button>
             {disabled && (
               <p className="text-center text-caption font-medium text-warning mt-2">
@@ -194,7 +194,7 @@ export default function SidakInputImportPanel({
             {disabled && (
               <p className="text-center text-caption font-medium text-warning mt-2">
                 Belum ada parameter untuk layanan dan periode ini. Tidak dapat
-                melakukan import.
+                mengimpor.
               </p>
             )}
 
@@ -206,7 +206,7 @@ export default function SidakInputImportPanel({
                       {validRows.length}
                     </p>
                     <p className="text-caption text-success font-semibold">
-                      Siap import
+                      Siap diimpor
                     </p>
                   </div>
                   {invalidRows.length > 0 && (
@@ -215,7 +215,7 @@ export default function SidakInputImportPanel({
                         {invalidRows.length}
                       </p>
                       <p className="text-caption text-destructive-text font-semibold">
-                        Error
+                        Perlu diperbaiki
                       </p>
                     </div>
                   )}
@@ -251,8 +251,8 @@ export default function SidakInputImportPanel({
                               </span>
                             )}
                           </div>
-                          {/* Tanggal ikut ditampilkan di preview supaya user
-                              bisa 확인 sebelum mengimpor, bukan baru tahu
+                          {/* Tanggal ikut ditampilkan di pratinjau supaya bisa
+                              dicek sebelum mengimpor, bukan baru tahu
                               setelah disimpan. Kosong tampil sebagai "Belum diisi". */}
                           <p className="text-caption text-muted-foreground mt-1">
                             Tanggal layanan:{" "}
@@ -283,7 +283,7 @@ export default function SidakInputImportPanel({
                 {hasDuplicateError && (
                   <div className="bg-destructive/5 rounded-lg p-3 text-center border border-destructive/25">
                     <p className="text-caption font-semibold text-destructive-text">
-                      Hapus baris duplicate sebelum import
+                      Hapus baris duplikat sebelum mengimpor
                     </p>
                   </div>
                 )}
@@ -302,8 +302,8 @@ export default function SidakInputImportPanel({
                         <Check className="w-4 h-4" />
                       )}
                       {importing
-                        ? "Menyimpan..."
-                        : `Import ${validRows.length} Temuan`}
+                        ? "Menyimpan…"
+                        : `Impor ${validRows.length} temuan`}
                     </button>
                   )}
               </div>

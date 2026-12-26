@@ -57,7 +57,7 @@ test.describe("Edukatif — audit visual Playwright (opsi 1)", () => {
               </details>
             </div>
             <div class="card">
-              <h4>Action Items Prioritas</h4><ol><li>Perbaiki arah penerima</li></ol>
+              <h4>Prioritas perbaikan</h4><ol><li>Perbaiki arah penerima</li></ol>
               <h4>Contoh Balasan yang Lebih Baik</h4><p>Yth. PT Bank ...</p><button>Salin</button>
             </div>
             <div class="card">

@@ -420,6 +420,39 @@ test.describe("Telefun panggilan (hermetic, mikrofon palsu)", () => {
     },
   );
 
+  for (const { title, options, heading, message } of [
+    {
+      title: "sesi masuk habis",
+      options: { failAttempt: 1, failCode: 4001 },
+      heading: "Panggilan belum dapat dimulai",
+      message: "Sesi Anda berakhir. Silakan masuk lagi.",
+    },
+    {
+      title: "koneksi putus di tengah panggilan",
+      options: { closeAfterFirstInput: true, closeAfterFirstInputCode: 1005 },
+      heading: "Panggilan terputus",
+      message:
+        "Koneksi panggilan terputus. Periksa internet Anda, lalu coba panggil lagi.",
+    },
+  ]) {
+    test(
+      `${title}: pesan menyebut penyebabnya`,
+      { tag: "@hp" },
+      async ({ page }, testInfo) => {
+        await mockTelefunVoiceServer(page, NEW_ID, [], options);
+        const audit = await open(page, "/telefun", callMocks());
+        await mockRecordingUpload(page);
+        await serveRecording(page);
+        const call = await startFromPicker(page);
+        const alert = call.getByRole("alert");
+        await expect(alert).toContainText(message, { timeout: 20000 });
+        await expect(alert.getByRole("heading")).toHaveText(heading);
+        await page.screenshot({ path: testInfo.outputPath("pesan.png") });
+        expectHermetic(audit);
+      },
+    );
+  }
+
   test("server mengakhiri panggilan di batas durasi: tersimpan dan masuk Telaah, tanpa pesan gagal", async ({
     page,
   }) => {
@@ -432,7 +465,7 @@ test.describe("Telefun panggilan (hermetic, mikrofon palsu)", () => {
     await serveRecording(page);
     await startFromPicker(page);
     await expect(page).toHaveURL(/tahap=telaah/, { timeout: 30000 });
-    await expect(page.getByText("Menunggu analisis")).toBeVisible();
+    await expect(page.getByText("Menunggu telaah")).toBeVisible();
     await expect(page.getByText("Panggilan belum dapat dimulai")).toHaveCount(
       0,
     );
@@ -542,7 +575,7 @@ test.describe("Telefun panggilan (hermetic, mikrofon palsu)", () => {
     await expect(page).toHaveURL(/tahap=telaah/);
     await expect(
       page.getByRole("region", { name: "Hasil telaah" }),
-    ).toContainText(/Menunggu analisis|Sedang dianalisis/);
+    ).toContainText(/Menunggu telaah|Sedang ditelaah/);
     expect(socket).toEqual(
       expect.arrayContaining([
         "authenticate",

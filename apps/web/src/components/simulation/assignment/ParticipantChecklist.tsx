@@ -151,7 +151,7 @@ export function ParticipantChecklist({
       ) : (
         <p role="status" className="py-4 text-label text-fg2">
           {participants.length === 0
-            ? "Belum ada peserta aktif di Profiler."
+            ? "Belum ada peserta aktif di KTP."
             : "Tidak ada peserta yang cocok."}
         </p>
       )}

@@ -246,9 +246,9 @@ export function trend(
     face: "title",
   });
   canvas.rect(LEFT + 32, y + 87, 20, 20, ACCENT);
-  label(canvas, "Parameter kritis", LEFT + 62, y + 83, 203, { color: MUTED });
+  label(canvas, "Parameter kritikal", LEFT + 62, y + 83, 203, { color: MUTED });
   canvas.rect(LEFT + 255, y + 87, 20, 20, NEUTRAL);
-  label(canvas, "Non-kritis", LEFT + 285, y + 83, 160, { color: MUTED });
+  label(canvas, "Non-kritikal", LEFT + 285, y + 83, 160, { color: MUTED });
   const max = Math.max(
     1,
     ...slide.bars.map((bar) => bar.critical + bar.nonCritical),

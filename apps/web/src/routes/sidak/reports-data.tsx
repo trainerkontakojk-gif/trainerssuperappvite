@@ -41,7 +41,7 @@ const MODES = [
   { id: "individu", label: "Per Individu" },
 ] as const;
 /**
- * Nama bulan untuk label opsi "Dari bulan"/"Ke bulan". Satu konstanta dipakai
+ * Nama bulan untuk label opsi "Dari bulan"/"Sampai bulan". Satu konstanta dipakai
  * KEDUA select supaya daftar yang sama tidak bisa berbeda satu karakter pun.
  * Ejaan mengikuti konvensi repo (`MonthRangePicker`, `sidak/settings/constants`).
  *
@@ -55,8 +55,8 @@ const MONTH_NAMES = [
 ] as const;
 
 /**
- * Base UI Select memegang nilai string. Opsi "kosong" (Semua Layanan, Semuanya,
- * Pilih Agen) dipetakan ke sentinel di batas komponen; state dan body request
+ * Base UI Select memegang nilai string. Opsi "kosong" (Semua layanan, Semuanya,
+ * Pilih agen) dipetakan ke sentinel di batas komponen; state dan body request
  * tetap memakai "".
  */
 const NONE = "__none__";
@@ -64,7 +64,7 @@ const toSelect = (value: string) => (value === "" ? NONE : value);
 const fromSelect = (value: string) => (value === NONE ? "" : value);
 
 const SERVICE_ITEMS = [
-  { value: NONE, label: "Semua Layanan" },
+  { value: NONE, label: "Semua layanan" },
   ...SERVICE_TYPES.map((st) => ({ value: st, label: SERVICE_LABELS[st] })),
 ];
 const MONTH_ITEMS = MONTH_NAMES.map((name, i) => ({ value: String(i + 1), label: name }));
@@ -458,7 +458,7 @@ export default function SidakReportsData() {
       if (requestToken === latestRequestRef.current && submittedFilterKey === reportFilterKeyRef.current) setError(e.message);
     }
     // `loading` dan `page` tetap dilepas untuk setiap request yang selesai —
-    // termasuk yang basi — supaya tombol "Cari Data" tidak pernah terkunci
+    // termasuk yang basi — supaya tombol "Cari data" tidak pernah terkunci
     // disabled hanya karena responsnya sudah tidak berlaku.
     if (requestToken === latestRequestRef.current && submittedFilterKey === reportFilterKeyRef.current) {
       setLoading(false);
@@ -588,7 +588,7 @@ export default function SidakReportsData() {
                     value={toSelect(pesertaId)}
                     onValueChange={(v) => setPesertaId(fromSelect(v))}
                     items={[
-                      { value: NONE, label: agentsLoading ? "Memuat agen..." : "Pilih Agen" },
+                      { value: NONE, label: agentsLoading ? "Memuat agen…" : "Pilih agen" },
                       ...agents.map((a) => ({
                         value: a.id,
                         label: `${a.nama}${a.batch_name ? ` — ${a.batch_name}` : ""}`,
@@ -614,7 +614,7 @@ export default function SidakReportsData() {
                 />
                 <FilterSelect
                   id="reports-data-to"
-                  label="Ke bulan"
+                  label="Sampai bulan"
                   className="space-y-1"
                   value={String(endMonth)}
                   onValueChange={(v) => setEndMonth(Number(v))}
@@ -646,7 +646,7 @@ export default function SidakReportsData() {
                   />
                   {parameterPending ? (
                     <p role="status" className="text-caption leading-relaxed text-fg2">
-                      Memuat daftar parameter...
+                      Memuat daftar parameter…
                     </p>
                   ) : parameterFailed ? (
                     <div role="alert" className="space-y-1.5">
@@ -684,7 +684,7 @@ export default function SidakReportsData() {
                   ) : (
                     <Search data-icon="inline-start" aria-hidden="true" />
                   )}
-                  {loading ? "Memuat..." : "Cari Data"}
+                  {loading ? "Memuat…" : "Cari data"}
                 </Button>
                 <Button
                   type="button"
@@ -698,7 +698,7 @@ export default function SidakReportsData() {
                   ) : (
                     <Search data-icon="inline-start" aria-hidden="true" />
                   )}
-                  {managementReport.status === "loading" ? "Membuat laporan..." : "Buat laporan manajemen"}
+                  {managementReport.status === "loading" ? "Membuat laporan…" : "Buat laporan manajemen"}
                 </Button>
                 {managementReport.status === "ready" || managementReport.status === "exportingExcel" || managementReport.status === "exportingPdf" ? (
                   <Button
@@ -713,7 +713,7 @@ export default function SidakReportsData() {
                     ) : (
                       <Download data-icon="inline-start" aria-hidden="true" />
                     )}
-                    {managementReport.status === "exportingExcel" ? "Membuat file..." : "Export Excel Manajemen"}
+                    {managementReport.status === "exportingExcel" ? "Membuat file…" : "Unduh Excel manajemen"}
                   </Button>
                 ) : null}
                 {managementReport.status === "ready" || managementReport.status === "exportingPdf" || managementReport.status === "exportingExcel" ? (
@@ -729,13 +729,13 @@ export default function SidakReportsData() {
                     ) : (
                       <Download data-icon="inline-start" aria-hidden="true" />
                     )}
-                    {managementReport.status === "exportingPdf" ? "Membuat PDF..." : "Export PDF Manajemen"}
+                    {managementReport.status === "exportingPdf" ? "Membuat PDF…" : "Unduh PDF manajemen"}
                   </Button>
                 ) : null}
                 {results && results.length > 0 && (
                   <Button type="button" variant="outline" size="lg" onClick={exportExcel} className="min-h-[44px]">
                     <Download data-icon="inline-start" aria-hidden="true" />
-                    Export Excel
+                    Unduh Excel
                   </Button>
                 )}
               </div>
@@ -768,7 +768,7 @@ export default function SidakReportsData() {
             />
           ) : results === null ? (
             <p className="max-w-2xl text-label leading-relaxed text-fg2">
-              Belum ada pencarian. Pilih cakupan, layanan, dan periode, lalu tekan Cari Data.
+              Belum ada pencarian. Pilih cakupan, layanan, dan periode, lalu tekan Cari data.
             </p>
           ) : (
             <>

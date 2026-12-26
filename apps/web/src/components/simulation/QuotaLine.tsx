@@ -22,7 +22,7 @@ export function QuotaLine({
   const label = PRACTICE_MODULE_LABELS[status.module];
   const text =
     status.limit === 0
-      ? `${label} belum dibuka untuk akunmu. Trainer bisa membukanya dari halaman Pengguna.`
+      ? `${label} belum dibuka untuk akun Anda. Trainer bisa membukanya dari halaman Pengguna.`
       : status.used >= status.limit
         ? `Jatah ${label} hari ini sudah habis (${status.limit} dari ${status.limit}). Bisa mulai lagi besok pukul 00.00 WIB.`
         : `Sisa hari ini ${status.limit - status.used} dari ${status.limit} ${UNITS[status.module]}. Dihitung lagi besok pukul 00.00 WIB.`;

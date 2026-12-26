@@ -1,3 +1,4 @@
+import { apiErrorMessage } from "@/lib/api";
 import React, { useEffect, useReducer, useRef, useState } from "react";
 import { pageTitleClass } from "@/components/ui/page-header";
 import {
@@ -455,8 +456,8 @@ export default function ProfilerImportFlow({
           break;
         }
       }
-    } catch (error: any) {
-      notify.error("Impor terhenti", error?.message);
+    } catch (error) {
+      notify.error("Impor terhenti", apiErrorMessage(error, "Coba lagi."));
     }
     for (const row of ready.slice(saved + failed.length)) {
       failed.push({

@@ -136,7 +136,7 @@ test.describe("Masa aktif dan pilih banyak (hermetic)", () => {
     ).toBeChecked();
     await dialog.getByLabel("Tanggal terakhir").fill("2099-12-31");
     await expect(dialog).toContainText(
-      "Mulai 1 Jan 2100 pukul 00.00 WIB akun ini tidak bisa masuk dan semua login-nya diakhiri.",
+      "Mulai 1 Jan 2100 pukul 00.00 WIB akun ini tidak bisa masuk dan semua sesinya diakhiri.",
     );
     const save = page.waitForRequest(
       (req) =>
@@ -231,7 +231,7 @@ test.describe("Masa aktif dan pilih banyak (hermetic)", () => {
     const statusFilter = page.getByRole("group", {
       name: "Filter status pengguna",
     });
-    await statusFilter.getByRole("button", { name: /Habis/ }).click();
+    await statusFilter.getByRole("button", { name: /Kedaluwarsa/ }).click();
     await expect(row(page, "Sari Lestari")).toBeVisible();
     await expect(row(page, "Budi Santoso")).toHaveCount(0);
 
@@ -271,7 +271,7 @@ test.describe("Masa aktif dan pilih banyak (hermetic)", () => {
       "Yoga Pratama · tidak ada yang cocok, tautkan nanti",
     );
     await expect(dialog).toContainText(
-      "Batas latihan mengikuti aturan agent: KETIK 3 per hari, PDKT 3 per hari, Telefun tidak bisa mulai.",
+      "Batas latihan mengikuti aturan Agent: KETIK 3 per hari, PDKT 3 per hari, Telefun tidak bisa mulai.",
     );
     await dialog.getByRole("radio", { name: /^Sampai tanggal/ }).check();
     await dialog.getByLabel("Tanggal terakhir").fill("2099-12-31");
@@ -441,7 +441,7 @@ test.describe("Masa aktif dan pilih banyak (hermetic)", () => {
 
     // Masuk lagi: alasannya menyebut tanggal terakhir.
     await page.getByLabel("Email").fill("rina@ojk.test");
-    await page.getByLabel("Password").fill("rahasia-lokal");
+    await page.getByLabel("Kata sandi").fill("rahasia-lokal");
     await page.getByRole("button", { name: "Masuk sekarang" }).click();
     await expect(
       page.getByText(

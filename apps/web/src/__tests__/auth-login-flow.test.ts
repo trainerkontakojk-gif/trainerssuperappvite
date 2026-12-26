@@ -113,7 +113,7 @@ describe("Auth Login Flow Hardening", () => {
 
       const { fetchApi } = await import("../hooks/useApi");
       await expect(fetchApi("/protected")).rejects.toThrow(
-        "Sesi telah berakhir. Silakan login kembali.",
+        "Sesi Anda berakhir. Silakan masuk lagi.",
       );
     });
 

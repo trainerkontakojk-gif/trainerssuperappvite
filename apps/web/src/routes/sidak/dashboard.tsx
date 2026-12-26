@@ -216,7 +216,7 @@ export default function SidakDashboardPage() {
 
   const handleUpdateForecast = async () => {
     if (!hasForecastHistory) {
-      notify.error("Data tidak cukup untuk melakukan prediksi.");
+      notify.error("Data tidak cukup untuk membuat proyeksi.");
       return;
     }
 
@@ -225,7 +225,7 @@ export default function SidakDashboardPage() {
       await requestForecast({ forceRefresh: true });
     } catch (err: any) {
       console.error("Forecast error:", err);
-      notify.error(err.message || "Gagal memperbarui prediksi.");
+      notify.error(err.message || "Gagal memperbarui proyeksi.");
     } finally {
       setForecastLoading(false);
     }
@@ -366,7 +366,7 @@ export default function SidakDashboardPage() {
   };
 
   const complianceLabel =
-    startMonth !== endMonth ? "Rata-rata Kepatuhan" : "Tingkat Kepatuhan";
+    startMonth !== endMonth ? "Rata-rata kepatuhan" : "Tingkat kepatuhan";
 
   const percentLabel = (value: number) => `${formatOneDecimal(value)}%`;
   const numberLabel = (value: number) =>
@@ -423,7 +423,7 @@ export default function SidakDashboardPage() {
     },
     {
       id: "avg-score",
-      label: "Rata-rata Skor",
+      label: "Rata-rata skor",
       value: summary?.avgAgentScore ?? 0,
       format: percentLabel,
       desc: `Target ${SIDAK_QA_TARGET}`,

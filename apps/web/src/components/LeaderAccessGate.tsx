@@ -33,7 +33,7 @@ const statusConfig: Record<
 > = {
   none: {
     icon: Shield,
-    label: "Akses Belum Tersedia",
+    label: "Akses belum tersedia",
     message: (label: string) =>
       `Anda belum memiliki akses ke modul ${label}. Ajukan permohonan akses untuk melanjutkan.`,
     iconBg: "bg-muted",
@@ -41,13 +41,13 @@ const statusConfig: Record<
     badgeBg: "bg-muted",
     badgeText: "text-muted-foreground",
     showSubmit: true,
-    submitLabel: "Ajukan Akses",
+    submitLabel: "Ajukan akses",
   },
   pending: {
     icon: Clock,
-    label: "Menunggu Persetujuan",
+    label: "Menunggu persetujuan",
     message: (label: string) =>
-      `Permohonan akses Anda ke modul ${label} sedang ditinjau oleh admin. Proses ini biasanya memakan waktu 1x24 jam.`,
+      `Permohonan akses Anda ke modul ${label} sedang ditinjau oleh admin. Proses ini biasanya selesai dalam 1×24 jam.`,
     iconBg: "bg-warning/10",
     iconColor: "text-warning",
     badgeBg: "bg-warning/10",
@@ -57,7 +57,7 @@ const statusConfig: Record<
   },
   rejected: {
     icon: XCircle,
-    label: "Akses Ditolak",
+    label: "Akses ditolak",
     message: (label: string) =>
       `Permohonan akses Anda ke modul ${label} telah ditolak. Anda dapat mengajukan permohonan baru atau menghubungi admin untuk informasi lebih lanjut.`,
     iconBg: "bg-destructive/10",
@@ -65,11 +65,11 @@ const statusConfig: Record<
     badgeBg: "bg-destructive/10",
     badgeText: "text-destructive-text",
     showSubmit: true,
-    submitLabel: "Ajukan Akses Lagi",
+    submitLabel: "Ajukan akses lagi",
   },
   revoked: {
     icon: AlertCircle,
-    label: "Akses Dicabut",
+    label: "Akses dicabut",
     message: (label: string) =>
       `Akses Anda ke modul ${label} telah dicabut oleh admin. Anda dapat mengajukan permohonan akses kembali.`,
     iconBg: "bg-warning/10",
@@ -77,11 +77,11 @@ const statusConfig: Record<
     badgeBg: "bg-warning/10",
     badgeText: "text-warning",
     showSubmit: true,
-    submitLabel: "Ajukan Akses Lagi",
+    submitLabel: "Ajukan akses lagi",
   },
   approved: {
     icon: CheckCircle,
-    label: "Akses Disetujui",
+    label: "Akses disetujui",
     message: () => "",
     iconBg: "bg-success/10",
     iconColor: "text-success",
@@ -122,7 +122,7 @@ export default function LeaderAccessGate({
       <div className="flex flex-1 items-center justify-center min-h-[40vh]">
         <div className="flex flex-col items-center gap-4 text-muted-foreground">
           <Loader2 className="w-8 h-8 animate-spin" />
-          <span className="text-label font-medium">Memuat status akses...</span>
+          <span className="text-label font-medium">Memuat status akses…</span>
         </div>
       </div>
     );

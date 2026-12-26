@@ -421,7 +421,7 @@ test.describe("Kegiatan Trainers", () => {
     ]);
 
     await expect(
-      page.getByRole("heading", { name: "Kelola Kegiatan", level: 1 }),
+      page.getByRole("heading", { name: "Kelola kegiatan", level: 1 }),
     ).toBeVisible();
     await page.getByRole("button", { name: "Tambah kegiatan" }).click();
     await page.getByLabel("Judul").fill("Kelas Layanan 2026");
@@ -444,7 +444,7 @@ test.describe("Kegiatan Trainers", () => {
     ]);
     await page.getByLabel("Program").selectOption("sobat");
     await page.getByLabel("Jenis kegiatan").selectOption("poster");
-    await page.getByLabel("Link Google Drive").fill(created.drive_url);
+    await page.getByLabel("Tautan Google Drive").fill(created.drive_url);
     await page.locator('input[type="file"]').setInputFiles({
       name: "poster.png",
       mimeType: "image/png",
@@ -555,7 +555,7 @@ test.describe("Kegiatan Trainers", () => {
     await page.getByRole("spinbutton", { name: "Tahun" }).fill("2026");
     await page.getByLabel("Program").selectOption("sobat");
     await page.getByLabel("Jenis kegiatan").selectOption("poster");
-    await page.getByLabel("Link Google Drive").fill("https://example.com/file");
+    await page.getByLabel("Tautan Google Drive").fill("https://example.com/file");
     await page.locator('input[type="file"]').setInputFiles({
       name: "poster-besar.png",
       mimeType: "image/png",
@@ -634,14 +634,14 @@ test.describe("Kegiatan Trainers", () => {
     expectHermetic(audit);
   });
 
-  test("leader dan agent tidak melihat menu Kelola Kegiatan dan diarahkan keluar dari rutenya", async ({
+  test("leader dan agent tidak melihat menu Kelola kegiatan dan diarahkan keluar dari rutenya", async ({
     page,
   }) => {
     for (const role of ["leader", "agent"]) {
       const audit = await openAdmin(page, "/dashboard/kegiatan", [], role);
       await expect(page).toHaveURL(/\/unauthorized$/);
       await expect(
-        page.getByRole("link", { name: "Kelola Kegiatan" }),
+        page.getByRole("link", { name: "Kelola kegiatan" }),
       ).toHaveCount(0);
       expectHermetic(audit);
       if (role === "leader") await page.goto("/");

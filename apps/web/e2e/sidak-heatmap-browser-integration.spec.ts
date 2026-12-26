@@ -316,14 +316,14 @@ test.describe
     await page
       .getByRole("button", { name: "Impor Excel", exact: true })
       .click();
-    await page.getByRole("button", { name: "Upload & Preview" }).click();
+    await page.getByRole("button", { name: "Unggah & periksa" }).click();
     await page.locator('input[type="file"]').first().setInputFiles({
       name: "browser-import.xlsx",
       mimeType:
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       buffer,
     });
-    await page.getByRole("button", { name: /^Import \d+ Temuan$/ }).click();
+    await page.getByRole("button", { name: /^Impor \d+ temuan$/ }).click();
 
     await expect
       .poll(() => countRows(fx.pesertaId, "TKT-BROWSER-IMP-1"))

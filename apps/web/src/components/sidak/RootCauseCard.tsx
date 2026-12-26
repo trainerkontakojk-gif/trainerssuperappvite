@@ -59,7 +59,7 @@ export default function RootCauseCard({
               `${cause.findingsCount} temuan`,
               `${cause.affectedTickets} tiket`,
               ...(index === 0 && cause.criticalFindingsCount > 0
-                ? [`${cause.criticalFindingsCount} temuan kritis`]
+                ? [`${cause.criticalFindingsCount} temuan kritikal`]
                 : []),
             ].join(" · ");
             return (

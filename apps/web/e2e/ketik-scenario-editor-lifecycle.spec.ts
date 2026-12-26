@@ -210,7 +210,7 @@ test("a read from a discarded editor cannot affect the next editor", async ({
     )
     .toBe(true);
   await expect(
-    dialog.getByRole("status").filter({ hasText: "Membaca lampiran..." }),
+    dialog.getByRole("status").filter({ hasText: "Membaca lampiran…" }),
   ).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Simpan skenario" })).toBeDisabled();
   await dialog.getByRole("button", { name: "Batal", exact: true }).click();
@@ -234,7 +234,7 @@ test("a read from a discarded editor cannot affect the next editor", async ({
     .toBe(true);
   await expect(dialog.getByRole("img", { name: "Preview 1" })).toHaveCount(0);
   await expect(
-    dialog.getByRole("status").filter({ hasText: "Membaca lampiran..." }),
+    dialog.getByRole("status").filter({ hasText: "Membaca lampiran…" }),
   ).toHaveCount(0);
   await expect(dialog.getByRole("button", { name: "Simpan skenario" })).toBeEnabled();
   expectHermetic(audit);

@@ -48,7 +48,7 @@ export default function AuthCallbackPage() {
       } catch {
         if (!cancelled) {
           setErrorMessage(
-            "Profil login tidak dapat dimuat. Silakan kembali dan coba lagi.",
+            "Profil akun tidak dapat dimuat. Silakan kembali dan coba lagi.",
           );
         }
       }
@@ -68,7 +68,7 @@ export default function AuthCallbackPage() {
           to="/"
           className="text-label font-semibold text-primary transition hover:underline"
         >
-          Kembali ke halaman login
+          Kembali ke halaman masuk
         </Link>
       </main>
     );
@@ -76,7 +76,7 @@ export default function AuthCallbackPage() {
 
   return (
     <main className="flex min-h-screen items-center justify-center">
-      <p className="text-label text-muted-foreground">Memproses sesi login...</p>
+      <p className="text-label text-muted-foreground">Memproses sesi masuk…</p>
     </main>
   );
 }

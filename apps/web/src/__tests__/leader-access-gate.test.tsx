@@ -91,7 +91,7 @@ describe("LeaderAccessGate", () => {
         <div data-testid="child">Content</div>
       </LeaderAccessGate>,
     );
-    expect(screen.getByText("Memuat status akses...")).toBeDefined();
+    expect(screen.getByText("Memuat status akses…")).toBeDefined();
   });
 
   it("shows access denied for non-leader non-admin role", () => {
@@ -125,8 +125,8 @@ describe("LeaderAccessGate", () => {
           <div data-testid="child">Content</div>
         </LeaderAccessGate>,
       );
-      expect(screen.getByText("Akses Belum Tersedia")).toBeDefined();
-      expect(screen.getByText("Ajukan Akses")).toBeDefined();
+      expect(screen.getByText("Akses belum tersedia")).toBeDefined();
+      expect(screen.getByText("Ajukan akses")).toBeDefined();
     });
 
     it("shows pending status with info message", () => {
@@ -144,7 +144,7 @@ describe("LeaderAccessGate", () => {
         </LeaderAccessGate>,
       );
       expect(
-        screen.getByText("Menunggu Persetujuan"),
+        screen.getByText("Menunggu persetujuan"),
       ).toBeDefined();
       expect(
         screen.getByText(/Estimasi normal sekitar 1x24 jam/),
@@ -166,9 +166,9 @@ describe("LeaderAccessGate", () => {
         </LeaderAccessGate>,
       );
       expect(
-        screen.getByText("Akses Ditolak"),
+        screen.getByText("Akses ditolak"),
       ).toBeDefined();
-      expect(screen.getByText("Ajukan Akses Lagi")).toBeDefined();
+      expect(screen.getByText("Ajukan akses lagi")).toBeDefined();
     });
 
     it("shows revoked status with ajukan lagi button", () => {
@@ -185,8 +185,8 @@ describe("LeaderAccessGate", () => {
           <div data-testid="child">Content</div>
         </LeaderAccessGate>,
       );
-      expect(screen.getByText("Akses Dicabut")).toBeDefined();
-      expect(screen.getByText("Ajukan Akses Lagi")).toBeDefined();
+      expect(screen.getByText("Akses dicabut")).toBeDefined();
+      expect(screen.getByText("Ajukan akses lagi")).toBeDefined();
     });
 
     it("shows error message when present", () => {

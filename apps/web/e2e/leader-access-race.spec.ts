@@ -53,10 +53,10 @@ test("status akses terbaru menang meski respons selesai terbalik", async ({
   await focus();
   await expect.poll(() => pending.length).toBe(2);
   await resolve(pending[1]!, "revoked");
-  await expect(page.getByText("Akses Dicabut")).toBeVisible();
+  await expect(page.getByText("Akses dicabut")).toBeVisible();
   await resolve(pending[0]!, "approved");
   await page.waitForTimeout(200);
-  await expect(page.getByText("Akses Dicabut")).toBeVisible();
+  await expect(page.getByText("Akses dicabut")).toBeVisible();
 
   await focus();
   await expect.poll(() => pending.length).toBe(3);
@@ -64,8 +64,8 @@ test("status akses terbaru menang meski respons selesai terbalik", async ({
   await expect.poll(() => pending.length).toBe(4);
   await resolve(pending[2]!, "approved");
   await page.waitForTimeout(200);
-  await expect(page.getByText("Memuat status akses...")).toBeVisible();
+  await expect(page.getByText("Memuat status akses…")).toBeVisible();
   await resolve(pending[3]!, "revoked");
-  await expect(page.getByText("Akses Dicabut")).toBeVisible();
+  await expect(page.getByText("Akses dicabut")).toBeVisible();
   expectHermetic(audit);
 });

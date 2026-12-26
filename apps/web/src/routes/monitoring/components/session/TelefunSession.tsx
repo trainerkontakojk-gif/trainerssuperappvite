@@ -185,7 +185,7 @@ export function TelefunAssessment({ review }: { review: TelefunMonitoringReview 
       ) : (
         <TextBlock title="Penilaian suara AI belum tersedia">
           {review.review_status === "completed"
-            ? "Metrik suara muncul setelah AI selesai menganalisis rekaman."
+            ? "Metrik suara muncul setelah AI selesai menelaah rekaman."
             : REVIEW_STATE_LABELS[review.review_status]}
         </TextBlock>
       )}

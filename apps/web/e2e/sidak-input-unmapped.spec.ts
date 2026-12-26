@@ -99,7 +99,7 @@ test("import Excel menandai baris parameter yang belum terhubung", async ({ page
   const buffer = Buffer.from((await wb.xlsx.writeBuffer()) as ArrayBuffer);
 
   await page.getByRole("button", { name: "Impor Excel", exact: true }).click();
-  await page.getByRole("button", { name: "Upload & Preview" }).click();
+  await page.getByRole("button", { name: "Unggah & periksa" }).click();
   await page.locator('input[type="file"]').first().setInputFiles({
     name: "unlinked.xlsx",
     mimeType:
@@ -109,7 +109,7 @@ test("import Excel menandai baris parameter yang belum terhubung", async ({ page
 
   await expect(page.getByText(/belum terhubung ke parameter master/)).toBeVisible();
   await expect(
-    page.getByRole("button", { name: /^Import \d+ Temuan$/ }),
+    page.getByRole("button", { name: /^Impor \d+ temuan$/ }),
   ).toHaveCount(0);
   expect(captured("preview")).toHaveLength(0);
   expect(captured("batch")).toHaveLength(0);

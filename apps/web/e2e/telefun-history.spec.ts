@@ -117,14 +117,14 @@ test.describe("Telefun Riwayat (hermetic)", () => {
     await expect(table).toBeVisible({ timeout: 20000 });
     const rowOf = (title: string) =>
       table.getByRole("row").filter({ hasText: title });
-    await expect(rowOf("Klaim Asuransi Ditolak")).toContainText("Sudah dinilai");
-    await expect(rowOf("Tagihan Kartu Kredit")).toContainText("Menunggu analisis");
-    await expect(rowOf("Proses")).toContainText("Sedang dianalisis");
+    await expect(rowOf("Klaim Asuransi Ditolak")).toContainText("Ditelaah");
+    await expect(rowOf("Tagihan Kartu Kredit")).toContainText("Menunggu telaah");
+    await expect(rowOf("Proses")).toContainText("Sedang ditelaah");
     await expect(rowOf("Gagal Otomatis")).toContainText(
-      "Analisis gagal, akan dicoba lagi otomatis",
+      "Telaah gagal, akan dicoba lagi otomatis",
     );
     // Selesai tanpa skor bukan keberhasilan, dan tidak memalsukan angka.
-    await expect(rowOf("Selesai Tanpa Skor")).not.toContainText("Sudah dinilai");
+    await expect(rowOf("Selesai Tanpa Skor")).not.toContainText("Ditelaah");
     await expect(rowOf("Selesai Tanpa Skor")).toContainText("Hasil belum lengkap");
     expectHermetic(audit);
   });

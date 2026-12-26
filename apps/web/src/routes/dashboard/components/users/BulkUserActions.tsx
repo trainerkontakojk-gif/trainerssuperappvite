@@ -230,7 +230,7 @@ export function BulkUserActions({
             if (!next && !busy) setOpen(null);
           }}
           title={`Tangguhkan ${selected.length} akun?`}
-          description="Akun kembali ke antrean Menunggu dan tidak bisa masuk sampai disetujui lagi. Login yang masih terbuka di perangkat lain langsung berakhir."
+          description="Akun kembali ke antrean Menunggu dan tidak bisa masuk sampai disetujui lagi. Sesi yang masih terbuka di perangkat lain langsung berakhir."
           confirmLabel={`Tangguhkan ${selected.length} akun`}
           tone="destructive"
           pending={busy}

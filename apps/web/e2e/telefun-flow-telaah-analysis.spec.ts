@@ -89,11 +89,11 @@ test.describe("Telefun Telaah (hermetic)", () => {
     ]);
     const result = page.getByRole("region", { name: "Hasil telaah" });
     const failed = result.getByRole("alert");
-    await expect(failed).toContainText("Analisis belum berhasil", {
+    await expect(failed).toContainText("Telaah belum berhasil", {
       timeout: 20000,
     });
     await expect(failed).toContainText("Rekaman tetap tersimpan");
-    await result.getByRole("button", { name: "Analisis ulang" }).click();
+    await result.getByRole("button", { name: "Telaah ulang" }).click();
     await expect(result.getByTestId("telefun-voice-score")).toHaveText("8,1");
     await waitForMockedApi(audit, [
       `POST /api/v1/telefun/score/${FAILED_ROW.id}`,
@@ -153,7 +153,7 @@ test.describe("Telefun Telaah (hermetic)", () => {
       "Kontak Gojek 157",
       { timeout: 20000 },
     );
-    await result.getByRole("button", { name: "Analisis ulang" }).click();
+    await result.getByRole("button", { name: "Telaah ulang" }).click();
     await expect(result.getByTestId("telefun-voice-score")).toHaveText("8,1");
     await expect(transcript.getByTestId("telefun-line-00.01")).toContainText(
       "Kontak OJK 157",
@@ -185,13 +185,13 @@ test.describe("Telefun Telaah (hermetic)", () => {
     ]);
     const result = page.getByRole("region", { name: "Hasil telaah" });
     await result
-      .getByRole("button", { name: "Analisis ulang" })
+      .getByRole("button", { name: "Telaah ulang" })
       .click({ timeout: 20000 });
     const failed = result.getByRole("alert");
     await expect(failed).toContainText(reason);
     await expect(failed).not.toContainText("bisa dijalankan ulang");
     await expect(
-      result.getByRole("button", { name: "Analisis ulang" }),
+      result.getByRole("button", { name: "Telaah ulang" }),
     ).toHaveCount(0);
     await waitForMockedApi(audit, [
       `POST /api/v1/telefun/score/${FAILED_ROW.id}`,

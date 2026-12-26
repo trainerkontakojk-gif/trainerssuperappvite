@@ -206,14 +206,14 @@ export async function downloadManagementReportExcel(
     const counts = new Map(row.monthlyCounts.map((item) => [item.month, item.count]));
     pareto.addRow([
       SERVICE_LABELS[row.serviceType] ?? row.serviceType,
-      row.parameter, row.category === "critical" ? "Critical" : "Non-critical",
+      row.parameter, row.category === "critical" ? "Kritikal" : "Non-kritikal",
       ...Array.from({ length: data.metadata.endMonth - data.metadata.startMonth + 1 }, (_, index) => counts.get(data.metadata.startMonth + index) ?? 0),
       row.total, row.contribution, row.cumulativeContribution, row.agentsAffected,
     ]);
   }
   setWidths(pareto, paretoHeaders.map((header) => Math.max(14, Math.min(header.length + 3, 32))));
 
-  const critical = workbook.addWorksheet("Critical");
+  const critical = workbook.addWorksheet("Kritikal");
   appendMetadata(critical, data);
   const criticalHeaders = ["Bulan", "Tahun", "Layanan", "Agen", "Batch", "No. Tiket", "Parameter", "Kategori", "Temuan", "Seharusnya", "Skor"];
   setHeader(critical, criticalHeaders);
@@ -222,7 +222,7 @@ export async function downloadManagementReportExcel(
     critical.addRow([
       MONTH_NAMES[row.month - 1], row.year, SERVICE_LABELS[row.service_type ?? ""] ?? row.service_type ?? DASH,
       row.profiler_peserta?.nama ?? DASH, row.profiler_peserta?.batch_name ?? DASH, facts.ticket,
-      row.parameterName, "Critical", facts.finding, facts.recommendation, row.nilai ?? DASH,
+      row.parameterName, "Kritikal", facts.finding, facts.recommendation, row.nilai ?? DASH,
     ]);
   }
   setWidths(critical, [16, 10, 16, 24, 20, 22, 36, 14, 56, 56, 12]);
@@ -235,7 +235,7 @@ export async function downloadManagementReportExcel(
     followUps.addRow([
       row.name, row.team, row.batchName,
       row.reasons.map((reason) => reason === "score_below_target" ? "Skor rentang <95" : reason === "consecutive_decline" ? "Turun dua bulan berurutan" : "Parameter berulang").join(", "),
-      row.worstParameters.map((item) => `${item.parameter} (${item.count}${item.category === "critical" ? ", critical" : ""})`).join("; ") || DASH,
+      row.worstParameters.map((item) => `${item.parameter} (${item.count}${item.category === "critical" ? ", kritikal" : ""})`).join("; ") || DASH,
       row.repeatMonthCount,
     ]);
   }

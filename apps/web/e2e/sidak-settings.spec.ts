@@ -90,19 +90,19 @@ test.describe("Parameter QA (SIDAK) settings", () => {
       "true",
     );
 
-    // Garis waktu versi: v4 Draft, v3 Berlaku, v2 Digantikan; seleksi awal = draft.
+    // Garis waktu versi: v4 Draf, v3 Berlaku, v2 Digantikan; seleksi awal = draft.
     const list = versionList(page);
-    await expect(list.getByRole("button", { name: /v4 · Draft.*Mulai Januari 2027/ })).toHaveAttribute(
+    await expect(list.getByRole("button", { name: /v4 · Draf.*Mulai Januari 2027/ })).toHaveAttribute(
       "aria-current",
       "true",
     );
     await expect(list.getByRole("button", { name: /v3 · Berlaku.*Mulai Oktober 2026/ })).toBeVisible();
     await expect(list.getByRole("button", { name: /v2 · Digantikan.*Mulai Maret 2026/ })).toBeVisible();
 
-    await expect(page.getByRole("heading", { name: "Versi 4 · Draft" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Versi 4 · Draf" })).toBeVisible();
     await expect(page.getByText(/Efektif mulai Januari 2027 · dibuat 5 Okt 2026 · disalin dari v3/)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Publish…" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Hapus draft" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Terbitkan…" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Hapus draf" })).toBeVisible();
 
     // Kolom N/A dan Ambang berisi teks netral; istilah sistem tidak tampil di baris.
     const table = page.getByRole("table", { name: "Parameter" });
@@ -126,7 +126,7 @@ test.describe("Parameter QA (SIDAK) settings", () => {
   }) => {
     const audit = await open(page);
 
-    const slider = page.getByRole("slider", { name: "Bobot Non-critical", exact: true });
+    const slider = page.getByRole("slider", { name: "Bobot Non-kritikal", exact: true });
     await expect(slider).toHaveValue("40");
     await dragSlider(slider, 40, 60);
 
@@ -138,7 +138,7 @@ test.describe("Parameter QA (SIDAK) settings", () => {
       { non_critical_weight: 0.6, critical_weight: 0.4 },
     ]);
     await expect(slider).toHaveValue("60");
-    await expect(page.getByText("Critical 40%")).toBeVisible();
+    await expect(page.getByText("Kritikal 40%")).toBeVisible();
 
     expectIsolation(audit);
   });
@@ -148,8 +148,8 @@ test.describe("Parameter QA (SIDAK) settings", () => {
   }) => {
     const audit = await open(page);
 
-    const slider = page.getByRole("slider", { name: "Bobot Non-critical", exact: true });
-    const number = page.getByRole("spinbutton", { name: "Bobot Non-critical, angka", exact: true });
+    const slider = page.getByRole("slider", { name: "Bobot Non-kritikal", exact: true });
+    const number = page.getByRole("spinbutton", { name: "Bobot Non-kritikal, angka", exact: true });
     await expect(slider).toHaveValue("40");
 
     failNext("updateWeights");
@@ -171,8 +171,8 @@ test.describe("Parameter QA (SIDAK) settings", () => {
   }) => {
     const audit = await open(page);
 
-    await page.getByRole("button", { name: "Publish…" }).click();
-    const dialog = page.getByRole("dialog", { name: "Publish versi" });
+    await page.getByRole("button", { name: "Terbitkan…" }).click();
+    const dialog = page.getByRole("dialog", { name: "Terbitkan versi" });
     await expect(dialog).toBeVisible();
 
     // Diff terhadap v3: 1 ditambah, 1 dihapus, 1 diubah, bobot kategori berubah.
@@ -185,8 +185,8 @@ test.describe("Parameter QA (SIDAK) settings", () => {
     await expect(changed).toContainText("50%");
     await expect(changed).toContainText("30%");
     await expect(dialog.getByRole("heading", { name: "Bobot kategori" })).toBeVisible();
-    await expect(dialog).toContainText(/Non-critical\s*50%\s*→\s*40%/);
-    await expect(dialog).toContainText(/Critical\s*50%\s*→\s*60%/);
+    await expect(dialog).toContainText(/Non-kritikal\s*50%\s*→\s*40%/);
+    await expect(dialog).toContainText(/Kritikal\s*50%\s*→\s*60%/);
 
     // Pratinjau nomor versi mengikuti periode efektif.
     await expect(dialog).toContainText("v4");
@@ -198,7 +198,7 @@ test.describe("Parameter QA (SIDAK) settings", () => {
     await expect(dialog).toContainText("v4");
 
     // Publish nonaktif sampai konfirmasi dicentang.
-    const publish = dialog.getByRole("button", { name: "Publish", exact: true });
+    const publish = dialog.getByRole("button", { name: "Terbitkan", exact: true });
     await expect(publish).toBeDisabled();
     await dialog.getByLabel(/Alasan perubahan/).fill("Perbaikan bobot kategori");
     await dialog.getByRole("checkbox", { name: /Saya telah meninjau/ }).check();
@@ -213,7 +213,7 @@ test.describe("Parameter QA (SIDAK) settings", () => {
     // Seleksi segar: versi yang sama kini Berlaku tanpa aksi draft.
     await expect(page.getByRole("heading", { name: "Versi 4 · Berlaku" })).toBeVisible();
     await expect(page.getByRole("button", { name: /^Publish/ })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Hapus draft" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Hapus draf" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Buat revisi" })).toBeVisible();
     await expect(
       versionList(page).getByRole("button", { name: /v4.*Berlaku/ }),
@@ -263,12 +263,12 @@ test.describe("Parameter QA (SIDAK) settings", () => {
     });
     const audit = await open(page);
 
-    await page.getByRole("button", { name: "Hapus draft" }).click();
-    const dialog = page.getByRole("dialog", { name: "Hapus draft?" });
+    await page.getByRole("button", { name: "Hapus draf" }).click();
+    const dialog = page.getByRole("dialog", { name: "Hapus draf?" });
     await expect(dialog).toBeVisible();
     expect(captured("deleteVersion")).toHaveLength(0);
 
-    await dialog.getByRole("button", { name: "Hapus draft" }).click();
+    await dialog.getByRole("button", { name: "Hapus draf" }).click();
     await expect(dialog).toBeHidden();
 
     expect(nativeDialogs).toBe(0);
@@ -276,7 +276,7 @@ test.describe("Parameter QA (SIDAK) settings", () => {
       { body: null, param: IDS.callV4 },
     ]);
     await expect(page.getByRole("heading", { name: "Versi 3 · Berlaku" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Hapus draft" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Hapus draf" })).toHaveCount(0);
 
     expectIsolation(audit);
   });
@@ -297,7 +297,7 @@ test.describe("Parameter QA (SIDAK) settings", () => {
     await add.click();
     await addDialog.getByLabel("Nama parameter").fill("Kejelasan Suara");
     await addDialog.getByRole("combobox", { name: "Kategori" }).click();
-    await page.getByRole("option", { name: "Critical", exact: true }).click();
+    await page.getByRole("option", { name: "Kritikal", exact: true }).click();
     await addDialog.getByLabel("Bobot di kategori (%)").fill("15");
     await addDialog.getByLabel("Ambang").fill("2");
     await addDialog.getByLabel("Urutan").fill("3");
@@ -352,44 +352,44 @@ test.describe("Parameter QA (SIDAK) settings", () => {
     const audit = await open(page);
 
     await page.getByRole("tab", { name: "SLIK", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Versi 1 · Draft" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Versi 1 · Draf" })).toBeVisible();
     await expect(page.getByText("Pemeriksaan Data", { exact: true })).toBeVisible();
     await expect(page.getByText(/2 parameter · 3 item penilaian/)).toBeVisible();
-    await expect(paramRow(page, "Non-critical").first()).toContainText("40% dari skor akhir");
+    await expect(paramRow(page, "Non-kritikal").first()).toContainText("40% dari skor akhir");
     await expect(paramRow(page, "Nama debitur")).toContainText("20%");
 
-    const number = page.getByRole("spinbutton", { name: "Bobot Non-critical, angka", exact: true });
+    const number = page.getByRole("spinbutton", { name: "Bobot Non-kritikal, angka", exact: true });
     await number.fill("70");
     await number.blur();
     await expect(page.getByText("Tersimpan", { exact: true })).toBeVisible();
     expect(captured("updateWeights")).toEqual([
       { non_critical_weight: 0.7, critical_weight: 0.3 },
     ]);
-    await expect(paramRow(page, "Non-critical").first()).toContainText("70% dari skor akhir");
+    await expect(paramRow(page, "Non-kritikal").first()).toContainText("70% dari skor akhir");
     await expect(paramRow(page, "Nama debitur")).toContainText("35%");
     await expect(paramRow(page, "Kolektibilitas")).toContainText("30%");
 
     expectIsolation(audit);
   });
 
-  test("1h layanan tanpa versi: CTA Buat baseline mengirim POST tanpa source_version_id", async ({
+  test("1h layanan tanpa versi: CTA Buat versi awal mengirim POST tanpa source_version_id", async ({
     page,
   }) => {
     const audit = await open(page);
 
-    // Tanpa baseline sama sekali: CTA menjadi Buat draft baru.
+    // Tanpa baseline sama sekali: CTA menjadi Buat draf baru.
     await page.getByRole("tab", { name: "Chat", exact: true }).click();
     await expect(page.getByText(/Belum ada versi untuk Chat/)).toBeVisible();
-    await expect(page.getByText(/Belum ada parameter baseline/)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Buat draft baru" })).toBeVisible();
+    await expect(page.getByText(/Belum ada parameter awal/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Buat draf baru" })).toBeVisible();
 
     await page.getByRole("tab", { name: "Email", exact: true }).click();
     await expect(page.getByText(/Belum ada versi untuk Email/)).toBeVisible();
     await expect(page.getByText(/7 parameter/)).toBeVisible();
 
-    await page.getByRole("button", { name: "Buat baseline" }).click();
+    await page.getByRole("button", { name: "Buat versi awal" }).click();
     expect(captured("createVersion")).toEqual([{ service_type: "email" }]);
-    await expect(page.getByRole("heading", { name: "Versi 1 · Draft" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Versi 1 · Draf" })).toBeVisible();
     await expect(page.getByText("Parameter email 1")).toBeVisible();
 
     expectIsolation(audit);
@@ -402,19 +402,19 @@ test.describe("Parameter QA (SIDAK) settings", () => {
 
     await versionList(page).getByRole("button", { name: /v3.*Berlaku/ }).click();
     await expect(page.getByRole("heading", { name: "Versi 3 · Berlaku" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Publish…" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Terbitkan…" })).toHaveCount(0);
 
     // Draft v4 sudah ada; hapus agar revisi baru bernomor v4.
-    await versionList(page).getByRole("button", { name: /v4.*Draft/ }).click();
-    await page.getByRole("button", { name: "Hapus draft" }).click();
-    await page.getByRole("dialog", { name: "Hapus draft?" }).getByRole("button", { name: "Hapus draft" }).click();
+    await versionList(page).getByRole("button", { name: /v4.*Draf/ }).click();
+    await page.getByRole("button", { name: "Hapus draf" }).click();
+    await page.getByRole("dialog", { name: "Hapus draf?" }).getByRole("button", { name: "Hapus draf" }).click();
     await expect(page.getByRole("heading", { name: "Versi 3 · Berlaku" })).toBeVisible();
 
     await page.getByRole("button", { name: "Buat revisi" }).click();
     expect(captured("createVersion")).toEqual([
       { service_type: "call", source_version_id: IDS.callV3 },
     ]);
-    await expect(page.getByRole("heading", { name: "Versi 4 · Draft" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Versi 4 · Draf" })).toBeVisible();
     await expect(page.getByText("Salam Pembuka")).toBeVisible();
 
     expectIsolation(audit);
@@ -431,7 +431,7 @@ test.describe("Parameter QA (SIDAK) settings", () => {
     expect(captured("createVersion")).toEqual([
       { service_type: "call", source_version_id: IDS.callV3 },
     ]);
-    await expect(page.getByRole("heading", { name: "Versi 5 · Draft" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Versi 5 · Draf" })).toBeVisible();
     await expect(page.getByText("Salam Pembuka")).toBeVisible();
 
     expectIsolation(audit);
@@ -447,7 +447,7 @@ test.describe("Parameter QA (SIDAK) settings", () => {
     });
     clearFailures();
     await page.getByRole("button", { name: "Coba lagi" }).click();
-    await expect(page.getByRole("heading", { name: "Versi 4 · Draft" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Versi 4 · Draf" })).toBeVisible();
   });
 
   test("1i responsif: garis waktu di atas detail; 390 tetap garis waktu, tanpa overflow, kontrol 44px", async ({
@@ -460,7 +460,7 @@ test.describe("Parameter QA (SIDAK) settings", () => {
     await expect(list).toBeVisible();
     await expect(page.getByRole("combobox", { name: "Versi", exact: true })).toHaveCount(0);
     const listBox = await list.boundingBox();
-    const headingBox = await page.getByRole("heading", { name: "Versi 4 · Draft" }).boundingBox();
+    const headingBox = await page.getByRole("heading", { name: "Versi 4 · Draf" }).boundingBox();
     expect(listBox && headingBox && listBox.y + listBox.height <= headingBox.y).toBeTruthy();
 
     // Mobile 390: garis waktu yang sama, bisa dipakai tanpa dropdown.
@@ -468,8 +468,8 @@ test.describe("Parameter QA (SIDAK) settings", () => {
     await expect(list).toBeVisible();
     await list.getByRole("button", { name: /v3 · Berlaku/ }).click();
     await expect(page.getByRole("heading", { name: "Versi 3 · Berlaku" })).toBeVisible();
-    await list.getByRole("button", { name: /v4 · Draft/ }).click();
-    await expect(page.getByRole("heading", { name: "Versi 4 · Draft" })).toBeVisible();
+    await list.getByRole("button", { name: /v4 · Draf/ }).click();
+    await expect(page.getByRole("heading", { name: "Versi 4 · Draf" })).toBeVisible();
     // Parameter tetap terbaca di layar sempit: bobot dan porsi skor di baris yang sama.
     await expect(paramRow(page, "Empati")).toContainText("12%");
 
@@ -522,8 +522,8 @@ test.describe("Parameter QA (SIDAK) settings", () => {
   }) => {
     const audit = await open(page);
 
-    await expect(paramRow(page, "Non-critical").first()).toContainText("40% dari skor akhir");
-    await expect(paramRow(page, "Critical").filter({ hasText: "dari skor akhir" }).last()).toContainText(
+    await expect(paramRow(page, "Non-kritikal").first()).toContainText("40% dari skor akhir");
+    await expect(paramRow(page, "Kritikal").filter({ hasText: "dari skor akhir" }).last()).toContainText(
       "60% dari skor akhir",
     );
     // Bobot dalam kategori x porsi kategori (40/60).
@@ -532,8 +532,8 @@ test.describe("Parameter QA (SIDAK) settings", () => {
     await expect(paramRow(page, "Verifikasi Identitas")).toContainText("18%");
     await expect(paramRow(page, "Ketepatan Informasi")).toContainText("36%");
     await expect(paramRow(page, "Penutupan Layanan")).toContainText("24%");
-    await expect(page.getByText("Jumlah bobot Non-critical: 100%")).toBeVisible();
-    await expect(page.getByText("Jumlah bobot Critical: 100%")).toBeVisible();
+    await expect(page.getByText("Jumlah bobot Non-kritikal: 100%")).toBeVisible();
+    await expect(page.getByText("Jumlah bobot Kritikal: 100%")).toBeVisible();
     await expect(page.getByText(/bukan 100%/)).toHaveCount(0);
 
     expectIsolation(audit);
@@ -552,7 +552,7 @@ test.describe("Parameter QA (SIDAK) settings", () => {
     await empati.fill("35");
     await empati.press("Enter");
 
-    await expect(page.getByText("Jumlah bobot Non-critical: 105%")).toBeVisible();
+    await expect(page.getByText("Jumlah bobot Non-kritikal: 105%")).toBeVisible();
     await expect(page.getByText(/bukan 100%/)).toBeVisible();
     // 35 / 105 x 40% = 13,3%.
     await expect(paramRow(page, "Empati")).toContainText("13,3%");
@@ -601,7 +601,7 @@ test.describe("Parameter QA (SIDAK) settings", () => {
     await expect(paramRow(page, "Pemahaman Masalah")).toContainText("Dihapus dari v3");
     // Baris yang dihapus tidak bisa diedit dan tidak dihitung ke porsi skor.
     await expect(page.getByRole("button", { name: "Edit Pemahaman Masalah" })).toHaveCount(0);
-    await expect(page.getByText("Jumlah bobot Non-critical: 100%")).toBeVisible();
+    await expect(page.getByText("Jumlah bobot Non-kritikal: 100%")).toBeVisible();
 
     await versionList(page).getByRole("button", { name: /v3 · Berlaku/ }).click();
     await expect(page.getByRole("heading", { name: "Versi 3 · Berlaku" })).toBeVisible();
@@ -623,7 +623,7 @@ test.describe("Parameter QA (SIDAK) settings", () => {
     expect(labels.map((label) => label.replace(/\s+/g, " ").trim())).toEqual([
       "v2 · Digantikan Mulai Maret 2026",
       "v3 · Berlaku Mulai Oktober 2026",
-      "v4 · Draft Mulai Januari 2027",
+      "v4 · Draf Mulai Januari 2027",
     ]);
 
     expectIsolation(audit);

@@ -214,10 +214,10 @@ for (const row of [
     await expect(
       result.getByText(
         row.scoring_status === "pending"
-          ? "Menunggu analisis"
+          ? "Menunggu telaah"
           : row.scoring_status === "processing"
-            ? "Sedang dianalisis"
-            : "Analisis belum berhasil",
+            ? "Sedang ditelaah"
+            : "Telaah belum berhasil",
         { exact: true },
       ),
     ).toBeVisible({ timeout: 20_000 });

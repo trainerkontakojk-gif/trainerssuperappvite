@@ -96,13 +96,13 @@ for (const viewport of [
     ).toBeVisible();
     await page.locator("label", { hasText: "Gemini Helium" }).click();
     await expect(
-      page.getByRole("button", { name: "Simpan Perubahan" }),
+      page.getByRole("button", { name: "Simpan perubahan" }),
     ).toBeInViewport();
     await page.screenshot({
       path: `/tmp/helium-model-dialog-${viewport.width}.png`,
     });
-    await page.getByRole("button", { name: "Simpan Perubahan" }).click();
-    await expect(row.getByText("Kustom (Database)")).toBeVisible();
+    await page.getByRole("button", { name: "Simpan perubahan" }).click();
+    await expect(row.getByText("Diubah admin")).toBeVisible();
     expect(
       runSql(
         env,
@@ -110,9 +110,9 @@ for (const viewport of [
       ),
     ).toBe("gemini-helium");
     await expect(page.getByText("E2E trainer", { exact: true })).toBeVisible();
-    await row.getByRole("button", { name: "Bawaan" }).click();
+    await row.getByRole("button", { name: "Pakai bawaan" }).click();
     await page.getByRole("button", { name: "Kembalikan", exact: true }).click();
-    await expect(row.getByText("Bawaan Sistem")).toBeVisible();
+    await expect(row.getByText("Bawaan sistem")).toBeVisible();
     expect(
       runSql(
         env,

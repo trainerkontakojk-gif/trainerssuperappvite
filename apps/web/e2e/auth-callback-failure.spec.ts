@@ -11,7 +11,7 @@ test("callback menampilkan pemulihan bila pembacaan sesi menolak", async ({
 }) => {
   const audit = await openHermeticShell(page, { path: "/" });
   await expect(
-    page.getByRole("link", { name: /Buka Dashboard/ }).first(),
+    page.getByRole("link", { name: /Buka dashboard/ }).first(),
   ).toBeVisible({ timeout: 20000 });
   await page.evaluate(async () => {
     // Inject only the rejection at the SDK boundary; the callback and router
@@ -26,11 +26,11 @@ test("callback menampilkan pemulihan bila pembacaan sesi menolak", async ({
   });
   await expect(
     page.getByText(
-      "Login Google gagal diselesaikan. Silakan kembali dan coba lagi.",
+      "Proses masuk dengan Google gagal. Silakan kembali dan coba lagi.",
     ),
   ).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Kembali ke halaman login" }),
+    page.getByRole("link", { name: "Kembali ke halaman masuk" }),
   ).toBeVisible();
   await expect(page.getByText(/E2E storage failure/)).toHaveCount(0);
   expectHermetic(audit);

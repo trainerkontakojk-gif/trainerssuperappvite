@@ -1,3 +1,4 @@
+import { apiErrorMessage } from "@/lib/api";
 import { useEffect, useState, type ReactNode } from "react";
 import { Loader2, Plus, Trash2 } from "lucide-react";
 import type { ProfilerTim } from "@trainers/types";
@@ -68,8 +69,8 @@ export default function ProfilerTeamsDialog({
         [...previous, team].sort((a, b) => a.nama.localeCompare(b.nama)),
       );
       setNewName("");
-    } catch (addError: any) {
-      setError(addError.message || "Gagal menambah tim. Pastikan nama unik.");
+    } catch (addError) {
+      setError(apiErrorMessage(addError, "Tim belum ditambahkan. Pastikan namanya belum dipakai."));
     } finally {
       setAdding(false);
     }

@@ -95,7 +95,7 @@ export function PdktAssessment({ review }: { review: PdktMonitoringReview }) {
     return (
       <Panel title="Penilaian AI">
         <TextBlock title="Penilaian AI belum tersedia">
-          {REVIEW_STATE_LABELS[review.review_status] ?? "Belum dinilai"}
+          {REVIEW_STATE_LABELS[review.review_status] ?? "Belum ditelaah"}
         </TextBlock>
         {review.evaluation_error ? (
           <p className="text-label text-destructive-text">
@@ -155,7 +155,7 @@ export function PdktAssessment({ review }: { review: PdktMonitoringReview }) {
       <PdktReplyAnnotationsCard
         annotations={evaluation.annotations}
         replyBody={review.emails?.find((email) => email.isAgent)?.body}
-        title="Catatan di balasan agent"
+        title="Catatan di balasan agen"
       />
       <PdktActionItemsCard edu={edu} />
       <PdktSuggestedRewriteCard edu={edu} />

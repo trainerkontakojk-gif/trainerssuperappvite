@@ -9,7 +9,7 @@ export default function UnauthorizedPage() {
   return (
     <SystemPage
       code="403"
-      title="Akses Ditolak"
+      title="Akses ditolak"
       description="Anda tidak memiliki izin untuk membuka halaman ini. Hubungi admin bila Anda membutuhkan akses."
       actions={
         <>

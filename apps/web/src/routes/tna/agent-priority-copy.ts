@@ -176,12 +176,12 @@ export function downloadCoachingSheet(d: TnaAgentPriorityDetail) {
 ${d.parameters.map((p) => `<tr><td>${esc(p.name)}</td>${p.findings.map((n) => `<td class="n">${n}</td>`).join("")}</tr>`).join("\n")}
 </tbody></table>
 <h2>Pola kesalahan</h2>
-<ul>${d.patterns.map((p) => `<li><b>${esc(p.label)}</b> (${p.findings}). ${esc(p.recommendation)}</li>`).join("")}</ul>
+<ul>${d.patterns.map((p) => `<li><b>${esc(p.label)}</b> (${p.findings} temuan). ${esc(p.recommendation)}</li>`).join("")}</ul>
 <h2>Tiket dan catatan QA</h2>
 ${d.tickets
   .map(
     (t) =>
-      `<div class="t"><p><b>${esc(t.no_tiket ?? "Tanpa nomor tiket")}</b> <span class="m">${esc(t.tanggal_layanan ? calendarDate(t.tanggal_layanan) : periodLabel(t.year, t.month))} · ${esc(t.parameter)}</span></p><p><b>Yang salah:</b> ${esc(t.ketidaksesuaian ?? "Catatan tidak diisi")}</p><p><b>Seharusnya:</b> ${esc(t.sebaiknya ?? "Catatan tidak diisi")}</p></div>`,
+      `<div class="t"><p><b>${esc(t.no_tiket ?? "Tanpa nomor tiket")}</b> <span class="m">${esc(t.tanggal_layanan ? calendarDate(t.tanggal_layanan) : periodLabel(t.year, t.month))} · ${esc(t.parameter)}</span></p><p><b>Yang salah:</b> ${esc(t.ketidaksesuaian ?? "Catatan tidak diisi")}</p><p><b>Sebaiknya:</b> ${esc(t.sebaiknya ?? "Catatan tidak diisi")}</p></div>`,
   )
   .join("\n")}
 </body></html>`;

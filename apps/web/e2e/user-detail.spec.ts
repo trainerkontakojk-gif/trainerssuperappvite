@@ -139,9 +139,9 @@ test.describe("Halaman pengguna (hermetic)", () => {
     await expect(dialog).toHaveCount(0);
 
     // Reset password tidak lagi mengirim email dari browser.
-    await page.getByRole("button", { name: "Kirim reset password" }).click();
+    await page.getByRole("button", { name: "Atur ulang kata sandi" }).click();
     const resetConfirm = page.getByRole("alertdialog", {
-      name: "Kirim email reset password?",
+      name: "Kirim email atur ulang kata sandi?",
     });
     await expect(resetConfirm).toContainText(AGENT.email);
     const reset = page.waitForRequest(
@@ -158,7 +158,7 @@ test.describe("Halaman pengguna (hermetic)", () => {
     });
     await expect(suspend).toBeVisible();
     await expect(suspend).toContainText(
-      "Login yang masih terbuka di perangkat lain langsung berakhir.",
+      "Sesi yang masih terbuka di perangkat lain langsung berakhir.",
     );
     await suspend.getByRole("button", { name: "Batal" }).click();
     await expect(suspend).toHaveCount(0);
@@ -273,7 +273,7 @@ test.describe("Halaman pengguna (hermetic)", () => {
       page.getByText("Hanya admin yang bisa mengubah akun admin."),
     ).toBeVisible();
     for (const name of [
-      "Kirim reset password",
+      "Atur ulang kata sandi",
       "Tangguhkan",
       "Tautkan peserta",
       "Hapus pengguna",

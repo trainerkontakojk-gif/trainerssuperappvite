@@ -331,19 +331,19 @@ describe("Telefun authoritative upsert", () => {
 describe("Telefun scoring status labels", () => {
   it("maps pending, processing, retryable failed, final failed, and ready states to truthful text", () => {
     expect(getTelefunScoringStatusLabel({ scoringStatus: "pending" })).toEqual({
-      text: "Menunggu analisis",
+      text: "Menunggu telaah",
       tone: "waiting",
     });
     expect(
       getTelefunScoringStatusLabel({ scoringStatus: "processing" }),
-    ).toEqual({ text: "Sedang dianalisis", tone: "processing" });
+    ).toEqual({ text: "Sedang ditelaah", tone: "processing" });
     expect(
       getTelefunScoringStatusLabel({
         scoringStatus: "failed",
         scoringRetryable: true,
       }),
     ).toEqual({
-      text: "Analisis gagal, akan dicoba lagi otomatis",
+      text: "Telaah gagal, akan dicoba lagi otomatis",
       tone: "retryable",
     });
     expect(
@@ -351,7 +351,7 @@ describe("Telefun scoring status labels", () => {
         scoringStatus: "failed",
         scoringRetryable: false,
       }),
-    ).toEqual({ text: "Analisis gagal, coba lagi", tone: "failed" });
+    ).toEqual({ text: "Telaah gagal, coba lagi", tone: "failed" });
     expect(
       getTelefunScoringStatusLabel({ scoringStatus: "completed", score: 8 }),
     ).toEqual({ text: "Feedback siap", tone: "ready" });

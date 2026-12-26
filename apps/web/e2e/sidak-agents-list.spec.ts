@@ -365,7 +365,7 @@ test.describe("Daftar agen SIDAK (hermetic)", () => {
     await pickSelect(page, "Status", "Belum ada catatan audit September");
     expect(await cardNames(page)).toEqual(["Citra Lestari"]);
 
-    await page.getByRole("button", { name: "Reset filter" }).first().click();
+    await page.getByRole("button", { name: "Atur ulang filter" }).first().click();
     await expect(selectTrigger(page, "Status")).toContainText("Semua status");
     expect(await cardNames(page)).toHaveLength(5);
     expectHermetic(audit);

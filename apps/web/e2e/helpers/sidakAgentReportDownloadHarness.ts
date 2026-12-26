@@ -186,9 +186,9 @@ export const MONTHLY_TABLE_CAPTION = "Rekap Skor Bulanan";
 
 export const SCORE_FINAL_CHART_TITLE = "Skor Final";
 
-export const SCORE_NON_CRITICAL_CHART_TITLE = "Skor Non-Critical";
+export const SCORE_NON_CRITICAL_CHART_TITLE = "Skor Non-kritikal";
 
-export const SCORE_CRITICAL_CHART_TITLE = "Skor Critical";
+export const SCORE_CRITICAL_CHART_TITLE = "Skor Kritikal";
 
 export const SCORE_UNIT = "Skor";
 
@@ -196,7 +196,7 @@ export const FINDING_COUNT_UNIT = "Jumlah temuan";
 
 /**
  * Caption tabel sebagai regex yang LITERAL. Beberapa caption memuat "(" dan ")"
- * (misalnya "Skor Non-Critical (NC)"), yang tanpa escape akan dibaca sebagai
+ * (misalnya "Skor Non-kritikal (NC)"), yang tanpa escape akan dibaca sebagai
  * grup dan tidak pernah mencocokkan caption aslinya.
  */
 export function captionPattern(caption: string): RegExp {

@@ -216,7 +216,7 @@ export default function EditTemuanModal({
                 aria-hidden="true"
               />
             ) : null}
-            Simpan Perubahan
+            Simpan perubahan
           </Button>
         </DialogFooter>
       </DialogContent>

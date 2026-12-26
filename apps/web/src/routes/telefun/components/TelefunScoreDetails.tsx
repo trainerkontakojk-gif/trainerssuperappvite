@@ -37,7 +37,7 @@ export function TelefunScoreDetails({
                 {aspect.label}{" "}
                 <span className="font-mono text-caption font-medium text-muted-foreground">
                   {aspect.score === null
-                    ? "Belum dinilai"
+                    ? "Belum ditelaah"
                     : `${formatTelefunScore(aspect.score)} / 10 · ${aspect.verdict}`}
                 </span>
               </summary>

@@ -114,6 +114,11 @@ export const TELEFUN_CONNECTION_TIMEOUT_MESSAGE =
 export const TELEFUN_UNKNOWN_ERROR_MESSAGE =
   "Panggilan belum dapat dimulai. Silakan coba lagi.";
 
+export const TELEFUN_SESSION_EXPIRED_MESSAGE =
+  "Sesi Anda berakhir. Silakan masuk lagi.";
+export const TELEFUN_CONNECTION_LOST_MESSAGE =
+  "Koneksi panggilan terputus. Periksa internet Anda, lalu coba panggil lagi.";
+
 type TelefunTransportErrorDetails = {
   name?: string;
   code?: string;
@@ -177,6 +182,8 @@ export function mapTelefunTransportError(error: unknown): string {
   ) {
     return TELEFUN_CONNECTION_TIMEOUT_MESSAGE;
   }
+  if (details.code === "telefun_auth") return TELEFUN_SESSION_EXPIRED_MESSAGE;
+  if (details.code === "telefun_network") return TELEFUN_CONNECTION_LOST_MESSAGE;
   // Already written for the person calling (mapTelefunCloseEvent).
   if (details.code === "telefun_capacity") return details.message;
   return TELEFUN_UNKNOWN_ERROR_MESSAGE;

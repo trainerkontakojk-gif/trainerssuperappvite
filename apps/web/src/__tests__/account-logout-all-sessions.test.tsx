@@ -64,11 +64,11 @@ describe("AccountPage logout all sessions", () => {
 
     expect(await screen.findByText("Keamanan sesi")).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /logout dari semua perangkat/i }),
+      screen.getByRole("button", { name: /keluar dari semua perangkat/i }),
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        /perangkat lain akan diminta login ulang saat sesi mereka dipakai kembali/i,
+        /perangkat lain akan diminta masuk lagi saat sesi mereka dipakai kembali/i,
       ),
     ).toBeInTheDocument();
   });
@@ -78,7 +78,7 @@ describe("AccountPage logout all sessions", () => {
 
     await userEvent.click(
       await screen.findByRole("button", {
-        name: /logout dari semua perangkat/i,
+        name: /keluar dari semua perangkat/i,
       }),
     );
     await userEvent.click(await screen.findByRole("button", { name: "Batal" }));
@@ -92,11 +92,11 @@ describe("AccountPage logout all sessions", () => {
 
     await userEvent.click(
       await screen.findByRole("button", {
-        name: /logout dari semua perangkat/i,
+        name: /keluar dari semua perangkat/i,
       }),
     );
     await userEvent.click(
-      await screen.findByRole("button", { name: "Ya, logout" }),
+      await screen.findByRole("button", { name: "Ya, keluar" }),
     );
 
     await waitFor(() => {
@@ -117,11 +117,11 @@ describe("AccountPage logout all sessions", () => {
 
     await userEvent.click(
       await screen.findByRole("button", {
-        name: /logout dari semua perangkat/i,
+        name: /keluar dari semua perangkat/i,
       }),
     );
     await userEvent.click(
-      await screen.findByRole("button", { name: "Ya, logout" }),
+      await screen.findByRole("button", { name: "Ya, keluar" }),
     );
 
     expect(

@@ -152,10 +152,10 @@ export function mapError(err: unknown): string {
   if (err instanceof Error) {
     const msg = err.message;
     if (msg === "Unauthorized" || msg === "Invalid token") {
-      return "Sesi Anda telah berakhir. Silakan login kembali.";
+      return "Sesi Anda berakhir. Silakan masuk lagi.";
     }
     if (msg?.includes("tidak memiliki akses")) return msg;
-    return msg === "API Error" ? "Gagal memuat data. Silakan coba lagi." : msg;
+    return msg;
   }
   return "Terjadi kesalahan koneksi. Periksa jaringan Anda.";
 }

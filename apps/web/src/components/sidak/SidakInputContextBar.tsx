@@ -62,7 +62,7 @@ function agentMeta(agent: SidakInputAgent): string {
   return [agent.tim, agent.batch_name].filter(Boolean).join(" · ");
 }
 
-type Step = "Folder" | "Agen" | "Periode" | "Layanan";
+type Step = "Tim" | "Agen" | "Periode" | "Layanan";
 
 /** Kolom kosong pertama dalam urutan pengisian; `null` bila semua terisi. */
 function nextStep(
@@ -71,7 +71,7 @@ function nextStep(
   hasPeriod: boolean,
   hasService: boolean,
 ): Step | null {
-  if (!hasFolder) return "Folder";
+  if (!hasFolder) return "Tim";
   if (!hasAgent) return "Agen";
   if (!hasPeriod) return "Periode";
   if (!hasService) return "Layanan";
@@ -183,8 +183,8 @@ export default function SidakInputContextBar({
       <div className="grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,0.9fr)_minmax(0,0.7fr)]">
         <Field
           id="sidak-input-folder"
-          label="Folder"
-          isNext={step === "Folder"}
+          label="Tim"
+          isNext={step === "Tim"}
           className="col-span-2 lg:col-span-1"
         >
           <Select
@@ -196,11 +196,11 @@ export default function SidakInputContextBar({
           >
             <SelectTrigger
               id="sidak-input-folder"
-              aria-label="Folder"
-              {...nextAttr("Folder")}
+              aria-label="Tim"
+              {...nextAttr("Tim")}
               className={`${triggerClassName} sidak-next-step`}
             >
-              <SelectValue placeholder="Pilih folder" />
+              <SelectValue placeholder="Pilih tim" />
             </SelectTrigger>
             <SelectContent align="start">
               <SelectGroup>

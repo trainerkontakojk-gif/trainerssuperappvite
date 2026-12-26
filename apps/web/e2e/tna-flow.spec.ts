@@ -88,7 +88,7 @@ test("trainer: semua parameter → validasi → rencana → edit peserta → akt
   });
   await page.getByRole("button", { name: "Aktifkan", exact: true }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("Angka awal dan peserta akan dibekukan");
+  await expect(dialog).toContainText("Angka awal dan peserta akan dikunci");
   await dialog.getByRole("button", { name: "Kembali" }).click();
   current.data = planDetail("aktif");
   await page.getByRole("button", { name: "Aktifkan", exact: true }).click();
@@ -96,7 +96,7 @@ test("trainer: semua parameter → validasi → rencana → edit peserta → akt
     .getByRole("dialog")
     .getByRole("button", { name: "Ya, aktifkan" })
     .click();
-  await expect(page.getByText(/^Angka awal dibekukan/)).toBeVisible();
+  await expect(page.getByText(/^Angka awal dikunci/)).toBeVisible();
   await expect(page.getByLabel("Cari peserta")).toHaveCount(0);
   await expect(
     page.getByRole("heading", { name: "Ringkasan TNA" }),

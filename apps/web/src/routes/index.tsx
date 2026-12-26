@@ -163,7 +163,7 @@ function FinalCta() {
       <div className="final-actions">
         {isCheckingAuth ? null : isLoggedIn ? (
           <Link to="/dashboard" className="button primary large">
-            Buka Dashboard
+            Buka dashboard
             <ArrowRight className="icon arrow-icon" aria-hidden="true" />
           </Link>
         ) : (
@@ -173,7 +173,7 @@ function FinalCta() {
               className="button primary large"
               onClick={() => openAuth("login")}
             >
-              Masuk ke Platform
+              Masuk ke platform
               <ArrowRight className="icon arrow-icon" aria-hidden="true" />
             </button>
             <button
@@ -181,7 +181,7 @@ function FinalCta() {
               className="button ghost large"
               onClick={() => openAuth("register")}
             >
-              Ajukan Akses
+              Ajukan akses
             </button>
           </>
         )}
@@ -243,7 +243,7 @@ function LandingFooter() {
                   </li>
                   <li>
                     <button type="button" onClick={() => openAuth("register")}>
-                      Ajukan Akses
+                      Ajukan akses
                     </button>
                   </li>
                 </>
@@ -285,7 +285,7 @@ function LandingContent() {
             />
           </h1>
           <a className="hero-cue" href="#modul">
-            Scroll
+            Gulir
           </a>
         </section>
         <ModuleStory />

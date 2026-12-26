@@ -67,7 +67,7 @@ export function PdktActionItemsCard({
     <div className="p-4 rounded-xl border border-warning/25 bg-warning/5">
       <h4 className="flex items-center gap-2 text-caption font-bold text-[var(--fg)] mb-3">
         <ListChecks className="w-4 h-4 text-warning" />
-        Action Items Prioritas
+        Prioritas perbaikan
       </h4>
       <ol className="space-y-2">
         {ranked.map((item) => (

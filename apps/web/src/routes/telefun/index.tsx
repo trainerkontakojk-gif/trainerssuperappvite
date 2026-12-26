@@ -292,7 +292,7 @@ export default function TelefunLanding() {
   ) => {
     const token = getToken();
     if (!token) {
-      notify.error("Sesi Anda telah berakhir. Silakan login kembali.");
+      notify.error("Sesi Anda berakhir. Silakan masuk lagi.");
       return;
     }
 
@@ -520,7 +520,7 @@ export default function TelefunLanding() {
 
     const incompleteCapture = captureFailed || Boolean(saved?.captureFailed);
     if (saved && incompleteCapture && !saved.saveFailed) {
-      notify.error("Rekaman tidak lengkap. Panggilan tidak akan dinilai.");
+      notify.error("Rekaman tidak lengkap. Panggilan tidak akan ditelaah.");
       upsert({
         ...saved.record,
         consumerCity: config.resolvedIdentity?.city,

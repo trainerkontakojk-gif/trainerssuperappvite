@@ -214,8 +214,8 @@ export default function UserDetailPage() {
           adminClient.users[":id"]["reset-password"].$post({
             param: { id: account.id },
           }),
-        `Email reset password dikirim ke ${account.email}`,
-        "Gagal mengirim email reset password.",
+        `Email atur ulang kata sandi dikirim ke ${account.email}`,
+        "Gagal mengirim email atur ulang kata sandi.",
       ),
     unlink: () =>
       mutate(
@@ -244,20 +244,20 @@ export default function UserDetailPage() {
     reject: {
       title: "Tolak pendaftaran?",
       description:
-        "Akun menjadi nonaktif dan tidak bisa masuk sampai dipulihkan. Login yang masih terbuka di perangkat lain langsung berakhir.",
+        "Akun menjadi nonaktif dan tidak bisa masuk sampai dipulihkan. Sesi yang masih terbuka di perangkat lain langsung berakhir.",
       label: "Tolak",
       danger: true,
     },
     suspend: {
       title: `Tangguhkan ${name}?`,
       description:
-        "Akun kembali ke antrean Menunggu dan tidak bisa masuk sampai disetujui lagi. Login yang masih terbuka di perangkat lain langsung berakhir.",
+        "Akun kembali ke antrean Menunggu dan tidak bisa masuk sampai disetujui lagi. Sesi yang masih terbuka di perangkat lain langsung berakhir.",
       label: "Tangguhkan",
       danger: true,
     },
     reset: {
-      title: "Kirim email reset password?",
-      description: `Link untuk membuat password baru dikirim ke ${account.email}.`,
+      title: "Kirim email atur ulang kata sandi?",
+      description: `Tautan untuk membuat kata sandi baru dikirim ke ${account.email}.`,
       label: "Kirim email",
       danger: false,
     },
@@ -270,7 +270,7 @@ export default function UserDetailPage() {
     delete: {
       title: "Hapus pengguna?",
       description:
-        "Pengguna tidak akan bisa masuk lagi dan tautan pesertanya dilepas. Login yang masih terbuka di perangkat lain langsung berakhir.",
+        "Pengguna tidak akan bisa masuk lagi dan tautan pesertanya dilepas. Sesi yang masih terbuka di perangkat lain langsung berakhir.",
       label: "Hapus pengguna",
       danger: true,
     },
@@ -348,7 +348,7 @@ export default function UserDetailPage() {
                 disabled={busy || !account.email}
                 onClick={() => setConfirmKind("reset")}
               >
-                Kirim reset password
+                Atur ulang kata sandi
               </Button>
             ) : null}
             {statusActions}
@@ -370,7 +370,7 @@ export default function UserDetailPage() {
             <Rows
               rows={[
                 [
-                  "Role",
+                  "Peran",
                   manageable ? (
                     <div className="flex flex-wrap gap-2">
                       <Select
@@ -381,7 +381,7 @@ export default function UserDetailPage() {
                         disabled={busy}
                       >
                         <SelectTrigger
-                          aria-label={`Role ${name}`}
+                          aria-label={`Peran ${name}`}
                           className="min-h-[44px] w-40 sm:min-h-9"
                         >
                           <SelectValue>{roleLabel(draftRole)}</SelectValue>
@@ -410,8 +410,8 @@ export default function UserDetailPage() {
                                 param: { id: account.id },
                                 json: { role: draftRole },
                               }),
-                            "Role berhasil diperbarui",
-                            "Gagal memperbarui role pengguna.",
+                            "Peran berhasil diperbarui",
+                            "Gagal memperbarui peran pengguna.",
                           )
                         }
                       >

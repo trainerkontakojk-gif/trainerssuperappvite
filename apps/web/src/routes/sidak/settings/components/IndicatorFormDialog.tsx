@@ -98,7 +98,7 @@ function IndicatorForm({
           {mode === "add" ? "Tambah parameter" : "Edit parameter"}
         </DialogTitle>
         <DialogDescription>
-          Perubahan hanya berlaku pada draft ini sampai dipublish.
+          Perubahan hanya berlaku pada draf ini sampai diterbitkan.
         </DialogDescription>
       </DialogHeader>
 

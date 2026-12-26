@@ -163,12 +163,12 @@ test.describe("Sidebar berlabel", () => {
     await admin.click();
     for (const name of [
       "Pengguna",
-      "Persetujuan Akses",
-      "Grup Akses",
+      "Persetujuan akses",
+      "Grup akses",
       "Batas latihan",
-      "Kelola Kegiatan",
+      "Kelola kegiatan",
       "Monitoring",
-      "Log Aktivitas",
+      "Log aktivitas",
     ]) {
       await expect(nav.getByRole("link", { name, exact: true })).toBeVisible();
     }
@@ -329,7 +329,7 @@ test.describe("Sidebar berlabel", () => {
           .click({ timeout: 20000 });
       }
       const last = nav.getByRole("link", {
-        name: "Log Aktivitas",
+        name: "Log aktivitas",
         exact: true,
       });
       // Grup yang baru dibuka menggulir sendiri ke layar; rail tidak.

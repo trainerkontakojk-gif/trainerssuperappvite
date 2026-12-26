@@ -61,7 +61,7 @@ export default function ResetPasswordPage() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (password !== confirm) {
-      setError("Password dan konfirmasi password tidak cocok.");
+      setError("Kata sandi dan konfirmasi kata sandi tidak cocok.");
       return;
     }
     const problem = newPasswordProblem(password);
@@ -77,7 +77,7 @@ export default function ResetPasswordPage() {
       setError(
         authErrorMessage(
           updateError,
-          "Password belum dapat disimpan. Silakan coba lagi.",
+          "Kata sandi belum dapat disimpan. Silakan coba lagi.",
         ),
       );
       setLoading(false);
@@ -112,14 +112,14 @@ export default function ResetPasswordPage() {
                 onClick={() => navigate({ to: "/" })}
                 className="mt-6 inline-flex items-center justify-center rounded-[10px] bg-primary px-5 py-3 text-label font-semibold text-primary-foreground hover:opacity-90 transition"
               >
-                Kembali ke Login
+                Kembali ke halaman masuk
               </button>
             </div>
           ) : !sessionReady ? (
             <div className="py-12 text-center">
               <Loader2 className="mx-auto mb-5 h-10 w-10 animate-spin text-muted-foreground motion-reduce:animate-none" />
               <h2 className="text-xl font-semibold text-fg">
-                Memvalidasi tautan reset
+                Memeriksa tautan pemulihan
               </h2>
               <p className="mt-3 text-label text-fg2">
                 Mohon tunggu sebentar, kami sedang memastikan sesi pemulihan
@@ -132,7 +132,7 @@ export default function ResetPasswordPage() {
                 <CheckCircle className="h-8 w-8" />
               </div>
               <h2 className="text-xl font-semibold text-fg">
-                Password berhasil diubah
+                Kata sandi berhasil diubah
               </h2>
               <p className="mt-3 text-label text-fg2">
                 Anda akan diarahkan kembali ke dashboard dalam beberapa detik.
@@ -144,7 +144,7 @@ export default function ResetPasswordPage() {
                 <KeyRound className="h-6 w-6" />
               </div>
               <h2 className="text-xl font-semibold text-fg">
-                Buat password baru
+                Buat kata sandi baru
               </h2>
               <p className="mt-2 text-label text-fg2">
                 {PASSWORD_HINT}
@@ -152,7 +152,7 @@ export default function ResetPasswordPage() {
               <form onSubmit={handleSubmit} className="mt-6 space-y-4">
                 <label className="block">
                   <span className="mb-2 block text-caption font-bold uppercase tracking-wider text-fg2">
-                    Password baru
+                    Kata sandi baru
                   </span>
                   <input
                     type="password"
@@ -165,7 +165,7 @@ export default function ResetPasswordPage() {
                 </label>
                 <label className="block">
                   <span className="mb-2 block text-caption font-bold uppercase tracking-wider text-fg2">
-                    Konfirmasi password
+                    Konfirmasi kata sandi
                   </span>
                   <input
                     type="password"
@@ -189,7 +189,7 @@ export default function ResetPasswordPage() {
                   {loading ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
-                    "Simpan Password Baru"
+                    "Simpan kata sandi baru"
                   )}
                 </button>
               </form>

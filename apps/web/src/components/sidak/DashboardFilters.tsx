@@ -201,7 +201,7 @@ function TeamCombobox({
           <div className="border-b border-border p-1">
             <ComboboxInput
               aria-label={`Cari ${label.toLocaleLowerCase("id-ID")}`}
-              placeholder="Cari tim atau batch..."
+              placeholder="Cari tim atau batch…"
             />
           </div>
           <ComboboxEmpty>Tidak ada tim atau batch yang cocok.</ComboboxEmpty>
@@ -277,7 +277,7 @@ export default function DashboardFilters({
   const { groupedFolders, standaloneFolders } =
     buildSidakFolderSelectGroups(folders);
   const teamOptions: TeamFilterOption[] = [
-    { value: "ALL", label: "Semua Tim", kind: "all" },
+    { value: "ALL", label: "Semua tim", kind: "all" },
     ...standaloneFolders.map((folder) => ({
       value: folder.id,
       label: folder.nama,

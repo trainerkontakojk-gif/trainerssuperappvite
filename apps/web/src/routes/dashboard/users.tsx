@@ -160,7 +160,7 @@ export default function UsersPage() {
   return (
     <ManagementShell
       title="Pengguna"
-      description="Setujui pendaftaran, tautkan ke peserta KTP, dan atur role serta status akun."
+      description="Setujui pendaftaran, tautkan ke peserta KTP, dan atur peran serta status akun."
     >
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <SearchField
@@ -198,7 +198,7 @@ export default function UsersPage() {
             { id: "pending", label: "Menunggu", count: countBy("pending") },
             { id: "active", label: "Aktif", count: countBy("active") },
             { id: "inactive", label: "Nonaktif", count: countBy("inactive") },
-            { id: "expired", label: "Habis", count: countBy("expired") },
+            { id: "expired", label: "Kedaluwarsa", count: countBy("expired") },
           ]}
         />
       </div>
@@ -247,7 +247,7 @@ export default function UsersPage() {
                     Pengguna
                   </TableHead>
                   <TableHead className="hidden px-4 text-caption text-muted-foreground sm:table-cell">
-                    Role
+                    Peran
                   </TableHead>
                   <TableHead className="hidden px-4 text-caption text-muted-foreground lg:table-cell">
                     Peserta KTP

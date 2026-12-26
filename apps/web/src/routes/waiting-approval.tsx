@@ -115,7 +115,7 @@ export default function WaitingApprovalPage() {
             className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-[10px] border border-border bg-card px-5 py-3 text-label font-semibold text-foreground hover:bg-muted transition"
           >
             <LogOut className="h-4 w-4" />
-            Keluar dari Akun
+            Keluar dari akun
           </button>
         </div>
       </div>

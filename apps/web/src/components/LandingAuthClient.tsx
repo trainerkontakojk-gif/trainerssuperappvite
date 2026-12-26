@@ -193,7 +193,7 @@ export function HeroAuthActions() {
         to="/dashboard"
         className="inline-flex h-12 items-center gap-2 rounded-full bg-primary px-8 text-label font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition hover:-translate-y-0.5"
       >
-        Buka Dashboard
+        Buka dashboard
         <ArrowRight className="h-4 w-4" />
       </Link>
     );
@@ -204,14 +204,14 @@ export function HeroAuthActions() {
         onClick={() => openAuth("login")}
         className="inline-flex h-12 items-center gap-2 rounded-full bg-primary px-10 text-label font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
       >
-        Masuk ke Platform
+        Masuk ke platform
         <ArrowRight className="h-4 w-4" />
       </button>
       <button
         onClick={() => openAuth("register")}
         className="inline-flex h-12 items-center gap-2 rounded-full border border-border bg-card/50 px-8 text-label font-semibold transition hover:bg-muted/50"
       >
-        Ajukan Akses
+        Ajukan akses
       </button>
     </>
   );
@@ -228,7 +228,7 @@ export function FooterAuthActions() {
         onClick={() => openAuth("login")}
         className="inline-flex h-12 items-center gap-2 rounded-full bg-primary px-10 text-label font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition-all hover:scale-[1.05]"
       >
-        Mulai Sekarang
+        Mulai sekarang
         <ArrowRight className="h-4 w-4" />
       </button>
       <button

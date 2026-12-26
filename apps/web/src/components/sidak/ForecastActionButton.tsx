@@ -19,10 +19,10 @@ export function ForecastActionButton({
 }: ForecastActionButtonProps) {
   const label =
     status === "stale"
-      ? "Data baru — Perbarui Prediksi"
+      ? "Ada data baru, perbarui proyeksi"
       : status === "fresh"
-        ? "Perbarui Prediksi"
-        : "Update Prediksi";
+        ? "Perbarui proyeksi"
+        : "Buat proyeksi";
 
   const isStale = status === "stale" && !loading;
 
@@ -38,7 +38,7 @@ export function ForecastActionButton({
       }
       disabled={disabled || loading}
       onClick={onClick}
-      aria-label={loading ? "Sedang memproses..." : label}
+      aria-label={loading ? "Sedang memproses…" : label}
     >
       {loading ? (
         <Loader2
@@ -49,7 +49,7 @@ export function ForecastActionButton({
       ) : (
         <RefreshCw data-icon="inline-start" aria-hidden="true" />
       )}
-      {loading ? "Sedang memproses..." : label}
+      {loading ? "Sedang memproses…" : label}
     </Button>
   );
 }

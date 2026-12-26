@@ -246,7 +246,7 @@ test("an unavailable EFEK section keeps the plan readable and offers retry", asy
     section.getByRole("button", { name: "Coba lagi" }),
   ).toBeVisible();
   // The rest of the plan still renders.
-  await expect(page.getByText(/^Angka awal dibekukan/)).toBeVisible();
+  await expect(page.getByText(/^Angka awal dikunci/)).toBeVisible();
   expectHermetic(audit);
 });
 

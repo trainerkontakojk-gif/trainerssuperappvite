@@ -147,7 +147,7 @@ test.describe("Tahun bawaan di pergantian tahun periode QA", () => {
         new Date(`${year}-12-16T03:00:00.000Z`),
       );
       await expect(selectTrigger(page, "Tahun")).toContainText(String(next));
-      await expect(selectTrigger(page, "Ke bulan")).toContainText("Januari");
+      await expect(selectTrigger(page, "Sampai bulan")).toContainText("Januari");
       expect(dataRequests).toHaveLength(0);
       expectNoApplicationTraffic(audit);
     });

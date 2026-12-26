@@ -73,7 +73,7 @@ export function ActiveUntilField({
       {value ? (
         <p className="rounded-lg bg-muted px-3 py-2 text-caption text-muted-foreground">
           Mulai {formatWibDay(nextDay(value))} pukul 00.00 WIB akun ini tidak
-          bisa masuk dan semua login-nya diakhiri. Data dan riwayatnya tetap
+          bisa masuk dan semua sesinya diakhiri. Data dan riwayatnya tetap
           ada. Perpanjang kapan saja.
         </p>
       ) : value === null && hint ? (

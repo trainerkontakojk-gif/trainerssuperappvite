@@ -48,7 +48,7 @@ const metricRows = (m: TnaPeriodMetrics) =>
     ? `<p class="muted">Belum ada audit pada periode ini. Tingkat dan sebaran belum tersedia.</p>`
     : `<dl>
 <dt>Tingkat ketidaksesuaian</dt><dd>${esc(number(m.ratePer100))} per 100 sesi sampel</dd>
-<dt>Sebaran agent</dt><dd>${esc(number(m.spreadPct))}% (${m.affectedAgents} dari ${m.auditedAgents} diaudit)</dd>
+<dt>Sebaran agen</dt><dd>${esc(number(m.spreadPct))}% (${m.affectedAgents} dari ${m.auditedAgents} diaudit)</dd>
 <dt>Temuan / sesi sampel</dt><dd>${m.findings} / ${m.sampledSessions}</dd>
 </dl>`;
 
@@ -75,7 +75,7 @@ ${cohorts ? `<p>${esc(cohorts)}</p>` : ""}
 ${
   d.participant_evaluation?.length
     ? `<h3>Evaluasi per peserta</h3>
-<table><thead><tr><th>Peserta</th><th class="n">Baseline (temuan / sesi)</th><th class="n">Evaluasi (temuan / sesi)</th></tr></thead><tbody>
+<table><thead><tr><th>Peserta</th><th class="n">Awal (temuan / sesi)</th><th class="n">Evaluasi (temuan / sesi)</th></tr></thead><tbody>
 ${d.participant_evaluation
   .map(
     (a) =>
@@ -90,9 +90,9 @@ ${d.participant_evaluation
 function practiceSection(d: TnaPlanDetail) {
   if (!d.practice_targets?.length || !d.practice) return "";
   if (d.practice.state === "unavailable")
-    return `<h2>Progres latihan simulasi</h2><p class="muted">Progres latihan belum dapat dimuat saat ekspor.</p>`;
+    return `<h2>Progres latihan simulasi</h2><p class="muted">Progres latihan belum dapat dimuat saat file ini dibuat.</p>`;
   return `<h2>Progres latihan simulasi</h2>
-<p class="muted">${d.practice.state === "frozen" ? "Dibekukan saat rencana selesai." : "Dihitung saat ekspor; masih bisa berubah."}</p>
+<p class="muted">${d.practice.state === "frozen" ? "Dikunci saat rencana selesai." : "Dihitung saat file ini dibuat; masih bisa berubah."}</p>
 <ul>${d.practice.summary
     .map(
       (s) =>
@@ -104,12 +104,12 @@ function practiceSection(d: TnaPlanDetail) {
 export function buildTnaPlanHtml(d: TnaPlanDetail, now = new Date()) {
   const p = d.plan;
   const baseline = p.baseline_snapshot;
-  const program = `${d.program.name}${d.program.source === "snapshot" ? " (dibekukan saat aktivasi)" : ""}`;
+  const program = `${d.program.name}${d.program.source === "snapshot" ? " (dikunci saat aktivasi)" : ""}`;
   return `<!doctype html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TNA ${esc(p.title)} · Ringkasan</title><style>${STYLE}</style></head><body>
 <h1>Ringkasan TNA · ${esc(p.title)}</h1>
-<p class="meta">Diekspor ${esc(WIB_DATE.format(now))} ${esc(WIB_TIME.format(now))} WIB</p>
+<p class="meta">Dibuat ${esc(WIB_DATE.format(now))} ${esc(WIB_TIME.format(now))} WIB</p>
 <p class="meta">Status: ${esc(planStatusLabels[p.status])}</p>
 <p class="meta">Program: ${esc(program)}</p>
 ${baseline ? `<p class="meta">Parameter: ${esc(baseline.parameterName)} · layanan ${esc(SERVICE_LABELS[baseline.serviceType])}</p>` : ""}
@@ -122,11 +122,11 @@ ${baseline ? `<p class="meta">Parameter: ${esc(baseline.parameterName)} · layan
 <dt>Target sebaran maksimal</dt><dd>${esc(number(p.target_max_spread_pct))}%</dd>
 <dt>Target latihan simulasi</dt><dd>${esc(practiceTargetsText(d.practice_targets ?? []))}</dd>
 </dl>
-${baseline ? `<h2>Baseline beku</h2>${metricRows(baseline)}` : ""}
+${baseline ? `<h2>Angka awal yang dikunci</h2>${metricRows(baseline)}` : ""}
 <h2>Ringkasan TNA</h2>
 <p class="narrative">${esc(d.narrative)}</p>
 <h2>Peserta saat aktivasi</h2>
-<table><thead><tr><th>Peserta</th><th>Tim</th><th class="n">Temuan baseline</th></tr></thead><tbody>
+<table><thead><tr><th>Peserta</th><th>Tim</th><th class="n">Temuan awal</th></tr></thead><tbody>
 ${d.participants
   .map(
     (a) =>

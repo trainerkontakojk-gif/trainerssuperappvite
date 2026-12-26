@@ -97,7 +97,7 @@ export function LandingHeader() {
                 className="button primary header-register"
                 onClick={() => openAuth("register")}
               >
-                Ajukan Akses
+                Ajukan akses
               </button>
             </>
           )}
@@ -157,7 +157,7 @@ export function LandingHeader() {
               openAuth("register");
             }}
           >
-            Ajukan Akses
+            Ajukan akses
           </button>
         )}
       </nav>

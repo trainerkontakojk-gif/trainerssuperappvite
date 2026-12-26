@@ -16,7 +16,7 @@ import {
 // EFEK screens (docs/archive/plans/efek.md): TNA tab, report, session form, import.
 test.beforeAll(() => assertLocalDevOnlyTarget());
 
-test("semua agent dikecualikan tetap dapat dilihat, diunduh, dan dipulihkan", async ({
+test("semua agen dikecualikan tetap dapat dilihat, diunduh, dan dipulihkan", async ({
   page,
 }) => {
   const exclusions = programReport.participants.map((p) => ({
@@ -55,7 +55,7 @@ test("semua agent dikecualikan tetap dapat dilihat, diunduh, dan dipulihkan", as
   await expect(
     page.getByRole("button", { name: "Unduh laporan" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Reset pengecualian" }).click();
+  await page.getByRole("button", { name: "Atur ulang pengecualian" }).click();
   await expect(
     page.getByRole("region", { name: "Ringkasan program" }),
   ).toContainText("+1,8");
@@ -91,7 +91,7 @@ test("gagal memuat hasil pengecualian tidak menampilkan atau mengekspor hasil la
   await expect(
     page.getByRole("region", { name: "Ringkasan program" }),
   ).toHaveCount(0);
-  await page.getByRole("button", { name: "Reset pengecualian" }).click();
+  await page.getByRole("button", { name: "Atur ulang pengecualian" }).click();
   await expect(page).toHaveURL(/window=6/);
   await expect(page).not.toHaveURL(/exclusions=/);
   await expect(
@@ -144,10 +144,10 @@ test("unduh laporan program menghasilkan HTML siap cetak dengan teks yang di-esc
   expect(html).toContain("Februari 2026");
   expect(html).toContain("Rata-rata layanan Chat");
   expect(html).toContain(
-    "Δ relatif = perubahan peserta dikurangi perubahan rata-rata layanan Chat pada bulan yang sama. Rata-rata layanan mencakup semua agent yang diaudit, termasuk peserta, jadi bersifat indikatif.",
+    "Dibanding rata-rata layanan = perubahan peserta dikurangi perubahan rata-rata layanan Chat pada bulan yang sama. Rata-rata layanan mencakup semua agen yang diaudit, termasuk peserta, jadi bersifat indikatif.",
   );
   expect(html).toContain(
-    "Garis putus-putus = rata-rata semua agent Chat yang diaudit pada bulan yang sama, termasuk peserta.",
+    "Garis putus-putus = rata-rata semua agen Chat yang diaudit pada bulan yang sama, termasuk peserta.",
   );
   expect(html).not.toMatch(/agent lain/i);
   expect(html).toContain("<svg");

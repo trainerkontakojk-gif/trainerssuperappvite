@@ -1,5 +1,8 @@
 import { hc } from "hono/client";
-import { fetchOrNetworkError } from "./network-error";
+import {
+  fetchOrNetworkError,
+  SERVER_UNAVAILABLE_MESSAGE,
+} from "./network-error";
 import type { ClientResponse } from "hono/client";
 import type { AppType, GuestLiveRoomsRoute, HealthRouteType, LiveRoomsRoute, PracticeHistoryRoute, SidakAgentSlideReportRoute, SidakHeatmapRoute, SidakManagementReportRoute, SimulationAssignmentsRoute } from "@trainers/api/types";
 import type {
@@ -519,15 +522,14 @@ export async function rpcFetch(
     localStorage.removeItem("trainers_login_time");
     localStorage.removeItem("trainers_last_activity");
     window.location.href = "/";
-    throw new Error("Sesi telah berakhir. Silakan login kembali.");
+    throw new Error("Sesi Anda berakhir. Silakan masuk lagi.");
   }
 
   // HTML → SPA fallback / misconfigured API URL
   const contentType = res.headers.get("content-type") ?? "";
   if (contentType.includes("text/html")) {
-    throw new Error(
-      "API tidak tersedia. Pastikan HC_BASE_URL sudah benar dan ALLOWED_ORIGINS mencakup URL aplikasi ini.",
-    );
+    console.error("[api] HTML response, check HC_BASE_URL:", res.url);
+    throw new Error(SERVER_UNAVAILABLE_MESSAGE);
   }
 
   return res;

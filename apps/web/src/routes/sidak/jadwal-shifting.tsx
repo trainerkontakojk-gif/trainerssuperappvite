@@ -495,7 +495,7 @@ export default function SidakJadwalShiftingPage() {
       <SidakPageHeader
         title="Jadwal shifting"
         eyebrow="SIDAK · Laporan"
-        description="Jadwal harian agen dari WFM Dash Pro. Hanya-baca."
+        description="Jadwal harian agen dari WFM Dash Pro. Hanya bisa dilihat."
       />
       <Tabs
         value={view}
@@ -697,7 +697,7 @@ export default function SidakJadwalShiftingPage() {
                     <div data-testid="jadwal-shifting-truncated">
                       <StatePanel
                         type="warning"
-                        title="Daftar dipotong oleh batas server"
+                        title="Daftar terlalu panjang, sebagian tidak tampil"
                         description={`Hanya ${data.total} baris pertama yang ditampilkan. Baris sisanya tidak dimuat, jadi daftar ini belum tentu lengkap.`}
                       />
                     </div>
@@ -725,7 +725,7 @@ export default function SidakJadwalShiftingPage() {
                       <TableHeader>
                         <TableRow>
                           <TableHead scope="col">Nama</TableHead>
-                          <TableHead scope="col">Team Leader</TableHead>
+                          <TableHead scope="col">Team leader</TableHead>
                           <TableHead scope="col">Channel</TableHead>
                           <TableHead scope="col">Shift</TableHead>
                           <TableHead scope="col">Shift sebelumnya</TableHead>
@@ -894,7 +894,7 @@ export default function SidakJadwalShiftingPage() {
                     <div data-testid="jadwal-shifting-month-truncated">
                       <StatePanel
                         type="warning"
-                        title="Kalender dipotong oleh batas server"
+                        title="Kalender terlalu panjang, sebagian tidak tampil"
                         description={`Hanya ${monthData.total} baris pertama yang ditampilkan. Beberapa tanggal mungkin belum lengkap.`}
                       />
                     </div>

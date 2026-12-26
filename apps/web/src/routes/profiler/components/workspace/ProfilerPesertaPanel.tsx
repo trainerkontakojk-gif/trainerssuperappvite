@@ -1,3 +1,4 @@
+import { apiErrorMessage } from "@/lib/api";
 import { useMemo, useState } from "react";
 import type React from "react";
 import { useNavigate } from "@tanstack/react-router";
@@ -157,8 +158,11 @@ export default function ProfilerPesertaPanel({
       onPesertaChange(ordered);
       setSortDraft(null);
       notify.success("Urutan peserta disimpan");
-    } catch (error: any) {
-      notify.error("Gagal menyimpan urutan", error.message);
+    } catch (error) {
+      notify.error(
+        "Urutan belum tersimpan",
+        apiErrorMessage(error, "Coba lagi."),
+      );
     } finally {
       setSavingOrder(false);
     }

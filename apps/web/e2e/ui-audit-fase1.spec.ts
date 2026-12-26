@@ -98,10 +98,10 @@ test.describe("Audit tampilan tahap 1 (hermetic)", () => {
       waitForUrl: /.*/,
     });
     await page
-      .getByRole("button", { name: /Logout dari Semua Perangkat/i })
+      .getByRole("button", { name: /Keluar dari semua perangkat/i })
       .click();
     const dialog = page.getByRole("dialog", {
-      name: /Logout dari semua perangkat/i,
+      name: /Keluar dari semua perangkat/i,
     });
     await expect(dialog).toBeVisible();
     await dialog.getByRole("button", { name: "Batal" }).click();

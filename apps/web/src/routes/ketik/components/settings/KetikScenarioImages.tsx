@@ -101,7 +101,7 @@ export function KetikScenarioImages({
       </label>
       {pendingReads > 0 && (
         <p role="status" className="mt-3 text-caption text-muted-foreground">
-          Membaca lampiran...
+          Membaca lampiran…
         </p>
       )}
       {draft.images && draft.images.length > 0 && (
@@ -138,7 +138,7 @@ export function KetikScenarioImages({
                   rows={4}
                   value={alt}
                   onChange={(e) => handleAltChange(idx, e.target.value)}
-                  placeholder="Keterangan gambar..."
+                  placeholder="Keterangan gambar…"
                   maxLength={KETIK_PROMPT_LIMITS.imageAlt}
                   aria-label={`Keterangan gambar ${idx + 1}`}
                   aria-describedby={counterId}

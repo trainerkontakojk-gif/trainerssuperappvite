@@ -130,8 +130,8 @@ test.describe("SIDAK agent report: keterbacaan laporan unduhan", () => {
     expect(monthlyRows[0]).toEqual([
       "Bulan",
       "Skor Final",
-      "Skor Non-Critical",
-      "Skor Critical",
+      "Skor Non-kritikal",
+      "Skor Kritikal",
       "Sesi",
       "Temuan",
       "Status",
@@ -164,7 +164,7 @@ test.describe("SIDAK agent report: keterbacaan laporan unduhan", () => {
       "Februari 2026",
       REAL_TICKET,
       INDICATOR_NAME,
-      "Critical",
+      "Kritikal",
       1,
       "Tidak Sesuai",
     ]);

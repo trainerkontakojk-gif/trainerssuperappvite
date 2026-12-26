@@ -295,7 +295,7 @@ test.describe("Monitoring detail sesi (hermetic)", () => {
     ).toBeVisible({ timeout: 20000 });
     await expect(
       page.getByText(
-        "KETIK · Rina Kartika · 17 Okt 2026, 14.15 WIB · Selesai dinilai",
+        "KETIK · Rina Kartika · 17 Okt 2026, 14.15 WIB · Ditelaah",
       ),
     ).toBeVisible();
     await expect(
@@ -473,7 +473,7 @@ test.describe("Monitoring detail sesi (hermetic)", () => {
     await waitForMockedApi(audit, [`/pdkt/${PDKT_ID}/review`]);
     await expect(
       page.getByText(
-        "PDKT · Ayu Lestari · 17 Okt 2026, 11.15 WIB · Selesai dinilai",
+        "PDKT · Ayu Lestari · 17 Okt 2026, 11.15 WIB · Ditelaah",
       ),
     ).toBeVisible({ timeout: 20000 });
 
@@ -505,7 +505,7 @@ test.describe("Monitoring detail sesi (hermetic)", () => {
       "Sebagian besar poin jawaban ideal sudah ada.",
     );
     const notes = review.getByRole("region", {
-      name: "Catatan di balasan agent",
+      name: "Catatan di balasan agen",
     });
     await expect(notes.locator("mark")).toHaveText("undain1");
     expectHermetic(audit);

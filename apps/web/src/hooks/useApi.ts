@@ -1,5 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { fetchOrNetworkError } from "../lib/api/network-error";
+import {
+  fetchOrNetworkError,
+  SERVER_UNAVAILABLE_MESSAGE,
+} from "../lib/api/network-error";
 import { readRecentData, saveRecentData } from "../lib/api/recent-data";
 
 const API_BASE = (import.meta as any).env?.VITE_API_URL || "/api/v1";
@@ -25,18 +28,18 @@ export async function fetchApi<T>(
     localStorage.removeItem("trainers_login_time");
     localStorage.removeItem("trainers_last_activity");
     window.location.href = "/";
-    throw new Error("Sesi telah berakhir. Silakan login kembali.");
+    throw new Error("Sesi Anda berakhir. Silakan masuk lagi.");
   }
 
   const contentType = res.headers.get("content-type") ?? "";
   if (contentType.includes("text/html")) {
-    throw new Error(
-      "API tidak tersedia. Pastikan VITE_API_URL sudah benar dan ALLOWED_ORIGINS mencakup URL aplikasi ini.",
-    );
+    // Penyebab umum: VITE_API_URL salah atau ALLOWED_ORIGINS belum memuat web ini.
+    console.error("[api] HTML response, check VITE_API_URL:", path);
+    throw new Error(SERVER_UNAVAILABLE_MESSAGE);
   }
 
   const json = await res.json();
-  if (!json.success) throw new Error(json.error?.message || "API Error");
+  if (!json.success) throw new Error(json.error?.message || "Terjadi kesalahan di server. Coba lagi.");
   return json.data;
 }
 

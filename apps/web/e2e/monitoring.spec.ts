@@ -522,7 +522,7 @@ test.describe("Monitoring (hermetic)", () => {
     await openSession(page, pdktIndex);
     await waitForMockedApi(audit, ["/pdkt-1/review"]);
 
-    const card = page.getByRole("region", { name: "Catatan di balasan agent" });
+    const card = page.getByRole("region", { name: "Catatan di balasan agen" });
     await expect(card).toBeVisible({ timeout: 20000 });
     await expect(card.locator("mark")).toHaveCount(1);
     await expect(card.locator("mark")).toHaveText(`${quote}1`);

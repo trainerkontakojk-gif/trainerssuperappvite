@@ -105,7 +105,7 @@ test.describe("Forecast state di Dashboard SIDAK (hermetic)", () => {
     );
 
     const stale = forecastRegion(page).getByRole("button", {
-      name: "Data baru — Perbarui Prediksi",
+      name: "Ada data baru, perbarui proyeksi",
     });
     await expect(stale).toBeEnabled();
     await expect(forecastRegion(page)).toContainText(
@@ -117,7 +117,7 @@ test.describe("Forecast state di Dashboard SIDAK (hermetic)", () => {
 
     await stale.click();
     await expect(
-      forecastRegion(page).getByRole("button", { name: "Perbarui Prediksi" }),
+      forecastRegion(page).getByRole("button", { name: "Perbarui proyeksi" }),
     ).toBeEnabled();
     await expect(
       forecastRegion(page).getByText("Meningkat", { exact: true }),
@@ -176,7 +176,7 @@ test.describe("Forecast state di Dashboard SIDAK (hermetic)", () => {
     releaseLookup?.();
     await expect(
       forecastRegion(page).getByRole("button", {
-        name: "Data baru — Perbarui Prediksi",
+        name: "Ada data baru, perbarui proyeksi",
       }),
     ).toBeEnabled();
     expectHermetic(audit);
@@ -215,13 +215,13 @@ test.describe("Forecast state di Dashboard SIDAK (hermetic)", () => {
       return trend.locator(".recharts-tooltip-wrapper");
     };
     await expect(await juneTooltip()).toContainText(
-      /Prediksi Total Temuan\s*:\s*52/,
+      /Proyeksi Total Temuan\s*:\s*52/,
     );
 
     // Pemilih Tampilkan mengganti seri; proyeksinya ikut berganti.
     await pickSelect(page, "Tampilkan", "Akurasi Informasi");
     const tooltip = await juneTooltip();
-    await expect(tooltip).toContainText(/Prediksi Akurasi Informasi\s*:\s*20/);
+    await expect(tooltip).toContainText(/Proyeksi Akurasi Informasi\s*:\s*20/);
     await expect(tooltip).not.toContainText("Total Temuan");
     expectHermetic(audit);
   });

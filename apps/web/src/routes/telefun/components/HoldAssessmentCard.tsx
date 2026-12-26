@@ -70,7 +70,7 @@ export function HoldAssessmentCard({ assessment }: HoldAssessmentCardProps) {
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div>
                 <p className="text-caption font-bold uppercase tracking-wider text-muted-foreground dark:text-white/35">
-                  Jumlah Hold
+                  Jumlah hold
                 </p>
                 <p className="text-label font-semibold text-fg2 dark:text-white/75">
                   {assessment.holdCount}
@@ -78,7 +78,7 @@ export function HoldAssessmentCard({ assessment }: HoldAssessmentCardProps) {
               </div>
               <div>
                 <p className="text-caption font-bold uppercase tracking-wider text-muted-foreground dark:text-white/35">
-                  Total Durasi
+                  Total durasi
                 </p>
                 <p className="text-label font-semibold text-fg2 dark:text-white/75">
                   {formatDuration(assessment.totalDurationMs)}

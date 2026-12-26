@@ -182,9 +182,9 @@ export function matrix(
     canvas.line(x, y, x, start + height * slide.rows.length, MUTED);
   }
   canvas.rect(LEFT, 988, 20, 20, ACCENT, undefined, 4);
-  label(canvas, "Parameter Critical", LEFT + 29, 982, 220, { color: MUTED });
+  label(canvas, "Parameter kritikal", LEFT + 29, 982, 220, { color: MUTED });
   canvas.circle(LEFT + 255, 988, 20, TEXT);
-  label(canvas, "Non-Critical", LEFT + 286, 982, 150, { color: MUTED });
+  label(canvas, "Non-kritikal", LEFT + 286, 982, 150, { color: MUTED });
 }
 
 export function bodyBackground(canvas: SlideCanvas) {

@@ -75,15 +75,15 @@ describe("HeroAuthActions", () => {
     expect(await screen.findByText("Menyiapkan akses")).toBeDefined();
   });
 
-  it('shows "Masuk ke Platform" when not logged in', async () => {
+  it('shows "Masuk ke platform" when not logged in', async () => {
     renderWithRouter(<HeroAuthActions />, false, false);
-    expect(await screen.findByText("Masuk ke Platform")).toBeDefined();
-    expect(screen.getByText("Ajukan Akses")).toBeDefined();
+    expect(await screen.findByText("Masuk ke platform")).toBeDefined();
+    expect(screen.getByText("Ajukan akses")).toBeDefined();
   });
 
-  it('shows "Buka Dashboard" when logged in', async () => {
+  it('shows "Buka dashboard" when logged in', async () => {
     renderWithRouter(<HeroAuthActions />, false, true);
-    expect(await screen.findByText("Buka Dashboard")).toBeDefined();
+    expect(await screen.findByText("Buka dashboard")).toBeDefined();
   });
 });
 
@@ -144,17 +144,17 @@ describe("NavbarAuthActions", () => {
 describe("FooterAuthActions", () => {
   it("shows buttons when not logged in", async () => {
     renderWithRouter(<FooterAuthActions />, false, false);
-    expect(await screen.findByText("Mulai Sekarang")).toBeDefined();
+    expect(await screen.findByText("Mulai sekarang")).toBeDefined();
     expect(screen.getByText("Belum punya akses? Minta akses")).toBeDefined();
   });
 
   it("shows nothing while checking auth", () => {
     renderWithRouter(<FooterAuthActions />, true, false);
-    expect(screen.queryByText("Mulai Sekarang")).toBeNull();
+    expect(screen.queryByText("Mulai sekarang")).toBeNull();
   });
 
   it("shows nothing when logged in", () => {
     renderWithRouter(<FooterAuthActions />, false, true);
-    expect(screen.queryByText("Mulai Sekarang")).toBeNull();
+    expect(screen.queryByText("Mulai sekarang")).toBeNull();
   });
 });

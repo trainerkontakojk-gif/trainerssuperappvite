@@ -7,7 +7,7 @@
  * 16 Desember 2026. Kini Agen punya pemilih "Tahun" sendiri yang ikut menulis
  * cakupan bersama, dan "Periode acuan" tetap valid saat tahun berganti.
  *
- * Hermetik: semua /api dimock; jam browser dibekukan di 16 Desember 2026.
+ * Hermetik: semua /api dimock; jam browser dikunci di 16 Desember 2026.
  */
 
 import { expect, test, type Page } from "@playwright/test";

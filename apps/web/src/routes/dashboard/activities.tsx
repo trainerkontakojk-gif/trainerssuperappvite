@@ -22,6 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from "../../components/ui/table";
+import { activityActionLabel, activityTypeLabel } from "./activity-labels";
 import { ManagementShell } from "./components/management/ManagementShell";
 import { SearchField } from "./components/management/SearchField";
 import { StatusDot, type StatusTone } from "./components/management/StatusDot";
@@ -53,7 +54,7 @@ function csvCell(value: string) {
   return `"${value.replace(/"/g, '""')}"`;
 }
 
-/** Log aktivitas bersifat append-only: halaman ini hanya membaca dan mengekspor. */
+/** Log aktivitas bersifat append-only: halaman ini hanya membaca dan mengunduh. */
 export default function ActivitiesPage() {
   const {
     data: logs,
@@ -76,8 +77,8 @@ export default function ActivitiesPage() {
   const filteredLogs = (logs ?? []).filter((log) => {
     const matchesSearch = [
       log.user_name,
-      log.action,
-      log.type,
+      activityActionLabel(log.action),
+      log.type && activityTypeLabel(log.type),
       log.module,
     ].some((field) => (field ?? "").toLowerCase().includes(normalizedSearch));
     const matchesAction =
@@ -101,8 +102,8 @@ export default function ActivitiesPage() {
       ...filteredLogs.map((log) => [
         new Date(log.created_at).toLocaleString("id-ID"),
         log.user_name || "-",
-        log.action,
-        log.type || "-",
+        activityActionLabel(log.action),
+        log.type ? activityTypeLabel(log.type) : "-",
         log.module || "-",
       ]),
     ];
@@ -132,7 +133,7 @@ export default function ActivitiesPage() {
 
   return (
     <ManagementShell
-      title="Log Aktivitas"
+      title="Log aktivitas"
       description="Jejak audit perubahan akses, persetujuan, dan status pengguna. Log hanya bisa ditambah, tidak bisa diubah atau dihapus."
       actions={
         <>
@@ -156,7 +157,7 @@ export default function ActivitiesPage() {
             disabled={filteredLogs.length === 0}
           >
             <ArrowDownToLine aria-hidden="true" />
-            Ekspor CSV
+            Unduh CSV
           </Button>
         </>
       }
@@ -181,14 +182,14 @@ export default function ActivitiesPage() {
             <SelectValue>
               {selectedActionType === "ALL"
                 ? "Semua jenis aksi"
-                : selectedActionType}
+                : activityTypeLabel(selectedActionType)}
             </SelectValue>
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="ALL">Semua jenis aksi</SelectItem>
             {actionTypes.map((type) => (
               <SelectItem key={type} value={type}>
-                {type}
+                {activityTypeLabel(type)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -222,8 +223,16 @@ export default function ActivitiesPage() {
             </div>
           ) : filteredLogs.length === 0 ? (
             <EmptyState
-              title="Belum ada aktivitas"
-              description="Belum ada rekaman mutasi yang terekam."
+              title={
+                logs.length === 0
+                  ? "Belum ada aktivitas"
+                  : "Tidak ada aktivitas yang cocok"
+              }
+              description={
+                logs.length === 0
+                  ? "Belum ada aktivitas yang tercatat."
+                  : "Ubah kata pencarian atau jenis aksi."
+              }
             />
           ) : (
             <>
@@ -279,12 +288,12 @@ export default function ActivitiesPage() {
                           <TableCell className="px-4 py-2.5">
                             <StatusDot
                               tone={actionTone(log.action)}
-                              label={log.action}
-                              className="font-mono"
+                              label={activityActionLabel(log.action)}
+                              className="whitespace-normal"
                             />
                             {log.type ? (
                               <span className="ml-2 hidden text-caption text-muted-foreground sm:inline">
-                                {log.type}
+                                {activityTypeLabel(log.type)}
                               </span>
                             ) : null}
                           </TableCell>

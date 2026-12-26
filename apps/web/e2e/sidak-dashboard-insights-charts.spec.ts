@@ -141,7 +141,7 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
         });
       }
     }
-    await pickSelect(page, "Tim", "Semua Tim");
+    await pickSelect(page, "Tim", "Semua tim");
     await expect
       .poll(() =>
         audit.mockedApi.filter((r) => r.includes("/sidak/heatmap?")).at(-1),
@@ -495,7 +495,7 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
     };
 
     const june = await tooltipAt("Jun");
-    await expect(june).toContainText(/Prediksi Akurasi Informasi\s*:\s*20/);
+    await expect(june).toContainText(/Proyeksi Akurasi Informasi\s*:\s*20/);
     await expect(june).not.toContainText("Salam Pembuka");
 
     // The last actual month keeps its real values, not forecast values.
@@ -504,7 +504,7 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
 
     await pickSelect(page, "Tampilkan", "Salam Pembuka");
     const juneSalam = await tooltipAt("Jun");
-    await expect(juneSalam).toContainText(/Prediksi Salam Pembuka\s*:\s*6/);
+    await expect(juneSalam).toContainText(/Proyeksi Salam Pembuka\s*:\s*6/);
     await expect(juneSalam).not.toContainText("Akurasi Informasi");
 
     expectHermetic(audit);

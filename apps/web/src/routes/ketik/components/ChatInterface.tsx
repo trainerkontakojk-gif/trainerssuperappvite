@@ -464,7 +464,7 @@ export function ChatInterface({
                     >
                       <div className="mb-1 flex items-center justify-between border-b border-border px-3 py-2">
                         <span className="text-label font-semibold text-muted-foreground">
-                          Pilih Template
+                          Pilih template
                         </span>
                         <span className="text-label font-medium text-muted-foreground">
                           ↑↓ Navigasi

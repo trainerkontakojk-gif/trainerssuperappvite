@@ -131,7 +131,7 @@ function Ticket({
         {(
           [
             ["Yang salah", t.ketidaksesuaian],
-            ["Seharusnya", t.sebaiknya],
+            ["Sebaiknya", t.sebaiknya],
           ] as const
         ).map(([label, note]) => (
           <div key={label} className="min-w-0">
@@ -376,7 +376,7 @@ function AgentDetail({ detail: d }: { detail: TnaAgentPriorityDetail }) {
           <p className="text-label text-fg2">
             {d.account_linked
               ? "Hasil latihan ada di Riwayat latihan."
-              : "Belum ada data. Akun agen ini belum terhubung ke datanya di Profiler."}
+              : "Belum ada data. Akun agen ini belum terhubung ke datanya di KTP."}
           </p>
         </Section>
       </div>

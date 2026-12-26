@@ -63,7 +63,7 @@ test.describe("Landmark main tunggal (hermetic)", () => {
 
       const content = page.getByRole("region", { name: "Konten halaman" });
       await expect(content).toBeVisible({ timeout: 20000 });
-      await expect(page.getByText("Memuat halaman...")).toHaveCount(0, {
+      await expect(page.getByText("Memuat halaman…")).toHaveCount(0, {
         timeout: 20000,
       });
       await page.waitForLoadState("networkidle");

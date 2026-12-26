@@ -463,7 +463,7 @@ export default function ParamTrendChart({
               if (isForecastSeries && !isForecast) return null;
               return [
                 <span key="val" className="flex items-center gap-1.5">
-                  {value} {isForecastSeries && <span className="rounded bg-primary/20 px-1 py-0.5 text-caption font-bold text-primary">Prediksi</span>}
+                  {value} {isForecastSeries && <span className="rounded bg-primary/20 px-1 py-0.5 text-caption font-bold text-primary">Proyeksi</span>}
                 </span>,
                 name
               ];
@@ -531,7 +531,7 @@ export default function ParamTrendChart({
                   {isForecastingThis && (
                     <Area
                       key={`param-forecast-${i}`}
-                      name={`Prediksi ${ds.label}`}
+                      name={`Proyeksi ${ds.label}`}
                       type={CURVE}
                       dataKey={`forecast_dataset_${i}`}
                       stroke={color}
@@ -599,7 +599,7 @@ export default function ParamTrendChart({
                 {isForecastingTotal && (
                   <Area
                     key={`total-forecast-${i}`}
-                    name={`Prediksi ${ds.label}`}
+                    name={`Proyeksi ${ds.label}`}
                     type={CURVE}
                     dataKey={`forecast_dataset_${i}`}
                     stroke={totalColor}

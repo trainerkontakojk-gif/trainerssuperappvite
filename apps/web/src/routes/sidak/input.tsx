@@ -594,8 +594,8 @@ export default function SidakInputPage() {
       return (
         <StatePanel
           type="empty"
-          title="Belum ada folder"
-          description="Tidak ada folder yang tersedia untuk input temuan."
+          title="Belum ada tim"
+          description="Tidak ada tim yang tersedia untuk input temuan."
         />
       );
     }
@@ -618,12 +618,12 @@ export default function SidakInputPage() {
         <StatePanel
           type="empty"
           title="Tidak ada agen"
-          description={`Tidak ditemukan agen untuk folder "${selectedFolder}".`}
+          description={`Tidak ditemukan agen untuk tim "${selectedFolder}".`}
         />
       );
     }
     const next = !selectedFolder
-      ? "Pilih folder untuk memulai."
+      ? "Pilih tim untuk memulai."
       : !selectedAgent
         ? "Pilih agen untuk melanjutkan."
         : !selectedPeriod
@@ -681,7 +681,7 @@ export default function SidakInputPage() {
             <StatePanel
               type="error"
               compact
-              title="Daftar folder belum dapat dimuat. Muat ulang halaman."
+              title="Daftar tim belum dapat dimuat. Muat ulang halaman."
             />
           ) : null}
           {successMsg ? (
@@ -710,8 +710,8 @@ export default function SidakInputPage() {
               title="Konfigurasi parameter perlu dicek"
               description={
                 !ruleVersionId
-                  ? `Belum ada parameter yang berlaku untuk ${selectedService ? SERVICE_LABELS[selectedService] : "layanan ini"} pada periode ini. Cek Settings QA untuk mempublish parameter yang sesuai.${hasDraftVersion ? " Ada juga draft parameter yang belum dipublikasikan." : ""}`
-                  : "Ada draft parameter yang belum dipublikasikan. Input temuan saat ini menggunakan parameter versi terakhir yang published."
+                  ? `Belum ada parameter yang berlaku untuk ${selectedService ? SERVICE_LABELS[selectedService] : "layanan ini"} pada periode ini. Terbitkan parameter yang sesuai di Parameter QA.${hasDraftVersion ? " Ada juga draf parameter yang belum diterbitkan." : ""}`
+                  : "Ada draf parameter yang belum diterbitkan. Input temuan saat ini menggunakan parameter versi terakhir yang sudah diterbitkan."
               }
             />
           ) : null}
@@ -755,7 +755,7 @@ export default function SidakInputPage() {
                           }
                           title={
                             formHook.hasBadFindings
-                              ? "Sesi tanpa temuan hanya bisa dibuat jika belum ada laporan temuan buruk."
+                              ? "Sesi tanpa temuan hanya bisa dibuat jika sesi ini belum punya temuan."
                               : undefined
                           }
                         >

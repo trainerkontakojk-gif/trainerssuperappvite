@@ -74,7 +74,7 @@ describe("telefun live protocol", () => {
 
   it("maps known close codes to Indonesian messages", () => {
     expect(mapTelefunCloseEvent({ code: 4001, reason: "" }).message).toContain(
-      "sesi login",
+      "sesi masuk",
     );
     expect(mapTelefunCloseEvent({ code: 4003, reason: "" }).message).toContain(
       "origin",

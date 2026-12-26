@@ -127,7 +127,7 @@ test.describe("SIDAK reports data workspace", () => {
 
     await openReportsData(page, audit, dataRequests, ALL_ROWS);
 
-    await page.getByRole("button", { name: "Cari Data" }).click();
+    await page.getByRole("button", { name: "Cari data" }).click();
 
     // Kontrak kolom: Temuan dan Rekomendasi harus dua kolom terpisah.
     await expect(
@@ -171,11 +171,11 @@ test.describe("SIDAK reports data workspace", () => {
     await expect(page.getByText("TKT-2026-0201")).toHaveCount(0);
     await expect(page.getByText("TKT-2026-0202")).toHaveCount(0);
 
-    // Parity export: file .xlsx asli dari button Export Excel harus berisi
+    // Parity export: file .xlsx asli dari button Unduh Excel harus berisi
     // dua baris actionable yang sama dengan layar, lengkap dengan
     // `sebaiknya`, dan tidak boleh membocorkan baris non-actionable.
     const downloadPromise = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Export Excel" }).click();
+    await page.getByRole("button", { name: "Unduh Excel" }).click();
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(/^laporan-data-\d{4}\.xlsx$/);
     // Artefak yang bisa diperiksa ulang di luar repo: file .xlsx asli dari app.
@@ -261,7 +261,7 @@ test.describe("SIDAK reports data workspace", () => {
     await openReportsData(page, audit, dataRequests, [
       ROW_ACTIONABLE_PADDED_TICKET,
     ]);
-    await page.getByRole("button", { name: "Cari Data" }).click();
+    await page.getByRole("button", { name: "Cari data" }).click();
     await expect(page.getByTestId(RESULTS_COUNT)).toHaveText("1 temuan");
 
     // (1) Desktop: tabel yang tampil. `toHaveText` = bacaan user; `rawText` =
@@ -316,7 +316,7 @@ test.describe("SIDAK reports data workspace", () => {
       ROW_ACTIONABLE_TICKET_NULL,
       ROW_ACTIONABLE_TICKET_ABSENT,
     ]);
-    await page.getByRole("button", { name: "Cari Data" }).click();
+    await page.getByRole("button", { name: "Cari data" }).click();
     // Kedua baris tetap ACTIONABLE: Temuan + Rekomendasi lengkap. Yang berubah
     // hanya kolom nomor tiket, jadi penyingkirannya tidak boleh ikut menurunkan
     // jumlah temuan.
@@ -361,7 +361,7 @@ test.describe("SIDAK reports data workspace", () => {
       ...EXPORT_PARITY_NON_ACTIONABLE,
     ]);
 
-    await page.getByRole("button", { name: "Cari Data" }).click();
+    await page.getByRole("button", { name: "Cari data" }).click();
     // Ketiga baris paritas tetap ACTIONABLE — yang diuji adalah format sel, bukan
     // kelayakan baris, jadi hitungan tidak boleh turun jadi 0.
     await expect(page.getByTestId(RESULTS_COUNT)).toHaveText(
@@ -412,9 +412,9 @@ test.describe("SIDAK reports data workspace", () => {
       "UI harus menulis - untuk tiket kosong",
     ).toBe("-");
 
-    // (2) File Excel sungguhan dari button Export Excel, dibaca dengan exceljs.
+    // (2) File Excel sungguhan dari button Unduh Excel, dibaca dengan exceljs.
     const downloadPromise = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Export Excel" }).click();
+    await page.getByRole("button", { name: "Unduh Excel" }).click();
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(/^laporan-data-\d{4}\.xlsx$/);
     // Artefak di luar repo yang bisa diperiksa ulang: .xlsx asli dari app.
@@ -495,7 +495,7 @@ test.describe("SIDAK reports data workspace", () => {
       ...PAGINATION_NON_ACTIONABLE,
     ]);
 
-    await page.getByRole("button", { name: "Cari Data" }).click();
+    await page.getByRole("button", { name: "Cari data" }).click();
 
     // (1) Seleksi dilakukan SEBELUM pagination: count harus 28, bukan 30. Kalau
     // urannya terbalik, halaman 1 akan menampilkan 25 dari 30 dan baris
@@ -561,7 +561,7 @@ test.describe("SIDAK reports data workspace", () => {
     // (4) Ekspor memakai seluruh hasil terseleksi, bukan hanya halaman aktif:
     // baris yang hanya ada di halaman 2 wajib ikut di file.
     const downloadPromise = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Export Excel" }).click();
+    await page.getByRole("button", { name: "Unduh Excel" }).click();
     const download = await downloadPromise;
     const workbook = await readDownloadedWorkbook(download);
     const grid = workbook["Data Laporan"];

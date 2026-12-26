@@ -310,7 +310,7 @@ export default function PracticeLimitsPage() {
             </div>
             <p className="text-caption text-muted-foreground">
               Trainer dan admin selalu tanpa batas. Aturan baru langsung berlaku
-              untuk semua agent atau leader setelah disimpan.
+              untuk semua agen atau leader setelah disimpan.
             </p>
           </section>
 
@@ -335,7 +335,7 @@ export default function PracticeLimitsPage() {
               {data.overrides.length === 0 ? (
                 <EmptyState
                   title="Belum ada pengecualian"
-                  description="Semua agent dan leader mengikuti aturan peran di atas."
+                  description="Semua agen dan leader mengikuti aturan peran di atas."
                 />
               ) : (
                 <Table>

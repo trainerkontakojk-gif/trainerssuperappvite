@@ -28,7 +28,7 @@ export default function AgentFindingsSparkline({
   const next = point(projected, values.length);
   const label = `Tren temuan per bulan: ${values
     .map(formatCount)
-    .join(", ")}; prediksi ${formatCount(projected)}`;
+    .join(", ")}; proyeksi ${formatCount(projected)}`;
 
   return (
     <svg

@@ -157,7 +157,7 @@ const COPY: Record<HomeAttentionKind, (item: HomeAttentionItem) => Copy> = {
       meta: b
         ? `${formatWibDay(b.tglLahir.slice(0, 10), false)} · ${daysUntilLabel(b.daysUntil)} · ${b.batchName}`
         : "",
-      module: "Profiler",
+      module: "KTP",
       moduleColor: "var(--module-profiler)",
       cta: "Buka folder",
       href: "/profiler",

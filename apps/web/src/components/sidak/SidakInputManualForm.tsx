@@ -100,7 +100,7 @@ export default function SidakInputManualForm({
   return (
     <div className="bg-surface rounded-xl border border-border overflow-hidden">
       <div className="px-6 py-4 border-b border-border bg-muted/20">
-        <p className="font-semibold text-foreground">Temuan Baru</p>
+        <p className="font-semibold text-foreground">Temuan baru</p>
         <p className="text-caption text-muted-foreground mt-0.5">
           Satu tiket bisa memiliki beberapa temuan
           {serviceType === "slik"
@@ -295,11 +295,11 @@ export default function SidakInputManualForm({
           >
             {saving ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" /> Menyimpan...
+                <Loader2 className="w-4 h-4 animate-spin" /> Menyimpan…
               </>
             ) : previewing ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" /> Memeriksa...
+                <Loader2 className="w-4 h-4 animate-spin" /> Memeriksa…
               </>
             ) : (
               <>

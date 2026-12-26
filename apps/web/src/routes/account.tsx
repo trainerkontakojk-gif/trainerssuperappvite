@@ -52,7 +52,7 @@ export default function AccountPage() {
         data: { user },
       } = await supabase.auth.getUser();
       if (!user) {
-        setError("Sesi login tidak ditemukan. Silakan login ulang.");
+        setError("Sesi Anda berakhir. Silakan masuk lagi.");
         setLoadingProfile(false);
         return;
       }
@@ -73,7 +73,7 @@ export default function AccountPage() {
       data: { user },
     } = await supabase.auth.getUser();
     if (!user) {
-      setError("Sesi login berakhir. Silakan login ulang.");
+      setError("Sesi Anda berakhir. Silakan masuk lagi.");
       setSavingName(false);
       return;
     }
@@ -106,7 +106,7 @@ export default function AccountPage() {
     }
 
     if (newPassword !== confirmPassword) {
-      setError("Konfirmasi password tidak cocok.");
+      setError("Konfirmasi kata sandi tidak cocok.");
       setSavingPassword(false);
       return;
     }
@@ -118,11 +118,11 @@ export default function AccountPage() {
       setError(
         authErrorMessage(
           updateError,
-          "Password belum dapat disimpan. Silakan coba lagi.",
+          "Kata sandi belum dapat disimpan. Silakan coba lagi.",
         ),
       );
     } else {
-      setPasswordMessage("Password berhasil diperbarui.");
+      setPasswordMessage("Kata sandi berhasil diperbarui.");
       setNewPassword("");
       setConfirmPassword("");
     }
@@ -139,7 +139,7 @@ export default function AccountPage() {
       await signOutLocalSession({ markLoggedOut: true, redirectTo: "/" });
     } catch (error) {
       setSessionActionError(
-        getErrorMessage(error, "Gagal logout dari semua perangkat."),
+        getErrorMessage(error, "Gagal keluar dari semua perangkat."),
       );
     } finally {
       setRevokingSessions(false);
@@ -149,8 +149,8 @@ export default function AccountPage() {
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6">
       <PageHeader
-        title="Pengaturan profil"
-        description="Kelola nama tampilan dan password akun Anda dari satu halaman."
+        title="Pengaturan akun"
+        description="Kelola nama tampilan dan kata sandi akun Anda dari satu halaman."
       />
 
       {error && (
@@ -164,13 +164,13 @@ export default function AccountPage() {
         <CardHeader>
           <CardTitle>Profil pengguna</CardTitle>
           <CardDescription>
-            Email login: {loadingProfile ? "Memuat..." : email || "-"}
+            Email akun: {loadingProfile ? "Memuat…" : email || "-"}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSaveName} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="account-full-name">Nama tampil</Label>
+              <Label htmlFor="account-full-name">Nama tampilan</Label>
               <Input
                 id="account-full-name"
                 type="text"
@@ -185,7 +185,7 @@ export default function AccountPage() {
               disabled={savingName || loadingProfile}
               className="min-h-[44px]"
             >
-              {savingName ? "Menyimpan..." : "Simpan nama"}
+              {savingName ? "Menyimpan…" : "Simpan nama"}
             </Button>
             {nameMessage && (
               <p className="text-label text-success" role="status">
@@ -198,7 +198,7 @@ export default function AccountPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Ganti password</CardTitle>
+          <CardTitle>Ganti kata sandi</CardTitle>
           <CardDescription>
             {PASSWORD_HINT}
           </CardDescription>
@@ -206,7 +206,7 @@ export default function AccountPage() {
         <CardContent>
           <form onSubmit={handleSavePassword} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="account-new-password">Password baru</Label>
+              <Label htmlFor="account-new-password">Kata sandi baru</Label>
               <Input
                 id="account-new-password"
                 type="password"
@@ -218,7 +218,7 @@ export default function AccountPage() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="account-confirm-password">
-                Konfirmasi password
+                Konfirmasi kata sandi
               </Label>
               <Input
                 id="account-confirm-password"
@@ -234,7 +234,7 @@ export default function AccountPage() {
               disabled={savingPassword}
               className="min-h-[44px]"
             >
-              {savingPassword ? "Menyimpan..." : "Perbarui password"}
+              {savingPassword ? "Menyimpan…" : "Perbarui kata sandi"}
             </Button>
             {passwordMessage && (
               <p className="text-label text-success" role="status">
@@ -249,8 +249,8 @@ export default function AccountPage() {
         <CardHeader>
           <CardTitle>Keamanan sesi</CardTitle>
           <CardDescription>
-            Keluar dari browser ini sekarang. Perangkat lain akan diminta login
-            ulang saat sesi mereka dipakai kembali.
+            Keluar dari browser ini sekarang. Perangkat lain akan diminta masuk
+            lagi saat sesi mereka dipakai kembali.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -262,7 +262,7 @@ export default function AccountPage() {
             className="min-h-[44px]"
           >
             <LogOut aria-hidden="true" />
-            {revokingSessions ? "Memproses..." : "Logout dari Semua Perangkat"}
+            {revokingSessions ? "Memproses…" : "Keluar dari semua perangkat"}
           </Button>
           {sessionActionError ? (
             <p className="mt-3 text-label text-destructive-text" role="alert">
@@ -273,9 +273,9 @@ export default function AccountPage() {
       </Card>
       <ConfirmDialog
         open={confirmRevokeOpen}
-        title="Logout dari semua perangkat?"
-        description="Anda akan diminta masuk kembali di browser ini. Perangkat lain diminta login ulang saat sesinya dipakai."
-        confirmLabel="Ya, logout"
+        title="Keluar dari semua perangkat?"
+        description="Anda akan diminta masuk kembali di browser ini. Perangkat lain diminta masuk lagi saat sesinya dipakai."
+        confirmLabel="Ya, keluar"
         onConfirm={() => void handleRevokeAllSessions()}
         onCancel={() => setConfirmRevokeOpen(false)}
       />
