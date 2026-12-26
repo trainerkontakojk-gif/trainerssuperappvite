@@ -29,19 +29,42 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm build
 
-      # NOTE: `pnpm test:fast` is deliberately NOT run here.
-      # 1. AGENTS.md requires asking Fajar before adding/running any non-E2E
-      #    test, and the unit-suite manifests are legacy inventory, not
-      #    permission to run them.
-      # 2. The api suite imports apps/api/src/lib/env.ts, which calls
-      #    process.exit(1) when .env.local is absent, so it cannot pass on a
-      #    clean runner without an env-injection step.
-      # Re-enable only with explicit approval + env injection.
-
       # Fails the job on any prod advisory. pnpm 12's audit reports
       # transitive advisories that pnpm 11 missed, so keep it blocking.
       - name: Dependency audit (prod)
         run: pnpm audit --prod
+
+  # Unit test lama api, telefun, dan web (disetujui Fajar 2026-12-26), supaya
+  # tidak rusak tanpa ketahuan. Tidak butuh rahasia atau database: nilai
+  # tiruan untuk api ada di apps/api/vitest.config.ts. Tes baru tetap E2E
+  # dulu (AGENTS.md, bagian Tests).
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # Satu langkah per aplikasi; yang berikutnya tetap jalan bila satu
+      # gagal, supaya satu kegagalan tidak menutupi yang lain.
+      - name: Unit test api
+        run: pnpm --filter @trainers/api test
+
+      - name: Unit test telefun
+        if: ${{ !cancelled() }}
+        run: pnpm --filter @trainers/telefun test
+
+      - name: Unit test web
+        if: ${{ !cancelled() }}
+        run: pnpm --filter @trainers/web test
 
   # E2E-first policy (AGENTS.md): run the API-only Playwright projects that
   # need no backend. Each spec boots its own loopback stubs and sets its own

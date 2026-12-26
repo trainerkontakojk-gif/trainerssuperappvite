@@ -2,6 +2,7 @@
 
 Satu baris per keputusan, terbaru di atas: tanggal, keputusannya, siapa yang memutuskan, dan alasan singkat. Untuk desain teknis yang panjang, pakai file di `docs/adr/`. Aturan yang dihapus dari `AGENTS.md` saat ditinjau juga dicatat di sini.
 
+- 2026-12-26: Unit test api, telefun, dan web jalan di CI pada setiap PR, dan boleh dijalankan tanpa bertanya. Menambah unit test baru tetap perlu izin Fajar. Bila tes ini gagal di `main`, deploy lewat Coolify ikut tertahan. (Fajar)
 - 2026-12-26: Prompt konsumen ringkas juga menjadi bawaan KETIK. Kembali ke prompt lama lewat `KETIK_PROMPT=lama` di service API; PDKT tidak berubah. (Fajar)
 - 2026-12-26: Prompt konsumen ringkas menjadi prompt bawaan Telefun tanpa uji banding dulu. Prompt lama disimpan sebagai jalan kembali bila hasilnya lebih buruk. (Fajar)
 - 2026-12-25: Halaman depan KETIK, Telefun, dan PDKT di HP tidak lagi memakai hero. Isinya progres pengguna, empat alat berlabel, daftar yang perlu ditindaklanjuti, dan tombol "Mulai simulasi" yang selalu terlihat; contoh telaah pindah ke lembar bawah, tetapi pengguna baru tetap melihatnya di halaman. Laptop tidak berubah. (Fajar menyetujui mockup)

@@ -62,7 +62,7 @@ pnpm lint
 - `pnpm build` membuat build untuk production.
 - `pnpm typecheck` dan `pnpm lint` mengecek tipe dan kualitas kode.
 - Perilaku aplikasi dibuktikan dengan tes Playwright E2E, bukan unit test. Cara menjalankannya ada di `docs/e2e-testing.md` dan `docs/AGENT_WORKFLOW.md`.
-- `pnpm test` masih menjalankan unit test lama. Unit test bukan pemeriksaan bawaan lagi; tanyakan Fajar dulu sebelum menambah atau menjalankannya (`AGENTS.md`, bagian Tests).
+- `pnpm test` menjalankan unit test lama, dan CI menjalankannya di setiap PR (job `unit-tests`). Tanyakan Fajar dulu sebelum menambah unit test baru (`AGENTS.md`, bagian Tests).
 
 ## Environment Variables
 
