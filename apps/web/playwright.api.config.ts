@@ -257,6 +257,7 @@ export default defineConfig({
         "exposed-function-guard-api.spec.ts",
         "profiler-sidak-employment-api.spec.ts",
         "leader-scope-repair-api.spec.ts",
+        "pdkt-mailbox-delete-active-account-api.spec.ts",
       ],
     },
     {

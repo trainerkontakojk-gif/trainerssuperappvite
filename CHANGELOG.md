@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-26
 
+- fix(pdkt): akun yang belum disetujui, sudah dihapus, atau habis masa aktifnya tidak bisa lagi menghapus email PDKT dengan memanggil fungsi database `soft_delete_pdkt_mailbox_item` langsung. Sebelumnya fungsi itu hanya melihat role. Akun aktif tidak terpengaruh. Migrasi `20261226030000_pdkt_soft_delete_active_account` boleh dipasang sebelum atau sesudah deploy. `pdkt-mailbox-delete-active-account-api.spec.ts` RED lalu GREEN
 - feat(ketik): prompt konsumen ringkas menjadi bawaan KETIK. Prompt lama tersimpan dan dipakai lagi dengan `KETIK_PROMPT=lama` di service API, tanpa ubah kode. PDKT tidak berubah. Tes prompt ringkas di `openai-ketik-pdkt-api.spec.ts` RED lalu GREEN; tes prompt lama memakai `KETIK_PROMPT=lama`
 - feat(telefun): prompt konsumen ringkas menjadi bawaan semua panggilan. Prompt lama tersimpan dan bisa dipakai admin dan trainer lewat `/telefun?prompt=lama`; tiap sesi baru mencatat versinya di `persona_config.promptVariant`. `telefun-prompt-ringkas.spec.ts` RED lalu GREEN
 
