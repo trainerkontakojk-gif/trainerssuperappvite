@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-26
 
+- ci: unit test api, telefun, dan web jalan di setiap PR dan setiap push ke `main` (job `unit-tests`), supaya tes yang rusak langsung ketahuan. Aturan di `AGENTS.md` dan `README.md` disesuaikan
 - test(telefun): `telefun-live-prompt-parity.test.ts` mengikuti prompt ringkas yang kini menjadi bawaan (PR #263); sebelumnya dua tesnya gagal karena masih mencari pemanggilan prompt lama. Kode aplikasi tidak berubah
 - fix(pdkt): akun yang belum disetujui, sudah dihapus, atau habis masa aktifnya tidak bisa lagi menghapus email PDKT dengan memanggil fungsi database `soft_delete_pdkt_mailbox_item` langsung. Sebelumnya fungsi itu hanya melihat role. Akun aktif tidak terpengaruh. Migrasi `20261226030000_pdkt_soft_delete_active_account` boleh dipasang sebelum atau sesudah deploy. `pdkt-mailbox-delete-active-account-api.spec.ts` RED lalu GREEN
 - feat(ketik): prompt konsumen ringkas menjadi bawaan KETIK. Prompt lama tersimpan dan dipakai lagi dengan `KETIK_PROMPT=lama` di service API, tanpa ubah kode. PDKT tidak berubah. Tes prompt ringkas di `openai-ketik-pdkt-api.spec.ts` RED lalu GREEN; tes prompt lama memakai `KETIK_PROMPT=lama`
