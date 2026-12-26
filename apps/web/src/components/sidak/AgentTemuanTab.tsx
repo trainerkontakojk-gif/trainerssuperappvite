@@ -346,7 +346,7 @@ export default function AgentTemuanTab({
                                   </div>
                                   <div className="flex min-w-0 flex-col gap-2">
                                     <span className="text-caption font-medium text-muted-foreground">
-                                      Rekomendasi
+                                      Sebaiknya
                                     </span>
                                     <p className="break-words text-label font-medium leading-relaxed text-foreground">
                                       {item.sebaiknya || "—"}

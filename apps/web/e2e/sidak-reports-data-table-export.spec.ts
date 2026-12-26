@@ -134,7 +134,7 @@ test.describe("SIDAK reports data workspace", () => {
       page.getByRole("columnheader", { name: "Temuan" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("columnheader", { name: "Rekomendasi" }),
+      page.getByRole("columnheader", { name: "Sebaiknya" }),
     ).toBeVisible();
 
     // Dua teks utuh untuk baris actionable, lengkap di representasi desktop.

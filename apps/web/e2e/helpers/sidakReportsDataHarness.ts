@@ -1228,7 +1228,7 @@ export const RESULTS_TABLE = "results-table";
 export const RESULTS_LIST = "results-list";
 
 /** Label unik untuk setiap sel Temuan/Rekomendasi, dipakai desktop & mobile. */
-export const CELL_LABELS = ["Temuan", "Rekomendasi"];
+export const CELL_LABELS = ["Temuan", "Sebaiknya"];
 
 /**
  * Representasi hasil yang harus tampil di viewport default Playwright

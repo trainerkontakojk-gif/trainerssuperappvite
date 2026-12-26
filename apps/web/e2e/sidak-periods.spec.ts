@@ -119,8 +119,8 @@ test.describe("Periode QA (SIDAK)", () => {
     // Penanda bulan berjalan.
     await expect(
       monthItem(page, currentYear, now.getMonth() + 1),
-    ).toContainText("Bulan ini");
-    await expect(page.getByText("Bulan ini")).toHaveCount(1);
+    ).toContainText("Berjalan");
+    await expect(page.getByText("Berjalan", { exact: true })).toHaveCount(1);
 
     expect(
       await page.locator("#konten-halaman .uppercase").count(),
@@ -128,6 +128,24 @@ test.describe("Periode QA (SIDAK)", () => {
     ).toBe(0);
     expectIsolation(audit);
   });
+
+  test(
+    "a2 setelah 15 Desember: Januari tahun depan bertanda Berjalan, bukan Bulan ini",
+    { tag: "@hp" },
+    async ({ page }, testInfo) => {
+      await page.clock.setFixedTime(new Date("2026-12-26T03:00:00.000Z"));
+      const viewport =
+        testInfo.project.use.viewport ?? { width: 1440, height: 900 };
+      const audit = await open(page, { viewport });
+      await openYear(page).click();
+      await page.getByRole("option", { name: "2027", exact: true }).click();
+
+      await expect(monthItem(page, 2027, 1)).toContainText("Berjalan");
+      await expect(page.getByText("Berjalan", { exact: true })).toHaveCount(1);
+      await expect(page.getByText("Bulan ini")).toHaveCount(0);
+      expectIsolation(audit);
+    },
+  );
 
   test("b tambah: klik bulan kosong menghasilkan tepat satu POST, bulan terisi, toast sukses", async ({
     page,

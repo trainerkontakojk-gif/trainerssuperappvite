@@ -3,37 +3,30 @@ import { Plus, Check, Loader2, X, Trash2 } from "lucide-react";
 import IndicatorDropdown from "./IndicatorDropdown";
 import { SidakTemuanTimeField } from "./SidakTemuanTimeField";
 import type { QAIndicator, ScoringMode } from "@trainers/types";
+import { NILAI_LABELS } from "../../lib/scoring";
 import { UNLINKED_INDICATOR_NOTE } from "../../lib/sidak-input-service";
 
 const NILAI_OPTIONS = [
   {
     v: 0,
-    sub: "Sangat Tidak Sesuai",
-    label: "Sangat",
     active: "bg-destructive/15 text-destructive-text border-destructive/30",
     inactive:
       "bg-background border-border text-muted-foreground hover:bg-muted",
   },
   {
     v: 1,
-    sub: "Tidak Sesuai",
-    label: "Tidak",
     active: "bg-warning/15 text-warning border-warning/30",
     inactive:
       "bg-background border-border text-muted-foreground hover:bg-muted",
   },
   {
     v: 2,
-    sub: "Perlu Perbaikan",
-    label: "Perlu",
     active: "bg-warning/15 text-warning border-warning/30",
     inactive:
       "bg-background border-border text-muted-foreground hover:bg-muted",
   },
   {
     v: 3,
-    sub: "Sesuai",
-    label: "Sesuai",
     active: "bg-success/15 text-success border-success/30",
     inactive:
       "bg-background border-border text-muted-foreground hover:bg-muted",
@@ -228,7 +221,7 @@ export default function SidakInputManualForm({
                   <label className="text-caption font-semibold text-muted-foreground mb-1.5 block">
                     Nilai
                   </label>
-                  <div className="grid grid-cols-4 gap-2">
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                     {NILAI_OPTIONS.map((opt) => (
                       <button
                         key={opt.v}
@@ -242,7 +235,7 @@ export default function SidakInputManualForm({
                       >
                         <p className="text-h3 font-bold">{opt.v}</p>
                         <p className="text-caption font-semibold opacity-65">
-                          {opt.label}
+                          {NILAI_LABELS[opt.v]}
                         </p>
                       </button>
                     ))}

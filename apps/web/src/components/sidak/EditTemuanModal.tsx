@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { ServiceType } from "@trainers/types";
 import type { EditFormState } from "../../hooks/useAgentDetail";
+import { NILAI_LABELS } from "../../lib/scoring";
 import { SidakTemuanTimeField } from "./SidakTemuanTimeField";
 
 interface Props {
@@ -30,26 +31,22 @@ interface Props {
 const NILAI_OPTIONS = [
   {
     value: 3,
-    label: "Sesuai",
     desc: "Memenuhi ekspektasi",
     activeClass: "border-success bg-chart-green/5 text-success",
   },
   {
     value: 2,
-    label: "Perbaikan",
     desc: "Perbaikan kecil",
     activeClass: "border-info bg-info/5 text-info",
   },
   {
     value: 1,
-    label: "Tidak Sesuai",
     desc: "Perbaikan besar",
     activeClass: "border-warning bg-surface text-warning dark:bg-warning/10",
   },
   {
     value: 0,
-    label: "Kritis",
-    desc: "Kegagalan kritis",
+    desc: "Kegagalan berat",
     activeClass: "border-destructive-text bg-destructive/5 text-destructive-text",
   },
 ];
@@ -115,14 +112,14 @@ export default function EditTemuanModal({
                     size="lg"
                     onClick={() => onFormChange("nilai", option.value)}
                     aria-pressed={isActive}
-                    className={`h-auto min-h-14 flex-col gap-0.5 rounded-lg p-2 ${
+                    className={`h-auto min-h-14 flex-col gap-0.5 whitespace-normal rounded-lg p-2 ${
                       isActive
                         ? `${option.activeClass} hover:bg-surface`
                         : "text-muted-foreground"
                     }`}
                   >
                     <span className="text-h3 font-bold tabular-nums">{option.value}</span>
-                    <span className="text-caption font-semibold">{option.label}</span>
+                    <span className="text-caption font-semibold">{NILAI_LABELS[option.value]}</span>
                     <span className="sr-only">{option.desc}</span>
                   </Button>
                 );
@@ -143,7 +140,7 @@ export default function EditTemuanModal({
           </div>
 
           <div className="flex flex-col gap-2">
-            <Label htmlFor="edit-temuan-sebaiknya">Rekomendasi</Label>
+            <Label htmlFor="edit-temuan-sebaiknya">Sebaiknya</Label>
             <Textarea
               id="edit-temuan-sebaiknya"
               value={form.sebaiknya}

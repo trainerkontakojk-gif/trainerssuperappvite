@@ -13,6 +13,11 @@ import {
 } from "../components/ui/card";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
+import {
+  authErrorMessage,
+  newPasswordProblem,
+  PASSWORD_HINT,
+} from "../lib/auth-messages";
 import { supabase } from "../lib/supabase";
 import { useAuthStore } from "../store/authStore";
 import { accountApi } from "../lib/accountApi";
@@ -79,7 +84,7 @@ export default function AccountPage() {
       .eq("id", user.id);
 
     if (updateError) {
-      setError(updateError.message);
+      setError("Nama belum dapat disimpan. Silakan coba lagi.");
     } else {
       setNameMessage("Nama berhasil diperbarui.");
       setProfile({ ...profile!, full_name: fullName.trim() });
@@ -93,8 +98,9 @@ export default function AccountPage() {
     setPasswordMessage(null);
     setError(null);
 
-    if (newPassword.length < 6) {
-      setError("Password minimal 6 karakter.");
+    const problem = newPasswordProblem(newPassword);
+    if (problem) {
+      setError(problem);
       setSavingPassword(false);
       return;
     }
@@ -109,7 +115,12 @@ export default function AccountPage() {
       password: newPassword,
     });
     if (updateError) {
-      setError(updateError.message);
+      setError(
+        authErrorMessage(
+          updateError,
+          "Password belum dapat disimpan. Silakan coba lagi.",
+        ),
+      );
     } else {
       setPasswordMessage("Password berhasil diperbarui.");
       setNewPassword("");
@@ -189,7 +200,7 @@ export default function AccountPage() {
         <CardHeader>
           <CardTitle>Ganti password</CardTitle>
           <CardDescription>
-            Gunakan minimal 6 karakter agar akun tetap aman.
+            {PASSWORD_HINT}
           </CardDescription>
         </CardHeader>
         <CardContent>
