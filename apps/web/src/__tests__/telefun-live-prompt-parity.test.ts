@@ -14,7 +14,10 @@ describe("Telefun live prompt parity wiring", () => {
     expect(liveSessionSource).toMatch(
       /import \{[^}]*\bbuildTelefunLiveSystemInstruction\b[^}]*\} from "\.\/promptBuilder"/,
     );
-    expect(liveSessionSource).toContain("buildTelefunLiveSystemInstruction({");
+    expect(liveSessionSource).toMatch(
+      /const buildInstruction =\s*this\.config\.promptVariant === "lama"\s*\? buildTelefunLiveSystemInstruction\s*: buildCompactTelefunInstruction;/,
+    );
+    expect(liveSessionSource).toContain("buildInstruction({");
     expect(liveSessionSource).toContain("identity: resolvedIdentity");
     expect(liveSessionSource).toContain(
       "this.config.activeScenario ?? this.config.scenarios[0]",
@@ -28,9 +31,7 @@ describe("Telefun live prompt parity wiring", () => {
   });
 
   it("injects the prompt into both the configure payload and the setup message", () => {
-    const promptBuild = liveSessionSource.indexOf(
-      "buildTelefunLiveSystemInstruction({",
-    );
+    const promptBuild = liveSessionSource.indexOf("buildInstruction({");
     const configureBuild = liveSessionSource.indexOf(
       "buildTelefunSessionConfigure({",
     );
