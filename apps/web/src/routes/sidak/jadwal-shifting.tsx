@@ -910,8 +910,8 @@ export default function SidakJadwalShiftingPage() {
                   terbaca: cuti, off, TBCCI, dan sisanya hari kerja.
                 </p>
                 <p className="text-caption text-muted-foreground">
-                  Hanya-baca: jadwal tidak disimpan di Trainers SuperApp, jadi
-                  perubahan di WFM baru terlihat setelah muat ulang.
+                  Hanya-baca dari WFM. Muat ulang halaman untuk melihat
+                  perubahan terbaru.
                 </p>
               </div>
             </section>
@@ -1003,8 +1003,8 @@ export default function SidakJadwalShiftingPage() {
 
         {view === "today" ? (
           <p className="text-caption text-muted-foreground">
-            Hanya-baca: jadwal tidak disimpan di Trainers SuperApp, jadi
-            perubahan di WFM baru terlihat setelah muat ulang.
+            Hanya-baca dari WFM. Muat ulang halaman untuk melihat perubahan
+            terbaru.
           </p>
         ) : null}
       </div>

@@ -92,6 +92,10 @@ test.describe("Input manual: dua tanggal opsional", () => {
     async ({ page }) => {
       const audit = await openForm(page);
 
+      await expect(
+        page.getByText("Kapan layanan yang ditinjau benar-benar terjadi."),
+      ).toBeVisible();
+      await expect(page.getByText(/boleh dikosongkan/)).toHaveCount(0);
       for (const label of NILAI) {
         const button = page.getByRole("button", { name: label, exact: true });
         await expect(button).toBeVisible();

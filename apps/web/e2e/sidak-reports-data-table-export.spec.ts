@@ -163,6 +163,11 @@ test.describe("SIDAK reports data workspace", () => {
 
     // Hanya 2 dari 5 baris yang actionable: phantom dan dua baris teks kosong hilang.
     await expect(page.getByTestId(RESULTS_COUNT)).toHaveText("2 temuan");
+    await expect(
+      page.getByText("Temuan dan Sebaiknya berasal dari input QA.", {
+        exact: true,
+      }),
+    ).toBeVisible();
     await expect(resultRows(page)).toHaveCount(2);
     for (const text of NON_ACTIONABLE_TEXTS) {
       await expect(page.getByText(text, { exact: false })).toHaveCount(0);

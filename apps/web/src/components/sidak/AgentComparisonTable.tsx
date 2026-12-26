@@ -120,8 +120,7 @@ export default function AgentComparisonTable({
       </h3>
       <p className="text-label text-fg2">{scopeLine}</p>
       <p className="text-caption text-muted-foreground">
-        Persen membandingkan temuan agen dengan rata-rata satu agen. +40% berarti
-        agen punya 40% lebih banyak temuan; merah lebih banyak, hijau lebih
+        Dibanding rata-rata per agen. + berarti lebih banyak temuan, − lebih
         sedikit.
       </p>
       <div

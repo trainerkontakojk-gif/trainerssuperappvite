@@ -146,9 +146,7 @@ export default function SidakAgentHeatmapPanel({
             Heatmap temuan
           </h2>
           <p className="mt-1 max-w-[75ch] text-label text-muted-foreground">
-            Jumlah temuan agen ini per tanggal layanan, untuk tahun dan
-            layanan yang dipilih. Angka menunjukkan banyaknya temuan, bukan
-            tingkat kesalahan.
+            Jumlah temuan per tanggal layanan, bukan tingkat kesalahan.
           </p>
           <p role="status" className={loading ? "mt-2 flex items-start gap-2 text-label text-foreground" : "sr-only"}>
             {loading ? (

@@ -45,7 +45,7 @@ const percent = new Intl.NumberFormat("id-ID", {
   maximumFractionDigits: 1,
 });
 const volumeNote =
-  "Angka menunjukkan kapan temuan menumpuk, bukan tingkat kesalahan per jam. Tidak ada data jumlah layanan per jam sebagai pembanding.";
+  "Jumlah temuan, bukan tingkat kesalahan per jam, karena jumlah layanan per jam tidak tercatat.";
 /** Warna segmen bar bertumpuk: netral bertingkat, karena kategori bukan intensitas. */
 const SEGMENT_CLASS = [
   "bg-foreground",

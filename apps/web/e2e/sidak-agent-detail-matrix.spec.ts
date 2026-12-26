@@ -157,6 +157,9 @@ test.describe("Detail agen — posisi di matriks", () => {
     await expect(section).toContainText(
       "dibanding 4 agen lain di Tim Call, layanan Call",
     );
+    await expect(section).toContainText(
+      "Garis tengah: target skor 95 dan rata-rata temuan.",
+    );
 
     // Satu nama saja: agen yang dibuka, di atas titik lain dan tanpa kontrol
     // atau daftar kuadran milik halaman Ranking.
