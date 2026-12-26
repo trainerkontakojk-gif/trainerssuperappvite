@@ -7,6 +7,7 @@ The most recently applied migration is rolled back first, and `000_profiles_core
 
 | #      | Rollback Script                                                                    | Dependency                                                                                                                                                                                                              |
 | ------ | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| New | `rollback_20261226030000_pdkt_soft_delete_active_account.sql` | No data loss. Restores the role-only check, so pending, deleted and expired accounts can delete PDKT emails through the RPC again. |
 | New | `rollback_20261224160000_simulation_assignments.sql` | DATA LOSS: drops every scenario assigned to a participant (KETIK, Telefun). Revert API and web first. Also reopens every PDKT email to all accounts with PDKT access. |
 | New | `rollback_20261223110000_profiler_employment.sql` | DATA LOSS: removes resignation history and audit events. Export first and revert API and web before rollback. |
 | New    | `rollback_20261213161500_internalize_leader_scope_checks.sql` | No data loss. Restores public functions without active role guard. Roll back both leader migrations together in one transaction to avoid exposing them. |
