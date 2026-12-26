@@ -164,9 +164,7 @@ export default function AgentMatrixPosition({
           Posisi di matriks
         </h2>
         <p className="text-label text-fg2">
-          Skor QA dan jumlah temuan dibanding agen lain di tim yang sama
-          sekarang, dengan garis tengah target {SIDAK_QA_TARGET} dan rata-rata
-          temuan. Rentang bulan sama dengan tab Tren.
+          Garis tengah: target skor {SIDAK_QA_TARGET} dan rata-rata temuan.
         </p>
       </div>
       {body}

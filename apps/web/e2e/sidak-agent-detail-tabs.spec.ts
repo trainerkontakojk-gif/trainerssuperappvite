@@ -474,7 +474,9 @@ test.describe("Tab detail agen sesuai mockup (hermetic)", () => {
     expect(
       simulationQueries.some((query) => query.includes("module=telefun")),
     ).toBe(true);
-    await expect(page.getByText(/Skala skor mengikuti modulnya/)).toBeVisible();
+    await expect(
+      page.getByText("Skala skor: KETIK dan PDKT 0–100, Telefun 0–10."),
+    ).toBeVisible();
   });
 });
 
@@ -573,6 +575,13 @@ test("audit #12: heading mengikuti tingkat bagian dan memakai ukuran serta font 
     const heading = page.getByRole("tabpanel", { name: tab }).getByRole("heading", { level: 2, name: title });
     await expect(heading).toBeVisible();
     expect(await readHeadingStyle(heading)).toEqual(sectionStyle);
+    if (tab === "Heatmap") {
+      await expect(
+        page.getByText(
+          "Jumlah temuan per tanggal layanan, bukan tingkat kesalahan.",
+        ),
+      ).toBeVisible();
+    }
   }
 
   const findings = page.getByRole("tabpanel", { name: "Temuan" });

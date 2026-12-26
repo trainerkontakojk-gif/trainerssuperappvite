@@ -165,11 +165,6 @@ export default function SidakInputManualForm({
             </p>
           </div>
         </div>
-        <p className="text-caption text-muted-foreground">
-          Keduanya boleh dikosongkan. Tanggal kosong berarti belum diisi — bukan
-          berarti layanan tidak pernah terjadi.
-        </p>
-
         {serviceTime && <SidakTemuanTimeField service={serviceType} {...serviceTime} />}
 
         <div className="space-y-4">

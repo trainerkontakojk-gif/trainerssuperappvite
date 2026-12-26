@@ -316,7 +316,7 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
                   "[aria-label='Statistik pola harian']",
                 );
                 const note = [...panel.querySelectorAll("p")].find((item) =>
-                  item.textContent?.startsWith("Volume temuan, bukan rate"),
+                  item.textContent?.startsWith("Jumlah temuan, bukan tingkat"),
                 );
                 if (!stats || !note) return Number.POSITIVE_INFINITY;
                 return (

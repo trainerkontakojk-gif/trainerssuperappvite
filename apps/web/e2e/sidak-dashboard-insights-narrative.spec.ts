@@ -42,6 +42,11 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
     const summary = page.getByRole("region", { name: "Ringkasan temuan" });
     await expect(summary.getByText("62,5%", { exact: true })).toBeVisible();
     await expect(page.getByRole("main").getByText(/\d\.\d%/)).toHaveCount(0);
+    await expect(
+      page.getByText(
+        "Jumlah temuan, bukan tingkat kesalahan. % = porsi dari total Senin–Minggu.",
+      ),
+    ).toBeVisible();
     await page.screenshot({
       path: testInfo.outputPath("dashboard-hp.png"),
       fullPage: true,
@@ -220,7 +225,9 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
       heatmap.getByText(`Puncak: 2 Mei ${YEAR} · 8 temuan`),
     ).toBeVisible();
     await expect(
-      heatmap.getByText(/volume temuan, bukan rate.*akses akun/i),
+      heatmap.getByText(
+        "Jumlah temuan, bukan tingkat kesalahan. % = porsi dari total Senin–Minggu.",
+      ),
     ).toBeVisible();
     // Weekday distribution, not a second monthly chart next to Tren temuan.
     await expect(

@@ -281,9 +281,7 @@ export default function SidakSimulationHistory({ agentId }: { agentId: string })
                 </table>
               </div>
               <p className="text-caption text-fg2">
-                &ldquo;Lihat telaah&rdquo; membuka telaah yang sama dengan
-                Monitoring dan tidak menjalankan AI. Skala skor mengikuti
-                modulnya (KETIK/PDKT 0–100, Telefun 0–10).
+                Skala skor: KETIK dan PDKT 0–100, Telefun 0–10.
               </p>
               {error ? (
                 <Alert variant="destructive" className="bg-destructive/5">

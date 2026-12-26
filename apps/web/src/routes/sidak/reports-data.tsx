@@ -780,7 +780,7 @@ export default function SidakReportsData() {
                   {results.length} temuan
                 </h2>
                 <p className="text-caption leading-relaxed text-fg2">
-                  Temuan dan Sebaiknya berasal dari input QA, bukan ringkasan AI.
+                  Temuan dan Sebaiknya berasal dari input QA.
                 </p>
               </div>
 

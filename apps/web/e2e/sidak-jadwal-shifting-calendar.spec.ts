@@ -456,6 +456,9 @@ test.describe("Format kalender (matriks agen × hari)", () => {
     await expect(noteParagraphs.nth(0)).toBeInViewport();
     await noteParagraphs.nth(1).scrollIntoViewIfNeeded();
     await expect(noteParagraphs.nth(1)).toBeInViewport();
+    await expect(noteParagraphs.nth(1)).toHaveText(
+      "Hanya-baca dari WFM. Muat ulang halaman untuk melihat perubahan terbaru.",
+    );
 
     const afterScroll = await readCalendarGeometry(page);
     expectCalendarLayoutContract(afterScroll);

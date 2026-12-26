@@ -246,9 +246,8 @@ export default function SidakDashboardHeatmap({
           </p>
         )}
         <p className="mt-auto pt-4 text-caption leading-5 text-muted-foreground">
-          Volume temuan, bukan rate · persentase bar = porsi hari itu dari total
-          Senin–Minggu · filter tim dan bulan serta cakupan akses akun tetap
-          berlaku.
+          Jumlah temuan, bukan tingkat kesalahan. % = porsi dari total
+          Senin–Minggu.
         </p>
       </>
     );
