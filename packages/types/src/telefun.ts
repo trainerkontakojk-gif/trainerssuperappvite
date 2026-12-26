@@ -24,6 +24,20 @@ export const TELEFUN_HOLD_END_CUES = {
 } as const;
 
 export const TELEFUN_CONFIGURATION_CLOSE_CODE = 4002;
+/** Every line on the call server is in use. */
+export const TELEFUN_FULL_CLOSE_CODE = 4004;
+/** The same session already has a call running, usually in another tab. */
+export const TELEFUN_ALREADY_CONNECTED_CLOSE_CODE = 4005;
+
+/** Longest call a person may choose. The call server enforces it too. */
+export const TELEFUN_MAX_CALL_MINUTES = 15;
+
+/** A saved duration of 0 used to mean "no limit"; it now means the longest. */
+export function capTelefunCallMinutes(minutes: number): number {
+  return minutes > 0
+    ? Math.min(minutes, TELEFUN_MAX_CALL_MINUTES)
+    : TELEFUN_MAX_CALL_MINUTES;
+}
 
 export type TelefunRecordingStatus =
   | "pending"

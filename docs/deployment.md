@@ -16,10 +16,10 @@ Dengan rolling update, Coolify menyalakan container baru, menunggu health check-
 | --- | --- | --- | --- | --- |
 | api-image | `GET /api/health` | `15000` | – | 60 detik |
 | web-image | `GET /health` | `15000` | – | 30 detik |
-| telefun-image | `GET /health` | `15000` | `600000` (10 menit) | 660 detik |
+| telefun-image | `GET /health` | `15000` | `960000` (16 menit) | 1020 detik |
 
 - Setelah SIGTERM, health check menjawab 503 (`{"status":"draining"}`), sementara container lama tetap melayani permintaan biasa selama `SHUTDOWN_DRAIN_DELAY_MS`. Health check Coolify (Docker) sendiri tidak menghentikan lalu lintas dari Caddy: Caddy berhenti memakai container lama karena label `health_uri` di bawah, atau saat container itu benar-benar berhenti. Jadi permintaan yang masih masuk selama jeda tetap terjawab.
-- Telefun: panggilan yang sedang berjalan dibiarkan selesai sampai `TELEFUN_DRAIN_TIMEOUT_MS`; yang masih tersambung setelah itu ditutup dengan kode 1001 seperti sebelumnya. Stop Grace Period harus lebih panjang dari jeda + batas tunggu + 30 detik shutdown. Selama itu deploy Telefun di Coolify tetap berjalan, jadi deploy di luar jam latihan selesai paling cepat (tanpa panggilan aktif container lama berhenti setelah jeda saja).
+- Telefun: panggilan yang sedang berjalan dibiarkan selesai sampai `TELEFUN_DRAIN_TIMEOUT_MS`; yang masih tersambung setelah itu ditutup dengan kode 1001 seperti sebelumnya. Batas 16 menit sama dengan panggilan terlama yang diizinkan server (`TELEFUN_MAX_CALL_SECONDS`), jadi panggilan yang sudah berjalan tidak terputus oleh deploy. Stop Grace Period harus lebih panjang dari jeda + batas tunggu + 30 detik shutdown (15 + 960 + 30 = 1005; Coolify menerima sampai 3600). Selama itu deploy Telefun di Coolify tetap berjalan, jadi deploy di luar jam latihan selesai paling cepat (tanpa panggilan aktif container lama berhenti setelah jeda saja).
 - Nilai 0 (bawaan bila variabel tidak diisi) mematikan jeda: perilaku sama seperti sebelum rolling update.
 - Syarat Coolify: tidak ada port yang dipublikasikan ke host (Ports Mappings kosong; Ports Exposes 3000 tetap), nama container bawaan (bukan "Consistent name" atau Custom Container Name), tanpa `--ip`. Image juga punya `HEALTHCHECK` sendiri sebagai cadangan, tetapi health check yang diisi di Coolify yang dipakai.
 - Label Caddy (wajib): Caddy langsung memakai container baru begitu container itu menyala, sebelum aplikasinya siap. Tanpa label berikut, deploy api pada 12 Des 2026 memunculkan 502 sekitar 4 detik. Di setiap layanan, ubah Container Labels ke "Managed manually", biarkan label yang ada, lalu tambahkan enam baris ini ke setiap blok yang berisi `{{upstreams 3000}}`, dengan awalan blok itu sendiri. Di web-image cukup blok `caddy_0`, karena `caddy_1` (www) hanya redirect. Ganti `health_uri` menjadi `/health` untuk web-image dan telefun-image.
@@ -39,6 +39,17 @@ caddy_0.handle_path.0_reverse_proxy.health_timeout=2s
 - Mengubah label (atau Ports Mappings) membuat Coolify menghentikan container lama tanpa menunggu ("The proxy labels changed, so the old containers stop without waiting"). Deploy pertama setelah perubahan seperti itu bisa memunculkan 502 sesaat; deploy berikutnya tidak. Lakukan perubahan semacam ini di luar jam latihan.
 - Cek setelah deploy: `docker exec <container caddy> cat /config/caddy/Caddyfile.autosave` menunjukkan kedua container di `reverse_proxy` selama pergantian, dan `/traffic/access.log` di container Caddy tidak berisi status 502 selama deploy.
 - Selama pergantian, versi lama dan baru berjalan bersamaan dengan satu database Supabase. Migration harus tetap cocok untuk kode lama: tambah kolom/tabel dulu (nullable atau ber-default), pindahkan kode, baru hapus atau ganti nama kolom lama di deploy berikutnya. Worker penilaian Telefun dan review KETIK juga sempat berjalan dua kali beberapa detik; klaimnya memakai lease, jadi tidak diproses ganda.
+
+## Batas panggilan Telefun
+
+Keduanya env opsional di telefun-image; perubahan berlaku setelah redeploy.
+
+| Env | Bawaan | Arti |
+| --- | --- | --- |
+| `TELEFUN_MAX_CALL_SECONDS` | `960` (15 menit + 1 menit) | Server mengakhiri panggilan yang lebih lama. Panggilan tetap tersimpan dan bisa dinilai. |
+| `TELEFUN_MAX_CONCURRENT_CALLS` | `8` | Panggilan berikutnya ditolak dengan pesan "Semua jalur Telefun sedang dipakai", dan jatah latihannya dikembalikan. |
+
+Angka 8 mengikuti perkiraan audit 10 Des 2026 untuk batas belanja Gemini Tier 1 per 10 menit. Perkiraan Tier 2 sekitar 40 dan Tier 3 sekitar 160; cek tier di Google AI Studio sebelum menaikkannya, karena kunci yang sama juga dipakai modul lain.
 
 ## Railway Environment Variables (lama)
 

@@ -17,14 +17,17 @@ export interface SettingsDurationFieldProps {
   /** `id` judul yang menamai grup radio. */
   labelledBy: string;
   presets?: readonly number[];
+  /** Batas atas durasi kustom, dalam menit. */
+  max?: number;
 }
 
-/** Durasi sesi sebagai grup radio: pilihan cepat atau Kustom 1–60 menit. */
+/** Durasi sesi sebagai grup radio: pilihan cepat atau Kustom. */
 export function SettingsDurationField({
   value,
   onChange,
   labelledBy,
   presets = PRESET_DURATIONS,
+  max = MAX_DURATION,
 }: SettingsDurationFieldProps) {
   const initialClass = classifyDurationMode(value);
   const [mode, setMode] = useState<"preset" | "custom">(initialClass.mode);
@@ -71,7 +74,7 @@ export function SettingsDurationField({
 
   const applyInput = (input: string) => {
     setCustomInputValue(input);
-    const validated = validateDuration(input);
+    const validated = validateDuration(input, max);
     if (validated.valid) {
       setValidationError(null);
       emit(validated.value);
@@ -109,7 +112,7 @@ export function SettingsDurationField({
             htmlFor="settings-custom-duration"
             className="text-label text-fg2"
           >
-            Durasi kustom ({MIN_DURATION}–{MAX_DURATION} menit)
+            Durasi kustom ({MIN_DURATION}–{max} menit)
           </label>
           <div className="relative w-36">
             <Input

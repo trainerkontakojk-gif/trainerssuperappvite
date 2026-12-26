@@ -4,6 +4,7 @@ import {
   DEFAULT_TELEFUN_LIVE_MODEL_ID,
   normalizeRole,
   TELEFUN_LIVE_MODELS,
+  TELEFUN_MAX_CALL_MINUTES,
 } from "@trainers/types";
 import { SettingsDurationField } from "@/components/settings/SettingsDurationField";
 import {
@@ -71,6 +72,7 @@ export function TelefunSystemTab({
         <SettingsDurationField
           labelledBy="telefun-duration-heading"
           value={draft.maxCallDuration || 5}
+          max={TELEFUN_MAX_CALL_MINUTES}
           onChange={(maxCallDuration) => onChange({ maxCallDuration })}
         />
       </SettingsSection>

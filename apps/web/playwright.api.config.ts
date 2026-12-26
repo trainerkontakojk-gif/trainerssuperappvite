@@ -180,6 +180,10 @@ export default defineConfig({
       name: "telefun-relay-providers-stub",
       testMatch: "telefun-relay-providers-api.spec.ts",
     },
+    {
+      name: "telefun-call-limits",
+      testMatch: "telefun-call-limits-api.spec.ts",
+    },
     { name: "subdomain-robots", testMatch: "subdomain-robots-api.spec.ts" },
     {
       name: "cloudflare-worker-guard",

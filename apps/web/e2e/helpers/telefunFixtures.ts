@@ -503,6 +503,10 @@ export async function mockTelefunVoiceServer(
     onClientMessage?: (message: Record<string, unknown>) => void;
     onConnection?: (connectionNumber: number) => void;
     closeAfterFirstInput?: boolean;
+    /** Close code for `closeAfterFirstInput`; 1000 is a normal server end. */
+    closeAfterFirstInputCode?: number;
+    /** Close code for `failAttempt`; the default is a provider failure. */
+    failCode?: number;
     drainAckDelayMs?: number;
     drainUnrelatedMessage?: boolean;
     drainUnrelatedDelayMs?: number;
@@ -582,7 +586,10 @@ export async function mockTelefunVoiceServer(
       failed = true;
       // The active client reports terminal errors through WebSocket close,
       // not a JSON `error` frame (which it deliberately ignores).
-      ws.close({ code: 1011, reason: "E2E voice failure" });
+      ws.close({
+        code: options.failCode ?? 1011,
+        reason: "E2E voice failure",
+      });
     };
     ws.onMessage((message) => {
       if (typeof message !== "string") return;
@@ -603,7 +610,10 @@ export async function mockTelefunVoiceServer(
         typeof parsed.realtimeInput === "object" &&
         "audio" in parsed.realtimeInput
       ) {
-        ws.close({ code: 1011, reason: "E2E server ended after input" });
+        ws.close({
+          code: options.closeAfterFirstInputCode ?? 1011,
+          reason: "E2E server ended after input",
+        });
         return;
       }
       if (

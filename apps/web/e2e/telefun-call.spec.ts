@@ -381,6 +381,64 @@ test.describe("Telefun panggilan (hermetic, mikrofon palsu)", () => {
     });
   }
 
+  test(
+    "semua jalur terpakai: pesan jelas dan bisa mencoba lagi",
+    { tag: "@hp" },
+    async ({ page }, testInfo) => {
+      await mockTelefunVoiceServer(page, NEW_ID, [], {
+        failAttempt: 1,
+        failCode: 4004,
+      });
+      const audit = await open(page, "/telefun", callMocks());
+      let creates = 0;
+      await page.route("**/api/v1/telefun/sessions", async (route) => {
+        if (route.request().method() !== "POST") return route.fallback();
+        creates += 1;
+        await route.fulfill({
+          json: {
+            success: true,
+            data: {
+              id: creates === 1 ? NEW_ID : "telefun-retry-2",
+              simulationSubject: null,
+            },
+          },
+        });
+      });
+      const call = await startFromPicker(page);
+      await expect(call.getByRole("alert")).toContainText(
+        "Semua jalur Telefun sedang dipakai. Tunggu beberapa menit, lalu coba panggil lagi.",
+        { timeout: 20000 },
+      );
+      await page.screenshot({ path: testInfo.outputPath("full.png") });
+      await call
+        .getByRole("button", { name: "Coba panggil lagi", exact: true })
+        .click();
+      await expect(call.getByRole("status")).toHaveText("Giliran Anda", {
+        timeout: 20000,
+      });
+      expectHermetic(audit);
+    },
+  );
+
+  test("server mengakhiri panggilan di batas durasi: tersimpan dan masuk Telaah, tanpa pesan gagal", async ({
+    page,
+  }) => {
+    await mockTelefunVoiceServer(page, NEW_ID, [], {
+      closeAfterFirstInput: true,
+      closeAfterFirstInputCode: 1000,
+    });
+    const audit = await open(page, "/telefun", callMocks());
+    await mockRecordingUpload(page);
+    await serveRecording(page);
+    await startFromPicker(page);
+    await expect(page).toHaveURL(/tahap=telaah/, { timeout: 30000 });
+    await expect(page.getByText("Menunggu analisis")).toBeVisible();
+    await expect(page.getByText("Panggilan belum dapat dimulai")).toHaveCount(
+      0,
+    );
+    expectHermetic(audit);
+  });
+
   test("gagal: Kembali ke Telefun menutup sesi dan kembali ke landing", async ({
     page,
   }) => {

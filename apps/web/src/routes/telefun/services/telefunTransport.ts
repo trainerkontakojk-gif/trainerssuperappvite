@@ -177,6 +177,8 @@ export function mapTelefunTransportError(error: unknown): string {
   ) {
     return TELEFUN_CONNECTION_TIMEOUT_MESSAGE;
   }
+  // Already written for the person calling (mapTelefunCloseEvent).
+  if (details.code === "telefun_capacity") return details.message;
   return TELEFUN_UNKNOWN_ERROR_MESSAGE;
 }
 
