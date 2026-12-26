@@ -1,6 +1,7 @@
 import {
   DEFAULT_TELEFUN_LIVE_MODEL_ID,
   TELEFUN_GEMINI_LIVE_TRANSPORT,
+  capTelefunCallMinutes,
   isRelayLiveModel,
   isRetiredTelefunOpenAiRealtimeSelection,
   normalizeTelefunLiveModelSelection,
@@ -110,7 +111,7 @@ export type TelefunAppSettings = {
   scenarioTitle?: string;
   scenarios: TelefunScenario[];
   consumerTypes: TelefunConsumerType[];
-  maxCallDuration: number; // in minutes, 0 means unlimited
+  maxCallDuration: number; // in minutes, at most TELEFUN_MAX_CALL_MINUTES
   responsePacingMode: "realistic" | "training_fast";
   preferredConsumerTypeId: string;
   identitySettings: TelefunIdentitySettings;
@@ -737,7 +738,7 @@ export function parseTelefunSettings(
     identitySettings,
     maxCallDuration:
       typeof parsed.maxCallDuration === "number"
-        ? parsed.maxCallDuration
+        ? capTelefunCallMinutes(parsed.maxCallDuration)
         : DEFAULT_TELEFUN_SETTINGS.maxCallDuration,
     responsePacingMode: coerceResponsePacingMode(parsed.responsePacingMode),
     selectedModel: normalizedLiveModel.model.id,

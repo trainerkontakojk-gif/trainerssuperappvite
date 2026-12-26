@@ -265,6 +265,43 @@ export async function getOwnedSessionId(
   return session?.id ?? null;
 }
 
+/**
+ * Closes a session whose call was refused, then gives the practice start
+ * back. Refunds only when this call closed it, so a session can never be both
+ * refunded and still usable.
+ */
+export async function cancelRefusedSession(
+  sessionId: string,
+  userId: string,
+): Promise<void> {
+  const { data, error } = await admin
+    .from("telefun_history")
+    .update({ status: "failed" })
+    .eq("id", sessionId)
+    .eq("user_id", userId)
+    .eq("status", "active")
+    .select("id")
+    .abortSignal(AbortSignal.timeout(3_000));
+  if (error || !data?.length) {
+    console.error("[Telefun DB] Refused session not closed", {
+      code: error?.code,
+    });
+    return;
+  }
+  const { error: refundError } = await admin
+    .rpc("refund_practice_quota", {
+      p_user_id: userId,
+      p_module: "telefun",
+      p_request_key: sessionId,
+    })
+    .abortSignal(AbortSignal.timeout(3_000));
+  if (refundError) {
+    console.error("[Telefun DB] Refused session not refunded", {
+      code: refundError.code,
+    });
+  }
+}
+
 export interface ClaimedProcessingSession {
   id: string;
   user_id: string;

@@ -108,6 +108,16 @@ proxy to notice the failing health check), then waits for open calls to
 end, up to `sessionTimeoutMs` more. "stopping" hands over to the existing
 graceful shutdown, which closes whatever is still open.
 
+## Batas durasi dan jumlah panggilan
+
+Kode: `apps/telefun/src/call-lines.ts`, `apps/telefun/src/server.ts`
+
+- Durasi: browser mengakhiri panggilan pada durasi yang dipilih (paling lama `TELEFUN_MAX_CALL_MINUTES`). Server punya batas sendiri, `TELEFUN_MAX_CALL_SECONDS`, untuk browser yang tidak melakukannya. Server menutup dengan kode 1000, sehingga browser menyimpan rekaman dan membuka Telaah seperti panggilan yang selesai biasa.
+- Jumlah: tiap panggilan memegang satu jalur sejak login diterima sampai sambungannya tertutup. Jalur penuh ditutup dengan kode 4004: sesi ditandai `failed`, baru kemudian jatah latihan dikembalikan. Urutannya penting, supaya sesi yang sudah dikembalikan jatahnya tidak bisa dipakai lagi.
+- Sesi yang sama tidak bisa dipakai dua sambungan sekaligus (kode 4005). Penolakan ini tidak mengubah sesi, karena panggilan aslinya masih berjalan.
+- Sambungan yang tidak menjawab ping selama 30 detik diputus, supaya laptop yang kehilangan jaringan tidak memegang jalur.
+- Hitungan jalur ada di memori satu container. Selama rolling deploy, container lama dan baru menghitung sendiri-sendiri, jadi jumlah sesaat bisa melebihi batas. Kalau Telefun kelak memakai lebih dari satu container, hitungannya harus pindah ke database.
+
 ## Batas panjang instruksi
 
 Kode: `apps/telefun/src/server-protocol.ts`

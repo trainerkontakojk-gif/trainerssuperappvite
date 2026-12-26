@@ -14,7 +14,10 @@ export function normalizeDurationDisplay(input: string): string {
   return Math.floor(parsed).toString();
 }
 
-export function validateDuration(value: unknown): {
+export function validateDuration(
+  value: unknown,
+  max: number = MAX_DURATION,
+): {
   valid: boolean;
   value: number;
   error: string | null;
@@ -29,11 +32,11 @@ export function validateDuration(value: unknown): {
   if (num < MIN_DURATION) {
     return { valid: false, value: num, error: "Durasi minimal adalah 1 menit" };
   }
-  if (num > MAX_DURATION) {
+  if (num > max) {
     return {
       valid: false,
       value: num,
-      error: "Durasi maksimal adalah 60 menit",
+      error: `Durasi maksimal adalah ${max} menit`,
     };
   }
   return { valid: true, value: num, error: null };

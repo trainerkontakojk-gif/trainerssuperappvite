@@ -1,3 +1,4 @@
+import { TELEFUN_MAX_CALL_MINUTES } from "@trainers/types";
 import { z } from "zod";
 
 const optionalSecret = z.preprocess(
@@ -114,6 +115,23 @@ export const telefunEnvSchema = z
       .max(10_000)
       .default(10),
     TELEFUN_INTERNAL_TOKEN: optionalSecret,
+    // The browser ends a call at the chosen duration. This is the server's own
+    // limit for a browser that does not: the longest choice plus one minute
+    // for ringing and hanging up.
+    TELEFUN_MAX_CALL_SECONDS: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(3_600)
+      .default(TELEFUN_MAX_CALL_MINUTES * 60 + 60),
+    // Calls at the same time. 8 is about what the Gemini Tier 1 spend cap
+    // allows; raise it after checking the tier (docs/deployment.md).
+    TELEFUN_MAX_CONCURRENT_CALLS: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(1_000)
+      .default(8),
     // Rolling deploys. After SIGTERM, /health answers 503 and new calls are
     // still accepted for SHUTDOWN_DRAIN_DELAY_MS, so the proxy can move
     // traffic to the new container. Then open calls may run on for up to

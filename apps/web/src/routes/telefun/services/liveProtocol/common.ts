@@ -1,7 +1,9 @@
 import {
   getTelefunLiveModel,
   normalizeTelefunLiveModelSelection,
+  TELEFUN_ALREADY_CONNECTED_CLOSE_CODE,
   TELEFUN_CONFIGURATION_CLOSE_CODE,
+  TELEFUN_FULL_CLOSE_CODE,
 } from "@trainers/types";
 import type { TelefunSessionConfigure } from "@trainers/types";
 import { isVoiceValidForModel } from "../../telefunVoiceRegistry";
@@ -64,7 +66,7 @@ export function mapTelefunCloseEvent(event: {
 }): {
   code: number;
   message: string;
-  severity: "normal" | "auth" | "config" | "network" | "upstream" | "unknown";
+  severity: "normal" | "auth" | "config" | "network" | "upstream" | "capacity" | "unknown";
 } {
   if (event.code === 1000) {
     return {
@@ -107,6 +109,22 @@ export function mapTelefunCloseEvent(event: {
       message: event.reason
         ? `Konfigurasi sesi Telefun ditolak: ${event.reason}`
         : "Konfigurasi sesi Telefun ditolak oleh server.",
+    };
+  }
+  if (event.code === TELEFUN_FULL_CLOSE_CODE) {
+    return {
+      code: event.code,
+      severity: "capacity",
+      message:
+        "Semua jalur Telefun sedang dipakai. Tunggu beberapa menit, lalu coba panggil lagi.",
+    };
+  }
+  if (event.code === TELEFUN_ALREADY_CONNECTED_CLOSE_CODE) {
+    return {
+      code: event.code,
+      severity: "capacity",
+      message:
+        "Panggilan ini sudah berjalan di tab atau perangkat lain. Tutup yang lain, lalu coba panggil lagi.",
     };
   }
   if (event.code === 4003) {

@@ -411,7 +411,12 @@ export class LiveSession {
             severity: mapped.severity,
           })
         ) {
-          this.onError(this.lastLocalError ?? new Error(mapped.message));
+          this.onError(
+            this.lastLocalError ??
+              Object.assign(new Error(mapped.message), {
+                code: `telefun_${mapped.severity}`,
+              }),
+          );
         }
 
         this.activeDrain?.complete();

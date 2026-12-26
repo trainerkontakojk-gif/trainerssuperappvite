@@ -183,6 +183,25 @@ test.describe("Pengaturan KETIK dan Telefun seragam dengan PDKT", () => {
     expectHermetic(audit);
   });
 
+  test("Telefun: durasi kustom paling lama 15 menit", async ({ page }) => {
+    const { audit, dialog } = await openTelefunSettings(page);
+    await dialog.getByRole("tab", { name: /^Sesi & AI/ }).click();
+    await dialog.getByRole("radio", { name: "Kustom" }).check();
+    const minutes = dialog.getByLabel("Durasi kustom (1–15 menit)");
+    await minutes.fill("16");
+    await expect(
+      dialog.getByText("Durasi maksimal adalah 15 menit"),
+    ).toBeVisible();
+    await minutes.fill("12");
+    const saved = await putBy<{ maxCallDuration: number }>(
+      page,
+      "telefun/settings",
+      () => button(dialog, "Simpan").click(),
+    );
+    expect(saved.maxCallDuration).toBe(12);
+    expectHermetic(audit);
+  });
+
   test("Telefun: skenario dan karakter disimpan langsung dari editornya", async ({
     page,
   }) => {

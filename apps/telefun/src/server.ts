@@ -8,6 +8,8 @@ import {
   isCloudflareWorkerRequest,
   getTelefunLiveModel,
   isGptLiveModel,
+  TELEFUN_ALREADY_CONNECTED_CLOSE_CODE,
+  TELEFUN_FULL_CLOSE_CODE,
   TELEFUN_GEMINI_4_LIVE_MODEL_ID,
   type TelefunRelayLiveModel,
 } from "@trainers/types";
@@ -26,7 +28,9 @@ import {
   flushOpenAIRealtimeUsage,
 } from "./usage.js";
 import { flushPerMinuteRealtimeUsage } from "./usage-per-minute.js";
+import { createCallLines } from "./call-lines.js";
 import {
+  cancelRefusedSession,
   updateSession,
   readLiveContextCompressionEnabled,
   readLiveThinkingLevel,
@@ -242,6 +246,8 @@ const rollingDrain = createRollingDrain({
   activeCalls: () => wss.clients.size,
 });
 
+const callLines = createCallLines(env.TELEFUN_MAX_CONCURRENT_CALLS);
+
 const allowedOrigins =
   env.ALLOWED_ORIGINS === "*"
     ? []
@@ -321,12 +327,24 @@ wss.on("connection", async (ws, req) => {
   let activeModelId = DEFAULT_TELEFUN_LIVE_MODEL_ID;
   let finalized = false;
   let drainCoordinator: DrainCoordinator | null = null;
-  let drainTimers: ReturnType<typeof setTimeout>[] = [];
+  let callLimitTimer: ReturnType<typeof setTimeout> | null = null;
+  let releaseLine: (() => void) | null = null;
 
+  // A connection that lost its network never closes by itself. Without a
+  // pong between two pings it is dropped, so it stops holding a line.
+  let answeredPing = true;
+  ws.on("pong", () => {
+    answeredPing = true;
+  });
   const keepaliveTimer = setInterval(() => {
-    if (ws.readyState === WebSocket.OPEN) {
-      ws.ping();
+    if (ws.readyState !== WebSocket.OPEN) return;
+    if (!answeredPing) {
+      console.warn("[Telefun] Connection lost, no pong", { requestId });
+      ws.terminate();
+      return;
     }
+    answeredPing = false;
+    ws.ping();
   }, 30_000);
 
   const turnManager = new TurnManager();
@@ -416,8 +434,7 @@ wss.on("connection", async (ws, req) => {
   ) => {
     if (finalized) return;
     finalized = true;
-    drainTimers.forEach(clearTimeout);
-    drainTimers = [];
+    if (callLimitTimer) clearTimeout(callLimitTimer);
 
     const duration = Math.floor((Date.now() - callStartedAt) / 1000);
     transcriptCollector.flush(Date.now());
@@ -612,11 +629,48 @@ wss.on("connection", async (ws, req) => {
 
     if (ws.readyState !== WebSocket.OPEN) return;
 
+    const line = callLines.claim(authResult.sessionId);
+    if (!line.ok) {
+      // sessionId stays empty, so closing this socket never touches the call
+      // that may be running under the same session.
+      console.warn("[Telefun] Call refused", {
+        requestId,
+        reason: line.reason,
+        activeCalls: callLines.count(),
+      });
+      if (line.reason === "already_connected") {
+        ws.close(
+          TELEFUN_ALREADY_CONNECTED_CLOSE_CODE,
+          "Session Already Connected",
+        );
+        return;
+      }
+      await cancelRefusedSession(authResult.sessionId, authResult.userId);
+      if (ws.readyState === WebSocket.OPEN) {
+        ws.close(TELEFUN_FULL_CLOSE_CODE, "All Lines Busy");
+      }
+      return;
+    }
+    releaseLine = line.release;
+
     userId = authResult.userId;
     sessionId = authResult.sessionId;
     authed = true;
     clearAuthTimeout();
-    console.log("[Telefun] User authenticated", { requestId });
+    console.log("[Telefun] User authenticated", {
+      requestId,
+      activeCalls: callLines.count(),
+    });
+    callLimitTimer = setTimeout(() => {
+      console.warn("[Telefun] Call reached the server time limit", {
+        requestId,
+      });
+      configurationGate.dispose();
+      // Before the session is saved: a slow database must not keep the paid
+      // provider connection open.
+      providerAdapter?.close(1000, "Call time limit");
+      void finalizeSessionOnce("completed", "hard_timeout");
+    }, env.TELEFUN_MAX_CALL_SECONDS * 1000);
     ws.send(JSON.stringify({ type: "auth_ok", sessionId }));
     configurationGate.start();
   };
@@ -679,6 +733,7 @@ wss.on("connection", async (ws, req) => {
   });
 
   ws.on("close", async (code, reason) => {
+    releaseLine?.();
     console.log(
       `[Telefun] Client closed: ${code} ${reason.toString() || "(no reason)"}`,
     );
