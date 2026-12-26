@@ -25,3 +25,24 @@ Istilah bisnis yang dipakai tim QA dan trainer Kontak 157, dengan arti yang haru
 - Agen yang tidak ada di SIDAK Profiler sudah resign. Lewati baris mereka saat impor ulang temuan SIDAK; jangan membuat agen baru untuk mereka. (Fajar, 11 Des 2026)
 
 - Untuk peserta yang masih ada di Profiler, hari terakhir bekerja inklusif dalam WIB. Periode yang hanya sebagian dijalani tetap menerima audit selama masa kerja dan bebas target lima sesi. Tanggal layanan wajib untuk input baru pada periode parsial, termasuk sesi tanpa temuan. Periode tetap berasal dari tab QA. Riwayat sebelum resign tetap dihitung meski login dinonaktifkan. (Fajar, 23 Des 2026)
+
+## Istilah di layar
+
+Satu hal memakai satu istilah di semua halaman, pesan, dan file unduhan. (26 Des 2026)
+
+| Dipakai | Tidak dipakai |
+| --- | --- |
+| Masuk, Keluar, Sesi masuk | Login, Logout |
+| Kata sandi | Password |
+| Peran | Role |
+| Tautan | Link |
+| Unduh, Unggah, Impor | Export, Ekspor, Download, Upload, Import |
+| Terbitkan, Draf | Publish, Draft |
+| Kritikal, Non-kritikal (kategori parameter) | Critical, Kritis |
+| Proyeksi (hasil hitungan); nama menunya tetap Forecast | Prediksi |
+| Ditelaah, Belum ditelaah (hasil AI untuk simulasi) | Dinilai, Dianalisis |
+| Tim di SIDAK; Folder tetap dipakai di KTP | Folder di SIDAK |
+| Pelatihan, agen, Anda | Training, agent, kamu |
+| KTP | Profiler |
+
+Kode internal (`critical`, `published`, `role`) dan judul kolom template impor tidak ikut berubah: impor membaca kolom dari judulnya.

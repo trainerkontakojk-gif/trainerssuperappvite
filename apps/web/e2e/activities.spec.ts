@@ -10,7 +10,7 @@ import { settleFiniteAnimations } from "./helpers/settleAnimations";
 import { assertLocalDevOnlyTarget } from "./helpers/sidakJadwalShiftingHarness";
 
 /**
- * Log Aktivitas (`/dashboard/activities`) — hermetic.
+ * Log aktivitas (`/dashboard/activities`) — hermetic.
  *
  * Kontrak: header + tabel log, pencarian menyaring baris, dan empty state saat
  * tidak ada yang cocok. Endpoint `GET /api/v1/admin/activity-logs` membalas
@@ -55,7 +55,7 @@ const FAILED_MOCKS: readonly ApiMock[] = [
 
 const SEARCH = "Cari aktor, tipe aksi, atau modul";
 
-test.describe("Log Aktivitas (hermetic)", () => {
+test.describe("Log aktivitas (hermetic)", () => {
   test.beforeAll(async () => {
     await assertLocalDevOnlyTarget();
   });
@@ -68,7 +68,7 @@ test.describe("Log Aktivitas (hermetic)", () => {
     console.log("[audit]", formatAudit(audit));
 
     await expect(
-      page.getByRole("heading", { name: "Log Aktivitas" }),
+      page.getByRole("heading", { name: "Log aktivitas" }),
     ).toBeVisible({ timeout: 20000 });
 
     for (const column of ["Waktu", "Aktor", "Aksi"]) {
@@ -81,6 +81,43 @@ test.describe("Log Aktivitas (hermetic)", () => {
     await expect(page.getByText("Rina Wijaya")).toBeVisible();
 
     await waitForMockedApi(audit, ["/admin/activity-logs"]);
+    expectHermetic(audit);
+  });
+
+  test("kode aktivitas tampil sebagai tulisan biasa", { tag: "@hp" }, async ({
+    page,
+  }, testInfo) => {
+    const audit = await openHermeticShell(page, {
+      path: "/dashboard/activities",
+      apiMocks: [
+        {
+          ...ACTIVITIES_MOCKS[0],
+          body: {
+            success: true,
+            data: [
+              {
+                ...LOGS[0],
+                action: "upload_sidak_batch",
+                type: "reset_password",
+              },
+              { ...LOGS[1], action: "Menghapus Temuan", type: "kode_baru" },
+            ],
+          },
+        },
+      ],
+    });
+    await expect(
+      page.getByText("Mengunggah temuan SIDAK dari Excel"),
+    ).toBeVisible({ timeout: 20000 });
+    await expect(page.getByText("Menghapus Temuan")).toBeVisible();
+    await expect(page.getByText(/reset_password|kode_baru/)).toHaveCount(0);
+    await page.getByRole("combobox", { name: "Jenis aksi" }).click();
+    await expect(
+      page.getByRole("option", { name: "Atur ulang kata sandi" }),
+    ).toBeVisible();
+    await expect(page.getByRole("option", { name: "Kode baru" })).toBeVisible();
+    await settleFiniteAnimations(page);
+    await page.screenshot({ path: testInfo.outputPath("jenis.png") });
     expectHermetic(audit);
   });
 
@@ -218,16 +255,16 @@ test.describe("Log Aktivitas (hermetic)", () => {
 
     // Tidak ada yang cocok → empty state, bukan tabel kosong tanpa penjelasan.
     await search.fill("tidak-ada-aktor-ini");
-    await expect(page.getByText("Belum ada aktivitas")).toBeVisible();
+    await expect(page.getByText("Tidak ada aktivitas yang cocok")).toBeVisible();
     await expect(
-      page.getByText("Belum ada rekaman mutasi yang terekam."),
+      page.getByText("Ubah kata pencarian atau jenis aksi."),
     ).toBeVisible();
 
     expectHermetic(audit);
   });
 });
 
-test.describe("Log Aktivitas — ekspor CSV (hermetic)", () => {
+test.describe("Log aktivitas — ekspor CSV (hermetic)", () => {
   test.beforeAll(async () => {
     await assertLocalDevOnlyTarget();
   });
@@ -265,7 +302,7 @@ test.describe("Log Aktivitas — ekspor CSV (hermetic)", () => {
     });
 
     const downloadPromise = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Ekspor CSV" }).click();
+    await page.getByRole("button", { name: "Unduh CSV" }).click();
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(
       /^log_aktivitas_\d{4}-\d{2}-\d{2}\.csv$/,
@@ -279,7 +316,7 @@ test.describe("Log Aktivitas — ekspor CSV (hermetic)", () => {
     expect(lines[0]).toBe('"Waktu","Aktor","Aksi","Tipe","Modul"');
     expect(lines).toHaveLength(2);
     expect(lines[1]).toContain(
-      '"Andi ""QA"" Pratama","update_role","UPDATE","admin"',
+      '"Andi ""QA"" Pratama","Update role","Ubah","admin"',
     );
     expectHermetic(audit);
   });

@@ -237,7 +237,7 @@ test.describe("Detail agent SIDAK: tab", () => {
     await expect(critical.locator("> div").first()).toHaveText(
       /^\s*1\s*dari 3\s*$/,
     );
-    await expect(critical.getByText("Kritis", { exact: true })).toBeVisible();
+    await expect(critical.getByText("Kritikal", { exact: true })).toBeVisible();
 
     // Layanan Chat: dua temuan (nilai 2 dan 1) pada parameter non-kritis.
     await page.getByRole("combobox", { name: "Pilihan layanan audit" }).click();
@@ -260,7 +260,7 @@ test.describe("Detail agent SIDAK: tab", () => {
       "2dari3",
     ]);
     await expect(
-      nonCritical.first().getByText("Non-kritis", { exact: true }),
+      nonCritical.first().getByText("Non-kritikal", { exact: true }),
     ).toBeVisible();
     await expect(panel.getByText("Poin", { exact: true })).toHaveCount(0);
   });

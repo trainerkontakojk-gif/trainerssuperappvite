@@ -79,9 +79,9 @@ test("requesting access as leader stores role leader on the pending profile", as
   await dialog
     .getByRole("button", { name: "Belum punya akun? Ajukan akses" })
     .click();
-  await expect(dialog).toHaveAccessibleName("Minta Akses Baru");
+  await expect(dialog).toHaveAccessibleName("Minta akses baru");
   await dialog.getByLabel("Email").fill(email);
-  await dialog.getByLabel("Password").fill(`Signup-${randomUUID()}`);
+  await dialog.getByLabel("Kata sandi").fill(`Signup-${randomUUID()}`);
   await dialog.getByLabel("Peran").selectOption("leader");
   await dialog.getByRole("button", { name: "Ajukan akses" }).click();
 

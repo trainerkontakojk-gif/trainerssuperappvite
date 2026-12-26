@@ -460,7 +460,7 @@ test.describe("Beranda staff", () => {
     await expect(rows).toHaveCount(4, { timeout: 20000 });
     const row = rows.nth(3);
     await expect(row).toContainText("Ulang tahun Budi Santoso ke-25");
-    await expect(row).toContainText("Profiler");
+    await expect(row).toContainText("KTP");
     await expect(row).toContainText("8 Okt · 3 hari lagi · Batch-12");
     await expect(
       row.getByRole("link", { name: /Buka folder/ }),

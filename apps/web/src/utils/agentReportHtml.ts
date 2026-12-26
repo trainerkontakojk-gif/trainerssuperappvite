@@ -178,7 +178,7 @@ function buildStandingHtml(input: AgentReportHtmlInput): string {
   return [
     '<div class="section">',
     sectionHeading("sec-standing", "Posisi Performa"),
-    '<dl class="standing" aria-label="Peringkat performa agent">',
+    '<dl class="standing" aria-label="Peringkat performa agen">',
     rankItem("Tim Gabungan", quickview.combinedTeam),
     rankItem("Tim Leader", quickview.leaderTeam, sameScope),
     '<div class="standing-item">',
@@ -273,7 +273,7 @@ function buildMonthlyTableHtml(input: AgentReportHtmlInput): string {
     '<div class="table-scroll">',
     "<table>",
     "<caption>Rekap Skor Bulanan</caption>",
-    '<thead><tr><th scope="col">Bulan</th><th scope="col" class="num">Skor Final</th><th scope="col" class="num">Skor Non-Critical</th><th scope="col" class="num">Skor Critical</th><th scope="col" class="num">Sesi</th><th scope="col" class="num">Temuan</th><th scope="col">Status</th></tr></thead>',
+    '<thead><tr><th scope="col">Bulan</th><th scope="col" class="num">Skor Final</th><th scope="col" class="num">Skor Non-kritikal</th><th scope="col" class="num">Skor Kritikal</th><th scope="col" class="num">Sesi</th><th scope="col" class="num">Temuan</th><th scope="col">Status</th></tr></thead>',
     "<tbody>" + rows + "</tbody>",
     "</table>",
     "</div>",
@@ -332,7 +332,7 @@ function buildRootCausesHtml(input: AgentReportHtmlInput, scope: string): string
           " temuan</span>",
         "<span>" + formatNumber(cause.affectedTickets) + " tiket</span>",
         critical > 0
-          ? '<span class="tone-bad">' + formatNumber(critical) + " critical</span>"
+          ? '<span class="tone-bad">' + formatNumber(critical) + " kritikal</span>"
           : "",
         "</p>",
         "</div>",
@@ -358,7 +358,7 @@ function buildRootCausesHtml(input: AgentReportHtmlInput, scope: string): string
                     finiteNumber(reference.criticalFindingsCount) > 0
                       ? '<span class="tone-bad">' +
                         formatNumber(reference.criticalFindingsCount) +
-                        " critical</span>"
+                        " kritikal</span>"
                       : "",
                   ]
                     .filter(Boolean)
@@ -539,8 +539,8 @@ function buildFindingsPanelHtml(input: AgentReportHtmlInput): string {
       const facts = [
         formatNumber(group.count) + " temuan",
         group.category,
-        group.criticalCount > 0 && group.category !== "Critical"
-          ? formatNumber(group.criticalCount) + " critical"
+        group.criticalCount > 0 && group.category !== "Kritikal"
+          ? formatNumber(group.criticalCount) + " kritikal"
           : "",
       ]
         .filter(Boolean)

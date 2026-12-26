@@ -6,6 +6,7 @@ import type { TelefunAppSettings } from "../routes/telefun/telefunSettings";
 
 const transportState = vi.hoisted(() => ({ create: vi.fn() }));
 vi.mock("../routes/telefun/services/telefunTransport", () => ({
+  TELEFUN_CONNECTION_LOST_MESSAGE: "Koneksi panggilan terputus.",
   createTelefunTransport: transportState.create,
   mapTelefunTransportError: () => "Panggilan belum dapat dimulai. Silakan coba lagi.",
 }));

@@ -81,7 +81,7 @@ test.describe("Input Temuan: satu layar kerja", () => {
     await expect(
       page.getByRole("group", { name: "Konteks audit" }),
     ).toBeVisible();
-    await expect(trigger(page, "Folder")).toContainText("Batch Uji");
+    await expect(trigger(page, "Tim")).toContainText("Batch Uji");
     await expect(trigger(page, "Agen")).toContainText(FIXTURE.agent.nama);
     await expect(trigger(page, "Layanan")).toContainText("Call");
 
@@ -108,7 +108,7 @@ test.describe("Input Temuan: satu layar kerja", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: "Input temuan" }),
     ).toBeVisible();
-    await expect(trigger(page, "Folder")).toBeEnabled();
+    await expect(trigger(page, "Tim")).toBeEnabled();
     await expect(trigger(page, "Agen")).toBeDisabled();
     await expect(trigger(page, "Periode")).toBeDisabled();
     await expect(trigger(page, "Layanan")).toBeDisabled();
@@ -126,7 +126,7 @@ test.describe("Input Temuan: satu layar kerja", () => {
       await expect(guide).toHaveCount(1);
       await expect(guide).toHaveAttribute("data-field", name);
       await expect(guide).toBeVisible();
-      for (const field of ["Folder", "Agen", "Periode", "Layanan"]) {
+      for (const field of ["Tim", "Agen", "Periode", "Layanan"]) {
         await expect(trigger(page, field), field).toHaveAttribute(
           "data-next-step",
           field === name ? "true" : "false",
@@ -134,9 +134,9 @@ test.describe("Input Temuan: satu layar kerja", () => {
       }
     };
 
-    await expectNext("Folder");
+    await expectNext("Tim");
 
-    await trigger(page, "Folder").click();
+    await trigger(page, "Tim").click();
     await page.getByRole("option", { name: FIXTURE.folder.name }).click();
     await expectNext("Agen");
 
@@ -196,7 +196,7 @@ test.describe("Input Temuan: satu layar kerja", () => {
     await expect(
       page.getByText("Agen tidak ditemukan. Silakan pilih manual."),
     ).toBeVisible();
-    await expect(trigger(page, "Folder")).toContainText("Batch Uji");
+    await expect(trigger(page, "Tim")).toContainText("Batch Uji");
     await expect(trigger(page, "Agen")).toBeEnabled();
     expectIsolation(audit);
   });
@@ -236,7 +236,7 @@ test.describe("Input Temuan: periode, URL state, dan pencarian agen", () => {
     );
     await page.reload({ waitUntil: "domcontentloaded" });
     await foldersReloaded;
-    await expect(trigger(page, "Folder")).toContainText("Batch Uji");
+    await expect(trigger(page, "Tim")).toContainText("Batch Uji");
     await expect(trigger(page, "Agen")).toContainText(FIXTURE.agent.nama);
     await expect(trigger(page, "Periode")).toContainText("Januari 2026");
     await expect(page.getByText("TKT-URL-1")).toBeVisible();
@@ -289,7 +289,7 @@ test.describe("Input Temuan: periode, URL state, dan pencarian agen", () => {
     await expect(page.getByText("TKT-FEB-1")).toBeVisible();
     await expect(page.getByText("TKT-JAN-1")).toHaveCount(0);
     await expect(trigger(page, "Agen")).toContainText(FIXTURE.agent.nama);
-    await expect(trigger(page, "Folder")).toContainText("Batch Uji");
+    await expect(trigger(page, "Tim")).toContainText("Batch Uji");
     expectIsolation(audit);
   });
 
@@ -427,7 +427,7 @@ test.describe("Input Temuan: peran leader", () => {
     await openInputAudit(page, audit, { role: "leader" });
 
     await expect(
-      page.getByRole("heading", { name: "Akses Ditolak" }),
+      page.getByRole("heading", { name: "Akses ditolak" }),
     ).toBeVisible();
     await expect(page.getByText("TKT-LDR-1")).toHaveCount(0);
     await expect(
@@ -465,7 +465,7 @@ test.describe("Input Temuan: responsif", () => {
       expect(overflow.doc).toBeLessThanOrEqual(0);
       expect(overflow.body).toBeLessThanOrEqual(0);
 
-      for (const name of ["Folder", "Agen", "Periode", "Layanan"]) {
+      for (const name of ["Tim", "Agen", "Periode", "Layanan"]) {
         const box = await trigger(page, name).boundingBox();
         expect(box, `${name} terlihat`).not.toBeNull();
         expect(box!.height, `tinggi ${name}`).toBeGreaterThanOrEqual(44);
@@ -473,7 +473,7 @@ test.describe("Input Temuan: responsif", () => {
 
       if (width === 1440) {
         const tops = await Promise.all(
-          ["Folder", "Agen", "Periode", "Layanan"].map(async (name) =>
+          ["Tim", "Agen", "Periode", "Layanan"].map(async (name) =>
             Math.round((await trigger(page, name).boundingBox())!.y),
           ),
         );

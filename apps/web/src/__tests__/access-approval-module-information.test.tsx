@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 
 import { getAccessModulePresentation } from "../routes/dashboard/components/AccessModuleBadge";
 
-// Render kartu/label modul di halaman Persetujuan Akses dibuktikan oleh
+// Render kartu/label modul di halaman Persetujuan akses dibuktikan oleh
 // e2e/management-pages.spec.ts; file ini hanya menyisakan pemetaan label murni.
 describe("getAccessModulePresentation", () => {
   it('maps "ktp" to label "KTP"', () => {

@@ -214,7 +214,7 @@ export default function AccessApprovalPage() {
 
   return (
     <ManagementShell
-      title="Persetujuan Akses"
+      title="Persetujuan akses"
       description="Tinjau permintaan akses leader ke modul KTP dan SIDAK, lalu tentukan grup data yang boleh mereka lihat."
     >
       <SegmentedFilter
@@ -311,7 +311,7 @@ export default function AccessApprovalPage() {
                     </div>
                     <StatusDot
                       tone={pendingSelected ? "warning" : "success"}
-                      label={pendingSelected ? "Menunggu review" : "Disetujui"}
+                      label={pendingSelected ? "Menunggu persetujuan" : "Disetujui"}
                     />
                   </div>
                   <p className="mt-2 text-caption text-muted-foreground tabular-nums">

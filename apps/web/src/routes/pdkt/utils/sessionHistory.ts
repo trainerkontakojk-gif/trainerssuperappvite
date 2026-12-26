@@ -141,7 +141,7 @@ export function downloadHistoryCsv(history: SessionHistory[]): void {
       "Batch",
       "Tim",
       "Pelaksana",
-      "Role",
+      "Peran",
       "Status",
       "Skor",
     ],

@@ -26,6 +26,7 @@ import type { TelefunAppSettings } from "../telefunSettings";
 import {
   createTelefunTransport,
   mapTelefunTransportError,
+  TELEFUN_CONNECTION_LOST_MESSAGE,
   type TelefunTransportSession,
 } from "../services/telefunTransport";
 import {
@@ -135,7 +136,7 @@ export const PhoneInterface: React.FC<PhoneInterfaceProps> = ({
 }) => {
   const { call, callRef, dispatch: dispatchCall } = usePhoneCallLifecycle();
   // The transport's own label; the screen shows it once the phone is picked up.
-  const [transportStatus, setTransportStatus] = useState("Menghubungkan...");
+  const [transportStatus, setTransportStatus] = useState("Menghubungkan…");
   const [callDuration, setCallDuration] = useState(0);
   const callDurationRef = useRef(0);
   const [isMuted, setIsMuted] = useState(false);
@@ -166,7 +167,7 @@ export const PhoneInterface: React.FC<PhoneInterfaceProps> = ({
   const terminalFailure = trouble.terminal;
   const error = trouble.message;
   const cleanupRetryable = call.status === "end-retry";
-  const connectionState = isRinging ? "Memanggil..." : transportStatus;
+  const connectionState = isRinging ? "Memanggil…" : transportStatus;
 
   const uiAudioContextRef = useRef<AudioContext | null>(null);
   const holdMusicOscillators = useRef<OscillatorNode[]>([]);
@@ -329,7 +330,7 @@ export const PhoneInterface: React.FC<PhoneInterfaceProps> = ({
     const startCallSequence = async () => {
       sentTimeCues.current = new Set();
       dispatchCall({ type: "started" });
-      setTransportStatus("Menghubungkan...");
+      setTransportStatus("Menghubungkan…");
       setPlaybackBlocked(false);
 
       try {
@@ -936,7 +937,9 @@ export const PhoneInterface: React.FC<PhoneInterfaceProps> = ({
                 />
                 <div className="min-w-0 space-y-1">
                   <h3 className="text-label font-semibold">
-                    Panggilan belum dapat dimulai
+                    {error === TELEFUN_CONNECTION_LOST_MESSAGE
+                      ? "Panggilan terputus"
+                      : "Panggilan belum dapat dimulai"}
                   </h3>
                   <p className="text-label leading-relaxed text-fg2">
                     {(() => {

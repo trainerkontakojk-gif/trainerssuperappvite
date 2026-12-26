@@ -103,7 +103,7 @@ export function Evaluation({
       className="space-y-6 border-t border-border pt-6"
     >
       <h2 className="font-heading text-h3 font-semibold">
-        {completed ? "Hasil evaluasi beku" : "Evaluasi pasca-training"}
+        {completed ? "Hasil evaluasi akhir" : "Evaluasi pasca-pelatihan"}
       </h2>
       {p.status === "aktif" &&
         (!p.evaluation_due ? (
@@ -165,8 +165,8 @@ export function Evaluation({
         <>
           <p className="text-label text-muted-foreground">
             {completed
-              ? "Angka dan narasi dibekukan saat penyelesaian."
-              : "Pratinjau live — angka dapat berubah sampai rencana diselesaikan."}{" "}
+              ? "Angka dan narasi dikunci saat penyelesaian."
+              : "Pratinjau dari data terbaru; angka masih bisa berubah sampai rencana diselesaikan."}{" "}
             Dihitung pada{" "}
             {new Date(e.computed_at).toLocaleString("id-ID", {
               timeZone: "Asia/Jakarta",
@@ -229,7 +229,7 @@ export function Evaluation({
             <p className="max-w-[70ch] text-caption text-muted-foreground">
               Perbandingan ini indikatif, bukan bukti sebab-akibat. Angka awal
               kelompok dihitung ulang; hasil target memakai angka awal yang
-              dibekukan.
+              dikunci.
             </p>
             <DataTable label="Peserta lawan kelompok pembanding">
               <thead>
@@ -335,7 +335,7 @@ export function Evaluation({
                       className="text-muted-foreground"
                     >
                       {a.baseline_sessions_source === "frozen"
-                        ? "Dibekukan saat aktif"
+                        ? "Dikunci saat aktif"
                         : a.baseline_sessions_source === "recomputed"
                           ? "Dihitung ulang"
                           : "Belum tersedia"}
@@ -350,7 +350,7 @@ export function Evaluation({
           </section>
           <section className="space-y-3">
             <h3 className="font-heading text-h3 font-bold">
-              Ringkasan Evaluasi
+              Ringkasan evaluasi
             </h3>
             <p className="max-w-[70ch] whitespace-pre-wrap break-words text-label leading-relaxed text-muted-foreground">
               {d.evaluation_narrative ?? "Narasi evaluasi belum tersedia."}
@@ -442,8 +442,8 @@ export function Evaluation({
           </DialogTitle>
           <DialogDescription>
             {confirm === "start"
-              ? "Pilih periode setelah bulan pelatihan. Pratinjau tetap live sampai rencana diselesaikan."
-              : "Hasil evaluasi dan peserta akan dibekukan. Rencana selesai tidak dapat diubah."}
+              ? "Pilih periode setelah bulan pelatihan. Pratinjau terus diperbarui sampai rencana diselesaikan."
+              : "Hasil evaluasi dan peserta akan dikunci. Rencana selesai tidak dapat diubah."}
           </DialogDescription>
           {confirm === "start" && periodPicker}
           <DialogFooter>

@@ -182,7 +182,7 @@ export async function updateUserRole(
   await logActivity({
     user_id: callerId,
     user_name: callerEmail,
-    action: `Mengubah role ${await targetLabel(user_id)} menjadi ${normalizedRole}${demoted ? ENDED_LOGINS : ""}`,
+    action: `Mengubah peran ${await targetLabel(user_id)} menjadi ${normalizedRole}${demoted ? ENDED_LOGINS : ""}`,
     module: "USER_MGMT",
     type: "update_role",
     target_user_id: user_id,

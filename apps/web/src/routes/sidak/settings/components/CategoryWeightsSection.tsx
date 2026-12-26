@@ -13,7 +13,7 @@ interface CategoryWeightsSectionProps {
 
 const ease = "duration-150 ease-out motion-reduce:transition-none";
 
-/** Bilah Non-critical | Critical. Label di atas bilah agar tidak terpotong di 0% atau 100%. */
+/** Bilah Non-kritikal | Kritikal. Label di atas bilah agar tidak terpotong di 0% atau 100%. */
 function SplitBar({
   nonCritical,
   children,
@@ -24,8 +24,8 @@ function SplitBar({
   return (
     <div className="space-y-1.5">
       <div className="flex justify-between gap-4 text-body font-medium text-foreground tabular-nums">
-        <span>Non-critical {nonCritical}%</span>
-        <span>Critical {100 - nonCritical}%</span>
+        <span>Non-kritikal {nonCritical}%</span>
+        <span>Kritikal {100 - nonCritical}%</span>
       </div>
       <div className="relative flex h-[44px] overflow-hidden rounded-[10px] border border-border has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
         <div
@@ -96,7 +96,7 @@ export function CategoryWeightsSection({
                   style={{ left: `${shown}%` }}
                 />
                 <label htmlFor={sliderId} className="sr-only">
-                  Bobot Non-critical
+                  Bobot Non-kritikal
                 </label>
                 <input
                   id={sliderId}
@@ -105,7 +105,7 @@ export function CategoryWeightsSection({
                   max={100}
                   step={5}
                   value={value}
-                  aria-valuetext={`Non-critical ${value} persen, Critical ${100 - value} persen`}
+                  aria-valuetext={`Non-kritikal ${value} persen, Kritikal ${100 - value} persen`}
                   onChange={(e) => change(Number(e.target.value))}
                   onPointerUp={commit}
                   onBlur={commit}
@@ -125,7 +125,7 @@ export function CategoryWeightsSection({
           {editable && (
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-label text-muted-foreground">
               <label htmlFor={numberId} className="flex items-center gap-2 text-fg2">
-                Non-critical
+                Non-kritikal
                 <Input
                   id={numberId}
                   type="number"
@@ -133,7 +133,7 @@ export function CategoryWeightsSection({
                   min={0}
                   max={100}
                   step={5}
-                  aria-label="Bobot Non-critical, angka"
+                  aria-label="Bobot Non-kritikal, angka"
                   value={text}
                   onChange={(e) => {
                     setText(e.target.value);
@@ -153,7 +153,7 @@ export function CategoryWeightsSection({
                 />
                 %
               </label>
-              <span>Critical otomatis sisa dari 100</span>
+              <span>Kritikal otomatis sisa dari 100</span>
               <span className="min-w-[7rem]">
                 {status === "saving" && <span role="status">Menyimpan…</span>}
                 {status === "saved" && <span role="status">Tersimpan</span>}

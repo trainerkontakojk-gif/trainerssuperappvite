@@ -141,10 +141,10 @@ test("admin changes a thinking level in Monitoring → Model and sees its persis
   });
 
   await expect(
-    page.getByRole("heading", { name: "Thinking level per use case" }),
+    page.getByRole("heading", { name: "Tingkat berpikir AI per tugas" }),
   ).toBeVisible();
   const thinkingSection = page
-    .getByRole("heading", { name: "Thinking level per use case" })
+    .getByRole("heading", { name: "Tingkat berpikir AI per tugas" })
     .locator("xpath=ancestor::section[1]");
   const row = thinkingSection
     .locator("table")
@@ -157,12 +157,12 @@ test("admin changes a thinking level in Monitoring → Model and sees its persis
   await page.screenshot({
     path: `/tmp/ai-thinking-level-dialog-${suffix}.png`,
   });
-  await page.getByRole("button", { name: "Simpan Perubahan" }).click();
+  await page.getByRole("button", { name: "Simpan perubahan" }).click();
 
   await expect(row.getByRole("cell").nth(1)).toContainText("Medium");
   await expect(
     thinkingSection.getByRole("heading", {
-      name: "Riwayat Perubahan Thinking Level",
+      name: "Riwayat perubahan tingkat berpikir",
     }),
   ).toBeVisible();
   const auditRow = thinkingSection
@@ -231,7 +231,7 @@ test("saved policy remains committed when its follow-up reload fails", async ({
   });
 
   const thinkingSection = page
-    .getByRole("heading", { name: "Thinking level per use case" })
+    .getByRole("heading", { name: "Tingkat berpikir AI per tugas" })
     .locator("xpath=ancestor::section[1]");
   const row = thinkingSection
     .locator("table")
@@ -240,7 +240,7 @@ test("saved policy remains committed when its follow-up reload fails", async ({
     .filter({ hasText: "Balasan simulasi KETIK" });
   await row.getByRole("button", { name: "Ubah" }).click();
   await page.getByRole("radio", { name: "Medium" }).check();
-  await page.getByRole("button", { name: "Simpan Perubahan" }).click();
+  await page.getByRole("button", { name: "Simpan perubahan" }).click();
 
   await expect(page.getByRole("alert")).toHaveText(
     "Pengaturan thinking level gagal dimuat.",

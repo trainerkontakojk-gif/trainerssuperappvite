@@ -544,13 +544,13 @@ export default function SidakForecastPage() {
               <StatePanel
                 type="loading"
                 title="Memuat data layanan"
-                description="Menarik periode, folder, dan trend dasar SIDAK."
+                description="Menarik periode, tim, dan tren dasar SIDAK."
               />
             ) : error ? (
               <StatePanel
                 type="error"
                 title="Data dashboard gagal dimuat"
-                description="Periksa koneksi atau scope akses Anda."
+                description="Periksa koneksi internet atau hak akses Anda."
                 action={
                   <Button
                     type="button"
@@ -630,8 +630,8 @@ export default function SidakForecastPage() {
             </h2>
             <p className="mt-1 text-label text-muted-foreground">
               {agentSummary
-                ? `${agentSummary.totalEligible} agen siap diproyeksikan · periode ${selectedHorizon} bulan`
-                : `Agen dikelompokkan berdasarkan arah tren · periode ${selectedHorizon} bulan`}
+                ? `${agentSummary.totalEligible} agen siap diproyeksikan · proyeksi ${selectedHorizon} bulan ke depan`
+                : `Agen dikelompokkan berdasarkan arah tren · proyeksi ${selectedHorizon} bulan ke depan`}
             </p>
           </header>
 
@@ -640,7 +640,7 @@ export default function SidakForecastPage() {
               <StatePanel
                 type="loading"
                 title="Memproses proyeksi agen"
-                description="Menghitung proyeksi skor, temuan, dan critical findings per agen."
+                description="Menghitung proyeksi skor, temuan, dan temuan kritikal per agen."
               />
             ) : agentForecastError ? (
               <StatePanel

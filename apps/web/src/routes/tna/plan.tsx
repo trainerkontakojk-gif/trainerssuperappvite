@@ -275,7 +275,7 @@ function PlanContent({
                 className="min-h-[44px]"
                 onClick={() => downloadTnaPlanHtml(d)}
               >
-                Ekspor ringkasan
+                Unduh ringkasan
               </Button>
             )}
             {draft && (
@@ -292,7 +292,7 @@ function PlanContent({
         {p.status !== "dibatalkan" && <PlanTimeline plan={p} />}
         {d.program.source === "snapshot" && (
           <p className="text-caption text-muted-foreground">
-            Isi program dibekukan saat rencana diaktifkan.
+            Isi program dikunci saat rencana diaktifkan.
           </p>
         )}
       </div>
@@ -318,7 +318,7 @@ function PlanContent({
           draft
             ? "Angka awal masih pratinjau dan dihitung ulang saat rencana diaktifkan"
             : baseline
-              ? `Angka awal dibekukan ${wibDate(baseline.computed_at)}`
+              ? `Angka awal dikunci ${wibDate(baseline.computed_at)}`
               : undefined
         }
       >
@@ -391,7 +391,7 @@ function PlanContent({
         ) : (
           <p className="text-label text-muted-foreground">
             Rencana dibatalkan sebelum diaktifkan, jadi angka awal tidak
-            dibekukan.
+            dikunci.
           </p>
         )}
       </Section>
@@ -538,8 +538,8 @@ function PlanContent({
           </DialogTitle>
           <DialogDescription>
             {confirm === "activate"
-              ? "Angka awal dan peserta akan dibekukan berdasarkan data QA terbaru. Simpan dulu perubahan draf sebelum mengaktifkan."
-              : "Rencana tidak dapat dilanjutkan setelah dibatalkan. Angka awal yang sudah dibekukan tetap tersimpan."}
+              ? "Angka awal dan peserta akan dikunci berdasarkan data QA terbaru. Simpan dulu perubahan draf sebelum mengaktifkan."
+              : "Rencana tidak dapat dilanjutkan setelah dibatalkan. Angka awal yang sudah dikunci tetap tersimpan."}
           </DialogDescription>
           {confirm === "cancel" && !draft && (
             <Field label="Alasan pembatalan">

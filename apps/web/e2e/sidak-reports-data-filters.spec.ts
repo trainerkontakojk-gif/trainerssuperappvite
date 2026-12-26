@@ -116,21 +116,21 @@ test.describe("SIDAK reports data workspace", () => {
 
     // Hasil pertama diambil dengan filter default, lalu dibuang saat filter
     // berubah supaya hasil lama tidak pernah diklaim sebagai filter baru.
-    await page.getByRole("button", { name: "Cari Data" }).click();
+    await page.getByRole("button", { name: "Cari data" }).click();
     await expect(page.getByTestId(RESULTS_COUNT)).toHaveText("2 temuan");
 
     await pickSelect(page, "Layanan", "Email");
     await expect(page.getByTestId(RESULTS_COUNT)).toHaveCount(0);
     await expect(
-      page.getByRole("button", { name: "Export Excel" }),
+      page.getByRole("button", { name: "Unduh Excel" }),
     ).toHaveCount(0);
 
     await pickSelect(page, "Tahun", "2025");
     // Dipilih berdasarkan LABEL yang terlihat, bukan angka: ini yang membuktikan
     // label Indonesia terikat ke `value` angka yang benar.
     await pickSelect(page, "Dari bulan", MIDDLE_FROM_MONTH.label);
-    await pickSelect(page, "Ke bulan", MIDDLE_TO_MONTH.label);
-    await page.getByRole("button", { name: "Cari Data" }).click();
+    await pickSelect(page, "Sampai bulan", MIDDLE_TO_MONTH.label);
+    await page.getByRole("button", { name: "Cari data" }).click();
 
     await expect(page.getByTestId(RESULTS_COUNT)).toBeVisible();
     expect(dataRequests).toHaveLength(2);
@@ -157,7 +157,7 @@ test.describe("SIDAK reports data workspace", () => {
       await selectedLabel(page.getByRole("combobox", { name: "Dari bulan" })),
     ).toBe(MIDDLE_FROM_MONTH.label);
     expect(
-      await selectedLabel(page.getByRole("combobox", { name: "Ke bulan" })),
+      await selectedLabel(page.getByRole("combobox", { name: "Sampai bulan" })),
     ).toBe(MIDDLE_TO_MONTH.label);
 
     expectNoApplicationTraffic(audit);
@@ -169,8 +169,8 @@ test.describe("SIDAK reports data workspace", () => {
     await openReportsData(page, audit, dataRequests, ALL_ROWS, undefined, undefined, undefined, new Date("2026-03-15T00:00:00.000Z"));
     await expect(page.getByRole("combobox", { name: "Tahun" })).toContainText("2026");
     await expect(page.getByRole("combobox", { name: "Dari bulan" })).toContainText("Januari");
-    await expect(page.getByRole("combobox", { name: "Ke bulan" })).toContainText("Maret");
-    const endMonth = selectTrigger(page, "Ke bulan");
+    await expect(page.getByRole("combobox", { name: "Sampai bulan" })).toContainText("Maret");
+    const endMonth = selectTrigger(page, "Sampai bulan");
     await openSelect(endMonth);
     await expect(page.getByRole("option", { name: "April" })).toHaveCount(0);
     await closeSelect(endMonth);
@@ -200,7 +200,7 @@ test.describe("SIDAK reports data workspace", () => {
       "2025",
     );
 
-    await page.getByRole("button", { name: "Cari Data" }).click();
+    await page.getByRole("button", { name: "Cari data" }).click();
     await expect(page.getByTestId(RESULTS_COUNT)).toBeVisible();
     expect(dataRequests[0].body).toEqual({
       serviceType: "email",
@@ -225,9 +225,9 @@ test.describe("SIDAK reports data workspace", () => {
 
     await openReportsData(page, audit, dataRequests, ALL_ROWS);
 
-    // Nama tombol berubah jadi "Memuat..." saat loading, jadi regex ini
+    // Nama tombol berubah jadi "Memuat…" saat loading, jadi regex ini
     // tetap menunjuk elemen yang sama pada kedua status.
-    const searchButton = page.getByRole("button", { name: /Cari Data|Memuat/ });
+    const searchButton = page.getByRole("button", { name: /Cari data|Memuat/ });
 
     // (1) Request pertama DILETAK: handler mock menahan `route.fulfill`, jadi
     // respons belum ada sementara filter masih yang lama (± 2026).
@@ -271,7 +271,7 @@ test.describe("SIDAK reports data workspace", () => {
       await expect(page.getByText(ticket)).toHaveCount(0);
     }
     await expect(
-      page.getByRole("button", { name: "Export Excel" }),
+      page.getByRole("button", { name: "Unduh Excel" }),
     ).toHaveCount(0);
 
     // (5) Guard tidak mematikan flow: request kedua dengan filter baru tetap
@@ -296,7 +296,7 @@ test.describe("SIDAK reports data workspace", () => {
 
     await openReportsData(page, audit, dataRequests, ALL_ROWS);
 
-    const searchButton = page.getByRole("button", { name: "Cari Data" });
+    const searchButton = page.getByRole("button", { name: "Cari data" });
     await page.getByRole("button", { name: "Per Individu" }).click();
 
     // Direktori `{agents,batches}` diterima tanpa crash.
@@ -350,11 +350,11 @@ test.describe("SIDAK reports data workspace", () => {
     // (1) Tidak ada agen yang bisa dipilih, dan label placeholder bukan "Memuat
     // agen..." — jadi respons SUDAH sampai dan ditolak oleh normalisasi, bukan
     // sekadar masih di-flight.
-    await expect(selectValue(agentSelect)).toHaveText("Pilih Agen");
+    await expect(selectValue(agentSelect)).toHaveText("Pilih agen");
     expect(
       await settledAgentOptions(agentSelect),
       "label opsi Agen saat malformed",
-    ).toEqual(["Pilih Agen"]);
+    ).toEqual(["Pilih agen"]);
     const malformedListbox = await openSelect(agentSelect);
     for (const agent of ["Alya Pranoto", "Bima Saputra"]) {
       await expect(
@@ -384,7 +384,7 @@ test.describe("SIDAK reports data workspace", () => {
     await expect(page.getByTestId(RESULTS_COUNT)).toHaveCount(0);
     await expect(page.getByText("Belum ada pencarian.")).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Export Excel" }),
+      page.getByRole("button", { name: "Unduh Excel" }),
     ).toHaveCount(0);
 
     // (4) Bentuk malformed kedua, lewat Tahun yang sama: `data: null`. Request
@@ -394,7 +394,7 @@ test.describe("SIDAK reports data workspace", () => {
     expect(
       await settledAgentOptions(agentSelect),
       "label opsi Agen saat data null",
-    ).toEqual(["Pilih Agen"]);
+    ).toEqual(["Pilih agen"]);
     await expect(searchButton).toBeDisabled();
     expect(dataRequests).toEqual([]);
     expect(
@@ -431,7 +431,7 @@ test.describe("SIDAK reports data workspace", () => {
       ROW_WITHOUT_RECOMMENDATION,
     ]);
 
-    await page.getByRole("button", { name: "Cari Data" }).click();
+    await page.getByRole("button", { name: "Cari data" }).click();
 
     await expect(page.getByTestId(RESULTS_COUNT)).toHaveText("0 temuan");
     await expect(
@@ -440,7 +440,7 @@ test.describe("SIDAK reports data workspace", () => {
       ),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Export Excel" }),
+      page.getByRole("button", { name: "Unduh Excel" }),
     ).toHaveCount(0);
     for (const text of NON_ACTIONABLE_TEXTS) {
       await expect(page.getByText(text, { exact: false })).toHaveCount(0);
@@ -466,8 +466,8 @@ test.describe("SIDAK reports data workspace", () => {
     await openReportsData(page, audit, dataRequests, ALL_ROWS);
 
     await pickSelect(page, "Dari bulan", "Juli");
-    await pickSelect(page, "Ke bulan", "Maret");
-    await page.getByRole("button", { name: "Cari Data" }).click();
+    await pickSelect(page, "Sampai bulan", "Maret");
+    await page.getByRole("button", { name: "Cari data" }).click();
 
     await expect(
       page.getByText("Bulan awal tidak boleh setelah bulan akhir."),
@@ -495,8 +495,8 @@ test.describe("SIDAK reports data workspace", () => {
 
     // (1) Rentang terbalik ditolak, jadi tidak ada request data sama sekali.
     await pickSelect(page, "Dari bulan", "Juli");
-    await pickSelect(page, "Ke bulan", "Maret");
-    await page.getByRole("button", { name: "Cari Data" }).click();
+    await pickSelect(page, "Sampai bulan", "Maret");
+    await page.getByRole("button", { name: "Cari data" }).click();
     await expect(
       page.getByText("Bulan awal tidak boleh setelah bulan akhir."),
     ).toBeVisible();
@@ -515,7 +515,7 @@ test.describe("SIDAK reports data workspace", () => {
 
     // (3) Guard tidak mematikan flow: pencarian dengan filter yang sudah valid
     // tetap mengisi hasil.
-    await page.getByRole("button", { name: "Cari Data" }).click();
+    await page.getByRole("button", { name: "Cari data" }).click();
     await expect(page.getByTestId(RESULTS_COUNT)).toHaveText("2 temuan");
     expect(dataRequests).toHaveLength(1);
 

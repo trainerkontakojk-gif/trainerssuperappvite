@@ -15,7 +15,7 @@ describe("ForecastActionButton", () => {
     );
 
     const button = screen.getByRole("button", {
-      name: "Data baru — Perbarui Prediksi",
+      name: "Ada data baru, perbarui proyeksi",
     });
     expect(button).toHaveClass("animate-pulse");
     expect(button).toHaveClass("motion-reduce:animate-none");
@@ -33,7 +33,7 @@ describe("ForecastActionButton", () => {
     );
 
     const button = screen.getByRole("button", {
-      name: "Sedang memproses...",
+      name: "Sedang memproses…",
     });
     expect(button).toBeDisabled();
     expect(button).not.toHaveClass("animate-pulse");
@@ -64,7 +64,7 @@ describe("ForecastActionButton", () => {
     );
 
     const button = screen.getByRole("button", {
-      name: "Perbarui Prediksi",
+      name: "Perbarui proyeksi",
     });
     expect(button).not.toHaveClass("animate-pulse");
     expect(button).toHaveClass("bg-primary/10");
@@ -81,7 +81,7 @@ describe("ForecastActionButton", () => {
     );
 
     const button = screen.getByRole("button", {
-      name: "Update Prediksi",
+      name: "Buat proyeksi",
     });
     expect(button).not.toHaveClass("animate-pulse");
   });

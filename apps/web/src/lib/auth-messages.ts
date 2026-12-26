@@ -11,7 +11,7 @@ export const PASSWORD_HINT =
 export function newPasswordProblem(password: string): string | null {
   return password.length >= 8 && /[A-Z]/.test(password) && /[0-9]/.test(password)
     ? null
-    : "Password minimal 8 karakter, dengan 1 huruf besar dan 1 angka.";
+    : "Kata sandi minimal 8 karakter, dengan 1 huruf besar dan 1 angka.";
 }
 
 const RATE_LIMITED =
@@ -19,15 +19,15 @@ const RATE_LIMITED =
 const SESSION_ENDED = "Sesi Anda berakhir. Silakan masuk lagi.";
 
 const MESSAGES: Record<string, string> = {
-  invalid_credentials: "Email atau password tidak cocok.",
+  invalid_credentials: "Email atau kata sandi tidak cocok.",
   email_not_confirmed:
     "Email Anda belum dikonfirmasi. Buka tautan di email konfirmasi, lalu masuk lagi.",
   user_banned: "Akun Anda tidak dapat diakses. Silakan hubungi admin.",
   email_address_invalid: "Alamat email tidak valid. Periksa penulisannya.",
   signup_disabled:
     "Permintaan akses sedang ditutup. Silakan hubungi admin.",
-  weak_password: "Password terlalu lemah. Pakai password yang lebih panjang.",
-  same_password: "Password baru harus berbeda dari password lama.",
+  weak_password: "Kata sandi terlalu lemah. Pakai kata sandi yang lebih panjang.",
+  same_password: "Kata sandi baru harus berbeda dari kata sandi lama.",
   over_request_rate_limit: RATE_LIMITED,
   over_email_send_rate_limit: RATE_LIMITED,
   session_expired: SESSION_ENDED,

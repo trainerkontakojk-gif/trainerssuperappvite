@@ -38,7 +38,7 @@ export function sessionHeading(review: SessionReviewData): SessionHeading {
       MODULE_LABELS[review.module],
       participant,
       formatSessionDateTime(occurredAt),
-      REVIEW_STATE_LABELS[review.review_status] ?? "Belum dinilai",
+      REVIEW_STATE_LABELS[review.review_status] ?? "Belum ditelaah",
     ]
       .filter(Boolean)
       .join(" · "),

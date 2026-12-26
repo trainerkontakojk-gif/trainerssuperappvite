@@ -139,7 +139,7 @@ test.describe("Telefun audio signal fidelity (synthetic, hermetic)", () => {
       .getByRole("button", { name: "Akhiri panggilan", exact: true })
       .click();
     await expect(
-      page.getByText("Rekaman tidak lengkap. Panggilan tidak akan dinilai."),
+      page.getByText("Rekaman tidak lengkap. Panggilan tidak akan ditelaah."),
     ).toBeVisible({ timeout: 25_000 });
     await expect(
       page.getByRole("button", { name: /^Mulai simulasi/ }),

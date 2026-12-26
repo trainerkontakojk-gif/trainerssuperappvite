@@ -99,7 +99,7 @@ export function PracticeProgress({
           </ul>
           <p className="max-w-[70ch] text-label text-muted-foreground">
             {practice.state === "frozen"
-              ? "Dibekukan saat rencana diselesaikan."
+              ? "Dikunci saat rencana diselesaikan."
               : "Dihitung dari riwayat saat ini; sesi yang dihapus tidak terhitung."}
           </p>
         </>

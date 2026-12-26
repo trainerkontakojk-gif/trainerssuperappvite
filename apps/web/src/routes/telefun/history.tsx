@@ -39,8 +39,8 @@ type StatusFilter = "all" | "scored" | "running" | "failed" | "missing";
 
 const FILTERS: { value: StatusFilter; label: string }[] = [
   { value: "all", label: "Semua" },
-  { value: "scored", label: "Sudah dinilai" },
-  { value: "running", label: "Sedang dianalisis" },
+  { value: "scored", label: "Ditelaah" },
+  { value: "running", label: "Sedang ditelaah" },
   { value: "failed", label: "Gagal" },
   { value: "missing", label: "Rekaman tidak tersimpan" },
 ];
@@ -119,12 +119,12 @@ function ExistingHistory() {
       .filter((score): score is number => score !== null);
     const parts = [`${history.length} panggilan`];
     if (scores.length === 0) {
-      parts.push("belum ada yang dinilai");
+      parts.push("belum ada yang ditelaah");
     } else {
       const average =
         scores.reduce((sum, score) => sum + score, 0) / scores.length;
       parts.push(
-        `${scores.length} dinilai`,
+        `${scores.length} ditelaah`,
         `rata-rata skor ${formatTelefunScore(average)}`,
       );
     }
@@ -268,7 +268,7 @@ function ExistingHistory() {
               <input
                 type="search"
                 aria-label="Cari panggilan"
-                placeholder="Cari skenario, konsumen, peserta"
+                placeholder="Cari skenario, peserta, atau konsumen"
                 value={query}
                 onChange={(event) => {
                   setQuery(event.target.value);
@@ -329,7 +329,7 @@ function ExistingHistory() {
                 className="min-h-[44px] px-4 text-label"
                 onClick={resetFilters}
               >
-                Reset filter
+                Atur ulang filter
               </Button>
             </div>
           ) : (

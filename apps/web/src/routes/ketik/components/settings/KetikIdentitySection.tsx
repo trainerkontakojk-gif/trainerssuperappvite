@@ -199,7 +199,7 @@ export function KetikIdentitySection({
           <SettingsInput
             id="ketik-identity-phone"
             type="tel"
-            placeholder="Contoh: 0812..."
+            placeholder="Contoh: 0812…"
             {...field("phoneNumber")}
           />
         </SettingsField>

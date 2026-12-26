@@ -118,19 +118,19 @@ export function BulkApproveDialog({
             Setujui {users.length} pendaftaran?
           </DialogTitle>
           <DialogDescription className="sr-only">
-            Pilih satu role dan masa aktif untuk semua, lalu periksa saran
+            Pilih satu peran dan masa aktif untuk semua, lalu periksa saran
             peserta KTP.
           </DialogDescription>
         </div>
 
         <label className="grid gap-1.5 text-label">
-          <span className="text-muted-foreground">Role untuk semua</span>
+          <span className="text-muted-foreground">Peran untuk semua</span>
           <Select
             value={role}
             onValueChange={(next) => next && setRole(next as Role)}
           >
             <SelectTrigger
-              aria-label="Role untuk semua"
+              aria-label="Peran untuk semua"
               className="min-h-[44px] w-full sm:min-h-9"
             >
               <SelectValue>{roleLabel(role)}</SelectValue>

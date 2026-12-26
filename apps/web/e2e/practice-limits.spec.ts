@@ -399,10 +399,10 @@ test.describe("Batas latihan (hermetic)", () => {
     });
     await expect(suggested).toBeChecked();
     await expect(dialog).toContainText(
-      "Batas latihan mengikuti aturan agent: KETIK 3 per hari, PDKT 3 per hari, Telefun tidak bisa mulai.",
+      "Batas latihan mengikuti aturan Agent: KETIK 3 per hari, PDKT 3 per hari, Telefun tidak bisa mulai.",
     );
     // Trainer tidak bisa memberi role admin.
-    await dialog.getByRole("combobox", { name: "Role" }).click();
+    await dialog.getByRole("combobox", { name: "Peran" }).click();
     await expect(page.getByRole("option", { name: "Admin" })).toHaveCount(0);
     await page.getByRole("option", { name: "Leader" }).click();
 

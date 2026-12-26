@@ -1,3 +1,4 @@
+import { apiErrorMessage } from "@/lib/api";
 import React, { useEffect, useId, useReducer, useRef, useState } from "react";
 import { pageTitleClass } from "@/components/ui/page-header";
 import { FolderInput, Loader2, Trash2, Upload } from "lucide-react";
@@ -377,8 +378,7 @@ export const ProfilerParticipantEditor: React.FC<
     } catch (error) {
       setFotoPreview(previousPreview);
       notify.error(
-        "Gagal upload foto: " +
-          (error instanceof Error ? error.message : "coba lagi"),
+        "Foto belum tersimpan. " + apiErrorMessage(error, "Coba lagi."),
       );
     } finally {
       URL.revokeObjectURL(localPreview);
@@ -403,8 +403,8 @@ export const ProfilerParticipantEditor: React.FC<
       notify.success("Data peserta berhasil disimpan");
     } catch (error) {
       notify.error(
-        "Gagal simpan: " +
-          (error instanceof Error ? error.message : "coba lagi"),
+        "Data peserta belum tersimpan. " +
+          apiErrorMessage(error, "Coba lagi."),
       );
     } finally {
       setSaving(false);
@@ -419,9 +419,7 @@ export const ProfilerParticipantEditor: React.FC<
     } catch (error) {
       dispatchDelete({
         type: "fail",
-        message: `Peserta belum terhapus: ${
-          error instanceof Error ? error.message : "coba lagi"
-        }`,
+        message: `Peserta belum terhapus. ${apiErrorMessage(error, "Coba lagi.")}`,
       });
       return;
     }

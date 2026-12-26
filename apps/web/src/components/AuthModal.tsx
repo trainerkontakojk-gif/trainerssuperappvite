@@ -33,13 +33,13 @@ const AUTH_COPY = {
     submit: "Masuk sekarang",
   },
   register: {
-    title: "Minta Akses Baru",
+    title: "Minta akses baru",
     description:
       "Isi data berikut untuk meminta akses ke sistem. Proses ini memerlukan persetujuan dari administrator.",
     submit: "Ajukan akses",
   },
   forgot: {
-    title: "Lupa Kata Sandi",
+    title: "Lupa kata sandi",
     description:
       "Masukkan email Anda dan kami akan mengirimkan instruksi untuk mengatur ulang kata sandi.",
     submit: "Kirim tautan pemulihan",
@@ -238,7 +238,7 @@ export default function AuthModal({
         const session = await waitForActiveSession(run);
         if (!current(run)) return;
         if (!session?.user) {
-          setError("Sesi login belum siap. Silakan coba sekali lagi.");
+          setError("Sesi masuk belum siap. Silakan coba sekali lagi.");
           return;
         }
         const nextPath = await resolvePostLoginPath(session.user.id, run);
@@ -341,14 +341,14 @@ export default function AuthModal({
         setError(
           authErrorMessage(
             oauthError,
-            "Gagal memulai login Google. Silakan coba lagi.",
+            "Belum bisa masuk dengan Google. Silakan coba lagi.",
           ),
         );
         finish(run);
       }
     } catch {
       if (current(run)) {
-        setError("Gagal menginisialisasi login Google. Silakan coba lagi.");
+        setError("Belum bisa masuk dengan Google. Silakan coba lagi.");
         finish(run);
       }
     }
@@ -475,7 +475,7 @@ export default function AuthModal({
               </label>
 
               <label className="am-field">
-                <span className="am-label">Password</span>
+                <span className="am-label">Kata sandi</span>
                 <input
                   type="password"
                   name="password"
@@ -559,7 +559,7 @@ export default function AuthModal({
               className="am-link"
               disabled={isBusy}
             >
-              Sudah ingat kata sandimu? Masuk lagi
+              Sudah ingat kata sandi Anda? Masuk lagi
             </button>
           ) : (
             <button

@@ -2,6 +2,7 @@
 
 Satu baris per keputusan, terbaru di atas: tanggal, keputusannya, siapa yang memutuskan, dan alasan singkat. Untuk desain teknis yang panjang, pakai file di `docs/adr/`. Aturan yang dihapus dari `AGENTS.md` saat ditinjau juga dicatat di sini.
 
+- 2026-12-26: Istilah di layar diseragamkan: Masuk/Keluar, Kata sandi, Peran, Tautan, Unduh/Unggah/Impor, Terbitkan, Kritikal/Non-kritikal, Proyeksi (nama menu tetap Forecast), Ditelaah untuk hasil simulasi, Tim di SIDAK, Anda, dan KTP untuk Profiler. Daftarnya di `docs/glossary-qa.md`. (Fajar meminta penyeragaman; istilahnya dipilih Claude)
 - 2026-12-26: Password baru (daftar, ganti, atur ulang) minimal 8 karakter dengan 1 huruf besar dan 1 angka. Masuk tetap menerima password lama yang lebih pendek, supaya pengguna lama tidak terkunci. (Fajar)
 - 2026-12-26: Nilai temuan 0 disebut "Sangat Tidak Sesuai" di seluruh SIDAK, bukan "Kritis", supaya tidak tertukar dengan kategori parameter. Kolom saran QA disebut "Sebaiknya", karena "rekomendasi" berarti temuan yang ditolerir. (Fajar)
 - 2026-12-26: Panggilan Telefun dibatasi server: paling lama 15 menit (durasi kustom ikut turun dari 60 ke 15 menit) dan paling banyak 8 panggilan bersamaan, bisa diubah lewat `TELEFUN_MAX_CONCURRENT_CALLS`. Angka 8 aman untuk Gemini Tier 1; puncak 90 hari terakhir hanya 1 panggilan. (Fajar meminta batasnya; angkanya dipilih Claude)

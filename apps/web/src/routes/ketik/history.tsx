@@ -278,7 +278,7 @@ function ExistingHistory() {
                 type="search"
                 maxLength={120}
                 aria-label="Cari sesi"
-                placeholder="Cari skenario, peserta, konsumen"
+                placeholder="Cari skenario, peserta, atau konsumen"
                 value={query}
                 onChange={(event) => {
                   setQuery(event.target.value);
@@ -338,7 +338,7 @@ function ExistingHistory() {
                 className="min-h-[44px] px-4 text-label"
                 onClick={resetFilters}
               >
-                Reset filter
+                Atur ulang filter
               </Button>
             </div>
           ) : (

@@ -329,7 +329,7 @@ export default function ProfilerParticipantDetail({
               </SideCard>
               <SideCard title="Kualitas (SIDAK)">
                 <p className="text-label text-fg2">
-                  Temuan audit dan skor agent ini ada di modul SIDAK.
+                  Temuan audit dan skor agen ini ada di modul SIDAK.
                 </p>
                 {participant.id ? (
                   <Link

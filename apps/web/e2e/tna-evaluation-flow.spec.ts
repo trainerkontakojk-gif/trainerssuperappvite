@@ -90,7 +90,7 @@ for (const width of [1440, 390]) {
       ),
     ).toBe(true);
     await page
-      .getByRole("heading", { name: "Evaluasi pasca-training", exact: true })
+      .getByRole("heading", { name: "Evaluasi pasca-pelatihan", exact: true })
       .evaluate((el) => el.scrollIntoView({ block: "start" }));
     await expect(page.getByLabel("Periode evaluasi")).toBeVisible();
     expect(
@@ -149,7 +149,7 @@ for (const width of [1440, 390]) {
       .selectOption("perlu_rencana_lanjutan");
     await page.getByRole("button", { name: "Selesaikan", exact: true }).click();
     await expect(dialog).toContainText(
-      "Hasil evaluasi dan peserta akan dibekukan",
+      "Hasil evaluasi dan peserta akan dikunci",
     );
     current.data = evaluationDetail("selesai");
     const complete = page.waitForRequest(
@@ -165,7 +165,7 @@ for (const width of [1440, 390]) {
       page.getByTestId("tna-plan-status").getByText("Selesai", { exact: true }),
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Hasil evaluasi beku" }),
+      page.getByRole("heading", { name: "Hasil evaluasi akhir" }),
     ).toBeVisible();
     await expect(
       page.getByText(current.data.evaluation_narrative!, { exact: true }),
@@ -180,7 +180,7 @@ for (const width of [1440, 390]) {
       ),
     ).toBe(true);
     await page
-      .getByRole("heading", { name: "Ringkasan Evaluasi", exact: true })
+      .getByRole("heading", { name: "Ringkasan evaluasi", exact: true })
       .evaluate((el) => el.scrollIntoView({ block: "start" }));
     await page.screenshot({
       path: testInfo.outputPath(

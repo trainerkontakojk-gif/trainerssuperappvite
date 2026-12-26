@@ -373,7 +373,7 @@ export default function DashboardKegiatan() {
 
   return (
     <ManagementShell
-      title="Kelola Kegiatan"
+      title="Kelola kegiatan"
       description="Tambah, perbarui, dan atur kegiatan yang tampil di laman publik."
       actions={
         <Button
@@ -669,7 +669,7 @@ export default function DashboardKegiatan() {
               </div>
 
               <div className="grid gap-2">
-                <Label htmlFor="activity-drive">Link Google Drive</Label>
+                <Label htmlFor="activity-drive">Tautan Google Drive</Label>
                 <Input
                   id="activity-drive"
                   className="min-h-[44px]"

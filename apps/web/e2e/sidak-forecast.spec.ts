@@ -333,7 +333,7 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     await open(page);
 
     await expect(
-      prioritySection(page).getByText("7 agen siap diproyeksikan · periode 3 bulan"),
+      prioritySection(page).getByText("7 agen siap diproyeksikan · proyeksi 3 bulan ke depan"),
     ).toBeVisible();
     const counts = { Memburuk: 1, Membaik: 2, "Stabil/stagnan": 3, Pantauan: 1 };
     for (const name of TABS) {
@@ -966,7 +966,7 @@ test.describe("Forecast SIDAK (hermetic)", () => {
       .poll(() => agents.some((body) => body.horizonMonths === 6))
       .toBe(true);
     await expect(
-      prioritySection(page).getByText("7 agen siap diproyeksikan · periode 6 bulan"),
+      prioritySection(page).getByText("7 agen siap diproyeksikan · proyeksi 6 bulan ke depan"),
     ).toBeVisible();
     expectHermetic(audit);
   });
@@ -1144,7 +1144,7 @@ test.describe("Forecast SIDAK (hermetic)", () => {
       findingsX.push((await row.getByTestId("agent-findings").boundingBox())!.x);
       // Satu seri: aktual per bulan lalu prediksi, dibacakan lewat label.
       await expect(
-        row.getByRole("img", { name: "Tren temuan per bulan: 2, 4, 3; prediksi 2" }),
+        row.getByRole("img", { name: "Tren temuan per bulan: 2, 4, 3; proyeksi 2" }),
       ).toBeVisible();
     }
     expect(new Set(findingsX).size, "kolom Temuan sejajar").toBe(1);
@@ -1425,7 +1425,7 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     await expect(section.locator("[data-chart-label=forecast]").first()).toBeVisible();
     await expect(section.locator(".forecast-range-band")).toHaveCount(0);
     await hoverMonth(page, "Apr 26");
-    await expect(section.locator(".recharts-tooltip-wrapper")).toContainText("Prediksi");
+    await expect(section.locator(".recharts-tooltip-wrapper")).toContainText("Proyeksi");
     await expect(section.locator(".recharts-tooltip-wrapper")).not.toContainText("Kisaran perkiraan");
   });
 });

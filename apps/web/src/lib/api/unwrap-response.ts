@@ -1,4 +1,5 @@
 import type { ApiResponse } from "@trainers/types";
+import { NETWORK_ERROR_MESSAGE } from "./network-error";
 
 type ResponseLike<TBody = unknown> = {
   status: number;
@@ -28,6 +29,17 @@ export class ApiError extends Error {
     this.code = code;
     this.details = details;
   }
+}
+
+const UNREADABLE_RESPONSE_MESSAGE =
+  "Gagal memproses respons server. Silakan coba lagi.";
+
+/** Pesan API atau koneksi untuk pengguna; error lain (bug) memakai `fallback`. */
+export function apiErrorMessage(error: unknown, fallback: string): string {
+  const written =
+    error instanceof ApiError ||
+    (error instanceof Error && error.message === NETWORK_ERROR_MESSAGE);
+  return written && error.message ? error.message : fallback;
 }
 
 export function getErrorMessage(error: unknown, fallback: string): string {
@@ -85,7 +97,8 @@ export async function unwrapResponse<TResponse extends ResponseLike>(
       if (!text) {
         throw new ApiError(
           "UNEXPECTED_FORMAT",
-          `Expected JSON response but got ${contentType || "empty"}.`,
+          UNREADABLE_RESPONSE_MESSAGE,
+          { contentType },
         );
       }
 
@@ -94,7 +107,8 @@ export async function unwrapResponse<TResponse extends ResponseLike>(
       } catch {
         throw new ApiError(
           "UNEXPECTED_FORMAT",
-          `Expected JSON response but got ${contentType || "empty"}. Body: ${text.slice(0, 200)}`,
+          UNREADABLE_RESPONSE_MESSAGE,
+          { contentType, body: text.slice(0, 200) },
         );
       }
     }
@@ -102,7 +116,7 @@ export async function unwrapResponse<TResponse extends ResponseLike>(
     if (error instanceof ApiError) throw error;
     throw new ApiError(
       "PARSE_ERROR",
-      "Gagal memproses respons server. Silakan coba lagi.",
+      UNREADABLE_RESPONSE_MESSAGE,
     );
   }
 

@@ -139,7 +139,7 @@ test.describe("Telefun landing (hermetic)", () => {
     ).toBeVisible();
     const start = page.getByRole("button", { name: /^Mulai simulasi/ });
     const reason =
-      "Telefun belum dibuka untuk akunmu. Trainer bisa membukanya dari halaman Pengguna.";
+      "Telefun belum dibuka untuk akun Anda. Trainer bisa membukanya dari halaman Pengguna.";
     await expect(page.getByText(reason)).toBeVisible();
     await expect(start).toBeDisabled();
     await expect(start).toHaveAccessibleDescription(reason);
@@ -236,7 +236,7 @@ test.describe("Telefun landing (hermetic)", () => {
     await expect(progress).toContainText("dari 2 panggilan terakhir");
     await expect(progress).toContainText("panggilan bulan ini");
     await expect(progress).toContainText("Filler (5,8)");
-    await expect(progress).toContainText("1 panggilan sedang dianalisis AI");
+    await expect(progress).toContainText("1 panggilan sedang ditelaah AI");
 
     const aspects = page.getByRole("list", { name: "Rata-rata per aspek" });
     await expect(aspects.getByRole("listitem")).toHaveText([
@@ -250,7 +250,7 @@ test.describe("Telefun landing (hermetic)", () => {
 
     const followUp = page.getByRole("region", { name: "Perlu tindak lanjut" });
     await expect(followUp.getByText("Pinjol Ilegal")).toBeVisible();
-    await expect(followUp.getByText(/Analisis gagal/)).toBeVisible();
+    await expect(followUp.getByText(/Telaah gagal/)).toBeVisible();
     await expect(followUp.getByText("Restrukturisasi Kredit")).toBeVisible();
     await expect(followUp.getByText(/Rekaman tidak tersimpan/)).toBeVisible();
 
@@ -583,7 +583,7 @@ test.describe("Telefun Pengaturan (hermetic)", () => {
     await expect(
       dialog
         .getByRole("radiogroup", { name: "Tempo bicara konsumen" })
-        .getByRole("radio", { name: /^Natural/ }),
+        .getByRole("radio", { name: /^Realistis/ }),
     ).toBeChecked();
     await expect(
       dialog.getByRole("combobox", { name: "Model AI" }),
@@ -696,7 +696,7 @@ test.describe("Telefun Pengaturan (hermetic)", () => {
     await expect(dialog.getByText(/Gemini 3\.0/)).toHaveCount(0);
     await expect(
       dialog.getByRole("status").filter({
-        hasText: "Pilihan model lama telah dikembalikan ke Gemini.",
+        hasText: "Pilihan model lama telah dikembalikan ke model bawaan.",
       }),
     ).toBeVisible();
 

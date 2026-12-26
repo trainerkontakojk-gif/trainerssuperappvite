@@ -277,7 +277,7 @@ test("selesai: progres beku diberi keterangan, rencana tanpa target tanpa bagian
     name: "Progres latihan simulasi",
   });
   await expect(
-    section.getByText("Dibekukan saat rencana diselesaikan.", { exact: true }),
+    section.getByText("Dikunci saat rencana diselesaikan.", { exact: true }),
   ).toBeVisible();
   await expect(
     section.getByText("Dihitung dari riwayat saat ini", { exact: false }),

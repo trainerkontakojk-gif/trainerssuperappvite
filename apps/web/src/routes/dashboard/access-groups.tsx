@@ -252,7 +252,7 @@ export default function AccessGroupsPage() {
         options: [
           {
             value: encodeTeamRuleOption("tim", team),
-            label: `${team} — Semua subfolder`,
+            label: `${team} — Semua batch`,
             kind: "team",
           },
           ...[...batchNames]
@@ -315,7 +315,7 @@ export default function AccessGroupsPage() {
 
   return (
     <ManagementShell
-      title="Grup Akses"
+      title="Grup akses"
       description="Tentukan data peserta yang boleh dilihat leader. Grup dipilih saat menyetujui permintaan akses."
       actions={
         <Button className="h-[44px] sm:h-9" onClick={handleOpenCreateModal}>

@@ -506,15 +506,15 @@ export function useTemuanImport({
       if (!isCurrent(request, scope)) return;
       if (preview.stats.invalid_count > 0) {
         setErrorMsg(
-          `${preview.stats.invalid_count} parameter tidak valid di server. Periksa kembali data import.`,
+          `${preview.stats.invalid_count} parameter tidak valid. Periksa kembali data yang diimpor.`,
         );
         return;
       }
       if (preview.stats.skipped_count > 0) {
         const ok = await confirm({
           title: "Lewati baris duplikat?",
-          description: `${preview.stats.skipped_count} baris sudah ada dan akan dilewati. ${preview.stats.valid_count} baris baru akan diimport.`,
-          confirmLabel: "Import yang baru",
+          description: `${preview.stats.skipped_count} baris sudah ada dan akan dilewati. ${preview.stats.valid_count} baris baru akan diimpor.`,
+          confirmLabel: "Impor yang baru",
         });
         if (!ok || !isCurrent(request, scope)) return;
       }
@@ -542,7 +542,7 @@ export function useTemuanImport({
       if (!isCurrent(request, scope)) return;
       setTemuan(updated.items ?? []);
       handleImportClose();
-      setSuccessMsg(`${created?.inserted ?? 0} temuan berhasil diimport!`);
+      setSuccessMsg(`${created?.inserted ?? 0} temuan berhasil diimpor!`);
       const successGeneration = generation.current;
       setTimeout(() => {
         if (isCurrent(successGeneration, scope)) setSuccessMsg(null);

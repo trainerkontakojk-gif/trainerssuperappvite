@@ -94,10 +94,10 @@ export function ModelTab({ onNavigateToPricing }: ModelTabProps) {
       <div className="rounded-lg border border-border bg-card shadow-xs">
         <div className="border-b border-border/80 p-4 sm:p-5">
           <h2 className="text-body font-semibold text-foreground">
-            Model AI per Tugas
+            Model AI per tugas
           </h2>
           <p className="mt-1 text-label text-muted-foreground">
-            Tentukan model AI yang digunakan oleh setiap tugas sistem atau fallback tanpa perlu deploy kode.
+            Tentukan model AI yang digunakan untuk setiap tugas. Bisa diganti tanpa mengubah kode.
           </p>
         </div>
 
@@ -106,8 +106,8 @@ export function ModelTab({ onNavigateToPricing }: ModelTabProps) {
             <thead className="border-b border-border/80 bg-muted/40 text-caption font-semibold uppercase text-muted-foreground">
               <tr>
                 <th className="px-4 py-3 sm:px-6">Tugas</th>
-                <th className="px-4 py-3 sm:px-6">Model Aktif</th>
-                <th className="px-4 py-3 sm:px-6">Status / Sumber</th>
+                <th className="px-4 py-3 sm:px-6">Model aktif</th>
+                <th className="px-4 py-3 sm:px-6">Sumber</th>
                 <th className="px-4 py-3 text-right sm:px-6">Aksi</th>
               </tr>
             </thead>
@@ -134,7 +134,7 @@ export function ModelTab({ onNavigateToPricing }: ModelTabProps) {
                       {isCustom ? (
                         <div className="space-y-1">
                           <Badge variant="secondary" className="text-caption">
-                            Kustom (Database)
+                            Diubah admin
                           </Badge>
                           {p.updatedAt && (
                             <div className="text-caption text-muted-foreground">
@@ -144,7 +144,7 @@ export function ModelTab({ onNavigateToPricing }: ModelTabProps) {
                         </div>
                       ) : (
                         <Badge variant="outline" className="text-caption text-muted-foreground">
-                          Bawaan Sistem
+                          Bawaan sistem
                         </Badge>
                       )}
                     </td>
@@ -159,7 +159,7 @@ export function ModelTab({ onNavigateToPricing }: ModelTabProps) {
                             onClick={() => setRevertingPolicy(p)}
                             disabled={busy}
                           >
-                            Bawaan
+                            Pakai bawaan
                           </Button>
                         )}
                         {canWrite && (
@@ -196,7 +196,7 @@ export function ModelTab({ onNavigateToPricing }: ModelTabProps) {
       <div className="rounded-lg border border-border bg-card shadow-xs">
         <div className="border-b border-border/80 p-4 sm:p-5">
           <h3 className="text-label font-semibold text-foreground">
-            Riwayat Perubahan Model
+            Riwayat perubahan model
           </h3>
           <p className="mt-0.5 text-caption text-muted-foreground">
             Catatan 20 aktivitas penggantian model AI terakhir.
@@ -209,7 +209,7 @@ export function ModelTab({ onNavigateToPricing }: ModelTabProps) {
               <tr>
                 <th className="px-4 py-2.5 sm:px-6">Waktu</th>
                 <th className="px-4 py-2.5 sm:px-6">Tugas</th>
-                <th className="px-4 py-2.5 sm:px-6">Model Lama → Baru</th>
+                <th className="px-4 py-2.5 sm:px-6">Model lama → baru</th>
                 <th className="px-4 py-2.5 sm:px-6">Oleh</th>
               </tr>
             </thead>
@@ -256,8 +256,8 @@ export function ModelTab({ onNavigateToPricing }: ModelTabProps) {
       <ConfirmDialog
         open={Boolean(revertingPolicy)}
         onOpenChange={(open) => !open && setRevertingPolicy(null)}
-        title="Kembalikan ke Bawaan Sistem?"
-        description={`Model untuk "${revertingPolicy?.label}" akan dikembalikan ke bawaan kode (${revertingPolicy?.codeDefault}).`}
+        title="Kembalikan ke bawaan sistem?"
+        description={`Model untuk "${revertingPolicy?.label}" akan dikembalikan ke model bawaan (${revertingPolicy?.codeDefault}).`}
         confirmLabel="Kembalikan"
         onConfirm={handleRevertToDefault}
       />

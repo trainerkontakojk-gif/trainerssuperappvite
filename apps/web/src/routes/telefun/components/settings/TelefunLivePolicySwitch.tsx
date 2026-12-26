@@ -112,7 +112,7 @@ export function TelefunLivePolicySwitch() {
             role="alert"
             className="text-label leading-5 text-destructive-text"
           >
-            Gagal menyimpan perubahan. Coba tekan saklar lagi.
+            Gagal menyimpan perubahan. Coba tekan sakelar lagi.
           </p>
         )}
       </div>

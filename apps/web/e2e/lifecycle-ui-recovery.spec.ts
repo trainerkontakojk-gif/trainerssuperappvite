@@ -48,7 +48,7 @@ test("closed login cannot navigate after its delayed response", async ({
       });
   });
   await page.locator('input[name="email"]').fill("e2e@example.test");
-  await page.locator('input[name="password"]').fill("synthetic-test-value");
+  await page.locator('input[name="password"]').fill("Synthetic-test-1");
   await page.getByRole("button", { name: "Masuk sekarang" }).click();
   await expect
     .poll(() => page.evaluate(() => typeof (window as any).finishOldLogin))
@@ -69,7 +69,7 @@ test("closing registration leaves the profile to the auth trigger without late n
 }) => {
   const audit = await openHermeticShell(page, { path: "/?auth=register" });
   await expect(
-    page.getByRole("heading", { name: "Minta Akses Baru" }),
+    page.getByRole("heading", { name: "Minta akses baru" }),
   ).toBeVisible({ timeout: 20000 });
   await page.evaluate(async () => {
     const { supabase } = await import(
@@ -100,7 +100,7 @@ test("closing registration leaves the profile to the auth trigger without late n
         : from(table)) as typeof supabase.from;
   });
   await page.locator('input[name="email"]').fill("registration@local.test");
-  await page.locator('input[name="password"]').fill("synthetic-test-value");
+  await page.locator('input[name="password"]').fill("Synthetic-test-1");
   await page.locator('select[name="role"]').selectOption("trainer");
   await page.getByRole("button", { name: "Ajukan akses", exact: true }).click();
   await expect
@@ -108,7 +108,7 @@ test("closing registration leaves the profile to the auth trigger without late n
     .toBe("function");
   await page.getByRole("button", { name: "Tutup", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Minta Akses Baru" }),
+    page.getByRole("heading", { name: "Minta akses baru" }),
   ).toHaveCount(0);
   // The form handler awaited `signup` first, so its continuation, where a
   // client profile write would start, has run before this await returns.
@@ -164,7 +164,7 @@ test("kegiatan freezes the draft while saving and recovers after failure", async
   await dialog.getByLabel("Judul").fill("Kegiatan yang harus tetap utuh");
   await dialog.getByRole("spinbutton", { name: "Tahun" }).fill("2026");
   await dialog
-    .getByLabel("Link Google Drive")
+    .getByLabel("Tautan Google Drive")
     .fill("https://drive.google.com/drive/folders/local-test");
   await dialog.locator('input[type="file"]').setInputFiles({
     name: "poster.png",

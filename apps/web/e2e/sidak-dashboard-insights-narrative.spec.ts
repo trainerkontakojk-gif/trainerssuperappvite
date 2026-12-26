@@ -151,7 +151,7 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
       forecast.getByRole("link", { name: "Analisis lengkap" }),
     ).toHaveAttribute("href", "/sidak/forecast");
     await expect(
-      forecast.getByRole("button", { name: "Perbarui Prediksi" }),
+      forecast.getByRole("button", { name: "Perbarui proyeksi" }),
     ).toBeEnabled();
 
     // Reading order: KPI → summary → trend.
@@ -291,12 +291,12 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
         request.method() === "POST" &&
         request.postDataJSON()?.forceRefresh === true,
     );
-    await forecast.getByRole("button", { name: "Perbarui Prediksi" }).click();
+    await forecast.getByRole("button", { name: "Perbarui proyeksi" }).click();
     expect((await updateRequest).postDataJSON().filters.folderIds).toEqual([
       "team-call",
     ]);
     await expect(
-      forecast.getByRole("button", { name: "Perbarui Prediksi" }),
+      forecast.getByRole("button", { name: "Perbarui proyeksi" }),
     ).toBeEnabled();
 
     const refreshButton = page.getByRole("button", { name: "Perbarui data" });

@@ -25,7 +25,7 @@ import {
 } from "./helpers/pdktFlowHarness";
 
 const CLOSED =
-  "PDKT belum dibuka untuk akunmu. Trainer bisa membukanya dari halaman Pengguna.";
+  "PDKT belum dibuka untuk akun Anda. Trainer bisa membukanya dari halaman Pengguna.";
 const SPENT =
   "Jatah PDKT hari ini sudah habis (3 dari 3). Bisa mulai lagi besok pukul 00.00 WIB.";
 

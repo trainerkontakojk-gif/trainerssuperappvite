@@ -79,12 +79,12 @@ async function mockLogin(page: Page, role: "agent" | "trainer") {
 
 async function login(page: Page) {
   await page
-    .getByRole("button", { name: /Masuk ke Platform/ })
+    .getByRole("button", { name: /Masuk ke platform/ })
     .first()
     .click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Email").fill("uji@trainers.local");
-  await dialog.getByLabel("Password").fill("rahasia-uji");
+  await dialog.getByLabel("Kata sandi").fill("rahasia-uji");
   await dialog.getByRole("button", { name: /Masuk sekarang/ }).click();
 }
 

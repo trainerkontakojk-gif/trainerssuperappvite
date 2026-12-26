@@ -518,7 +518,7 @@ function ProfilerWorkspacePage() {
                   aria-hidden="true"
                   className="size-4 animate-spin motion-reduce:animate-none"
                 />
-                Memuat Profiler…
+                Memuat KTP…
               </div>
             ) : task === "tambah" ? (
               <ProfilerAddPage
@@ -666,7 +666,7 @@ function ProfilerWorkspacePage() {
             <DialogHeader className="sr-only">
               <DialogTitle>Kelola folder</DialogTitle>
               <DialogDescription>
-                Tambah, ubah nama, duplikat, atau hapus tim dan folder Profiler.
+                Tambah, ubah nama, duplikat, atau hapus tim dan folder KTP.
               </DialogDescription>
             </DialogHeader>
             <ProfilerLibraryNav

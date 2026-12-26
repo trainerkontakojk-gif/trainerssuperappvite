@@ -94,7 +94,7 @@ export function RuleVersionHeader({
                 disabled={busy}
                 onClick={onDeleteDraft}
               >
-                Hapus draft
+                Hapus draf
               </Button>
               <Button
                 type="button"
@@ -102,7 +102,7 @@ export function RuleVersionHeader({
                 disabled={busy}
                 onClick={onPublish}
               >
-                Publish…
+                Terbitkan…
               </Button>
             </>
           )}

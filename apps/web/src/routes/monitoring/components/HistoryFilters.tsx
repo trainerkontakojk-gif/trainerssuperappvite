@@ -33,7 +33,7 @@ const STATUS_OPTIONS: Array<{
   { value: "selesai", label: "Selesai" },
   { value: "diproses", label: "Diproses" },
   { value: "gagal", label: "Gagal" },
-  { value: "belum", label: "Belum dinilai" },
+  { value: "belum", label: "Belum ditelaah" },
 ];
 
 /** Hari ini di WIB sebagai YYYY-MM-DD. */
@@ -243,7 +243,7 @@ export function HistoryFilters({
           <Input
             type="search"
             aria-label="Cari riwayat"
-            placeholder="Cari peserta, skenario, konsumen"
+            placeholder="Cari skenario, peserta, atau konsumen"
             value={query}
             maxLength={100}
             onChange={(event) => setQuery(event.target.value)}

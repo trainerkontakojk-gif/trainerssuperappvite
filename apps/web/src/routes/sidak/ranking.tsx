@@ -453,7 +453,7 @@ export default function SidakRankingPage() {
                 value={selectedFolder}
                 onValueChange={setSelectedFolder}
                 items={[
-                  { value: "ALL", label: "Semua Tim" },
+                  { value: "ALL", label: "Semua tim" },
                   ...standaloneFolders.map((f) => ({
                     value: f.id,
                     label: f.nama,
@@ -479,7 +479,7 @@ export default function SidakRankingPage() {
                 onClick={resetScope}
                 className="min-h-[44px] self-start px-3 text-fg2 lg:self-end"
               >
-                Atur ulang
+                Atur ulang filter
               </Button>
             </section>
           </FilterSheet>
@@ -521,7 +521,7 @@ export default function SidakRankingPage() {
                 <StatePanel
                   type="empty"
                   title="Data ranking belum tersedia untuk filter ini"
-                  description="Ubah layanan, periode, tahun, atau folder untuk menampilkan matriks agen."
+                  description="Ubah layanan, periode, tahun, atau tim untuk menampilkan matriks agen."
                   className="mx-auto max-w-md text-left"
                 />
               )}
@@ -641,7 +641,7 @@ export default function SidakRankingPage() {
                             <StatePanel
                               type="empty"
                               title="Data ranking belum tersedia untuk filter ini"
-                              description="Ubah layanan, periode, tahun, atau folder untuk menampilkan data ranking agen."
+                              description="Ubah layanan, periode, tahun, atau tim untuk menampilkan data ranking agen."
                               className="mx-auto max-w-md text-left"
                             />
                           </td>

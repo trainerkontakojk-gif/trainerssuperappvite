@@ -171,7 +171,7 @@ function writeParameterSections(pdf: PdfDocument, data: SidakManagementReportRes
       { header: "Temuan", weight: 0.6, minWidth: 14, align: "right" },
       { header: "Kontribusi", weight: 0.8, minWidth: 18, align: "right" },
     ],
-    rows: top.map((row) => [row.parameter, SERVICE_LABELS[row.serviceType] ?? row.serviceType, row.category === "critical" ? "Critical" : "Non-critical", numberText(row.total), percentText(row.contribution)]),
+    rows: top.map((row) => [row.parameter, SERVICE_LABELS[row.serviceType] ?? row.serviceType, row.category === "critical" ? "Kritikal" : "Non-kritikal", numberText(row.total), percentText(row.contribution)]),
   });
   if (data.metadata.endMonth - data.metadata.startMonth < 2) return;
   const firstMonth = data.metadata.startMonth;
@@ -253,7 +253,7 @@ function writeFollowUps(pdf: PdfDocument, data: SidakManagementReportResponse): 
       row.name,
       `${row.team} / ${row.batchName}`,
       row.reasons.map((reason) => reason === "score_below_target" ? "Skor rentang di bawah 95" : reason === "consecutive_decline" ? "Skor turun dua bulan berurutan" : "Parameter countable berulang").join("; "),
-      row.worstParameters.map((item) => `${item.parameter} (${item.count}${item.category === "critical" ? ", critical" : ""})`).join("; ") || DASH,
+      row.worstParameters.map((item) => `${item.parameter} (${item.count}${item.category === "critical" ? ", kritikal" : ""})`).join("; ") || DASH,
       numberText(row.repeatMonthCount),
     ]),
   });

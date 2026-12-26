@@ -120,7 +120,7 @@ test.describe("SIDAK reports data workspace", () => {
       return PARAMETER_ROWS.filter((row) => row.indicator_id === indicatorId);
     });
 
-    const searchButton = page.getByRole("button", { name: /Cari Data|Memuat/ });
+    const searchButton = page.getByRole("button", { name: /Cari data|Memuat/ });
     const parameter = parameterSelect(page);
 
     // (1) KEDUA mode punya kontrol yang sama, default "Semuanya" = tanpa
@@ -132,7 +132,7 @@ test.describe("SIDAK reports data workspace", () => {
     expect(await selectOptionLabels(parameter)).toEqual(
       ALL_SCOPE_PARAMETER_LABELS,
     );
-    // Katalog diambil tanpa `service_type` saat "Semua Layanan" dipilih.
+    // Katalog diambil tanpa `service_type` saat "Semua layanan" dipilih.
     // Dev server memakai StrictMode, jadi effect mount bisa jalan dua kali;
     // yang dibuktikan adalah ISI query setiap request, bukan jumlah request.
     const catalogBeforeService = indicatorRequestLabels(audit).length;
@@ -288,7 +288,7 @@ test.describe("SIDAK reports data workspace", () => {
     ]);
     await expect(page.getByTestId(RESULTS_COUNT)).toHaveCount(0);
     await expect(
-      page.getByRole("button", { name: "Export Excel" }),
+      page.getByRole("button", { name: "Unduh Excel" }),
     ).toHaveCount(0);
     await searchButton.click();
     expect(lastDataRequest(dataRequests)).toEqual({
@@ -302,8 +302,8 @@ test.describe("SIDAK reports data workspace", () => {
     // (9) Respons yang telat untuk parameter LAMA tidak boleh muncul sebagai
     // hasil parameter baru: request Email ditahan, filter diganti ke
     // Kepatuhan prosedur, baru responsnya dilepas.
-    await pickSelect(page, "Layanan", "Semua Layanan");
-    await expect(selectValue(page.getByRole("combobox", { name: "Layanan" }))).toHaveText("Semua Layanan");
+    await pickSelect(page, "Layanan", "Semua layanan");
+    await expect(selectValue(page.getByRole("combobox", { name: "Layanan" }))).toHaveText("Semua layanan");
     await expect(parameter).toBeEnabled();
     await pickFromTrigger(parameter, "Email · Kelengkapan dokumen");
     const deferred = createDeferredReportResponse();
@@ -326,7 +326,7 @@ test.describe("SIDAK reports data workspace", () => {
       await expect(page.getByText(text, { exact: false }), text).toHaveCount(0);
     }
     await expect(
-      page.getByRole("button", { name: "Export Excel" }),
+      page.getByRole("button", { name: "Unduh Excel" }),
     ).toHaveCount(0);
 
     // (10) Guard tidak mematikan flow: pencarian dengan parameter baru tetap
@@ -446,7 +446,7 @@ test.describe("SIDAK reports data workspace", () => {
     // sebagai daftar Parameter cakupan baru.
     await expectOptionCount(parameter, 1);
     await expect(parameterPendingStatus(page)).toBeVisible();
-    // Agen dipilih lebih dulu, jadi satu-satunya alasan "Cari Data" disabled
+    // Agen dipilih lebih dulu, jadi satu-satunya alasan "Cari data" disabled
     // adalah katalog yang belum divalidasi.
     await pickSelect(page, "Agen", "Alya Pranoto — Batch 7");
     await expect(search).toBeDisabled();
@@ -456,7 +456,7 @@ test.describe("SIDAK reports data workspace", () => {
     await page.waitForTimeout(200);
     expect(
       dataRequests,
-      "Cari Data mengirim request saat katalog belum tervalidasi",
+      "Cari data mengirim request saat katalog belum tervalidasi",
     ).toEqual([]);
 
     // (3) Katalog baru sudah settle dan UUID itu MASIH ADA di sana, jadi
@@ -516,7 +516,7 @@ test.describe("SIDAK reports data workspace", () => {
     // Cakupan melebar ke seluruh layanan, tapi request katalognya gagal (500).
     indicators.mode = "error";
     indicators.message = "Gagal memuat daftar parameter.";
-    await pickSelect(page, "Layanan", "Semua Layanan");
+    await pickSelect(page, "Layanan", "Semua layanan");
 
     await expect(parameterErrorAlert(page)).toBeVisible();
     await expect(parameter).toBeDisabled();

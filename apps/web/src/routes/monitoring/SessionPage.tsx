@@ -91,7 +91,7 @@ export default function SessionPage() {
         </h1>
         <p className="text-label text-muted-foreground">
           Sesi ini sudah dihapus, alamatnya salah, atau di luar tim yang bisa
-          kamu lihat.
+          Anda lihat.
         </p>
       </div>
     );

@@ -81,13 +81,13 @@ export const MANAGEMENT_LINKS = [
   },
   {
     to: "/dashboard/access-approval",
-    label: "Persetujuan Akses",
+    label: "Persetujuan akses",
     icon: UserCheck,
     capability: "admin.leaderAccess" as const,
   },
   {
     to: "/dashboard/access-groups",
-    label: "Grup Akses",
+    label: "Grup akses",
     icon: Layers,
     capability: "admin.accessGroups" as const,
   },
@@ -99,7 +99,7 @@ export const MANAGEMENT_LINKS = [
   },
   {
     to: "/dashboard/kegiatan",
-    label: "Kelola Kegiatan",
+    label: "Kelola kegiatan",
     icon: Images,
     capability: "kegiatan.manage" as const,
   },
@@ -111,7 +111,7 @@ export const MANAGEMENT_LINKS = [
   },
   {
     to: "/dashboard/activities",
-    label: "Log Aktivitas",
+    label: "Log aktivitas",
     icon: History,
     capability: "admin.activityLogs.read" as const,
   },
@@ -306,7 +306,7 @@ export function buildBreadcrumb(
             : pathname === "/tna/hasil"
               ? "Hasil rencana"
               : pathname === "/tna/kelas"
-                ? "Kelas & kelompok"
+                ? "Kebutuhan pelatihan"
                 : pathname.startsWith("/tna/agen/")
                   ? "Detail agen"
                   : "Rencana";
@@ -471,13 +471,13 @@ export function buildBreadcrumb(
   if (pathname === "/dashboard/access-approval") {
     return [
       { label: "Beranda", href: "/dashboard" },
-      { label: "Persetujuan Akses" },
+      { label: "Persetujuan akses" },
     ];
   }
   if (pathname === "/dashboard/access-groups") {
     return [
       { label: "Beranda", href: "/dashboard" },
-      { label: "Grup Akses" },
+      { label: "Grup akses" },
     ];
   }
   if (pathname === "/dashboard/batas-latihan") {
@@ -489,13 +489,13 @@ export function buildBreadcrumb(
   if (pathname === "/dashboard/kegiatan") {
     return [
       { label: "Beranda", href: "/dashboard" },
-      { label: "Kelola Kegiatan" },
+      { label: "Kelola kegiatan" },
     ];
   }
   if (pathname === "/dashboard/activities") {
     return [
       { label: "Beranda", href: "/dashboard" },
-      { label: "Log Aktivitas" },
+      { label: "Log aktivitas" },
     ];
   }
 

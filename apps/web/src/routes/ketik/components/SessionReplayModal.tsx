@@ -246,7 +246,7 @@ export function SessionReplayModal({
                 onClick={() => dispatch({ type: "reset" })}
                 disabled={!messages.length}
                 className="w-12 h-12 flex items-center justify-center rounded-2xl border border-border/50 hover:bg-foreground/5 transition-all"
-                title="Reset"
+                title="Ulang dari awal"
               >
                 <RotateCcw className="w-5 h-5" />
               </button>

@@ -330,7 +330,7 @@ test("badge: jumlah jatuh tempo di sidebar, dimuat ulang saat masuk TNA", async 
   const before = calls;
 
   count = 1;
-  await page.getByRole("link", { name: "Kelas & kelompok" }).click();
+  await page.getByRole("link", { name: "Kebutuhan pelatihan" }).click();
   await expect(page).toHaveURL(/\/tna\/kelas(\?|$)/);
   await expect(
     nav.getByRole("link", { name: /1 rencana perlu dievaluasi/ }),

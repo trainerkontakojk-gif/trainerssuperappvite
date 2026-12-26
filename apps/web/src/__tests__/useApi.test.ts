@@ -271,7 +271,7 @@ describe("fetchApi SPA fallback detection", () => {
       }),
     );
     await expect(fetchApi("/missing-endpoint")).rejects.toThrow(
-      "API tidak tersedia",
+      "Server belum siap",
     );
   });
 
@@ -283,7 +283,7 @@ describe("fetchApi SPA fallback detection", () => {
       ),
     );
     await expect(fetchApi("/v1/sidak/dashboard")).rejects.toThrow(
-      "VITE_API_URL",
+      "Server belum siap",
     );
   });
 

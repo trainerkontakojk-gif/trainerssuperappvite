@@ -201,12 +201,12 @@ export default function SidakSettingsPage() {
         }),
       )) as RuleVersion;
       notify.success(
-        sourceId ? "Draft revisi berhasil dibuat." : "Draft baru berhasil dibuat.",
+        sourceId ? "Draf revisi berhasil dibuat." : "Draf baru berhasil dibuat.",
       );
       await refetchVersions();
       setSelectedId(draft.id);
     } catch (e) {
-      notify.error(e instanceof Error ? e.message : "Gagal membuat draft");
+      notify.error(e instanceof Error ? e.message : "Gagal membuat draf");
     } finally {
       setBusy(false);
     }
@@ -222,12 +222,12 @@ export default function SidakSettingsPage() {
           param: { id: selectedVersion.id },
         }),
       );
-      notify.success("Draft berhasil dihapus.");
+      notify.success("Draf berhasil dihapus.");
       setConfirmDraftDelete(false);
       setSelectedId(null);
       await refetchVersions();
     } catch (e) {
-      notify.error(e instanceof Error ? e.message : "Gagal menghapus draft");
+      notify.error(e instanceof Error ? e.message : "Gagal menghapus draf");
     } finally {
       setBusy(false);
     }
@@ -307,11 +307,11 @@ export default function SidakSettingsPage() {
           },
         }),
       );
-      notify.success("Versi aturan berhasil dipublish.");
+      notify.success("Versi aturan berhasil diterbitkan.");
       setPublishOpen(false);
       await refetchVersions();
     } catch (e) {
-      notify.error(e instanceof Error ? e.message : "Gagal mempublish versi");
+      notify.error(e instanceof Error ? e.message : "Gagal menerbitkan versi");
     } finally {
       setPublishing(false);
     }
@@ -335,7 +335,7 @@ export default function SidakSettingsPage() {
             json: { service_type: activeTeam, ...payload },
           }),
         );
-        notify.success("Parameter berhasil ditambahkan ke draft.");
+        notify.success("Parameter berhasil ditambahkan ke draf.");
       } else {
         await unwrapResponse(
           await sidakClient["rule-versions"][":versionId"].indicators[
@@ -412,7 +412,7 @@ export default function SidakSettingsPage() {
           },
         }),
       );
-      notify.success("Parameter dihapus dari draft.");
+      notify.success("Parameter dihapus dari draf.");
       setDeleteTarget(null);
       void loadIndicators(selectedVersion.id);
       void refetchVersions();
@@ -468,8 +468,8 @@ export default function SidakSettingsPage() {
           </h2>
           <p className="max-w-prose text-label text-muted-foreground">
             {hasBaseline
-              ? `Baseline tersedia: ${meta?.indicator_count} parameter. Buat baseline untuk menampilkan detail versi.`
-              : "Belum ada parameter baseline untuk layanan ini. Buat draft baru untuk mulai menyusun parameter."}
+              ? `Parameter awal tersedia: ${meta?.indicator_count} parameter. Buat versi awal untuk menampilkan detail versi.`
+              : "Belum ada parameter awal untuk layanan ini. Buat draf baru untuk mulai menyusun parameter."}
           </p>
           <Button
             type="button"
@@ -478,7 +478,7 @@ export default function SidakSettingsPage() {
             onClick={() => void handleCreateDraft()}
           >
             <Plus aria-hidden="true" />
-            {hasBaseline ? "Buat baseline" : "Buat draft baru"}
+            {hasBaseline ? "Buat versi awal" : "Buat draf baru"}
           </Button>
         </div>
       );
@@ -530,7 +530,7 @@ export default function SidakSettingsPage() {
           <SidakPageHeader
             title="Parameter QA"
             eyebrow="SIDAK · Audit"
-            description="Aturan penilaian per layanan. Setiap publish mengubah skor semua agen mulai periode efektifnya."
+            description="Aturan penilaian per layanan. Setiap penerbitan mengubah skor semua agen mulai periode efektifnya."
           />
 
           <SessionSelectionSection />
@@ -569,7 +569,7 @@ export default function SidakSettingsPage() {
       <ConfirmDialog
         open={deleteTarget !== null}
         title="Hapus parameter?"
-        description={`Parameter "${deleteTarget?.name ?? ""}" akan dihapus dari draft ini. Versi yang sudah berlaku tidak berubah.`}
+        description={`Parameter "${deleteTarget?.name ?? ""}" akan dihapus dari draf ini. Versi yang sudah berlaku tidak berubah.`}
         confirmLabel="Hapus"
         busy={deleting}
         onConfirm={() => void handleDeleteIndicator()}
@@ -578,13 +578,13 @@ export default function SidakSettingsPage() {
 
       <ConfirmDialog
         open={confirmDraftDelete && isDraft}
-        title="Hapus draft?"
+        title="Hapus draf?"
         description={
           selectedVersion
             ? `Draft v${selectedVersion.version_number} untuk ${SERVICE_LABELS[activeTeam]} (efektif ${getPeriodLabel(selectedVersion.effective_period_id)}) akan dihapus. Versi yang sudah berlaku tidak berubah.`
             : ""
         }
-        confirmLabel="Hapus draft"
+        confirmLabel="Hapus draf"
         busy={busy}
         onConfirm={() => void handleDeleteDraft()}
         onCancel={() => setConfirmDraftDelete(false)}

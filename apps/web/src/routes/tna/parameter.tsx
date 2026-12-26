@@ -212,7 +212,7 @@ function ParameterContent({
           {search.previous_plan && (
             <p role="status" className="text-label">
               Validasi lanjutan dari rencana sebelumnya. Kebutuhan baru akan
-              ditautkan setelah validasi server.
+              ditautkan setelah validasi disimpan.
             </p>
           )}
           {m.periodStatus === "berjalan" ? (
@@ -451,7 +451,7 @@ function ParameterContent({
                       </div>
                       <div className="min-w-0">
                         <p className="text-caption text-muted-foreground">
-                          Yang terjadi
+                          Yang salah
                         </p>
                         <p className="max-w-[65ch] break-words">
                           {t.ketidaksesuaian ?? "Tidak tersedia"}
@@ -540,7 +540,7 @@ function ParameterContent({
                 label="Penyebab tervalidasi"
                 help={
                   filter && filter === cause
-                    ? "Dipilih dari dugaan yang kamu buka"
+                    ? "Dipilih dari dugaan yang Anda buka"
                     : d.clusters[0]?.clusterId === cause
                       ? `Dugaan teratas, ${d.clusters[0].findingsCount} temuan`
                       : undefined

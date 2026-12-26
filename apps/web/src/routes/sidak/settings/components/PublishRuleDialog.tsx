@@ -138,7 +138,7 @@ function ChangeSummary({
         <AlertDescription>
           Gagal memuat versi berlaku untuk perbandingan
           {state.status === "error" ? `: ${state.message}` : ""}. Periksa
-          parameter secara manual sebelum publish.
+          parameter secara manual sebelum menerbitkan.
         </AlertDescription>
       </Alert>
     );
@@ -160,10 +160,10 @@ function ChangeSummary({
       {diff.categoryWeights && (
         <DiffSection title="Bobot kategori">
           <p className="text-label text-foreground">
-            Non-critical {diff.categoryWeights.before.nonCritical}% →{" "}
+            Non-kritikal {diff.categoryWeights.before.nonCritical}% →{" "}
             {diff.categoryWeights.after.nonCritical}%
             <span className="text-muted-foreground"> · </span>
-            Critical {diff.categoryWeights.before.critical}% →{" "}
+            Kritikal {diff.categoryWeights.before.critical}% →{" "}
             {diff.categoryWeights.after.critical}%
           </p>
         </DiffSection>
@@ -262,10 +262,10 @@ export function PublishRuleDialog(props: PublishRuleDialogProps) {
     >
       <DialogContent className="flex max-h-[90dvh] flex-col gap-0 p-0 sm:max-w-xl">
         <DialogHeader className="px-4 pt-4 pr-12">
-          <DialogTitle>Publish versi</DialogTitle>
+          <DialogTitle>Terbitkan versi</DialogTitle>
           <DialogDescription>
-            Publish mengubah skor semua agen mulai periode efektif. Versi yang
-            sudah dipublish tidak dapat diubah.
+            Penerbitan mengubah skor semua agen mulai periode efektif. Versi yang
+            sudah diterbitkan tidak dapat diubah.
           </DialogDescription>
         </DialogHeader>
 
@@ -327,8 +327,8 @@ export function PublishRuleDialog(props: PublishRuleDialogProps) {
           {invalidSlikWeights && (
             <Alert variant="destructive">
               <AlertDescription>
-                Total bobot per kategori harus tepat 100% sebelum dipublish.
-                Non-critical {Math.round(totals.nonCritical * 100)}% · Critical{" "}
+                Total bobot per kategori harus tepat 100% sebelum diterbitkan.
+                Non-kritikal {Math.round(totals.nonCritical * 100)}% · Kritikal{" "}
                 {Math.round(totals.critical * 100)}%
               </AlertDescription>
             </Alert>
@@ -359,7 +359,7 @@ export function PublishRuleDialog(props: PublishRuleDialogProps) {
               className="mt-0.5 size-5 shrink-0 accent-primary"
             />
             Saya telah meninjau perubahan di atas dan memahami versi ini tidak
-            dapat diubah setelah dipublish.
+            dapat diubah setelah diterbitkan.
           </Label>
         </div>
 
@@ -381,7 +381,7 @@ export function PublishRuleDialog(props: PublishRuleDialogProps) {
             }
             onClick={onPublish}
           >
-            {publishing ? "Mempublish…" : "Publish"}
+            {publishing ? "Menerbitkan…" : "Terbitkan"}
           </Button>
         </DialogFooter>
       </DialogContent>

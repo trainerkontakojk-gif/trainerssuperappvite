@@ -237,10 +237,12 @@ export class LiveSession {
     }
     try {
       this.setSessionState("connecting");
-      this.onStatusChange("Menghubungkan...");
+      this.onStatusChange("Menghubungkan…");
 
       if (!accessToken.trim()) {
-        throw new Error("Sesi login tidak ditemukan. Silakan login ulang.");
+        throw Object.assign(new Error("Missing access token"), {
+          code: "telefun_auth",
+        });
       }
 
       // Admission is held outside the component, including after unmount or
@@ -361,7 +363,7 @@ export class LiveSession {
         this.hasReceivedFirstModelAudio = false;
         this.lastModelActivityMs = Date.now();
         this.setSessionState("connecting");
-        this.onStatusChange("Mengautentikasi sesi...");
+        this.onStatusChange("Mengautentikasi sesi…");
         socket.send(
           JSON.stringify(
             buildTelefunAuthMessage(accessToken, this.config.sessionId),
@@ -488,7 +490,7 @@ export class LiveSession {
       this.hasAuthenticated = true;
       this.config.sessionId = msg.sessionId;
       this.onSessionCreated(msg.sessionId);
-      this.onStatusChange("Menyiapkan sesi suara...");
+      this.onStatusChange("Menyiapkan sesi suara…");
       if (this.isPickedUp) this.sessionStartTime = Date.now();
       this.sendConfigure();
       this.emitTimelineEvent("auth_complete");
@@ -562,7 +564,7 @@ export class LiveSession {
 
     if (msg.type === "session_reconnecting") {
       this.lastModelActivityMs = Date.now();
-      this.onStatusChange("Menyambung ulang...");
+      this.onStatusChange("Menyambung ulang…");
       this.emitTimelineEvent("session_reconnecting", {
         reason: msg.reason,
         code: msg.code,
@@ -1564,7 +1566,7 @@ export class LiveSession {
     if (this.captureFailureReported) return;
     this.captureFailureReported = true;
     const error = new Error(
-      "Rekaman panggilan tidak lengkap. Panggilan tidak akan dinilai.",
+      "Rekaman panggilan tidak lengkap. Panggilan tidak akan ditelaah.",
     );
     this.lastLocalError = error;
     this.onError(error);

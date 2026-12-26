@@ -89,7 +89,7 @@ function mount(role: string) {
         success: false,
         error: {
           code: "INTERNAL_ERROR",
-          message: "An unexpected error occurred",
+          message: "Terjadi kesalahan di server. Coba lagi beberapa saat lagi.",
         },
       },
       500,

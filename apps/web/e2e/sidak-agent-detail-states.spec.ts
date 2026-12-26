@@ -389,7 +389,7 @@ test.describe("Detail agent — bulan terpilih dan akar masalah", () => {
     const causes = summary(page).getByRole("region", { name: "Akar masalah" });
     await expect(causes.getByText("Jan–Jun 2026", { exact: true })).toBeVisible();
     await expect(causes.getByText("Pola utama ·")).toBeVisible();
-    await expect(causes.getByText("2 temuan kritis")).toBeVisible();
+    await expect(causes.getByText("2 temuan kritikal")).toBeVisible();
     await expect(causes.getByText(/Prioritas/)).toHaveCount(0);
     await expect(
       causes.getByText(

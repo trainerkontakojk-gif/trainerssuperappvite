@@ -372,11 +372,11 @@ test("detail rencana menampilkan program; rencana aktif memakai salinan saat akt
   await expect(
     page.getByText(/^Verifikasi Data \(nama saat aktivasi\) · /),
   ).toBeVisible({ timeout: 20000 });
-  await expect(page.getByText("Isi program dibekukan")).toBeVisible();
+  await expect(page.getByText("Isi program dikunci")).toBeVisible();
 
   await openTna(page, `/tna/rencana/${ids.plan}`);
   await expect(
     page.getByText(/^Ketelitian dan Verifikasi Data · /),
   ).toBeVisible({ timeout: 20000 });
-  await expect(page.getByText("Isi program dibekukan")).toHaveCount(0);
+  await expect(page.getByText("Isi program dikunci")).toHaveCount(0);
 });

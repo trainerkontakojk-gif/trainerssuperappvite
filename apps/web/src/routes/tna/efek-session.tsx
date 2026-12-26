@@ -63,7 +63,7 @@ export default function EfekSessionPage() {
             : "Sesi pelatihan baru",
         },
       ]}
-      description="Catat kelas yang sudah berjalan. Peserta diambil dari Profiler, dan skor diukur dari bulan sesudah tanggal selesai pada layanan yang dipilih."
+      description="Catat kelas yang sudah berjalan. Peserta diambil dari KTP, dan skor diukur dari bulan sesudah tanggal selesai pada layanan yang dipilih."
     >
       <State
         loading={programs.loading || existing.loading || plan.loading}
@@ -391,7 +391,7 @@ function SessionForm({
           </div>
           {people.length === 0 ? (
             <p className="text-label text-muted-foreground">
-              Belum ada peserta. Cari nama di Profiler lalu tambahkan.
+              Belum ada peserta. Cari nama di KTP lalu tambahkan.
             </p>
           ) : (
             <DataTable label="Peserta sesi">

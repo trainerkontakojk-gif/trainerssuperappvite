@@ -746,7 +746,7 @@ profiler.put("/peserta/:id", requireCapability("profiler.write"), async (c) => {
     await logActivity({
       user_id: user.id,
       user_name: user.email ?? "",
-      action: `Mengupdate Peserta ID: ${id}`,
+      action: `Mengubah Peserta ID: ${id}`,
       module: "KTP",
       type: "edit",
     });

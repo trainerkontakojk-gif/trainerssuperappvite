@@ -229,7 +229,7 @@ export default function IndicatorDropdown({
               <>
                 <div className="sticky top-0 z-10 border-b border-border bg-info/10 px-3 py-2">
                   <p className="text-caption font-bold text-info">
-                    Non-Critical Error
+                    Non-kritikal
                   </p>
                 </div>
                 <GroupedOptions
@@ -240,7 +240,7 @@ export default function IndicatorDropdown({
                 />
                 <div className="sticky top-0 z-10 border-y border-border bg-destructive/10 px-3 py-2">
                   <p className="text-caption font-bold text-destructive-text">
-                    Critical Error
+                    Kritikal
                   </p>
                 </div>
                 <GroupedOptions

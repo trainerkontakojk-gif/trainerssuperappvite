@@ -88,7 +88,7 @@ describe("rpcFetch", () => {
     expect(callArgs[1].headers.get("Content-Type")).toBe("multipart/form-data");
   });
 
-  it("throws Sesi telah berakhir on 401 and clears localStorage and redirects", async () => {
+  it("throws Sesi Anda berakhir on 401 and clears localStorage and redirects", async () => {
     localStorage.setItem("auth_token", "expired-token");
     localStorage.setItem("auth_profile", '{"name":"test"}');
     localStorage.setItem("trainers_login_time", "123");
@@ -107,7 +107,7 @@ describe("rpcFetch", () => {
     delete (window as any).location;
     (window as any).location = { ...origLocation, get href() { return origLocation.href; }, set href(v: string) { hrefSetter(v); } };
 
-    await expect(rpcFetch("/api/v1/protected")).rejects.toThrow("Sesi telah berakhir");
+    await expect(rpcFetch("/api/v1/protected")).rejects.toThrow("Sesi Anda berakhir");
 
     expect(localStorage.getItem("auth_token")).toBeNull();
     expect(localStorage.getItem("auth_profile")).toBeNull();
@@ -126,7 +126,7 @@ describe("rpcFetch", () => {
       }),
     );
 
-    await expect(rpcFetch("/api/v1/unknown")).rejects.toThrow("API tidak tersedia");
+    await expect(rpcFetch("/api/v1/unknown")).rejects.toThrow("Server belum siap");
   });
 
   it("passes through successful JSON responses", async () => {

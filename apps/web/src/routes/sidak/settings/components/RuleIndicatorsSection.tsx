@@ -39,8 +39,8 @@ const CHANGE_FIELD_LABEL: Record<RuleIndicatorChange["fields"][number], string> 
 };
 
 const SUM_LABEL: Record<Category, string> = {
-  non_critical: "Non-critical",
-  critical: "Critical",
+  non_critical: "Non-kritikal",
+  critical: "Kritikal",
   none: "semua parameter",
 };
 

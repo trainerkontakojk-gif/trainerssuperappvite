@@ -77,7 +77,7 @@ export const STATUS_LABELS: Record<
   pending: "Diproses",
   processing: "Diproses",
   failed: "Gagal",
-  not_started: "Belum dinilai",
+  not_started: "Belum ditelaah",
 };
 
 let rememberedSearch: HistorySearch = {};

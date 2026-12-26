@@ -76,7 +76,7 @@ function ProgressSentence({ summary }: { summary: TelefunLandingSummary }) {
           <strong className="font-semibold text-foreground tabular-nums">
             {analyzing}
           </strong>{" "}
-          panggilan sedang dianalisis AI.
+          panggilan sedang ditelaah AI.
         </>
       )}
     </p>
@@ -88,7 +88,7 @@ function AspectProfile({ summary }: { summary: TelefunLandingSummary }) {
   if (aspects.length === 0) {
     return (
       <LandingMuted>
-        Profil aspek suara muncul setelah ada panggilan yang dinilai AI.
+        Profil aspek suara muncul setelah ada panggilan yang ditelaah AI.
       </LandingMuted>
     );
   }
@@ -175,7 +175,7 @@ export function TelefunLandingOverview({
             Belum ada latihan
           </h2>
           <p className="max-w-[64ch] text-fg2">
-            Setelah panggilan pertama Anda dinilai, halaman ini menampilkan
+            Setelah panggilan pertama Anda ditelaah, halaman ini menampilkan
             panggilan yang perlu ditindaklanjuti, skor rata-rata, aspek suara
             yang perlu dilatih, dan hasil telaah terbaru.
           </p>
@@ -235,7 +235,7 @@ export function TelefunLandingOverview({
             <LandingMuted>Memuat riwayat…</LandingMuted>
           ) : followUps.length === 0 ? (
             <LandingMuted>
-              Tidak ada analisis yang gagal atau rekaman yang hilang.
+              Tidak ada telaah yang gagal atau rekaman yang hilang.
             </LandingMuted>
           ) : (
             <ul className="mt-1 divide-y divide-border">
@@ -312,7 +312,7 @@ export function TelefunLandingOverview({
           ) : recent.length === 0 ? (
             <LandingMuted>
               Belum ada hasil telaah. Selesaikan panggilan, lalu skor suaranya
-              muncul di sini setelah dianalisis AI.
+              muncul di sini setelah ditelaah AI.
             </LandingMuted>
           ) : (
             <ResultsTableScroller>

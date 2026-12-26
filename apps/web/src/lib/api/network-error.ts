@@ -2,6 +2,10 @@
 export const NETWORK_ERROR_MESSAGE =
   "Server tidak bisa dihubungi. Periksa koneksi Anda, lalu coba lagi.";
 
+/** Server membalas halaman, bukan data: salah alamat API atau sedang dipasang ulang. */
+export const SERVER_UNAVAILABLE_MESSAGE =
+  "Server belum siap. Coba lagi beberapa saat lagi.";
+
 /**
  * `fetch` yang mengganti galat jaringan mentah ("Failed to fetch", "Load
  * failed") dengan {@link NETWORK_ERROR_MESSAGE}. Pembatalan disengaja

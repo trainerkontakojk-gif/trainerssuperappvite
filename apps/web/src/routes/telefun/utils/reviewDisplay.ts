@@ -211,19 +211,19 @@ export function telefunStatusLabel(record: CallRecord): string {
   const state = telefunAnalysisState(record);
   switch (state) {
     case "scored":
-      return "Sudah dinilai";
+      return "Ditelaah";
     case "incomplete":
       return "Hasil belum lengkap";
     case "no_recording":
       return "Rekaman tidak tersimpan";
     case "not_analyzed":
-      return "Belum dianalisis";
+      return "Belum ditelaah";
     case "failed":
       return record.scoringRetryable
-        ? "Analisis gagal, akan dicoba lagi otomatis"
-        : "Analisis gagal";
+        ? "Telaah gagal, akan dicoba lagi otomatis"
+        : "Telaah gagal";
     default:
-      return getTelefunScoringStatusLabel(record)?.text ?? "Menunggu analisis";
+      return getTelefunScoringStatusLabel(record)?.text ?? "Menunggu telaah";
   }
 }
 

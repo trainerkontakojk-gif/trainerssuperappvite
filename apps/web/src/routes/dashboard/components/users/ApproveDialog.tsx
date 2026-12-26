@@ -199,12 +199,12 @@ export function ApproveDialog({
         {rejecting ? null : (
           <>
             <label className="grid gap-1.5 text-label">
-              <span className="text-muted-foreground">Role</span>
+              <span className="text-muted-foreground">Peran</span>
               <Select
                 value={role}
                 onValueChange={(next) => next && setRole(next as Role)}
               >
-                <SelectTrigger aria-label="Role" className="min-h-[44px] w-full sm:min-h-9">
+                <SelectTrigger aria-label="Peran" className="min-h-[44px] w-full sm:min-h-9">
                   <SelectValue>{roleLabel(role)}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>

@@ -1,3 +1,4 @@
+import { apiErrorMessage } from "@/lib/api";
 import React, { useState } from "react";
 import { Check, FolderInput, Inbox, Loader2 } from "lucide-react";
 import { profilerApi } from "../../../../lib/profilerService";
@@ -47,8 +48,8 @@ export const MoveFolderModal: React.FC<MoveFolderModalProps> = ({
       await profilerApi.movePesertaToBatch(selectedIds, targetFolder);
       onMoved(selectedIds, targetFolder);
       onClose();
-    } catch (err: any) {
-      notify.error("Gagal memindahkan: " + err.message);
+    } catch (err) {
+      notify.error("Peserta belum dipindahkan. " + apiErrorMessage(err, "Coba lagi."));
     } finally {
       setMoving(false);
     }
@@ -181,7 +182,7 @@ export const MoveFolderModal: React.FC<MoveFolderModalProps> = ({
             ) : (
               <Check aria-hidden="true" />
             )}
-            {moving ? "Memindahkan..." : "Konfirmasi pemindahan"}
+            {moving ? "Memindahkan…" : "Konfirmasi pemindahan"}
           </Button>
         </DialogFooter>
       </DialogContent>

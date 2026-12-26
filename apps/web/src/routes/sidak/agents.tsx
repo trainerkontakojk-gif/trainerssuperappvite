@@ -210,7 +210,7 @@ export default function SidakAgentsPage() {
           <StatePanel
             type="error"
             title="Gagal memuat daftar agen"
-            description="Periksa koneksi kamu, lalu coba muat ulang data agen."
+            description="Periksa koneksi Anda, lalu coba muat ulang data agen."
             action={
               <Button
                 type="button"
@@ -381,7 +381,7 @@ export default function SidakAgentsPage() {
                           data-icon="inline-start"
                           aria-hidden="true"
                         />
-                        <span>Reset filter</span>
+                        <span>Atur ulang filter</span>
                       </Button>
                     ) : null}
                   </div>
@@ -448,7 +448,7 @@ export default function SidakAgentsPage() {
                           data-icon="inline-start"
                           aria-hidden="true"
                         />
-                        <span>Reset filter</span>
+                        <span>Atur ulang filter</span>
                       </Button>
                     ) : undefined
                   }

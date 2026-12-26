@@ -28,9 +28,9 @@ test.describe("Landing publik — CTA mengikuti status auth", () => {
     console.log("[audit]", formatAudit(audit));
 
     await expect(
-      page.getByRole("button", { name: /Masuk ke Platform/ }).first(),
+      page.getByRole("button", { name: /Masuk ke platform/ }).first(),
     ).toBeVisible({ timeout: 20000 });
-    await expect(page.getByText("Buka Dashboard")).toHaveCount(0);
+    await expect(page.getByText("Buka dashboard")).toHaveCount(0);
 
     expectHermetic(audit);
   });
@@ -42,10 +42,10 @@ test.describe("Landing publik — CTA mengikuti status auth", () => {
     console.log("[audit]", formatAudit(audit));
 
     await expect(
-      page.getByRole("link", { name: /Buka Dashboard/ }).first(),
+      page.getByRole("link", { name: /Buka dashboard/ }).first(),
     ).toBeVisible({ timeout: 20000 });
     await expect(
-      page.getByRole("button", { name: /Masuk ke Platform/ }),
+      page.getByRole("button", { name: /Masuk ke platform/ }),
     ).toHaveCount(0);
 
     expectHermetic(audit);
@@ -108,13 +108,13 @@ test.describe("Landing publik — CTA mengikuti status auth", () => {
       .click();
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Email").fill("fixture@example.invalid");
-    await dialog.getByLabel("Password").fill("password-fixture");
+    await dialog.getByLabel("Kata sandi").fill("password-fixture");
     await dialog
       .getByRole("button", { name: "Belum punya akun? Ajukan akses" })
       .click();
-    await expect(dialog).toHaveAccessibleName("Minta Akses Baru");
+    await expect(dialog).toHaveAccessibleName("Minta akses baru");
     await expect(dialog.getByLabel("Email")).toHaveValue("");
-    await expect(dialog.getByLabel("Password")).toHaveValue("");
+    await expect(dialog.getByLabel("Kata sandi")).toHaveValue("");
     await expect(dialog.getByRole("button", { name: "Tutup" })).toBeFocused();
     expectHermetic(audit);
   });

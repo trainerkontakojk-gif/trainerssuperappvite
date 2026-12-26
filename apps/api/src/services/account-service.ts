@@ -22,7 +22,7 @@ export async function revokeOwnSessions(params: {
   await logActivity({
     user_id: params.userId,
     user_name: params.actorName,
-    action: "Logout semua perangkat",
+    action: "Keluar dari semua perangkat",
     module: "ACCOUNT",
     type: "logout_all_devices",
   });

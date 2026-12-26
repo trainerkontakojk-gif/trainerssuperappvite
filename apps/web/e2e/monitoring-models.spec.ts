@@ -111,7 +111,7 @@ test("Model terbaru tampil dulu; trainer can change and revert a model policy", 
 
   // Verify tab Model is active
   await expect(page.getByRole("tab", { name: "Model" })).toBeVisible();
-  await expect(page.getByText("Model AI per Tugas")).toBeVisible();
+  await expect(page.getByText("Model AI per tugas")).toBeVisible();
   await expect(page.getByText("Prediksi Dashboard SIDAK")).toBeVisible();
 
   // Change model for sidak_forecast
@@ -120,7 +120,7 @@ test("Model terbaru tampil dulu; trainer can change and revert a model policy", 
 
   // Dialog should open
   await expect(page.getByRole("dialog")).toBeVisible();
-  await expect(page.getByText("Ubah Model: Prediksi Dashboard SIDAK")).toBeVisible();
+  await expect(page.getByText("Ubah model: Prediksi Dashboard SIDAK")).toBeVisible();
 
   const modelChoices = page.getByRole("radiogroup", { name: "Pilih model AI" });
   await expect(modelChoices.locator("label")).toHaveText([
@@ -150,18 +150,18 @@ test("Model terbaru tampil dulu; trainer can change and revert a model policy", 
   });
 
   // Click Simpan
-  await page.getByRole("button", { name: "Simpan Perubahan" }).click();
+  await page.getByRole("button", { name: "Simpan perubahan" }).click();
 
   // Verify updated state in table
-  await expect(page.locator("tr", { hasText: "Prediksi Dashboard SIDAK" }).getByText("Kustom (Database)")).toBeVisible();
-  await expect(page.locator("tr", { hasText: "Prediksi Dashboard SIDAK" }).getByRole("button", { name: "Bawaan" })).toBeVisible();
+  await expect(page.locator("tr", { hasText: "Prediksi Dashboard SIDAK" }).getByText("Diubah admin")).toBeVisible();
+  await expect(page.locator("tr", { hasText: "Prediksi Dashboard SIDAK" }).getByRole("button", { name: "Pakai bawaan" })).toBeVisible();
 
   // Now revert back to default
-  await page.locator("tr", { hasText: "Prediksi Dashboard SIDAK" }).getByRole("button", { name: "Bawaan" }).click();
+  await page.locator("tr", { hasText: "Prediksi Dashboard SIDAK" }).getByRole("button", { name: "Pakai bawaan" }).click();
 
   // Confirm dialog
   await expect(page.getByRole("alertdialog")).toBeVisible();
-  await expect(page.getByText("Kembalikan ke Bawaan Sistem?")).toBeVisible();
+  await expect(page.getByText("Kembalikan ke bawaan sistem?")).toBeVisible();
 
   modelsState[1].modelId = "gemini-3.8-flash";
   modelsState[1].source = "code";
@@ -170,7 +170,7 @@ test("Model terbaru tampil dulu; trainer can change and revert a model policy", 
   await page.getByRole("button", { name: "Kembalikan" }).click();
 
   // Verify back to default
-  await expect(page.locator("tr", { hasText: "Prediksi Dashboard SIDAK" }).getByText("Bawaan Sistem")).toBeVisible();
+  await expect(page.locator("tr", { hasText: "Prediksi Dashboard SIDAK" }).getByText("Bawaan sistem")).toBeVisible();
 
   expectHermetic(audit);
 });
@@ -256,7 +256,7 @@ test("Monitoring sets thinking level for Simulasi suara Telefun", async ({
   );
   item.thinkingLevel = "HIGH";
   item.source = "policy";
-  await dialog.getByRole("button", { name: "Simpan Perubahan" }).click();
+  await dialog.getByRole("button", { name: "Simpan perubahan" }).click();
   expect((await save).postDataJSON()).toEqual({ thinkingLevel: "HIGH" });
   await expect(row.getByRole("cell").nth(1)).toContainText("High");
   expectHermetic(audit);
@@ -311,10 +311,10 @@ test(
       "penilaian mengikuti model yang dipilih di pengaturan PDKT",
     );
     await expect(
-      page.getByText("Atur tingkat reasoning Gemini dan OpenAI"),
+      page.getByText("Atur seberapa dalam AI berpikir untuk tiap tugas"),
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Dukungan model terverifikasi" }),
+      page.getByRole("heading", { name: "Tingkat yang didukung tiap model" }),
     ).toBeVisible();
     await expect(
       page.getByText("gpt-6.1-terra: MINIMAL, LOW, MEDIUM, HIGH"),

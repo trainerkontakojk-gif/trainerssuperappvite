@@ -59,7 +59,7 @@ export const verdictLabels: Record<TnaVerdict, string> = {
 export const followUpLabels: Record<TnaFollowUp, string> = {
   selesai_tuntas: "Selesai tuntas",
   perlu_rencana_lanjutan: "Perlu rencana lanjutan",
-  eskalasi_non_training: "Eskalasi non-training",
+  eskalasi_non_training: "Eskalasi non-pelatihan",
 };
 export const interventionLabels = {
   kelas: "Kelas",
@@ -241,4 +241,4 @@ export const practiceScoreScale: Record<TnaPracticeModule, number> = {
 export const practiceTargetsText = (targets: TnaPracticeTarget[]) =>
   formatTnaPracticeTargets(targets) || "Tanpa target latihan";
 export const telefunPracticeNote =
-  "Sesi Telefun dijalankan trainer atas nama peserta, karena agent belum bisa memulai Telefun sendiri.";
+  "Sesi Telefun dijalankan trainer atas nama peserta, karena agen belum bisa memulai Telefun sendiri.";

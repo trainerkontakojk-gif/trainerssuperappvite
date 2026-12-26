@@ -1,3 +1,4 @@
+import { apiErrorMessage } from "@/lib/api";
 import React, { useState, useEffect, useRef } from "react";
 import { Lock, Plus, Save, Upload } from "lucide-react";
 import type {
@@ -187,8 +188,8 @@ export default function ProfilerAddForm({
       handleSelectTim(name);
       setNewTimName("");
       setShowAddTim(false);
-    } catch (error: any) {
-      notify.error("Gagal menambah tim", error.message);
+    } catch (error) {
+      notify.error("Tim belum ditambahkan", apiErrorMessage(error, "Coba lagi."));
     } finally {
       setTimLoading(false);
     }
@@ -221,8 +222,8 @@ export default function ProfilerAddForm({
       } as Partial<ProfilerPeserta>);
       notify.success(`${form.nama?.trim()} ditambahkan ke ${batchName}`);
       onSaved(batchName, created);
-    } catch (error: any) {
-      notify.error("Gagal menyimpan peserta", error.message);
+    } catch (error) {
+      notify.error("Peserta belum tersimpan", apiErrorMessage(error, "Coba lagi."));
     } finally {
       setLoading(false);
     }
@@ -248,7 +249,7 @@ export default function ProfilerAddForm({
         disabled={loading}
       >
         <Save data-icon="inline-start" aria-hidden="true" />
-        {loading ? "Menyimpan..." : "Simpan peserta"}
+        {loading ? "Menyimpan…" : "Simpan peserta"}
       </Button>
     </div>
   );
@@ -673,7 +674,7 @@ export default function ProfilerAddForm({
           >
             <Textarea
               rows={4}
-              placeholder="Tulis catatan tambahan..."
+              placeholder="Tulis catatan tambahan…"
               value={form.catatan_tambahan || ""}
               onChange={(event) => set("catatan_tambahan", event.target.value)}
             />
@@ -681,7 +682,7 @@ export default function ProfilerAddForm({
           <Section title="Keterangan">
             <Textarea
               rows={3}
-              placeholder="Catatan umum lainnya..."
+              placeholder="Catatan umum lainnya…"
               value={form.keterangan || ""}
               onChange={(event) => set("keterangan", event.target.value)}
             />

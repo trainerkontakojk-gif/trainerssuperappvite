@@ -177,13 +177,13 @@ export function jabatanLabel(jabatan: string | null | undefined): string {
   return labelJabatan[raw.toLowerCase()] ?? raw;
 }
 
-/** `critical` → `Critical`, `non_critical` → `Non-critical`. */
+/** `critical` → `Kritikal`, `non_critical` → `Non-kritikal`. */
 export function categoryLabel(category: string | null | undefined): string {
   switch ((category ?? "").trim().toLowerCase()) {
     case "critical":
-      return "Critical";
+      return "Kritikal";
     case "non_critical":
-      return "Non-critical";
+      return "Non-kritikal";
     case "none":
     case "":
       return "Tanpa kategori";
@@ -539,8 +539,8 @@ export interface ScoreChart {
 
 const SCORE_METRICS: ReadonlyArray<{ metric: ScoreMetric; title: string }> = [
   { metric: "final", title: "Skor Final" },
-  { metric: "nonCritical", title: "Skor Non-Critical" },
-  { metric: "critical", title: "Skor Critical" },
+  { metric: "nonCritical", title: "Skor Non-kritikal" },
+  { metric: "critical", title: "Skor Kritikal" },
 ];
 
 /**
@@ -678,7 +678,7 @@ export function buildHighlights(snapshot: AgentReportSnapshot): string[] {
     lines.push(
       `Temuan terbanyak: ${top.parameter} (${formatNumber(top.count)} dari ${formatNumber(total)} temuan` +
         (top.criticalCount > 0
-          ? `, ${formatNumber(top.criticalCount)} critical`
+          ? `, ${formatNumber(top.criticalCount)} kritikal`
           : "") +
         ")" +
         (benchmark && teamAverage !== null

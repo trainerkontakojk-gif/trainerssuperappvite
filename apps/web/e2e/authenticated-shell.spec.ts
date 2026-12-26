@@ -304,7 +304,7 @@ test("leader: ktp view requires approval", async ({ page }) => {
       },
     ],
   });
-  await expect(page.getByText("Menunggu Persetujuan")).toBeVisible({
+  await expect(page.getByText("Menunggu persetujuan")).toBeVisible({
     timeout: 20000,
   });
   await expect(

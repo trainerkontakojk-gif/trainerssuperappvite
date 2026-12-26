@@ -517,7 +517,7 @@ function StaffHistory({
                   search={{ cakupan: "staf" }}
                   className="inline-flex min-h-[44px] items-center rounded-lg border border-border px-4 font-medium outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
                 >
-                  Reset filter
+                  Atur ulang filter
                 </Link>
               )}
             </div>
@@ -547,7 +547,7 @@ function StaffHistory({
               </thead>
               <tbody className="[&>tr:not(:last-child)>td]:border-b [&>tr>td]:border-border">
                 {result.page.items.map((item, index) => {
-                  const actor = item.actor_name || roleLabel(item.actor_role);
+                  const actor = item.actor_name || "Nama tidak tersedia";
                   const date = formatDate(item.occurred_at);
                   return (
                     <tr

@@ -88,7 +88,7 @@ export function mapTelefunCloseEvent(event: {
       code: event.code,
       severity: "auth",
       message:
-        "Koneksi WebSocket ditolak: sesi login tidak valid. Silakan login ulang.",
+        "Koneksi WebSocket ditolak: sesi masuk tidak valid. Silakan masuk lagi.",
     };
   }
   if (

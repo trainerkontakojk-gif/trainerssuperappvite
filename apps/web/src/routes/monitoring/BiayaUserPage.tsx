@@ -183,7 +183,7 @@ export default function BiayaUserPage() {
           </p>
           <p className="text-label text-muted-foreground">
             Orang ini tidak memakai AI pada bulan itu, atau berada di luar tim
-            yang bisa kamu lihat.
+            yang bisa Anda lihat.
           </p>
         </div>
       )}

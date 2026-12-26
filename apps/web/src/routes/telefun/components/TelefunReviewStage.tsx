@@ -392,7 +392,7 @@ export function TelefunReviewStage({
       if (fresh) onRecordChange(fresh);
       onWatchScoring?.(record.id);
     } catch {
-      notify.error("Status analisis belum bisa diperiksa. Coba lagi.");
+      notify.error("Status telaah belum bisa diperiksa. Coba lagi.");
     } finally {
       setChecking(false);
     }
@@ -439,7 +439,7 @@ export function TelefunReviewStage({
         setAnalyzeFailureReason(error.message);
       } else {
         onRecordChange({ ...record, scoringStatus: "failed" });
-        notify.error("Analisis belum berhasil. Coba lagi beberapa saat lagi.");
+        notify.error("Telaah belum berhasil. Coba lagi beberapa saat lagi.");
       }
     } finally {
       setAnalyzeStartedAt(null);

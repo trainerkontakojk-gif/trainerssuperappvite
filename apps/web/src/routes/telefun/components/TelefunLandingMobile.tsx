@@ -72,7 +72,7 @@ export function TelefunLandingMobile({
               analyzing > 0 && (
                 <>
                   <LeadStrong>{analyzing}</LeadStrong> panggilan sedang
-                  dianalisis AI.
+                  ditelaah AI.
                 </>
               )
             }
@@ -121,7 +121,7 @@ export function TelefunLandingMobile({
               low: row.score < TELEFUN_FIX_THRESHOLD,
               onOpen: () => onOpenSession(row.record),
             }))}
-            empty="Belum ada hasil telaah. Selesaikan panggilan, lalu skor suaranya muncul di sini setelah dianalisis AI."
+            empty="Belum ada hasil telaah. Selesaikan panggilan, lalu skor suaranya muncul di sini setelah ditelaah AI."
             emptyFilter={`Tidak ada panggilan dengan skor di bawah ${formatTelefunScore(TELEFUN_FIX_THRESHOLD)}.`}
           />
           {ready && (

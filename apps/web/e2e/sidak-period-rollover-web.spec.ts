@@ -4,7 +4,7 @@
  * Periode Januari mulai 16 Desember tahun sebelumnya (Desember tutup tanggal
  * 15 WIB). Sejak 16 Desember, tahun depan harus bisa dipilih dengan bulan
  * Januari saja, dan Januari itu ditandai berjalan. Sampai 15 Desember tahun
- * depan belum ditawarkan. Jam dibekukan di tahun yang berbeda supaya tes ini
+ * depan belum ditawarkan. Jam dikunci di tahun yang berbeda supaya tes ini
  * menjaga setiap pergantian tahun, bukan hanya 2026 ke 2027.
  *
  * Hermetik: semua /api dimock oleh harness Data & laporan, tanpa backend.
@@ -52,7 +52,7 @@ test.describe("SIDAK Data & laporan: pergantian tahun periode", () => {
       );
 
       await pickSelect(page, "Tahun", String(next));
-      const endMonth = selectTrigger(page, "Ke bulan");
+      const endMonth = selectTrigger(page, "Sampai bulan");
       await openSelect(endMonth);
       await expect(page.getByRole("option", { name: "Januari" })).toHaveCount(1);
       await expect(page.getByRole("option", { name: "Februari" })).toHaveCount(0);

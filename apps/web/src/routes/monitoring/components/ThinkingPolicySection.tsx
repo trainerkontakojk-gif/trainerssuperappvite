@@ -203,14 +203,12 @@ export function ThinkingPolicySection({ canWrite }: { canWrite: boolean }) {
     <section className="rounded-lg border border-border bg-card shadow-xs">
       <div className="border-b border-border/80 p-4 sm:p-5">
         <h2 className="text-body font-semibold text-foreground">
-          Thinking level per use case
+          Tingkat berpikir AI per tugas
         </h2>
         <p className="mt-1 text-label text-muted-foreground">
-          Atur tingkat reasoning Gemini dan OpenAI untuk tiap pekerjaan AI. Level
-          hanya
-          dikirim ketika model efektif sudah diverifikasi mendukungnya; provider
-          lain, model yang belum diverifikasi, dan level yang tidak didukung
-          memakai bawaan model.
+          Atur seberapa dalam AI berpikir untuk tiap tugas. Makin tinggi, makin
+          teliti, tetapi lebih lambat dan lebih mahal. Model yang tidak mendukung
+          tingkat yang dipilih memakai bawaan model itu.
         </p>
       </div>
 
@@ -224,9 +222,9 @@ export function ThinkingPolicySection({ canWrite }: { canWrite: boolean }) {
         <table className="w-full text-left text-label">
           <thead className="border-b border-border/80 bg-muted/40 text-caption font-semibold uppercase text-muted-foreground">
             <tr>
-              <th className="px-4 py-3 sm:px-6">Use case</th>
-              <th className="px-4 py-3 sm:px-6">Thinking level</th>
-              <th className="px-4 py-3 sm:px-6">Status / Sumber</th>
+              <th className="px-4 py-3 sm:px-6">Tugas</th>
+              <th className="px-4 py-3 sm:px-6">Tingkat berpikir</th>
+              <th className="px-4 py-3 sm:px-6">Sumber</th>
               <th className="px-4 py-3 text-right sm:px-6">Aksi</th>
             </tr>
           </thead>
@@ -242,17 +240,17 @@ export function ThinkingPolicySection({ canWrite }: { canWrite: boolean }) {
                 <td className="px-4 py-4 font-mono text-caption font-semibold text-foreground sm:px-6">
                   {displayLevel(item.thinkingLevel)}
                   <div className="text-caption font-normal text-muted-foreground">
-                    Bawaan kode: {displayLevel(item.codeDefault)}
+                    Bawaan sistem: {displayLevel(item.codeDefault)}
                   </div>
                 </td>
                 <td className="px-4 py-4 sm:px-6">
                   {item.source === "policy" ? (
                     <Badge variant="secondary" className="text-caption">
-                      Kustom (Database)
+                      Diubah admin
                     </Badge>
                   ) : (
                     <Badge variant="outline" className="text-caption text-muted-foreground">
-                      Bawaan Kode
+                      Bawaan sistem
                     </Badge>
                   )}
                   {item.updatedAt && (
@@ -280,7 +278,7 @@ export function ThinkingPolicySection({ canWrite }: { canWrite: boolean }) {
             {state.items.length === 0 && state.status === "loading" && (
               <tr>
                 <td colSpan={4} className="px-4 py-8 text-center text-muted-foreground">
-                  Memuat pengaturan thinking level...
+                  Memuat pengaturan tingkat berpikir…
                 </td>
               </tr>
             )}
@@ -290,7 +288,7 @@ export function ThinkingPolicySection({ canWrite }: { canWrite: boolean }) {
 
       <div className="border-t border-border/80 p-4 sm:p-5">
         <h3 className="text-label font-semibold text-foreground">
-          Dukungan model terverifikasi
+          Tingkat yang didukung tiap model
         </h3>
         <ul className="mt-2 grid gap-1 text-caption text-muted-foreground sm:grid-cols-2">
           {state.models.map((model) => (
@@ -304,15 +302,15 @@ export function ThinkingPolicySection({ canWrite }: { canWrite: boolean }) {
 
       <div className="border-t border-border/80 p-4 sm:p-5">
         <h3 className="text-label font-semibold text-foreground">
-          Riwayat Perubahan Thinking Level
+          Riwayat perubahan tingkat berpikir
         </h3>
         <div className="mt-3 overflow-x-auto">
           <table className="w-full text-left text-caption">
             <thead className="border-b border-border/80 bg-muted/40 font-semibold text-muted-foreground">
               <tr>
                 <th className="px-3 py-2">Waktu</th>
-                <th className="px-3 py-2">Use case</th>
-                <th className="px-3 py-2">Level Lama → Baru</th>
+                <th className="px-3 py-2">Tugas</th>
+                <th className="px-3 py-2">Tingkat lama → baru</th>
                 <th className="px-3 py-2">Oleh</th>
               </tr>
             </thead>
@@ -335,7 +333,7 @@ export function ThinkingPolicySection({ canWrite }: { canWrite: boolean }) {
               {state.audit.length === 0 && state.status === "ready" && (
                 <tr>
                   <td colSpan={4} className="px-3 py-5 text-center text-muted-foreground">
-                    Belum ada riwayat perubahan thinking level.
+                    Belum ada riwayat perubahan tingkat berpikir.
                   </td>
                 </tr>
               )}
@@ -407,7 +405,7 @@ export function ThinkingPolicySection({ canWrite }: { canWrite: boolean }) {
           <DialogFooter className="shrink-0 gap-2 sm:gap-0">
             {editingItem?.source === "policy" && (
               <Button type="button" variant="ghost" onClick={() => void reset()} disabled={isSaving}>
-                Bawaan Kode
+                Bawaan sistem
               </Button>
             )}
             <Button type="button" variant="ghost" onClick={() => dispatch({ type: "close" })} disabled={isSaving}>
@@ -418,7 +416,7 @@ export function ThinkingPolicySection({ canWrite }: { canWrite: boolean }) {
               onClick={() => void save()}
               disabled={!editingItem || isSaving || state.draft === editingItem.thinkingLevel}
             >
-              {isSaving ? "Menyimpan..." : "Simpan Perubahan"}
+              {isSaving ? "Menyimpan…" : "Simpan perubahan"}
             </Button>
           </DialogFooter>
         </DialogContent>

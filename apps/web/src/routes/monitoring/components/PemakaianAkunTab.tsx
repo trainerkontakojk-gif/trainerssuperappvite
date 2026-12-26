@@ -297,8 +297,8 @@ export function PemakaianAkunTab() {
             )}
           </UsagePanel>
           <p className="text-label text-muted-foreground">
-            Data dibaca adalah data yang diambil server API dari Supabase untuk
-            akun itu. Angkanya mendekati, tidak sama persis, dengan egress di
+            Data dibaca adalah data yang diambil server dari database untuk
+            akun itu. Angkanya mendekati, tidak sama persis, dengan angka di
             dashboard Supabase. Foto dan file yang dibuka langsung dari browser,
             serta panggilan suara Telefun, belum ikut terhitung.
           </p>

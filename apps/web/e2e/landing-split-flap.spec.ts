@@ -262,19 +262,19 @@ test.describe("Landing publik — split-flap", () => {
   }) => {
     const audit = await openGuestLanding(page, "reduce");
 
-    await page.getByRole("button", { name: "Masuk ke Platform" }).click();
+    await page.getByRole("button", { name: "Masuk ke platform" }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByRole("heading", { name: "Masuk" })).toBeVisible();
 
     const reopened = await openGuestLanding(page, "reduce");
     await page
       .getByRole("banner")
-      .getByRole("button", { name: "Ajukan Akses" })
+      .getByRole("button", { name: "Ajukan akses" })
       .click();
     await expect(
       page
         .getByRole("dialog")
-        .getByRole("heading", { name: "Minta Akses Baru" }),
+        .getByRole("heading", { name: "Minta akses baru" }),
     ).toBeVisible();
     expectHermetic(audit);
     expectHermetic(reopened);
@@ -321,7 +321,7 @@ test.describe("Landing publik — split-flap", () => {
       0,
     );
 
-    // Urutan tombol header: Kegiatan Trainers lalu Masuk dan Ajukan Akses.
+    // Urutan tombol header: Kegiatan Trainers lalu Masuk dan Ajukan akses.
     const headerKegiatan = banner.getByRole("link", {
       name: "Kegiatan Trainers",
     });
@@ -335,10 +335,10 @@ test.describe("Landing publik — split-flap", () => {
 
     const cta = page.getByRole("region", { name: /Mulai dari/ });
     await expect(
-      cta.getByRole("button", { name: "Masuk ke Platform" }),
+      cta.getByRole("button", { name: "Masuk ke platform" }),
     ).toBeVisible();
     await expect(
-      cta.getByRole("button", { name: "Ajukan Akses" }),
+      cta.getByRole("button", { name: "Ajukan akses" }),
     ).toBeVisible();
     const ctaKegiatan = cta.getByRole("link", { name: "Kegiatan Trainers" });
     await expect(ctaKegiatan).toBeVisible();
@@ -389,7 +389,7 @@ test.describe("Landing publik — split-flap", () => {
     expectHermetic(audit);
   });
 
-  test("hero menyisakan judul Modul di layar pertama; tautan Scroll di bawah tengah menuju modul", async ({
+  test("hero menyisakan judul Modul di layar pertama; tautan Gulir di bawah tengah menuju modul", async ({
     page,
   }) => {
     const audit = await openGuestLanding(page, "reduce");
@@ -411,8 +411,8 @@ test.describe("Landing publik — split-flap", () => {
         viewport.height - 24,
       );
 
-      const cue = page.locator(".hero").getByRole("link", { name: /Scroll/ });
-      await expect(cue).toHaveText("Scroll");
+      const cue = page.locator(".hero").getByRole("link", { name: /Gulir/ });
+      await expect(cue).toHaveText("Gulir");
       const box = (await cue.boundingBox())!;
       expect(
         Math.abs(box.x + box.width / 2 - viewport.width / 2),

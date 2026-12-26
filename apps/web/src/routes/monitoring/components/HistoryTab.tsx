@@ -43,7 +43,7 @@ function SummaryLine({ data }: { data: MonitoringSessionPage }) {
   const statuses: Array<[string, number]> = [
     ["Diproses", counts.processing],
     ["Gagal", counts.failed],
-    ["Belum dinilai", counts.not_started],
+    ["Belum ditelaah", counts.not_started],
   ];
   return (
     <p className="flex flex-wrap gap-x-4 gap-y-1 text-label text-muted-foreground">
@@ -94,7 +94,7 @@ function EmptyState({
     data.scope.kind === "none"
       ? [
           "Belum ada tim yang bisa ditampilkan",
-          "Riwayat muncul setelah akses timmu disetujui admin.",
+          "Riwayat muncul setelah akses tim Anda disetujui admin.",
         ]
       : filtered
         ? [

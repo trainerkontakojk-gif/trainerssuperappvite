@@ -332,7 +332,7 @@ function ExistingHistory() {
                 className="min-h-[44px] px-4 text-label"
                 onClick={resetFilters}
               >
-                Reset filter
+                Atur ulang filter
               </Button>
             </div>
           ) : (

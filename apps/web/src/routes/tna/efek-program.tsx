@@ -64,7 +64,7 @@ export default function EfekProgramPage() {
             className="min-h-[44px]"
             onClick={resetExclusions}
           >
-            Reset pengecualian
+            Atur ulang pengecualian
           </Button>
         )}
         {data && data.participants.length > 0 && (

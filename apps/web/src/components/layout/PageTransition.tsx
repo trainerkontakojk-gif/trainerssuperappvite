@@ -215,7 +215,7 @@ export function PublicPageLoading() {
       <div className="flex flex-col items-center gap-4">
         <div className="w-8 h-8 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
         <p className="text-label font-medium text-muted-foreground">
-          Memuat halaman...
+          Memuat halaman…
         </p>
       </div>
     </div>

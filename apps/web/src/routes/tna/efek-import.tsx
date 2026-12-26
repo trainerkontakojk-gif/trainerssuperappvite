@@ -402,7 +402,7 @@ export default function EfekImportPage() {
                 <th scope="col">Nama di file</th>
                 <th scope="col">Program</th>
                 <th scope="col">Sesi</th>
-                <th scope="col">Cocok di Profiler</th>
+                <th scope="col">Cocok di KTP</th>
               </tr>
             </thead>
             <tbody>
@@ -425,7 +425,7 @@ export default function EfekImportPage() {
                         {sessionDates(row)}
                       </span>
                     </td>
-                    <td data-label="Cocok di Profiler">
+                    <td data-label="Cocok di KTP">
                       {match?.status === "cocok" && (
                         <span>
                           {match.candidates[0]!.nama}
@@ -459,7 +459,7 @@ export default function EfekImportPage() {
                       )}
                       {match?.status === "tidak_ditemukan" && (
                         <span className="text-muted-foreground">
-                          Tidak ada di Profiler · dilewati
+                          Tidak ada di KTP · dilewati
                         </span>
                       )}
                     </td>
@@ -493,7 +493,7 @@ export default function EfekImportPage() {
           <MutationState mutation={mutation} reload={() => location.reload()} />
           <StickyBar>
             <span className="mr-auto text-label tabular-nums text-muted-foreground">
-              {participantTotal} siap
+              {participantTotal} peserta siap diimpor
               {unresolved > 0 ? ` · ${unresolved} belum dipilih` : ""}
             </span>
             <Button

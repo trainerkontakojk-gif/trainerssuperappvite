@@ -70,7 +70,7 @@ const ENTRIES: { value: LiveRoomEntry; title: string; detail: string }[] = [
   {
     value: "terbuka",
     title: "Tanpa kode, langsung masuk",
-    detail: "Semua akun SuperApp yang sudah login",
+    detail: "Semua akun SuperApp yang sudah masuk",
   },
   {
     value: "kode",

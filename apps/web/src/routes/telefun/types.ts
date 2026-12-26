@@ -87,16 +87,16 @@ export function getTelefunScoringStatusLabel(
 ): TelefunScoringStatusLabel | null {
   switch (record.scoringStatus) {
     case "pending":
-      return { text: "Menunggu analisis", tone: "waiting" };
+      return { text: "Menunggu telaah", tone: "waiting" };
     case "processing":
-      return { text: "Sedang dianalisis", tone: "processing" };
+      return { text: "Sedang ditelaah", tone: "processing" };
     case "failed":
       return record.scoringRetryable
         ? {
-            text: "Analisis gagal, akan dicoba lagi otomatis",
+            text: "Telaah gagal, akan dicoba lagi otomatis",
             tone: "retryable",
           }
-        : { text: "Analisis gagal, coba lagi", tone: "failed" };
+        : { text: "Telaah gagal, coba lagi", tone: "failed" };
     case "completed":
       return record.score == null
         ? null

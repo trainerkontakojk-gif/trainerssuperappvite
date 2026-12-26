@@ -1,3 +1,4 @@
+import { apiErrorMessage } from "@/lib/api";
 import { useState } from "react";
 import { CheckCircle2, Copy, Loader2, X } from "lucide-react";
 import type {
@@ -65,8 +66,7 @@ export default function DuplicateFolderModal({
       }, 1500);
     } catch (err: unknown) {
       notify.error(
-        "Gagal menduplikat folder: " +
-          (err instanceof Error ? err.message : "Terjadi kesalahan."),
+        "Folder belum diduplikat. " + apiErrorMessage(err, "Coba lagi."),
       );
     } finally {
       setLoading(false);

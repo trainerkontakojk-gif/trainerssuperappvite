@@ -23,7 +23,7 @@ async function open(page: Page, detail: TnaPlanDetail) {
 
 async function exportHtml(page: Page) {
   const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Ekspor ringkasan" }).click();
+  await page.getByRole("button", { name: "Unduh ringkasan" }).click();
   const file = await download;
   const html = await (
     await file.createReadStream()
@@ -40,7 +40,7 @@ function expectNoPlaceholders(html: string) {
     expect(text, word).not.toContain(word);
 }
 
-test("aktif: ringkasan TNA, target, baseline beku, dan peserta; tanpa evaluasi", async ({
+test("aktif: ringkasan TNA, target, angka awal yang dikunci, dan peserta; tanpa evaluasi", async ({
   page,
 }) => {
   const detail = planDetail("aktif");
@@ -62,7 +62,7 @@ test("aktif: ringkasan TNA, target, baseline beku, dan peserta; tanpa evaluasi",
   expect(html).not.toContain("<b>verifikasi</b>");
   for (const text of [
     "Status: Aktif",
-    "Program: Ketelitian dan Verifikasi Data (dibekukan saat aktivasi)",
+    "Program: Ketelitian dan Verifikasi Data (dikunci saat aktivasi)",
     "Parameter: Ketelitian verifikasi · layanan Call",
     "Kelompok kecil",
     "10 Oktober 2026 – 11 Oktober 2026",
@@ -70,7 +70,7 @@ test("aktif: ringkasan TNA, target, baseline beku, dan peserta; tanpa evaluasi",
     "2 per 100 sesi sampel",
     "10%",
     "KETIK 3 sesi",
-    "Baseline beku",
+    "Angka awal yang dikunci",
     "4 per 100 sesi sampel",
     "20% (2 dari 10 diaudit)",
     "Ringkasan TNA",
@@ -80,7 +80,7 @@ test("aktif: ringkasan TNA, target, baseline beku, dan peserta; tanpa evaluasi",
     "Perbandingan dan ringkasan ini indikatif, bukan bukti sebab-akibat.",
   ])
     expect(html, text).toContain(text);
-  expect(html).toMatch(/Diekspor \d{1,2} \S+ \d{4} \d{2}\.\d{2} WIB/);
+  expect(html).toMatch(/Dibuat \d{1,2} \S+ \d{4} \d{2}\.\d{2} WIB/);
   expect(html).not.toContain("Ringkasan evaluasi");
   expectNoPlaceholders(html);
   expectHermetic(audit);
@@ -145,7 +145,7 @@ test("draf dan dibatalkan tidak punya tombol ekspor", async ({ page }) => {
       timeout: 20000,
     });
     await expect(
-      page.getByRole("button", { name: "Ekspor ringkasan" }),
+      page.getByRole("button", { name: "Unduh ringkasan" }),
     ).toHaveCount(0);
   }
 });
@@ -155,7 +155,7 @@ test("mobile 390: tombol ekspor tersentuh 44px tanpa scroll horizontal", async (
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, evaluationDetail("selesai"));
-  const button = page.getByRole("button", { name: "Ekspor ringkasan" });
+  const button = page.getByRole("button", { name: "Unduh ringkasan" });
   await expect(button).toBeVisible({ timeout: 20000 });
   expect(
     await button.evaluate((el) => (el as HTMLElement).offsetHeight),

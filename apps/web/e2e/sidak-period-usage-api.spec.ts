@@ -232,7 +232,7 @@ test("fails closed on an unavailable RPC and still checks deletion against curre
   expect(usage.status).toBe(500);
   expect(await usage.json()).toEqual({
     success: false,
-    error: { code: "INTERNAL_ERROR", message: "An unexpected error occurred" },
+    error: { code: "INTERNAL_ERROR", message: "Terjadi kesalahan di server. Coba lagi beberapa saat lagi." },
   });
   expect(calls).toEqual([`POST ${rpcPath}`]);
 

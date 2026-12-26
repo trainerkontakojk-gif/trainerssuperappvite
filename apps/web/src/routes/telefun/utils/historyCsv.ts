@@ -24,7 +24,7 @@ export function downloadTelefunHistory(history: readonly CallRecord[]) {
     "Peserta",
     "Pelaksana",
     "Durasi",
-    "Status analisis",
+    "Status telaah",
     "Skor (0-10)",
     "Umpan balik",
   ];

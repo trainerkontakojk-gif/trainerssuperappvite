@@ -130,8 +130,8 @@ export async function generateAgentReportXlsx(
     columns: [
       { header: "Bulan", width: 18 },
       { header: "Skor Final", width: 12 },
-      { header: "Skor Non-Critical", width: 18 },
-      { header: "Skor Critical", width: 14 },
+      { header: "Skor Non-kritikal", width: 18 },
+      { header: "Skor Kritikal", width: 14 },
       { header: "Sesi", width: 8 },
       { header: "Temuan", width: 10 },
       { header: "Status", width: 22 },
@@ -195,7 +195,7 @@ export async function generateAgentReportXlsx(
       { header: "Akar Masalah", width: 32, wrap: true },
       { header: "Jumlah Temuan", width: 15 },
       { header: "Tiket Terdampak", width: 16 },
-      { header: "Temuan Critical", width: 16 },
+      { header: "Temuan Kritikal", width: 16 },
       { header: "Rekomendasi", width: 70, wrap: true },
     ],
     rows: snapshot.activeRootCauses.map((cause) => [

@@ -422,7 +422,7 @@ test.describe("Edit tanggal di detail agent (EditTemuanModal)", () => {
 
     await page.getByLabel("Tanggal layanan", { exact: true }).fill("2026-02-11");
     await page.getByLabel("Tanggal sampel", { exact: true }).fill("2026-02-12");
-    await page.getByRole("button", { name: /Simpan Perubahan/ }).click();
+    await page.getByRole("button", { name: /Simpan perubahan/ }).click();
 
     await expect.poll(() => currentRow()?.tanggal_layanan).toBe("2026-02-11");
     expect(currentRow()?.tanggal_sampel).toBe("2026-02-12");
@@ -440,7 +440,7 @@ test.describe("Edit tanggal di detail agent (EditTemuanModal)", () => {
     });
 
     await page.getByLabel("Tanggal layanan", { exact: true }).fill("");
-    await page.getByRole("button", { name: /Simpan Perubahan/ }).click();
+    await page.getByRole("button", { name: /Simpan perubahan/ }).click();
 
     await expect.poll(() => currentRow()?.tanggal_layanan).toBeNull();
     const sent = lastAgentUpdate();
@@ -459,7 +459,7 @@ test.describe("Edit tanggal di detail agent (EditTemuanModal)", () => {
     });
 
     await page.getByLabel("Tanggal layanan", { exact: true }).fill("2026-03-03");
-    await page.getByRole("button", { name: /Simpan Perubahan/ }).click();
+    await page.getByRole("button", { name: /Simpan perubahan/ }).click();
 
     // Modal tetap terbuka supaya user tidak kehilangan isian.
     await expect(page.getByLabel("Tanggal layanan", { exact: true })).toBeVisible();
@@ -474,7 +474,7 @@ test.describe("Edit tanggal di detail agent (EditTemuanModal)", () => {
     });
 
     const closeButton = page.getByRole("button", { name: "Tutup edit temuan" });
-    const saveButton = page.getByRole("button", { name: /Simpan Perubahan/ });
+    const saveButton = page.getByRole("button", { name: /Simpan perubahan/ });
 
     // Fokus awal masuk ke dalam dialog, bukan tertinggal di halaman belakang.
     await expect(closeButton).toBeFocused();

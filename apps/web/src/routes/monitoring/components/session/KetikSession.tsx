@@ -90,7 +90,7 @@ export function KetikAssessment({ review }: { review: KetikMonitoringReview }) {
     return (
       <Panel title="Penilaian AI">
         <TextBlock title="Penilaian AI belum tersedia">
-          {REVIEW_STATE_LABELS[review.review_status] ?? "Belum dinilai"}
+          {REVIEW_STATE_LABELS[review.review_status] ?? "Belum ditelaah"}
         </TextBlock>
       </Panel>
     );

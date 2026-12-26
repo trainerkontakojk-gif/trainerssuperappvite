@@ -10,7 +10,7 @@ export { SERVICE_LABELS } from "../../../lib/scoring";
 
 /** Satu peta istilah status versi: dipakai daftar, Select, header, dan dialog. */
 export const RULE_STATUS_LABEL: Record<RuleVersionStatus, string> = {
-  draft: "Draft",
+  draft: "Draf",
   published: "Berlaku",
   superseded: "Digantikan",
 };
@@ -29,7 +29,7 @@ export function ruleVersionStatusLabel(status: RuleVersionStatus): string {
 /** Penjelasan status satu kalimat (pengganti banner berwarna penuh). */
 export const RULE_STATUS_HINT: Record<RuleVersionStatus, string> = {
   draft:
-    "Masih bisa diubah. Publish untuk menjadikannya aturan penilaian mulai periode efektif.",
+    "Masih bisa diubah. Terbitkan untuk menjadikannya aturan penilaian mulai periode efektif.",
   published: "Berlaku dan terkunci. Buat revisi untuk mengubah parameter atau bobot.",
   superseded: "Sudah digantikan. Skor lama yang memakainya tetap tersimpan.",
 };
@@ -41,8 +41,8 @@ export const SCORING_MODE_LABEL: Record<ScoringMode, string> = {
 };
 
 export const CAT_LABEL: Record<Category, string> = {
-  non_critical: "Non-critical",
-  critical: "Critical",
+  non_critical: "Non-kritikal",
+  critical: "Kritikal",
   none: "Semua parameter",
 };
 

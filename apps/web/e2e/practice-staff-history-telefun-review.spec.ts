@@ -113,7 +113,7 @@ test("trainer membuka sesi Telefun rekan di layar Telaah hanya-baca", async ({
   ).toHaveCount(0);
   await expect(
     page.getByRole("button", {
-      name: /Latihan lagi|Telaah ulang|Hapus|Mulai analisis|Analisis ulang/,
+      name: /Latihan lagi|Telaah ulang|Hapus|Mulai telaah|Telaah ulang/,
     }),
   ).toHaveCount(0);
 

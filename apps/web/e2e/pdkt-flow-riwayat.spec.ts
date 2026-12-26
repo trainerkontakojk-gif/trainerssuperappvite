@@ -94,7 +94,7 @@ test.describe("PDKT (hermetic)", () => {
     await expect(rows).toHaveCount(1);
     await search.fill("tidak ada yang cocok");
     await expect(page.getByText("Tidak ada sesi yang cocok.")).toBeVisible();
-    await page.getByRole("button", { name: "Reset filter" }).click();
+    await page.getByRole("button", { name: "Atur ulang filter" }).click();
     await expect(search).toHaveValue("");
     await expect(rows).toHaveCount(4);
 

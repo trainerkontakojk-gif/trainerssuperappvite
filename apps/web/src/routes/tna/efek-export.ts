@@ -100,7 +100,7 @@ ${
     ? `<h2>Perbandingan analisis</h2>
 <p>Semua peserta: ${esc(fmtDelta(report.analysis.all_participants.avg_delta))} poin QA rata-rata · ${report.analysis.all_participants.evaluated} dari ${report.analysis.all_participants.participants} bisa dievaluasi.</p>
 <h3>Pengecualian analisis</h3>
-<p>Filter analisis saja; data keikutsertaan dan skor individu tidak dihapus. Berlaku untuk semua sesi agent pada filter laporan ini.</p>
+<p>Filter analisis saja; data keikutsertaan dan skor individu tidak dihapus. Berlaku untuk semua sesi agen pada filter laporan ini.</p>
 <ul>${report.analysis.exclusions.map((r) => `<li><b>${esc(r.nama)}</b>: ${esc(r.reason)}</li>`).join("")}</ul>
 <h3>Setelah pengecualian</h3>
 <p>Ringkasan, sesi dan grafik berikut hanya menghitung peserta yang disertakan.</p>`
@@ -108,26 +108,26 @@ ${
 }
 <div class="grid">
 ${stat(fmtDelta(p.median_relative_delta), "Dibanding rata-rata layanan", tone(p.median_relative_delta))}
-${stat(`${p.evaluated} dari ${p.participants}`, "dievaluasi")}
+${stat(`${p.evaluated} dari ${p.participants}`, "bisa dievaluasi")}
 ${stat(`${fmt(p.findings_per_session_before)} → ${fmt(p.findings_per_session_after)}`, "temuan per sesi audit")}
 ${stat(`${p.naik} / ${p.stabil} / ${p.turun}`, "naik / stabil / turun")}
-${stat(fmtDelta(p.avg_delta), "rata-rata Δ skor", tone(p.avg_delta))}
+${stat(fmtDelta(p.avg_delta), "rata-rata perubahan skor", tone(p.avg_delta))}
 </div>
 <h2>Cara hitung</h2>
 <ul>
 <li>Sebelum: rata-rata skor QA bulanan SIDAK pada ${report.window} bulan yang sudah selesai sebelum bulan pelatihan. Sesudah: ${report.window} bulan yang sudah selesai setelahnya.</li>
 <li>Bulan pelatihan dan bulan yang masih berjalan tidak dihitung.</li>
 <li>Naik atau turun bila berubah 1 poin atau lebih. Data tipis bila hanya 1 bulan, atau kurang dari 5 sesi audit, di salah satu sisi.</li>
-<li>Δ relatif = perubahan peserta dikurangi perubahan rata-rata layanan ${esc(service)} pada bulan yang sama. Rata-rata layanan mencakup semua agent yang diaudit, termasuk peserta, jadi bersifat indikatif.</li>
+<li>Dibanding rata-rata layanan = perubahan peserta dikurangi perubahan rata-rata layanan ${esc(service)} pada bulan yang sama. Rata-rata layanan mencakup semua agen yang diaudit, termasuk peserta, jadi bersifat indikatif.</li>
 </ul>
 <h2>Grafik relatif bulan pelatihan</h2>
-<p>Garis putus-putus = rata-rata semua agent ${esc(service)} yang diaudit pada bulan yang sama, termasuk peserta.</p>
+<p>Garis putus-putus = rata-rata semua agen ${esc(service)} yang diaudit pada bulan yang sama, termasuk peserta.</p>
 <div class="charts">
 ${chartSvg("Skor QA rata-rata", report.chart, (c) => [c.score, c.comparison_score], "score", participantsLabel, comparisonLabel)}
 ${chartSvg("Temuan per sesi audit", report.chart, (c) => [c.findings_per_session, c.comparison_findings_per_session], "findings", participantsLabel, comparisonLabel)}
 </div>
 <h2>Sesi pelatihan</h2>
-<table><thead><tr><th>Sesi</th><th>Tanggal</th><th class="n">Peserta</th><th class="n">Dievaluasi</th><th class="n">Rerata Δ skor</th><th>Status</th></tr></thead><tbody>
+<table><thead><tr><th>Sesi</th><th>Tanggal</th><th class="n">Peserta</th><th class="n">Dievaluasi</th><th class="n">Rata-rata perubahan skor</th><th>Status</th></tr></thead><tbody>
 ${report.sessions
   .map(
     (s) =>
@@ -136,7 +136,7 @@ ${report.sessions
   .join("\n")}
 </tbody></table>
 <h2>Peserta</h2>
-<table><thead><tr><th>Peserta</th><th>Sesi</th><th>Temuan per sesi sebelum → sesudah</th><th>Skor QA sebelum → sesudah</th><th class="n">Δ skor</th><th class="n">Δ relatif</th><th>Status</th></tr></thead><tbody>
+<table><thead><tr><th>Peserta</th><th>Sesi</th><th>Temuan per sesi sebelum → sesudah</th><th>Skor QA sebelum → sesudah</th><th class="n">Perubahan skor</th><th class="n">Dibanding rata-rata layanan</th><th>Status</th></tr></thead><tbody>
 ${report.participants
   .map(
     (r) =>

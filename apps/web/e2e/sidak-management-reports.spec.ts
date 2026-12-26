@@ -89,24 +89,24 @@ test("preset periode mengisi filter dan ekspor workbook sembilan sheet berurutan
   await page.goto(`${ORIGIN}/sidak/reports-data`);
   await expect(page.getByRole("heading", { name: "Laporan data", level: 1 })).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Tahun" })).toContainText("2026");
-  await expect(page.getByRole("combobox", { name: "Ke bulan" })).toContainText("Desember");
+  await expect(page.getByRole("combobox", { name: "Sampai bulan" })).toContainText("Desember");
   await expect(page.getByText("Preset periode", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Bulanan", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Tahunan", exact: true }).click();
   await expect(page.getByRole("combobox", { name: "Dari bulan" })).toContainText("Januari");
-  await expect(page.getByRole("combobox", { name: "Ke bulan" })).toContainText("Desember");
+  await expect(page.getByRole("combobox", { name: "Sampai bulan" })).toContainText("Desember");
   await page.getByRole("button", { name: "Buat laporan manajemen" }).click();
   await expect.poll(() => seen.length).toBe(1);
   expect(requestBodies.at(-1)).toEqual(expect.objectContaining({ year: 2026, startMonth: 1, endMonth: 12 }));
 
   const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Export Excel Manajemen" }).click();
+  await page.getByRole("button", { name: "Unduh Excel manajemen" }).click();
   const workbook = await readDownloadedWorkbook(await downloadPromise);
-  expect(Object.keys(workbook)).toEqual(["Ringkasan", "Rekap Tim", "Rekap Leader", "Rekap Agen", "Pareto", "Critical", "Tindak Lanjut", "Detail Temuan", "Cakupan Audit"]);
+  expect(Object.keys(workbook)).toEqual(["Ringkasan", "Rekap Tim", "Rekap Leader", "Rekap Agen", "Pareto", "Kritikal", "Tindak Lanjut", "Detail Temuan", "Cakupan Audit"]);
   expect(workbook["Rekap Leader"]?.flat().join(" ")).toContain("Leader Uji");
   expect(workbook["Rekap Leader"]?.flat().join(" ")).toContain("scope kosong");
-  expect(workbook.Critical?.flat().join(" ")).toContain("Kepatuhan prosedur");
-  expect(workbook.Critical?.find((row) => row.includes("Kategori"))).toContain("Bulan");
+  expect(workbook.Kritikal?.flat().join(" ")).toContain("Kepatuhan prosedur");
+  expect(workbook.Kritikal?.find((row) => row.includes("Kategori"))).toContain("Bulan");
   expect(workbook["Tindak Lanjut"]?.flat().join(" ")).toContain("Alya Uji");
   const detailRows = workbook["Detail Temuan"] ?? [];
   expect(detailRows.find((row) => row.includes("Seharusnya"))).toContain("Seharusnya");
@@ -147,7 +147,7 @@ test("preset periode mengisi filter dan ekspor workbook sembilan sheet berurutan
   expect(ticketPlaceholderRow).toContain("-");
 
   await page.setViewportSize({ width: 390, height: 844 });
-  const pdfButton = page.getByRole("button", { name: "Export PDF Manajemen" });
+  const pdfButton = page.getByRole("button", { name: "Unduh PDF manajemen" });
   await expect(pdfButton).toBeVisible();
   const pdfButtonBox = await pdfButton.boundingBox();
   expect(pdfButtonBox?.height).toBeGreaterThanOrEqual(44);
@@ -190,12 +190,12 @@ test("preset periode mengisi filter dan ekspor workbook sembilan sheet berurutan
   await page.clock.setFixedTime(new Date("2026-03-15T12:00:00.000Z"));
   await page.reload();
   await expect(page.getByRole("heading", { name: "Laporan data", level: 1 })).toBeVisible();
-  await expect(page.getByRole("combobox", { name: "Ke bulan" })).toContainText("Maret");
-  await page.getByRole("combobox", { name: "Ke bulan" }).click();
+  await expect(page.getByRole("combobox", { name: "Sampai bulan" })).toContainText("Maret");
+  await page.getByRole("combobox", { name: "Sampai bulan" }).click();
   await expect(page.getByRole("option", { name: "Desember" })).toHaveCount(0);
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Tahunan", exact: true }).click();
-  await expect(page.getByRole("combobox", { name: "Ke bulan" })).toContainText("Maret");
+  await expect(page.getByRole("combobox", { name: "Sampai bulan" })).toContainText("Maret");
   await page.getByRole("button", { name: "Per Individu" }).click();
   await page.getByRole("button", { name: "Buat laporan manajemen" }).click();
   await expect(page.getByText("Pilih agen terlebih dahulu.", { exact: true })).toBeVisible();
@@ -240,10 +240,10 @@ test("management endpoint 500 shows a friendly error and never offers a stale ex
   await expect(page.getByRole("heading", { name: "Laporan data", level: 1 })).toBeVisible();
   await page.getByRole("button", { name: "Buat laporan manajemen" }).click();
   await expect(page.getByText(/Laporan manajemen siap diunduh/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Export Excel Manajemen" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Unduh Excel manajemen" })).toBeVisible();
 
   failPdfImport = true;
-  await page.getByRole("button", { name: "Export PDF Manajemen" }).click();
+  await page.getByRole("button", { name: "Unduh PDF manajemen" }).click();
   await expect(page.getByText("File PDF belum bisa dibuat. Coba unduh lagi.", { exact: true })).toBeVisible();
   expect(downloads).toBe(0);
   failPdfImport = false;
@@ -251,17 +251,17 @@ test("management endpoint 500 shows a friendly error and never offers a stale ex
   await page.getByRole("combobox", { name: "Dari bulan" }).click();
   await page.getByRole("option", { name: "Februari" }).click();
   await expect(page.getByText(/Laporan manajemen siap diunduh/)).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Export Excel Manajemen" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Unduh Excel manajemen" })).toHaveCount(0);
 
   holdResponse = true;
   failManagement = true;
   await page.getByRole("button", { name: "Buat laporan manajemen" }).click();
-  await expect(page.getByRole("button", { name: "Membuat laporan..." })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Membuat laporan…" })).toBeDisabled();
   await expect.poll(() => managementRequests).toBe(2);
   expect(releaseResponse).not.toBeNull();
   await releaseResponse!();
   await expect(page.getByText("Laporan manajemen belum bisa dibuat. Coba lagi.", { exact: true })).toBeVisible();
   await expect(page.getByText(/Laporan manajemen siap diunduh/)).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Export Excel Manajemen" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Unduh Excel manajemen" })).toHaveCount(0);
   expect(downloads).toBe(0);
 });

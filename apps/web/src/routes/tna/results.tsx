@@ -225,7 +225,7 @@ export default function TnaResults() {
   return (
     <Surface
       title="Hasil rencana"
-      description="Rencana yang sudah selesai dievaluasi, dari angka yang dibekukan saat rencana aktif dan saat selesai."
+      description="Rencana yang sudah selesai dievaluasi, dari angka yang dikunci saat rencana aktif dan saat selesai."
     >
       <TnaTabs current="hasil" />
       <div className="grid items-end gap-4 sm:grid-cols-[auto_minmax(0,200px)_minmax(0,200px)]">

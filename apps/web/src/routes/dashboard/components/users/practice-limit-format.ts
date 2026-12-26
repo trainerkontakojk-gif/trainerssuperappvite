@@ -9,6 +9,7 @@ import {
   type PracticeLimitsOverview,
   type PracticeModule,
 } from "@trainers/types";
+import { roleLabel } from "../../users-format";
 
 /** "31 Okt 2026" for a YYYY-MM-DD WIB date. */
 export const formatLimitDay = formatWibDay;
@@ -28,7 +29,7 @@ export function roleRuleLine(
   if (!(LIMITED_PRACTICE_ROLES as readonly string[]).includes(role))
     return "Trainer dan admin tanpa batas latihan.";
   if (!rules.length) return null;
-  return `Batas latihan mengikuti aturan ${role}: ${PRACTICE_MODULES.map(
+  return `Batas latihan mengikuti aturan ${roleLabel(role)}: ${PRACTICE_MODULES.map(
     (module) =>
       `${PRACTICE_MODULE_LABELS[module]} ${describeRule(
         rules.find((rule) => rule.module === module && rule.role === role)

@@ -49,7 +49,7 @@ export function ModelEditDialog({
     <Dialog open={open} onOpenChange={handleOpen}>
       <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden sm:max-w-lg">
         <DialogHeader className="shrink-0">
-          <DialogTitle>Ubah Model: {policy.label}</DialogTitle>
+          <DialogTitle>Ubah model: {policy.label}</DialogTitle>
           <DialogDescription className="text-label text-muted-foreground">
             {policy.description}
           </DialogDescription>
@@ -57,7 +57,7 @@ export function ModelEditDialog({
 
         <div className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto py-2">
           <p className="text-caption font-semibold uppercase tracking-wider text-muted-foreground">
-            Pilih Model yang Tersedia
+            Pilih model yang tersedia
           </p>
 
           <div
@@ -122,7 +122,7 @@ export function ModelEditDialog({
                   </div>
                   {model.id === policy.codeDefault && (
                     <Badge variant="outline" className="text-caption">
-                      Bawaan Kode
+                      Bawaan sistem
                     </Badge>
                   )}
                 </div>
@@ -151,7 +151,7 @@ export function ModelEditDialog({
             disabled={!isChanged || busy}
             onClick={() => onSave(policy.task, currentSelected)}
           >
-            {busy ? "Menyimpan..." : "Simpan Perubahan"}
+            {busy ? "Menyimpan…" : "Simpan perubahan"}
           </Button>
         </DialogFooter>
       </DialogContent>

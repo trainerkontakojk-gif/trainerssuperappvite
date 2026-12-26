@@ -660,7 +660,7 @@ export const activeReportResponseGate: { current: ReportResponseGate | null } =
 /**
  * Mock katalog parameter yang boleh diubah SAAT test berjalan. Kontrak
  * "katalog gagal → fail-closed → coba lagi" butuh katalog yang gagal lebih
- * dulu lalu berhasil setelah retry, jadi mode tidak boleh dibekukan di dalam
+ * dulu lalu berhasil setelah retry, jadi mode tidak boleh dikunci di dalam
  * `mockSidakApi`. `gate` sengaja jadi field milik mock ini (bukan variabel
  * modul) supaya tidak bisa bocor ke test berikutnya, dan supaya test yang sama
  * bisa menahan request katalog yang BERBEDA pada langkah berbeda.
@@ -1168,11 +1168,11 @@ export async function expectOptionCount(select: Locator, count: number) {
  */
 export async function assertIndonesianMonthOptions(page: Page) {
   const from = selectTrigger(page, "Dari bulan");
-  const to = selectTrigger(page, "Ke bulan");
+  const to = selectTrigger(page, "Sampai bulan");
 
   for (const [label, select] of [
     ["Dari bulan", from],
-    ["Ke bulan", to],
+    ["Sampai bulan", to],
   ] as const) {
     // Popup dibuka sekali; semua pembacaan opsi terjadi di listbox yang sama.
     const listbox = await openSelect(select);
@@ -1208,7 +1208,7 @@ export async function assertIndonesianMonthOptions(page: Page) {
   // Default tetap setahun penuh: Januari..Desember. Nilai angka 1..12 yang
   // dikirim dibuktikan oleh body POST di test pemanggil (startMonth/endMonth).
   expect(await selectedLabel(from), "default Dari bulan").toBe("Januari");
-  expect(await selectedLabel(to), "default Ke bulan").toBe("Desember");
+  expect(await selectedLabel(to), "default Sampai bulan").toBe("Desember");
 }
 
 // ── Bukti visual & responsif ────────────────────────────────────────────────
@@ -1295,7 +1295,7 @@ export async function openPopulatedResults(
   rows: ReportRow[],
 ) {
   await openReportsData(page, audit, dataRequests, rows);
-  await page.getByRole("button", { name: "Cari Data" }).click();
+  await page.getByRole("button", { name: "Cari data" }).click();
   // Sinyal hasil yang ada di sebelum DAN sesudah polish visual, supaya run RED
   // tetap bisa menyimpan screenshot baseline halaman yang sedang berjalan.
   await expect(
@@ -1469,11 +1469,11 @@ export function inScopeControls(page: Page) {
     page.getByRole("combobox", { name: "Layanan" }),
     page.getByRole("combobox", { name: "Tahun" }),
     page.getByRole("combobox", { name: "Dari bulan" }),
-    page.getByRole("combobox", { name: "Ke bulan" }),
+    page.getByRole("combobox", { name: "Sampai bulan" }),
     page.getByRole("combobox", { name: "Parameter" }),
-    page.getByRole("button", { name: "Cari Data" }),
+    page.getByRole("button", { name: "Cari data" }),
     page.getByRole("button", { name: "Buat laporan manajemen" }),
-    page.getByRole("button", { name: "Export Excel" }),
+    page.getByRole("button", { name: "Unduh Excel" }),
   ];
 }
 
@@ -1625,7 +1625,7 @@ export async function exportedDataRows(
 //   - Satu `<select>` native berlabel "Parameter" ada di KEDUA mode; default
 //     "Semuanya" = tidak ada `indicatorId` di payload.
 //   - Cakupan katalog: Per Layanan memakai `?service_type=<layanan>` saat
-//     satu layanan dipilih, dan seluruh katalog aktif saat "Semua Layanan";
+//     satu layanan dipilih, dan seluruh katalog aktif saat "Semua layanan";
 //     Per Individu selalu seluruh katalog aktif karena tidak punya select
 //     Layanan.
 //   - Dua parameter bernama sama wajib berbeda label (label layanan), dan
@@ -1650,9 +1650,9 @@ export function parameterSelect(page: Page) {
   return page.getByRole("combobox", { name: "Parameter" });
 }
 
-/** Tombol submit laporan; teks berubah ke "Memuat..." saat request berjalan. */
+/** Tombol submit laporan; teks berubah ke "Memuat…" saat request berjalan. */
 export function cariDataButton(page: Page) {
-  return page.getByRole("button", { name: /Cari Data|Memuat/ });
+  return page.getByRole("button", { name: /Cari data|Memuat/ });
 }
 
 /**
@@ -1701,7 +1701,7 @@ export async function exportDataWorkbook(
   name: string,
 ): Promise<string[][]> {
   const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Export Excel" }).click();
+  await page.getByRole("button", { name: "Unduh Excel" }).click();
   const download = await downloadPromise;
   // Artefak selalu di luar repo; `resolveArtifactDir` menolak path di dalam repo.
   const artifact = path.join(resolveArtifactDir(), `${name}.xlsx`);
@@ -1925,7 +1925,7 @@ export const TICKET_DESKTOP_VIEWPORT = { width: 1440, height: 900 };
 export const TICKET_MOBILE_VIEWPORT = { width: 390, height: 844 };
 
 /**
- * Placeholder select Agen hanya berubah dari "Memuat agen..." ke "Pilih Agen"
+ * Placeholder select Agen hanya berubah dari "Memuat agen…" ke "Pilih agen"
  * setelah respons selesai. `toHaveText` menunggu perubahan itu; begitu berubah,
  * daftar opsi sudah final karena `data` dan `loading` di-commit bersama — jadi
  * pembacaan daftar penuh berikutnya tidak bisa menangkap keadaan setengah jalan.
@@ -1933,7 +1933,7 @@ export const TICKET_MOBILE_VIEWPORT = { width: 390, height: 844 };
 export async function settledAgentOptions(
   agentSelect: Locator,
 ): Promise<string[]> {
-  await expect(selectValue(agentSelect)).toHaveText("Pilih Agen");
+  await expect(selectValue(agentSelect)).toHaveText("Pilih agen");
   return selectOptionLabels(agentSelect);
 }
 

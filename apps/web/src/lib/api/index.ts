@@ -28,4 +28,4 @@ export type {
   UsageAggregation,
   SimulationSubjectOption,
 } from "./rpc-client";
-export { unwrapResponse, ApiError, getErrorMessage } from "./unwrap-response";
+export { unwrapResponse, ApiError, apiErrorMessage, getErrorMessage } from "./unwrap-response";
