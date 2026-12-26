@@ -436,7 +436,7 @@ test.describe("SIDAK reports data workspace", () => {
     await expect(page.getByTestId(RESULTS_COUNT)).toHaveText("0 temuan");
     await expect(
       page.getByText(
-        "Tidak ada temuan dengan Temuan dan Rekomendasi lengkap untuk filter yang dipilih.",
+        "Tidak ada temuan dengan isi Temuan dan Sebaiknya yang lengkap untuk filter yang dipilih.",
       ),
     ).toBeVisible();
     await expect(

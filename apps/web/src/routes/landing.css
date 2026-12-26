@@ -734,6 +734,12 @@ html:has(.landing-wrapper) {
   color: var(--fg);
   margin-bottom: 8px;
 }
+.am-hint {
+  margin: -8px 0 16px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--fg2);
+}
 .am-input {
   width: 100%;
   padding: 12px 16px;

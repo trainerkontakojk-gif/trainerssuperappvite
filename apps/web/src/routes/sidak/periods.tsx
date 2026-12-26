@@ -285,7 +285,7 @@ export default function SidakPeriodsPage() {
                               aria-hidden="true"
                               className="size-1.5 rounded-full bg-module-sidak"
                             />
-                            Bulan ini
+                            Berjalan
                           </span>
                         ) : null;
 

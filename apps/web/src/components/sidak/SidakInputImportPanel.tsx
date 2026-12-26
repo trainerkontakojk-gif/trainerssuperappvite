@@ -185,7 +185,7 @@ export default function SidakInputImportPanel({
                       Pilih file Excel
                     </p>
                     <p className="text-caption text-muted-foreground mt-1">
-                      .xlsx atau .xls
+                      Hanya file .xlsx
                     </p>
                   </div>
                 </>

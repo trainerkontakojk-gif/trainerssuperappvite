@@ -1,5 +1,6 @@
 import { createRouter } from "@tanstack/react-router";
 import { RoutePending } from "./components/layout/PageTransition";
+import { ErrorPage } from "./components/ErrorBoundary";
 import { rootRoute } from "./router/root";
 import { tnaRoutes } from "./router/tna";
 import { accountRoutes, landingRoutes } from "./router/public";
@@ -38,6 +39,8 @@ export const router = createRouter({
   routeTree,
   // Kerangka selama modul halaman dimuat (transisi antar halaman).
   defaultPendingComponent: RoutePending,
+  // Tanpa ini router menampilkan "Something went wrong!" bawaannya.
+  defaultErrorComponent: ErrorPage,
 });
 
 declare module "@tanstack/react-router" {

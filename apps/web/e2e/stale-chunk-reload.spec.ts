@@ -60,7 +60,9 @@ test("a missing lazy chunk from an old build reloads the page once", async ({
   await page.goto("/");
 
   await expect(page.locator("#hero-title")).toBeVisible();
-  await expect(page.getByText("Something went wrong")).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: "Halaman gagal ditampilkan" }),
+  ).toHaveCount(0);
   expect(documentLoads()).toBe(2);
 });
 
@@ -72,7 +74,14 @@ test("a chunk missing from the current build does not reload in a loop", async (
 
   await page.goto("/");
 
-  await expect(page.getByText("Something went wrong")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Halaman gagal ditampilkan" }),
+  ).toBeVisible();
+  // Pesan galat asli (bahasa Inggris, alamat berkas) tidak tampil.
+  await expect(page.getByText(/dynamically imported|assets\//)).toHaveCount(0);
   await expect(page.locator("#hero-title")).toHaveCount(0);
   expect(documentLoads()).toBe(2);
+
+  await page.getByRole("button", { name: "Muat ulang halaman" }).click();
+  await expect.poll(documentLoads).toBe(3);
 });

@@ -13,7 +13,7 @@ import {
   type ServiceType,
   type SidakAgentQuickviewResponse,
 } from "@trainers/types";
-import { SERVICE_LABELS } from "../lib/scoring";
+import { NILAI_LABELS, SERVICE_LABELS } from "../lib/scoring";
 import { SIDAK_QA_TARGET } from "./sidakScoreStatus";
 
 export interface TicketScoreExport {
@@ -194,13 +194,7 @@ export function categoryLabel(category: string | null | undefined): string {
 
 /** Arti nilai temuan 0–3 dalam kalimat biasa. */
 export function nilaiLabel(nilai: number): string {
-  const labels: Record<number, string> = {
-    3: "Sesuai",
-    2: "Perlu Perbaikan",
-    1: "Tidak Sesuai",
-    0: "Kritis",
-  };
-  return labels[Math.trunc(finiteNumber(nilai))] ?? "Tidak dikenal";
+  return NILAI_LABELS[Math.trunc(finiteNumber(nilai))] ?? "Tidak dikenal";
 }
 
 /** `1 (Tidak Sesuai)`. */

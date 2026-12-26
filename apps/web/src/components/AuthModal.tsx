@@ -11,6 +11,11 @@ import { supabase } from "../lib/supabase";
 import { fetchAuthProfile } from "../lib/fetchAuthProfile";
 import { getHomePath } from "../lib/app-config";
 import { clearLogoutGuestLock } from "../lib/authLocalState";
+import {
+  authErrorMessage,
+  newPasswordProblem,
+  PASSWORD_HINT,
+} from "../lib/auth-messages";
 import { signOutLocalSession } from "../lib/session-logout";
 import { accountExpiredMessage, isAccountExpired } from "@trainers/types";
 
@@ -40,6 +45,9 @@ const AUTH_COPY = {
     submit: "Kirim tautan pemulihan",
   },
 } as const;
+
+/** Akun tidak boleh masuk; pesannya ditulis untuk pemilik akun. */
+class AccountAccessError extends Error {}
 
 type AuthOperation = "form" | "forgot" | "google";
 type AuthRequestState =
@@ -88,6 +96,7 @@ export default function AuthModal({
   const dialog = useRef<HTMLDialogElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const titleId = useId();
+  const passwordHintId = useId();
   const pressedBackdrop = useRef(false);
   const [mode, setMode] = useState<"login" | "register" | "forgot">(
     initialMode,
@@ -192,7 +201,7 @@ export default function AuthModal({
       isAccountExpired(profile.active_until)
     ) {
       await signOutLocalSession({ markLoggedOut: false, redirectTo: null });
-      throw new Error(
+      throw new AccountAccessError(
         profile.is_deleted
           ? "Akun Anda telah dinonaktifkan. Silakan hubungi administrator."
           : profile.status === "inactive"
@@ -218,7 +227,12 @@ export default function AuthModal({
         });
         if (!current(run)) return;
         if (loginError) {
-          setError(loginError.message);
+          setError(
+            authErrorMessage(
+              loginError,
+              "Belum bisa masuk. Silakan coba lagi.",
+            ),
+          );
           return;
         }
         const session = await waitForActiveSession(run);
@@ -231,6 +245,11 @@ export default function AuthModal({
         if (!current(run) || !nextPath) return;
         localStorage.setItem("auth_token", session.access_token);
         window.location.assign(nextPath);
+        return;
+      }
+      const problem = newPasswordProblem(password);
+      if (problem) {
+        setError(problem);
         return;
       }
       // The auth trigger handle_new_user creates the pending profile with this
@@ -250,7 +269,13 @@ export default function AuthModal({
             signUpError.message,
           );
         if (duplicate) setSuccessMessage(success);
-        else setError(signUpError.message);
+        else
+          setError(
+            authErrorMessage(
+              signUpError,
+              "Permintaan akses belum terkirim. Silakan coba lagi.",
+            ),
+          );
         return;
       }
       setSuccessMessage(success);
@@ -259,7 +284,7 @@ export default function AuthModal({
         setError(
           err instanceof TypeError && err.message === "Failed to fetch"
             ? "Gagal menghubungkan ke server. Periksa koneksi internet Anda atau hubungi admin jika masalah berlanjut."
-            : err instanceof Error
+            : err instanceof AccountAccessError
               ? err.message
               : "Terjadi kesalahan sistem saat memproses permintaan Anda.",
         );
@@ -281,7 +306,13 @@ export default function AuthModal({
         },
       );
       if (!current(run)) return;
-      if (forgotError) setError(forgotError.message);
+      if (forgotError)
+        setError(
+          authErrorMessage(
+            forgotError,
+            "Tautan pemulihan belum terkirim. Silakan coba lagi.",
+          ),
+        );
       else
         setSuccessMessage(
           "Tautan untuk mengatur ulang kata sandi sudah dikirim ke email Anda.",
@@ -307,7 +338,12 @@ export default function AuthModal({
         },
       });
       if (current(run) && oauthError) {
-        setError(oauthError.message);
+        setError(
+          authErrorMessage(
+            oauthError,
+            "Gagal memulai login Google. Silakan coba lagi.",
+          ),
+        );
         finish(run);
       }
     } catch {
@@ -444,7 +480,9 @@ export default function AuthModal({
                   type="password"
                   name="password"
                   required
-                  minLength={6}
+                  aria-describedby={
+                    mode === "register" ? passwordHintId : undefined
+                  }
                   disabled={loading}
                   autoComplete={
                     mode === "login" ? "current-password" : "new-password"
@@ -453,6 +491,12 @@ export default function AuthModal({
                   className="am-input tracking-[0.2em]"
                 />
               </label>
+
+              {mode === "register" && (
+                <p id={passwordHintId} className="am-hint">
+                  {PASSWORD_HINT}
+                </p>
+              )}
 
               {mode === "login" && (
                 <div

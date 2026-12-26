@@ -507,7 +507,7 @@ export default function SidakReportsData() {
           <SidakPageHeader
             title="Laporan data"
             eyebrow="SIDAK · Laporan"
-            description="Temuan yang punya isi Temuan dan Rekomendasi, siap diunduh sebagai Excel."
+            description="Temuan yang kolom Temuan dan Sebaiknya terisi, siap diunduh sebagai Excel."
           />
 
           {/* Filter: section datar, tanpa kartu di dalam kartu. */}
@@ -780,7 +780,7 @@ export default function SidakReportsData() {
                   {results.length} temuan
                 </h2>
                 <p className="text-caption leading-relaxed text-fg2">
-                  Temuan dan Rekomendasi berasal dari input QA, bukan ringkasan AI.
+                  Temuan dan Sebaiknya berasal dari input QA, bukan ringkasan AI.
                 </p>
               </div>
 
@@ -788,7 +788,7 @@ export default function SidakReportsData() {
                 <StatePanel
                   type="empty"
                   title="Tidak ada temuan"
-                  description="Tidak ada temuan dengan Temuan dan Rekomendasi lengkap untuk filter yang dipilih."
+                  description="Tidak ada temuan dengan isi Temuan dan Sebaiknya yang lengkap untuk filter yang dipilih."
                 />
               ) : (
                 <div
@@ -800,7 +800,7 @@ export default function SidakReportsData() {
                     <div className="overflow-x-auto">
                       <table data-testid="results-table" className="w-full min-w-[900px] border-collapse text-label">
                         <caption className="sr-only">
-                          Temuan QA beserta Rekomendasi per layanan, periode, agen, dan nomor tiket
+                          Temuan QA beserta Sebaiknya per layanan, periode, agen, dan nomor tiket
                         </caption>
                         <thead>
                           <tr className="border-b border-border">
@@ -810,7 +810,7 @@ export default function SidakReportsData() {
                             <th scope="col" className="w-[8rem] px-3 py-2 text-left text-caption font-medium text-fg2">No. Tiket</th>
                             <th scope="col" className="px-3 py-2 text-left text-caption font-medium text-fg2">Parameter</th>
                             <th scope="col" className="w-[26%] min-w-[15rem] px-3 py-2 text-left text-caption font-medium text-foreground">Temuan</th>
-                            <th scope="col" className="w-[26%] min-w-[15rem] px-3 py-2 text-left text-caption font-medium text-foreground">Rekomendasi</th>
+                            <th scope="col" className="w-[26%] min-w-[15rem] px-3 py-2 text-left text-caption font-medium text-foreground">Sebaiknya</th>
                             <th scope="col" className="w-[3.5rem] px-3 py-2 text-right text-caption font-medium text-fg2">Skor</th>
                           </tr>
                         </thead>
@@ -884,7 +884,7 @@ export default function SidakReportsData() {
                               </dd>
                             </div>
                             <div>
-                              <dt className="text-caption font-medium text-foreground">Rekomendasi</dt>
+                              <dt className="text-caption font-medium text-foreground">Sebaiknya</dt>
                               <dd className="mt-0.5 whitespace-normal break-words text-label leading-relaxed text-fg2">
                                 {facts.recommendation}
                               </dd>

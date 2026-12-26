@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { CheckCircle, KeyRound, Loader2, X } from "lucide-react";
+import {
+  authErrorMessage,
+  newPasswordProblem,
+  PASSWORD_HINT,
+} from "../lib/auth-messages";
 import { supabase } from "../lib/supabase";
 
 export default function ResetPasswordPage() {
@@ -59,16 +64,9 @@ export default function ResetPasswordPage() {
       setError("Password dan konfirmasi password tidak cocok.");
       return;
     }
-    if (password.length < 8) {
-      setError("Password minimal 8 karakter.");
-      return;
-    }
-    if (!/[A-Z]/.test(password)) {
-      setError("Password harus mengandung minimal 1 huruf besar (A-Z).");
-      return;
-    }
-    if (!/[0-9]/.test(password)) {
-      setError("Password harus mengandung minimal 1 angka (0-9).");
+    const problem = newPasswordProblem(password);
+    if (problem) {
+      setError(problem);
       return;
     }
 
@@ -76,7 +74,12 @@ export default function ResetPasswordPage() {
     setError(null);
     const { error: updateError } = await supabase.auth.updateUser({ password });
     if (updateError) {
-      setError(updateError.message);
+      setError(
+        authErrorMessage(
+          updateError,
+          "Password belum dapat disimpan. Silakan coba lagi.",
+        ),
+      );
       setLoading(false);
       return;
     }
@@ -144,7 +147,7 @@ export default function ResetPasswordPage() {
                 Buat password baru
               </h2>
               <p className="mt-2 text-label text-fg2">
-                Gunakan password yang kuat agar akses ke platform tetap aman.
+                {PASSWORD_HINT}
               </p>
               <form onSubmit={handleSubmit} className="mt-6 space-y-4">
                 <label className="block">

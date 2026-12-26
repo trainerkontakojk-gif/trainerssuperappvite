@@ -76,6 +76,7 @@ async function uploadXlsx(
 ) {
   await openImportPanel(page);
   await page.getByRole("button", { name: "Upload & Preview" }).click();
+  await expect(page.getByText("Hanya file .xlsx", { exact: true })).toBeVisible();
   await page.locator('input[type="file"]').first().setInputFiles({
     name: "import-sidak.xlsx",
     mimeType:

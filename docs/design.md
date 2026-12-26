@@ -258,7 +258,7 @@ Kartu per entitas diperbolehkan ketika setiap kartu adalah target navigasi yang 
 ### Periode QA (SIDAK)
 
 - Kalender tahunan, bukan daftar dengan form terpisah: satu bagian per tahun (terbaru dulu, tahun berjalan selalu ada) dengan `h2` tahun dan ringkasan "{n} dari 12 bulan dibuat · {total} temuan"; 12 kotak bulan Januari–Desember mengisi lebar konten, kolom lewat container query (2/3/4/6), bukan `max-w-3xl`.
-- Bulan kosong = satu tombol bergaris putus "Tambah {bulan tahun}" (klik langsung membuat periode, tanpa form). Bulan berisi = kartu dengan jumlah temuan (angka mono) dan bar relatif terhadap bulan terbanyak di tahun itu (`aria-hidden`). Tombol hapus hanya muncul bila boleh dihapus; alasan terkunci ditulis sekali di catatan bawah. "Bulan ini" ditandai titik `module-sidak` beserta teksnya.
+- Bulan kosong = satu tombol bergaris putus "Tambah {bulan tahun}" (klik langsung membuat periode, tanpa form). Bulan berisi = kartu dengan jumlah temuan (angka mono) dan bar relatif terhadap bulan terbanyak di tahun itu (`aria-hidden`). Tombol hapus hanya muncul bila boleh dihapus; alasan terkunci ditulis sekali di catatan bawah. Periode QA berjalan (`getSidakOpenPeriod`) ditandai "Berjalan" dengan titik `module-sidak`.
 - Tahun lain dibuka lewat Select "Buka tahun" di kepala halaman (rentang: tahun terlama di data − 1 s.d. tahun depan).
 
 ### Parameter QA (SIDAK)

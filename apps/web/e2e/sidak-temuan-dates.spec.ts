@@ -35,6 +35,13 @@ import {
  */
 const OPEN_FORM = "Tambah temuan";
 const LAYAN = /^Tanggal layanan/;
+/** Arti nilai 0-3, sama di form tambah dan form edit. */
+const NILAI = [
+  "0 Sangat Tidak Sesuai",
+  "1 Tidak Sesuai",
+  "2 Perlu Perbaikan",
+  "3 Sesuai",
+];
 const SAMPEL = /^Tanggal sampel/;
 
 test.beforeEach(() => {
@@ -78,6 +85,25 @@ test.describe("Input manual: dua tanggal opsional", () => {
 
     expectIsolation(audit);
   });
+
+  test(
+    "tombol nilai memakai label lengkap",
+    { tag: "@hp" },
+    async ({ page }) => {
+      const audit = await openForm(page);
+
+      for (const label of NILAI) {
+        const button = page.getByRole("button", { name: label, exact: true });
+        await expect(button).toBeVisible();
+        await button.scrollIntoViewIfNeeded();
+        expect(
+          await button.evaluate((el) => el.scrollWidth <= el.clientWidth),
+          `label ${label} tidak terpotong`,
+        ).toBe(true);
+      }
+      expectIsolation(audit);
+    },
+  );
 
   test("menyimpan tanpa tanggal tetap mengirim tanpa tanggal (bukan string kosong)", async ({ page }) => {
     const audit = await openForm(page);
@@ -375,6 +401,15 @@ test.describe("Edit tanggal di detail agent (EditTemuanModal)", () => {
     // Tanggal tersimpan hanya muncul pada kontrol; tanggal kosong punya deskripsi.
     await expect(page.getByRole("dialog").getByText("2026-01-05", { exact: true })).toHaveCount(0);
     await expect(sampel).toHaveAccessibleDescription("Belum diisi");
+
+    const dialog = page.getByRole("dialog");
+    for (const label of NILAI) {
+      await expect(
+        dialog.getByRole("button", { name: new RegExp(`^${label}`) }),
+      ).toBeVisible();
+    }
+    await expect(dialog.getByLabel("Sebaiknya")).toBeVisible();
+    await expect(dialog.getByText("Rekomendasi")).toHaveCount(0);
 
     expect(a.blockedExternal).toEqual([]);
     expect(a.blockedApi).toEqual([]);

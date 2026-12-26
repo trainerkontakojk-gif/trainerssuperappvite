@@ -177,6 +177,7 @@ jobs:
         run: >-
           pnpm exec playwright test
           tanda-simpan.spec.ts
+          pesan-akun.spec.ts
           sidak-input-layout.spec.ts
           sidak-temuan-dates.spec.ts
           --reporter=line
