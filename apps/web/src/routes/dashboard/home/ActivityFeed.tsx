@@ -1,5 +1,4 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { adminClient, unwrapResponse } from "../../../lib/api";
 import StatePanel from "@/components/ui/state-panel";
@@ -72,7 +71,6 @@ export function ActivityFeed() {
         </h2>
         <Link to="/dashboard/activities" className="home-link">
           Lihat semua<span className="sr-only"> aktivitas</span>
-          <ArrowRight aria-hidden="true" />
         </Link>
       </div>
       {state.status === "loading" && (

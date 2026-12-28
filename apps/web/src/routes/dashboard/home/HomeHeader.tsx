@@ -42,9 +42,9 @@ export function HomeHeader({
         <h1 className="font-display text-h1 font-extrabold leading-tight tracking-[-0.03em] text-fg text-balance">
           {greeting(now)}, {firstName}.
         </h1>
-        <p className="mt-1.5 text-label text-fg2">
-          {DATE.format(now)}
-          {meta ? ` · ${meta}` : ""}
+        <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5 text-label text-fg2">
+          <span>{DATE.format(now)}</span>
+          {meta && <span>{meta}</span>}
         </p>
       </div>
       {children && <div className="home-actions">{children}</div>}

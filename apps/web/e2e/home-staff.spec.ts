@@ -4,6 +4,7 @@ import {
   openHermeticShell,
   type ApiMock,
 } from "./helpers/hermeticShell";
+import { createResponseGate } from "./helpers/responseGate";
 import { assertLocalDevOnlyTarget } from "./helpers/sidakJadwalShiftingHarness";
 import { findLowContrastText, setDocumentTheme } from "./helpers/textContrast";
 import { settleFiniteAnimations } from "./helpers/settleAnimations";
@@ -304,7 +305,9 @@ test.describe("Beranda staff", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
   });
 
-  test("trainer: urutan section dan tanpa elemen lama", async ({ page }) => {
+  test("trainer: urutan section dan pintasan tanpa duplikasi", async ({
+    page,
+  }, testInfo) => {
     const audit = await openHermeticShell(page, {
       path: "/dashboard",
       apiMocks: mocks(ok(ATTENTION_ITEMS)),
@@ -333,6 +336,25 @@ test.describe("Beranda staff", () => {
     expect(order.filter((text) => expected.includes(text.trim()))).toEqual(
       expected,
     );
+
+    const shortcuts = main.getByRole("region", { name: "Pintasan" });
+    for (const href of ["/sidak/input", "/tna"]) {
+      await expect(shortcuts.locator(`a[href="${href}"]`)).toHaveCount(0);
+    }
+    const performance = shortcuts.getByRole("link", {
+      name: "Performa agen",
+      exact: true,
+    });
+    await expect(performance).toHaveAttribute("href", "/sidak/agents");
+    await expect(performance.getByText("Performa agen")).toHaveCSS(
+      "text-decoration-line",
+      "underline",
+    );
+    await expect(main.locator("svg.lucide-arrow-right")).toHaveCount(0);
+    await page.screenshot({ path: testInfo.outputPath("beranda-desktop.png") });
+    await shortcuts.screenshot({
+      path: testInfo.outputPath("beranda-pintasan.png"),
+    });
 
     for (const gone of ["Workspace Terpadu", "Opsi Manajerial"]) {
       await expect(main.getByText(gone)).toHaveCount(0);
@@ -369,7 +391,7 @@ test.describe("Beranda staff", () => {
       "Terjauh: Rina Kusuma (81,4), Dimas Prakoso (84,0), Sari Wulandari (85,2) dan 9 lainnya",
     );
     await expect(
-      rows.nth(1).getByRole("link", { name: /Lihat 12 agen/ }),
+      rows.nth(1).getByRole("link", { name: /Lihat agen/ }),
     ).toHaveAttribute("href", "/sidak/agents?status=below&tahun=2026&bulan=9");
     await expect(rows.nth(1)).toContainText("September 2026");
 
@@ -735,7 +757,7 @@ test.describe("Beranda staff", () => {
     await expect(range).toHaveText("Semua bulan");
     await expect(card).toContainText("Jan–Des 2026");
     await expect(chartRows(card)).toHaveCount(6);
-    await expect(services).toContainText("Sep 26 · 30 temuan");
+    await expect(services).toContainText("30 temuan pada Sep 26");
     await expect(link).toHaveAttribute("href", /tahun=2026&dari=9&sampai=9/);
     // Header tetap menyebut periode terakhir yang sebenarnya.
     await expect(content(page)).toContainText("Periode QA terakhir: Jan 27");
@@ -803,7 +825,7 @@ test.describe("Beranda staff", () => {
     });
     const card = page.getByRole("region", { name: "Temuan per layanan" });
     // Hanya periode terakhir di rentang, bukan jumlah seluruh rentang.
-    await expect(card).toContainText("Sep 26 · 30 temuan", {
+    await expect(card).toContainText("30 temuan pada Sep 26", {
       timeout: 20000,
     });
     const rows = card.getByRole("listitem");
@@ -819,10 +841,10 @@ test.describe("Beranda staff", () => {
     const range = monthRangeTrigger(trendCard(page));
     await pickMonthRange(range, "Juli", "Oktober");
     // Juli–Okt: periode terakhirnya tetap September.
-    await expect(card).toContainText("Sep 26 · 30 temuan");
+    await expect(card).toContainText("30 temuan pada Sep 26");
 
     await pickMonthRange(range, "Juli", "Agustus");
-    await expect(card).toContainText("Agu 26 · 40 temuan");
+    await expect(card).toContainText("40 temuan pada Agu 26");
     await expect(rows.nth(0)).toHaveText(/Call\s*25\s*63%\s*−7%/);
     await expect(rows.nth(1)).toHaveText(/Chat\s*15\s*38%\s*−6%/);
     // Periode terakhir di header tidak ikut menyempit bersama filter.
@@ -838,7 +860,7 @@ test.describe("Beranda staff", () => {
       apiMocks: mocks(ok([]), 200, () => seriesFrom(RISING_PERIODS)),
     });
     const card = page.getByRole("region", { name: "Temuan per layanan" });
-    await expect(card).toContainText("Sep 26 · 29 temuan", {
+    await expect(card).toContainText("29 temuan pada Sep 26", {
       timeout: 20000,
     });
     const rows = card.getByRole("listitem");
@@ -902,7 +924,7 @@ test.describe("Beranda staff", () => {
       apiMocks: mocks(ok([]), 200, () => seriesFrom(zero)),
     });
     const card = page.getByRole("region", { name: "Temuan per layanan" });
-    await expect(card).toContainText("Sep 26 · 0 temuan", { timeout: 20000 });
+    await expect(card).toContainText("0 temuan pada Sep 26", { timeout: 20000 });
     const rows = card.getByRole("listitem");
     await expect(rows).toHaveCount(2);
     await expect(rows.filter({ hasText: "Call" })).toHaveText(
@@ -982,78 +1004,105 @@ test.describe("Beranda staff", () => {
     expectHermetic(audit);
   });
 
-  test("mobile: dua aksi sebaris dan baris Perlu perhatian ringkas yang bisa diketuk", async ({
-    page,
-  }, testInfo) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    const audit = await openHermeticShell(page, {
-      path: "/dashboard",
-      apiMocks: mocks(ok(ATTENTION_ITEMS)),
-    });
-    const main = content(page);
-    const primary = main.getByRole("link", {
-      name: "Input temuan",
-      exact: true,
-    });
-    await expect(primary).toBeVisible({ timeout: 20000 });
-    const secondary = main.getByRole("link", { name: "Prioritas agen", exact: true });
-    const heading = main.getByRole("heading", { level: 1 });
-    const [primaryBox, secondaryBox, headingBox] = await Promise.all([
-      primary.boundingBox(),
-      secondary.boundingBox(),
-      heading.boundingBox(),
-    ]);
-    // Dua tombol berbagi satu baris (390 − 2 × 16px gutter − 8px jarak).
-    expect(Math.abs(primaryBox!.y - secondaryBox!.y)).toBeLessThanOrEqual(1);
-    expect(Math.abs(primaryBox!.width - secondaryBox!.width)).toBeLessThanOrEqual(1);
-    expect(primaryBox!.width + secondaryBox!.width).toBeGreaterThanOrEqual(340);
-    expect(primaryBox!.height).toBeGreaterThanOrEqual(44);
-    expect(Math.abs(primaryBox!.x - headingBox!.x)).toBeLessThanOrEqual(1);
+  test(
+    "mobile: dua aksi sebaris dan baris Perlu perhatian ringkas yang bisa diketuk",
+    { tag: "@hp" },
+    async ({ page }, testInfo) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      const attention = createResponseGate();
+      const audit = await openHermeticShell(page, {
+        path: "/dashboard",
+        apiMocks: mocks(ok(ATTENTION_ITEMS)),
+        beforeNavigate: async (browserPage) => {
+          await browserPage.route("**/api/v1/home/attention", async (route) => {
+            await attention.promise;
+            await route.fallback();
+          });
+        },
+      });
+      const section = attentionSection(page);
+      const loading = section
+        .locator('[aria-busy="true"] .home-attention-row')
+        .first();
+      let loadingHeight: number;
+      try {
+        await expect(loading).toBeVisible({ timeout: 20000 });
+        loadingHeight = (await loading.boundingBox())!.height;
+        await section.screenshot({
+          path: testInfo.outputPath("attention-loading.png"),
+        });
+      } finally {
+        attention.release();
+      }
+      const main = content(page);
+      const primary = main.getByRole("link", {
+        name: "Input temuan",
+        exact: true,
+      });
+      await expect(primary).toBeVisible({ timeout: 20000 });
+      const secondary = main.getByRole("link", {
+        name: "Prioritas agen",
+        exact: true,
+      });
+      const heading = main.getByRole("heading", { level: 1 });
+      const [primaryBox, secondaryBox, headingBox] = await Promise.all([
+        primary.boundingBox(),
+        secondary.boundingBox(),
+        heading.boundingBox(),
+      ]);
+      // Dua tombol berbagi satu baris (390 − 2 × 16px gutter − 8px jarak).
+      expect(Math.abs(primaryBox!.y - secondaryBox!.y)).toBeLessThanOrEqual(1);
+      expect(Math.abs(primaryBox!.width - secondaryBox!.width)).toBeLessThanOrEqual(
+        1,
+      );
+      expect(primaryBox!.width + secondaryBox!.width).toBeGreaterThanOrEqual(340);
+      expect(primaryBox!.height).toBeGreaterThanOrEqual(44);
+      expect(Math.abs(primaryBox!.x - headingBox!.x)).toBeLessThanOrEqual(1);
 
-    // Hitungan "menunggu" sebaris dengan judul section.
-    const section = attentionSection(page);
-    const [titleBox, subBox] = await Promise.all([
-      section.getByRole("heading", { name: "Perlu perhatian" }).boundingBox(),
-      section.getByText("3 hal menunggu Anda").boundingBox(),
-    ]);
-    expect(subBox!.y).toBeLessThan(titleBox!.y + titleBox!.height);
-    expect(subBox!.x).toBeGreaterThan(titleBox!.x + titleBox!.width);
+      // Hitungan "menunggu" sebaris dengan judul section.
+      await expect(section.getByText("3 hal menunggu Anda")).toBeVisible();
+      const [titleBox, subBox] = await Promise.all([
+        section.getByRole("heading", { name: "Perlu perhatian" }).boundingBox(),
+        section.getByText("3 hal menunggu Anda").boundingBox(),
+      ]);
+      expect(subBox!.y).toBeLessThan(titleBox!.y + titleBox!.height);
+      expect(subBox!.x).toBeGreaterThan(titleBox!.x + titleBox!.width);
 
-    // Baris ringkas: tombol tindakan jadi panah di kanan judul, satu baris
-    // setinggi target sentuh, dan seluruh baris bisa diketuk. Ukur setelah
-    // baris selesai muncul (animasi naik 8px), bukan di tengah geraknya.
-    const row = section.getByRole("listitem").first();
-    const cta = row.getByRole("link", { name: /Tinjau/ });
-    await expect(cta).toBeVisible();
-    await settleFiniteAnimations(page);
-    const [rowBox, title, ctaBox] = await Promise.all([
-      row.boundingBox(),
-      row.getByText("Permintaan akses leader", { exact: true }).boundingBox(),
-      cta.boundingBox(),
-    ]);
-    expect(ctaBox!.x).toBeGreaterThan(title!.x + title!.width);
-    expect(ctaBox!.width).toBeGreaterThanOrEqual(44);
-    expect(ctaBox!.height).toBeGreaterThanOrEqual(44);
-    expect(rowBox!.height).toBeGreaterThanOrEqual(64);
-    expect(rowBox!.height).toBeLessThanOrEqual(80);
-    // Titik di kiri baris (di atas angka) tetap mengenai tautan tindakan.
-    const hitHref = await page.evaluate(
-      ([x, y]) =>
-        document.elementFromPoint(x, y)?.closest("a")?.getAttribute("href") ??
-        null,
-      [rowBox!.x + 20, rowBox!.y + rowBox!.height / 2],
-    );
-    expect(hitHref).toBe("/dashboard/access-approval");
+      const row = section.getByRole("listitem").first();
+      const link = row.getByRole("link", { name: /Tinjau/ });
+      const label = link.getByText("Tinjau", { exact: true });
+      const title = link.getByText("Permintaan akses leader", { exact: true });
+      await expect(label).toHaveCSS("text-decoration-line", "underline");
+      await settleFiniteAnimations(page);
+      const [rowBox, titleBoxInRow, labelBox, linkBox] = await Promise.all([
+        row.boundingBox(),
+        title.boundingBox(),
+        label.boundingBox(),
+        link.boundingBox(),
+      ]);
+      expect(labelBox!.y).toBeGreaterThan(titleBoxInRow!.y + titleBoxInRow!.height);
+      expect(Math.abs(labelBox!.x - titleBoxInRow!.x)).toBeLessThanOrEqual(1);
+      expect(linkBox!.height).toBeGreaterThanOrEqual(64);
+      expect(Math.abs(linkBox!.height - loadingHeight)).toBeLessThanOrEqual(4);
+      // Titik di kiri baris (di atas angka) tetap mengenai tautan tindakan.
+      const hitHref = await page.evaluate(
+        ([x, y]) =>
+          document.elementFromPoint(x, y)?.closest("a")?.getAttribute("href") ??
+          null,
+        [rowBox!.x + 20, rowBox!.y + rowBox!.height / 2],
+      );
+      expect(hitHref).toBe("/dashboard/access-approval");
 
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - window.innerWidth,
-    );
-    expect(overflow).toBeLessThanOrEqual(0);
-    await page.screenshot({
-      path: testInfo.outputPath("attention-mobile.png"),
-    });
-    expectHermetic(audit);
-  });
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
+      await page.screenshot({
+        path: testInfo.outputPath("attention-mobile.png"),
+      });
+      expectHermetic(audit);
+    },
+  );
 
   test("leader: aksi ranking tim, scope tim, tanpa aktivitas dan input temuan", async ({
     page,
@@ -1086,15 +1135,13 @@ test.describe("Beranda staff", () => {
       "Terjauh: Yudi Hartono (78,0), Lestari Puspita (88,5), Bagas Nugroho (90,0) dan 1 lainnya",
     );
     await expect(
-      attentionSection(page).getByRole("link", { name: /Lihat 4 agen/ }),
+      attentionSection(page).getByRole("link", { name: /Lihat agen/ }),
     ).toHaveAttribute("href", "/sidak/agents?status=below");
     await expect(
       main.getByRole("heading", { name: "Aktivitas terakhir" }),
     ).toHaveCount(0);
     const shortcuts = page.getByRole("region", { name: "Pintasan" });
-    await expect(
-      shortcuts.getByRole("link", { name: /Ranking agen/ }),
-    ).toBeVisible();
+    await expect(shortcuts.locator('a[href="/sidak/ranking"]')).toHaveCount(0);
     await expect(
       shortcuts.getByRole("link", { name: /Input temuan/ }),
     ).toHaveCount(0);

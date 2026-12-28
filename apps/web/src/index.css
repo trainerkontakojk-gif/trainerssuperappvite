@@ -1255,7 +1255,7 @@
   }
   @media (prefers-reduced-motion: no-preference) and (max-width: 1023px) {
     .ranking-row,
-    ul.home-attention > .home-attention-row,
+    ul.home-attention > li > .home-attention-row,
     .home-shortcut {
       transition-property: transform, background-color;
       transition-duration: 0.15s;
@@ -1264,7 +1264,7 @@
     .ranking-row:active {
       transform: scale(0.985);
     }
-    ul.home-attention > .home-attention-row:active,
+    ul.home-attention > li > .home-attention-row:active,
     .home-shortcut:active {
       transform: scale(0.98);
     }
@@ -1337,19 +1337,15 @@
   .home-link {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
     min-height: 44px;
     font-size: 13px;
     color: var(--fg2);
+    text-decoration: underline;
     text-underline-offset: 3px;
   }
-  .home-link:hover {
+  .home-link:hover,
+  .home-attention-row:is(:hover, :focus-visible) .home-link {
     color: var(--fg);
-    text-decoration: underline;
-  }
-  .home-link svg {
-    width: 14px;
-    height: 14px;
   }
   .home-panel {
     padding: 20px;
@@ -1387,8 +1383,30 @@
     padding: 14px 16px 14px 20px;
   }
   .home-attention-row + .home-attention-row,
-  li + li > .home-attention-row {
+  .home-attention > li + li {
     border-top: 1px solid var(--border);
+  }
+  .home-attention > li:first-child > .home-attention-row {
+    border-start-start-radius: 11px;
+    border-start-end-radius: 11px;
+  }
+  .home-attention > li:last-child > .home-attention-row {
+    border-end-start-radius: 11px;
+    border-end-end-radius: 11px;
+  }
+  a.home-attention-row:is(:hover, :focus-visible) {
+    background: color-mix(in oklab, var(--surface), var(--fg) 5%);
+  }
+  a.home-attention-row:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+  }
+  .home-attention-row [data-slot="skeleton"],
+  .home-grid[aria-busy="true"] [data-slot="skeleton"] {
+    background: var(--border);
+  }
+  .home-attention-action {
+    min-height: 44px;
   }
   .home-attention-count {
     font-family: var(--font-display);
@@ -1418,14 +1436,17 @@
       margin-top: 0;
       text-align: right;
     }
-    /* Baris ringkas: angka, teks, panah; seluruh baris jadi tautan (lihat
-       AttentionList). */
     .home-attention-row {
-      position: relative;
-      grid-template-columns: 36px minmax(0, 1fr) auto;
-      gap: 12px;
+      grid-template-columns: 36px minmax(0, 1fr);
+      align-items: start;
+      gap: 4px 12px;
       min-height: 64px;
-      padding: 10px 4px 10px 14px;
+      padding: 10px 14px;
+    }
+    .home-attention-row > .home-attention-action {
+      grid-column: 2;
+      justify-self: start;
+      min-height: 20px;
     }
     .home-attention-count {
       font-size: 22px;
@@ -1494,23 +1515,12 @@
     width: 18px;
     height: 18px;
     flex: none;
-    color: var(--mc, var(--fg2));
-  }
-  .home-shortcut-arrow {
-    width: 16px;
-    height: 16px;
-    flex: none;
-    color: var(--fg3);
-    transition: transform 0.15s ease;
-  }
-  .home-shortcut:hover .home-shortcut-arrow {
     color: var(--fg2);
-    transform: translateX(2px);
   }
 
   /* Baris "Perlu perhatian" muncul berurutan setelah data termuat. */
   @media (prefers-reduced-motion: no-preference) {
-    ul.home-attention > .home-attention-row {
+    ul.home-attention > li {
       animation: motion-rise 0.4s cubic-bezier(0.16, 1, 0.3, 1)
         calc(min(var(--i, 0), 8) * 60ms) backwards;
     }
@@ -1690,14 +1700,13 @@
   .home-bars {
     display: flex;
     flex-direction: column;
-    align-self: stretch;
   }
   .home-bar-list {
     margin-top: 16px;
   }
   .home-bar-row {
     display: grid;
-    grid-template-columns: 88px minmax(0, 1fr) 40px 40px 48px;
+    grid-template-columns: minmax(0, 1fr) 40px 40px 48px;
     align-items: center;
     gap: 8px;
     min-height: 32px;
@@ -1706,40 +1715,6 @@
   .home-bar-name {
     color: var(--fg2);
     white-space: nowrap;
-  }
-  .home-bar-track {
-    height: 8px;
-    overflow: hidden;
-    border-radius: 4px;
-    background: color-mix(in srgb, var(--fg) 8%, transparent);
-  }
-  .home-bar-track span {
-    display: block;
-    height: 100%;
-    border-radius: 4px;
-    background: var(--fg2);
-  }
-  .home-bar-row:first-child .home-bar-track span {
-    background: var(--fg);
-  }
-  /* Batang tumbuh dari kiri saat daftar pertama kali terlihat
-     (`data-shown`, lihat ServiceBreakdown). */
-  @media (prefers-reduced-motion: no-preference) {
-    .home-bar-track span {
-      transform-origin: left center;
-    }
-    .home-bar-list:not([data-shown]) .home-bar-track span {
-      transform: scaleX(0);
-    }
-    .home-bar-list[data-shown] .home-bar-track span {
-      animation: home-bar-grow 0.6s var(--ease-sheet)
-        calc(min(var(--i, 0), 8) * 70ms) backwards;
-    }
-  }
-  @keyframes home-bar-grow {
-    from {
-      transform: scaleX(0);
-    }
   }
   .home-bar-value {
     text-align: right;
@@ -1791,8 +1766,7 @@
   }
   .home-bars-link {
     align-self: flex-start;
-    margin-top: auto;
-    padding-top: 12px;
+    margin-top: 8px;
   }
   @media (max-width: 1023px) {
     .home-trend,

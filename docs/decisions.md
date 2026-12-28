@@ -2,6 +2,7 @@
 
 Satu baris per keputusan, terbaru di atas: tanggal, keputusannya, siapa yang memutuskan, dan alasan singkat. Untuk desain teknis yang panjang, pakai file di `docs/adr/`. Aturan yang dihapus dari `AGENTS.md` saat ditinjau juga dicatat di sini.
 
+- 2026-12-28: Beranda staff memakai satu tautan berlabel per baris Perlu perhatian. Pintasan hanya memuat tujuan tambahan, dan ringkasan layanan menampilkan angka secara langsung. Label aksi bergaris bawah menggantikan panah yang mengulang maknanya. (Tindak lanjut contoh deslop-ui dari Fajar)
 - 2026-12-28: Semua halaman TNA menampilkan navigasi modul; tab turun ke baris berikutnya saat ruang sempit. Rincian program EFEK punya pilihan urutan peserta yang terlihat di ponsel. (Tindak lanjut audit layout Fajar)
 - 2026-12-28: Nama sesi EFEK menawarkan nama unik lintas program agar trainer tidak perlu mengetik ulang. Nama baru tetap bisa diketik. (Permintaan Fajar)
 - 2026-12-28: Tab Model di Monitoring, EFEK, rincian program, halaman detail TNA, dan Ranking diringkas dengan aturan yang sama. Akibatnya: jejak lokasi di dalam halaman detail TNA menjadi satu tautan kembali, penjelasan proper input di EFEK pindah ke ⓘ, daftar tingkat yang didukung dan riwayat tingkat berpikir dilipat, dan Ranking tidak lagi menulis cakupan serta aturan urutan (tetap ada di file unduhan). (Fajar menyetujui mockup)

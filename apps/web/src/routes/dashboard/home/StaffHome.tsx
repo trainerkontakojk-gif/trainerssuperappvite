@@ -26,6 +26,9 @@ export function StaffHome({
 }) {
   const trend = useDashboardTrend();
   const canManageSidak = isCapabilityAllowed(role, "sidak.config.manage");
+  const primaryAction = canManageSidak
+    ? { href: "/sidak/input", label: "Input temuan", Icon: Plus }
+    : { href: "/sidak/ranking", label: "Ranking tim", Icon: Trophy };
   const canReadActivity = isCapabilityAllowed(role, "admin.activityLogs.read");
 
   return (
@@ -36,23 +39,13 @@ export function StaffHome({
           trend.latestLabel ? `Periode QA terakhir: ${trend.latestLabel}` : null
         }
       >
-        {canManageSidak ? (
-          <Link
-            to={"/sidak/input" as any}
-            className={buttonVariants({ className: "min-h-[44px] gap-2" })}
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Input temuan
-          </Link>
-        ) : (
-          <Link
-            to={"/sidak/ranking" as any}
-            className={buttonVariants({ className: "min-h-[44px] gap-2" })}
-          >
-            <Trophy className="h-4 w-4" aria-hidden="true" />
-            Ranking tim
-          </Link>
-        )}
+        <Link
+          to={primaryAction.href as any}
+          className={buttonVariants({ className: "min-h-[44px] gap-2" })}
+        >
+          <primaryAction.Icon className="h-4 w-4" aria-hidden="true" />
+          {primaryAction.label}
+        </Link>
         {isCapabilityAllowed(role, "tna.read") && (
           <Link
             to={"/tna" as any}
@@ -70,8 +63,20 @@ export function StaffHome({
 
       {trend.status === "loading" && (
         <div className="home-grid" aria-busy="true">
-          <Skeleton className="h-[420px] w-full rounded-xl" />
-          <Skeleton className="h-[420px] w-full rounded-xl" />
+          <div className="home-panel home-trend flex flex-col gap-4">
+            <Skeleton className="h-6 w-36" />
+            <Skeleton className="h-[46px] w-72 max-w-full" />
+            <Skeleton className="h-10 w-56 max-w-full" />
+            <Skeleton className="h-[200px] w-full lg:h-[240px]" />
+            <Skeleton className="h-5 w-40" />
+          </div>
+          <div className="home-panel home-bars gap-4">
+            <Skeleton className="h-6 w-40 max-w-full" />
+            <Skeleton className="h-4 w-28" />
+            <Skeleton className="h-8 w-full" />
+            <Skeleton className="h-8 w-full" />
+            <Skeleton className="h-5 w-32" />
+          </div>
           <span className="sr-only">Memuat tren temuan</span>
         </div>
       )}
@@ -109,7 +114,7 @@ export function StaffHome({
 
       <div className={canReadActivity ? "home-grid" : undefined}>
         {canReadActivity && <ActivityFeed />}
-        <Shortcuts role={role} />
+        <Shortcuts role={role} primaryHref={primaryAction.href} />
       </div>
     </div>
   );

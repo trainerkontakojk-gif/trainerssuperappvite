@@ -1,7 +1,4 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight } from "lucide-react";
-import { type CSSProperties } from "react";
-import { useSeenOnce } from "@/hooks/useSeenOnce";
 import { serviceLabel, type TrendData } from "./useDashboardTrend";
 
 const NUMBER = new Intl.NumberFormat("id-ID");
@@ -71,8 +68,6 @@ export function ServiceBreakdown({ trend }: { trend: TrendData }) {
     })
     .filter((row) => row.value > 0 || valueAt(row.service, previousIndex) > 0)
     .sort((a, b) => b.value - a.value);
-  const max = Math.max(1, rows[0]?.value ?? 0);
-  const [listRef, barsSeen] = useSeenOnce<HTMLUListElement>(rows.length > 0);
   const riser = rows
     .filter((row) => row.change !== null && row.change >= 5)
     .sort(
@@ -91,28 +86,17 @@ export function ServiceBreakdown({ trend }: { trend: TrendData }) {
       </h2>
       <p className="home-section-sub">
         {latestLabel
-          ? `${latestLabel} · ${NUMBER.format(total)} temuan`
+          ? `${NUMBER.format(total)} temuan pada ${latestLabel}`
           : "Belum ada periode QA"}
       </p>
       {rows.length > 0 ? (
-        <ul
-          ref={listRef}
-          className="home-bar-list"
-          data-shown={barsSeen ? "" : undefined}
-        >
-          {rows.map((row, index) => {
+        <ul className="home-bar-list">
+          {rows.map((row) => {
             const label = serviceLabel(row.service);
             const change = changeLabel(row.change);
             return (
-              <li
-                key={row.service}
-                className="home-bar-row"
-                style={{ "--i": index } as CSSProperties}
-              >
+              <li key={row.service} className="home-bar-row">
                 <span className="home-bar-name">{label}</span>
-                <span className="home-bar-track" aria-hidden="true">
-                  <span style={{ width: `${(row.value / max) * 100}%` }} />
-                </span>
                 <span className="home-bar-value">
                   {NUMBER.format(row.value)}
                 </span>
@@ -154,7 +138,6 @@ export function ServiceBreakdown({ trend }: { trend: TrendData }) {
         {riser
           ? `Buka SIDAK untuk ${serviceLabel(riser.service)}`
           : "Buka Dashboard SIDAK"}
-        <ArrowRight aria-hidden="true" />
       </Link>
     </section>
   );

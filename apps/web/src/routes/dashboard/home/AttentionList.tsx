@@ -4,12 +4,12 @@ import {
   type HomeAttentionItem,
   type HomeAttentionKind,
 } from "@trainers/types";
-import { Cake, ChevronRight } from "lucide-react";
+import { Cake } from "lucide-react";
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { homeClient, unwrapResponse } from "../../../lib/api";
 import StatePanel from "@/components/ui/state-panel";
 import { CountUp } from "@/components/motion/CountUp";
-import { Button, buttonVariants } from "../../../components/ui/button";
+import { Button } from "../../../components/ui/button";
 import { Skeleton } from "../../../components/ui/skeleton";
 
 const MONTH = new Intl.DateTimeFormat("id-ID", {
@@ -34,14 +34,6 @@ type Copy = {
   /** Query tambahan pada tautan CTA (mis. filter status daftar agen). */
   search?: Record<string, string | number | boolean>;
 };
-
-/**
- * Di HP (≤ 560px) tombol tindakan menjadi panah 44px di kanan baris, dan
- * `::after`-nya menutupi seluruh baris supaya baris bisa diketuk. Nama
- * aksesibelnya tetap teks tombol + judul.
- */
-const ATTENTION_CTA_MOBILE =
-  "min-h-[44px] shrink-0 max-[560px]:static max-[560px]:size-[44px] max-[560px]:border-0 max-[560px]:bg-transparent max-[560px]:p-0 max-[560px]:shadow-none max-[560px]:after:absolute max-[560px]:after:inset-0 max-[560px]:after:rounded-[inherit] max-[560px]:after:content-['']";
 
 /** Pengingat, bukan tindakan: tanpa angka dan tidak ikut "hal menunggu". */
 const REMINDER_KINDS = new Set<HomeAttentionKind>(["upcoming_birthday"]);
@@ -112,7 +104,7 @@ const COPY: Record<HomeAttentionKind, (item: HomeAttentionItem) => Copy> = {
     }`,
     module: "SIDAK",
     moduleColor: "var(--module-sidak)",
-    cta: `Lihat ${item.count} agen`,
+    cta: "Lihat agen",
     href: "/sidak/agents",
     // Daftar agen membuka filter "Di bawah target 95" yang sama.
     search: {
@@ -211,6 +203,12 @@ export function AttentionList() {
         <h2 id="home-attention-title" className="home-section-title">
           Perlu perhatian
         </h2>
+        {state.status === "loading" && (
+          <Skeleton
+            aria-hidden="true"
+            className="home-section-sub h-[19.5px] w-32 bg-border"
+          />
+        )}
         {waiting > 0 && (
           <p className="home-section-sub">{waiting} hal menunggu Anda</p>
         )}
@@ -221,9 +219,12 @@ export function AttentionList() {
           {[0, 1, 2].map((i) => (
             <div key={i} className="home-attention-row">
               <Skeleton className="h-7 w-8" />
-              <div className="flex flex-1 flex-col gap-2">
-                <Skeleton className="h-4 w-56" />
+              <div className="flex h-[40px] min-w-0 flex-col justify-center gap-2">
+                <Skeleton className="h-4 w-56 max-w-full" />
                 <Skeleton className="h-3 w-72 max-w-full" />
+              </div>
+              <div className="home-attention-action flex items-center">
+                <Skeleton className="h-3 w-20" />
               </div>
             </div>
           ))}
@@ -266,60 +267,50 @@ export function AttentionList() {
               const copy = COPY[item.kind](item);
               const lines = detailLines(item);
               return (
-                <li
-                  key={item.kind}
-                  className="home-attention-row"
-                  style={{ "--i": index } as CSSProperties}
-                >
-                  <span className="home-attention-count">
-                    {REMINDER_KINDS.has(item.kind) ? (
-                      <Cake
-                        className="h-6 w-6"
-                        style={{ color: copy.moduleColor }}
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      <CountUp value={item.count} />
-                    )}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-label font-semibold text-fg">
-                      {copy.title}
-                    </p>
-                    <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-caption text-fg2">
-                      <span className="inline-flex items-center gap-1.5">
-                        <span
-                          className="h-1.5 w-1.5 rounded-full"
-                          style={{ background: copy.moduleColor }}
-                          aria-hidden="true"
-                        />
-                        {copy.module}
-                      </span>
-                      <span>{copy.meta}</span>
-                    </p>
-                    {lines.map((line) => (
-                      <p
-                        key={line}
-                        className="mt-1 text-caption text-fg2 max-[560px]:line-clamp-2"
-                      >
-                        {line}
-                      </p>
-                    ))}
-                  </div>
+                <li key={item.kind} style={{ "--i": index } as CSSProperties}>
                   <Link
                     to={copy.href as any}
                     search={copy.search as any}
-                    className={buttonVariants({
-                      variant: "outline",
-                      className: ATTENTION_CTA_MOBILE,
-                    })}
+                    className="home-attention-row"
                   >
-                    <span className="max-[560px]:sr-only">{copy.cta}</span>
-                    <span className="sr-only">: {copy.title}</span>
-                    <ChevronRight
-                      className="hidden size-[18px] text-fg2 max-[560px]:block"
-                      aria-hidden="true"
-                    />
+                    <span className="home-attention-count">
+                      {REMINDER_KINDS.has(item.kind) ? (
+                        <Cake
+                          className="h-6 w-6"
+                          style={{ color: copy.moduleColor }}
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <CountUp value={item.count} />
+                      )}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-label font-semibold text-fg">
+                        {copy.title}
+                      </p>
+                      <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-caption text-fg2">
+                        <span className="inline-flex items-center gap-1.5">
+                          <span
+                            className="h-1.5 w-1.5 rounded-full"
+                            style={{ background: copy.moduleColor }}
+                            aria-hidden="true"
+                          />
+                          {copy.module}
+                        </span>
+                        <span>{copy.meta}</span>
+                      </p>
+                      {lines.map((line) => (
+                        <p
+                          key={line}
+                          className="mt-1 text-caption text-fg2 max-[560px]:line-clamp-2"
+                        >
+                          {line}
+                        </p>
+                      ))}
+                    </div>
+                    <span className="home-link home-attention-action whitespace-nowrap">
+                      {copy.cta}
+                    </span>
                   </Link>
                 </li>
               );
