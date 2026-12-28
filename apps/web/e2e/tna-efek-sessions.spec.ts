@@ -6,6 +6,7 @@ import {
   ok,
   programs,
   sessionId,
+  sessions,
   summary,
   programReport,
   efekMocks,
@@ -238,4 +239,29 @@ test("leader tidak bisa membuka EFEK", async ({ page }) => {
   await openTna(page, "/tna/efek", efekMocks, "leader");
   await expect(page).not.toHaveURL(/\/tna\/efek/);
   await expect(page.getByRole("heading", { name: /EFEK/ })).toHaveCount(0);
+});
+
+test("@hp saran nama sesi unik dan tetap bisa diketik bebas", async ({
+  page,
+}) => {
+  const audit = await openTna(page, "/tna/efek/sesi/baru", [
+    ...efekMocks,
+    {
+      method: "GET",
+      path: "/api/v1/tna/efek/sessions",
+      body: ok({
+        items: [...sessions, { ...sessions[0]!, title: " Level Up Week Mei " }],
+      }),
+    },
+  ]);
+  const title = page.getByLabel("Nama sesi");
+  await title.click();
+  await expect(title).toHaveAttribute("list", "session-titles");
+  const options = page.locator("#session-titles option");
+  await expect(options).toHaveCount(2);
+  await expect(options.first()).toHaveAttribute("value", "Level Up Week Mei");
+  await expect(options.last()).toHaveAttribute("value", "Level Up Week Juli");
+  await title.fill("Level Up Week Januari 2027");
+  await expect(title).toHaveValue("Level Up Week Januari 2027");
+  expectHermetic(audit);
 });

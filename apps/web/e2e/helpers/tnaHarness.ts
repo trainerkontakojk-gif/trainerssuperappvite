@@ -166,6 +166,7 @@ export function planDetail(status: TnaPlan["status"] = "draft"): TnaPlanDetail {
 }
 const ok = (data: unknown) => ({ success: true, data });
 export const defaults: ApiMock[] = [
+  { method: "GET", path: "/api/v1/tna/efek/sessions", body: ok({ items: [] }) },
   { method: "GET", path: "/api/v1/me/access-status", body: ok({}) },
   {
     method: "GET",
