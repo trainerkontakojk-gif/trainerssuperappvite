@@ -614,7 +614,16 @@ test.describe("Workspace Profiler (hermetic)", () => {
     await expect(workspace.getByText("Rina Kartika").first()).toBeVisible({
       timeout: 20000,
     });
-    await expect(workspace.getByText("#OJK-001")).toBeVisible();
+    await expect(workspace.getByText("OJK-001")).toBeVisible();
+    // Tombol aksi tidak menimpa nama, sepanjang apa pun namanya.
+    const card = workspace.getByRole("button", {
+      name: "Buka profil Rina Kartika",
+    });
+    const name = await card.getByRole("heading").boundingBox();
+    const edit = await card
+      .getByRole("button", { name: "Edit Rina Kartika" })
+      .boundingBox();
+    expect(edit!.y).toBeGreaterThanOrEqual(name!.y + name!.height);
 
     const offenders = await findTextBelowFloor(page.locator("main").first());
     expect(offenders, offenders.join("\n")).toEqual([]);

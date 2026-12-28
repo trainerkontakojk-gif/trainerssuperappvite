@@ -192,7 +192,7 @@ test.describe("Daftar agen SIDAK (hermetic)", () => {
     const card = (name: string) =>
       page.getByRole("link", { name: `Lihat detail audit ${name}` });
     await expect(
-      page.getByText(/November 2025.*3 dari 6 agen punya catatan audit/),
+      page.getByText(/^6 agen, \d di bawah target, skor November 2025$/),
     ).toBeVisible();
     expect(audit.mockedApi).toContainEqual(
       expect.stringMatching(/\bmonth=latest(?:&|$)/),
@@ -201,19 +201,17 @@ test.describe("Daftar agen SIDAK (hermetic)", () => {
       "href",
       "/sidak/agents/clean",
     );
-    await expect(card("Dewi Anggraini")).toContainText("Tim: Tim Andi");
-    await expect(card("Dewi Anggraini")).toContainText("Batch: Batch Alpha");
+    await expect(card("Dewi Anggraini")).toContainText("Tim Andi");
+    await expect(card("Dewi Anggraini")).toContainText("Batch Alpha");
     await expect(card("Dewi Anggraini")).toContainText(/100[.,]0?%|100%/);
-    await expect(card("Dewi Anggraini")).toContainText("Bersih · 0 temuan");
-    await expect(card("Bayu Saputra")).toContainText(/vs Sep/);
+    await expect(card("Dewi Anggraini")).toContainText("Tanpa temuan");
+    await expect(card("Bayu Saputra")).toContainText("−4 poin");
     await expect(card("Eko Prasetyo")).toContainText(
-      "Belum ada catatan audit November",
+      "Belum ada audit November",
     );
     await expect(card("Eko Prasetyo")).toContainText(/Terakhir.*Sep.*99/);
-    await expect(card("Citra Lestari")).toContainText(
-      "Belum ada catatan audit 2025",
-    );
-    await expect(card("Citra Lestari")).not.toContainText(/Stabil|poin vs/);
+    await expect(card("Citra Lestari")).toContainText("Belum ada audit 2025");
+    await expect(card("Citra Lestari")).not.toContainText(/tetap|poin/);
     await expect(card("Fani Putri")).toContainText("Skor belum tersedia");
     expect((await cardNames(page)).slice(0, 2)).toEqual([
       "Bayu Saputra",
@@ -239,13 +237,13 @@ test.describe("Daftar agen SIDAK (hermetic)", () => {
     ]);
     await pickSelect(page, "Periode acuan", "Desember");
     await expect(
-      page.getByText(/Desember 2025.*0 dari 6 agen punya catatan audit/),
+      page.getByText(/6 agen, 0 di bawah target, skor Desember 2025$/),
     ).toBeVisible();
     await expect(card("Dewi Anggraini")).toContainText(
-      "Belum ada catatan audit Desember",
+      "Belum ada audit Desember",
     );
     await expect(card("Dewi Anggraini")).toContainText(/Terakhir.*Nov.*100/);
-    await expect(card("Dewi Anggraini")).not.toContainText("Bersih");
+    await expect(card("Dewi Anggraini")).not.toContainText("Tanpa temuan");
     expectHermetic(audit);
   });
 
@@ -365,7 +363,10 @@ test.describe("Daftar agen SIDAK (hermetic)", () => {
     await pickSelect(page, "Status", "Belum ada catatan audit September");
     expect(await cardNames(page)).toEqual(["Citra Lestari"]);
 
-    await page.getByRole("button", { name: "Atur ulang filter" }).first().click();
+    await page
+      .getByRole("button", { name: "Atur ulang filter" })
+      .first()
+      .click();
     await expect(selectTrigger(page, "Status")).toContainText("Semua status");
     expect(await cardNames(page)).toHaveLength(5);
     expectHermetic(audit);
@@ -374,11 +375,11 @@ test.describe("Daftar agen SIDAK (hermetic)", () => {
   test("ringkasan jumlah menyebut agen di bawah target", async ({ page }) => {
     const audit = await open(page);
     await expect(page.getByTestId("sidak-agents-count")).toHaveText(
-      "5 agen · 2 di bawah target",
+      "5 agen, 2 di bawah target, skor September " + PERIOD.year,
     );
     await pickSelect(page, "Status", "Memenuhi target");
     await expect(page.getByTestId("sidak-agents-count")).toHaveText(
-      "2 dari 5 agen · 2 di bawah target",
+      "2 dari 5 agen, 2 di bawah target, skor September " + PERIOD.year,
     );
     expectHermetic(audit);
   });
@@ -396,7 +397,7 @@ test.describe("Daftar agen SIDAK (hermetic)", () => {
       "Di bawah target 95",
     );
     await expect(page.getByTestId("sidak-agents-count")).toHaveText(
-      "2 dari 5 agen · 2 di bawah target",
+      "2 dari 5 agen, 2 di bawah target, skor September " + PERIOD.year,
     );
     // Hanya agen berskor di bawah 95, urut skor terendah.
     expect(await cardNames(page)).toEqual(["Andi Wijaya", "Bayu Saputra"]);
@@ -446,6 +447,66 @@ test.describe("Daftar agen SIDAK (hermetic)", () => {
     expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(2);
     expectHermetic(audit);
   });
+
+  test("desktop: satu baris per agen dengan satu kepala kolom", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const audit = await open(page);
+    const list = page.getByRole("region", {
+      name: "Daftar agen",
+      exact: true,
+    });
+    for (const column of [
+      "Agen",
+      "Tim",
+      "Batch",
+      "Skor",
+      "Status",
+      "Perubahan",
+    ]) {
+      await expect(list.getByText(column, { exact: true })).toHaveCount(1);
+    }
+    const rows = list.getByRole("link");
+    const boxes = await Promise.all(
+      (await rows.all()).map((row) => row.boundingBox()),
+    );
+    for (const [index, box] of boxes.entries()) {
+      expect(box!.x).toBe(boxes[0]!.x);
+      expect(box!.height).toBeLessThan(80);
+      if (index > 0) expect(box!.y).toBeGreaterThan(boxes[index - 1]!.y);
+    }
+    await page.screenshot({ path: test.info().outputPath("agen-desktop.png") });
+    expectHermetic(audit);
+  });
+
+  test(
+    "HP: baris ringkas memuat skor dan status, seluruh baris bisa diketuk",
+    { tag: "@hp" },
+    async ({ page }) => {
+      const audit = await open(page);
+      const row = page.getByRole("link", {
+        name: "Lihat detail audit Andi Wijaya",
+      });
+      await expect(
+        row.getByText("72,4%").filter({ visible: true }),
+      ).toHaveCount(1);
+      await expect(row.getByText("Perlu perhatian")).toBeVisible();
+      const box = await row.boundingBox();
+      expect(box!.height).toBeGreaterThanOrEqual(44);
+      expect(box!.height).toBeLessThan(90);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+      await page.screenshot({
+        path: test.info().outputPath("agen-hp.png"),
+        fullPage: true,
+      });
+      expectHermetic(audit);
+    },
+  );
 
   test("tanpa overflow horizontal di 390", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });

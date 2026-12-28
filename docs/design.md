@@ -102,7 +102,7 @@ Pakai Tailwind spacing scale konsisten: `4` (16px), `6` (24px), `8` (32px) sebag
 
 ### Kepala halaman
 
-- Semua halaman kerja memakai `PageHeader` (`components/ui/page-header.tsx`): titik warna modul + nama (bukan label kapital), `h1` 22px di HP dan 28px mulai 640px (Outfit 800, −0,02em), satu kalimat deskripsi `text-body` `--fg2`, baris info `text-caption`, aksi di kanan (di HP turun dan selebar layar, 44px). Paling banyak satu tombol utama.
+- Semua halaman kerja memakai `PageHeader` (`components/ui/page-header.tsx`): tanpa penanda modul di atas judul (nama modul sudah ada di breadcrumb dan sidebar), `h1` 22px di HP dan 28px mulai 640px (Outfit 800, −0,02em), paling banyak satu kalimat deskripsi `text-body` `--fg2` bila judul belum cukup, baris info `text-caption` hanya untuk hal yang belum terbaca di filter, aksi di kanan (di HP turun dan selebar layar, 44px). Paling banyak satu tombol utama.
 - Halaman yang kepalanya punya susunan sendiri memakai `pageTitleClass` untuk `h1`. Halaman depan KETIK/PDKT/Telefun dan Kegiatan tetap memakai hero, kecuali halaman depan KETIK/PDKT/Telefun di bawah 1024px: di sana dipakai `LandingMobile` (`components/simulation/landing/LandingMobile.tsx`), yaitu ringkasan progres, tombol alat berlabel, daftar baris yang bisa diketuk, dan "Mulai simulasi" yang menempel di atas tab bawah. Contoh telaah dibuka sebagai lembar bawah.
 - Halaman 404/403 memakai `SystemPage`: kode besar abu, `h1`, satu kalimat, tombol utama hitam.
 
@@ -130,7 +130,7 @@ Satu komponen untuk foto orang di seluruh aplikasi: `PersonPhoto` (`apps/web/src
 | ------ | -- | ---------- |
 | `xs` | 24 | Teks sebaris |
 | `sm` | 32 | Menu, pemilih akun, popover |
-| `md` | 40 | Baris Forecast, tabel peserta, daftar di dialog Statistik, kartu agen SIDAK |
+| `md` | 40 | Baris Forecast, tabel peserta, daftar di dialog Statistik, daftar agen SIDAK |
 | `lg` | 56 | Kartu peserta (ringkas) |
 | `xl` | 80 | Kartu peserta (nyaman) |
 | `2xl` | 120 | Kepala profil peserta, KTP saya, profil agen SIDAK (layar sempit) |
@@ -205,8 +205,8 @@ Kartu per entitas diperbolehkan ketika setiap kartu adalah target navigasi yang 
 ### Grafik tren dan forecast (SIDAK)
 
 - Garis putus-putus proyeksi total diberi pita "Kisaran perkiraan" dari `expectedError` (rata-rata galat mutlak backtest), bukan interval kepercayaan 95%. Pita ada di seri total, dan di seri parameter hanya bila pemanggil menyalakan `parameterRange` (halaman Forecast, satu seri tampil). Pita mulai selebar nol di titik aktual terakhir dan hilang bila `expectedError` null. Titik "berjalan" berupa titik kosong terpisah dari garis aktual, berwarna `--warning` (amber). Khusus halaman Forecast, grafik memakai garis netral dan menyorot lajur periode berjalan dengan label "Belum final". Bila proyeksi untuk bulan yang sama tersedia, garis vertikal menghubungkan kedua titik dan anotasi menyebut selisih temuan berjalan dikurangi proyeksi SES; angka itu belum merupakan hasil akhir. Di wadah sempit, keterangan berpindah ke bawah plot agar tidak menutupi data.
-- Halaman Forecast dibuka dengan satu kalimat kesimpulan ("Temuan {layanan} diperkirakan … sekitar {kisaran} per bulan hingga {bulan}") dan strip angka kunci (bulan selesai terakhir, periode berjalan berwarna amber berlabel bulannya saja, perkiraan berlabel bulan terakhir horizon). Grafik menampilkan satu seri lewat pemilih "Tampilkan" (Total temuan atau satu parameter). Di bawah grafik langsung tampil catatan metode (SES, sebelumnya regresi linear sederhana), baris metode · jumlah bulan data · horizon · periode terakhir, dan penjelasan proyeksi AI, tanpa tombol buka-tutup.
-- Panel "Parameter yang bergerak" mengelompokkan parameter menurut `summary.direction` dari API (Naik, perlu perhatian / Turun / Hampir tetap), urut |perubahan|, dengan angka bertanda dan "rata-rata {baseline} → {proyeksi}". Bawaan ringkas: maks 3 baris per kelompok naik/turun, sisanya disebut namanya dalam satu baris, hampir tetap jadi satu kalimat; tombol "Lihat semua {n} parameter" membuka semuanya. Klik baris memilih parameter itu di grafik dan menggulir ke grafik.
+- Halaman Forecast dibuka dengan satu kalimat kesimpulan ("Temuan {layanan} diperkirakan … sekitar {kisaran} per bulan hingga {bulan}") dan strip angka kunci (bulan selesai terakhir, periode berjalan berwarna amber berlabel bulannya saja, perkiraan berlabel bulan terakhir horizon). Grafik menampilkan satu seri lewat pemilih "Tampilkan" (Total temuan atau satu parameter). Di bawah grafik ada satu baris "Kepercayaan proyeksi {tinggi/sedang/rendah}, dihitung dari {n} bulan data." dengan metode (SES, sebelumnya regresi linear sederhana) di balik ⓘ, lalu penjelasan proyeksi AI. Daftar per parameter dari AI tidak dirender karena mengulang panel "Parameter yang bergerak".
+- Panel "Parameter yang bergerak" mengelompokkan parameter menurut `summary.direction` dari API (Naik, perlu perhatian / Turun / Hampir tetap), urut |perubahan|, dengan angka bertanda dan "rata-rata {baseline} → {proyeksi}". Bawaan ringkas: maks 3 baris per kelompok naik/turun, sisanya dan yang hampir tetap ada di balik tombol "Lihat semua {n} parameter". Klik baris memilih parameter itu di grafik dan menggulir ke grafik.
 - "Prioritas agen" memakai tab (Memburuk bawaan, Membaik, Stabil/stagnan, Pantauan), tiap tab bertitik warna status dan jumlah agen; jumlah hanya ada di tab. Label tab netral (warna status hanya di titik), dan baris agen di dalam tab tidak mengulang lencana statusnya. Daftar tab bergulir di dalam wadahnya sendiri di layar sempit, bukan halaman.
 - Baris agen di desktop (≥ lg) memakai satu template kolom bersama header: Agen │ Temuan (terakhir → prediksi) │ vs rata-rata lama │ Skor │ Data │ Tren temuan, sehingga angka antar agen sejajar. "vs rata-rata lama" adalah selisih temuan sekarang terhadap rata-rata bulan sebelum 3 bulan terakhir, ditulis "+0,8 temuan" dengan penjelasan di `title`, dan menentukan tab Memburuk/Membaik. Tren temuan adalah grafik kecil satu seri (garis aktual bertinta teks, segmen putus-putus ke prediksi) yang dibacakan lewat `aria-label`. Di bawah lg: nama + grafik kecil, tiga angka sebaris berlabel, lalu satu baris data.
 
@@ -230,7 +230,8 @@ Kartu per entitas diperbolehkan ketika setiap kartu adalah target navigasi yang 
 
 ### Dashboard SIDAK
 
-- **Urutan:** Kesimpulan → indikator utama → Ringkasan temuan → Tren temuan (satu baris penuh) → Posisi agen → Parameter teratas dan Kapan temuan terjadi (sebaris di layar lebar: apa dan kapan).
+- **Urutan:** Kesimpulan → indikator utama → Tren temuan (satu baris penuh) → Posisi agen → Parameter teratas dan Kapan temuan terjadi (sebaris di layar lebar: apa dan kapan).
+- **Satu fakta sekali:** perubahan periode terbaru dan parameter yang naik hanya di Kesimpulan; arti tiap indikator di balik ⓘ (`InfoTip`) di samping labelnya; jumlah temuan kritikal di keterangan Parameter teratas; perkiraan satu baris di kepala Tren temuan (`SidakForecastLine`).
 - **Tren temuan** memakai pola grafik Forecast:
   - satu seri lewat pemilih "Tampilkan" (Total temuan atau satu parameter), kembali ke total saat cakupan berubah;
   - proyeksi selalu tampil bila tersimpan;
@@ -242,7 +243,7 @@ Kartu per entitas diperbolehkan ketika setiap kartu adalah target navigasi yang 
   - data dari seluruh ranking cakupan aktif (`/sidak/ranking`), bukan `topAgents` dashboard yang dibatasi;
   - empat tombol kuadran (`aria-pressed`) berisi jumlah agen dan menyorot titik kuadran itu;
   - tiap titik adalah tombol (`role="button"`, nama agen, skor, temuan): hover atau fokus menampilkan kartu rincian yang sama dengan Ranking (`AgentQuadrantCardBody`), klik atau Enter menahan kartu supaya tautan "Buka detail agen" bisa dipakai, Esc atau klik di luar titik menutupnya; di plot sempit (< 480px) kartu tampil di bawah grafik, di plot lebar di samping titik (`.quadrant-card`);
-  - panel "Peringkat agen" di sebelahnya memuat semua agen dengan urutan Ranking (nomor rank, kuadran, skor, temuan), tiap baris menaut ke detail agen; di layar lebar daftarnya setinggi panel Posisi agen dan bergulir sendiri, saat bertumpuk maks. 420px.
+  - panel "Peringkat agen" di sebelahnya memuat semua agen dengan urutan Ranking (kolom nomor, Agen beserta kuadran, Skor, Temuan; "Ada temuan kritikal" hanya pada agen yang punya), tiap baris menaut ke detail agen; di layar lebar daftarnya setinggi panel Posisi agen dan bergulir sendiri, saat bertumpuk maks. 420px.
 - **Kapan temuan terjadi** punya tab Per hari / Per jam / Durasi panggilan menurut `SIDAK_TIME_SOURCE`:
 
   | Layanan | Tab |
@@ -261,6 +262,12 @@ Kartu per entitas diperbolehkan ketika setiap kartu adalah target navigasi yang 
 - Bulan kosong = satu tombol bergaris putus "Tambah {bulan tahun}" (klik langsung membuat periode, tanpa form). Bulan berisi = kartu dengan jumlah temuan (angka mono) dan bar relatif terhadap bulan terbanyak di tahun itu (`aria-hidden`). Tombol hapus hanya muncul bila boleh dihapus; alasan terkunci ditulis sekali di catatan bawah. Periode QA berjalan (`getSidakOpenPeriod`) ditandai "Berjalan" dengan titik `module-sidak`.
 - Tahun lain dibuka lewat Select "Buka tahun" di kepala halaman (rentang: tahun terlama di data − 1 s.d. tahun depan).
 
+### Daftar agen (SIDAK)
+
+- Satu baris per agen (`AgentList`), bukan kartu: Agen, Tim, Batch, Skor, Status, Perubahan, dengan satu kepala kolom. Seluruh baris adalah tautan ke detail agen.
+- Di bawah 1024px baris menjadi ringkas: foto, nama, "Tim, Batch", lalu skor dan status di kanan; perubahan skor hanya tampil di desktop.
+- Status = titik + kata berwarna; angka skor netral. Agen tanpa audit di periode acuan memakai titik kosong, "Belum ada audit {bulan}", dan "Terakhir {bulan} {skor}%" bila ada.
+
 ### Parameter QA (SIDAK)
 
 - Riwayat versi = satu garis waktu di atas detail (`nav` "Riwayat versi"), urut periode efektif kiri ke kanan, sama di desktop dan HP (bergulir ke samping, bukan Select). Titik: draft bergaris putus amber, berlaku terisi hijau, digantikan netral; versi terpilih ditandai `aria-current` dan garis bawah.
@@ -273,7 +280,8 @@ Kartu per entitas diperbolehkan ketika setiap kartu adalah target navigasi yang 
 
 - Saat folder terbuka, navigasi ada di strip di atas konten, bukan panel kiri: kotak "Cari nama peserta di semua folder", lalu baris tombol tim (`nav` "Pilih tim", `aria-current`, jumlah peserta; menggeser horizontal di layar sempit dan tim aktif dibawa ke pandangan) dan chip folder tim aktif (`aria-current`; keduanya hanya mengubah `?batch=`). Ini navigasi URL, jadi bukan pola ARIA tablist.
 - Mengganti tim membuka folder pertamanya (tim tanpa subfolder dibuka sebagai folder), jadi tidak ada keadaan "tim terpilih tanpa folder".
-- Kotak cari global memakai `Combobox` (`@base-ui`) dengan hasil dari backend, bukan filter klien; kotak cari di tab Peserta tetap memfilter folder aktif dan diberi nama "Filter folder ini" agar tidak tertukar dengan pencarian global. Pengelolaan folder dan tahun ada di laci "Kelola folder" (penulis saja).
+- Kotak cari global memakai `Combobox` (`@base-ui`) dengan hasil dari backend, bukan filter klien; kotak cari di tab Peserta tetap memfilter folder aktif dan diberi nama "Filter folder ini" agar tidak tertukar dengan pencarian global. Pengelolaan folder dan tahun ada di laci "Kelola folder" (penulis saja). Pilihan Status kepegawaian ("Status") di samping kotak cari global mulai 640px.
+- Kepala folder hanya nama folder dan aksi; tim dan jumlah peserta sudah ada di navigasi di atasnya. Kartu peserta: foto, nama, jabatan, NIK OJK (mulai 640px), tanpa nomor urut dan tanpa nama tim.
 
 ### KTP / Profiler: beranda tahun (Varian B)
 

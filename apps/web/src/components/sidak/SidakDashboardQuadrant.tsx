@@ -35,6 +35,10 @@ const PLOT = { width: 320, height: 200, pad: 10 };
  * Ranking (target QA dan rata-rata temuan). Data dari seluruh ranking cakupan
  * aktif, bukan `topAgents` dashboard yang dibatasi.
  */
+/** Kolom daftar "Peringkat agen", sama untuk kepala dan isi. */
+const RANK_ROW_GRID =
+  "grid grid-cols-[1.5rem_minmax(0,1fr)_3rem_3.5rem] gap-x-3";
+
 export default function SidakDashboardQuadrant({
   rankingQuery,
   rankingUrl,
@@ -105,13 +109,13 @@ export default function SidakDashboardQuadrant({
         title="Posisi agen"
         description={
           model && hasAgents
-            ? `Skor QA × jumlah temuan · garis: target ${SIDAK_QA_TARGET} dan rata-rata ${DECIMAL.format(model.ySplit)} temuan`
+            ? `Garis tengah: target skor ${SIDAK_QA_TARGET} dan rata-rata ${DECIMAL.format(model.ySplit)} temuan`
             : "Skor QA × jumlah temuan pada filter aktif"
         }
         busy={loading}
         action={
           <Link to={rankingUrl} className={panelLinkClass}>
-            Lihat matriks lengkap di Ranking
+            Matriks lengkap
           </Link>
         }
       >
@@ -309,11 +313,6 @@ export default function SidakDashboardQuadrant({
       <SidakDashboardPanel
         id="sidak-agent-ranking-title"
         title="Peringkat agen"
-        description={
-          hasAgents
-            ? `Urutan sama dengan Ranking · ${ranked.length} agen`
-            : "Urutan sama dengan Ranking"
-        }
       >
         {!hasAgents ? (
           <p className="py-6 text-label text-muted-foreground">
@@ -326,6 +325,15 @@ export default function SidakDashboardQuadrant({
           // tingginya dibatasi.
           <div className="-mx-2 @[880px]/dashboard:relative @[880px]/dashboard:min-h-[320px] @[880px]/dashboard:flex-1">
             <div className="max-h-[420px] overflow-y-auto overscroll-contain @[880px]/dashboard:absolute @[880px]/dashboard:inset-0 @[880px]/dashboard:max-h-none">
+              <div
+                aria-hidden="true"
+                className={`sticky top-0 z-[1] border-b border-border bg-surface-elevated px-2 pb-2 text-caption text-muted-foreground ${RANK_ROW_GRID}`}
+              >
+                <span />
+                <span>Agen</span>
+                <span className="text-right">Skor</span>
+                <span className="text-right">Temuan</span>
+              </div>
               <ol className="divide-y divide-border">
                 {ranked.map(({ agent, quadrant }, index) => (
                   <li
@@ -336,7 +344,7 @@ export default function SidakDashboardQuadrant({
                     <Link
                       to="/sidak/agents/$id"
                       params={{ id: agent.agentId }}
-                      className="group grid min-h-[44px] grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-x-3 rounded-md px-2 py-2.5 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                      className={`group min-h-[44px] items-center rounded-md px-2 py-2.5 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset ${RANK_ROW_GRID}`}
                     >
                       <span className="text-label font-semibold text-muted-foreground tabular-nums">
                         <span className="sr-only">Peringkat </span>
@@ -355,27 +363,20 @@ export default function SidakDashboardQuadrant({
                             />
                             {QUADRANT_TITLES[quadrant]}
                           </span>
-                          <span aria-hidden="true">·</span>
-                          <span className="tabular-nums">
-                            Skor {formatSidakScore(agent.score)}
-                          </span>
-                          {agent.hasCritical && (
-                            <>
-                              <span aria-hidden="true">·</span>
-                              <span className="font-medium text-destructive-text">
-                                Ada temuan kritikal
-                              </span>
-                            </>
-                          )}
+                          {agent.hasCritical ? (
+                            <span className="font-medium text-destructive-text">
+                              Ada temuan kritikal
+                            </span>
+                          ) : null}
                         </span>
                       </span>
-                      <span className="text-right">
-                        <span className="block font-outfit text-h3 leading-none font-bold text-foreground tabular-nums">
-                          {agent.defects}
-                        </span>
-                        <span className="text-caption text-muted-foreground">
-                          temuan
-                        </span>
+                      <span className="text-right text-label text-foreground tabular-nums">
+                        <span className="sr-only">Skor </span>
+                        {formatSidakScore(agent.score)}
+                      </span>
+                      <span className="text-right text-label font-semibold text-foreground tabular-nums">
+                        {agent.defects}
+                        <span className="sr-only"> temuan</span>
                       </span>
                     </Link>
                   </li>

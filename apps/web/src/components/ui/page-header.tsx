@@ -1,23 +1,6 @@
 import type { ReactNode, Ref } from "react";
 import { cn } from "@/lib/utils";
 
-export type PageModule =
-  | "sidak"
-  | "tna"
-  | "ketik"
-  | "pdkt"
-  | "telefun"
-  | "profiler";
-
-const MODULE_DOT: Record<PageModule, string> = {
-  sidak: "bg-module-sidak",
-  tna: "bg-module-tna",
-  ketik: "bg-module-ketik",
-  pdkt: "bg-module-pdkt",
-  telefun: "bg-module-telefun",
-  profiler: "bg-module-profiler",
-};
-
 /**
  * Gaya judul halaman kerja (docs/design.md §3): 22px di HP, 28px mulai 640px,
  * Outfit tebal. Dipakai `PageHeader`, dan langsung oleh halaman yang kepalanya
@@ -28,8 +11,6 @@ export const pageTitleClass =
 
 export interface PageHeaderProps {
   title: ReactNode;
-  /** Penanda modul di atas judul: titik warna modul + nama. */
-  module?: { key: PageModule; label: string };
   /** Satu kalimat fungsi halaman. */
   description?: ReactNode;
   /** Baris info kecil, mis. cakupan "Call · Semua tim · Jan–Des 2026". */
@@ -43,12 +24,12 @@ export interface PageHeaderProps {
 
 /**
  * Satu kepala halaman untuk semua halaman kerja (mockup "judul dan pesan galat
- * seragam", disetujui Fajar 2026-12-12). Halaman depan KETIK/PDKT/Telefun dan
+ * seragam", disetujui Fajar 2026-12-12). Nama modul tidak diulang di sini: sudah
+ * ada di breadcrumb dan sidebar (disetujui Fajar 2026-12-28). Halaman depan KETIK/PDKT/Telefun dan
  * Kegiatan tetap memakai hero sendiri.
  */
 export function PageHeader({
   title,
-  module,
   description,
   meta,
   actions,
@@ -65,15 +46,6 @@ export function PageHeader({
       )}
     >
       <div className="flex min-w-0 flex-col gap-1.5">
-        {module ? (
-          <p className="flex items-center gap-1.5 text-caption text-muted-foreground">
-            <span
-              aria-hidden="true"
-              className={cn("size-2 shrink-0 rounded-full", MODULE_DOT[module.key])}
-            />
-            {module.label}
-          </p>
-        ) : null}
         <h1
           ref={headingRef}
           id={headingId}

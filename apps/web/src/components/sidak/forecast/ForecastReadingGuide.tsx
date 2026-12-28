@@ -1,35 +1,37 @@
 import type {
   SidakBatchForecastSnapshot,
   SidakForecastSeries,
+  SidakForecastSummary,
 } from "@trainers/types";
-import { forecastMethodLabel, safeLabel } from "../../../utils/forecastFormat";
+import { InfoTip } from "../InfoTip";
 import ForecastInsightPanel from "../ForecastInsightPanel";
+import ForecastMethodNote from "./ForecastMethodNote";
 
-/** Metode, jumlah bulan data, dan penjelasan proyeksi AI, langsung tampil di bawah grafik. */
+const CONFIDENCE: Record<SidakForecastSummary["confidence"], string> = {
+  high: "tinggi",
+  medium: "sedang",
+  low: "rendah",
+};
+
+/** Satu baris kepercayaan (metode di balik ⓘ), lalu penjelasan proyeksi AI. */
 export default function ForecastReadingGuide({
   total,
   snapshot,
-  horizonMonths,
 }: {
   total: SidakForecastSeries;
   snapshot: SidakBatchForecastSnapshot | null;
-  horizonMonths: number;
 }) {
+  const { confidence, method, sourcePointCount } = total.summary;
   return (
-    <div className="flex flex-col gap-3 border-t border-border pb-2 pt-3">
-      <p className="text-caption leading-5 text-muted-foreground">
-        {[
-          forecastMethodLabel(total.summary.method),
-          `${total.summary.sourcePointCount ?? 0} bulan data`,
-          `proyeksi ${horizonMonths} bulan`,
-          `periode terakhir ${safeLabel(total.historical.at(-1)?.label)}`,
-        ].join(" · ")}
+    <div className="flex flex-col gap-6">
+      <p className="flex items-center gap-x-1 text-label text-fg2">
+        Kepercayaan proyeksi {CONFIDENCE[confidence]}, dihitung dari{" "}
+        {sourcePointCount ?? 0} bulan data.
+        <InfoTip label="Tentang metode proyeksi">
+          <ForecastMethodNote method={method} />
+        </InfoTip>
       </p>
-      <ForecastInsightPanel
-        forecastResult={snapshot}
-        summary={total.summary}
-        horizonMonths={horizonMonths}
-      />
+      <ForecastInsightPanel forecastResult={snapshot} />
     </div>
   );
 }

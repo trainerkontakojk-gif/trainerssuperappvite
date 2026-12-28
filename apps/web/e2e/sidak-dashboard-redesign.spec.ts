@@ -374,7 +374,7 @@ test.describe("Redesign Dashboard SIDAK (hermetic)", () => {
       "1",
       "Ayu Larasati",
       "Skor rendah, banyak temuan",
-      "Skor 84,5",
+      "84,5",
       "12",
       "Ada temuan kritikal",
     ]) {
@@ -391,7 +391,7 @@ test.describe("Redesign Dashboard SIDAK (hermetic)", () => {
     await expect(links).toHaveCount(RANKINGS.length);
 
     await expect(
-      panel.getByRole("link", { name: "Lihat matriks lengkap di Ranking" }),
+      panel.getByRole("link", { name: "Matriks lengkap" }),
     ).toHaveAttribute("href", `/sidak/ranking?service_type=call&year=${YEAR}`);
     expectHermetic(audit);
   });

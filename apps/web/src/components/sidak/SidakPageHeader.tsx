@@ -6,8 +6,6 @@ import { PageHeader } from "@/components/ui/page-header";
 
 interface SidakPageHeaderProps {
   title: string;
-  /** Label kecil di atas judul (mockup: "SIDAK", "SIDAK · Audit"); null = tanpa. */
-  eyebrow?: string | null;
   /** Satu kalimat fungsi halaman. */
   description?: ReactNode;
   /** Baris cakupan, mis. `<SidakScopeLine …/>`. */
@@ -19,12 +17,11 @@ interface SidakPageHeaderProps {
 }
 
 /**
- * Kepala halaman SIDAK: membungkus `PageHeader` bersama (judul 28px, titik
- * modul SIDAK, deskripsi, baris cakupan, aksi).
+ * Kepala halaman SIDAK: membungkus `PageHeader` bersama (judul 28px,
+ * deskripsi, baris cakupan, aksi).
  */
 export function SidakPageHeader({
   title,
-  eyebrow = "SIDAK",
   description,
   scope,
   actions,
@@ -34,7 +31,6 @@ export function SidakPageHeader({
   return (
     <PageHeader
       title={title}
-      module={eyebrow ? { key: "sidak", label: eyebrow } : undefined}
       description={description}
       meta={scope}
       actions={actions}

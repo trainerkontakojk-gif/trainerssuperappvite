@@ -353,7 +353,6 @@ export const TWO_PARAMETER_MOCKS = DASHBOARD_READY_MOCKS.map((mock) => {
 });
 
 export const PANEL_TITLES = [
-  "Ringkasan temuan",
   "Tren temuan",
   "Parameter teratas",
   "Posisi agen",
@@ -375,8 +374,6 @@ export const MONTH_SHORT = [
   "Nov",
   "Des",
 ];
-
-export const SCOPE_LINE = `Call · Tim Call · Jan–${MONTH_SHORT[FIXED_NOW.getUTCMonth()]} ${YEAR}`;
 
 export async function measureLayout(page: Page) {
   return page

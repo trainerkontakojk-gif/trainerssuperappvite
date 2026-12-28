@@ -506,7 +506,6 @@ export default function SidakReportsData() {
           {/* Header: tipografi + spasi, tanpa ikon dekoratif dan tanpa motion. */}
           <SidakPageHeader
             title="Laporan data"
-            eyebrow="SIDAK · Laporan"
             description="Temuan yang kolom Temuan dan Sebaiknya terisi, siap diunduh sebagai Excel."
           />
 

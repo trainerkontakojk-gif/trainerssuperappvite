@@ -52,7 +52,6 @@ const ProfilerExportPanel = lazy(() => import("./panels/ProfilerExportPanel"));
 
 interface ProfilerBatchWorkspaceProps {
   batchName: string;
-  teamName: string | null;
   /** Tab aktif dari `?view=`; `null` = daftar peserta. */
   employmentFilter: string;
   view: ProfilerBatchView | null;
@@ -82,7 +81,6 @@ interface ProfilerBatchWorkspaceProps {
 
 export default function ProfilerBatchWorkspace({
   batchName,
-  teamName,
   view,
   participantId,
   layout,
@@ -169,22 +167,16 @@ export default function ProfilerBatchWorkspace({
   return (
     <section
       aria-labelledby="profiler-batch-title"
-      className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 sm:p-6 lg:p-8"
+      className="flex w-full flex-col gap-5 px-4 py-5 md:px-8"
     >
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          {teamName && (
-            <p className="truncate text-label text-muted-foreground">{teamName}</p>
-          )}
           <h1
             id="profiler-batch-title"
             className={`${pageTitleClass} break-words`}
           >
             {batchName}
           </h1>
-          <p className="mt-1 text-label text-muted-foreground tabular-nums">
-            {loading || error ? "\u00a0" : `${peserta.length} peserta`}
-          </p>
         </div>
 
         {!isReadOnly && (

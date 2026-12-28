@@ -638,7 +638,6 @@ export default function SidakInputPage() {
         <div className="mx-auto max-w-6xl space-y-5">
           <SidakPageHeader
             title="Input temuan"
-            eyebrow="SIDAK · Audit"
             description="Catat temuan per tiket untuk satu agen dan satu periode."
           />
 

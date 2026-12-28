@@ -4,7 +4,7 @@ import type { ProfilerPeserta } from "@trainers/types";
 import { labelJabatan } from "@trainers/types";
 import { PersonPhoto } from "../../../../components/ui/person-photo";
 import { Button } from "../../../../components/ui/button";
-import { Card, CardContent, CardFooter } from "../../../../components/ui/card";
+import { Card, CardContent } from "../../../../components/ui/card";
 import { ReorderButtons } from "./ProfilerParticipantTable";
 
 const selectableId = (p: ProfilerPeserta): string | null =>
@@ -89,7 +89,7 @@ export const ProfilerParticipantCard: React.FC<
       tabIndex={sortMode ? -1 : 0}
       role="button"
       aria-label={`Buka profil ${p.nama || "peserta"}`}
-      className={`h-full min-w-0 cursor-pointer shadow-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+      className={`relative h-full min-w-0 cursor-pointer py-0 shadow-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
         isDragging
           ? "border-primary/50 bg-primary/5 opacity-50"
           : isDragOver
@@ -104,10 +104,10 @@ export const ProfilerParticipantCard: React.FC<
           density === "compact" ? "p-3" : "p-4"
         }`}
       >
-        {/* Di HP kartu menjadi satu baris per orang; nomor dan aksi pindah ke baris itu. */}
+        {/* Aksi di pojok kanan bawah supaya nama memakai lebar penuh; di HP disembunyikan (ada di profil). */}
         <div
           className={`mb-3 items-start justify-between gap-2 ${
-            sortMode || selectMode ? "flex" : "hidden sm:flex"
+            sortMode || selectMode ? "flex" : "hidden sm:absolute sm:right-1 sm:bottom-1 sm:mb-0 sm:flex"
           }`}
         >
           <div className="flex items-center gap-2">
@@ -143,11 +143,7 @@ export const ProfilerParticipantCard: React.FC<
               >
                 {isSelected ? <Check aria-hidden="true" /> : null}
               </Button>
-            ) : (
-              <span className="text-caption tabular-nums text-muted-foreground">
-                {String(index + 1).padStart(2, "0")}
-              </span>
-            )}
+            ) : null}
           </div>
           {!sortMode && !selectMode ? (
             <div className="flex items-center gap-1">
@@ -186,11 +182,6 @@ export const ProfilerParticipantCard: React.FC<
         </div>
 
         <div className="flex min-w-0 flex-1 items-center gap-3">
-          {!sortMode && !selectMode ? (
-            <span className="w-5 shrink-0 text-caption tabular-nums text-muted-foreground sm:hidden">
-              {String(index + 1).padStart(2, "0")}
-            </span>
-          ) : null}
           <PersonPhoto
             size={density === "compact" ? "lg" : "xl"}
             name={p.nama}
@@ -206,28 +197,19 @@ export const ProfilerParticipantCard: React.FC<
             >
               {p.nama || "Tanpa nama"}
             </h3>
-            {p.jabatan || p.tim ? (
-              <p className="mt-0.5 truncate text-label text-muted-foreground">
-                {p.jabatan ? labelJabatan[p.jabatan] || p.jabatan : null}
-                {p.tim ? (
-                  <span className="sm:hidden">
-                    {p.jabatan ? " · " : ""}
-                    {p.tim}
-                  </span>
-                ) : null}
+            {p.jabatan ? (
+              <p className="mt-0.5 truncate text-label text-muted-foreground sm:pr-14">
+                {labelJabatan[p.jabatan] || p.jabatan}
+              </p>
+            ) : null}
+            {p.nik_ojk ? (
+              <p className="hidden truncate font-mono text-caption text-muted-foreground sm:block sm:pr-14">
+                {p.nik_ojk}
               </p>
             ) : null}
           </div>
         </div>
       </CardContent>
-      <CardFooter className="hidden justify-between gap-2 px-4 py-3 text-caption text-muted-foreground sm:flex">
-        <span className="min-w-0 truncate">{p.tim || "Tanpa tim"}</span>
-        {p.nik_ojk ? (
-          <span className="shrink-0 font-mono text-caption">
-            #{p.nik_ojk}
-          </span>
-        ) : null}
-      </CardFooter>
     </Card>
   );
 };

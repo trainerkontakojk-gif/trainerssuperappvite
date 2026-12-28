@@ -2,6 +2,7 @@ import { AreaChart, Area, ResponsiveContainer } from "recharts";
 import { ArrowUpRight, ArrowDownRight, Minus } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
+import { InfoTip } from "./InfoTip";
 import { useCountUp } from "@/hooks/useCountUp";
 import type { KpiDeltaViewModel } from "../../lib/sidak-kpi-delta";
 
@@ -12,9 +13,9 @@ interface Props {
   /** Teks angka, mis. persen. Bawaannya bilangan bulat apa adanya. */
   format?: (value: number) => string;
   delta: KpiDeltaViewModel | null;
-  desc?: string;
+  /** Arti angka, dibuka lewat ⓘ di samping label. */
+  info: string;
   sparklineData?: { value: number }[];
-  badge?: { text: string; tone: "good" | "bad" | "warn" };
 }
 
 const plain = (value: number) => String(value);
@@ -30,9 +31,8 @@ export default function KpiCard({
   value,
   format = plain,
   delta,
-  desc,
+  info,
   sparklineData,
-  badge,
 }: Props) {
   const shown = useCountUp(value);
   // Angka antara dibulatkan (bilangan bulat, atau satu desimal bila `value`
@@ -46,16 +46,17 @@ export default function KpiCard({
   if (delta !== null && delta.direction !== "flat") {
     DeltaIcon = delta.direction === "up" ? ArrowUpRight : ArrowDownRight;
     deltaColorClass =
-      delta.tone === "good"
-        ? "text-success"
-        : "text-destructive-text";
+      delta.tone === "good" ? "text-success" : "text-destructive-text";
   } else if (delta !== null) {
     DeltaIcon = Minus;
   }
 
   return (
     <article className="flex min-w-0 flex-col gap-1 p-4 @[640px]/dashboard:p-5">
-      <p className="text-label font-medium text-fg2">{label}</p>
+      <div className="flex items-center gap-1">
+        <p className="text-label font-medium text-fg2">{label}</p>
+        <InfoTip label={`Tentang ${label}`}>{info}</InfoTip>
+      </div>
       <div className="flex items-end justify-between gap-3">
         <p className="sidak-kpi-value font-outfit text-[1.625rem] leading-none @[640px]/dashboard:text-[2rem] font-bold tracking-[-0.03em] text-foreground tabular-nums">
           {text}
@@ -103,26 +104,8 @@ export default function KpiCard({
               {delta.comparisonLabel}
             </span>
           </span>
-        ) : (
-          <span className="text-muted-foreground">Belum ada pembanding</span>
-        )}
+        ) : null}
       </div>
-      {badge && (
-        <p
-          className={`mt-1 w-fit max-w-full rounded-full px-2 py-1 text-caption leading-5 font-medium tabular-nums ${
-            badge.tone === "good"
-              ? "bg-success/10 text-success"
-              : badge.tone === "bad"
-                ? "bg-destructive/10 text-destructive-text"
-                : "bg-warning/10 text-warning"
-          }`}
-        >
-          {badge.text}
-        </p>
-      )}
-      {desc && (
-        <p className="text-caption leading-5 text-muted-foreground">{desc}</p>
-      )}
     </article>
   );
 }

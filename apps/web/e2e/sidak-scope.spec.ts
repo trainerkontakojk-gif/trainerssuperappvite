@@ -133,10 +133,14 @@ test.describe("Cakupan bersama SIDAK (hermetic)", () => {
     expect(dashboardRequest).toContain(`year=${PAST_YEAR}`);
     expect(dashboardRequest).toContain("startMonth=3");
     expect(dashboardRequest).toContain("endMonth=6");
-    await expect(page.getByTestId("sidak-scope-line")).toContainText("Chat");
-    await expect(page.getByTestId("sidak-scope-line")).toContainText(
-      `Mar–Jun ${PAST_YEAR}`,
+    // Cakupan terbaca di filter, tidak diulang di kepala halaman.
+    const bar = page.getByTestId("sidak-filter-bar");
+    await expect(bar.getByRole("combobox", { name: "Layanan" })).toContainText(
+      "Chat",
     );
+    await expect(
+      bar.getByRole("button", { name: /^Rentang bulan/ }),
+    ).toContainText("Maret – Juni");
 
     // Pindah lewat sidebar: cakupan ikut.
     const nav = sidebar(page);

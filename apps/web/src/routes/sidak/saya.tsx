@@ -28,7 +28,7 @@ export default function SidakSayaPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-8 px-4 pt-6 pb-28 sm:px-6">
-      <SidakPageHeader title="SIDAK saya" eyebrow={null} />
+      <SidakPageHeader title="SIDAK saya" />
       {error ? (
         <StatePanel
           type="error"

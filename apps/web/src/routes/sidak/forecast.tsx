@@ -19,7 +19,6 @@ import ParamTrendChart from "../../components/sidak/ParamTrendChart";
 import StatePanel from "@/components/ui/state-panel";
 import {
   SidakPageHeader,
-  SidakScopeLine,
 } from "../../components/sidak/SidakPageHeader";
 import { SIDAK_ALL_TEAMS, useSidakScope } from "../../hooks/useSidakScope";
 import { useSidakDefaultTeam } from "../../hooks/useSidakDefaultTeam";
@@ -29,7 +28,6 @@ import ForecastVerdict from "../../components/sidak/forecast/ForecastVerdict";
 import ForecastSeriesPicker from "../../components/sidak/forecast/ForecastSeriesPicker";
 import ForecastParameterPanel from "../../components/sidak/forecast/ForecastParameterPanel";
 import ForecastReadingGuide from "../../components/sidak/forecast/ForecastReadingGuide";
-import ForecastMethodNote from "../../components/sidak/forecast/ForecastMethodNote";
 import { useForecastSeries } from "../../components/sidak/forecast/useForecastSeries";
 import { DEFAULT_SERVICE_FOLDER_MAP, SERVICE_LABELS } from "../../lib/scoring";
 import {
@@ -448,21 +446,6 @@ export default function SidakForecastPage() {
       <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
         <SidakPageHeader
           title="Forecast"
-          description="Arah temuan layanan dan agen berdasarkan tren bulan-bulan sebelumnya."
-          scope={
-            <SidakScopeLine
-              layanan={effectiveService}
-              timLabel={
-                selectedFolder === SIDAK_ALL_TEAMS
-                  ? null
-                  : (folders.find((folder) => folder.id === selectedFolder)
-                      ?.name ?? "Tim terpilih")
-              }
-              tahun={selectedYear}
-              dari={startMonth}
-              sampai={endMonth}
-            />
-          }
           actions={
             <Button
               type="button"
@@ -508,7 +491,7 @@ export default function SidakForecastPage() {
         <section
           ref={trendSectionRef}
           aria-labelledby="forecast-trend-title"
-          className="border-y border-border py-4 sm:py-5"
+          className="border-t border-border pt-5"
         >
           <header>
             <h2
@@ -593,16 +576,10 @@ export default function SidakForecastPage() {
                 </div>
 
                 {serviceForecastSeries ? (
-                  <>
-                    <ForecastMethodNote
-                      method={serviceForecastSeries.total.summary.method}
-                    />
-                    <ForecastReadingGuide
-                      total={serviceForecastSeries.total}
-                      snapshot={serviceForecastSnapshot}
-                      horizonMonths={selectedHorizon}
-                    />
-                  </>
+                  <ForecastReadingGuide
+                    total={serviceForecastSeries.total}
+                    snapshot={serviceForecastSnapshot}
+                  />
                 ) : null}
               </>
             )}
@@ -620,7 +597,7 @@ export default function SidakForecastPage() {
 
         <section
           aria-labelledby="forecast-agent-title"
-          className="border-y border-border py-4 sm:py-5"
+          className="border-t border-border pt-5"
         >
           <header>
             <h2
@@ -629,11 +606,6 @@ export default function SidakForecastPage() {
             >
               Prioritas agen
             </h2>
-            <p className="mt-1 text-label text-muted-foreground">
-              {agentSummary
-                ? `${agentSummary.totalEligible} agen siap diproyeksikan · proyeksi ${selectedHorizon} bulan ke depan`
-                : `Agen dikelompokkan berdasarkan arah tren · proyeksi ${selectedHorizon} bulan ke depan`}
-            </p>
           </header>
 
           <div className="pt-4">

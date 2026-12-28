@@ -116,7 +116,7 @@ test.describe("Sisa perapian SIDAK (hermetic)", () => {
     expectHermetic(audit);
   });
 
-  test("Daftar agen: warna skor mengikuti target QA 95 seperti detail agent", async ({
+  test("Daftar agen: warna status mengikuti target QA 95 seperti detail agent", async ({
     page,
   }) => {
     await page.clock.setFixedTime(NOW);
@@ -144,14 +144,16 @@ test.describe("Sisa perapian SIDAK (hermetic)", () => {
     });
     await waitForMockedApi(audit, ["/sidak/agents"]);
 
+    const row = (name: string) =>
+      page.getByRole("link", { name: `Lihat detail audit ${name}` });
     // Same tones as utils/sidakScoreStatus.ts: >=95 met, >=85 near, else attention.
-    await expect(page.getByText("96%", { exact: true })).toHaveClass(
+    await expect(row("Alya Pranoto").getByText("Memenuhi target")).toHaveClass(
       /\btext-success\b/,
     );
-    await expect(page.getByText("88%", { exact: true })).toHaveClass(
+    await expect(row("Bima Saputra").getByText("Sedikit di bawah target")).toHaveClass(
       /\btext-warning\b/,
     );
-    await expect(page.getByText("72%", { exact: true })).toHaveClass(
+    await expect(row("Citra Lestari").getByText("Perlu perhatian")).toHaveClass(
       /\btext-destructive-text\b/,
     );
     expectHermetic(audit);
