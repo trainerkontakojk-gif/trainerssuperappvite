@@ -152,11 +152,7 @@ export default function TnaPlanPage() {
   const d = response.data;
   return (
     <Surface
-      location={[
-        { label: "TNA", link: { to: "/tna" } },
-        { label: "Rencana" },
-        { label: d?.plan.title ?? "Rencana pelatihan" },
-      ]}
+      back={{ label: "TNA", to: "/tna" }}
       title={d?.plan.title ?? "Rencana pelatihan"}
       meta={
         d

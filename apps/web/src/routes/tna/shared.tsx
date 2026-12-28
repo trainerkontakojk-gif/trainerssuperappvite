@@ -1,11 +1,11 @@
 import {
-  Fragment,
   cloneElement,
   isValidElement,
   useId,
   type ReactNode,
 } from "react";
 import { Link } from "@tanstack/react-router";
+import { ChevronLeft } from "lucide-react";
 import { PageHeader } from "@/components/ui/page-header";
 import type { TnaPeriodMetrics } from "@trainers/types";
 import { number, type useTnaMutation } from "./utils";
@@ -20,48 +20,24 @@ import { Button } from "../../components/ui/button";
  * kata untuk status, kerangka (skeleton) saat memuat, satu aksi per keadaan.
  */
 
-export type LocationItem = {
+/** Halaman induk sebuah halaman detail; filternya ikut dibawa lewat `search`. */
+export type BackTarget = {
   label: string;
-  /** Tautan internal; item terakhir (halaman ini) tanpa tautan. */
-  link?: {
-    to: string;
-    search?: Record<string, unknown>;
-    params?: Record<string, string>;
-  };
+  to: string;
+  search?: Record<string, unknown>;
 };
 
-/** Jejak lokasi di atas judul halaman detail, mis. TNA › Kebutuhan › nama. */
-export function Location({ items }: { items: LocationItem[] }) {
+/** Tautan kembali di atas judul halaman detail, mis. "‹ Prioritas agen". */
+function BackLink({ label, to, search }: BackTarget) {
   return (
-    <nav aria-label="Lokasi" className="mb-2 text-label text-muted-foreground">
-      <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
-        {items.map((item, index) => (
-          <Fragment key={`${item.label}-${index}`}>
-            {index > 0 && (
-              <li aria-hidden="true" className="text-fg3">
-                ›
-              </li>
-            )}
-            <li className="min-w-0">
-              {item.link ? (
-                <Link
-                  to={item.link.to as never}
-                  search={item.link.search as never}
-                  params={item.link.params as never}
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-foreground sm:min-h-[32px] sm:min-w-0"
-                >
-                  {item.label}
-                </Link>
-              ) : (
-                <span aria-current="page" className="text-foreground">
-                  {item.label}
-                </span>
-              )}
-            </li>
-          </Fragment>
-        ))}
-      </ol>
-    </nav>
+    <Link
+      to={to as never}
+      search={search as never}
+      className="-mb-4 inline-flex min-h-[44px] min-w-[44px] items-center gap-1 text-label text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-foreground"
+    >
+      <ChevronLeft aria-hidden="true" className="size-4" />
+      {label}
+    </Link>
   );
 }
 
@@ -70,7 +46,7 @@ export function Surface({
   description,
   meta,
   actions,
-  location,
+  back,
   wide = false,
   children,
 }: {
@@ -79,7 +55,8 @@ export function Surface({
   /** Baris cakupan kecil di bawah judul, mis. "Call · Oktober 2026". */
   meta?: ReactNode;
   actions?: ReactNode;
-  location?: LocationItem[];
+  /** Halaman induk; hanya untuk halaman detail. */
+  back?: BackTarget;
   /** Halaman dua kolom (detail parameter) memakai lebar kontainer penuh. */
   wide?: boolean;
   children: ReactNode;
@@ -91,7 +68,7 @@ export function Surface({
         wide ? "max-w-[1400px]" : "max-w-6xl",
       )}
     >
-      {location && <Location items={location} />}
+      {back && <BackLink {...back} />}
       <PageHeader
         title={title}
         description={description}

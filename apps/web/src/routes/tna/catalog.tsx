@@ -148,14 +148,10 @@ export default function TnaCatalog() {
     const program = isNew
       ? null
       : (programs.data?.find((p) => p.id === search.ubah) ?? null);
-    const location = [
-      { label: "TNA", link: { to: "/tna" } },
-      { label: "Katalog program", link: { to: "/tna/katalog" } },
-      { label: isNew ? "Program baru" : `Ubah ${program?.code ?? "program"}` },
-    ];
+    const back = { label: "Katalog program", to: "/tna/katalog" };
     if (!isNew && !program) {
       return (
-        <Surface title="Ubah program" location={location}>
+        <Surface title="Ubah program" back={back}>
           <State
             loading={programs.loading}
             error={programs.error}
@@ -175,7 +171,7 @@ export default function TnaCatalog() {
     return (
       <Surface
         title={program ? `Ubah ${program.name}` : "Tambah program"}
-        location={location}
+        back={back}
         meta={
           program
             ? `${program.code} · ${program.is_active ? "Aktif" : "Nonaktif"} · dipakai ${usedBy(program.plan_count)}`

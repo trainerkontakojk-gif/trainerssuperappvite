@@ -17,7 +17,6 @@ import type {
 } from "@trainers/types";
 import {
   SidakPageHeader,
-  SidakScopeLine,
   formatSidakMonthRange,
 } from "../../components/sidak/SidakPageHeader";
 import { RankingSortSheet } from "../../components/sidak/RankingSortSheet";
@@ -40,7 +39,6 @@ import {
   isNameSort,
   rankChangeLabel as describeRankChange,
   rankChangeTone,
-  rankingSortSentence,
   sortRankings,
   type RankingSort,
 } from "../../utils/sidakRanking";
@@ -338,20 +336,6 @@ export default function SidakRankingPage() {
           <SidakPageHeader
             title="Ranking"
             description="Temuan dan skor QA tiap agen, dengan perubahan posisinya."
-            scope={
-              <SidakScopeLine
-                layanan={effectiveService}
-                timLabel={
-                  selectedFolder === SIDAK_ALL_TEAMS
-                    ? null
-                    : (allFolders.find((f) => f.id === selectedFolder)?.name ??
-                      "Tim terpilih")
-                }
-                tahun={selectedYear}
-                dari={startMonth}
-                sampai={endMonth}
-              />
-            }
             actions={
               <RankingDownloadMenu
                 disabled={loading || sortedRankings.length === 0}
@@ -532,9 +516,6 @@ export default function SidakRankingPage() {
                   <div className="mb-3 lg:hidden">
                     <RankingSortSheet sort={sort} onSortChange={setSort} />
                   </div>
-                  <p className="mb-2 hidden text-label text-fg2 lg:block">
-                    {rankingSortSentence(sort)}
-                  </p>
                   <p
                     data-testid="ranking-count"
                     className="text-label text-fg2 tabular-nums"

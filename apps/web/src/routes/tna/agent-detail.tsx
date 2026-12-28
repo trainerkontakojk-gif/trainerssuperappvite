@@ -331,7 +331,9 @@ function AgentDetail({ detail: d }: { detail: TnaAgentPriorityDetail }) {
                 : ""}
             </p>
           )}
-          <p className="text-fg2">{agentReasons(a).join(" ")}</p>
+          <p className="text-fg2">
+            {agentReasons(a, { withMean: false }).join(" ")}
+          </p>
           <p>
             <strong>Saran:</strong> {agentAdvice(a)}
           </p>
@@ -340,7 +342,7 @@ function AgentDetail({ detail: d }: { detail: TnaAgentPriorityDetail }) {
       <Section
         id="agen-skor"
         title="Skor QA per bulan"
-        caption={`Garis putus-putus: target ${d.target}. Bagian abu-abu: dasar kategori.`}
+        caption="Bagian abu-abu: tiga bulan yang dinilai"
       >
         <AgentScoreChart history={d.history} target={d.target} />
       </Section>
@@ -394,11 +396,7 @@ export default function TnaAgentDetailPage() {
   const a = d?.agent;
   return (
     <Surface
-      location={[
-        { label: "TNA", link: { to: "/tna" } },
-        { label: "Prioritas agen", link: { to: "/tna" } },
-        { label: a?.nama ?? "Detail agen" },
-      ]}
+      back={{ label: "Prioritas agen", to: "/tna" }}
       title={
         a ? (
           <span className="flex items-center gap-3">
@@ -431,7 +429,10 @@ export default function TnaAgentDetailPage() {
               <strong className="tabular-nums text-foreground">
                 {scoreText(a.mean)}
               </strong>{" "}
-              pada {monthRange(a.months[0]!, a.months[2]!)}, target {d.target}.
+              pada {monthRange(a.months[0]!, a.months[2]!)}
+              {a.history_mean !== null &&
+                `, sebelumnya ${scoreText(a.history_mean)}`}
+              . Target {d.target}.
             </span>
           </>
         ) : undefined

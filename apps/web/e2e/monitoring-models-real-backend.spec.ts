@@ -102,7 +102,7 @@ for (const viewport of [
       path: `/tmp/helium-model-dialog-${viewport.width}.png`,
     });
     await page.getByRole("button", { name: "Simpan perubahan" }).click();
-    await expect(row.getByText("Diubah admin")).toBeVisible();
+    await expect(row.getByText(/^Diubah .+ · bawaan /)).toBeVisible();
     expect(
       runSql(
         env,

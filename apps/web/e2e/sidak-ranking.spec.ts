@@ -338,21 +338,12 @@ test.describe("Ranking agen SIDAK (hermetic)", () => {
     // Temuan sama: skor terendah lebih dulu; temuan kritikal tidak ikut.
     await expectOrder(["B", "C", "A", "D"]);
     await expect(rankingTable(page)).not.toContainText(/Berbagi\s+peringkat/);
-    await expect(
-      page.getByText("Urutan: temuan terbanyak, lalu skor QA terendah.", {
-        exact: true,
-      }),
-    ).toBeVisible();
+    await expect(page.getByText(/^Urutan: /)).toHaveCount(0);
 
     const header = (name: string) =>
       rankingTable(page).getByRole("button", { name });
     await header("Temuan").click();
     await expectOrder(["D", "A", "C", "B"]);
-    await expect(
-      page.getByText("Urutan: temuan paling sedikit, lalu skor QA tertinggi.", {
-        exact: true,
-      }),
-    ).toBeVisible();
     await header("Rata-rata Skor QA").click();
     await expectOrder(["D", "A", "C", "B"]);
     await header("Rata-rata Skor QA").click();
@@ -634,7 +625,7 @@ test.describe("Ranking SIDAK: pembanding dan Unduh Excel (hermetic)", () => {
         ),
       )
       .toBe(true);
-    await expect(page.getByTestId("sidak-scope-line")).toContainText("Feb–Apr");
+    await expect(page.getByTestId("sidak-scope-line")).toHaveCount(0);
     expectHermetic(audit);
   });
 });

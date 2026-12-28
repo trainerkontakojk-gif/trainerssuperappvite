@@ -1,8 +1,9 @@
 import { useNavigate } from "@tanstack/react-router";
 import type { EfekChartPoint, EfekProgramSummary } from "@trainers/types";
+import { InfoTip } from "@/components/sidak/InfoTip";
 import type { EfekReportSearch } from "../../router";
 import { Field } from "./shared";
-import { selectClass } from "./utils";
+import { selectClass, touchTipClass } from "./utils";
 import {
   chartGeometry,
   deltaClass,
@@ -91,25 +92,27 @@ export function ReportFilters({
           </select>
         </Field>
         {children}
-        <label className="flex min-h-[44px] min-w-0 cursor-pointer items-center gap-3 self-end text-label font-medium text-foreground max-sm:col-span-2">
-          <input
-            type="checkbox"
-            className="size-5 shrink-0 accent-module-tna focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
-            checked={search.proper_input === "include"}
-            onChange={(e) =>
-              set({
-                proper_input: e.currentTarget.checked ? "include" : undefined,
-              })
-            }
-          />
-          <span>Hitung proper input (APPK)</span>
-        </label>
+        <div className="flex min-w-0 items-center gap-2 self-end max-sm:col-span-2">
+          <label className="flex min-h-[44px] min-w-0 cursor-pointer items-center gap-3 text-label font-medium text-foreground">
+            <input
+              type="checkbox"
+              className="size-5 shrink-0 accent-module-tna focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+              checked={search.proper_input === "include"}
+              onChange={(e) =>
+                set({
+                  proper_input: e.currentTarget.checked ? "include" : undefined,
+                })
+              }
+            />
+            <span>Hitung proper input (APPK)</span>
+          </label>
+          <InfoTip label="Tentang proper input" className={touchTipClass}>
+            Bila tidak dicentang, proper input dianggap sesuai, jadi skor fokus
+            pada interaksi dengan konsumen. Centang untuk melihat skor SIDAK
+            resmi.
+          </InfoTip>
+        </div>
       </div>
-      <p className="text-label text-muted-foreground" aria-live="polite">
-        {search.proper_input === "include"
-          ? "Skor SIDAK resmi, termasuk proper input (APPK)."
-          : "Proper input (APPK) dianggap sesuai, jadi skor fokus pada interaksi dengan konsumen. Nyalakan untuk melihat skor SIDAK resmi."}
-      </p>
     </div>
   );
 }

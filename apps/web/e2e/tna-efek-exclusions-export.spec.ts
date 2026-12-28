@@ -181,12 +181,15 @@ test("toggle proper input tersimpan di tautan, terbawa ke rincian, dan ikut eksp
   const toggle = page.getByRole("checkbox", {
     name: "Hitung proper input (APPK)",
   });
-  const defaultNote =
-    "Proper input (APPK) dianggap sesuai, jadi skor fokus pada interaksi dengan konsumen. Nyalakan untuk melihat skor SIDAK resmi.";
   const includedNote = "Skor SIDAK resmi, termasuk proper input (APPK).";
 
   await expect(toggle).not.toBeChecked();
-  await expect(page.getByText(defaultNote, { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Tentang proper input" }).click();
+  await expect(
+    page.getByText("Centang untuk melihat skor SIDAK resmi", { exact: false }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(toggle).not.toBeChecked();
   await expect(page).not.toHaveURL(/proper_input/);
   await expect.poll(() => reportRequests.length).toBeGreaterThan(0);
   expect(reportRequests[0]!.searchParams.has("proper_input")).toBe(false);
@@ -206,7 +209,6 @@ test("toggle proper input tersimpan di tautan, terbawa ke rincian, dan ikut eksp
   ).toBe("include");
   await expect(page).toHaveURL(/proper_input=include/);
   await expect(toggle).toBeChecked();
-  await expect(page.getByText(includedNote, { exact: true })).toBeVisible();
 
   const detailRequest = page.waitForRequest((request) => {
     const url = new URL(request.url());
@@ -230,7 +232,6 @@ test("toggle proper input tersimpan di tautan, terbawa ke rincian, dan ikut eksp
     page.getByRole("heading", { name: "KETIK", exact: true }),
   ).toBeVisible({ timeout: 20000 });
   await expect(toggle).toBeChecked();
-  await expect(page.getByText(includedNote, { exact: true })).toBeVisible();
 
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Unduh laporan" }).click();
@@ -254,7 +255,6 @@ test("toggle proper input tersimpan di tautan, terbawa ke rincian, dan ikut eksp
   await expect(
     page.getByRole("checkbox", { name: "Hitung proper input (APPK)" }),
   ).toBeChecked();
-  await expect(page.getByText(includedNote, { exact: true })).toBeVisible();
   await expect(page).toHaveURL(/proper_input=include/);
   expectHermetic(audit);
 });

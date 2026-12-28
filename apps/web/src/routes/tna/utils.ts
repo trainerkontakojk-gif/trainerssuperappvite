@@ -140,6 +140,16 @@ export const selectClass =
 export const tnaLinkClass =
   "font-medium text-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-foreground";
 
+/**
+ * Tautan di dalam baris tabel: kotak 44px di HP; di laptop tetap sebaris dengan
+ * angka di sebelahnya dan hanya area kliknya yang diperluas.
+ */
+export const rowTargetClass =
+  "max-lg:inline-flex max-lg:min-h-[44px] max-lg:min-w-[44px] max-lg:items-center lg:relative lg:before:absolute lg:before:-inset-x-2 lg:before:-inset-y-2";
+
+/** `InfoTip` dengan kotak sentuh 44px di HP tanpa menambah tinggi baris. */
+export const touchTipClass = "max-lg:-m-2.5 max-lg:size-[44px]";
+
 /** Nama bulan dan tahun periode QA, mis. "Oktober 2026". */
 export const periodLabel = (year: number, month: number) =>
   new Date(year, month - 1).toLocaleDateString("id-ID", {
