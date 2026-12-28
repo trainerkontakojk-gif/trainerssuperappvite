@@ -311,7 +311,7 @@ test("390 px: target sentuh EFEK minimal 44 px dan filter dua per baris", async 
     ],
     [
       "/tna/efek/program/ketik",
-      page.getByRole("button", { name: "Peserta", exact: true }),
+      page.getByRole("combobox", { name: "Urutkan peserta" }),
     ],
     ["/tna/efek/sesi/baru", page.getByRole("button", { name: "Simpan sesi" })],
   ] as const) {
