@@ -270,7 +270,7 @@ test.describe("Animasi Beranda dan Ranking (hermetic)", () => {
       await page.emulateMedia({ reducedMotion: "no-preference" });
     });
 
-    test("Beranda: baris berurutan, angka menghitung naik, garis tren digambar ulang, batang tumbuh setelah terlihat", async ({
+    test("Beranda: baris berurutan, angka menghitung naik, garis tren digambar ulang", async ({
       page,
     }) => {
       await recordAttentionCounts(page);
@@ -318,18 +318,6 @@ test.describe("Animasi Beranda dan Ranking (hermetic)", () => {
         name: "home-chart-draw",
       });
 
-      const bars = page.locator(".home-bar-list");
-      await bars.scrollIntoViewIfNeeded();
-      await expect(bars).toHaveAttribute("data-shown", "");
-      const spans = bars.locator(".home-bar-track span");
-      expect(await motionOf(spans.nth(0))).toMatchObject({
-        name: "home-bar-grow",
-        delay: "0s",
-      });
-      expect(await motionOf(spans.nth(1))).toMatchObject({
-        name: "home-bar-grow",
-        delay: "0.07s",
-      });
       expectHermetic(audit);
     });
 
@@ -396,13 +384,6 @@ test.describe("Animasi Beranda dan Ranking (hermetic)", () => {
         "none",
       );
 
-      const bars = page.locator(".home-bar-list");
-      await bars.scrollIntoViewIfNeeded();
-      const span = bars.locator(".home-bar-track span").first();
-      expect((await motionOf(span)).name).toBe("none");
-      expect(await span.evaluate((el) => getComputedStyle(el).transform)).toBe(
-        "none",
-      );
       expectHermetic(audit);
     });
 

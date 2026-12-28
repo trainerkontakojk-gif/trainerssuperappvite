@@ -7,7 +7,6 @@ import {
   type SidakForecastLookupResult,
 } from "@trainers/types";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { CountUp } from "@/components/motion/CountUp";
 import { FilterSelect } from "@/components/sidak/FilterSelect";
@@ -227,7 +226,6 @@ export function TrendCard({
       <p className="home-section-sub">
         Jumlah temuan per bulan, {scopeText}
         {points.some((point) => point.partial) ? " · titik kosong = periode berjalan" : ""}
-        {projection ? " · garis putus-putus = proyeksi" : ""}
       </p>
 
       <div className="mt-3">
@@ -357,7 +355,6 @@ export function TrendCard({
           className="home-link home-trend-link"
         >
           Lihat penyebab di SIDAK
-          <ArrowRight aria-hidden="true" />
         </Link>
       )}
     </section>

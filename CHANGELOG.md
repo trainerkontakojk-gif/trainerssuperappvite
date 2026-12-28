@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-28
 
+- fix(home): sederhanakan tindakan dan pintasan Beranda staff
 - test(efek): check touch targets after the mobile sort control renders
 - fix(tna): keep module navigation and participant sorting usable on small screens
 - feat(efek): Nama sesi menawarkan nama yang pernah disimpan lintas program dan tetap menerima nama baru.

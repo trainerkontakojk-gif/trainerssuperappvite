@@ -112,6 +112,7 @@ Pakai Tailwind spacing scale konsisten: `4` (16px), `6` (24px), `8` (32px) sebag
 - **Menu** layar penuh (dialog "Menu navigasi"): cari halaman, baris akun, kisi modul 2 kolom (nama + deskripsi), chip halaman SIDAK, Administrasi 2 kolom dengan lencana, tema Terang/Gelap, Keluar. Tidak ada drawer kedua atau ikon menu di kiri header; avatar di kanan header membuka Menu yang sama.
 - **Sub-halaman modul** (SIDAK) tampil sebagai strip tab yang bisa digeser di bawah header, bukan hanya di menu. Tepi strip memudar bila masih ada tab di luar layar, dan geseran berhenti di awal tab.
 - **Satu batas HP untuk semua halaman:** tata letak HP berlaku di bawah 1024px (`lg`), termasuk tabel yang berubah jadi baris ringkas (Ranking) dan Beranda. Jangan memakai `md` atau 560px sebagai batas HP.
+- **Beranda staff:** seluruh baris Perlu perhatian adalah satu tautan dengan label aksi bergaris bawah. Skeleton menyediakan ruang untuk isi dan label aksi. Pintasan memakai satu label per tujuan, dan aksi dari kepala halaman tidak diulang. Ringkasan layanan menampilkan jumlah, porsi, dan perubahan.
 - **Baris daftar di HP diketuk utuh:** bila satu baris membuka satu halaman, seluruh barisnya jadi area ketuk (tautan dengan lapisan `::after` menutupi baris), bukan hanya teks namanya.
 - Meta viewport memakai `viewport-fit=cover`, supaya `env(safe-area-inset-*)` di tab bawah, Menu, dan lembar filter terisi di HP berponi.
 - Isi ketiganya selalu dari `buildNavModel`; jangan membuat daftar menu lokal.
