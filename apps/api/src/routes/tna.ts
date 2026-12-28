@@ -198,6 +198,7 @@ const tna = new Hono<{ Variables: AuthVariables }>()
   .get("/agents", requireCapability("tna.read"), async (c) => {
     try {
       const data = await listTnaAgentPriorities();
+      c.header("Cache-Control", "private, no-store");
       return c.json({ success: true as const, data });
     } catch (error) {
       return tnaFailure(c, error);
@@ -216,6 +217,7 @@ const tna = new Hono<{ Variables: AuthVariables }>()
     if (!id.success) return invalidInput(c);
     try {
       const data = await getTnaAgentPriority(id.data);
+      c.header("Cache-Control", "private, no-store");
       return c.json({ success: true as const, data });
     } catch (error) {
       return tnaFailure(c, error);
@@ -422,6 +424,7 @@ const tna = new Hono<{ Variables: AuthVariables }>()
         compareCount: input.compare_count,
         dataScope: { kind: "all" },
       });
+      c.header("Cache-Control", "private, no-store");
       return c.json({ success: true as const, data });
     } catch (error) {
       return tnaFailure(c, error);

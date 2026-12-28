@@ -19,6 +19,10 @@ import { listEfekTrainingForAgent } from "../efek/training";
 import { findingParameterName } from "../sidak/agent-month-score";
 import { classifyFinding } from "../sidak/agent-root-causes";
 import {
+  withProfilerPhotoUrl,
+  withProfilerPhotoUrls,
+} from "../profiler-photo-storage";
+import {
   hasLeft,
   leftByEndOf,
   loadAgentMonths,
@@ -142,9 +146,11 @@ export async function listTnaAgentPriorities(): Promise<TnaAgentPriorityList> {
   return {
     period: toMonth(last),
     target: SIDAK_QA_TARGET,
-    agents: [...judgeAll(data, last).values()]
-      .map((judged) => toPriority(judged, last))
-      .sort(byUrgency),
+    agents: await withProfilerPhotoUrls(
+      [...judgeAll(data, last).values()]
+        .map((judged) => toPriority(judged, last))
+        .sort(byUrgency),
+    ),
   };
 }
 
@@ -313,7 +319,8 @@ export async function getTnaAgentPriority(
     }))
     .sort((a, b) => Number(a.proper_input) - Number(b.proper_input));
 
-  const [found, trainings, account_linked] = await Promise.all([
+  const [signedAgent, found, trainings, account_linked] = await Promise.all([
+    withProfilerPhotoUrl(toPriority(judged, last)),
     loadTickets(data, judged, last),
     loadTrainings(judged, last),
     isAccountLinked(pesertaId),
@@ -321,7 +328,7 @@ export async function getTnaAgentPriority(
   return {
     period: toMonth(last),
     target: SIDAK_QA_TARGET,
-    agent: toPriority(judged, last),
+    agent: signedAgent,
     history,
     coaching_since: since === null ? null : toMonth(since),
     parameters,

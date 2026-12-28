@@ -62,10 +62,17 @@ const agents = names.map((nama, i) => ({
   tim: "Tim Chat",
   batch_name: "Batch A",
   jabatan: "Agent",
-  foto_url: null,
+  foto_url: null as string | null,
   photo_frame: null,
 }));
 const [alfa, beta, gama, delta, eka, fani, gita, hadi, indra, joni, kiki] = agents;
+// Foto disimpan sebagai alamat bucket: proyek lama, proyek sekarang (diisi di
+// beforeAll setelah port diketahui), dan file yang sudah tidak ada.
+const LEGACY_ORIGIN = "https://kkeiiwyyefaofljippnj.supabase.co";
+const PUBLIC_PHOTOS = "/storage/v1/object/public/profiler-foto";
+const SIGNED_PHOTOS = "/storage/v1/object/sign/profiler-foto";
+alfa!.foto_url = `${LEGACY_ORIGIN}${PUBLIC_PHOTOS}/alfa/foto.jpg`;
+let origin = "";
 const staff = {
   ...agents[0]!,
   id: uuid(2, 99),
@@ -156,8 +163,28 @@ const json = async <T>(path: string) => {
 
 test.beforeAll(async () => {
   installLoopbackFetchGuard();
-  database = createServer((req, res) => {
+  database = createServer(async (req, res) => {
     const url = new URL(req.url ?? "/", "http://127.0.0.1");
+    if (req.method === "POST" && url.pathname === SIGNED_PHOTOS) {
+      let body = "";
+      for await (const chunk of req) body += chunk;
+      const { paths } = JSON.parse(body) as { paths: string[] };
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(
+        JSON.stringify(
+          paths.map((path) =>
+            path.startsWith("hilang/")
+              ? { path, error: "Object not found", signedURL: null }
+              : {
+                  path,
+                  error: null,
+                  signedURL: `/object/sign/profiler-foto/${path}?token=e2e`,
+                },
+          ),
+        ),
+      );
+      return;
+    }
     const param = (key: string) => url.searchParams.getAll(key);
     const matches = (value: string, filters: string[]) =>
       filters.every((f) => {
@@ -238,9 +265,12 @@ test.beforeAll(async () => {
   const address = database.address();
   if (!address || typeof address === "string")
     throw new Error("Missing loopback fixture port");
+  origin = `http://127.0.0.1:${address.port}`;
+  beta!.foto_url = `${origin}${PUBLIC_PHOTOS}/beta/foto.jpg`;
+  gama!.foto_url = `${origin}${PUBLIC_PHOTOS}/hilang/foto.jpg`;
   Object.assign(process.env, {
     NODE_ENV: "test",
-    VITE_SUPABASE_URL: `http://127.0.0.1:${address.port}`,
+    VITE_SUPABASE_URL: origin,
     VITE_SUPABASE_ANON_KEY: "e2e-only",
     SUPABASE_ANON_KEY: "e2e-only",
     SUPABASE_SERVICE_ROLE_KEY: "e2e-only",
@@ -321,6 +351,24 @@ test("daftar menempatkan tiap agen di kategori pertama yang cocok", async () => 
     kiki!.id,
     beta!.id,
   ]);
+});
+
+test("foto agen dikirim sebagai link sementara dari bucket privat", async () => {
+  const response = await app.request("/tna/agents");
+  expect(response.headers.get("cache-control")).toBe("private, no-store");
+  const { data } = (await response.json()) as { data: TnaAgentPriorityList };
+  const photo = new Map(data.agents.map((a) => [a.peserta_id, a.foto_url]));
+  const signed = (path: string) => `${origin}${SIGNED_PHOTOS}/${path}?token=e2e`;
+  expect(photo.get(alfa!.id)).toBe(signed("alfa/foto.jpg"));
+  expect(photo.get(beta!.id)).toBe(signed("beta/foto.jpg"));
+  // File hilang atau tanpa foto: inisial, bukan link yang pasti gagal.
+  expect(photo.get(gama!.id)).toBeNull();
+  expect(photo.get(delta!.id)).toBeNull();
+
+  const detail = await app.request(`/tna/agents/${beta!.id}`);
+  expect(detail.headers.get("cache-control")).toBe("private, no-store");
+  const body = (await detail.json()) as { data: TnaAgentPriorityDetail };
+  expect(body.data.agent.foto_url).toBe(signed("beta/foto.jpg"));
 });
 
 test("detail memuat riwayat, tanda perubahan, parameter, dan tiket", async () => {

@@ -4,6 +4,10 @@ Every commit that changes the repository adds one entry here, in the same commit
 
 Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scope): summary` bullet per commit. Entries before 2026-10-17 were backfilled from `git log` and carry the short commit hash.
 
+## 2026-12-28
+
+- fix(tna): foto agen di daftar dan detail Prioritas agen (TNA) memakai link sementara dari penyimpanan privat, sama seperti SIDAK dan Profiler. Sebelumnya alamat publik dikirim apa adanya, sehingga foto yang tersimpan di proyek Supabase sekarang selalu ditolak dan foto lain masih diambil dari proyek lama. `agent-priority-api.spec.ts` RED lalu GREEN
+
 ## 2026-12-26
 
 - fix(sidak): teks penjelasan di sembilan tempat SIDAK diringkas (form input temuan, perbandingan temuan agen, posisi di matriks, heatmap dashboard dan detail agen, profil waktu, Laporan data, riwayat simulasi, Jadwal Shifting). Peringatan "bukan tingkat kesalahan" tetap ada sekali per bagian. Tes SIDAK terkait RED lalu GREEN
