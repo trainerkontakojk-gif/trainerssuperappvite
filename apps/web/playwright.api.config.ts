@@ -134,6 +134,10 @@ export default defineConfig({
       testMatch: "sidak-available-years-api.spec.ts",
     },
     {
+      name: "api-warm-start-stub",
+      testMatch: "api-warm-start-api.spec.ts",
+    },
+    {
       name: "running-period-stub",
       testMatch: "running-period-api.spec.ts",
     },

@@ -324,7 +324,7 @@ const tna = new Hono<{ Variables: AuthVariables }>()
   })
   .get("/periods", requireCapability("tna.read"), async (c) => {
     try {
-      const data = await listTnaPeriodOptions(createUserClient(c.get("token")));
+      const data = await listTnaPeriodOptions();
       return c.json({ success: true as const, data });
     } catch {
       return c.json<ApiResponse<never>>(
