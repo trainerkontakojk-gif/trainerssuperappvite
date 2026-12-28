@@ -297,7 +297,7 @@ test.describe("Tata letak detail agent", () => {
   test("sidebar tidak pernah butuh scroll sendiri; layar pendek ikut scroll halaman", async ({
     page,
   }) => {
-    for (const height of [768, 1100]) {
+    for (const height of [600, 1100]) {
       await openRichDetail(page, { width: 1440, height });
       const aside = sidebar(page);
       const metrics = await aside.evaluate((el) => ({
@@ -309,7 +309,7 @@ test.describe("Tata letak detail agent", () => {
       expect(metrics.overflowY).toBe("visible");
       await expect(aside).toHaveAttribute(
         "data-sticky",
-        height === 768 ? "false" : "true",
+        height === 600 ? "false" : "true",
       );
       // Isi paling bawah selalu bisa dicapai dengan scroll halaman biasa.
       const lastItem = aside.getByRole("group", { name: /^Forecast:/ });
@@ -321,9 +321,10 @@ test.describe("Tata letak detail agent", () => {
   test("status skor mengikuti target 95%", async ({ page }) => {
     await openRichDetail(page, { width: 1440, height: 1000 });
 
-    // Skor terbaru Juni 84,1 < 85 → perlu perhatian; selisih ada di blok bulan.
-    const latest = sidebar(page).getByRole("group", { name: "Skor terbaru" });
-    await expect(latest.getByText("Skor Juni 2026")).toBeVisible();
+    // Skor terbaru Juni 84,1 < 85 → perlu perhatian. Hanya di blok bulan;
+    // sidebar tidak mengulangnya.
+    await expect(sidebar(page).getByText("84,1%")).toHaveCount(0);
+    const latest = page.getByRole("region", { name: "Detail Juni 2026" });
     await expect(latest.getByText("84,1%", { exact: true })).toBeVisible();
     await expect(latest.getByText("Perlu perhatian")).toBeVisible();
     // Setiap skor bulanan punya ⓘ yang menjelaskan beda dengan Control Monitoring QA.
@@ -614,7 +615,7 @@ test.describe("Tata letak detail agent", () => {
     await expect(group).toBeInViewport();
   });
 
-  test("sidebar ringkas: skor, dua peringkat, forecast sebaris, tanpa catatan peringkat", async ({
+  test("sidebar ringkas: dua peringkat, forecast sebaris, tanpa catatan peringkat", async ({
     page,
   }) => {
     await openRichDetail(page, { width: 1440, height: 1000 });
@@ -625,8 +626,6 @@ test.describe("Tata letak detail agent", () => {
       expect(Math.abs(a.y + a.height / 2 - (b.y + b.height / 2))).toBeLessThanOrEqual(4);
       expect(b.x).toBeGreaterThan(a.x + a.width);
     };
-    const latest = aside.getByRole("group", { name: "Skor terbaru" });
-    await sameRow(latest.getByText("Skor Juni 2026"), latest.getByText("84,1%", { exact: true }));
     const combined = aside.getByRole("group", { name: "Tim Gabungan: peringkat 7" });
     await sameRow(combined.getByText("Peringkat tim gabungan"), combined.getByText("7 dari 42"));
     const leader = aside.getByRole("group", { name: "Tim Leader: peringkat 3" });
@@ -637,6 +636,27 @@ test.describe("Tata letak detail agent", () => {
     await expect(aside.getByText(/Semakin tinggi peringkat/)).toHaveCount(0);
     await expect(aside.getByRole("button", { name: "Cara membaca peringkat" })).toHaveCount(0);
   });
+
+  test(
+    "HP: durasi yang belum diisi ditulis sekali per tiket di tab Temuan",
+    { tag: "@hp" },
+    async ({ page }, testInfo) => {
+      await openRichDetail(page, { width: 390, height: 844 });
+      await page.getByRole("tab", { name: "Temuan" }).click();
+      const panel = page.getByRole("tabpanel", { name: "Temuan" });
+      await panel.getByRole("button", { name: /Juni 2026/ }).click();
+      const ticket = panel.getByRole("region", {
+        name: "Tiket TKT-2026-06-118",
+      });
+      await expect(ticket.getByRole("article")).toHaveCount(2);
+      await expect(ticket.getByText(/belum diisi/i)).toHaveCount(1);
+      await expect(
+        ticket.getByText("2 temuan · durasi panggilan belum diisi"),
+      ).toBeVisible();
+      await expect(ticket.getByText("No. tiket")).toHaveCount(0);
+      await page.screenshot({ path: testInfo.outputPath("temuan-hp.png") });
+    },
+  );
 
   test("tab Temuan menyebut jumlah temuan; Bulan dan Cari menyaring daftar", async ({
     page,
@@ -742,13 +762,15 @@ test.describe("Tata letak detail agent", () => {
     expect(Math.abs(year.y - service.y)).toBeLessThanOrEqual(2);
     expect(year.y + year.height).toBeLessThanOrEqual(tablist.y);
 
-    // Posisi agen pindah dari sidebar ke awal Ringkasan supaya tab dekat atas.
-    await expect(aside.getByRole("group", { name: "Skor terbaru" })).toHaveCount(0);
+    // Skor, peringkat tim gabungan, dan forecast sudah ada di kotak atas, jadi
+    // Ringkasan hanya menambah peringkat tim leader.
+    const position = page
+      .getByRole("tabpanel", { name: "Ringkasan" })
+      .getByRole("region", { name: "Posisi agen" });
     await expect(
-      page
-        .getByRole("tabpanel", { name: "Ringkasan" })
-        .getByRole("group", { name: "Skor terbaru" }),
+      position.getByRole("group", { name: "Tim Leader: peringkat 3" }),
     ).toBeVisible();
+    await expect(position.getByRole("group")).toHaveCount(1);
 
     const overflow = await page.evaluate(() => {
       const main = document.querySelector("main") ?? document.body;

@@ -37,7 +37,7 @@ function Stat({
 
 /**
  * Status forecast yang ditulis besar. Dipendekkan supaya muat di sepertiga
- * lebar HP 320px; label lengkapnya tetap di tab Ringkasan.
+ * lebar HP 320px.
  */
 const FORECAST_SHORT: Record<
   NonNullable<SidakAgentQuickviewResponse["forecast"]>["status"],
@@ -55,8 +55,8 @@ function forecastValueClass(tone: SidakStatusTone): string {
 
 /**
  * Tiga angka ringkas di kepala profil agen pada layar HP: skor terbaru,
- * peringkat tim gabungan, dan forecast. Rinciannya tetap ada di bagian
- * "Posisi agen" pada tab Ringkasan.
+ * peringkat tim gabungan, dan forecast. "Posisi agen" pada tab Ringkasan hanya
+ * menambah peringkat tim leader.
  */
 export default function AgentStatStrip({ latest, quickview }: Props) {
   const rank = quickview?.combinedTeam;

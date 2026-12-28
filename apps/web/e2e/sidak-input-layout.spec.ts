@@ -617,9 +617,11 @@ test.describe("Input Temuan: daftar per tiket", () => {
     expect(Math.round(boxA!.x)).toBe(Math.round(boxB!.x));
     expect(boxB!.y).toBeGreaterThan(boxA!.y);
 
-    // Tiket A punya nilai buruk, jadi tombol sesi tanpa temuan berlabel
-    // "Sudah ada temuan" (nonaktif); label lengkap tetap dicek.
-    for (const name of ["Sudah ada temuan", "Impor Excel", "Tambah temuan"]) {
+    // Tiket A punya nilai buruk, jadi sesi tanpa temuan tidak ditawarkan.
+    await expect(
+      page.getByRole("button", { name: /Sesi tanpa temuan|Sudah ada temuan/ }),
+    ).toHaveCount(0);
+    for (const name of ["Impor Excel", "Tambah temuan"]) {
       const button = page.getByRole("button", { name, exact: true });
       await expect(button, name).toBeVisible();
       expect((await button.boundingBox())!.height, name).toBeGreaterThanOrEqual(
@@ -628,6 +630,97 @@ test.describe("Input Temuan: daftar per tiket", () => {
     }
     expectIsolation(audit);
   });
+
+  test(
+    "data yang sama di semua temuan ditulis sekali di kepala tiket",
+    { tag: "@hp" },
+    async ({ page }, testInfo) => {
+      const shared = {
+        no_tiket: "TKT-SAMA",
+        tanggal_layanan: "2026-01-06",
+        tanggal_sampel: "2026-01-08",
+      };
+      seedTemuan([
+        { ...shared, indicator_id: CRITICAL.id, nilai: 1 },
+        { ...shared, indicator_id: NON_CRITICAL.id, nilai: 2 },
+        {
+          indicator_id: CRITICAL.id,
+          nilai: 1,
+          no_tiket: "TKT-BEDA",
+          tanggal_layanan: "2026-01-06",
+          durasi_detik: 330,
+        },
+        {
+          indicator_id: NON_CRITICAL.id,
+          nilai: 2,
+          no_tiket: "TKT-BEDA",
+          tanggal_layanan: "2026-01-07",
+        },
+      ]);
+      const audit = startAudit();
+      await openInputAudit(page, audit);
+      await selectPeriod(page);
+
+      const tickets = page
+        .getByRole("list", { name: "Temuan per tiket" })
+        .getByRole("listitem");
+      const same = tickets.filter({ hasText: "TKT-SAMA" });
+      await expect(
+        same.getByText("Sampel 8 Jan 2026 · Belum diisi: durasi panggilan", {
+          exact: true,
+        }),
+      ).toHaveCount(1);
+
+      // Isi berbeda antar temuan: tetap ditulis di temuannya masing-masing.
+      const different = tickets.filter({ hasText: "TKT-BEDA" });
+      await expect(
+        different.getByText(
+          "Durasi panggilan 05:30 · Belum diisi: tanggal sampel",
+          { exact: true },
+        ),
+      ).toBeVisible();
+      await expect(
+        different.getByText(
+          "Layanan 7 Jan 2026 · Belum diisi: tanggal sampel, durasi panggilan",
+          { exact: true },
+        ),
+      ).toBeVisible();
+
+      const edit = same.getByRole("button", {
+        name: `Ubah temuan ${CRITICAL.name}`,
+      });
+      const remove = same.getByRole("button", {
+        name: `Hapus temuan ${CRITICAL.name}`,
+      });
+      const [editBox, removeBox] = await Promise.all([
+        edit.boundingBox(),
+        remove.boundingBox(),
+      ]);
+      expect(Math.abs(editBox!.y - removeBox!.y)).toBeLessThanOrEqual(1);
+      for (const box of [editBox!, removeBox!]) {
+        expect(Math.round(box.width)).toBeGreaterThanOrEqual(44);
+        expect(Math.round(box.height)).toBeGreaterThanOrEqual(44);
+      }
+
+      await page.getByRole("button", { name: "Cara skor dihitung" }).click();
+      await expect(
+        page.getByRole("dialog", { name: "Cara skor dihitung" }),
+      ).toContainText("Agen ini punya 2 sesi di periode ini.");
+      await page.keyboard.press("Escape");
+      expect(
+        await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth,
+        ),
+      ).toBeLessThanOrEqual(0);
+      await page.screenshot({
+        path: testInfo.outputPath("input-temuan.png"),
+        fullPage: true,
+      });
+      expectIsolation(audit);
+    },
+  );
 
   test("hapus temuan lewat dialog: Batal tidak menghapus, Hapus temuan menghapus sekali", async ({
     page,

@@ -569,7 +569,6 @@ test("audit #12: heading mengikuti tingkat bagian dan memakai ukuran serta font 
     ["Tren", "Tren temuan per bulan"],
     ["Simulasi", "Riwayat simulasi"],
     ["Heatmap", "Heatmap temuan"],
-    ["Temuan", "Temuan audit"],
   ]) {
     await page.getByRole("tab", { name: tab }).click();
     const heading = page.getByRole("tabpanel", { name: tab }).getByRole("heading", { level: 2, name: title });
@@ -584,7 +583,11 @@ test("audit #12: heading mengikuti tingkat bagian dan memakai ukuran serta font 
     }
   }
 
+  // Tab Temuan: nama tab sudah menyebut isinya, jadi judulnya hanya untuk
+  // pembaca layar.
+  await page.getByRole("tab", { name: "Temuan" }).click();
   const findings = page.getByRole("tabpanel", { name: "Temuan" });
+  await expect(findings.getByRole("heading", { level: 2, name: "Temuan audit" })).toHaveClass("sr-only");
   const month = findings.getByRole("button", { name: /Juni 2026.*temuan/ });
   await month.click();
   await expect(findings.getByRole("heading", { level: 3, name: /Juni 2026/ })).toBeVisible();

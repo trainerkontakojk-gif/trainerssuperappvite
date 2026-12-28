@@ -312,15 +312,7 @@ export default function SidakAgentDetailPage() {
   // Posisi agen dirender sekali: di sidebar (desktop) atau di awal Ringkasan.
   const positionSummary = (
     <AgentPositionSummary
-      latest={
-        latestSummary
-          ? {
-              monthName: monthsFull[latestSummary.month - 1] ?? "",
-              year: latestSummary.year,
-              score: latestSummary.finalScore,
-            }
-          : null
-      }
+      compact={!isDesktop}
       quickview={{
         data: quickviewData,
         loading: quickviewLoading,
@@ -557,14 +549,7 @@ export default function SidakAgentDetailPage() {
                     setTemuanFilter((current) => ({ ...current, query }))
                   }
                 />
-                <div className="flex flex-col gap-0.5">
-                  <h2 className="font-display text-h2 font-bold tracking-tight text-foreground">
-                    Temuan audit
-                  </h2>
-                  <p className="text-label text-fg2">
-                    Per bulan dan nomor tiket, termasuk sesi audit tanpa temuan.
-                  </p>
-                </div>
+                <h2 className="sr-only">Temuan audit</h2>
                 <AgentTemuanTab
                   key={`${selectedYear}-${selectedService}`}
                   items={filteredTemuan.items}

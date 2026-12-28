@@ -30,6 +30,7 @@
 
 import { expect, test } from "@playwright/test";
 import path from "node:path";
+import { pickSelect } from "./helpers/pickSelect";
 import {
   FINDING_ACTIONABLE_CALL,
   RECOMMENDATION_ACTIONABLE_CALL,
@@ -119,6 +120,59 @@ test.describe("SIDAK reports data workspace", () => {
     }
   });
 
+  test(
+    "HP: filter dua kolom, periode satu pilihan, Unduh Excel di samping jumlah temuan",
+    { tag: "@hp" },
+    async ({ page }, testInfo) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      const audit = startAudit();
+      await openReportsData(page, audit, [], VISUAL_ROWS);
+
+      const top = async (name: string) =>
+        Math.round(
+          (await page.getByRole("combobox", { name }).boundingBox())!.y,
+        );
+      for (const [left, right] of [
+        ["Layanan", "Parameter"],
+        ["Periode", "Tahun"],
+        ["Dari bulan", "Sampai bulan"],
+      ]) {
+        expect(await top(left!), `${left} sebaris ${right}`).toBe(
+          await top(right!),
+        );
+      }
+
+      await pickSelect(page, "Periode", "Kuartal");
+      await expect(
+        page.getByRole("combobox", { name: "Dari bulan" }),
+      ).toContainText("Oktober");
+      // Bulan yang diubah sendiri mengembalikan pilihan ke rentang kustom.
+      await pickSelect(page, "Dari bulan", "Maret");
+      await expect(
+        page.getByRole("combobox", { name: "Periode" }),
+      ).toContainText("Rentang kustom");
+
+      await page.getByRole("button", { name: "Cari data" }).click();
+      const count = page.getByTestId(RESULTS_COUNT);
+      await expect(count).toBeVisible();
+      const [countBox, excelBox] = await Promise.all([
+        count.boundingBox(),
+        page.getByRole("button", { name: "Unduh Excel" }).boundingBox(),
+      ]);
+      expect(excelBox!.y).toBeLessThan(countBox!.y + countBox!.height);
+      expect(excelBox!.y + excelBox!.height).toBeGreaterThan(countBox!.y);
+      expect(
+        await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth,
+        ),
+      ).toBeLessThanOrEqual(0);
+      await page.screenshot({ path: testInfo.outputPath("laporan-hp.png") });
+      expectNoApplicationTraffic(audit);
+    },
+  );
+
   test("Per Layanan hanya menampilkan temuan actionable dengan Temuan dan Rekomendasi lengkap", async ({
     page,
   }) => {
@@ -163,11 +217,6 @@ test.describe("SIDAK reports data workspace", () => {
 
     // Hanya 2 dari 5 baris yang actionable: phantom dan dua baris teks kosong hilang.
     await expect(page.getByTestId(RESULTS_COUNT)).toHaveText("2 temuan");
-    await expect(
-      page.getByText("Temuan dan Sebaiknya berasal dari input QA.", {
-        exact: true,
-      }),
-    ).toBeVisible();
     await expect(resultRows(page)).toHaveCount(2);
     for (const text of NON_ACTIONABLE_TEXTS) {
       await expect(page.getByText(text, { exact: false })).toHaveCount(0);

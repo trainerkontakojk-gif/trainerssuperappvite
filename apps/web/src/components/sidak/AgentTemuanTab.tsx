@@ -15,9 +15,26 @@ import {
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 
+import { SIDAK_TIME_SOURCE } from "@trainers/types";
+import { timeDraft } from "../../lib/sidak-temuan-time";
 import type { TemuanDisplayItem as TemuanItem } from "../../hooks/useAgentDetail";
 import { SidakStatusText } from "./SidakStatusText";
 import { SidakTemuanTimeValue } from "./SidakTemuanTimeField";
+
+/** Nama waktu (mis. "durasi panggilan") yang kosong di SEMUA temuan tiket. */
+function sharedMissingTime(items: TemuanItem[]): string | null {
+  const first = items[0];
+  if (!first) return null;
+  const source = SIDAK_TIME_SOURCE[first.service_type];
+  if (source.kind === "none") return null;
+  return items.every(
+    (item) =>
+      item.service_type === first.service_type &&
+      !timeDraft(item.service_type, item),
+  )
+    ? source.label.toLowerCase()
+    : null;
+}
 
 export interface PhantomSessionItem {
   id: string;
@@ -248,7 +265,9 @@ export default function AgentTemuanTab({
                   id={panelId}
                   className="flex flex-col gap-6 pb-5"
                 >
-                  {Object.entries(tickets).map(([ticketKey, ticket]) => (
+                  {Object.entries(tickets).map(([ticketKey, ticket]) => {
+                    const missingTime = sharedMissingTime(ticket.items);
+                    return (
                     <section
                       key={ticketKey}
                       data-ticket-key={ticketKey}
@@ -259,15 +278,13 @@ export default function AgentTemuanTab({
                     >
                       <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-border pb-2">
                         <div className="min-w-0">
-                          <p className="text-caption text-muted-foreground">
-                            No. tiket
-                          </p>
-                          <h4 className="mt-0.5 break-words font-mono text-label font-medium text-foreground">
+                          <h4 className="break-words font-mono text-label font-medium text-foreground">
                             {ticket.label}
                           </h4>
                         </div>
                         <span className="text-caption text-muted-foreground">
                           {ticket.items.length} temuan
+                          {missingTime ? ` · ${missingTime} belum diisi` : ""}
                         </span>
                       </div>
 
@@ -285,7 +302,7 @@ export default function AgentTemuanTab({
                                 </span>
                               </div>
 
-                              <div className="flex min-w-0 flex-1 flex-col gap-4">
+                              <div className="flex min-w-0 flex-1 flex-col gap-2">
                                 <div className="flex min-w-0 items-start justify-between gap-3">
                                   <div className="min-w-0">
                                     <SidakStatusText
@@ -332,11 +349,13 @@ export default function AgentTemuanTab({
                                   ) : null}
                                 </div>
 
-                                <div className="text-caption text-muted-foreground empty:hidden">
-                                  <SidakTemuanTimeValue service={item.service_type} time={item} />
-                                </div>
-                                <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
-                                  <div className="flex min-w-0 flex-col gap-2">
+                                {missingTime ? null : (
+                                  <div className="text-caption text-muted-foreground empty:hidden">
+                                    <SidakTemuanTimeValue service={item.service_type} time={item} />
+                                  </div>
+                                )}
+                                <div className="grid min-w-0 grid-cols-1 gap-2 md:grid-cols-2 md:gap-4">
+                                  <div className="flex min-w-0 flex-col gap-0.5">
                                     <span className="text-caption font-medium text-muted-foreground">
                                       Ketidaksesuaian
                                     </span>
@@ -344,7 +363,7 @@ export default function AgentTemuanTab({
                                       {item.ketidaksesuaian || "—"}
                                     </p>
                                   </div>
-                                  <div className="flex min-w-0 flex-col gap-2">
+                                  <div className="flex min-w-0 flex-col gap-0.5">
                                     <span className="text-caption font-medium text-muted-foreground">
                                       Sebaiknya
                                     </span>
@@ -359,7 +378,8 @@ export default function AgentTemuanTab({
                         })}
                       </div>
                     </section>
-                  ))}
+                    );
+                  })}
                   {monthPhantoms.map((session, sessionIndex) => (
                     <section
                       key={session.id}

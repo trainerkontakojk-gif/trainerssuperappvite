@@ -287,7 +287,11 @@ test.describe("Edit inline di Input Audit", () => {
     const audit = await seedOneFinding(page);
 
     // Detail menampilkan tanggal yang tersimpan.
-    await expect(page.getByText("2026-01-05").first()).toBeVisible();
+    const ticket = page
+      .getByRole("list", { name: "Temuan per tiket" })
+      .getByRole("listitem");
+    await expect(ticket).toContainText("5 Jan 2026");
+    await expect(ticket).toContainText("Sampel 9 Jan 2026");
 
     await page.getByRole("button", { name: /^Ubah temuan/ }).first().click();
     const editLayanan = page.getByLabel("Tanggal layanan", { exact: true }).last();
