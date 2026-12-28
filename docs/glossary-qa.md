@@ -5,7 +5,8 @@ Istilah bisnis yang dipakai tim QA dan trainer Kontak 157, dengan arti yang haru
 ## Periode QA
 
 - Periode QA dinamai menurut bulan, dan biasanya sama dengan bulan kalender. Pengecualiannya Desember dan Januari: periode Desember ditutup tanggal 15 Desember, lalu periode Januari tahun berikutnya berjalan dari 16 Desember sampai 31 Januari. Contoh: 16 Desember 2026 sampai 31 Januari 2027 adalah periode Januari 2027. Hanya Januari yang mulai tanggal 16 bulan sebelumnya; Februari sampai November mulai tanggal 1. (Fajar, 11 dan 19 Des 2026)
-- Satu-satunya aturan "periode yang sedang berjalan" di kode adalah `getSidakOpenPeriod` di `packages/types/src/sidak-calendar.ts`. Pemilih tahun, batas bulan, dan label "berjalan" memakainya, bukan bulan kalender. Karena itu tahun depan sudah bisa dipilih sejak 16 Desember.
+- Satu-satunya aturan "periode yang sedang berjalan" di kode adalah `getSidakOpenPeriod` di `packages/types/src/sidak-calendar.ts`. Pemilih tahun, batas bulan, dan label "berjalan" memakainya, bukan bulan kalender. Karena itu tahun depan sudah bisa dipilih sejak 16 Desember. TNA, EFEK, dan Perlu perhatian di Beranda memakai aturan yang sama.
+- Untuk mencari periode dari sebuah tanggal (misalnya tanggal pelatihan), pakai `getSidakPeriodOfDate` di file yang sama: pelatihan 20 Desember masuk periode Januari. Heatmap, Log Aktivitas, kuota latihan, dan biaya AI memang memakai tanggal kalender.
 - Temuan yang tercatat di tab bulan tertentu pada sheet QA termasuk periode bulan itu, walaupun tanggal layanannya di luar bulan itu. (Fajar, 11 Des 2026)
 - Kebijakan nilai terburuk "Ikuti aturan QA" melewati sesi bertanggal sebelum awal periode. Batas akhirnya belum ada: tiket setelah tanggal 15 yang tercatat di sheet Desember tetap dipilih (`docs/SIDAK_LOGIC_AND_SCORING.md`).
 

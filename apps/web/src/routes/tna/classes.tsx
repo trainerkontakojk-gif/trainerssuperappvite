@@ -22,6 +22,7 @@ import {
 import {
   calendarDate,
   interventionLabels,
+  isUpcomingPeriod,
   number,
   periodLabel,
   planStatusLabels,
@@ -31,6 +32,7 @@ import {
   signalLabels,
   tnaLinkClass,
   trendShort,
+  upcomingPeriodNotice,
 } from "./utils";
 import { SERVICE_LABELS } from "../../lib/scoring";
 import { TnaTabs } from "./TnaTabs";
@@ -154,7 +156,11 @@ export default function TnaClassesPage() {
               {periods.data?.map((p) => (
                 <option key={p.id} value={p.id}>
                   {periodLabel(p.year, p.month)}
-                  {p.status === "berjalan" ? " (berjalan)" : ""}
+                  {isUpcomingPeriod(p)
+                    ? " (belum mulai)"
+                    : p.status === "berjalan"
+                      ? " (berjalan)"
+                      : ""}
                 </option>
               ))}
             </select>
@@ -292,7 +298,9 @@ export default function TnaClassesPage() {
               <StatePanel
                 className="text-foreground!"
                 type="warning"
-                {...runningPeriodNotice}
+                {...(selectedPeriod && isUpcomingPeriod(selectedPeriod)
+                  ? upcomingPeriodNotice
+                  : runningPeriodNotice)}
               />
             )}
             {data.selected_audit_status === "no_audit" && (

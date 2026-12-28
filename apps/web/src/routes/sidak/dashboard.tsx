@@ -5,6 +5,7 @@ import { useManualRefresh } from "../../hooks/useManualRefresh";
 import { sidakClient, unwrapResponse } from "../../lib/api";
 import { notify } from "../../lib/toast";
 import {
+  getSidakOpenPeriod,
   VALID_SERVICE_TYPES,
   type DashboardData,
   type ServiceType,
@@ -289,7 +290,7 @@ export default function SidakDashboardPage() {
     () => data?.availableServices ?? [],
     [data?.availableServices],
   );
-  const availableYears = data?.availableYears ?? [new Date().getFullYear()];
+  const availableYears = data?.availableYears ?? [getSidakOpenPeriod().year];
   const heatmapServiceType = VALID_SERVICE_TYPES.find(
     (service): service is ServiceType => service === selectedService,
   );

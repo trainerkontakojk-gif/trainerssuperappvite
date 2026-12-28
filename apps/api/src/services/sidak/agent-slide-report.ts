@@ -1,5 +1,5 @@
 import {
-  getSidakCalendarMonth,
+  getSidakOpenPeriod,
   getSidakLatestSelectableMonth,
   type ServiceType,
   type SidakAgentSlideReport,
@@ -175,7 +175,7 @@ export async function getSidakAgentSlideReport(
   { filterScope, accessibleAgentIds }: ReportScope,
   now = new Date(),
 ): Promise<SidakAgentSlideReport> {
-  const current = getSidakCalendarMonth(now);
+  const current = getSidakOpenPeriod(now);
   const year = query.year ?? current.year;
   const lastMonth = getSidakLatestSelectableMonth(year, now);
   const endMonth = query.endMonth ?? lastMonth;

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import type { Hono } from "hono";
+import { getSidakOpenPeriod } from "@trainers/types";
 import { tnaApiRequest } from "./helpers/tnaApi";
 import {
   createAdmin,
@@ -43,17 +44,6 @@ const quoted = (value: string) => `'${value.replace(/'/g, "''")}'`;
 
 /** Saklar fault injection: aktif → request PostgREST `qa_periods` gagal 503. */
 let failQaPeriods = false;
-
-function jakartaYearMonth(now = new Date()) {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Jakarta",
-    year: "numeric",
-    month: "numeric",
-  }).formatToParts(now);
-  const get = (type: string) =>
-    Number(parts.find((part) => part.type === type)!.value);
-  return { year: get("year"), month: get("month") };
-}
 
 type Identity = Awaited<ReturnType<typeof createUserWithJwt>>;
 let app: Hono;
@@ -162,7 +152,7 @@ test.beforeAll(async () => {
   pendingLeader = await createUserWithJwt(env, "leader", `home-pending-${ns}`);
   agent = await createUserWithJwt(env, "agent", `home-${ns}`);
 
-  const { year, month } = jakartaYearMonth();
+  const { year, month } = getSidakOpenPeriod();
   const indicatorIds = runSql(
     env,
     `SELECT id FROM qa_indicators WHERE service_type='chat' AND is_active ORDER BY sort_order, name;`,
@@ -314,7 +304,7 @@ test("agent: tidak ada item dan tidak partial", async () => {
 });
 
 test("trainer: item mengikuti sumber aslinya", async () => {
-  const { year, month } = jakartaYearMonth();
+  const { year, month } = getSidakOpenPeriod();
   const data = await attention(trainer.token);
   expect(data.partial).toBe(false);
   const byKind = new Map(data.items.map((item) => [item.kind, item]));
@@ -351,7 +341,7 @@ test("trainer: item mengikuti sumber aslinya", async () => {
     expect(atRiskIds.has(agent.agentId)).toBe(true);
   }
 
-  // Periode bulan berjalan: ada item hanya bila periodenya belum dibuat.
+  // Periode QA yang sedang berjalan: ada item hanya bila periodenya belum dibuat.
   const hasCurrentPeriod =
     runSql(
       env,
@@ -409,7 +399,7 @@ test("trainer: ulang tahun terdekat sama dengan daftar Profiler", async () => {
 });
 
 test("leader: hanya agen di scope timnya, tanpa item admin/konfigurasi", async () => {
-  const { year } = jakartaYearMonth();
+  const { year } = getSidakOpenPeriod();
   const data = await attention(leader.token);
   expect(data.partial).toBe(false);
   // Sama dengan direktori agen leader, yang hanya berisi agen dalam tim.

@@ -1,12 +1,3 @@
-export function getCurrentWibMonth(): { year: number; month: number } {
-  const now = new Date();
-  const wibTime = new Date(now.getTime() + 7 * 60 * 60 * 1000);
-  return {
-    year: wibTime.getUTCFullYear(),
-    month: wibTime.getUTCMonth() + 1,
-  };
-}
-
 export function getWibMonthBounds(
   year: number,
   month: number,

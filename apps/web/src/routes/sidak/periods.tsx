@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Lock, Plus, Trash2 } from "lucide-react";
 import type { QAPeriod, QAPeriodUsage } from "@trainers/types";
-import { getSidakCalendarMonth, getSidakOpenPeriod } from "@trainers/types";
+import { getSidakOpenPeriod } from "@trainers/types";
 import { useApi } from "../../hooks/useApi";
 import { sidakClient, unwrapResponse } from "../../lib/api";
 import { notify } from "../../lib/toast";
@@ -80,10 +80,10 @@ export default function SidakPeriodsPage() {
     () => new Map((usageRows ?? []).map((row) => [row.period_id, row])),
     [usageRows],
   );
-  const currentYear = getSidakCalendarMonth().year;
   // Tanda "berjalan" mengikuti periode QA berjalan: Januari tahun depan mulai
   // 16 Desember.
   const openPeriod = getSidakOpenPeriod();
+  const currentYear = openPeriod.year;
   // Bulan yang sedang disimpan ("tahun-bulan"); satu tambah dalam satu waktu.
   const [addingKey, setAddingKey] = useState<string | null>(null);
   // Tahun tanpa periode yang dibuka pengguna; hanya tampilan, belum menulis apa pun.

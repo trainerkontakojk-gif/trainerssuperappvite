@@ -9,7 +9,6 @@ import type {
   SidakForecastRefreshAllResult,
 } from "@trainers/types";
 import {
-  getSidakCalendarMonth,
   getSidakOpenForecastPeriod,
   isBeforeSidakPeriod,
   VALID_SERVICE_TYPES,
@@ -86,8 +85,8 @@ export async function generateSidakTrendForecast(
   const filterKey = hashValue(canonicalizeFilters(req.filters));
   // The stored fingerprints depend only on the filter, so they are read while
   // the dashboard data loads; a cache-only miss then needs no further trip.
-  const year = req.filters.year ?? getSidakCalendarMonth(now).year;
   const forecastCutoff = getSidakOpenForecastPeriod(now);
+  const year = req.filters.year ?? forecastCutoff.year;
   const loadYear = (
     dataYear: number,
     months: { startMonth?: number; endMonth?: number },
@@ -319,7 +318,7 @@ async function listForecastTargets(
 ): Promise<ForecastTarget[]> {
   const now = new Date();
   const cutoff = getSidakOpenForecastPeriod(now);
-  const year = filters.year ?? getSidakCalendarMonth(now).year;
+  const year = filters.year ?? cutoff.year;
   const years = forecastHistoryYears(year, filters.startMonth);
   // The same window the forecast reads: earlier years whole, the selected
   // year within its month range.
