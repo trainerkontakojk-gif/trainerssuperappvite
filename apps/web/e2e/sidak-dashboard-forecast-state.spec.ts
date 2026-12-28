@@ -78,7 +78,7 @@ async function openDashboard(
 }
 
 const forecastRegion = (page: Page) =>
-  page.getByRole("region", { name: "Perkiraan temuan" });
+  page.getByRole("group", { name: "Perkiraan temuan" });
 const trendRegion = (page: Page) =>
   page.getByRole("region", { name: "Tren temuan" });
 const axisTicks = (page: Page) =>
@@ -109,7 +109,7 @@ test.describe("Forecast state di Dashboard SIDAK (hermetic)", () => {
     });
     await expect(stale).toBeEnabled();
     await expect(forecastRegion(page)).toContainText(
-      "Belum ada forecast untuk filter ini.",
+      "Belum ada proyeksi untuk filter ini.",
     );
     expect(bodies.every((body) => body.cacheOnly && !body.forceRefresh)).toBe(
       true,
@@ -120,7 +120,7 @@ test.describe("Forecast state di Dashboard SIDAK (hermetic)", () => {
       forecastRegion(page).getByRole("button", { name: "Perbarui proyeksi" }),
     ).toBeEnabled();
     await expect(
-      forecastRegion(page).getByText("Meningkat", { exact: true }),
+      forecastRegion(page).getByText(/^naik \d/),
     ).toBeVisible();
     await expect(axisTicks(page)).toHaveText(PROJECTED_TICKS);
     expect(
@@ -160,7 +160,7 @@ test.describe("Forecast state di Dashboard SIDAK (hermetic)", () => {
       () => (changed ? changedData : DASHBOARD_DATA),
     );
     await expect(
-      forecastRegion(page).getByText("Meningkat", { exact: true }),
+      forecastRegion(page).getByText(/^naik \d/),
     ).toBeVisible();
     await expect(axisTicks(page)).toHaveText(PROJECTED_TICKS);
 
@@ -170,7 +170,7 @@ test.describe("Forecast state di Dashboard SIDAK (hermetic)", () => {
     // The lookup for the new data is still pending; the old projection is gone.
     await expect(axisTicks(page)).toHaveText(HISTORY_TICKS);
     await expect(
-      forecastRegion(page).getByText("Meningkat", { exact: true }),
+      forecastRegion(page).getByText(/^naik \d/),
     ).toHaveCount(0);
 
     releaseLookup?.();

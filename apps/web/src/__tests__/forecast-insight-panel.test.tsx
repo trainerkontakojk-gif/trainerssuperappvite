@@ -154,8 +154,6 @@ describe("ForecastInsightPanel", () => {
     render(
       <ForecastInsightPanel
         forecastResult={mockForecastResult}
-        summary={mockForecastResult.series.total.summary}
-        horizonMonths={1}
       />,
     );
 
@@ -163,7 +161,8 @@ describe("ForecastInsightPanel", () => {
     expect(screen.getByText(/Penjelasan proyeksi/i)).toBeInTheDocument();
     expect(screen.getByText(/Ringkasan Eksekutif/i)).toBeInTheDocument();
     expect(screen.getByText(/Coaching Etika/i)).toBeInTheDocument();
-    expect(screen.getByText(/^Menurun$/i)).toBeInTheDocument();
+    // Daftar per parameter ada di panel "Parameter yang bergerak".
+    expect(screen.queryByText(/Kemampuan Pencatatan/)).not.toBeInTheDocument();
     expect(
       screen.queryByText(/### \*\*Ringkasan Eksekutif\*\*/),
     ).not.toBeInTheDocument();

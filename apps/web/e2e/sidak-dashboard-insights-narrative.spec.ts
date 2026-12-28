@@ -16,7 +16,6 @@ import {
   RANKING_DATA,
   DASHBOARD_MOCKS,
   DASHBOARD_READY_MOCKS,
-  SCOPE_LINE,
 } from "./helpers/sidakDashboardInsightsHarness";
 
 test.describe("Dashboard SIDAK insights (hermetic)", () => {
@@ -39,8 +38,31 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
     await expect(kpis.getByText("92,4%", { exact: true })).toBeVisible({
       timeout: 20000,
     });
-    const summary = page.getByRole("region", { name: "Ringkasan temuan" });
-    await expect(summary.getByText("62,5%", { exact: true })).toBeVisible();
+    // Satu fakta sekali: tidak ada lagi bagian yang mengulang kesimpulan.
+    await expect(
+      page.getByRole("heading", { name: "Ringkasan temuan" }),
+    ).toHaveCount(0);
+    await expect(
+      page
+        .getByRole("region", { name: "Parameter teratas" })
+        .getByText("35 dari 56 temuan kritikal"),
+    ).toBeVisible();
+    await expect(
+      page
+        .getByRole("group", { name: "Perkiraan temuan" })
+        .getByText("naik 12 temuan"),
+    ).toBeVisible();
+    const info = kpis.getByRole("button", { name: "Tentang Rata-rata skor" });
+    await info.click();
+    await expect(
+      page.getByRole("dialog", { name: "Tentang Rata-rata skor" }),
+    ).toHaveText("Target 95.");
+    await page.keyboard.press("Escape");
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
     await expect(page.getByRole("main").getByText(/\d\.\d%/)).toHaveCount(0);
     await expect(
       page.getByText(
@@ -74,7 +96,13 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
     await expect(
       page.locator("header nav").getByText("Dashboard", { exact: true }),
     ).toBeVisible();
-    await expect(page.getByText(SCOPE_LINE, { exact: true })).toBeVisible();
+    // Cakupan cukup di filter; nama modul cukup di breadcrumb dan sidebar.
+    await expect(page.getByTestId("sidak-scope-line")).toHaveCount(0);
+    await expect(
+      page
+        .locator('[data-slot="page-header"]')
+        .getByText("SIDAK", { exact: true }),
+    ).toHaveCount(0);
 
     // Default filters: Call, current year, January through the current month.
     const currentMonth = FIXED_NOW.toLocaleString("id-ID", {
@@ -110,47 +138,21 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
       await expect(kpis.getByText(value, { exact: true })).toBeVisible();
     }
     await expect(
-      kpis.getByText("Total Temuan QA per Parameter", { exact: true }),
+      kpis.getByText("Total temuan", { exact: true }),
     ).toBeVisible();
     await expect(
-      kpis.getByText("Total Temuan QA per Tiket", { exact: true }),
+      kpis.getByText("Tiket dengan temuan", { exact: true }),
     ).toBeVisible();
     await expect(kpis.getByText("Rata-rata Temuan per Agen")).toHaveCount(0);
     await expect(kpis.getByText(`vs ${PREVIOUS_LABEL}`)).toBeVisible();
 
-    // Highlights: latest period, critical share, forecast side by side.
-    const summary = page.getByRole("region", { name: "Ringkasan temuan" });
-    await expect(
-      summary.getByRole("heading", { name: "Periode terbaru" }),
-    ).toBeVisible();
-    await expect(
-      summary.getByText(LATEST_LABEL, { exact: true }),
-    ).toBeVisible();
-    await expect(
-      summary.getByText(`20,0% lebih sedikit dari ${PREVIOUS_LABEL}.`),
-    ).toBeVisible();
-    await expect(
-      summary.getByText("Perubahan jumlah, bukan tingkat temuan."),
-    ).toBeVisible();
-    await expect(
-      summary.getByRole("heading", { name: "Temuan kritikal" }),
-    ).toBeVisible();
-    await expect(summary.getByText("62,5%", { exact: true })).toBeVisible();
-    await expect(
-      summary.getByText("35 dari 56 temuan berkategori"),
-    ).toBeVisible();
-    await expect(
-      summary.getByRole("img", { name: "35 kritikal, 21 non-kritikal" }),
-    ).toBeVisible();
-
-    const forecast = page.getByRole("region", { name: "Perkiraan temuan" });
-    await expect(
-      forecast.getByText("Meningkat", { exact: true }),
-    ).toBeVisible();
-    await expect(
-      forecast.getByText("+12 temuan (+25%) dibanding rata-rata sebelumnya"),
-    ).toBeVisible();
-    await expect(forecast.getByText("Kepercayaan sedang")).toBeVisible();
+    // Perkiraan satu baris di kepala Tren temuan.
+    const trend = page.getByRole("region", { name: "Tren temuan" });
+    await expect(trend).toBeVisible();
+    const forecast = trend.getByRole("group", { name: "Perkiraan temuan" });
+    await expect(forecast).toContainText(
+      "Perkiraan naik 12 temuan dibanding rata-rata sebelumnya",
+    );
     await expect(forecast.locator("details")).toHaveCount(0);
     await expect(
       forecast.getByRole("link", { name: "Analisis lengkap" }),
@@ -159,15 +161,13 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
       forecast.getByRole("button", { name: "Perbarui proyeksi" }),
     ).toBeEnabled();
 
-    // Reading order: KPI → summary → trend.
-    const top = (locator: typeof summary) =>
+    // Urutan baca: KPI → tren, tanpa bagian ringkasan di antaranya.
+    await expect(
+      page.getByRole("heading", { name: "Ringkasan temuan" }),
+    ).toHaveCount(0);
+    const top = (locator: typeof trend) =>
       locator.evaluate((element) => element.getBoundingClientRect().top);
-    const kpiTop = await top(kpis);
-    const summaryTop = await top(summary);
-    const trend = page.getByRole("region", { name: "Tren temuan" });
-    await expect(trend).toBeVisible();
-    expect(kpiTop).toBeLessThan(summaryTop);
-    expect(summaryTop).toBeLessThan(await top(trend));
+    expect(await top(kpis)).toBeLessThan(await top(trend));
 
     // Satu seri lewat pemilih Tampilkan; proyeksi selalu ikut tampil.
     await expect(
@@ -185,14 +185,14 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
       "href",
       "/sidak/agents/agent-priority",
     );
-    await expect(priorityAgent).toContainText("Skor 84,5");
+    await expect(priorityAgent).toContainText("84,5");
     await expect(priorityAgent).toContainText("12");
     await expect(priorityAgent).toContainText("Ada temuan kritikal");
     // Ranking page reads `service_type`, so the link must carry it verbatim.
     await expect(
       page
         .getByRole("region", { name: "Posisi agen" })
-        .getByRole("link", { name: "Lihat matriks lengkap di Ranking" }),
+        .getByRole("link", { name: "Matriks lengkap" }),
     ).toHaveAttribute("href", `/sidak/ranking?service_type=call&year=${YEAR}`);
 
     // Parameter ranking replaces the dual-axis Pareto chart.
@@ -203,7 +203,7 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
     await expect(firstParameter).toContainText("24");
     await expect(firstParameter).toContainText("Kritikal");
     await expect(
-      parameters.getByText("1 parameter menyumbang 100% dari 24 temuan."),
+      parameters.getByText("35 dari 56 temuan kritikal"),
     ).toBeVisible();
 
     await waitForMockedApi(audit, ["/sidak/heatmap?"]);
@@ -259,7 +259,7 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
     ).toBeVisible();
     await expect(heatmap.locator("details")).toHaveCount(0);
     await expect(
-      heatmap.getByRole("link", { name: "Lihat kalender lengkap" }),
+      heatmap.getByRole("link", { name: "Kalender lengkap" }),
     ).toHaveAttribute("href", "/sidak/heatmap");
 
     await page.setViewportSize({ width: 1280, height: 900 });
@@ -344,9 +344,9 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
           fullPage: false,
         });
         await page.waitForTimeout(1800);
-        await summary.scrollIntoViewIfNeeded();
+        await kpis.scrollIntoViewIfNeeded();
         await page.screenshot({
-          path: testInfo.outputPath("sidak-dashboard-mobile-summary.png"),
+          path: testInfo.outputPath("sidak-dashboard-mobile-kpi.png"),
           fullPage: false,
         });
         await heatmap.scrollIntoViewIfNeeded();
@@ -450,17 +450,16 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
     });
     await waitForMockedApi(audit, ["/sidak/dashboard?", "/dashboard/forecast"]);
 
-    const summary = page.getByRole("region", { name: "Ringkasan temuan" });
+    const forecast = page.getByRole("group", { name: "Perkiraan temuan" });
     await expect(
-      summary.getByText(
-        `Periode sebelumnya ${PREVIOUS_LABEL}: 0 temuan; persentase tidak dihitung.`,
-      ),
+      forecast.getByText("Belum ada proyeksi untuk filter ini."),
     ).toBeVisible();
-    const forecast = page.getByRole("region", { name: "Perkiraan temuan" });
     await expect(
-      forecast.getByText("Belum ada forecast untuk filter ini."),
-    ).toBeVisible();
-    await expect(summary.getByText(/Turun|Naik \d+\.\d+%/)).toHaveCount(0);
+      page
+        .getByRole("region", { name: "Indikator utama" })
+        .getByRole("article")
+        .first(),
+    ).not.toContainText(/%|Infinity|NaN/);
     expectHermetic(audit);
   });
 
@@ -471,7 +470,7 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
     });
     await waitForMockedApi(audit, ["/sidak/dashboard?", "/dashboard/forecast"]);
     await expect(
-      page.getByRole("heading", { name: "Ringkasan temuan" }),
+      page.getByRole("heading", { name: "Tren temuan" }),
     ).toBeVisible();
 
     let failedRefreshes = 0;

@@ -313,9 +313,6 @@ test.describe("Profiler tahap 2: satu daftar peserta", () => {
     await dialog.getByRole("button", { name: "Konfirmasi pemindahan" }).click();
 
     await expect(
-      workspace.getByText("1 peserta", { exact: true }),
-    ).toBeVisible();
-    await expect(
       workspace.getByRole("button", { name: "Buka profil Rina Kartika" }),
     ).toHaveCount(0);
     expect(writes).toContainEqual({

@@ -199,7 +199,7 @@ test.describe("Profiler tahap 4: ringkasan, statistik, slide, HP", () => {
     expectHermetic(audit);
   });
 
-  test("HP 390px: daftar peserta satu baris per orang", async ({ page }) => {
+  test("HP: daftar peserta satu baris per orang", { tag: "@hp" }, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const audit = await openHermeticShell(page, {
       path: "/profiler?batch=Batch%20Pagi",
@@ -209,7 +209,9 @@ test.describe("Profiler tahap 4: ringkasan, statistik, slide, HP", () => {
 
     const rina = page.getByRole("button", { name: "Buka profil Rina Kartika" });
     await expect(rina).toBeVisible({ timeout: 20000 });
-    await expect(rina).toContainText("CCA · Tim Call");
+    // Tim sudah terbaca di navigasi; kartu tanpa nomor urut.
+    await expect(rina).toContainText("CCA");
+    await expect(rina).not.toContainText(/Tim Call|\b0\d\b/);
     await settleFiniteAnimations(page);
     const box = await rina.boundingBox();
     // Satu baris: nama di samping foto, dan tinggi kartu hanya foto + jarak tepi.

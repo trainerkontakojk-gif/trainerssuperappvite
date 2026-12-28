@@ -33,15 +33,12 @@ import ForecastSeriesPicker from "../../components/sidak/forecast/ForecastSeries
 import { useForecastSeries } from "../../components/sidak/forecast/useForecastSeries";
 import { sidakRankingUrl } from "../../lib/sidak-ranking-url";
 import DashboardFilters from "../../components/sidak/DashboardFilters";
-import SidakConditionSummary from "../../components/sidak/SidakConditionSummary";
+import SidakForecastLine from "../../components/sidak/SidakForecastLine";
 import SidakDashboardHeatmap from "../../components/sidak/SidakDashboardHeatmap";
 import SidakDashboardBrief from "../../components/sidak/SidakDashboardBrief";
 import SidakDashboardPanel from "../../components/sidak/SidakDashboardPanel";
 import SidakParameterRanking from "../../components/sidak/SidakParameterRanking";
-import {
-  SidakPageHeader,
-  SidakScopeLine,
-} from "../../components/sidak/SidakPageHeader";
+import { SidakPageHeader } from "../../components/sidak/SidakPageHeader";
 import {
   SIDAK_ALL_TEAMS,
   defaultSidakScope,
@@ -294,9 +291,6 @@ export default function SidakDashboardPage() {
   const heatmapServiceType = VALID_SERVICE_TYPES.find(
     (service): service is ServiceType => service === selectedService,
   );
-  const heatmapServiceLabel = heatmapServiceType
-    ? SERVICE_LABELS[heatmapServiceType] || heatmapServiceType
-    : "Semua layanan";
 
   // Normalize invalid selections
   useEffect(() => {
@@ -366,18 +360,9 @@ export default function SidakDashboardPage() {
     });
   };
 
-  const complianceLabel =
-    startMonth !== endMonth ? "Rata-rata kepatuhan" : "Tingkat kepatuhan";
-
   const percentLabel = (value: number) => `${formatOneDecimal(value)}%`;
   const numberLabel = (value: number) =>
     value.toLocaleString("id-ID", { maximumFractionDigits: 1 });
-  const latestCompliance = sparklines.compliance?.at(-1);
-  const belowTargetCount =
-    latestCompliance?.totalAudited !== undefined &&
-    latestCompliance.count !== undefined
-      ? Math.max(0, latestCompliance.totalAudited - latestCompliance.count)
-      : null;
   const latestMetric = data?.periodMetrics?.at(-1);
   const previousMetric = data?.periodMetrics?.at(-2);
   const perAudited =
@@ -390,35 +375,23 @@ export default function SidakDashboardPage() {
           previous: previousMetric.total / previousMetric.totalAudited,
         }
       : null;
-  const rateDirection = perAudited
-    ? perAudited.latest > perAudited.previous
-      ? "naik"
-      : perAudited.latest < perAudited.previous
-        ? "turun"
-        : "tetap"
-    : null;
 
   const KPI_CARDS = [
     {
       id: "total-defects",
-      label: "Total Temuan QA per Parameter",
+      label: "Total temuan",
       value: summary?.totalDefects ?? 0,
-      desc: "Setiap parameter bermasalah dihitung satu",
-      badge: perAudited
-        ? {
-            text: `${numberLabel(perAudited.latest)} per agen diaudit · ${rateDirection}`,
-            tone:
-              rateDirection === "naik" ? ("warn" as const) : ("good" as const),
-          }
-        : undefined,
+      info: perAudited
+        ? `Setiap parameter bermasalah dihitung satu. Per agen diaudit: ${numberLabel(perAudited.latest)}, sebelumnya ${numberLabel(perAudited.previous)}.`
+        : "Setiap parameter bermasalah dihitung satu.",
       deltaUnit: "relative-percent" as const,
       lowerIsBetter: true,
     },
     {
       id: "total-tickets",
-      label: "Total Temuan QA per Tiket",
+      label: "Tiket dengan temuan",
       value: summary?.totalTickets ?? 0,
-      desc: "Tiket dengan minimal satu temuan",
+      info: "Tiket dengan minimal satu temuan.",
       deltaUnit: "relative-percent" as const,
       lowerIsBetter: true,
     },
@@ -427,68 +400,27 @@ export default function SidakDashboardPage() {
       label: "Rata-rata skor",
       value: summary?.avgAgentScore ?? 0,
       format: percentLabel,
-      desc: `Target ${SIDAK_QA_TARGET}`,
-      badge:
-        summary && summary.totalAgents > 0
-          ? {
-              text:
-                summary.avgAgentScore < SIDAK_QA_TARGET
-                  ? `${numberLabel(SIDAK_QA_TARGET - summary.avgAgentScore)} di bawah target ${SIDAK_QA_TARGET}`
-                  : `Mencapai target ${SIDAK_QA_TARGET}`,
-              tone:
-                summary.avgAgentScore < SIDAK_QA_TARGET
-                  ? ("bad" as const)
-                  : ("good" as const),
-            }
-          : undefined,
+      info: `Target ${SIDAK_QA_TARGET}.`,
       deltaUnit: "percentage-point" as const,
       lowerIsBetter: false,
     },
     {
       id: "compliance",
-      label: complianceLabel,
+      label: "Agen memenuhi target",
       value: summary?.complianceRate ?? 0,
       format: percentLabel,
-      badge:
-        belowTargetCount !== null
-          ? {
-              text: `${belowTargetCount} agen belum ≥ ${SIDAK_QA_TARGET}${startMonth !== endMonth ? ` di ${latestCompliance!.label}` : ""}`,
-              tone: "bad" as const,
-            }
-          : undefined,
-      desc:
-        startMonth !== endMonth
-          ? `${Math.round(summary?.complianceCount ?? 0)} agen dengan skor ≥ 95 (rata-rata per bulan)`
-          : `${summary?.complianceCount ?? 0} agen dengan skor ≥ 95`,
+      info: `${Math.round(summary?.complianceCount ?? 0)} agen dengan skor ${SIDAK_QA_TARGET} ke atas${startMonth !== endMonth ? ", rata-rata per bulan" : ""}.`,
       deltaUnit: "percentage-point" as const,
       lowerIsBetter: false,
     },
   ];
 
-  const serviceLabel =
-    SERVICE_LABELS[selectedService as keyof typeof SERVICE_LABELS] ||
-    selectedService;
-  const folderLabel =
-    selectedFolder === "ALL"
-      ? "Semua tim"
-      : (folders.find((folder) => folder.id === selectedFolder)?.name ??
-        "Tim terpilih");
   return (
     <div className="bg-background min-h-full">
       <div className="@container/dashboard mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-6">
         <SidakPageHeader
           title="Dashboard"
-          description="Tren temuan, parameter penyumbang terbesar, posisi agen, dan waktu temuan untuk cakupan ini."
           headingRef={headingRef}
-          scope={
-            <SidakScopeLine
-              layanan={selectedService}
-              timLabel={selectedFolder === SIDAK_ALL_TEAMS ? null : folderLabel}
-              tahun={selectedYear}
-              dari={startMonth}
-              sampai={endMonth}
-            />
-          }
           actions={
             <button
               type="button"
@@ -636,39 +568,25 @@ export default function SidakDashboardPage() {
                     value={kpi.value}
                     format={"format" in kpi ? kpi.format : undefined}
                     delta={buildDelta(kpi.id, kpi.deltaUnit, kpi.lowerIsBetter)}
-                    desc={kpi.desc}
-                    badge={kpi.badge}
+                    info={kpi.info}
                     sparklineData={sparklines[kpi.id]}
                   />
                 ))}
               </div>
             </section>
 
-            <SidakConditionSummary
-              data={data}
-              forecast={{
-                status: forecastStatus,
-                loading: forecastLoading,
-                summary: totalForecastSummary ?? null,
-                horizonMonths:
-                  forecastResult?.series.total.forecast.length ?? 3,
-                hasEnoughPeriods: hasForecastHistory,
-                onUpdate: handleUpdateForecast,
-              }}
-            />
-
             <SidakDashboardPanel
               id="sidak-trend-title"
               title="Tren temuan"
               action={
-                data.insights?.focusParameter ? (
-                  <span className="max-w-full rounded-full bg-destructive/10 px-2 py-1 text-caption font-medium break-words text-destructive-text">
-                    {data.insights.focusParameter.name} +
-                    {data.insights.focusParameter.change}
-                  </span>
-                ) : undefined
+                <SidakForecastLine
+                  summary={totalForecastSummary ?? null}
+                  status={forecastStatus}
+                  loading={forecastLoading}
+                  hasEnoughPeriods={hasForecastHistory}
+                  onUpdate={handleUpdateForecast}
+                />
               }
-              description="Jumlah temuan per periode · garis putus-putus = proyeksi"
               busy={forecastLoading}
             >
               {!data.paramTrend || !data.paramTrend.labels?.length ? (
@@ -703,13 +621,6 @@ export default function SidakDashboardPage() {
                       showForecastAnnotations
                     />
                   </div>
-                  {data.insights?.focusParameter && (
-                    <p className="mt-3 text-label leading-relaxed text-fg2">
-                      Kenaikan {data.insights.latestLabel} terutama dari{" "}
-                      {data.insights.focusParameter.name} (+
-                      {data.insights.focusParameter.change}).
-                    </p>
-                  )}
                 </>
               )}
             </SidakDashboardPanel>
@@ -722,17 +633,15 @@ export default function SidakDashboardPage() {
             <div className="grid items-stretch gap-5 @[1040px]/dashboard:grid-cols-2">
               <SidakParameterRanking
                 viewModel={paretoViewModel}
-                serviceLabel={serviceLabel}
                 insights={data.insights}
+                severity={data.donutData}
               />
               <SidakDashboardHeatmap
                 year={selectedYear}
                 serviceType={heatmapServiceType}
-                serviceLabel={heatmapServiceLabel}
                 folderId={
                   selectedFolder === SIDAK_ALL_TEAMS ? null : selectedFolder
                 }
-                folderLabel={folderLabel}
                 startMonth={startMonth}
                 endMonth={endMonth}
                 onSelectService={setSelectedService}

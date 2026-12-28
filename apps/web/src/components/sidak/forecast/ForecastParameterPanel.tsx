@@ -85,7 +85,6 @@ function Group({
   if (items.length === 0) return null;
   const limit = wide ? WIDE_COLLAPSED_LIMIT : COLLAPSED_LIMIT;
   const shown = expanded ? items : items.slice(0, limit);
-  const hidden = expanded ? [] : items.slice(limit);
   return (
     <div className="min-w-0">
       <h3 className="flex items-center gap-2 pb-1 text-label font-semibold text-foreground">
@@ -107,11 +106,6 @@ function Group({
           />
         ))}
       </div>
-      {hidden.length > 0 ? (
-        <p className="pt-2 text-caption text-muted-foreground">
-          +{hidden.length} lainnya: {hidden.map((item) => item.label).join(", ")}
-        </p>
-      ) : null}
     </div>
   );
 }
@@ -146,13 +140,12 @@ export default function ForecastParameterPanel({
   const limit = wide ? WIDE_COLLAPSED_LIMIT : COLLAPSED_LIMIT;
   const hasHidden =
     groups.up.length > limit || groups.down.length > limit || groups.stable.length > 0;
-  const stableNames = groups.stable.map((item) => item.label).join(", ");
   const groupProps = { expanded, wide, selectedLabel, onSelect };
 
   return (
     <section
       aria-labelledby="forecast-parameter-title"
-      className="border-y border-border py-4 sm:py-5"
+      className="border-t border-border pt-5"
     >
       <header>
         <h2
@@ -162,13 +155,8 @@ export default function ForecastParameterPanel({
           Parameter yang bergerak
         </h2>
         <p className="mt-1 text-label text-muted-foreground">
-          {groups.total} parameter ·{" "}
-          <span className={FORECAST_STATUS.declining.textClass}>{groups.up.length} naik</span> ·{" "}
-          <span className={FORECAST_STATUS.improving.textClass}>{groups.down.length} turun</span> ·{" "}
-          {groups.stable.length} hampir tetap
-        </p>
-        <p className="mt-0.5 text-caption text-muted-foreground">
-          Dibanding rata-rata bulan sebelumnya · klik parameter untuk melihat trennya
+          Dibanding rata-rata bulan sebelumnya. Klik parameter untuk melihat
+          trennya di grafik.
         </p>
       </header>
 
@@ -184,12 +172,6 @@ export default function ForecastParameterPanel({
           <Group title="Hampir tetap" status="stable" items={groups.stable} {...groupProps} />
         ) : null}
       </div>
-
-      {!expanded && groups.stable.length > 0 ? (
-        <p className="pt-4 text-label text-muted-foreground">
-          {groups.stable.length} parameter hampir tidak berubah: {stableNames}.
-        </p>
-      ) : null}
 
       {hasHidden ? (
         <button

@@ -8,6 +8,8 @@ interface ForecastActionButtonProps {
   disabled: boolean;
   onClick: () => void;
   compact?: boolean;
+  /** Tombol teks tanpa ikon, untuk kepala panel. */
+  quiet?: boolean;
 }
 
 export function ForecastActionButton({
@@ -16,6 +18,7 @@ export function ForecastActionButton({
   disabled,
   onClick,
   compact,
+  quiet,
 }: ForecastActionButtonProps) {
   const label =
     status === "stale"
@@ -29,12 +32,14 @@ export function ForecastActionButton({
   return (
     <Button
       type="button"
-      variant={isStale ? "default" : "outline"}
+      variant={quiet ? "ghost" : isStale ? "default" : "outline"}
       size={compact ? "sm" : "lg"}
       className={
-        isStale
-          ? "min-h-[44px] animate-pulse ring-2 ring-primary/30 motion-reduce:animate-none hover:bg-primary/90"
-          : "min-h-[44px] border-primary/20 bg-primary/10 text-primary hover:bg-primary/20"
+        quiet
+          ? "min-h-[44px] px-2 font-medium underline-offset-4 hover:bg-transparent hover:underline"
+          : isStale
+            ? "min-h-[44px] animate-pulse ring-2 ring-primary/30 motion-reduce:animate-none hover:bg-primary/90"
+            : "min-h-[44px] border-primary/20 bg-primary/10 text-primary hover:bg-primary/20"
       }
       disabled={disabled || loading}
       onClick={onClick}
@@ -46,7 +51,7 @@ export function ForecastActionButton({
           className="animate-spin motion-reduce:animate-none"
           aria-hidden="true"
         />
-      ) : (
+      ) : quiet ? null : (
         <RefreshCw data-icon="inline-start" aria-hidden="true" />
       )}
       {loading ? "Sedang memproses…" : label}

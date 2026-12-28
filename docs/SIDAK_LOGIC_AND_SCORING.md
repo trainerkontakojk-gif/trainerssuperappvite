@@ -154,8 +154,8 @@ Excel menampilkan `Target 5 sesi/agen/bulan`, ringkasan bulanan, dan jumlah sesi
 | Metrik           | Rumus                                                                                               |
 | ---------------- | --------------------------------------------------------------------------------------------------- |
 | `totalAgents`    | Jumlah agent dengan audit presence                                                                  |
-| `totalDefects`   | Jumlah `findingRows` countable (kartu **Total Temuan QA per Parameter**)                            |
-| `totalTickets`   | Tiket dengan ≥1 `findingRows` countable, dihitung per periode (kartu **Total Temuan QA per Tiket**) |
+| `totalDefects`   | Jumlah `findingRows` countable (kartu **Total temuan**)                            |
+| `totalTickets`   | Tiket dengan ≥1 `findingRows` countable, dihitung per periode (kartu **Tiket dengan temuan**) |
 | `zeroErrorRate`  | `(agent tanpa findingRows / totalAgents) * 100`                                                     |
 | `avgAgentScore`  | `sum(finalAgentScore) / totalAgents`                                                                |
 | `complianceRate` | `(agent dengan score >= 95 / totalAgents) * 100`                                                    |

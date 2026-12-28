@@ -57,11 +57,6 @@ export function safeLabel(label?: string | null) {
   return label && label.trim().length > 0 ? label : "N/A";
 }
 
-export function forecastMethodLabel(method?: string | null) {
-  if (!method || method === "exponential-smoothing") return "Pemulusan eksponensial";
-  return safeLabel(method);
-}
-
 export function getSidakForecastCutoffOffset(year: number): number {
   const open = getSidakOpenForecastPeriod();
   return (open.year - year) * 12 + open.month - 1;

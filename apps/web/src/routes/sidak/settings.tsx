@@ -529,7 +529,6 @@ export default function SidakSettingsPage() {
         <div className="mx-auto max-w-6xl space-y-5">
           <SidakPageHeader
             title="Parameter QA"
-            eyebrow="SIDAK · Audit"
             description="Aturan penilaian per layanan. Setiap penerbitan mengubah skor semua agen mulai periode efektifnya."
           />
 

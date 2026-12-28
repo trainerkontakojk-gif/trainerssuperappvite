@@ -201,9 +201,8 @@ test("Kesimpulan tampil sebagai strip ringkas dengan aksi coaching; responsif li
   const trend = page.getByRole("region", { name: "Tren temuan", exact: true });
   const series = trend.getByRole("combobox", { name: "Tampilkan" });
   await expect(series).toHaveText(/Total temuan/);
-  await expect(trend).toContainText(
-    `Kenaikan Okt 26 terutama dari ${FOCUS} (+6).`,
-  );
+  // Kenaikan parameter fokus sudah disebut di Kesimpulan, tidak diulang di sini.
+  await expect(trend).not.toContainText("Kenaikan Okt 26");
   // Parameter fokus bisa dibuka sebagai satu seri, lalu kembali ke total.
   await pickSelect(page, "Tampilkan", FOCUS);
   await expect(series).toContainText(FOCUS);

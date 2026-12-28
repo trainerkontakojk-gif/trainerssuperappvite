@@ -494,7 +494,6 @@ export default function SidakJadwalShiftingPage() {
     <header className="flex min-w-0 flex-col gap-3">
       <SidakPageHeader
         title="Jadwal shifting"
-        eyebrow="SIDAK · Laporan"
         description="Jadwal harian agen dari WFM Dash Pro. Hanya bisa dilihat."
       />
       <Tabs

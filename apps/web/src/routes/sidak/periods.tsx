@@ -176,7 +176,6 @@ export default function SidakPeriodsPage() {
         <div className="max-w-[1400px] space-y-8">
           <SidakPageHeader
             title="Periode QA"
-            eyebrow="SIDAK · Audit"
             description="Bulan audit yang dipakai Input temuan, Parameter QA, dan semua analitik. Klik bulan yang masih kosong untuk menambahkannya."
             actions={
               periods && openableYears.length > 0 ? (

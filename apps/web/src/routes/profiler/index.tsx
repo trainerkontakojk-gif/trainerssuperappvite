@@ -405,10 +405,6 @@ function ProfilerWorkspacePage() {
       ),
     [batchPeserta],
   );
-  const activeTeamName = useMemo(() => {
-    if (!activeFolder?.parent_id) return null;
-    return folders.find((f) => f.id === activeFolder.parent_id)?.name ?? null;
-  }, [folders, activeFolder]);
   const activeYearLabel = useMemo(() => {
     const label = years.find((y) => y.id === selectedYearId)?.label;
     return label ? cleanYearLabel(label) : null;
@@ -470,30 +466,34 @@ function ProfilerWorkspacePage() {
       <div className="relative flex w-full flex-1 flex-col overflow-hidden bg-background">
         {loaded && !showsOverview && (
           <div className="flex flex-col gap-3 border-b border-border px-4 py-3 md:px-8">
-            {folders.length > 0 && !task && (
-              <ProfilerPersonSearch
-                employment={employmentFilter}
-                yearLabel={activeYearLabel}
-                selectedYearId={selectedYearId}
-                folders={folders}
-                onOpenPeserta={openPeserta}
-              />
-            )}
-            {activeFolder && !task && !queryParams.participant && (
-              <label className="flex flex-wrap items-center gap-2 text-label">
-                Status kepegawaian
-                <select
-                  className="min-h-[44px] rounded-md border bg-background px-3 any-pointer-coarse:text-[16px]"
-                  value={employmentFilter}
-                  onChange={(e) => setEmploymentFilter(e.target.value)}
-                >
-                  <option value="active">Aktif</option>
-                  <option value="scheduled">Akan Resign</option>
-                  <option value="resigned">Resign</option>
-                  <option value="all">Semua</option>
-                </select>
-              </label>
-            )}
+            <div className="flex flex-col gap-3 empty:hidden sm:flex-row sm:items-center">
+              {folders.length > 0 && !task && (
+                <div className="min-w-0 sm:flex-1">
+                  <ProfilerPersonSearch
+                    employment={employmentFilter}
+                    yearLabel={activeYearLabel}
+                    selectedYearId={selectedYearId}
+                    folders={folders}
+                    onOpenPeserta={openPeserta}
+                  />
+                </div>
+              )}
+              {activeFolder && !task && !queryParams.participant && (
+                <label className="flex flex-wrap items-center gap-2 text-label">
+                  Status
+                  <select
+                    className="min-h-[44px] rounded-md border bg-background px-3 any-pointer-coarse:text-[16px]"
+                    value={employmentFilter}
+                    onChange={(e) => setEmploymentFilter(e.target.value)}
+                  >
+                    <option value="active">Aktif</option>
+                    <option value="scheduled">Akan Resign</option>
+                    <option value="resigned">Resign</option>
+                    <option value="all">Semua</option>
+                  </select>
+                </label>
+              )}
+            </div>
             <ProfilerTeamSwitcher
               folders={folders}
               counts={counts}
@@ -604,7 +604,6 @@ function ProfilerWorkspacePage() {
                 employmentFilter={employmentFilter}
                 key={activeFolder.name + ":" + employmentFilter}
                 batchName={activeFolder.name}
-                teamName={activeTeamName}
                 view={activeView}
                 participantId={queryParams.participant ?? null}
                 layout={queryParams.layout === "tabel" ? "tabel" : "kartu"}

@@ -94,7 +94,6 @@ export function Surface({
       {location && <Location items={location} />}
       <PageHeader
         title={title}
-        module={{ key: "tna", label: "TNA" }}
         description={description}
         meta={meta}
         actions={actions}

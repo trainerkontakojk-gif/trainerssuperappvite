@@ -11,8 +11,7 @@ import {
 } from "@trainers/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
-import AgentCard from "../../components/sidak/AgentCard";
+import AgentList, { AgentListSkeleton } from "../../components/sidak/AgentList";
 import StatePanel from "@/components/ui/state-panel";
 import { titleize } from "../../lib/humanize";
 import { FilterSelect } from "../../components/sidak/FilterSelect";
@@ -34,40 +33,6 @@ import {
 import { cn } from "@/lib/utils";
 
 const INITIAL_VISIBLE = 24;
-const AGENT_GRID_CLASS =
-  "grid grid-cols-1 items-stretch gap-3 md:grid-cols-2 md:gap-4 xl:grid-cols-3";
-
-function AgentCardSkeleton() {
-  return (
-    <div className="flex flex-col rounded-xl border border-border bg-surface p-4">
-      <div className="flex items-start gap-3">
-        <Skeleton className="size-10 shrink-0 rounded-lg motion-reduce:animate-none" />
-        <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <Skeleton className="h-4 w-3/5 rounded-md motion-reduce:animate-none" />
-          <Skeleton className="h-3 w-4/5 rounded-md motion-reduce:animate-none" />
-        </div>
-        <Skeleton className="size-5 shrink-0 rounded-md motion-reduce:animate-none" />
-      </div>
-      <div className="mt-4 grid grid-cols-2 gap-4 border-t border-border pt-3">
-        <div className="flex flex-col gap-2">
-          <Skeleton className="h-3 w-16 rounded-md motion-reduce:animate-none" />
-          <Skeleton className="h-7 w-24 rounded-md motion-reduce:animate-none" />
-          <Skeleton className="h-3 w-20 rounded-md motion-reduce:animate-none" />
-        </div>
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-2">
-            <Skeleton className="h-3 w-20 rounded-md motion-reduce:animate-none" />
-            <Skeleton className="h-4 w-24 rounded-md motion-reduce:animate-none" />
-          </div>
-          <div className="flex flex-col gap-2">
-            <Skeleton className="h-3 w-20 rounded-md motion-reduce:animate-none" />
-            <Skeleton className="h-4 w-20 rounded-md motion-reduce:animate-none" />
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 const ALL_BATCHES = "__all__";
 
@@ -186,25 +151,7 @@ export default function SidakAgentsPage() {
   return (
     <div className="min-w-0 overflow-x-hidden pb-16">
       <div className="mx-auto flex min-w-0 max-w-7xl flex-col gap-6 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
-        <SidakPageHeader
-          title="Agen"
-          description="Cari agen, lalu buka skor, temuan, dan bahan coaching-nya."
-          scope={
-            <p className="text-label text-fg2" aria-live="polite">
-              {period ? (
-                <>
-                  <span className="text-foreground">{periodLabel(period)}</span>
-                  {month === "latest" && period.latestMonth !== null
-                    ? " · Audit terbaru"
-                    : ""}
-                  {` · ${period.recordedAgents} dari ${totalAgents} agen punya catatan audit`}
-                </>
-              ) : (
-                `Tahun ${year}`
-              )}
-            </p>
-          }
-        />
+        <SidakPageHeader title="Agen" />
 
         {!loading && !period && (failed || data) ? (
           <StatePanel
@@ -228,7 +175,7 @@ export default function SidakAgentsPage() {
           <>
             <section
               aria-label="Filter daftar agen"
-              className="flex flex-col gap-4 border-y border-border py-4"
+              className="flex flex-col gap-4"
             >
               <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
                 <div className="flex min-w-0 flex-col gap-1.5 lg:flex-1">
@@ -366,8 +313,9 @@ export default function SidakAgentsPage() {
                     >
                       {hasActiveFilters
                         ? `${filtered.length} dari ${totalAgents} agen`
-                        : `${totalAgents} agen`}{" "}
-                      · {belowTarget} di bawah target
+                        : `${totalAgents} agen`}
+                      , {belowTarget} di bawah target
+                      {period ? `, skor ${periodLabel(period)}` : ""}
                     </p>
                     {hasActiveFilters ? (
                       <Button
@@ -412,15 +360,7 @@ export default function SidakAgentsPage() {
             </section>
 
             {loading || !period ? (
-              <div
-                className={AGENT_GRID_CLASS}
-                role="status"
-                aria-label="Memuat daftar agen"
-              >
-                {Array.from({ length: 8 }).map((_, index) => (
-                  <AgentCardSkeleton key={index} />
-                ))}
-              </div>
+              <AgentListSkeleton />
             ) : filtered.length === 0 ? (
               <div className="mx-auto w-full max-w-lg pt-2">
                 <StatePanel
@@ -456,18 +396,11 @@ export default function SidakAgentsPage() {
               </div>
             ) : (
               <>
-                <section className={AGENT_GRID_CLASS} aria-label="Daftar agen">
-                  {visible.map((agent) => (
-                    <AgentCard
-                      key={agent.id}
-                      agent={agent}
-                      month={period.month}
-                      yearLabel={
-                        year === current.year ? "tahun ini" : String(year)
-                      }
-                    />
-                  ))}
-                </section>
+                <AgentList
+                  agents={visible}
+                  month={period.month}
+                  yearLabel={year === current.year ? "tahun ini" : String(year)}
+                />
                 {hasMore ? (
                   <div className="flex justify-center pt-1">
                     <Button

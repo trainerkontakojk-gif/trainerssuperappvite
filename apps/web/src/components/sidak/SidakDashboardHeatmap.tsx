@@ -24,7 +24,6 @@ import { fetchSidakHeatmap } from "../../lib/sidak-heatmap-client";
 import {
   buildHeatmapInsights,
   formatInsightDateLong,
-  MONTH_SHORT,
 } from "./heatmap-insights";
 import SidakDashboardPanel, { panelLinkClass } from "./SidakDashboardPanel";
 import { SidakWeekdayBars } from "./SidakWeekdayBars";
@@ -34,9 +33,7 @@ import { SidakHeatmapTimeProfile } from "./SidakHeatmapTimeProfile";
 interface Props {
   year: number;
   serviceType?: ServiceType;
-  serviceLabel: string;
   folderId: string | null;
-  folderLabel: string;
   startMonth: number | null;
   endMonth: number | null;
   /** "Semua layanan": baris jam per layanan memilih layanan itu. */
@@ -75,9 +72,7 @@ const PERCENT = new Intl.NumberFormat("id-ID", {
 export default function SidakDashboardHeatmap({
   year,
   serviceType,
-  serviceLabel,
   folderId,
-  folderLabel,
   startMonth,
   endMonth,
   onSelectService,
@@ -130,12 +125,6 @@ export default function SidakDashboardHeatmap({
   );
   const weekdayTotals = insights?.weekdayTotals ?? new Array<number>(7).fill(0);
   const weekendTotal = weekdayTotals[5]! + weekdayTotals[6]!;
-  const monthRange =
-    startMonth && endMonth
-      ? startMonth === endMonth
-        ? `${MONTH_SHORT[startMonth - 1]} ${year}`
-        : `${MONTH_SHORT[startMonth - 1]}–${MONTH_SHORT[endMonth - 1]} ${year}`
-      : String(year);
 
   function renderTimeProfile(view: "jam" | "durasi"): ReactNode {
     return (
@@ -257,11 +246,11 @@ export default function SidakDashboardHeatmap({
     <SidakDashboardPanel
       id="sidak-dashboard-heatmap-title"
       title="Kapan temuan terjadi"
-      description={`${serviceLabel} · ${folderId ? folderLabel : "Semua tim"} · ${monthRange} · per tanggal layanan`}
+      description="Dihitung per tanggal layanan"
       busy={tab === "hari" && loading}
       action={
         <Link to="/sidak/heatmap" className={panelLinkClass}>
-          Lihat kalender lengkap
+          Kalender lengkap
         </Link>
       }
     >

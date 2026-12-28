@@ -37,7 +37,7 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
     await page.clock.setFixedTime(FIXED_NOW);
   });
 
-  test("filter tim/bulan heatmap dan badge KPI memakai periode terbaru", async ({
+  test("filter tim/bulan heatmap dan catatan KPI memakai periode terbaru", async ({
     page,
   }, testInfo) => {
     test.setTimeout(90_000);
@@ -104,19 +104,19 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
     expect(request).toContain("start_month=4");
     expect(request).toContain("end_month=5");
     const kpis = page.getByRole("region", { name: "Indikator utama" });
-    await expect(
-      kpis.getByText("2,6 di bawah target 95", { exact: true }),
-    ).toBeVisible();
-    await expect(
-      kpis.getByText(`7 agen belum ≥ 95 di ${LATEST_LABEL}`, { exact: true }),
-    ).toBeVisible();
-    await expect(
-      kpis.getByText("2,4 per agen diaudit · turun", { exact: true }),
-    ).toBeVisible();
-    const heatmap = page.getByRole("region", { name: "Kapan temuan terjadi" });
-    await expect(heatmap).toContainText(
-      `Call · Tim Call · Apr–Mei ${YEAR} · per tanggal layanan`,
+    // Catatan angka ada di balik ⓘ, bukan di kartu.
+    await expect(kpis.getByText(/di bawah target|belum ≥|per agen/)).toHaveCount(
+      0,
     );
+    await kpis.getByRole("button", { name: "Tentang Total temuan" }).click();
+    await expect(
+      page.getByRole("dialog", { name: "Tentang Total temuan" }),
+    ).toHaveText(
+      "Setiap parameter bermasalah dihitung satu. Per agen diaudit: 2,4, sebelumnya 6.",
+    );
+    await page.keyboard.press("Escape");
+    const heatmap = page.getByRole("region", { name: "Kapan temuan terjadi" });
+    await expect(heatmap).toContainText("Dihitung per tanggal layanan");
     await expect(heatmap).toContainText("temuan pada rentang ini");
     // Angka sudah tertulis di atas bar; tanpa tooltip `title` yang mengulangnya.
     await expect(heatmap.locator("[title]")).toHaveCount(0);
@@ -150,7 +150,7 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
     expectHermetic(audit);
   });
 
-  test("badge KPI: target tercapai, laju naik/tetap, dan data tanpa pembanding", async ({
+  test("catatan KPI di balik ⓘ: laju per agen, dan data tanpa pembanding", async ({
     page,
   }) => {
     test.setTimeout(90_000);
@@ -159,13 +159,13 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
         total: 140,
         audited: 20,
         points: 2,
-        expected: "7 per agen diaudit · naik",
+        expected: "Per agen diaudit: 7, sebelumnya 6.",
       },
       {
         total: 120,
         audited: 20,
         points: 2,
-        expected: "6 per agen diaudit · tetap",
+        expected: "Per agen diaudit: 6, sebelumnya 6.",
       },
       { total: 0, audited: 0, points: 2, expected: null },
       { total: 40, audited: 10, points: 1, expected: null },
@@ -204,15 +204,14 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
       });
       await waitForMockedApi(audit, ["/sidak/dashboard?", "/sidak/heatmap?"]);
       const kpis = page.getByRole("region", { name: "Indikator utama" });
-      await expect(
-        kpis.getByText("Mencapai target 95", { exact: true }),
-      ).toBeVisible();
+      await kpis.getByRole("button", { name: "Tentang Total temuan" }).click();
+      const note = page.getByRole("dialog", { name: "Tentang Total temuan" });
+      await expect(note).toContainText(
+        "Setiap parameter bermasalah dihitung satu.",
+      );
       if (scenario.expected)
-        await expect(
-          kpis.getByText(scenario.expected, { exact: true }),
-        ).toBeVisible();
-      else await expect(kpis.getByText(/per agen diaudit/)).toHaveCount(0);
-      await expect(kpis.getByText(/agen belum ≥/)).toHaveCount(0);
+        await expect(note).toContainText(scenario.expected);
+      else await expect(note).not.toContainText("Per agen diaudit");
       expectHermetic(audit);
     }
   });
@@ -662,7 +661,7 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
       "Heatmap tidak dapat dimuat.",
     );
     await expect(
-      page.getByRole("heading", { name: "Periode terbaru" }),
+      page.getByRole("heading", { name: "Tren temuan" }),
     ).toBeVisible();
     const retry = heatmap.getByRole("button", {
       name: "Coba muat ulang heatmap",
