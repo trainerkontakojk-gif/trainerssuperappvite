@@ -1,6 +1,7 @@
 import { Fragment, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import type { EfekParticipantResult, EfekProgramReport } from "@trainers/types";
+import { InfoTip } from "@/components/sidak/InfoTip";
 import { useApi } from "../../hooks/useApi";
 import StatePanel from "@/components/ui/state-panel";
 import { SERVICE_LABELS } from "../../lib/scoring";
@@ -9,7 +10,7 @@ import { downloadEfekProgramHtml } from "./efek-export";
 import { EfekExclusions } from "./efek-exclusions";
 import { Field, State, StatusDot, Surface, type StatusTone } from "./shared";
 import { TnaTabs } from "./TnaTabs";
-import { selectClass } from "./utils";
+import { selectClass, touchTipClass } from "./utils";
 import { ProgramStats, RelativeChart, ReportFilters } from "./efek-report-ui";
 import {
   STATUS_LABELS,
@@ -83,17 +84,11 @@ export default function EfekProgramPage() {
   return (
     <Surface
       title={data?.program.name ?? "Rincian program"}
-      location={[
-        { label: "TNA", link: { to: "/tna" } },
-        {
-          label: "EFEK",
-          link: {
-            to: "/tna/efek",
-            search: { ...filters, exclusions: undefined },
-          },
-        },
-        { label: data?.program.name ?? code.toUpperCase() },
-      ]}
+      back={{
+        label: "EFEK",
+        to: "/tna/efek",
+        search: { ...filters, exclusions: undefined },
+      }}
       meta={
         data
           ? `Layanan ${service} · ${data.sessions.length} sesi · ${data.participants.length} keikutsertaan, ${data.program.evaluated} dievaluasi · data SIDAK sampai ${monthLabel(data.data_until)}`
@@ -221,14 +216,17 @@ export default function EfekProgramPage() {
                     comparisonLabel={`Rata-rata layanan ${service}`}
                   />
                 </div>
-                <p className="max-w-[80ch] text-caption text-muted-foreground">
-                  Sumbu bawah dihitung dari bulan pelatihan tiap orang (−3 =
-                  tiga bulan sebelum, +3 = tiga bulan sesudah), jadi peserta
-                  dari sesi berbeda bisa dibaca bersama. Garis putus-putus =
-                  rata-rata semua agen {service} yang diaudit pada bulan yang
-                  sama, termasuk peserta. Bukan kelompok pembanding resmi;
-                  perbedaannya bersifat indikatif.
-                </p>
+                <div className="flex items-center gap-1 text-caption text-muted-foreground">
+                  Sumbu bawah: bulan sebelum dan sesudah pelatihan. Indikatif.
+                  <InfoTip label="Cara membaca grafik" className={touchTipClass}>
+                    Sumbu bawah dihitung dari bulan pelatihan tiap orang (−3 =
+                    tiga bulan sebelum, +3 = tiga bulan sesudah), jadi peserta
+                    dari sesi berbeda bisa dibaca bersama. Garis putus-putus =
+                    rata-rata semua agen {service} yang diaudit pada bulan yang
+                    sama, termasuk peserta. Bukan kelompok pembanding resmi;
+                    perbedaannya bersifat indikatif.
+                  </InfoTip>
+                </div>
               </section>
               <ParticipantTable participants={data.participants} />
             </>
@@ -300,13 +298,15 @@ function ParticipantTable({
   return (
     <section aria-label="Peserta" className="space-y-3">
       <h2 className="text-h3 font-semibold">Peserta</h2>
-      <p className="text-label text-muted-foreground">
-        Pilih nama untuk melihat rincian bulanan: skor, sesi audit, dan temuan
-        per bulan.
-      </p>
-      <p className="text-caption text-muted-foreground">
-        {relativeDeltaDescription}
-      </p>
+      <div className="flex items-center gap-1 text-label text-muted-foreground">
+        Pilih nama untuk melihat rincian per bulan.
+        <InfoTip
+          label="Cara menghitung selisih layanan"
+          className={touchTipClass}
+        >
+          {relativeDeltaDescription}
+        </InfoTip>
+      </div>
       <div className="lg:overflow-x-auto lg:rounded-lg lg:border lg:border-border">
         <table className="w-full text-label tabular-nums lg:min-w-[860px] max-lg:block">
           <thead className="bg-muted text-left text-caption text-muted-foreground max-lg:sr-only">

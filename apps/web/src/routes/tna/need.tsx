@@ -45,23 +45,15 @@ export default function TnaNeedPage() {
   const plans = response.data?.plans ?? [];
   return (
     <Surface
-      location={[
-        { label: "TNA", link: { to: "/tna" } },
-        {
-          label: "Kebutuhan",
-          link: need
-            ? {
-                to: "/tna/kelas",
-                search: {
-                  service: need.service_type,
-                  period: need.period_id,
-                  compare: need.compare_count,
-                },
-              }
-            : { to: "/tna/kelas" },
+      back={{
+        label: "Kebutuhan",
+        to: "/tna/kelas",
+        search: need && {
+          service: need.service_type,
+          period: need.period_id,
+          compare: need.compare_count,
         },
-        { label: name },
-      ]}
+      }}
       title={name}
       meta={
         need
