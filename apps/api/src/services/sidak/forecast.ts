@@ -28,7 +28,6 @@ import {
 } from "./forecast-method";
 import {
   formatSidakForecastPeriod,
-  getSidakCalendarMonth,
   getSidakOpenForecastPeriod,
   isBeforeSidakPeriod,
 } from "@trainers/types";
@@ -72,9 +71,8 @@ export async function generateSidakAgentForecast(
   context: ForecastContext,
 ): Promise<SidakAgentForecastResponse> {
   const now = new Date();
-  const current = getSidakCalendarMonth(now);
   const cutoff = getSidakOpenForecastPeriod(now);
-  const year = context.request.year ?? current.year;
+  const year = context.request.year ?? cutoff.year;
   const serviceType = normalizeServiceType(
     context.request.serviceType ?? "call",
   );
@@ -110,7 +108,7 @@ export async function generateSidakAgentForecast(
     latestPeriod?.label ??
     formatSidakForecastPeriod(latestPeriod ?? {
       year,
-      month: context.request.endMonth ?? context.request.startMonth ?? current.month,
+      month: context.request.endMonth ?? context.request.startMonth ?? cutoff.month,
     });
 
   const indicators = await getIndicators(serviceType);

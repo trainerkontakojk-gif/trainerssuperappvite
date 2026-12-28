@@ -14,7 +14,7 @@ import {
 import { supabaseAdmin } from "../../lib/supabase";
 import { fetchAllPages } from "../../lib/supabase-pagination";
 import { createTtlCache } from "../../lib/ttl-cache";
-import { monthIndex, toMonth } from "../efek/report";
+import { dateMonth, toMonth } from "../efek/report";
 import { listEfekTrainingForAgent } from "../efek/training";
 import { findingParameterName } from "../sidak/agent-month-score";
 import { classifyFinding } from "../sidak/agent-root-causes";
@@ -255,16 +255,14 @@ async function loadTrainings(
       ? round(scores.reduce((a, b) => a + b, 0) / scores.length)
       : null;
   };
-  const indexOf = (date: string) =>
-    monthIndex(Number(date.slice(0, 4)), Number(date.slice(5, 7)));
   return (await listEfekTrainingForAgent(agent.person.id)).map((s) => ({
     session_id: s.sessionId,
     program_name: s.programName,
     title: s.title,
     start_date: s.startDate,
     end_date: s.endDate,
-    score_before: meanOf(indexOf(s.startDate) - 3, indexOf(s.startDate) - 1),
-    score_after: meanOf(indexOf(s.endDate) + 1, indexOf(s.endDate) + 3),
+    score_before: meanOf(dateMonth(s.startDate) - 3, dateMonth(s.startDate) - 1),
+    score_after: meanOf(dateMonth(s.endDate) + 1, dateMonth(s.endDate) + 3),
   }));
 }
 

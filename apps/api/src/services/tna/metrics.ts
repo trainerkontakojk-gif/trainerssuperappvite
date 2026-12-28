@@ -1,12 +1,14 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type {
-  Category,
-  ServiceType,
-  TnaInterventionType,
-  TnaMetricsSnapshot,
-  TnaPeriodMetrics,
-  TnaPeriodStatus,
-  TnaTrendStatus,
+import {
+  getSidakOpenPeriod,
+  isBeforeSidakPeriod,
+  type Category,
+  type ServiceType,
+  type TnaInterventionType,
+  type TnaMetricsSnapshot,
+  type TnaPeriodMetrics,
+  type TnaPeriodStatus,
+  type TnaTrendStatus,
 } from "@trainers/types";
 import { fetchAllPages } from "../../lib/supabase-pagination";
 import {
@@ -21,7 +23,6 @@ import {
   CLASS_SPREAD_PCT,
   MIN_AUDITED_AGENTS,
   MIN_FINDINGS,
-  PERIOD_TIMEZONE_OFFSET_HOURS,
   SIGNAL_SPREAD_PCT,
   SIGNAL_TREND_PCT,
 } from "./thresholds";
@@ -109,21 +110,16 @@ export function sortPeriodsChronologically(periods: TnaPeriod[]): TnaPeriod[] {
 }
 
 /**
- * `berjalan` bila periode adalah bulan kalender Asia/Jakarta saat ini atau
+ * `berjalan` bila periode adalah periode SIDAK yang sedang berjalan atau
  * sesudahnya: auditnya belum lengkap, jadi tren dan kandidat tidak dihitung.
  */
 export function periodStatus(
   period: Pick<TnaPeriod, "month" | "year">,
   now: Date,
 ): TnaPeriodStatus {
-  const jakarta = new Date(
-    now.getTime() + PERIOD_TIMEZONE_OFFSET_HOURS * 60 * 60 * 1000,
-  );
-  const currentMonth =
-    jakarta.getUTCFullYear() * 12 + jakarta.getUTCMonth() + 1;
-  return period.year * 12 + period.month >= currentMonth
-    ? "berjalan"
-    : "selesai";
+  return isBeforeSidakPeriod(period, getSidakOpenPeriod(now))
+    ? "selesai"
+    : "berjalan";
 }
 
 export async function fetchPeriodRows(args: {

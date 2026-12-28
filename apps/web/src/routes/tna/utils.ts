@@ -12,6 +12,8 @@ import type {
 } from "@trainers/types";
 import {
   formatTnaPracticeTargets,
+  getSidakOpenPeriod,
+  isBeforeSidakPeriod,
   TNA_PRACTICE_MODULE_LABELS,
   tnaPracticeModuleSchema,
 } from "@trainers/types";
@@ -124,6 +126,13 @@ export const runningPeriodNotice = {
   description:
     "Data audit belum lengkap. Tren dan kandidat belum dihitung sampai periode selesai.",
 };
+export const upcomingPeriodNotice = {
+  title: "Periode ini belum mulai",
+  description: "Tren dan kandidat dihitung setelah periode selesai.",
+};
+/** Periode sesudah periode SIDAK yang sedang berjalan. */
+export const isUpcomingPeriod = (p: { year: number; month: number }) =>
+  isBeforeSidakPeriod(getSidakOpenPeriod(), p);
 export const selectClass =
   "h-[44px] w-full min-w-0 rounded-[10px] border border-border bg-background px-3 text-body text-foreground any-pointer-coarse:text-[16px] focus-visible:outline-2 focus-visible:outline-foreground disabled:opacity-60";
 

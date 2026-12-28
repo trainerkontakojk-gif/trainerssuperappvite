@@ -1,5 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
+  getSidakPeriodOfDate,
+  isBeforeSidakPeriod,
   tnaEvaluationSnapshotSchema,
   tnaParticipantEvaluationSchema,
   tnaEvaluationPeriodOptionSchema,
@@ -135,16 +137,15 @@ export async function computeTnaEvaluation(
   };
 }
 
-/** K9: chronological options after the training month, first audited month default. */
+/** K9: chronological options after the training period, first audited month default. */
 export async function getTnaEvaluationPeriodOptions(
   supabase: SupabaseClient,
   need: TnaNeed,
   plan: TnaPlan,
 ) {
-  const endMonth =
-    Number(plan.end_date.slice(0, 4)) * 12 + Number(plan.end_date.slice(5, 7));
-  const periods = (await fetchPeriods(supabase)).filter(
-    (p) => p.year * 12 + p.month > endMonth,
+  const training = getSidakPeriodOfDate(plan.end_date);
+  const periods = (await fetchPeriods(supabase)).filter((p) =>
+    isBeforeSidakPeriod(training, p),
   );
   const audited = await Promise.all(
     periods.map((period) =>

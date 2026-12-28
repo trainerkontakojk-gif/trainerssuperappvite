@@ -39,7 +39,7 @@ export const tnaTrendStatusSchema = z.enum([
   "no_comparison_data",
   "period_in_progress",
 ]);
-/** `berjalan`: the period is the current Asia/Jakarta month or later. */
+/** `berjalan`: the running SIDAK period (`getSidakOpenPeriod`) or later. */
 export const tnaPeriodStatusSchema = z.enum(["berjalan", "selesai"]);
 export type TnaGapType = z.infer<typeof tnaGapTypeSchema>;
 export type TnaOutcome = z.infer<typeof tnaOutcomeSchema>;

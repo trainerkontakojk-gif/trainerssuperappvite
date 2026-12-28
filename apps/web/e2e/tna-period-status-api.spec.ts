@@ -10,11 +10,11 @@ import { createTnaFixture } from "./helpers/tnaFixture";
 import { runSql } from "./helpers/sidakRealBackend";
 import { tnaApiRequest } from "./helpers/tnaApi";
 
-// Periode berjalan (plans/markdown/tna-in-progress-period.md): the current
-// Asia/Jakarta month and later months never produce a trend percentage or a
+// Periode berjalan (plans/markdown/tna-in-progress-period.md): the running
+// SIDAK period (January from 16 December) and later periods never produce a trend percentage or a
 // candidate, and the default period is the newest completed one. The fixture
-// periods sit in a past year; this spec owns the current and next Jakarta
-// months and fails closed when either already exists.
+// periods sit in a past year; this spec owns the running and next
+// periods and fails closed when either already exists.
 test.describe.configure({ mode: "serial" });
 
 const fixture = createTnaFixture(randomUUID());
@@ -91,9 +91,10 @@ test.beforeAll(async () => {
   const seeded = await fixture.seed();
   users.trainer = seeded.trainer;
 
-  // Jakarta month from the database clock, independent of the API code.
+  // Running period from the database clock, independent of the API code.
+  // 16-31 December (+16 days) lands in January; other days keep their month.
   const [month, year] = sql(
-    "SELECT extract(month FROM clock_timestamp() AT TIME ZONE 'Asia/Jakarta')::int || ',' || extract(year FROM clock_timestamp() AT TIME ZONE 'Asia/Jakarta')::int;",
+    "SELECT extract(month FROM d)::int || ',' || extract(year FROM d)::int FROM (SELECT t + CASE WHEN extract(month FROM t) = 12 THEN interval '16 days' ELSE interval '0' END AS d FROM (SELECT clock_timestamp() AT TIME ZONE 'Asia/Jakarta' AS t) x) y;",
   )
     .split(",")
     .map(Number) as [number, number];
@@ -104,7 +105,7 @@ test.beforeAll(async () => {
   );
   if (taken !== "0")
     throw new Error(
-      "Period-status spec requires free current/next Jakarta month periods in the local DB",
+      "Period-status spec requires free running/next period rows in the local DB",
     );
   sql(
     `INSERT INTO qa_periods(id,month,year) VALUES ('${running}',${month},${year}),('${future}',${next.month},${next.year});`,

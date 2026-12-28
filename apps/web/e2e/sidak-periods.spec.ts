@@ -137,9 +137,8 @@ test.describe("Periode QA (SIDAK)", () => {
       const viewport =
         testInfo.project.use.viewport ?? { width: 1440, height: 900 };
       const audit = await open(page, { viewport });
-      await openYear(page).click();
-      await page.getByRole("option", { name: "2027", exact: true }).click();
 
+      // Tahun periode berjalan langsung tampil, walau belum punya periode.
       await expect(monthItem(page, 2027, 1)).toContainText("Berjalan");
       await expect(page.getByText("Berjalan", { exact: true })).toHaveCount(1);
       await expect(page.getByText("Bulan ini")).toHaveCount(0);

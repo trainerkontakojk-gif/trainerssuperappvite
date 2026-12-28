@@ -22,6 +22,7 @@ import {
 } from "./period-scoring-context";
 import {
   formatQAIndicatorName,
+  getSidakOpenPeriod,
   SIDAK_TIME_SOURCE,
   type CreateTemuanBatch,
   type QATemuan,
@@ -104,7 +105,7 @@ export async function createPerfectScoreSession(
     .select("year")
     .eq("id", period_id)
     .single();
-  const periodYear = periodInfo?.year ?? new Date().getFullYear();
+  const periodYear = periodInfo?.year ?? getSidakOpenPeriod().year;
 
   const { count: existingCount } = await supabaseAdmin
     .from("qa_temuan")

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import type { Hono } from "hono";
+import { getSidakOpenPeriod, getSidakPeriodStartDate } from "@trainers/types";
 import type {
   EfekProgramReport,
   EfekReport,
@@ -126,17 +127,12 @@ const serviceFixtures = (
   nonCritical: randomUUID(),
 }));
 
-/** Months shifted from the current Asia/Jakarta month. */
-function jakartaMonth(shift: number) {
-  const now = new Date(Date.now() + 7 * 3_600_000);
-  const d = new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + shift, 1),
-  );
-  return {
-    year: d.getUTCFullYear(),
-    month: d.getUTCMonth() + 1,
-    date: d.toISOString().slice(0, 10),
-  };
+/** SIDAK periods shifted from the running one, with their first date. */
+function sidakPeriod(shift: number) {
+  const open = getSidakOpenPeriod();
+  const index = open.year * 12 + open.month - 1 + shift;
+  const period = { year: Math.floor(index / 12), month: (index % 12) + 1 };
+  return { ...period, date: getSidakPeriodStartDate(period) };
 }
 
 test.beforeAll(async () => {
@@ -244,8 +240,8 @@ test.beforeAll(async () => {
     end_date: "2019-11-15",
     peserta_ids: [people.dimas.id],
   });
-  const now = jakartaMonth(0);
-  const twoAgo = jakartaMonth(-2);
+  const now = sidakPeriod(0);
+  const twoAgo = sidakPeriod(-2);
   running = await createSession({
     program_code: "pdkt",
     title: `Sesi berjalan ${tag}`,
@@ -287,7 +283,7 @@ test.afterAll(async () => {
 test("summary compares the closed months before and after training per program and session", async () => {
   const result = await call<EfekReport>("/report?year=2019&window=3");
   expect(result.status).toBe(200);
-  const now = jakartaMonth(-1);
+  const now = sidakPeriod(-1);
   expect(result.data.data_until).toEqual({ year: now.year, month: now.month });
   expect(result.data.window).toBe(3);
   expect(result.data.years).toContain(2019);
@@ -594,7 +590,7 @@ test("exclusion filters reject malformed, duplicate or unreasoned entries", asyn
 test("sessions whose after months have not closed wait instead of concluding", async () => {
   const result = await call<EfekProgramReport>("/report/pdkt");
   expect(result.status).toBe(200);
-  const next = jakartaMonth(1);
+  const next = sidakPeriod(1);
   expect(result.data.sessions.find((s) => s.id === running)).toMatchObject({
     status: "menunggu",
     months_after_closed: 0,

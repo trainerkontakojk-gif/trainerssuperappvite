@@ -60,7 +60,7 @@ import type {
   PhotoFrameValue,
   SidakSessionSelection,
 } from "@trainers/types";
-import { formatQAIndicatorName, getSidakLatestSelectableMonth } from "@trainers/types";
+import { formatQAIndicatorName, getSidakLatestSelectableMonth, getSidakOpenPeriod } from "@trainers/types";
 import { toDashboardScoreRows, type DashboardTemuanRow } from "./dashboard-types";
 
 const SERVICE_LABELS: Record<ServiceType, string> = {
@@ -201,7 +201,7 @@ export function getAgentDirectorySummary(
   allowedServiceTypes?: ServiceType[],
 ): Promise<AgentDirectoryResponse>;
 export async function getAgentDirectorySummary(
-  year = new Date().getFullYear(),
+  year = getSidakOpenPeriod().year,
   agentIds?: string[],
   includeExcluded?: boolean,
   allowedServiceTypes?: ServiceType[],
@@ -576,7 +576,7 @@ export async function getAgentDetail(
   if (peserta.error) throw new UserFacingError("Agent tidak ditemukan");
   if (weightsResult.error) throw new Error(weightsResult.error.message);
 
-  const currentYear = year ?? new Date().getFullYear();
+  const currentYear = year ?? getSidakOpenPeriod().year;
   const hasMonthRangeFilter =
     startMonth !== undefined || endMonth !== undefined;
   const periodIdsInRange = periods

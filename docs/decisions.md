@@ -2,6 +2,7 @@
 
 Satu baris per keputusan, terbaru di atas: tanggal, keputusannya, siapa yang memutuskan, dan alasan singkat. Untuk desain teknis yang panjang, pakai file di `docs/adr/`. Aturan yang dihapus dari `AGENTS.md` saat ditinjau juga dicatat di sini.
 
+- 2026-12-28: TNA, EFEK, dan Perlu perhatian di Beranda mengikuti periode QA berjalan seperti SIDAK: Desember selesai setelah 15 Desember. Pelatihan bertanggal 16 sampai 31 Desember masuk periode Januari, jadi hasilnya diukur mulai Februari. (Fajar melaporkan TNA masih di Desember; aturan tanggal pelatihan dipilih Claude)
 - 2026-12-26: Istilah di layar diseragamkan: Masuk/Keluar, Kata sandi, Peran, Tautan, Unduh/Unggah/Impor, Terbitkan, Kritikal/Non-kritikal, Proyeksi (nama menu tetap Forecast), Ditelaah untuk hasil simulasi, Tim di SIDAK, Anda, dan KTP untuk Profiler. Daftarnya di `docs/glossary-qa.md`. (Fajar meminta penyeragaman; istilahnya dipilih Claude)
 - 2026-12-26: Password baru (daftar, ganti, atur ulang) minimal 8 karakter dengan 1 huruf besar dan 1 angka. Masuk tetap menerima password lama yang lebih pendek, supaya pengguna lama tidak terkunci. (Fajar)
 - 2026-12-26: Nilai temuan 0 disebut "Sangat Tidak Sesuai" di seluruh SIDAK, bukan "Kritis", supaya tidak tertukar dengan kategori parameter. Kolom saran QA disebut "Sebaiknya", karena "rekomendasi" berarti temuan yang ditolerir. (Fajar)

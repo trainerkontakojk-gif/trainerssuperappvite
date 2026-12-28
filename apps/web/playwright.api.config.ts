@@ -126,6 +126,10 @@ export default defineConfig({
       testMatch: "agent-priority-api.spec.ts",
     },
     {
+      name: "running-period-stub",
+      testMatch: "running-period-api.spec.ts",
+    },
+    {
       name: "sidak-session-selection-stub",
       testMatch: "sidak-session-selection-api.spec.ts",
     },

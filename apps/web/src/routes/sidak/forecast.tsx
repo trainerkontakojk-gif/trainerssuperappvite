@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import {
   getSidakForecastMonthOffset,
+  getSidakOpenPeriod,
   type ServiceType,
   type DashboardData,
   type SidakAgentForecastResponse,
@@ -45,7 +46,7 @@ import {
 } from "../../utils/forecastFormat";
 
 export default function SidakForecastPage() {
-  const currentYear = new Date().getFullYear();
+  const currentYear = getSidakOpenPeriod().year;
 
   // Layanan, tim, tahun, dan rentang bulan adalah cakupan bersama SIDAK.
   const { scope, setScope, resetScope } = useSidakScope();

@@ -89,6 +89,21 @@ export function getSidakPeriodStartDate({ year, month }: SidakMonth): string {
   return `${year}-${String(month).padStart(2, "0")}-01`;
 }
 
+/**
+ * The SIDAK period a date (YYYY-MM-DD) falls in: 16-31 December belong to
+ * January of the next year.
+ */
+export function getSidakPeriodOfDate(date: string): SidakMonth {
+  const [year, month, day] = date.split("-").map(Number) as [
+    number,
+    number,
+    number,
+  ];
+  return month === 12 && day > 15
+    ? { year: year + 1, month: 1 }
+    : { year, month };
+}
+
 export function isBeforeSidakPeriod(
   period: SidakMonth,
   cutoff: SidakMonth,

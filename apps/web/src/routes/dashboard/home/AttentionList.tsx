@@ -141,8 +141,8 @@ const COPY: Record<HomeAttentionKind, (item: HomeAttentionItem) => Copy> = {
   qa_period_missing: (item) => ({
     title: item.period
       ? `Periode QA ${MONTH.format(Date.UTC(item.period.year, item.period.month - 1))} belum dibuat`
-      : "Periode QA bulan ini belum dibuat",
-    meta: "Input temuan untuk bulan ini belum bisa dipakai",
+      : "Periode QA yang berjalan belum dibuat",
+    meta: "Input temuan untuk periode ini belum bisa dipakai",
     module: "SIDAK",
     moduleColor: "var(--module-sidak)",
     cta: "Buat periode",

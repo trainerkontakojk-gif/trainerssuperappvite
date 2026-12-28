@@ -104,6 +104,7 @@ jobs:
           --project sidak-forecast-refresh-all-stub
           --project sidak-ranking-matrix-stub
           --project agent-priority-stub
+          --project running-period-stub
           --project sidak-session-selection-stub
           --project rate-limit-stub
           --project rate-limit-per-user-stub

@@ -32,7 +32,7 @@ import type {
   DashboardInsightAgent,
   QAIndicator,
 } from "@trainers/types";
-import { formatQAIndicatorName, isBeforeSidakPeriod } from "@trainers/types";
+import { formatQAIndicatorName, getSidakOpenPeriod, isBeforeSidakPeriod } from "@trainers/types";
 import {
   countFindingTickets,
   emptyDashboardResponse,
@@ -473,7 +473,7 @@ export async function getDashboardData(params: {
     rows,
     indicators,
     weightMap,
-    year: params.year ?? new Date().getFullYear(),
+    year: params.year ?? getSidakOpenPeriod().year,
     startMonth: params.startMonth,
     endMonth: params.endMonth,
     isCountableFinding: (row) => row.is_countable,
@@ -661,7 +661,7 @@ export async function getDashboardData(params: {
     folderIds = await getAllFolders();
   }
 
-  const currentYear = params.year ?? new Date().getFullYear();
+  const currentYear = params.year ?? getSidakOpenPeriod().year;
   const availableYears = availableYearsFromPeriods(periods, currentYear);
 
   const availableServices = allowedSvcs

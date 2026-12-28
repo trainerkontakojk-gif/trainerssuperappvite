@@ -14,7 +14,11 @@ import type {
   ServiceType,
   TnaPlanStatus,
 } from "@trainers/types";
-import { efekReportQuerySchema } from "@trainers/types";
+import {
+  efekReportQuerySchema,
+  getSidakOpenPeriod,
+  getSidakPeriodOfDate,
+} from "@trainers/types";
 import { DEFAULT_SERVICE_WEIGHTS, isAgentExcluded } from "../../lib/scoring";
 import { fetchAllPages } from "../../lib/supabase-pagination";
 import {
@@ -45,16 +49,19 @@ const THIN_SESSIONS = 5;
 
 /** Months as one integer (year * 12 + month − 1) so windows are plain ranges. */
 export const monthIndex = (year: number, month: number) => year * 12 + month - 1;
-const dateMonth = (date: string) =>
-  monthIndex(Number(date.slice(0, 4)), Number(date.slice(5, 7)));
+/** The SIDAK period of a training date: 16-31 December count as January. */
+export const dateMonth = (date: string) => {
+  const { year, month } = getSidakPeriodOfDate(date);
+  return monthIndex(year, month);
+};
 export const toMonth = (index: number): EfekMonth => ({
   year: Math.floor(index / 12),
   month: (index % 12) + 1,
 });
-/** The running Asia/Jakarta month; it and later months never count. */
-export function currentEfekMonth(now = new Date()) {
-  const jakarta = new Date(now.getTime() + 7 * 3_600_000);
-  return monthIndex(jakarta.getUTCFullYear(), jakarta.getUTCMonth() + 1);
+/** The running SIDAK period; it and later periods never count. */
+function currentEfekMonth() {
+  const { year, month } = getSidakOpenPeriod();
+  return monthIndex(year, month);
 }
 
 const round = (n: number) => Math.round(n * 100) / 100;

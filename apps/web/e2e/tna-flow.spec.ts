@@ -440,3 +440,56 @@ test("tanpa periode pembanding, keterangannya tampil sekali", async ({
   await waitForMockedApi(running, ["/tna/parameters/detail"]);
   expectHermetic(running);
 });
+
+test(
+  "dropdown periode sejak 16 Desember: Desember bawaan, hanya Januari berjalan",
+  { tag: "@hp" },
+  async ({ page }, testInfo) => {
+    await page.clock.setFixedTime(new Date("2026-12-28T01:45:00.000Z"));
+    const option = (n: number, year: number, month: number) => ({
+      id: `40000000-0000-4000-8000-00000000000${n}`,
+      year,
+      month,
+      status: month === 12 ? "selesai" : "berjalan",
+      is_default: month === 12,
+    });
+    const audit = await openTna(page, "/tna/kelas", [
+      {
+        method: "GET",
+        path: "/api/v1/tna/periods",
+        body: {
+          success: true,
+          data: [option(3, 2027, 2), option(2, 2027, 1), option(1, 2026, 12)],
+        },
+      },
+      {
+        method: "GET",
+        path: /^\/api\/v1\/tna\/parameters\?.*period_id=40000000-0000-4000-8000-000000000003/,
+        body: {
+          success: true,
+          data: {
+            items: [],
+            compare_period_ids: [],
+            selected_audit_status: "no_audit",
+            selected_period_status: "berjalan",
+            insufficientData: true,
+          },
+        },
+      },
+    ]);
+    const select = page.getByRole("combobox", { name: /^Periode/ });
+    await expect(select.locator("option:checked")).toHaveText("Desember 2026");
+    await expect(select.locator("option")).toHaveText([
+      "Pilih periode",
+      "Februari 2027 (belum mulai)",
+      "Januari 2027 (berjalan)",
+      "Desember 2026",
+    ]);
+    await select.selectOption({ label: "Februari 2027 (belum mulai)" });
+    await expect(page.getByText("Periode ini belum mulai")).toBeVisible();
+    await expect(page.getByText("Periode ini masih berjalan")).toHaveCount(0);
+    await page.screenshot({ path: testInfo.outputPath("periode.png") });
+    await waitForMockedApi(audit, ["/tna/parameters?"]);
+    expectHermetic(audit);
+  },
+);

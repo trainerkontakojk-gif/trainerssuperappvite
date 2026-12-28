@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-28
 
+- fix(tna): TNA, EFEK, dan Perlu perhatian di Beranda memakai periode QA berjalan yang sama dengan SIDAK, bukan bulan kalender. Sejak 16 Desember, Desember dihitung selesai dan Januari berjalan; periode sesudahnya ditulis "(belum mulai)" di TNA. Pelatihan 16 sampai 31 Desember masuk periode Januari. Periode QA langsung menampilkan tahun periode berjalan, dan tahun bawaan API SIDAK mengikutinya. `running-period-api.spec.ts` RED lalu GREEN
 - fix(tna): foto agen di daftar dan detail Prioritas agen (TNA) memakai link sementara dari penyimpanan privat, sama seperti SIDAK dan Profiler. Sebelumnya alamat publik dikirim apa adanya, sehingga foto yang tersimpan di proyek Supabase sekarang selalu ditolak dan foto lain masih diambil dari proyek lama. `agent-priority-api.spec.ts` RED lalu GREEN
 
 ## 2026-12-26

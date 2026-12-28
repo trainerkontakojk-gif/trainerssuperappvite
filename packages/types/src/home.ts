@@ -11,7 +11,7 @@ export const HOME_ATTENTION_KINDS = [
   "agents_below_target",
   /** Agen yang masuk atau keluar daftar coaching TNA (`tna.read`). */
   "coaching_changes",
-  /** Periode QA bulan berjalan belum dibuat (`sidak.config.manage`). */
+  /** Periode QA yang sedang berjalan belum dibuat (`sidak.config.manage`). */
   "qa_period_missing",
   /**
    * Satu peserta dengan ulang tahun terdekat (`participants.readAll`). Selalu

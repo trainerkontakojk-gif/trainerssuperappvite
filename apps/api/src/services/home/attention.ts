@@ -1,11 +1,11 @@
 import {
   can,
+  getSidakOpenPeriod,
   type HomeAttentionItem,
   type HomeAttentionKind,
   type HomeAttentionResponse,
 } from "@trainers/types";
 import type { Actor } from "../../middleware/role";
-import { getCurrentWibMonth } from "../../lib/timezone";
 import { getPendingLeaderRequests } from "../admin-service";
 import * as sidakService from "../sidak-service";
 import { getCoachingChanges } from "../tna/agent-priority";
@@ -24,7 +24,7 @@ type Source = {
 export async function getHomeAttention(
   actor: Actor,
 ): Promise<HomeAttentionResponse> {
-  const current = getCurrentWibMonth();
+  const current = getSidakOpenPeriod();
   const sources: Source[] = [];
 
   if (can(actor.role, "admin.leaderAccess")) {
@@ -47,13 +47,19 @@ export async function getHomeAttention(
           sidakService.getAccessibleAgentIds(actor.id, actor.role),
           sidakService.getAccessibleSidakFilters(actor.id, actor.role),
         ]);
-        const { agents, period } = await sidakService.getAgentDirectorySummary(
-          current.year,
-          accessibleIds ?? undefined,
-          false,
-          filterScope?.allowedServices ?? undefined,
-          "latest",
-        );
+        const latestAudit = (year: number) =>
+          sidakService.getAgentDirectorySummary(
+            year,
+            accessibleIds ?? undefined,
+            false,
+            filterScope?.allowedServices ?? undefined,
+            "latest",
+          );
+        let directory = await latestAudit(current.year);
+        // Awal periode Januari: audit terbaru masih di tahun sebelumnya.
+        if (directory.period.latestMonth === null)
+          directory = await latestAudit(current.year - 1);
+        const { agents, period } = directory;
         const atRisk = agents.filter(
           (agent) => agent.atRisk && agent.avgScore !== null,
         );

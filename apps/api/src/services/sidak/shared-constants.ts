@@ -1,5 +1,5 @@
 import type { QAPeriod, DashboardData } from "@trainers/types";
-import { getSidakSelectableYears } from "@trainers/types";
+import { getSidakOpenPeriod, getSidakSelectableYears } from "@trainers/types";
 
 export const EXCLUDED_FOLDERS = [
   "tim om",
@@ -108,7 +108,7 @@ export function emptyDashboardResponse(periods: QAPeriod[]): DashboardData {
     periodMetrics: [],
     sparklines: {},
     availableYears: availableYearsFromPeriods(periods),
-    currentYear: new Date().getFullYear(),
+    currentYear: getSidakOpenPeriod().year,
     availableServices: [],
   };
 }
