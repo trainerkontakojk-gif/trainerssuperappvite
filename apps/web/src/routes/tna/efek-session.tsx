@@ -11,6 +11,7 @@ import {
   EFEK_MAX_PARTICIPANTS,
   type EfekPlanOption,
   type EfekProgram,
+  type EfekSession,
   type EfekSessionDetail,
   type ServiceType,
   type TnaPlanDetail,
@@ -295,11 +296,14 @@ function SessionForm({
         <Field label="Nama sesi">
           <Input
             className="h-[44px]"
+            list="session-titles"
+            autoComplete="off"
             value={title}
             maxLength={160}
             placeholder="Contoh: Level Up Week Mei"
             onChange={(e) => setTitle(e.target.value)}
           />
+          <SessionTitles />
         </Field>
         <div className="grid grid-cols-2 gap-4">
           <Field label="Tanggal mulai">
@@ -514,5 +518,19 @@ function SessionForm({
         </Button>
       </StickyBar>
     </form>
+  );
+}
+
+function SessionTitles() {
+  const { data } = useApi<{ items: EfekSession[] }>("/tna/efek/sessions");
+  const titles = new Set(
+    data?.items.map((item) => item.title.trim()).filter(Boolean),
+  );
+  return (
+    <datalist id="session-titles">
+      {Array.from(titles, (name) => (
+        <option key={name} value={name} />
+      ))}
+    </datalist>
   );
 }

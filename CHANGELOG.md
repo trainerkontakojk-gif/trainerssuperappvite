@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-28
 
+- feat(efek): Nama sesi menawarkan nama yang pernah disimpan lintas program dan tetap menerima nama baru.
 - perf(tna): Kebutuhan pelatihan tidak lagi membaca daftar periode dua kali dan membaca nama parameter dari dua tabel bersamaan. Server produksi memuat temuan sekali saat menyala, jadi orang pertama yang membuka Prioritas agen setelah deploy tidak menunggunya. Angka yang tampil dan hak akses tidak berubah, tanpa perubahan database. `tna-load-parallel-api.spec.ts` dan `api-warm-start-api.spec.ts` RED lalu GREEN
 - test(tna): `tna-efek-summary.spec.ts` membulatkan tinggi tautan kembali sebelum membandingkannya dengan 44 px, karena CI kadang mengukur 43,99999 px. Batas 44 px tetap sama dan kode aplikasi tidak berubah
 - perf(sidak): daftar tahun di dashboard dan Ranking SIDAK dibaca satu baris per tahun, bukan dengan mengunduh semua temuan. Di produksi satu kali muat mengirim 21 permintaan berurutan (sekitar 1 sampai 2 detik) dan jumlahnya bertambah seiring temuan. Tahun yang tampil dan batas akses leader atau agen tidak berubah, tanpa perubahan database. `sidak-available-years-api.spec.ts` RED lalu GREEN
