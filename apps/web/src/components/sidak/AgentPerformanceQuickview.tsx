@@ -13,7 +13,7 @@ import { SidakStatusText, type SidakStatusTone } from "./SidakStatusText";
  * Satu baris daftar "Posisi agen": label di kiri, nilai di kanan, dan
  * keterangan opsional selebar baris di bawahnya.
  */
-export function PositionRow({
+function PositionRow({
   label,
   value,
   note,
@@ -62,6 +62,8 @@ interface AgentPerformanceQuickviewProps {
   error: string | null;
   scopeLabel?: string;
   onRetry: () => void;
+  /** Hanya peringkat tim leader; sisanya sudah ada di `AgentStatStrip`. */
+  compact?: boolean;
 }
 
 interface RankMetricProps {
@@ -130,13 +132,13 @@ function ForecastMetric({
   );
 }
 
-function QuickviewSkeleton() {
+function QuickviewSkeleton({ rows }: { rows: number }) {
   return (
     <section
       aria-label="Memuat peringkat dan forecast"
       className="flex flex-col"
     >
-      {[0, 1, 2].map((index) => (
+      {Array.from({ length: rows }, (_, index) => (
         <div
           key={index}
           aria-hidden="true"
@@ -160,6 +162,7 @@ export default function AgentPerformanceQuickview({
   error,
   scopeLabel,
   onRetry,
+  compact = false,
 }: AgentPerformanceQuickviewProps) {
   const sectionRef = useRef<HTMLElement>(null);
   if (!data && !loading && !error) return null;
@@ -172,22 +175,24 @@ export default function AgentPerformanceQuickview({
       data.combinedTeam.scopeId === data.leaderTeam?.scopeId;
     content = (
       <>
-        <RankMetric
-          label="Tim Gabungan"
-          rowLabel="Peringkat tim gabungan"
-          metric={data.combinedTeam}
-        />
+        {compact ? null : (
+          <RankMetric
+            label="Tim Gabungan"
+            rowLabel="Peringkat tim gabungan"
+            metric={data.combinedTeam}
+          />
+        )}
         <RankMetric
           label="Tim Leader"
           rowLabel={`Peringkat ${data.leaderTeam?.scopeLabel ?? "tim leader"}`}
           metric={data.leaderTeam}
           sameAsCombined={sameScope}
         />
-        <ForecastMetric forecast={data.forecast} />
+        {compact ? null : <ForecastMetric forecast={data.forecast} />}
       </>
     );
   } else if (loading) {
-    content = <QuickviewSkeleton />;
+    content = <QuickviewSkeleton rows={compact ? 1 : 3} />;
   } else {
     content = (
       <div className="flex flex-col items-start gap-2 border-t border-border py-3">

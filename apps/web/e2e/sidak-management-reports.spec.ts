@@ -4,6 +4,7 @@ import { assertLocalDevOnlyTargetAt } from "./helpers/sidakJadwalShiftingHarness
 import { readDownloadedWorkbook } from "./helpers/sidakReportsDataHarness";
 import { readFileSync } from "node:fs";
 import { printedReadBack, readPdfPages } from "./helpers/pdfReadback";
+import { pickSelect } from "./helpers/pickSelect";
 
 const ORIGIN = "http://localhost:3005";
 const requestBodies: Record<string, unknown>[] = [];
@@ -90,9 +91,8 @@ test("preset periode mengisi filter dan ekspor workbook sembilan sheet berurutan
   await expect(page.getByRole("heading", { name: "Laporan data", level: 1 })).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Tahun" })).toContainText("2026");
   await expect(page.getByRole("combobox", { name: "Sampai bulan" })).toContainText("Desember");
-  await expect(page.getByText("Preset periode", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Bulanan", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Tahunan", exact: true }).click();
+  await expect(page.getByRole("combobox", { name: "Periode" })).toContainText("Rentang kustom");
+  await pickSelect(page, "Periode", "Tahunan");
   await expect(page.getByRole("combobox", { name: "Dari bulan" })).toContainText("Januari");
   await expect(page.getByRole("combobox", { name: "Sampai bulan" })).toContainText("Desember");
   await page.getByRole("button", { name: "Buat laporan manajemen" }).click();
@@ -194,7 +194,7 @@ test("preset periode mengisi filter dan ekspor workbook sembilan sheet berurutan
   await page.getByRole("combobox", { name: "Sampai bulan" }).click();
   await expect(page.getByRole("option", { name: "Desember" })).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Tahunan", exact: true }).click();
+  await pickSelect(page, "Periode", "Tahunan");
   await expect(page.getByRole("combobox", { name: "Sampai bulan" })).toContainText("Maret");
   await page.getByRole("button", { name: "Per Individu" }).click();
   await page.getByRole("button", { name: "Buat laporan manajemen" }).click();

@@ -727,7 +727,7 @@ export default function SidakInputPage() {
                 actions={
                   role !== "leader" ? (
                     <>
-                      {needsServiceDate && !formHook.showForm && !importHook.showImport && (
+                      {needsServiceDate && !formHook.showForm && !importHook.showImport && !formHook.hasBadFindings && (
                         <label className="grid gap-1 text-label">
                           Tanggal layanan sesi tanpa temuan
                           <input
@@ -741,7 +741,7 @@ export default function SidakInputPage() {
                           />
                         </label>
                       )}
-                      {!formHook.showForm && !importHook.showImport && (
+                      {!formHook.showForm && !importHook.showImport && !formHook.hasBadFindings && (
                         <Button
                           type="button"
                           variant="outline"
@@ -749,19 +749,11 @@ export default function SidakInputPage() {
                           onClick={formHook.handlePerfectScore}
                           disabled={
                             formHook.saving ||
-                            formHook.hasBadFindings ||
                             (needsServiceDate && !formHook.tanggalLayanan)
-                          }
-                          title={
-                            formHook.hasBadFindings
-                              ? "Sesi tanpa temuan hanya bisa dibuat jika sesi ini belum punya temuan."
-                              : undefined
                           }
                         >
                           <Check aria-hidden="true" />
-                          {formHook.hasBadFindings
-                            ? "Sudah ada temuan"
-                            : "Sesi tanpa temuan"}
+                          Sesi tanpa temuan
                         </Button>
                       )}
                       <Button

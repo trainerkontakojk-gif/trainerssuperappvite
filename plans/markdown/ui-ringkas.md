@@ -19,4 +19,18 @@ Lane C. Mockup sebelum/sesudah disetujui Fajar 2026-12-28 ("Terapkan semuanya").
 
 - [x] RED lalu GREEN: `sidak-agents-list`, `sidak-dashboard-*`, `sidak-forecast`, `profiler-phase4`, termasuk tes `@hp`.
 - [x] `docs/design.md`, `docs/decisions.md`, `CHANGELOG.md`.
-- [ ] Tahap berikutnya (belum disetujui): Monitoring, TNA/EFEK, Laporan data, Input temuan.
+- [ ] Belum disetujui: Monitoring, TNA/EFEK.
+
+## Tahap 2: Input temuan, Laporan data, Detail agen, Jadwal shifting
+
+Mockup laptop dan HP disetujui Fajar 2026-12-28 ("Terapkan semuanya"). Requirement sama dengan tahap 1; tampilan "Hari ini" Jadwal shifting tidak diubah.
+
+- `TemuanGroupCard`: `itemFacts` membuat satu baris tanggal dan waktu; ditulis di kepala tiket bila sama untuk semua temuan.
+- `SidakInputSessionSummary`: cara hitung dan jumlah sesi di balik ⓘ.
+- `reports-data.tsx`: preset periode memakai `FilterSelect`; aturan rentang tidak berubah.
+- `AgentPositionSummary` / `AgentPerformanceQuickview`: tanpa skor; `compact` di HP hanya menampilkan peringkat tim leader.
+- `AgentTemuanTab`: waktu yang kosong ditulis sekali per tiket.
+- `jadwal-shifting.tsx`: keterangan kalender di balik ⓘ, pencarian dan bagian layanan sebaris di HP.
+
+- [x] RED lalu GREEN: `sidak-input-layout`, `sidak-reports-data-table-export`, `sidak-agent-detail-layout`, `sidak-jadwal-shifting-calendar`, termasuk tes `@hp`; tes lama yang terkait disesuaikan.
+- [x] `docs/design.md`, `docs/decisions.md`, `CHANGELOG.md`.

@@ -71,6 +71,49 @@ test.afterEach(async ({ page }, testInfo) => {
 });
 
 test.describe("Format kalender (matriks agen × hari)", () => {
+  test(
+    "HP: pilihan bagian layanan terlihat tanpa menggulir, keterangan di balik ⓘ",
+    { tag: "@hp" },
+    async ({ page }, testInfo) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      const audit = await openJadwalShifting(page, {
+        view: "calendar",
+        month: FIXTURE_MONTH,
+        behavior: { kind: "data", monthRows: BIG_MATRIX_ROWS },
+      });
+      const matrix = page.getByTestId("jadwal-shifting-calendar");
+      await expect(matrix).toBeVisible();
+      const controls = page.getByTestId("jadwal-shifting-calendar-controls");
+
+      const search = controls.getByLabel("Cari nama");
+      const section = controls.getByLabel("Bagian layanan");
+      const [searchBox, sectionBox, matrixBox] = await Promise.all([
+        search.boundingBox(),
+        section.boundingBox(),
+        matrix.boundingBox(),
+      ]);
+      expect(Math.abs(searchBox!.y - sectionBox!.y)).toBeLessThanOrEqual(2);
+      expect(sectionBox!.y + sectionBox!.height).toBeLessThanOrEqual(
+        matrixBox!.y,
+      );
+      expect(
+        await controls.evaluate((el) => el.scrollHeight - el.clientHeight),
+        "kontrol tidak perlu digulir",
+      ).toBeLessThanOrEqual(1);
+
+      // Bulan sudah tertulis di pemilihnya, jadi rentang tidak diulang.
+      await expect(controls.getByText("30 agen", { exact: true })).toBeVisible();
+      await expect(controls.getByText(/s\/d/)).toHaveCount(0);
+      await expect(page.getByText(/Rekap dihitung/)).toHaveCount(0);
+      await page.screenshot({ path: testInfo.outputPath("jadwal-hp.png") });
+      await controls.getByRole("button", { name: "Tentang jadwal ini" }).click();
+      const note = page.getByRole("dialog", { name: "Tentang jadwal ini" });
+      await expect(note).toContainText("Rekap dihitung dari kode shift");
+      await expect(note).toContainText("Muat ulang halaman");
+      expectIsolation(audit);
+    },
+  );
+
   test("barisnya agent dan kolomnya tanggal bulan terpilih, sel berisi kode shift", async ({
     page,
   }) => {
@@ -449,16 +492,11 @@ test.describe("Format kalender (matriks agen × hari)", () => {
     await expect
       .poll(() => controls.evaluate((el) => el.scrollTop))
       .toBeGreaterThan(0);
-    const noteParagraphs = controls
-      .getByTestId("jadwal-shifting-calendar-notes")
-      .locator("p");
-    await noteParagraphs.nth(0).scrollIntoViewIfNeeded();
-    await expect(noteParagraphs.nth(0)).toBeInViewport();
-    await noteParagraphs.nth(1).scrollIntoViewIfNeeded();
-    await expect(noteParagraphs.nth(1)).toBeInViewport();
-    await expect(noteParagraphs.nth(1)).toHaveText(
-      "Hanya-baca dari WFM. Muat ulang halaman untuk melihat perubahan terbaru.",
-    );
+    const note = controls.getByRole("button", {
+      name: "Tentang jadwal ini",
+    });
+    await note.scrollIntoViewIfNeeded();
+    await expect(note).toBeInViewport();
 
     const afterScroll = await readCalendarGeometry(page);
     expectCalendarLayoutContract(afterScroll);

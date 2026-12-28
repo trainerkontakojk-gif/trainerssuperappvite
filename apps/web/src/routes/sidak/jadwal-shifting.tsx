@@ -37,6 +37,7 @@ import {
   shiftMonth,
   todaySectionOptions,
 } from "../../components/sidak/jadwal-shifting/schedule-sections";
+import { InfoTip } from "../../components/sidak/InfoTip";
 import { SidakPageHeader } from "../../components/sidak/SidakPageHeader";
 
 /**
@@ -807,18 +808,12 @@ export default function SidakJadwalShiftingPage() {
               className="flex min-h-0 min-w-0 max-h-[50%] shrink-0 flex-col gap-3 overflow-auto"
             >
               {pageHeader}
-              <div className="flex min-w-0 flex-col gap-3 border-b border-border pb-4 lg:flex-row lg:items-end lg:justify-between">
+              <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
                 <div
                   role="group"
-                  aria-labelledby="jadwal-shifting-month-heading"
+                  aria-label="Bulan jadwal"
                   className="flex min-w-0 flex-col gap-1.5"
                 >
-                  <span
-                    id="jadwal-shifting-month-heading"
-                    className="text-caption font-medium text-muted-foreground"
-                  >
-                    Bulan jadwal
-                  </span>
                   <div className="flex min-w-0 items-center gap-2">
                     <Button
                       type="button"
@@ -857,7 +852,7 @@ export default function SidakJadwalShiftingPage() {
                   </div>
                 </div>
 
-                <search className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end">
+                <search className="grid min-w-0 grid-cols-2 gap-3 sm:flex sm:items-end">
                   <AgentSearchField
                     id="jadwal-shifting-agent-search"
                     testId="jadwal-shifting-agent-search"
@@ -876,11 +871,9 @@ export default function SidakJadwalShiftingPage() {
 
               {monthData ? (
                 <>
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-muted-foreground">
-                    <span>{monthSummary}</span>
-                    <span className="text-caption">
-                      {monthData.from} s/d {monthData.to}
-                    </span>
+                  {/* pb-2: area sentuh ⓘ melebihi barisnya; tanpa ini kontrol bisa digulir. */}
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pb-2 text-label text-muted-foreground">
+                    <span>{agents.length} agen</span>
                     <span
                       data-testid="jadwal-shifting-asof"
                       data-as-of={monthData.asOf}
@@ -888,6 +881,11 @@ export default function SidakJadwalShiftingPage() {
                     >
                       Diperbarui {formatAsOf(monthData.asOf)}
                     </span>
+                    <InfoTip label="Tentang jadwal ini" className="-ml-3">
+                      Rekap dihitung dari kode shift yang terbaca: cuti, off,
+                      TBCCI, dan sisanya hari kerja. Muat ulang halaman untuk
+                      melihat perubahan terbaru.
+                    </InfoTip>
                   </div>
                   {monthData.truncated ? (
                     <div data-testid="jadwal-shifting-month-truncated">
@@ -900,19 +898,6 @@ export default function SidakJadwalShiftingPage() {
                   ) : null}
                 </>
               ) : null}
-              <div
-                data-testid="jadwal-shifting-calendar-notes"
-                className="flex flex-col gap-2"
-              >
-                <p className="text-caption text-muted-foreground">
-                  Satu bulan per permintaan. Rekap dihitung dari kode shift yang
-                  terbaca: cuti, off, TBCCI, dan sisanya hari kerja.
-                </p>
-                <p className="text-caption text-muted-foreground">
-                  Hanya-baca dari WFM. Muat ulang halaman untuk melihat
-                  perubahan terbaru.
-                </p>
-              </div>
             </section>
 
             <section

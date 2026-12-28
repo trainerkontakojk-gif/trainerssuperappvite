@@ -538,38 +538,7 @@ export default function SidakReportsData() {
                 </div>
               </fieldset>
 
-              <fieldset className="space-y-2" aria-labelledby="reports-data-preset-label">
-                <legend id="reports-data-preset-label" className="text-caption font-medium text-fg2">
-                  Preset periode
-                </legend>
-                <div className="flex flex-wrap gap-2">
-                  {([
-                    ["bulanan", "Bulanan"], ["kuartal", "Kuartal"],
-                    ["semester", "Semester"], ["tahunan", "Tahunan"],
-                    ["ytd", "YTD"], ["kustom", "Rentang kustom"],
-                  ] as const).map(([id, label]) => (
-                    <Button
-                      key={id}
-                      type="button"
-                      size="sm"
-                      variant={periodPreset === id ? "default" : "outline"}
-                      aria-pressed={periodPreset === id}
-                      disabled={id === "ytd" && year !== currentYear && year !== openPeriod.year}
-                      onClick={() => applyPeriodPreset(id)}
-                      className="min-h-[44px]"
-                    >
-                      {label}
-                    </Button>
-                  ))}
-                </div>
-                {year === openPeriod.year && startMonth <= openPeriod.month && endMonth >= openPeriod.month ? (
-                  <p role="status" className="text-caption leading-relaxed text-fg2">
-                    {MONTH_NAMES[openPeriod.month - 1]} {year} · berjalan — data sementara
-                  </p>
-                ) : null}
-              </fieldset>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
                 {mode === "layanan" ? (
                   <FilterSelect
                     id="reports-data-service"
@@ -595,30 +564,6 @@ export default function SidakReportsData() {
                     ]}
                   />
                 )}
-                <FilterSelect
-                  id="reports-data-year"
-                  label="Tahun"
-                  className="space-y-1"
-                  value={String(year)}
-                  onValueChange={(v) => setYear(Number(v))}
-                  items={availableYears.map((y) => ({ value: String(y), label: String(y) }))}
-                />
-                <FilterSelect
-                  id="reports-data-from"
-                  label="Dari bulan"
-                  className="space-y-1"
-                  value={String(startMonth)}
-                  onValueChange={(v) => setStartMonth(Number(v))}
-                  items={monthItemsForYear}
-                />
-                <FilterSelect
-                  id="reports-data-to"
-                  label="Sampai bulan"
-                  className="space-y-1"
-                  value={String(endMonth)}
-                  onValueChange={(v) => setEndMonth(Number(v))}
-                  items={monthItemsForYear}
-                />
                 {/* Filter parameter: satu kontrol untuk KEDUA mode, jadi
                     nama label dan urutan Tab sama di Per Layanan dan Per
                     Individu. "Semuanya" = tidak ada `indicatorId` di request.
@@ -664,7 +609,54 @@ export default function SidakReportsData() {
                     </div>
                   ) : null}
                 </div>
+                <FilterSelect
+                  id="reports-data-preset"
+                  label="Periode"
+                  className="space-y-1"
+                  value={periodPreset}
+                  onValueChange={(v) => applyPeriodPreset(v as typeof periodPreset)}
+                  items={[
+                    { value: "bulanan", label: "Bulanan" },
+                    { value: "kuartal", label: "Kuartal" },
+                    { value: "semester", label: "Semester" },
+                    { value: "tahunan", label: "Tahunan" },
+                    ...(year === currentYear || year === openPeriod.year
+                      ? [{ value: "ytd", label: "YTD" }]
+                      : []),
+                    { value: "kustom", label: "Rentang kustom" },
+                  ]}
+                />
+                <FilterSelect
+                  id="reports-data-year"
+                  label="Tahun"
+                  className="space-y-1"
+                  value={String(year)}
+                  onValueChange={(v) => setYear(Number(v))}
+                  items={availableYears.map((y) => ({ value: String(y), label: String(y) }))}
+                />
+                <FilterSelect
+                  id="reports-data-from"
+                  label="Dari bulan"
+                  className="space-y-1"
+                  value={String(startMonth)}
+                  onValueChange={(v) => setStartMonth(Number(v))}
+                  items={monthItemsForYear}
+                />
+                <FilterSelect
+                  id="reports-data-to"
+                  label="Sampai bulan"
+                  className="space-y-1"
+                  value={String(endMonth)}
+                  onValueChange={(v) => setEndMonth(Number(v))}
+                  items={monthItemsForYear}
+                />
               </div>
+
+              {year === openPeriod.year && startMonth <= openPeriod.month && endMonth >= openPeriod.month ? (
+                <p role="status" className="text-caption leading-relaxed text-fg2">
+                  Data {MONTH_NAMES[openPeriod.month - 1]} {year} masih sementara karena periodenya berjalan.
+                </p>
+              ) : null}
 
               <div className="flex flex-wrap items-center gap-2">
                 <Button
@@ -731,12 +723,6 @@ export default function SidakReportsData() {
                     {managementReport.status === "exportingPdf" ? "Membuat PDF…" : "Unduh PDF manajemen"}
                   </Button>
                 ) : null}
-                {results && results.length > 0 && (
-                  <Button type="button" variant="outline" size="lg" onClick={exportExcel} className="min-h-[44px]">
-                    <Download data-icon="inline-start" aria-hidden="true" />
-                    Unduh Excel
-                  </Button>
-                )}
               </div>
             </div>
           </section>
@@ -771,16 +757,19 @@ export default function SidakReportsData() {
             </p>
           ) : (
             <>
-              <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+              <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
                 <h2
                   data-testid="results-count"
                   className="text-label font-semibold tabular-nums text-foreground"
                 >
                   {results.length} temuan
                 </h2>
-                <p className="text-caption leading-relaxed text-fg2">
-                  Temuan dan Sebaiknya berasal dari input QA.
-                </p>
+                {results.length > 0 && (
+                  <Button type="button" variant="outline" size="lg" onClick={exportExcel} className="min-h-[44px]">
+                    <Download data-icon="inline-start" aria-hidden="true" />
+                    Unduh Excel
+                  </Button>
+                )}
               </div>
 
               {results.length === 0 ? (
@@ -869,10 +858,7 @@ export default function SidakReportsData() {
                             </p>
                           </div>
                           <p className="mt-1 text-caption break-words text-fg2">
-                            {facts.service} · {facts.period} · {facts.parameter}
-                          </p>
-                          <p className="mt-1 text-caption text-fg2">
-                            Skor{" "}
+                            {facts.service} · {facts.period} · {facts.parameter} · Skor{" "}
                             <span className="font-mono tabular-nums text-foreground">{facts.score}</span>
                           </p>
                           <dl className="mt-3 space-y-2.5">

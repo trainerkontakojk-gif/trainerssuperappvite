@@ -1,7 +1,12 @@
 import { Check, Pencil, Trash2 } from "lucide-react";
 import { NILAI_LABELS } from "../../lib/scoring";
-import type { ServiceType, TemuanWaktu } from "@trainers/types";
-import { SidakTemuanTimeField, SidakTemuanTimeValue } from "./SidakTemuanTimeField";
+import {
+  SIDAK_TIME_SOURCE,
+  type ServiceType,
+  type TemuanWaktu,
+} from "@trainers/types";
+import { SidakTemuanTimeField } from "./SidakTemuanTimeField";
+import { timeDraft } from "../../lib/sidak-temuan-time";
 
 export interface TemuanItem extends TemuanWaktu {
   service_type?: ServiceType;
@@ -88,6 +93,32 @@ function formatServiceDate(value: string): string {
   );
 }
 
+/**
+ * Tanggal dan waktu satu temuan dalam satu baris. Yang kosong tetap disebut,
+ * supaya "belum diisi" tidak tertukar dengan data yang gagal tampil.
+ */
+function itemFacts(item: TemuanItem, groupDate: string | undefined | null) {
+  const filled: string[] = [];
+  const missing: string[] = [];
+  if (!item.tanggal_layanan) missing.push("tanggal layanan");
+  else if (item.tanggal_layanan !== groupDate)
+    filled.push(`Layanan ${formatServiceDate(item.tanggal_layanan)}`);
+  if (!item.tanggal_sampel) missing.push("tanggal sampel");
+  else filled.push(`Sampel ${formatServiceDate(item.tanggal_sampel)}`);
+  const source = item.service_type
+    ? SIDAK_TIME_SOURCE[item.service_type]
+    : null;
+  if (item.service_type && source && source.kind !== "none") {
+    const value = timeDraft(item.service_type, item);
+    if (value) filled.push(`${source.label} ${value}`);
+    else missing.push(source.label.toLowerCase());
+  }
+  return [
+    ...filled,
+    ...(missing.length ? [`Belum diisi: ${missing.join(", ")}`] : []),
+  ].join(" · ");
+}
+
 function formatDeduction(value: number): string {
   if (value < 0.05) return "Tanpa potongan";
   return `−${value.toLocaleString("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`;
@@ -108,25 +139,34 @@ export default function TemuanGroupCard({
   const serviceDate = firstServiceDate
     ? formatServiceDate(firstServiceDate)
     : null;
+  const facts = group.items.map((item) => itemFacts(item, firstServiceDate));
+  const sharedFacts = facts.every((fact) => fact === facts[0])
+    ? facts[0]
+    : null;
   return (
     <li
       data-just-saved={justSaved}
       className="min-w-0 overflow-hidden rounded-xl border border-border bg-surface"
     >
-      <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-border bg-muted/20 px-4 py-2.5">
-        <h3 className="min-w-0 text-label">
-          {group.label ? (
-            <span className="font-mono font-semibold text-foreground">
-              {group.label}
+      <header className="flex items-baseline justify-between gap-x-4 border-b border-border bg-muted/20 px-4 py-2.5">
+        <div className="min-w-0">
+          <h3 className="text-label">
+            {group.label ? (
+              <span className="font-mono font-semibold text-foreground">
+                {group.label}
+              </span>
+            ) : (
+              <span className="italic text-muted-foreground">Tanpa no. tiket</span>
+            )}
+            <span className="text-caption text-muted-foreground">
+              {serviceDate ? ` · ${serviceDate}` : ""} · {group.items.length}{" "}
+              temuan
             </span>
-          ) : (
-            <span className="italic text-muted-foreground">Tanpa no. tiket</span>
-          )}
-          <span className="text-caption text-muted-foreground">
-            {serviceDate ? ` · ${serviceDate}` : ""} · {group.items.length}{" "}
-            temuan
-          </span>
-        </h3>
+          </h3>
+          {sharedFacts ? (
+            <p className="text-caption text-muted-foreground">{sharedFacts}</p>
+          ) : null}
+        </div>
         {group.deduction != null ? (
           <span
             aria-label="Potongan skor sesi"
@@ -138,7 +178,7 @@ export default function TemuanGroupCard({
       </header>
 
       <div className="divide-y divide-border">
-        {group.items.map((item) => {
+        {group.items.map((item, index) => {
           const isEditing = editingId === item.id;
           const cat = categoryMap.get(item.indicator_id);
           const isCritical = cat === "critical";
@@ -236,7 +276,7 @@ export default function TemuanGroupCard({
                   </div>
                 </div>
               ) : (
-                <div className="grid gap-x-4 gap-y-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1.3fr)_auto] md:items-start">
+                <div className="grid gap-x-4 gap-y-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1.3fr)_15.5rem] md:items-start">
                   <div className="min-w-0 space-y-1">
                     <p className="text-label font-medium text-foreground">
                       {label}
@@ -250,22 +290,11 @@ export default function TemuanGroupCard({
                         {isCritical ? "Kritikal" : "Non-kritikal"}
                       </p>
                     ) : null}
-                    {/*
-                      Tanggal selalu ditampilkan, termasuk saat kosong. Kalau
-                      hanya dirender ketika terisi, pengguna tidak bisa
-                      membedakan "belum diisi" dari "sudah diisi lalu terhapus".
-                    */}
-                    <p className="text-caption text-muted-foreground">
-                      Tanggal layanan: {item.tanggal_layanan || "Belum diisi"}
-                    </p>
-                    <p className="text-caption text-muted-foreground">
-                      Tanggal sampel: {item.tanggal_sampel || "Belum diisi"}
-                    </p>
-                    {item.service_type && (
-                      <div className="text-caption text-muted-foreground empty:hidden">
-                        <SidakTemuanTimeValue service={item.service_type} time={item} />
-                      </div>
-                    )}
+                    {!sharedFacts && facts[index] ? (
+                      <p className="text-caption text-muted-foreground">
+                        {facts[index]}
+                      </p>
+                    ) : null}
                   </div>
                   <p className="min-w-0 text-label text-muted-foreground">
                     <span className="font-medium text-foreground/70 md:sr-only">
@@ -279,35 +308,35 @@ export default function TemuanGroupCard({
                     </span>
                     {item.sebaiknya || "—"}
                   </p>
-                  <div className="flex items-start gap-3">
-                    <div className="text-center">
-                      <div className={`w-10 h-10 rounded-lg border flex items-center justify-center font-semibold ${NILAI_BADGE_STYLE[item.nilai]}`}>
+                  <div className="flex items-center justify-between gap-3">
+                    <p
+                      className={`flex items-center gap-2 whitespace-nowrap text-caption font-semibold ${NILAI_LABEL_COLOR[item.nilai]}`}
+                    >
+                      <span
+                        className={`grid size-8 shrink-0 place-items-center rounded-lg border text-label ${NILAI_BADGE_STYLE[item.nilai]}`}
+                      >
                         {item.nilai}
-                      </div>
-                      <p className={`text-caption font-semibold mt-1 ${NILAI_LABEL_COLOR[item.nilai]}`}>
-                        {NILAI_LABELS[item.nilai]}
-                      </p>
-                    </div>
+                      </span>
+                      {NILAI_LABELS[item.nilai]}
+                    </p>
                     {canEdit && (
-                      <div className="flex flex-col gap-1">
+                      <div className="flex shrink-0">
                         <button
                           type="button"
                           onClick={() => onStartEdit(item)}
                           aria-label={`Ubah temuan ${label}`}
-                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2.5 text-label text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                          className="inline-flex size-[44px] items-center justify-center rounded-lg text-label text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                         >
                           <Pencil aria-hidden="true" className="w-4 h-4" />
-                          Ubah
                         </button>
                         <button
                           type="button"
                           onClick={() => onDelete(item, label)}
                           disabled={deletingId === item.id}
                           aria-label={`Hapus temuan ${label}`}
-                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2.5 text-label text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive-text disabled:opacity-50"
+                          className="inline-flex size-[44px] items-center justify-center rounded-lg text-label text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive-text disabled:opacity-50"
                         >
                           <Trash2 aria-hidden="true" className="w-4 h-4" />
-                          Hapus
                         </button>
                       </div>
                     )}

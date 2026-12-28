@@ -58,7 +58,7 @@ test.describe("SIDAK Data & laporan: pergantian tahun periode", () => {
       await expect(page.getByRole("option", { name: "Februari" })).toHaveCount(0);
       await closeSelect(endMonth);
       await expect(page.getByRole("status").filter({ hasText: "berjalan" })).toHaveText(
-        `Januari ${next} · berjalan — data sementara`,
+        `Data Januari ${next} masih sementara karena periodenya berjalan.`,
       );
       expect(dataRequests).toHaveLength(0);
       expectNoApplicationTraffic(audit);

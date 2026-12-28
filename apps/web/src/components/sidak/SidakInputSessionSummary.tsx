@@ -7,6 +7,7 @@ import {
   sidakScoreLabel,
   sidakScoreTone,
 } from "../../utils/sidakScoreStatus";
+import { InfoTip } from "./InfoTip";
 
 interface Props {
   liveScore: QAScoreResult | null;
@@ -70,20 +71,27 @@ export default function SidakInputSessionSummary({
           </div>
         </dl>
         {liveScore && activeWeight ? (
-          <p className="text-caption text-muted-foreground">
+          <div className="flex items-center gap-1 text-caption text-muted-foreground">
+            <p>
             {liveScore.mode === "weighted" ? (
               <>
                 Non-kritikal {liveScore.nonCriticalScore} (
                 {percent(activeWeight.non_critical_weight)}%) · Kritikal{" "}
                 {liveScore.criticalScore} ({percent(activeWeight.critical_weight)}
-                %) · {liveScore.sessionCount} sesi, maks. 5 sesi terendah
+                %)
               </>
             ) : liveScore.mode === "flat" ? (
-              <>Penilaian flat (proporsional bobot) · {liveScore.sessionCount} sesi</>
+              <>Penilaian flat (proporsional bobot)</>
             ) : (
-              <>Tanpa kategori (bobot setara) · {liveScore.sessionCount} sesi</>
+              <>Tanpa kategori (bobot setara)</>
             )}
           </p>
+          <InfoTip label="Cara skor dihitung" className="-my-1">
+            Skor adalah rata-rata 5 sesi dengan skor terendah. Bila sesinya
+            kurang dari 5, sisanya dihitung 100. Agen ini punya{" "}
+            {liveScore.sessionCount} sesi di periode ini.
+          </InfoTip>
+          </div>
         ) : null}
         {liveScore && liveScore.excludedSessionCount > 0 ? (
           <p
