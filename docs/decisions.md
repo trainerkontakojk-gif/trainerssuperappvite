@@ -2,6 +2,7 @@
 
 Satu baris per keputusan, terbaru di atas: tanggal, keputusannya, siapa yang memutuskan, dan alasan singkat. Untuk desain teknis yang panjang, pakai file di `docs/adr/`. Aturan yang dihapus dari `AGENTS.md` saat ditinjau juga dicatat di sini.
 
+- 2026-12-28: Semua halaman TNA menampilkan navigasi modul; tab turun ke baris berikutnya saat ruang sempit. Rincian program EFEK punya pilihan urutan peserta yang terlihat di ponsel. (Tindak lanjut audit layout Fajar)
 - 2026-12-28: Nama sesi EFEK menawarkan nama unik lintas program agar trainer tidak perlu mengetik ulang. Nama baru tetap bisa diketik. (Permintaan Fajar)
 - 2026-12-28: Tab Model di Monitoring, EFEK, rincian program, halaman detail TNA, dan Ranking diringkas dengan aturan yang sama. Akibatnya: jejak lokasi di dalam halaman detail TNA menjadi satu tautan kembali, penjelasan proper input di EFEK pindah ke ⓘ, daftar tingkat yang didukung dan riwayat tingkat berpikir dilipat, dan Ranking tidak lagi menulis cakupan serta aturan urutan (tetap ada di file unduhan). (Fajar menyetujui mockup)
 - 2026-12-28: Input temuan, Laporan data, Detail agen, dan Kalender Jadwal shifting diringkas dengan aturan yang sama. Akibatnya: skor terbaru tidak lagi ada di sidebar Detail agen (tetap di blok bulan), enam tombol periode di Laporan data menjadi satu pilihan "Periode", dan "Sesi tanpa temuan" disembunyikan, bukan dinonaktifkan, bila sesi sudah punya temuan. (Fajar menyetujui mockup)

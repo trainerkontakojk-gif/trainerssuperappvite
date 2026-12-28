@@ -32,6 +32,7 @@ import {
   wibDate,
 } from "./utils";
 import { PlanForm } from "./PlanForm";
+import { TnaTabs } from "./TnaTabs";
 
 export default function TnaNeedPage() {
   const { id } = useParams({ from: "/tna/kebutuhan/$id" });
@@ -72,6 +73,7 @@ export default function TnaNeedPage() {
           : undefined
       }
     >
+      <TnaTabs current="kebutuhan" />
       <State
         loading={response.loading}
         error={response.error}
