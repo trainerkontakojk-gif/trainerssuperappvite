@@ -106,6 +106,7 @@ jobs:
           --project agent-priority-stub
           --project running-period-stub
           --project tna-load-parallel-stub
+          --project api-warm-start-stub
           --project sidak-available-years-stub
           --project sidak-session-selection-stub
           --project rate-limit-stub

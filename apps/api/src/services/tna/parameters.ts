@@ -9,11 +9,11 @@ import type {
   TnaPeriodStatus,
 } from "@trainers/types";
 import type { DataScope } from "../access/scope";
+import { getPeriods } from "../sidak/period-indicator";
 import {
   buildPeriodBucket,
   buildSnapshot,
   fetchPeriodRows,
-  fetchPeriods,
   periodStatus,
   resolveIndicatorMetadata,
   sortPeriodsChronologically,
@@ -117,7 +117,7 @@ export async function loadTnaParameterContext(
   comparisonBuckets: TnaPeriodBucket[];
   selectedPeriodStatus: TnaPeriodStatus;
 }> {
-  const periods = sortPeriodsChronologically(await fetchPeriods(args.supabase));
+  const periods = sortPeriodsChronologically(await getPeriods());
   const selectedIndex = periods.findIndex((p) => p.id === args.periodId);
   if (selectedIndex === -1) {
     throw new TnaPeriodNotFoundError("Periode tidak ditemukan");
@@ -160,18 +160,17 @@ export async function loadTnaParameterContext(
 
 /** Period selector: newest first; default is the newest completed period. */
 export async function listTnaPeriodOptions(
-  supabase: SupabaseClient,
   now: Date = new Date(),
 ): Promise<TnaPeriodOption[]> {
-  const periods = sortPeriodsChronologically(
-    await fetchPeriods(supabase),
-  ).reverse();
+  const periods = sortPeriodsChronologically(await getPeriods()).reverse();
   const statuses = periods.map((period) => periodStatus(period, now));
   const completed = statuses.indexOf("selesai");
   const defaultIndex = completed === -1 ? 0 : completed;
   return tnaPeriodOptionSchema.array().parse(
     periods.map((period, i) => ({
-      ...period,
+      id: period.id,
+      month: period.month,
+      year: period.year,
       status: statuses[i]!,
       is_default: i === defaultIndex,
     })),
@@ -206,19 +205,6 @@ export async function loadIndicatorMetadata(args: {
   const rules = new Map<string, TnaRuleIndicatorMetadata>();
   if (args.indicatorIds.length === 0) return { master, rules };
 
-  const { data: masterRows, error: masterError } = await args.supabase
-    .from("qa_indicators")
-    .select("id, name, category")
-    .in("id", args.indicatorIds);
-  if (masterError) throw masterError;
-  for (const row of masterRows ?? []) {
-    master.set(row.id, {
-      id: row.id,
-      name: row.name,
-      category: row.category as Category,
-    });
-  }
-
   const ruleIds = [
     ...new Set(
       args.rows
@@ -226,21 +212,33 @@ export async function loadIndicatorMetadata(args: {
         .filter((id): id is string => Boolean(id)),
     ),
   ];
-  if (ruleIds.length > 0) {
-    const { data: ruleRows, error: ruleError } = await args.supabase
-      .from("qa_service_rule_indicators")
-      .select("id, name, category, legacy_indicator_id")
-      .in("id", ruleIds);
-    if (ruleError) throw ruleError;
-    for (const row of ruleRows ?? []) {
-      rules.set(row.id, {
-        id: row.id,
-        name: row.name,
-        category: row.category as Category,
-        legacyIndicatorId: row.legacy_indicator_id,
-      });
-    }
-  }
+  const [masterResult, ruleResult] = await Promise.all([
+    args.supabase
+      .from("qa_indicators")
+      .select("id, name, category")
+      .in("id", args.indicatorIds),
+    ruleIds.length > 0
+      ? args.supabase
+          .from("qa_service_rule_indicators")
+          .select("id, name, category, legacy_indicator_id")
+          .in("id", ruleIds)
+      : { data: [], error: null },
+  ]);
+  if (masterResult.error) throw masterResult.error;
+  if (ruleResult.error) throw ruleResult.error;
+  for (const row of masterResult.data)
+    master.set(row.id, {
+      id: row.id,
+      name: row.name,
+      category: row.category as Category,
+    });
+  for (const row of ruleResult.data)
+    rules.set(row.id, {
+      id: row.id,
+      name: row.name,
+      category: row.category as Category,
+      legacyIndicatorId: row.legacy_indicator_id,
+    });
 
   return { master, rules };
 }

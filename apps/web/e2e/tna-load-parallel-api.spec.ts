@@ -5,6 +5,7 @@ import {
   type EfekReport,
   type TnaAgentPriorityList,
   type TnaParametersResponse,
+  type TnaPeriodOption,
 } from "@trainers/types";
 import { Hono } from "hono";
 import { resetSidakReferenceCache } from "./helpers/resetSidakReferenceCache";
@@ -65,7 +66,8 @@ const rows = services.flatMap((service_type) =>
       tahun: periods[back]!.year,
       service_type,
       indicator_id: indicatorOf(service_type),
-      rule_indicator_id: null,
+      rule_indicator_id:
+        service_type === "chat" ? uuid(7, 2 * services.indexOf("chat") + 1) : null,
       rule_version_id: null,
       no_tiket: `T-${seq}`,
       nilai: 0,
@@ -99,6 +101,10 @@ let app: Hono;
 /** Bacaan terbanyak yang berjalan bersamaan per tabel. */
 const running = new Map<string, number>();
 const peak = new Map<string, number>();
+const reads = new Map<string, number>();
+/** Nama parameter dibaca dari dua tabel; puncak gabungan keduanya. */
+const metadataTables = ["qa_indicators", "qa_service_rule_indicators"];
+let metadataPeak = 0;
 
 test.beforeAll(async () => {
   installLoopbackFetchGuard();
@@ -108,6 +114,11 @@ test.beforeAll(async () => {
     const now = (running.get(table) ?? 0) + 1;
     running.set(table, now);
     peak.set(table, Math.max(peak.get(table) ?? 0, now));
+    reads.set(table, (reads.get(table) ?? 0) + 1);
+    metadataPeak = Math.max(
+      metadataPeak,
+      metadataTables.reduce((sum, t) => sum + (running.get(t) ?? 0), 0),
+    );
     await new Promise((resolve) => setTimeout(resolve, HOLD_MS));
     running.set(table, running.get(table)! - 1);
     const matches = (key: string, value: string) =>
@@ -196,6 +207,8 @@ test.beforeAll(async () => {
 test.beforeEach(async () => {
   await resetSidakReferenceCache();
   peak.clear();
+  reads.clear();
+  metadataPeak = 0;
 });
 
 test.afterAll(async () => {
@@ -238,4 +251,17 @@ test("Kebutuhan pelatihan membaca periode terpilih dan pembanding bersamaan", as
   // Riwayat habis sebelum jumlah pembanding terpenuhi.
   const oldest = await load(5);
   expect(oldest.compare_period_ids).toEqual([periods[6]!.id]);
+});
+
+test("Kebutuhan pelatihan memakai ulang daftar periode dan membaca nama parameter bersamaan", async () => {
+  const options = await json<TnaPeriodOption[]>("/tna/periods");
+  expect(options.map((p) => p.id)).toEqual(periods.map((p) => p.id));
+  expect(options.find((p) => p.is_default)?.id).toBe(periods[1]!.id);
+  await json<TnaParametersResponse>(
+    `/tna/parameters?service_type=chat&period_id=${periods[1]!.id}&compare_count=2&scope=all`,
+  );
+  expect(reads.get("qa_periods")).toBe(1);
+  expect(reads.get("qa_indicators")).toBe(1);
+  expect(reads.get("qa_service_rule_indicators")).toBe(1);
+  expect(metadataPeak).toBe(2);
 });

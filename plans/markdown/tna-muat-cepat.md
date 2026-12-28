@@ -31,4 +31,13 @@ Dari permintaan pertama ke Supabase sampai yang terakhir, tanpa jaringan browser
 
 - [x] RED: `tna-load-parallel-api.spec.ts` (project `tna-load-parallel-stub`, masuk CI).
 - [x] GREEN.
+- [x] Ukur ulang dari log prod setelah deploy (kunjungan Fajar 12.41 WIB, bukaan pertama setelah deploy): EFEK 1 s, Prioritas agen 3,8 s, Kebutuhan pelatihan 2 s; dibuka lagi 0,6 sampai 0,75 s.
+
+## Tahap 2
+
+Kebutuhan pelatihan belum membaik, dan Prioritas agen masih menunggu semua temuan dimuat (1,4 s) tepat setelah deploy.
+
+- `tna/parameters.ts`: daftar periode memakai cache 60 detik milik SIDAK, karena `/tna/periods` lalu `/tna/parameters` membacanya dua kali berurutan. Periode bukan data rahasia (semua akun yang masuk boleh membacanya) dan rute tetap memeriksa `tna.read`; temuan tetap dibaca dengan JWT pemanggil. Nama parameter dari dua tabel dibaca bersamaan.
+- `index.ts`: server produksi memuat temuan sekali saat menyala, di belakang layar. Gagal memuat hanya dicatat; halaman pertama memuatnya seperti biasa. Tidak jalan di lokal, supaya restart `tsx watch` tidak menarik semua temuan.
+- [x] RED lalu GREEN: `tna-load-parallel-api.spec.ts`, `api-warm-start-api.spec.ts` (project `api-warm-start-stub`, masuk CI).
 - [ ] Ukur ulang dari log prod setelah deploy.
