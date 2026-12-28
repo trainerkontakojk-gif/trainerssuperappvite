@@ -36,6 +36,7 @@ import {
   Surface,
 } from "./shared";
 import { planStatusLabels, selectClass, useTnaMutation } from "./utils";
+import { TnaTabs } from "./TnaTabs";
 
 type Person = { id: string; nama: string; tim: string | null };
 
@@ -58,6 +59,7 @@ export default function EfekSessionPage() {
       back={{ label: "EFEK", to: "/tna/efek" }}
       description="Catat kelas yang sudah berjalan. Peserta diambil dari KTP, dan skor diukur dari bulan sesudah tanggal selesai pada layanan yang dipilih."
     >
+      <TnaTabs current="efek" />
       <State
         loading={programs.loading || existing.loading || plan.loading}
         error={programs.error || existing.error || plan.error}

@@ -271,6 +271,56 @@ test("rincian program di ponsel menampilkan peserta sebagai kartu tanpa geser sa
   expectHermetic(audit);
 });
 
+test(
+  "EFEK di HP: data sesi muat dan formulir mempertahankan navigasi",
+  { tag: "@hp" },
+  async ({ page }, testInfo) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width: 390, height: 900 });
+    const audit = await openTna(page, "/tna/efek", efekMocks);
+    const table = page.getByRole("table", { name: "Daftar sesi pelatihan" });
+    const session = table.getByRole("row").filter({ hasText: "Level Up Week Mei" });
+    await session.scrollIntoViewIfNeeded();
+    await expect(session.getByText("Terukur", { exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(session.getByText("+1,8", { exact: true })).toBeInViewport({ ratio: 1 });
+    await table.screenshot({ path: testInfo.outputPath("sesi-efek-390.png") });
+
+    const tabs = page.getByRole("navigation", { name: "Bagian TNA" });
+    for (const path of [
+      "/tna/efek/sesi/baru",
+      `/tna/efek/sesi/${sessionId}`,
+      "/tna/efek/impor",
+    ]) {
+      await page.goto(path, { waitUntil: "domcontentloaded" });
+      await expect(tabs.locator('[aria-current="page"]')).toHaveText("EFEK");
+    }
+    expectHermetic(audit);
+  },
+);
+
+test(
+  "EFEK di HP: urutkan peserta dengan keyboard tanpa fokus tersembunyi",
+  { tag: "@hp" },
+  async ({ page }, testInfo) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width: 390, height: 900 });
+    const audit = await openTna(page, "/tna/efek/program/ketik", efekMocks);
+    const people = page.getByRole("region", { name: "Peserta" });
+    const sort = people.getByLabel("Urutkan peserta");
+    const firstParticipant = people.locator("tbody > tr").first();
+    await expect(sort).toBeVisible();
+    await expect(firstParticipant).toContainText("Ana Contoh");
+
+    await sort.focus();
+    await sort.press("ArrowDown");
+    await sort.press("Tab");
+    await expect(firstParticipant).toContainText("Budi Contoh");
+    await expect(firstParticipant.getByRole("button", { name: /Budi Contoh/ })).toBeFocused();
+    await people.screenshot({ path: testInfo.outputPath("urutkan-peserta-390.png") });
+    expectHermetic(audit);
+  },
+);
+
 for (const width of [390, 1280])
   test(`pengecualian agent transparan, dapat dipulihkan, dan ikut ekspor (${width}px)`, async ({
     page,

@@ -25,6 +25,20 @@ import {
 } from "./efek-report-format";
 
 type SortKey = "nama" | "delta" | "relative_delta";
+type ParticipantSort = { key: SortKey; desc: boolean };
+
+const participantSortOptions = [
+  { key: "nama", desc: false, label: "Nama A–Z" },
+  { key: "nama", desc: true, label: "Nama Z–A" },
+  { key: "delta", desc: true, label: "Perubahan tertinggi" },
+  { key: "delta", desc: false, label: "Perubahan terendah" },
+  { key: "relative_delta", desc: true, label: "Selisih layanan tertinggi" },
+  { key: "relative_delta", desc: false, label: "Selisih layanan terendah" },
+] satisfies (ParticipantSort & { label: string })[];
+
+const sortOptionValue = ({ key, desc }: ParticipantSort) =>
+  `${key}:${desc ? "desc" : "asc"}`;
+
 const STATUS_TONE: Record<EfekParticipantResult["status"], StatusTone> = {
   naik: "good",
   stabil: "neutral",
@@ -242,7 +256,7 @@ function ParticipantTable({
 }: {
   participants: EfekParticipantResult[];
 }) {
-  const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({
+  const [sort, setSort] = useState<ParticipantSort>({
     key: "delta",
     desc: true,
   });
@@ -274,9 +288,10 @@ function ParticipantTable({
         sort.key === key ? (sort.desc ? "descending" : "ascending") : "none"
       }
     >
+      <span className="lg:hidden">{label}</span>
       <button
         type="button"
-        className="inline-flex min-h-[32px] items-center gap-1 underline-offset-4 hover:underline max-lg:min-h-[44px] max-lg:min-w-[44px]"
+        className="hidden min-h-[32px] items-center gap-1 underline-offset-4 hover:underline lg:inline-flex"
         title={title}
         onClick={() =>
           setSort((s) => ({
@@ -306,6 +321,29 @@ function ParticipantTable({
         >
           {relativeDeltaDescription}
         </InfoTip>
+      </div>
+      <div className="max-w-xs lg:hidden">
+        <Field label="Urutkan peserta">
+          <select
+            className={selectClass}
+            value={sortOptionValue(sort)}
+            onChange={(event) => {
+              const option = participantSortOptions.find(
+                (entry) => sortOptionValue(entry) === event.target.value,
+              );
+              if (option) setSort({ key: option.key, desc: option.desc });
+            }}
+          >
+            {participantSortOptions.map((option) => (
+              <option
+                key={sortOptionValue(option)}
+                value={sortOptionValue(option)}
+              >
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </Field>
       </div>
       <div className="lg:overflow-x-auto lg:rounded-lg lg:border lg:border-border">
         <table className="w-full text-label tabular-nums lg:min-w-[860px] max-lg:block">

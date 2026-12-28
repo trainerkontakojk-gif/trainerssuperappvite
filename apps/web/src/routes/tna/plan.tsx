@@ -48,6 +48,7 @@ import { PlanForm } from "./PlanForm";
 import { Evaluation } from "./Evaluation";
 import { Textarea } from "../../components/ui/textarea";
 import { Field } from "./shared";
+import { TnaTabs } from "./TnaTabs";
 
 const NOT_YET = "Belum";
 
@@ -165,6 +166,7 @@ export default function TnaPlanPage() {
           : undefined
       }
     >
+      <TnaTabs current="kebutuhan" />
       <State
         loading={response.loading}
         error={response.error}

@@ -38,6 +38,7 @@ import {
   tnaResponse,
   useTnaMutation,
 } from "./utils";
+import { TnaTabs } from "./TnaTabs";
 
 const AGENTS_SHOWN = 8;
 
@@ -89,6 +90,7 @@ export default function TnaParameter() {
           : "Baca data dan sampel tiket sebelum memvalidasi kebutuhan pelatihan."
       }
     >
+      <TnaTabs current="kebutuhan" />
       <State
         loading={response.loading}
         error={response.error}

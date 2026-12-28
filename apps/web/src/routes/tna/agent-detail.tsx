@@ -25,6 +25,7 @@ import {
 } from "./agent-priority-copy";
 import { Section, State, StatusDot, Surface } from "./shared";
 import { calendarDate, periodLabel, sessionDates } from "./utils";
+import { TnaTabs } from "./TnaTabs";
 
 /** One filter at a time: a parameter or an error pattern. */
 type TicketFilter =
@@ -459,6 +460,7 @@ export default function TnaAgentDetailPage() {
         ) : undefined
       }
     >
+      <TnaTabs current="agen" />
       <State
         loading={response.loading}
         error={response.error}

@@ -26,15 +26,16 @@ export function TnaTabs({
   return (
     <nav
       aria-label="Bagian TNA"
-      className="flex gap-1 overflow-x-auto border-b border-border"
+      className="flex flex-wrap gap-1 border-b border-border"
     >
       {tabs.map((tab) => (
         <Link
           key={tab.id}
           to={tab.to}
           search={(tab.id === "efek" ? efekSearch : undefined) as never}
+          activeOptions={{ exact: true, includeSearch: false }}
           aria-current={tab.id === current ? "page" : undefined}
-          className={`-mb-px inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap border-b-2 px-3 text-label focus-visible:outline-2 focus-visible:outline-foreground ${
+          className={`-mb-px inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap border-b-2 px-2 text-label focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground sm:px-3 ${
             tab.id === current
               ? "border-foreground font-semibold text-foreground"
               : "border-transparent text-muted-foreground hover:text-foreground"

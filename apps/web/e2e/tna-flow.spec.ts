@@ -244,6 +244,36 @@ test("kosong dan gagal dapat dicoba lagi", async ({ page }) => {
   expectHermetic(audit);
 });
 
+test(
+  "TNA di HP: tab muat dan tersedia di detail kebutuhan",
+  { tag: "@hp" },
+  async ({ page }, testInfo) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width: 320, height: 900 });
+    const audit = await openTna(page, "/tna/kelas");
+    const tabs = page.getByRole("navigation", { name: "Bagian TNA" });
+    const catalog = tabs.getByRole("link", { name: "Katalog program" });
+    await expect(catalog).toBeInViewport({ ratio: 1 });
+    await expect(tabs.locator('[aria-current="page"]')).toHaveText(
+      "Kebutuhan pelatihan",
+    );
+
+    for (const path of [
+      parameterUrl,
+      `/tna/kebutuhan/${ids.need}`,
+      `/tna/rencana/${ids.plan}`,
+    ]) {
+      await page.goto(path, { waitUntil: "domcontentloaded" });
+      await expect(tabs.locator('[aria-current="page"]')).toHaveText(
+        "Kebutuhan pelatihan",
+      );
+      await expect(catalog).toBeInViewport({ ratio: 1 });
+    }
+    await tabs.screenshot({ path: testInfo.outputPath("navigasi-tna-320.png") });
+    expectHermetic(audit);
+  },
+);
+
 for (const width of [1440, 390]) {
   test(`responsif ${width}: navigasi dan screenshot`, async ({
     page,

@@ -37,6 +37,7 @@ import {
   type EfekImportProblem,
   type EfekImportRow,
 } from "./efek-import-parse";
+import { TnaTabs } from "./TnaTabs";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 
@@ -290,6 +291,7 @@ export default function EfekImportPage() {
       }
       description="Unggah daftar peserta dari Excel atau CSV. Nama dicocokkan ke Profiler; nama yang tidak ditemukan dilewati dan tidak dibuat otomatis."
     >
+      <TnaTabs current="efek" />
       <State
         loading={programs.loading}
         error={programs.error}
