@@ -1,5 +1,6 @@
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import type { EfekReport, EfekSessionSummary } from "@trainers/types";
+import { InfoTip } from "@/components/sidak/InfoTip";
 import { useApi } from "../../hooks/useApi";
 import StatePanel from "@/components/ui/state-panel";
 import { buttonVariants } from "../../components/ui/button";
@@ -18,6 +19,8 @@ import {
   selectClass,
   sessionDates,
   tnaLinkClass,
+  rowTargetClass,
+  touchTipClass,
 } from "./utils";
 import { ReportFilters } from "./efek-report-ui";
 import {
@@ -34,7 +37,7 @@ const sessionTone: Record<EfekSessionSummary["status"], StatusTone> = {
   sebagian: "warn",
   menunggu: "hollow",
 };
-const linkClass = `${tnaLinkClass} inline-flex min-h-[44px] min-w-[44px] items-center`;
+const linkClass = `${tnaLinkClass} ${rowTargetClass}`;
 
 export default function EfekIndex() {
   const search = useSearch({ from: "/tna/efek" });
@@ -56,6 +59,7 @@ export default function EfekIndex() {
     <Surface
       title="EFEK"
       description="Skor QA dan temuan peserta sebelum dan sesudah kelas, dibanding rata-rata layanan yang sama pada bulan yang sama."
+      meta={data ? `Data SIDAK sampai ${monthLabel(data.data_until)}` : undefined}
       actions={
         <>
           <Link
@@ -92,22 +96,23 @@ export default function EfekIndex() {
             years={data.years}
             teams={data.teams}
           />
-          <p className="text-label text-muted-foreground">
-            Data SIDAK sampai {monthLabel(data.data_until)}. Bulan pelatihan dan
-            bulan berjalan tidak dihitung.
-          </p>
           {pending > 0 && (
             <StatusDot tone="hollow" className="text-fg2">
-              {pending} peserta belum bisa dinilai karena belum ada bulan yang
-              selesai sesudah kelasnya. Mereka otomatis dinilai setelah bulan
-              berikutnya ditutup.
+              {pending} peserta dinilai otomatis setelah bulan sesudah kelasnya
+              ditutup.
             </StatusDot>
           )}
 
           <Section
             id="efek-programs"
             title="Program pelatihan"
-            caption="Dibanding layanan adalah median selisih perubahan skor peserta terhadap rata-rata layanan yang sama."
+            caption={
+              <InfoTip label="Cara membaca tabel" className={touchTipClass}>
+                Dibanding layanan adalah median selisih perubahan skor peserta
+                terhadap rata-rata layanan yang sama. Bulan pelatihan dan bulan
+                berjalan tidak dihitung.
+              </InfoTip>
+            }
           >
             <DataTable label="Program pelatihan">
               <thead>
@@ -289,7 +294,7 @@ export default function EfekIndex() {
                             params={{ code: s.program_code }}
                             search={{ ...filters, session: s.id }}
                             aria-label={`Rincian ${s.title}`}
-                            className="inline-flex min-h-[44px] min-w-[44px] items-center underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-foreground"
+                            className={`${rowTargetClass} underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-foreground`}
                           >
                             {programName(s.program_code)}
                           </Link>{" "}

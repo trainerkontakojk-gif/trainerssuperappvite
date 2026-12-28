@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import type {
@@ -268,6 +269,11 @@ test("detail agen: fokus, tanda perubahan, dan tiket yang bisa disaring", async 
   await expect(
     page.getByRole("region", { name: "Fokus coaching: Ketepatan Solusi" }),
   ).toContainText("4 dari 6 temuan");
+  // Rata-rata ditulis sekali, di bawah nama agen.
+  await expect(page.getByText(/sebelumnya 94,5/)).toHaveCount(1);
+  await expect(page.locator("[data-slot=page-header]")).toContainText(
+    "Rata-rata 92,8 pada Oktober–Desember 2026, sebelumnya 94,5. Target 95.",
+  );
   await expect(
     page.getByRole("img", { name: /Skor QA Januari 2025 sampai Desember 2026/ }),
   ).toBeVisible();
@@ -305,8 +311,13 @@ test("detail agen: fokus, tanda perubahan, dan tiket yang bisa disaring", async 
 
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Unduh bahan coaching" }).click();
-  expect((await download).suggestedFilename()).toBe(
+  const sheet = await download;
+  expect(sheet.suggestedFilename()).toBe(
     "bahan-coaching-Nanda-Contoh-2026-12.html",
+  );
+  // Lembar unduhan berdiri sendiri, jadi rata-ratanya tetap ditulis lengkap.
+  expect(readFileSync((await sheet.path())!, "utf8")).toContain(
+    "Rata-rata 92,8, sebelumnya 94,5.",
   );
   expectHermetic(audit);
 });
@@ -387,6 +398,12 @@ for (const theme of ["light", "dark"]) {
       await expect(
         page.getByRole("region", { name: "Tanda perubahan" }),
       ).toBeVisible({ timeout: 20000 });
+      const back = page
+        .getByRole("region", { name: "Konten halaman" })
+        .getByRole("link", { name: "Prioritas agen" })
+        .first();
+      await expect(back).toHaveAttribute("href", "/tna");
+      await expect(page.getByRole("navigation", { name: "Lokasi" })).toHaveCount(0);
       expect(await fits(page)).toBe(true);
       await expectAccessible(page);
       await page.screenshot({

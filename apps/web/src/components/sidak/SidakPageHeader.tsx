@@ -1,6 +1,4 @@
 import type { ReactNode, Ref } from "react";
-import type { ServiceType } from "@trainers/types";
-import { SERVICE_LABELS } from "../../lib/scoring";
 import { MONTH_SHORT } from "./heatmap-insights";
 import { PageHeader } from "@/components/ui/page-header";
 
@@ -8,7 +6,7 @@ interface SidakPageHeaderProps {
   title: string;
   /** Satu kalimat fungsi halaman. */
   description?: ReactNode;
-  /** Baris cakupan, mis. `<SidakScopeLine …/>`. */
+  /** Baris cakupan, mis. "Call · Jan–Okt 2026". */
   scope?: ReactNode;
   /** Aksi di kanan; turun ke bawah judul di layar sempit. */
   actions?: ReactNode;
@@ -48,39 +46,4 @@ export function formatSidakMonthRange(
   if (!dari || !sampai) return String(tahun);
   if (dari === sampai) return `${MONTH_SHORT[dari - 1]} ${tahun}`;
   return `${MONTH_SHORT[dari - 1]}–${MONTH_SHORT[sampai - 1]} ${tahun}`;
-}
-
-interface SidakScopeLineProps {
-  layanan?: ServiceType | string | null;
-  /** Nama tim terpilih; null berarti semua tim. */
-  timLabel?: string | null;
-  tahun: number;
-  dari?: number | null;
-  sampai?: number | null;
-  /** Kalimat tambahan, mis. filter yang tidak dipakai halaman ini. */
-  note?: ReactNode;
-}
-
-/** Baris cakupan aktif: "Call · Semua tim · Jan–Okt 2026". */
-export function SidakScopeLine({
-  layanan,
-  timLabel,
-  tahun,
-  dari = null,
-  sampai = null,
-  note,
-}: SidakScopeLineProps) {
-  const parts = [
-    layanan
-      ? (SERVICE_LABELS[layanan as ServiceType] ?? layanan)
-      : "Semua layanan",
-    ...(timLabel !== undefined ? [timLabel ?? "Semua tim"] : []),
-    formatSidakMonthRange(dari, sampai, tahun),
-  ];
-  return (
-    <p data-testid="sidak-scope-line" className="text-caption text-fg2">
-      <span className="text-foreground">{parts.join(" · ")}</span>
-      {note ? <span> · {note}</span> : null}
-    </p>
-  );
 }

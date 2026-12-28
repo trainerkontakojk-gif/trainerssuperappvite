@@ -54,15 +54,7 @@ export default function EfekSessionPage() {
   return (
     <Surface
       title={id ? "Ubah sesi pelatihan" : "Sesi pelatihan baru"}
-      location={[
-        { label: "TNA", link: { to: "/tna" } },
-        { label: "EFEK", link: { to: "/tna/efek" } },
-        {
-          label: id
-            ? (existing.data?.title ?? "Ubah sesi")
-            : "Sesi pelatihan baru",
-        },
-      ]}
+      back={{ label: "EFEK", to: "/tna/efek" }}
       description="Catat kelas yang sudah berjalan. Peserta diambil dari KTP, dan skor diukur dari bulan sesudah tanggal selesai pada layanan yang dipilih."
     >
       <State

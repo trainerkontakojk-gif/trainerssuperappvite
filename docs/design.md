@@ -218,6 +218,7 @@ Kartu per entitas diperbolehkan ketika setiap kartu adalah target navigasi yang 
 
 ### Ranking: tab Tabel (SIDAK)
 
+- Kepala halaman tanpa baris cakupan dan tanpa kalimat "Urutan: …": filter dan panah di judul kolom sudah menunjukkannya.
 - Urutan bawaan prioritas coaching (temuan terbanyak). Laptop memilih urutan lewat judul kolom (klik lagi untuk membalik); HP (< 1024px) lewat tombol `Urutkan` yang membuka lembar bawah (`RankingSortSheet`). Jangan menambah dropdown urutan di laptop.
 - Nomor, `▲ Naik n`, `▼ Turun n`, `Tetap`, dan `Baru` mengikuti urutan yang dipilih (`positions` dari API). Hijau = membaik, merah = memburuk, jadi naik di urutan temuan terbanyak berwarna merah. Urutan nama tidak menampilkan perubahan posisi.
 - Temuan kritikal tidak ditampilkan dan tidak menentukan urutan.
@@ -328,9 +329,15 @@ Kartu per entitas diperbolehkan ketika setiap kartu adalah target navigasi yang 
 - **Loading state** — skeleton rows (bukan spinner doang).
 - **Empty state** — pesan jelas + CTA action.
 
+### Monitoring: tab Model
+
+- Dua tabel (`Model AI per tugas`, `Tingkat berpikir AI per tugas`) tanpa kolom Sumber: asal nilai ditulis di bawahnya, "Bawaan sistem" atau "Diubah <tanggal> · bawaan <nilai>". Di bawah 640px tiap baris bertumpuk sehingga tombol 44px terlihat tanpa geser samping.
+- Tingkat yang didukung tiap model dan riwayat tingkat berpikir dilipat (`details`). Riwayat menulis nama tugas, bukan kodenya.
+
 ### TNA dan EFEK
 
-- Kerangka halaman `Surface` (`routes/tna/shared.tsx`): judul, satu kalimat deskripsi, meta abu-abu, aksi di kanan. Sub-halaman memakai jejak lokasi `TNA › …` (tautan 44px di HP), tanpa tautan "Kembali".
+- Kerangka halaman `Surface` (`routes/tna/shared.tsx`): judul, satu kalimat deskripsi, meta abu-abu, aksi di kanan. Halaman detail punya satu tautan kembali di atas judul bernama halaman induknya (`back`, mis. "‹ Prioritas agen", kotak 44px) yang membawa filter; jejak lengkap sudah ada di kepala aplikasi.
+- Cara membaca angka, cara hitung, dan proper input di EFEK ada di balik ⓘ (`InfoTip` dengan `touchTipClass`: 44px di HP). Rata-rata agen ditulis sekali, di bawah namanya.
 - Ringkasan ditulis sebagai kalimat dengan angka tebal tabular, bukan kartu angka besar.
 - Status: `StatusDot` (titik 8px + teks). Nada `good`, `warn`, `bad`, `neutral`, `hollow` (menunggu). Tanpa chip warna dan tanpa garis tepi samping.
 - Tabel: `DataTable` dengan `<caption>` tersembunyi; di bawah 1024px baris ditumpuk memakai `data-label` (di Prioritas agen seluruh baris itu membuka detail agen). Angka rata kanan (`.num`).

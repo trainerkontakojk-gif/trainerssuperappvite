@@ -31,7 +31,7 @@ test("ringkasan EFEK menampilkan efek per program dan rincian peserta KETIK", as
   await expect(ketik).toContainText("2 dari 2");
   await expect(ketik).toContainText("1,5 → 0,6");
   await expect(
-    page.getByText("4 peserta belum bisa dinilai", { exact: false }),
+    page.getByText("4 peserta dinilai otomatis setelah bulan sesudah kelasnya ditutup", { exact: false }),
   ).toBeVisible();
   const table = page.getByRole("region", { name: "Sesi pelatihan" });
   await expect(table.getByRole("row").nth(1)).toContainText("Terukur");
@@ -57,21 +57,20 @@ test("ringkasan EFEK menampilkan efek per program dan rincian peserta KETIK", as
   await expect(
     page.getByRole("region", { name: "Ringkasan program" }),
   ).toContainText("+2,4 poin dibanding rata-rata layanan");
-  await expect(page.getByRole("link", { name: "Kembali ke EFEK" })).toHaveCount(
-    0,
-  );
   await expect(
     page.getByRole("button", { name: "Dibanding layanan" }),
   ).toHaveAttribute(
     "title",
     "Perubahan skor peserta dikurangi perubahan rata-rata layanan pada periode yang sama.",
   );
+  await page.getByRole("button", { name: "Cara membaca grafik" }).click();
   await expect(
     page.getByText(
       "Garis putus-putus = rata-rata semua agen Chat yang diaudit pada bulan yang sama, termasuk peserta.",
       { exact: false },
     ),
   ).toBeVisible();
+  await page.keyboard.press("Escape");
   const people = page.getByRole("region", { name: "Peserta" });
   const rows = people.locator("tbody > tr");
   await expect(rows.first()).toContainText("Ana Contoh");
@@ -110,6 +109,52 @@ test("ringkasan EFEK menampilkan efek per program dan rincian peserta KETIK", as
   ]);
   expectHermetic(audit);
 });
+
+test(
+  "EFEK di HP: penjelasan di balik ⓘ dan tautan kembali membawa filter",
+  { tag: "@hp" },
+  async ({ page }, testInfo) => {
+    const fits = () =>
+      page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+    const audit = await openTna(page, "/tna/efek?window=6", efekMocks);
+    const programs = page.getByRole("region", { name: "Program pelatihan" });
+    const link = programs.getByRole("link", { name: "KETIK", exact: true });
+    await expect(link).toBeVisible({ timeout: 20000 });
+    await expect(
+      page.getByText("Dibanding layanan adalah median", { exact: false }),
+    ).toHaveCount(0);
+    await programs.getByRole("button", { name: "Cara membaca tabel" }).click();
+    await expect(
+      page.getByText("Bulan pelatihan dan bulan berjalan tidak dihitung", {
+        exact: false,
+      }),
+    ).toBeVisible();
+    await page.keyboard.press("Escape");
+    expect(await fits()).toBe(true);
+    await page.screenshot({
+      path: testInfo.outputPath("efek.png"),
+      fullPage: true,
+    });
+
+    await link.click();
+    const back = page
+      .getByRole("region", { name: "Konten halaman" })
+      .getByRole("link", { name: "EFEK", exact: true })
+      .first();
+    await expect(back).toBeVisible({ timeout: 20000 });
+    await expect(page.getByRole("navigation", { name: "Lokasi" })).toHaveCount(0);
+    expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await expect(page.getByRole("region", { name: "Peserta" })).toBeVisible();
+    expect(await fits()).toBe(true);
+    await page.screenshot({
+      path: testInfo.outputPath("program.png"),
+      fullPage: true,
+    });
+    await back.click();
+    await expect(page).toHaveURL(/\/tna\/efek\?window=6$/);
+    expectHermetic(audit);
+  },
+);
 
 test("bukti visual EFEK di ponsel gelap dan desktop terang", async ({
   page,
@@ -215,9 +260,6 @@ test("rincian program di ponsel menampilkan peserta sebagai kartu tanpa geser sa
       );
     }),
   ).toBe(true);
-  await expect(page.getByRole("link", { name: "Kembali ke EFEK" })).toHaveCount(
-    0,
-  );
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,

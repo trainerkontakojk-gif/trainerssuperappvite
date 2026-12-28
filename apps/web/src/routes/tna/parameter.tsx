@@ -58,21 +58,15 @@ export default function TnaParameter() {
   return (
     <Surface
       wide
-      location={[
-        { label: "TNA", link: { to: "/tna" } },
-        {
-          label: "Kebutuhan",
-          link: {
-            to: "/tna/kelas",
-            search: {
-              service: search.service,
-              period: search.period,
-              compare: search.compare,
-            },
-          },
+      back={{
+        label: "Kebutuhan",
+        to: "/tna/kelas",
+        search: {
+          service: search.service,
+          period: search.period,
+          compare: search.compare,
         },
-        { label: name },
-      ]}
+      }}
       title={name}
       meta={
         m

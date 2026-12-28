@@ -19,7 +19,7 @@ Lane C. Mockup sebelum/sesudah disetujui Fajar 2026-12-28 ("Terapkan semuanya").
 
 - [x] RED lalu GREEN: `sidak-agents-list`, `sidak-dashboard-*`, `sidak-forecast`, `profiler-phase4`, termasuk tes `@hp`.
 - [x] `docs/design.md`, `docs/decisions.md`, `CHANGELOG.md`.
-- [ ] Belum disetujui: Monitoring, TNA/EFEK.
+- [x] Monitoring dan TNA/EFEK: lihat tahap 3.
 
 ## Tahap 2: Input temuan, Laporan data, Detail agen, Jadwal shifting
 
@@ -33,4 +33,17 @@ Mockup laptop dan HP disetujui Fajar 2026-12-28 ("Terapkan semuanya"). Requireme
 - `jadwal-shifting.tsx`: keterangan kalender di balik ⓘ, pencarian dan bagian layanan sebaris di HP.
 
 - [x] RED lalu GREEN: `sidak-input-layout`, `sidak-reports-data-table-export`, `sidak-agent-detail-layout`, `sidak-jadwal-shifting-calendar`, termasuk tes `@hp`; tes lama yang terkait disesuaikan.
+- [x] `docs/design.md`, `docs/decisions.md`, `CHANGELOG.md`.
+
+## Tahap 3: Monitoring tab Model, EFEK, TNA, Ranking
+
+Mockup laptop dan HP disetujui Fajar 2026-12-28 ("Terapkan semuanya"). Requirement sama dengan tahap 1.
+
+- `ModelTab` / `ThinkingPolicySection`: kolom Sumber menjadi baris di bawah nilai; baris bertumpuk di HP; bagian yang jarang dibaca dilipat.
+- `Surface` (`tna/shared.tsx`): `location` diganti `back`, satu tautan ke halaman induk beserta filternya.
+- `agentReasons(a, { withMean: false })` di layar; lembar coaching yang diunduh tetap lengkap.
+- EFEK: `touchTipClass` dan `rowTargetClass` menjaga target sentuh 44px di HP. Ini membuat EFEK di HP sedikit lebih panjang daripada mockup.
+- `ranking.tsx`: tanpa `SidakScopeLine` (dihapus) dan tanpa kalimat urutan.
+
+- [x] RED lalu GREEN: `monitoring-models`, `tna-efek-summary`, `tna-efek-exclusions-export`, `tna-agent-priority`, `sidak-ranking`, termasuk tes `@hp`.
 - [x] `docs/design.md`, `docs/decisions.md`, `CHANGELOG.md`.

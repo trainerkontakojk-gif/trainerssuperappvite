@@ -85,7 +85,11 @@ const lowMonths = (a: TnaAgentPriority) =>
   a.months.filter((m) => m.score !== null && m.score < SIDAK_QA_TARGET).length;
 
 /** Why the agent is in this category, one sentence each. */
-export function agentReasons(a: TnaAgentPriority): string[] {
+/** `withMean: false` untuk tempat yang sudah menulis rata-ratanya sendiri. */
+export function agentReasons(
+  a: TnaAgentPriority,
+  { withMean = true } = {},
+): string[] {
   if (a.category === "data_kurang") return [categoryHelp.data_kurang];
   const low = lowMonths(a);
   const reasons = [
@@ -94,7 +98,7 @@ export function agentReasons(a: TnaAgentPriority): string[] {
       : `Tiga bulan terakhir semuanya mencapai ${SIDAK_QA_TARGET}.`,
     a.history_mean === null
       ? "Riwayat sebelumnya belum cukup untuk dibandingkan."
-      : `Rata-rata ${scoreText(a.mean)}, sebelumnya ${scoreText(a.history_mean)}. Pada ${a.history_months} bulan sebelumnya, ${a.history_low_months} bulan di bawah ${SIDAK_QA_TARGET}.`,
+      : `${withMean ? `Rata-rata ${scoreText(a.mean)}, sebelumnya ${scoreText(a.history_mean)}. ` : ""}Pada ${a.history_months} bulan sebelumnya, ${a.history_low_months} bulan di bawah ${SIDAK_QA_TARGET}.`,
   ];
   if (a.proper_input_driven)
     reasons.push("Tanpa Proper Input, agen ini tidak masuk Coaching.");

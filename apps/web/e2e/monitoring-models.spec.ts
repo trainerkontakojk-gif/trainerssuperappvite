@@ -153,7 +153,10 @@ test("Model terbaru tampil dulu; trainer can change and revert a model policy", 
   await page.getByRole("button", { name: "Simpan perubahan" }).click();
 
   // Verify updated state in table
-  await expect(page.locator("tr", { hasText: "Prediksi Dashboard SIDAK" }).getByText("Diubah admin")).toBeVisible();
+  await expect(page.locator("tr", { hasText: "Prediksi Dashboard SIDAK" }).getByText("Diubah 13 Nov 2026 · bawaan gemini-3.8-flash")).toBeVisible();
+  // Riwayat menyebut nama tugas, bukan kodenya.
+  await expect(page.getByRole("cell", { name: "sidak_forecast", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("columnheader", { name: "Sumber" })).toHaveCount(0);
   await expect(page.locator("tr", { hasText: "Prediksi Dashboard SIDAK" }).getByRole("button", { name: "Pakai bawaan" })).toBeVisible();
 
   // Now revert back to default
@@ -265,7 +268,7 @@ test("Monitoring sets thinking level for Simulasi suara Telefun", async ({
 test(
   "Penilaian PDKT dan thinking level OpenAI tampil di layar",
   { tag: "@hp" },
-  async ({ page }) => {
+  async ({ page }, testInfo) => {
     const get = (path: string, data: unknown): ApiMock => ({
       path: `/api/v1/ai/monitoring/${path}`,
       method: "GET",
@@ -310,16 +313,21 @@ test(
     await expect(row).toContainText(
       "penilaian mengikuti model yang dipilih di pengaturan PDKT",
     );
+    await page.getByRole("button", { name: "Tentang tingkat berpikir" }).click();
     await expect(
-      page.getByText("Atur seberapa dalam AI berpikir untuk tiap tugas"),
+      page.getByText("Makin tinggi, makin teliti", { exact: false }),
     ).toBeVisible();
-    await expect(
-      page.getByRole("heading", { name: "Tingkat yang didukung tiap model" }),
-    ).toBeVisible();
-    await expect(
-      page.getByText("gpt-6.1-terra: MINIMAL, LOW, MEDIUM, HIGH"),
-    ).toBeVisible();
-    await row.getByRole("button", { name: "Ubah" }).click();
+    await page.keyboard.press("Escape");
+    const levels = page.getByText("gpt-6.1-terra: MINIMAL, LOW, MEDIUM, HIGH");
+    await expect(levels).toBeHidden();
+    await page.getByText("Tingkat yang didukung tiap model").click();
+    await expect(levels).toBeVisible();
+    // Tombol terlihat utuh tanpa menggeser tabel ke samping.
+    const change = row.getByRole("button", { name: "Ubah" });
+    await change.scrollIntoViewIfNeeded();
+    await expect(change).toBeInViewport({ ratio: 1 });
+    await page.screenshot({ path: testInfo.outputPath("model.png"), fullPage: true });
+    await change.click();
     await expect(page.getByRole("radio", { name: "GPT 6.1 Terra" })).toBeEnabled();
     expectHermetic(audit);
   },

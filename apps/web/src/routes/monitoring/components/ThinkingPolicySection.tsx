@@ -8,7 +8,7 @@ import {
   type AiThinkingPolicyItem,
   type AiThinkingScope,
 } from "@trainers/types";
-import { Badge } from "../../../components/ui/badge";
+import { InfoTip } from "@/components/sidak/InfoTip";
 import { Button } from "../../../components/ui/button";
 import {
   Dialog,
@@ -105,6 +105,9 @@ function reducer(state: State, action: Action): State {
   }
 }
 
+const summaryClass =
+  "cursor-pointer px-4 py-3 text-label font-medium text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground";
+
 function displayLevel(level: AiThinkingLevel | null): string {
   if (level === null) return "Bawaan model";
   return `${level[0]}${level.slice(1).toLowerCase()}`;
@@ -200,16 +203,15 @@ export function ThinkingPolicySection({ canWrite }: { canWrite: boolean }) {
   };
 
   return (
-    <section className="rounded-lg border border-border bg-card shadow-xs">
-      <div className="border-b border-border/80 p-4 sm:p-5">
-        <h2 className="text-body font-semibold text-foreground">
+    <section className="overflow-hidden rounded-xl border border-border bg-card">
+      <div className="flex items-center gap-1 border-b border-border px-4 py-3">
+        <h2 className="text-label font-semibold text-foreground">
           Tingkat berpikir AI per tugas
         </h2>
-        <p className="mt-1 text-label text-muted-foreground">
-          Atur seberapa dalam AI berpikir untuk tiap tugas. Makin tinggi, makin
-          teliti, tetapi lebih lambat dan lebih mahal. Model yang tidak mendukung
-          tingkat yang dipilih memakai bawaan model itu.
-        </p>
+        <InfoTip label="Tentang tingkat berpikir">
+          Makin tinggi, makin teliti, tetapi lebih lambat dan lebih mahal. Model
+          yang tidak mendukung tingkat yang dipilih memakai bawaan model itu.
+        </InfoTip>
       </div>
 
       {state.error && (
@@ -219,53 +221,42 @@ export function ThinkingPolicySection({ canWrite }: { canWrite: boolean }) {
       )}
 
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-label">
-          <thead className="border-b border-border/80 bg-muted/40 text-caption font-semibold uppercase text-muted-foreground">
+        <table className="w-full text-left text-label max-sm:block">
+          <thead className="border-b border-border bg-muted/40 text-caption max-sm:sr-only text-muted-foreground">
             <tr>
-              <th className="px-4 py-3 sm:px-6">Tugas</th>
-              <th className="px-4 py-3 sm:px-6">Tingkat berpikir</th>
-              <th className="px-4 py-3 sm:px-6">Sumber</th>
-              <th className="px-4 py-3 text-right sm:px-6">Aksi</th>
+              <th className="px-4 py-2.5 font-medium">Tugas</th>
+              <th className="px-4 py-2.5 font-medium">Tingkat berpikir</th>
+              <th className="px-4 py-2.5">
+                <span className="sr-only">Aksi</span>
+              </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border/60">
+          <tbody className="divide-y divide-border max-sm:block">
             {state.items.map((item) => (
-              <tr key={item.scope} className="hover:bg-muted/20">
-                <td className="px-4 py-4 sm:px-6">
+              <tr
+                key={item.scope}
+                className="hover:bg-muted/20 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-3 max-sm:gap-y-1 max-sm:px-4 max-sm:py-3"
+              >
+                <td className="px-4 py-2.5 max-sm:p-0">
                   <div className="font-medium text-foreground">{item.label}</div>
                   <div className="mt-0.5 text-caption text-muted-foreground">
                     {item.description}
                   </div>
                 </td>
-                <td className="px-4 py-4 font-mono text-caption font-semibold text-foreground sm:px-6">
+                <td className="px-4 py-2.5 text-label font-semibold text-foreground max-sm:p-0">
                   {displayLevel(item.thinkingLevel)}
                   <div className="text-caption font-normal text-muted-foreground">
-                    Bawaan sistem: {displayLevel(item.codeDefault)}
+                    {item.source === "policy"
+                      ? `Diubah ${item.updatedAt ? formatDate(item.updatedAt) : "admin"} · bawaan ${item.codeDefault ? displayLevel(item.codeDefault) : "model"}`
+                      : "Bawaan sistem"}
                   </div>
                 </td>
-                <td className="px-4 py-4 sm:px-6">
-                  {item.source === "policy" ? (
-                    <Badge variant="secondary" className="text-caption">
-                      Diubah admin
-                    </Badge>
-                  ) : (
-                    <Badge variant="outline" className="text-caption text-muted-foreground">
-                      Bawaan sistem
-                    </Badge>
-                  )}
-                  {item.updatedAt && (
-                    <div className="mt-1 text-caption text-muted-foreground">
-                      Diubah {formatDate(item.updatedAt)}
-                    </div>
-                  )}
-                </td>
-                <td className="px-4 py-4 text-right sm:px-6">
+                <td className="px-4 py-2 text-right max-sm:row-span-2 max-sm:row-start-1 max-sm:col-start-2 max-sm:p-0">
                   {canWrite && (
                     <Button
                       type="button"
                       variant="outline"
-                      size="sm"
-                      className="text-caption"
+                      className="min-h-[44px]"
                       disabled={isSaving}
                       onClick={() => dispatch({ type: "open", item })}
                     >
@@ -277,7 +268,7 @@ export function ThinkingPolicySection({ canWrite }: { canWrite: boolean }) {
             ))}
             {state.items.length === 0 && state.status === "loading" && (
               <tr>
-                <td colSpan={4} className="px-4 py-8 text-center text-muted-foreground">
+                <td colSpan={3} className="px-4 py-8 text-center text-muted-foreground">
                   Memuat pengaturan tingkat berpikir…
                 </td>
               </tr>
@@ -286,11 +277,11 @@ export function ThinkingPolicySection({ canWrite }: { canWrite: boolean }) {
         </table>
       </div>
 
-      <div className="border-t border-border/80 p-4 sm:p-5">
-        <h3 className="text-label font-semibold text-foreground">
+      <details className="border-t border-border">
+        <summary className={summaryClass}>
           Tingkat yang didukung tiap model
-        </h3>
-        <ul className="mt-2 grid gap-1 text-caption text-muted-foreground sm:grid-cols-2">
+        </summary>
+        <ul className="grid gap-1 px-4 pb-3 text-caption text-muted-foreground sm:grid-cols-2">
           {state.models.map((model) => (
             <li key={model.id}>
               <span className="font-mono text-foreground">{model.id}</span>: {" "}
@@ -298,33 +289,37 @@ export function ThinkingPolicySection({ canWrite }: { canWrite: boolean }) {
             </li>
           ))}
         </ul>
-      </div>
+      </details>
 
-      <div className="border-t border-border/80 p-4 sm:p-5">
-        <h3 className="text-label font-semibold text-foreground">
+      <details className="border-t border-border">
+        <summary className={summaryClass}>
           Riwayat perubahan tingkat berpikir
-        </h3>
-        <div className="mt-3 overflow-x-auto">
-          <table className="w-full text-left text-caption">
-            <thead className="border-b border-border/80 bg-muted/40 font-semibold text-muted-foreground">
+        </summary>
+        <div className="overflow-x-auto border-t border-border">
+          <table className="w-full text-left text-caption max-sm:block">
+            <thead className="border-b border-border/80 bg-muted/40 text-muted-foreground max-sm:sr-only">
               <tr>
-                <th className="px-3 py-2">Waktu</th>
-                <th className="px-3 py-2">Tugas</th>
-                <th className="px-3 py-2">Tingkat lama → baru</th>
-                <th className="px-3 py-2">Oleh</th>
+                <th className="px-4 py-2 font-medium">Waktu</th>
+                <th className="px-4 py-2 font-medium">Tugas</th>
+                <th className="px-4 py-2 font-medium">Tingkat lama → baru</th>
+                <th className="px-4 py-2 font-medium">Oleh</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border/60">
+            <tbody className="divide-y divide-border max-sm:block">
               {state.audit.map((entry) => {
                 const label = state.items.find((item) => item.scope === entry.scope)?.label ?? entry.scope;
                 return (
-                  <tr key={entry.id}>
-                    <td className="px-3 py-2 text-muted-foreground">{formatDate(entry.changedAt)}</td>
-                    <td className="px-3 py-2 font-medium">{label}</td>
-                    <td className="px-3 py-2 font-mono">
+                  <tr key={entry.id} className="max-sm:block max-sm:px-4 max-sm:py-2.5">
+                    <td className="px-4 py-2 text-muted-foreground max-sm:mr-2 max-sm:inline max-sm:p-0">
+                      {formatDate(entry.changedAt)}
+                    </td>
+                    <td className="px-4 py-2 font-medium max-sm:block max-sm:p-0">
+                      {label}
+                    </td>
+                    <td className="px-4 py-2 font-mono max-sm:block max-sm:p-0">
                       {displayLevel(entry.oldThinkingLevel)} → {displayLevel(entry.newThinkingLevel)}
                     </td>
-                    <td className="px-3 py-2 text-muted-foreground">
+                    <td className="px-4 py-2 text-muted-foreground max-sm:inline max-sm:p-0">
                       {entry.changedByName || entry.changedBy || "Sistem"}
                     </td>
                   </tr>
@@ -332,7 +327,7 @@ export function ThinkingPolicySection({ canWrite }: { canWrite: boolean }) {
               })}
               {state.audit.length === 0 && state.status === "ready" && (
                 <tr>
-                  <td colSpan={4} className="px-3 py-5 text-center text-muted-foreground">
+                  <td colSpan={4} className="px-4 py-5 text-center text-muted-foreground">
                     Belum ada riwayat perubahan tingkat berpikir.
                   </td>
                 </tr>
@@ -340,7 +335,7 @@ export function ThinkingPolicySection({ canWrite }: { canWrite: boolean }) {
             </tbody>
           </table>
         </div>
-      </div>
+      </details>
 
       <Dialog
         open={state.editingScope !== null}

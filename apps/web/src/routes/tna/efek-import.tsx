@@ -280,11 +280,7 @@ export default function EfekImportPage() {
   return (
     <Surface
       title="Impor peserta pelatihan"
-      location={[
-        { label: "TNA", link: { to: "/tna" } },
-        { label: "EFEK", link: { to: "/tna/efek" } },
-        { label: "Impor peserta" },
-      ]}
+      back={{ label: "EFEK", to: "/tna/efek" }}
       meta={
         importing
           ? "Langkah 3 dari 3: Simpan"

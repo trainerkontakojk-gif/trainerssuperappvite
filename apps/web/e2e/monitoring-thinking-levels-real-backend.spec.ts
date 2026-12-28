@@ -160,11 +160,7 @@ test("admin changes a thinking level in Monitoring → Model and sees its persis
   await page.getByRole("button", { name: "Simpan perubahan" }).click();
 
   await expect(row.getByRole("cell").nth(1)).toContainText("Medium");
-  await expect(
-    thinkingSection.getByRole("heading", {
-      name: "Riwayat perubahan tingkat berpikir",
-    }),
-  ).toBeVisible();
+  await thinkingSection.getByText("Riwayat perubahan tingkat berpikir").click();
   const auditRow = thinkingSection
     .locator("table")
     .nth(1)
