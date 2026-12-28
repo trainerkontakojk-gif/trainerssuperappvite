@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-28
 
+- test(tna): `tna-efek-summary.spec.ts` membulatkan tinggi tautan kembali sebelum membandingkannya dengan 44 px, karena CI kadang mengukur 43,99999 px. Batas 44 px tetap sama dan kode aplikasi tidak berubah
 - perf(sidak): daftar tahun di dashboard dan Ranking SIDAK dibaca satu baris per tahun, bukan dengan mengunduh semua temuan. Di produksi satu kali muat mengirim 21 permintaan berurutan (sekitar 1 sampai 2 detik) dan jumlahnya bertambah seiring temuan. Tahun yang tampil dan batas akses leader atau agen tidak berubah, tanpa perubahan database. `sidak-available-years-api.spec.ts` RED lalu GREEN
 - feat(web): Monitoring tab Model, EFEK, rincian program, detail agen TNA, dan Ranking diringkas. Di HP tombol Ubah pada tab Model terlihat tanpa menggeser tabel, dan riwayat menulis nama tugas, bukan kode; penjelasan EFEK pindah ke ⓘ; halaman detail TNA memakai satu tautan kembali yang membawa filter; rata-rata agen ditulis sekali; Ranking tanpa baris cakupan dan kalimat urutan. Data, rumus, isi file unduhan, dan hak akses tidak berubah. Tes terkait RED lalu GREEN, termasuk `@hp`
 - test(sidak): `sidak-analytics-polish.spec.ts` mengikuti Laporan data yang kini punya enam pilihan filter karena periode menjadi satu pilihan

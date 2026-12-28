@@ -143,7 +143,10 @@ test(
       .first();
     await expect(back).toBeVisible({ timeout: 20000 });
     await expect(page.getByRole("navigation", { name: "Lokasi" })).toHaveCount(0);
-    expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    // Dibulatkan: selagi halaman bergeser masuk, 44 px terukur 43,99999.
+    expect(
+      Math.round((await back.boundingBox())!.height),
+    ).toBeGreaterThanOrEqual(44);
     await expect(page.getByRole("region", { name: "Peserta" })).toBeVisible();
     expect(await fits()).toBe(true);
     await page.screenshot({
