@@ -105,6 +105,7 @@ jobs:
           --project sidak-ranking-matrix-stub
           --project agent-priority-stub
           --project running-period-stub
+          --project tna-load-parallel-stub
           --project sidak-session-selection-stub
           --project rate-limit-stub
           --project rate-limit-per-user-stub

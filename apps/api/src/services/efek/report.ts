@@ -181,7 +181,7 @@ async function loadScores(
   const loaders = createPeriodScoringLoaders(periods);
   const sessionCutoffFor = await loadSessionCutoffResolver(periods);
 
-  for (const service of services) {
+  const loadService = async (service: ServiceType) => {
     const rows = await loadTemuan(supabase, service, [...periodMonth.keys()]);
     const groups = new Map<string, TemuanRow[]>();
     for (const row of rows) {
@@ -190,21 +190,24 @@ async function loadScores(
       if (group) group.push(row);
       else groups.set(key, [row]);
     }
-    const contexts = new Map<string, Promise<PeriodScoringContext>>();
-    for (const [key, group] of groups) {
-      const [periodId, agent] = key.split("|") as [string, string];
-      if (!contexts.has(periodId))
+    const contexts = new Map<string, PeriodScoringContext>();
+    await Promise.all(
+      [...new Set(rows.map((row) => row.period_id))].map(async (periodId) =>
         contexts.set(
           periodId,
-          loadPeriodScoringContext(
+          await loadPeriodScoringContext(
             service,
             periodId,
             indicators,
             resolvedWeights[service],
             loaders,
           ),
-        );
-      const context = await contexts.get(periodId)!;
+        ),
+      ),
+    );
+    for (const [key, group] of groups) {
+      const [periodId, agent] = key.split("|") as [string, string];
+      const context = contexts.get(periodId)!;
       const stat = scoreAgentMonth(
         group,
         context,
@@ -223,7 +226,9 @@ async function loadScores(
         { ...stat, agent },
       ]);
     }
-  }
+  };
+  // Services are independent: each writes its own keys.
+  await Promise.all(services.map(loadService));
   return { byAgent, byMonth };
 }
 

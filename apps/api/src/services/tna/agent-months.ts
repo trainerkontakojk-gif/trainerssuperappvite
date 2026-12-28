@@ -165,6 +165,10 @@ export async function loadAgentMonths(): Promise<AgentMonthData> {
       });
   }
 
+  // Load every rule set at once; one by one costs a round trip per version.
+  await Promise.all(
+    [...groups.values()].map((g) => contextFor(g.service, g.periodId)),
+  );
   let last: number | null = null;
   for (const { agent, service, periodId, rows } of groups.values()) {
     const context = await contextFor(service, periodId);

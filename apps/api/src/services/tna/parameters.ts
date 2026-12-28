@@ -19,6 +19,7 @@ import {
   sortPeriodsChronologically,
   TnaPeriodNotFoundError,
   type TnaIndicatorMetadata,
+  type TnaPeriod,
   type TnaPeriodBucket,
   type TnaRuleIndicatorMetadata,
   type TnaTemuanRow,
@@ -125,26 +126,30 @@ export async function loadTnaParameterContext(
 
   // Periode pembanding: periode sebelumnya yang punya agent diaudit. Periode
   // tanpa audit dilewati, bukan dianggap rata-rata nol.
-  const comparisonBuckets: TnaPeriodBucket[] = [];
-  for (const period of periods.slice(0, selectedIndex).reverse()) {
-    if (comparisonBuckets.length >= args.compareCount) break;
-    const rows = await fetchPeriodRows({
-      supabase: args.supabase,
-      serviceType: args.serviceType,
-      periodId: period.id,
-      dataScope: args.dataScope,
-    });
-    const bucket = buildPeriodBucket(period, rows);
-    if (bucket.auditedAgentIds.size > 0) comparisonBuckets.push(bucket);
-  }
-
-  const selectedRows = await fetchPeriodRows({
-    supabase: args.supabase,
-    serviceType: args.serviceType,
-    periodId: selectedPeriod.id,
-    dataScope: args.dataScope,
-  });
-  const selectedBucket = buildPeriodBucket(selectedPeriod, selectedRows);
+  const loadBucket = async (period: TnaPeriod) =>
+    buildPeriodBucket(
+      period,
+      await fetchPeriodRows({
+        supabase: args.supabase,
+        serviceType: args.serviceType,
+        periodId: period.id,
+        dataScope: args.dataScope,
+      }),
+    );
+  const loadComparisonBuckets = async () => {
+    const found: TnaPeriodBucket[] = [];
+    const earlier = periods.slice(0, selectedIndex).reverse();
+    while (found.length < args.compareCount && earlier.length > 0) {
+      const next = earlier.splice(0, args.compareCount - found.length);
+      const buckets = await Promise.all(next.map(loadBucket));
+      found.push(...buckets.filter((b) => b.auditedAgentIds.size > 0));
+    }
+    return found;
+  };
+  const [selectedBucket, comparisonBuckets] = await Promise.all([
+    loadBucket(selectedPeriod),
+    loadComparisonBuckets(),
+  ]);
 
   return {
     selectedBucket,

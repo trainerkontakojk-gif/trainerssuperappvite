@@ -126,6 +126,10 @@ export default defineConfig({
       testMatch: "agent-priority-api.spec.ts",
     },
     {
+      name: "tna-load-parallel-stub",
+      testMatch: "tna-load-parallel-api.spec.ts",
+    },
+    {
       name: "running-period-stub",
       testMatch: "running-period-api.spec.ts",
     },
