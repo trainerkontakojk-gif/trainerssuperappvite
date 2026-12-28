@@ -152,12 +152,15 @@ test.beforeAll(async () => {
           url.searchParams.getAll(column).every((filter) =>
             filter.startsWith("in.(")
               ? filter.slice(4, -1).replaceAll('"', "").split(",").includes(value)
-              : !filter.startsWith("eq.") || filter.slice(3) === value,
+              : filter.startsWith("lt.")
+                ? value < filter.slice(3)
+                : !filter.startsWith("eq.") || filter.slice(3) === value,
           );
         const matched = rows.filter(
           (r) =>
             r.id >= fromId &&
             r.id < beforeId &&
+            allows("tahun", String(r.tahun)) &&
             allows("period_id", r.period_id) &&
             allows("service_type", r.service_type),
         );
