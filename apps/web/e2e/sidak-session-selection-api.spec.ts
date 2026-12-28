@@ -151,7 +151,16 @@ test.beforeAll(async () => {
         const offset = Number(
           req.headers["range"]?.toString().split("-")[0] ?? 0,
         );
-        data = offset > 0 ? [] : allRows;
+        // Daftar tahun mencari tahun sebelumnya dengan `tahun=lt.<tahun>`.
+        const before = url.searchParams
+          .getAll("tahun")
+          .find((f) => f.startsWith("lt."));
+        data =
+          offset > 0
+            ? []
+            : allRows.filter(
+                (r) => !before || r.tahun < Number(before.slice(3)),
+              );
         break;
       }
       case "/rest/v1/profiler_peserta":

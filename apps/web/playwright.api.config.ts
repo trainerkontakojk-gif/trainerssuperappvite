@@ -130,6 +130,10 @@ export default defineConfig({
       testMatch: "tna-load-parallel-api.spec.ts",
     },
     {
+      name: "sidak-available-years-stub",
+      testMatch: "sidak-available-years-api.spec.ts",
+    },
+    {
       name: "running-period-stub",
       testMatch: "running-period-api.spec.ts",
     },

@@ -5,11 +5,9 @@ const yearRows = Array.from({ length: 1101 }, (_, index) => ({
   tahun: index < 1000 ? 2026 : 2025,
 }));
 
-function buildPaginatedQuery() {
-  const state = {
-    rangeFrom: 0,
-    rangeTo: Number.MAX_SAFE_INTEGER,
-  };
+function buildYearQuery() {
+  let before = Number.POSITIVE_INFINITY;
+  let limit = 1000;
   const q: any = new Proxy(
     {},
     {
@@ -18,17 +16,20 @@ function buildPaginatedQuery() {
           return (resolve: any) => {
             if (queryError) return resolve({ data: null, error: queryError });
             return resolve({
-              data: yearRows.filter(
-                (_, idx) => idx >= state.rangeFrom && idx <= state.rangeTo,
-              ),
+              data: yearRows.filter((r) => r.tahun < before).slice(0, limit),
               error: null,
             });
           };
         }
-        if (prop === "range") {
-          return (from: number, to: number) => {
-            state.rangeFrom = from;
-            state.rangeTo = to;
+        if (prop === "lt") {
+          return (_column: string, value: number) => {
+            before = value;
+            return q;
+          };
+        }
+        if (prop === "limit") {
+          return (count: number) => {
+            limit = count;
             return q;
           };
         }
@@ -41,7 +42,7 @@ function buildPaginatedQuery() {
 
 vi.mock("../lib/supabase", () => ({
   supabaseAdmin: {
-    from: vi.fn(() => buildPaginatedQuery()),
+    from: vi.fn(() => buildYearQuery()),
   },
   createAdminClient: vi.fn(),
 }));
@@ -53,16 +54,16 @@ vi.mock("../services/sidak/period-indicator", () => ({
 
 import { getAvailableYears } from "../services/sidak/service-trends";
 
-describe("getAvailableYears pagination", () => {
+describe("getAvailableYears", () => {
   beforeEach(() => {
     queryError = null;
   });
 
-  it("returns years from every page beyond the 1000-row boundary", async () => {
+  it("returns years whose rows start beyond the 1000-row boundary", async () => {
     await expect(getAvailableYears()).resolves.toEqual([2026, 2025]);
   });
 
-  it("throws when the paginated query fails", async () => {
+  it("throws when a query fails", async () => {
     queryError = { message: "years query failed" };
 
     await expect(getAvailableYears()).rejects.toThrow("years query failed");

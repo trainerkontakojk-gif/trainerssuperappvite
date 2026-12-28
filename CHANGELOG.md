@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-28
 
+- perf(sidak): daftar tahun di dashboard dan Ranking SIDAK dibaca satu baris per tahun, bukan dengan mengunduh semua temuan. Di produksi satu kali muat mengirim 21 permintaan berurutan (sekitar 1 sampai 2 detik) dan jumlahnya bertambah seiring temuan. Tahun yang tampil dan batas akses leader atau agen tidak berubah, tanpa perubahan database. `sidak-available-years-api.spec.ts` RED lalu GREEN
 - test(sidak): `sidak-analytics-polish.spec.ts` mengikuti Laporan data yang kini punya enam pilihan filter karena periode menjadi satu pilihan
 - feat(web): Input temuan, Laporan data, Detail agen, dan Kalender Jadwal shifting diringkas supaya tiap informasi tampil sekali. Input temuan menulis tanggal, waktu, dan "Belum diisi" sekali per tiket bila isinya sama; Laporan data memakai satu pilihan "Periode" sebagai ganti enam tombol dan "Unduh Excel" pindah ke samping jumlah temuan; Detail agen tidak mengulang skor di sidebar; Kalender Jadwal shifting menaruh keterangan di balik ⓘ sehingga pilihan bagian layanan terlihat di HP. Data, rumus, dan hak akses tidak berubah. Tes baru di empat spec SIDAK RED lalu GREEN, termasuk `@hp`
 - perf(tna): Prioritas agen, detail agen, EFEK, dan Kebutuhan pelatihan membaca aturan skor dan temuan bersamaan, bukan satu per satu. Di produksi Prioritas agen menunggu sekitar 1,2 sampai 1,5 detik hanya untuk 22 bacaan aturan yang berurutan. Angka yang tampil tidak berubah, tanpa perubahan database. `tna-load-parallel-api.spec.ts` RED lalu GREEN

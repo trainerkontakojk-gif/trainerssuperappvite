@@ -383,31 +383,33 @@ export function sliceTrendData(data: any, months: number) {
   };
 }
 
+/**
+ * Tahun yang punya temuan, terbaru dulu. Melompat dari satu tahun ke tahun
+ * sebelumnya lewat indeks (tahun, id), jadi biayanya satu baris per tahun,
+ * bukan mengunduh seluruh temuan.
+ */
 export async function getAvailableYears(
   agent_ids?: string[],
 ): Promise<number[]> {
-  const allData = await fetchAllPages<{ tahun: number | null }>({
-    build: ({ from, to }) => {
-      let query = supabaseAdmin
-        .from("qa_temuan")
-        .select("tahun")
-        .not("tahun", "is", null)
-        .order("tahun", { ascending: false })
-        .order("id", { ascending: false })
-        .range(from, to);
+  const scope = pesertaScopeFromIds(agent_ids);
+  const newestYear = async (before?: number): Promise<number | null> => {
+    let query = supabaseAdmin
+      .from("qa_temuan")
+      .select("tahun")
+      .not("tahun", "is", null);
+    if (before !== undefined) query = query.lt("tahun", before);
+    const { data, error } = await applyPesertaScope(query, scope)
+      .order("tahun", { ascending: false })
+      .limit(1);
+    if (error) throw error;
+    return data?.[0]?.tahun ?? null;
+  };
 
-      query = applyPesertaScope(
-        query,
-        pesertaScopeFromIds(agent_ids),
-        "peserta_id",
-      );
-
-      return query;
-    },
-  });
-
-  const years = [
-    ...new Set(allData.map((r) => r.tahun).filter(Boolean)),
-  ] as number[];
+  const years: number[] = [];
+  let year = await newestYear();
+  while (year !== null) {
+    years.push(year);
+    year = await newestYear(year);
+  }
   return years;
 }
