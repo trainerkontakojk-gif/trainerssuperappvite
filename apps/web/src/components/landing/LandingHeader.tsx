@@ -6,8 +6,7 @@ import { useThemeMode } from "../../hooks/useThemeMode";
 
 const brand = (
   <>
-    {/* Huruf "S" digambar CSS (`::before`): hiasan, bukan bagian label. */}
-    <span className="brand-mark" aria-hidden="true" />
+    <img className="brand-mark" src="/ruang-dialog.svg" alt="" width={30} height={30} />
     <span className="brand-name">Trainers SuperApp</span>
   </>
 );

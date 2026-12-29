@@ -119,3 +119,13 @@ test.describe("Landing publik — CTA mengikuti status auth", () => {
     expectHermetic(audit);
   });
 });
+
+test("Logo Ruang Dialog di header publik @hp", async ({ page }) => {
+  await assertLocalDevOnlyTarget();
+  const audit = await openHermeticShell(page, { path: "/", auth: false });
+  const logo = page.locator("header img.brand-mark");
+  await expect(logo).toBeVisible();
+  await expect(logo).toHaveJSProperty("naturalWidth", 512);
+  await expect(logo).toHaveAttribute("alt", "");
+  expectHermetic(audit);
+});
