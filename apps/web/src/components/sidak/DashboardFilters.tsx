@@ -315,7 +315,7 @@ export default function DashboardFilters({
     summarySuffix,
   ]
     .filter(Boolean)
-    .join(" · ");
+    .join(", ");
 
   return (
     <FilterSheet summary={summary}>

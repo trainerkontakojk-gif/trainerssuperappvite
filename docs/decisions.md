@@ -2,6 +2,7 @@
 
 Satu baris per keputusan, terbaru di atas: tanggal, keputusannya, siapa yang memutuskan, dan alasan singkat. Untuk desain teknis yang panjang, pakai file di `docs/adr/`. Aturan yang dihapus dari `AGENTS.md` saat ditinjau juga dicatat di sini.
 
+- 2026-12-29: Beranda membandingkan periode QA yang sudah selesai, sama dengan Dashboard SIDAK, dan kedua halaman memakai satu gaya kartu, judul, tautan, dan grafik. Agen diaudit, Layanan aktif, dan porsi per layanan dihapus dari Beranda. (Disetujui Fajar lewat contoh sebelum dan sesudah)
 - 2026-12-29: Tampilan Detail agen SIDAK dirapikan: tab Temuan membuka bulan terbaru, riwayat Simulasi di HP berupa daftar tanpa titik warna modul dan tombol terpisah, serta batang durasi tidak tampil bila belum ada durasi yang terisi (berlaku juga di Heatmap utama). (Disetujui Fajar lewat contoh sebelum dan sesudah)
 - 2026-12-29: Di Detail agen SIDAK, periode QA berjalan ditandai "Berjalan, belum final" dan tidak ikut dinilai terhadap target, dibandingkan dengan bulan sebelumnya, atau menentukan arah tren. Alasannya skor bulan yang belum selesai masih berubah. Menghapus temuan di halaman itu kini meminta konfirmasi. (Audit yang diminta Fajar)
 - 2026-12-29: Kesimpulan dan perbandingan di Dashboard SIDAK memakai dua periode terakhir yang sudah selesai; periode berjalan hanya disebut jumlah temuannya. Persentase per parameter dan per hari serta porsi akhir pekan dihapus dari Dashboard. (Disetujui Fajar lewat contoh sebelum dan sesudah)

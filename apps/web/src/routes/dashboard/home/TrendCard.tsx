@@ -1,9 +1,8 @@
 import {
-  formatSidakForecastPeriod,
   getSidakLatestSelectableMonth,
-  getSidakOpenForecastPeriod,
   getSidakOpenPeriod,
   getSidakSelectableYears,
+  WAITING_FINISHED_PERIODS_TEXT,
   type SidakForecastLookupResult,
 } from "@trainers/types";
 import { Link } from "@tanstack/react-router";
@@ -15,9 +14,8 @@ import { Label } from "@/components/ui/label";
 import { MonthRangePicker } from "@/components/ui/MonthRangePicker";
 import { sidakClient, unwrapResponse } from "../../../lib/api";
 import {
-  formatTrendNumber,
   homeTrendSentence,
-  perAudited,
+  isRunningPeriod,
   type TrendPeriod,
 } from "./homeTrendSentence";
 import { TrendChart, type ChartPoint } from "./TrendChart";
@@ -98,18 +96,17 @@ function useCachedProjection(service: string, enabled: boolean) {
 function Delta({ last, prev }: { last: number; prev: number }) {
   const pct = Math.round(((last - prev) / prev) * 100);
   if (pct === 0) return <>Tetap</>;
-  // Perubahan volume saja bukan penilaian kualitas; laju per agen dan
-  // kalimat di bawah grafik menjelaskan arah yang sudah dinormalisasi.
+  // Perubahan volume saja bukan penilaian kualitas; kalimat di
+  // bawah grafik menjelaskan arah yang sudah dinormalisasi per agen.
   return (
     <>
-      {pct > 0 ? "+" : "−"}
-      {Math.abs(pct)}% {pct < 0 ? "turun" : "naik"}
+      {pct < 0 ? "Turun" : "Naik"} {Math.abs(pct)}%
     </>
   );
 }
 
 /**
- * Kartu "Tren temuan QA": filter layanan, tahun, dan rentang bulan (bawaan:
+ * Kartu "Tren temuan": filter layanan, tahun, dan rentang bulan (bawaan:
  * periode berjalan, YTD) dengan kontrol yang sama seperti Forecast, lalu
  * ringkasan dan grafik. Di HP filternya satu tombol yang membuka lembar.
  */
@@ -139,11 +136,10 @@ export function TrendCard({
     service === "all"
       ? trend.totalData
       : (trend.serviceData[service] ?? trend.labels.map(() => 0));
-  const openPeriod = formatSidakForecastPeriod(getSidakOpenForecastPeriod()).replace(/^Agt /, "Agu ");
   const points = trend.labels.map((label, i) => ({
     label,
     value: values[i] ?? 0,
-    partial: label.replace(/^Agt /, "Agu ") === openPeriod,
+    partial: isRunningPeriod(label),
   }));
   const current = getSidakOpenPeriod();
   const years = getSidakSelectableYears(trend.availableYears ?? [], scope.year);
@@ -164,13 +160,11 @@ export function TrendCard({
       points.length >= 2,
   );
   const total = values.reduce((sum, v) => sum + v, 0);
-  const last = points.at(-1);
-  const prev = points.at(-2);
-  const summary =
-    service === "all"
-      ? trend.totalSummary.auditedAgents
-      : trend.serviceSummary[service]?.auditedAgents;
-
+  // Periode berjalan belum penuh, jadi perbandingan memakai periode selesai.
+  const finished = points.filter((point) => !point.partial);
+  const last = finished.at(-1);
+  const prev = finished.at(-2);
+  const running = points.find((point) => point.partial);
   // Angka dan kalimat memakai seri yang sama dengan grafik; jumlah agen
   // diaudit per periode diambil dari `periodStats` (per layanan bila dipilih).
   const periodStats = trend.periodStats ?? [];
@@ -182,30 +176,18 @@ export function TrendCard({
         ? (periodStats[i]?.auditedAgents ?? 0)
         : (periodStats[i]?.serviceStats?.[service]?.auditedAgents ?? 0),
   }));
-  const sentence = homeTrendSentence(periods.at(-1), periods.at(-2));
-  const latestRate = periods.at(-1) ? perAudited(periods.at(-1)!) : null;
-  const previousRate = periods.at(-2) ? perAudited(periods.at(-2)!) : null;
-  const rateDirection =
-    latestRate === null || previousRate === null
-      ? null
-      : latestRate > previousRate
-        ? "naik"
-        : latestRate < previousRate
-          ? "turun"
-          : "tetap";
-  const rateTone =
-    rateDirection === "naik"
-      ? "home-bad"
-      : rateDirection === "turun"
-        ? "home-good"
-        : undefined;
+  const judged = periods.filter((_, i) => !points[i]?.partial);
+  const sentence =
+    running && judged.length < 2
+      ? WAITING_FINISHED_PERIODS_TEXT
+      : homeTrendSentence(judged.at(-1), judged.at(-2))?.text;
   // API tren memberi label bulan, bukan metadata month. Terima kedua ejaan
   // Agustus yang dipakai produk; jangan menebak bulan bila label tak dikenal.
   const latestMonthIndex = MONTHS.indexOf(
-    last?.label.split(" ")[0]?.replace(/^Agt$/, "Agu") ?? "",
+    (last ?? running)?.label.split(" ")[0]?.replace(/^Agt$/, "Agu") ?? "",
   );
   const latestMonth = latestMonthIndex >= 0 ? latestMonthIndex + 1 : null;
-  // Buka bulan periode terakhir yang ditampilkan, bukan seluruh rentang atau
+  // Buka bulan periode yang dinilai di kartu ini, bukan seluruh rentang atau
   // bulan kalender berjalan yang belum tentu sudah memiliki audit.
   const causeSearch = {
     ...(service === "all" ? {} : { layanan: service }),
@@ -221,11 +203,10 @@ export function TrendCard({
       aria-busy={pending || undefined}
     >
       <h2 id="home-trend-title" className="home-section-title">
-        Tren temuan QA
+        Tren temuan
       </h2>
       <p className="home-section-sub">
         Jumlah temuan per bulan<span className="hidden lg:inline">, {scopeText}</span>
-        {points.some((point) => point.partial) ? ". Kotak kosong menandai periode berjalan." : ""}
       </p>
 
       <div className="mt-3">
@@ -282,41 +263,13 @@ export function TrendCard({
         {last && prev && prev.value > 0 && (
           <div>
             <dt>
-              {last.label} vs {prev.label}
+              {last.label} dibanding {prev.label}
             </dt>
             <dd>
               <Delta last={last.value} prev={prev.value} />
             </dd>
           </div>
         )}
-        {latestRate !== null && (
-          <div>
-            <dt>Per agen diaudit</dt>
-            <dd>
-              {formatTrendNumber(latestRate)}
-              {rateDirection && (
-                <span className={`home-stat-trend ${rateTone ?? ""}`.trim()}>
-                  {" "}
-                  {rateDirection}
-                </span>
-              )}
-            </dd>
-          </div>
-        )}
-        <div>
-          <dt>Agen diaudit</dt>
-          <dd>
-            {typeof summary === "number" ? (
-              <CountUp value={summary} format={NUMBER.format} />
-            ) : (
-              "—"
-            )}
-          </dd>
-        </div>
-        <div>
-          <dt>Layanan aktif</dt>
-          <dd>{NUMBER.format(trend.totalSummary.activeServiceCount)}</dd>
-        </div>
       </dl>
 
       {points.length === 0 ? (
@@ -331,6 +284,12 @@ export function TrendCard({
               <i />
               Aktual
             </span>
+            {running && (
+              <span>
+                <b className="size-2 border border-foreground" />
+                Periode berjalan
+              </span>
+            )}
             {projection && (
               <span>
                 <i className="dash" />
@@ -342,10 +301,11 @@ export function TrendCard({
       )}
 
       {sentence && (
-        <div className="home-trend-note" data-tone={sentence.tone}>
-          <p className="home-trend-headline">{sentence.headline}</p>
-          <p>{sentence.text}</p>
-        </div>
+        <p className="home-trend-note">
+          {sentence}
+          {running &&
+            ` ${running.label} masih berjalan, ${NUMBER.format(running.value)} temuan sejauh ini.`}
+        </p>
       )}
 
       {latestMonth !== null && (

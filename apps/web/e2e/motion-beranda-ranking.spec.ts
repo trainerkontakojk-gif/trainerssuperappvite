@@ -293,7 +293,7 @@ test.describe("Animasi Beranda dan Ranking (hermetic)", () => {
       expect(seen.at(-1)).toEqual(["3", "12", "1"]);
       expect(seen.some((counts) => counts[1] !== "12")).toBe(true);
 
-      const card = page.getByRole("region", { name: "Tren temuan QA" });
+      const card = page.getByRole("region", { name: "Tren temuan" });
       const total = card
         .locator("dl.home-stats > div")
         .filter({ hasText: /^Temuan \d+ bulan/ })
@@ -379,7 +379,7 @@ test.describe("Animasi Beranda dan Ranking (hermetic)", () => {
       expect(seen.length).toBeGreaterThan(0);
       expect(seen.every((counts) => counts.join() === "3,12,1")).toBe(true);
 
-      const card = page.getByRole("region", { name: "Tren temuan QA" });
+      const card = page.getByRole("region", { name: "Tren temuan" });
       expect((await motionOf(card.locator(".home-chart-line"))).name).toBe(
         "none",
       );

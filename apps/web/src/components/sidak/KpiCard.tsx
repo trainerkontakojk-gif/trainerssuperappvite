@@ -58,7 +58,7 @@ export default function KpiCard({
         <InfoTip label={`Tentang ${label}`}>{info}</InfoTip>
       </div>
       <div className="flex items-end justify-between gap-3">
-        <p className="sidak-kpi-value font-outfit text-[1.625rem] leading-none @[640px]/dashboard:text-[2rem] font-bold tracking-[-0.03em] text-foreground tabular-nums">
+        <p className="sidak-kpi-value text-[1.625rem] leading-none @[640px]/dashboard:text-[2rem] font-bold tracking-[-0.03em] text-foreground tabular-nums">
           {text}
         </p>
         {sparklineData && sparklineData.length > 1 && (
@@ -77,7 +77,7 @@ export default function KpiCard({
                   stroke="var(--fg2)"
                   strokeWidth={1.5}
                   fill="var(--fg2)"
-                  fillOpacity={0.08}
+                  fillOpacity={0}
                   dot={false}
                   isAnimationActive={false}
                 />
