@@ -17,7 +17,7 @@ interface Props {
 }
 
 const rowClass =
-  "grid w-full grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-0.5 border-b border-border py-2.5 text-left";
+  "grid w-full grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-0.5 py-2.5 text-left";
 
 /**
  * Tiket dengan pengurang skor terbesar di bulan terpilih, tanpa kartu:
@@ -58,7 +58,10 @@ export default function TopTicketsCard({ tickets, onTicketSelect }: Props) {
               </>
             );
             return (
-              <li key={ticket.no_tiket}>
+              <li
+                key={ticket.no_tiket}
+                className="border-b border-border"
+              >
                 {onTicketSelect ? (
                   <button
                     type="button"

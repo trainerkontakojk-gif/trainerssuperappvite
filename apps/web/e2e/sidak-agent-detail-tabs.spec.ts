@@ -278,7 +278,8 @@ test.describe("Aksesibilitas detail agen", () => {
     });
     const monthlyTotals = /Total temuan: Jun 2, Jul 2, Agu 4, Sep 3, Okt 6/;
     await expect(chart).toHaveAccessibleDescription(monthlyTotals);
-    await expect(panel.getByText(monthlyTotals)).toBeVisible();
+    // Hanya untuk pembaca layar: angkanya sudah ada di grafik.
+    await expect(panel.getByText(monthlyTotals)).toHaveClass("sr-only");
     await expect(panel.locator('svg[role="application"]')).toHaveCount(0);
 
     await panel.getByRole("combobox", { name: "Tampilkan" }).click();
@@ -299,6 +300,8 @@ test.describe("Aksesibilitas detail agen", () => {
       "Temuan per parameter",
     );
 
+    // Di bawah 640px riwayat berupa daftar, jadi tabelnya diuji di lebar tablet.
+    await page.setViewportSize({ width: 660, height: 812 });
     await page.getByRole("tab", { name: "Simulasi" }).click();
     await expect(page.getByRole("table", { name: "Riwayat simulasi" })).toBeVisible();
     const modules = page.getByRole("group", { name: "Filter modul riwayat simulasi" });
@@ -588,8 +591,6 @@ test("audit #12: heading mengikuti tingkat bagian dan memakai ukuran serta font 
   await page.getByRole("tab", { name: "Temuan" }).click();
   const findings = page.getByRole("tabpanel", { name: "Temuan" });
   await expect(findings.getByRole("heading", { level: 2, name: "Temuan audit" })).toHaveClass("sr-only");
-  const month = findings.getByRole("button", { name: /Juni 2026.*temuan/ });
-  await month.click();
   await expect(findings.getByRole("heading", { level: 3, name: /Juni 2026/ })).toBeVisible();
   const ticket = findings.getByRole("region", { name: "Tiket TKT-2026-06-118" });
   await expect(ticket.getByRole("heading", { level: 4, name: "TKT-2026-06-118" })).toBeVisible();
@@ -601,7 +602,6 @@ test("audit #8/#15: dialog mengelompokkan tanggal dan mengembalikan fokus", asyn
   await page.setViewportSize({ width: 375, height: 900 });
   await page.getByRole("tab", { name: "Temuan" }).click();
   const findings = page.getByRole("tabpanel", { name: "Temuan" });
-  await findings.getByRole("button", { name: /Juni 2026.*temuan/ }).click();
   const ticket = findings.getByRole("region", { name: "Tiket TKT-2026-06-118" });
   const edit = ticket.getByRole("button", { name: /^Edit temuan/ }).first();
   await edit.focus();

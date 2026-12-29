@@ -1,6 +1,6 @@
 # Perbaikan hasil audit Detail agen SIDAK
 
-Lane C. Permintaan Fajar 2026-12-29: audit `/sidak/agents/:id` memakai aturan github.com/heydamir/unslop (acuan saja, tidak dipasang; `docs/design.md` menang). Rencana ini hanya lima bug; bagian tampilan menunggu persetujuan mockup.
+Lane C. Permintaan Fajar 2026-12-29: audit `/sidak/agents/:id` memakai aturan github.com/heydamir/unslop (acuan saja, tidak dipasang; `docs/design.md` menang). Tahap 1 lima bug (PR #289); tahap 2 bagian tampilan sesuai mockup yang disetujui.
 
 ## Requirement
 
@@ -23,4 +23,5 @@ API, rumus skor, hak akses, dan file unduhan tidak berubah (kecuali daftar tiket
 
 - [x] RED lalu GREEN: `sidak-agent-detail-audit.spec.ts`, termasuk tes `@hp`.
 - [x] `docs/design.md`, `docs/decisions.md`, `CHANGELOG.md`.
-- [ ] Mockup sebelum dan sesudah untuk bagian tampilan.
+- [x] Mockup sebelum dan sesudah untuk bagian tampilan, disetujui Fajar 2026-12-29: https://claude.ai/artifact/4TpGJ3CUTT7XhzakTmZpLy
+- [x] Terapkan tampilan di Temuan, Simulasi, Heatmap, Tren, dan Ringkasan, termasuk tes `@hp`.

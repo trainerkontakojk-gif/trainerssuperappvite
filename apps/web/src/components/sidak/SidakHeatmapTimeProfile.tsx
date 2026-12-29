@@ -412,7 +412,7 @@ function HoursByService({
 
 /**
  * Durasi hanya ada untuk Call (layanan lain tidak mencatat durasi). Selalu
- * terbuka sebagai empat bar kategori; di "Semua layanan" ia berdiri sebagai
+ * terbuka sebagai empat bar kategori bila ada durasi yang terisi; di "Semua layanan" ia berdiri sebagai
  * bagian sendiri di bawah bar jam.
  */
 function CallDurations({
@@ -424,6 +424,7 @@ function CallDurations({
 }) {
   const call = SIDAK_TIME_SOURCE.call;
   const title = call.kind === "durasi" ? call.label : "Durasi panggilan";
+  const hasDurations = durations.total > 0;
   return (
     <div
       className={`space-y-4 ${alongsideHours ? "border-t border-border pt-5" : ""}`}
@@ -440,24 +441,28 @@ function CallDurations({
             <span className="text-label text-muted-foreground">Call</span>
           )}
         </div>
-        <p className="text-label text-fg2">
-          &lt; {SIDAK_DURASI_REVIEW_BELOW_SECONDS / 60} menit perlu dicek:{" "}
-          <strong className="font-mono font-semibold text-foreground tabular-nums">
-            {number.format(durations.reviewBelowOneMinute)}
-          </strong>{" "}
-          (termasuk Singkat).
-        </p>
+        {hasDurations ? (
+          <p className="text-label text-fg2">
+            &lt; {SIDAK_DURASI_REVIEW_BELOW_SECONDS / 60} menit perlu dicek:{" "}
+            <strong className="font-mono font-semibold text-foreground tabular-nums">
+              {number.format(durations.reviewBelowOneMinute)}
+            </strong>{" "}
+            (termasuk Singkat).
+          </p>
+        ) : null}
       </div>
-      <BucketBars
-        label="Temuan per kategori durasi"
-        entries={durationKeys.map((key) => ({
-          ...SIDAK_DURASI_BUCKETS[key],
-          count: durations.buckets[key],
-        }))}
-        total={durations.total}
-      />
+      {hasDurations ? (
+        <BucketBars
+          label="Temuan per kategori durasi"
+          entries={durationKeys.map((key) => ({
+            ...SIDAK_DURASI_BUCKETS[key],
+            count: durations.buckets[key],
+          }))}
+          total={durations.total}
+        />
+      ) : null}
       <MissingLine
-        empty={durations.total === 0}
+        empty={!hasDurations}
         emptyText="Belum ada temuan dengan durasi pada pilihan ini."
         missing={durations.missingDuration}
       />

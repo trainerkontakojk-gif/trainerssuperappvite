@@ -379,11 +379,7 @@ test.describe("Edit tanggal di detail agent (EditTemuanModal)", () => {
     await temuanTab.focus();
     await temuanTab.press("Enter");
     await expect(temuanTab).toHaveAttribute("aria-selected", "true");
-    // Temuan dikelompokkan per bulan/tiket di dalam akordeon yang tertutup secara default,
-    // jadi grupnya harus dibuka lebih dulu sebelum tombol Edit muncul.
-    const group = page.locator("button", { hasText: /temuan · / }).first();
-    await group.waitFor({ state: "visible" });
-    await group.click();
+    // Bulan terbaru langsung terbuka, jadi tombol Edit sudah tampil.
     // Accessible name-nya "Edit temuan <nama parameter>", bukan "Edit".
     await page
       .getByRole("button", { name: /^Edit temuan/ })

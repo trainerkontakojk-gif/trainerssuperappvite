@@ -644,7 +644,6 @@ test.describe("Tata letak detail agent", () => {
       await openRichDetail(page, { width: 390, height: 844 });
       await page.getByRole("tab", { name: "Temuan" }).click();
       const panel = page.getByRole("tabpanel", { name: "Temuan" });
-      await panel.getByRole("button", { name: /Juni 2026/ }).click();
       const ticket = panel.getByRole("region", {
         name: "Tiket TKT-2026-06-118",
       });
