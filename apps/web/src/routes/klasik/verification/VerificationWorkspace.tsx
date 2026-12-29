@@ -132,18 +132,22 @@ function Discussion({ review }: { review: KlasikReview }) {
 }
 
 function ConfirmDecision({
+  saving,
+  error,
   applicant,
   rejecting,
   onConfirm,
   onCancel,
 }: {
+  saving: boolean;
+  error?: string;
   applicant: string;
   rejecting: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }) {
   return (
-    <Dialog open onOpenChange={(open) => !open && onCancel()}>
+    <Dialog open onOpenChange={(open) => !open && !saving && onCancel()}>
       <DialogContent
         showCloseButton={false}
         className="idebku rounded-[3px] p-5 font-sans"
@@ -156,12 +160,19 @@ function ConfirmDecision({
             ? `Permohonan ${applicant} akan ditolak dengan alasan yang sudah ditambahkan.`
             : `Permohonan ${applicant} akan disetujui.`}
         </DialogDescription>
+        {error && <p role="alert">{error}</p>}
         <div className="flex justify-end gap-3">
-          <button type="button" onClick={onCancel} className={plainButtonClass}>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={onCancel}
+            className={plainButtonClass}
+          >
             Batal
           </button>
           <button
             type="button"
+            disabled={saving}
             onClick={onConfirm}
             className={rejecting ? redButtonClass : greenButtonClass}
           >
@@ -184,7 +195,7 @@ export function VerificationWorkspace({
   /** Jawaban yang sudah dikirim sebelumnya di sesi ini. */
   submitted?: SubmittedAttempt;
   onBack: () => void;
-  onSubmitted: (attempt: SubmittedAttempt) => void;
+  onSubmitted: (attempt: SubmittedAttempt) => Promise<void>;
 }) {
   const [attempt, dispatch] = useReducer(
     attemptReducer,
@@ -193,12 +204,27 @@ export function VerificationWorkspace({
   // Dinilai sekali saat dibuka: jawaban yang baru dikirim belum bisa dibahas.
   const [reopened] = useState(submitted !== undefined);
   const rejecting =
-    attempt.status === "rejecting" || attempt.status === "confirming-rejection";
-  const confirmDecision = () => {
+    attempt.status === "rejecting" ||
+    attempt.status === "confirming-rejection" ||
+    (attempt.status === "saving" && attempt.choice === "rejected");
+  const confirmDecision = async () => {
     const event: AttemptEvent = { type: "confirm" };
     const next = attemptReducer(attempt, event);
     dispatch(event);
-    if (next.status === "submitted") onSubmitted(next);
+    const saved = attemptReducer(next, { type: "saved" });
+    if (saved.status !== "submitted") return;
+    try {
+      await onSubmitted(saved);
+      dispatch({ type: "saved" });
+    } catch (error) {
+      dispatch({
+        type: "save-failed",
+        message: apiErrorMessage(
+          error,
+          "Keputusan belum tersimpan. Coba lagi.",
+        ),
+      });
+    }
   };
   const openDiscussion = async (sent: SubmittedAttempt) => {
     dispatch({ type: "open-discussion" });
@@ -297,8 +323,11 @@ export function VerificationWorkspace({
         )}
       </div>
       {(attempt.status === "confirming-approval" ||
-        attempt.status === "confirming-rejection") && (
+        attempt.status === "confirming-rejection" ||
+        attempt.status === "saving") && (
         <ConfirmDecision
+          saving={attempt.status === "saving"}
+          error={"error" in attempt ? attempt.error : undefined}
           applicant={item.name}
           rejecting={rejecting}
           onConfirm={confirmDecision}

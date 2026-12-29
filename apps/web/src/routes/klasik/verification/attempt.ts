@@ -15,9 +15,10 @@ interface AttemptWork {
 export type AttemptState = AttemptWork &
   (
     | { status: "checking" }
-    | { status: "confirming-approval" }
+    | { status: "confirming-approval"; error?: string }
+    | { status: "saving"; choice: "approved" | "rejected" }
     | { status: "rejecting" }
-    | { status: "confirming-rejection" }
+    | { status: "confirming-rejection"; error?: string }
     | SubmittedState
   );
 
@@ -38,6 +39,8 @@ export type AttemptEvent =
   | { type: "remove-rejection"; reason: KlasikRejectionReason }
   | { type: "reject" }
   | { type: "confirm" }
+  | { type: "saved" }
+  | { type: "save-failed"; message: string }
   | { type: "cancel-confirmation" }
   | { type: "open-discussion" }
   | { type: "discussion-opened"; review: KlasikReview }
@@ -64,7 +67,12 @@ export function attemptReducer(
       return state;
     case "confirming-approval":
       if (event.type === "confirm")
-        return { ...state, status: "submitted", decision: "approved" };
+        return {
+          dukcapilChecked: state.dukcapilChecked,
+          rejections: state.rejections,
+          status: "saving",
+          choice: "approved",
+        };
       if (event.type === "cancel-confirmation")
         return { ...state, status: "checking" };
       return state;
@@ -72,10 +80,33 @@ export function attemptReducer(
       return rejectingReducer(state, event);
     case "confirming-rejection":
       if (event.type === "confirm")
-        return { ...state, status: "submitted", decision: "rejected" };
+        return {
+          dukcapilChecked: state.dukcapilChecked,
+          rejections: state.rejections,
+          status: "saving",
+          choice: "rejected",
+        };
       if (event.type === "cancel-confirmation")
         return { ...state, status: "rejecting" };
       return state;
+    case "saving": {
+      const work = {
+        dukcapilChecked: state.dukcapilChecked,
+        rejections: state.rejections,
+      };
+      if (event.type === "saved")
+        return { ...work, status: "submitted", decision: state.choice };
+      if (event.type === "save-failed")
+        return {
+          ...work,
+          status:
+            state.choice === "approved"
+              ? "confirming-approval"
+              : "confirming-rejection",
+          error: event.message,
+        };
+      return state;
+    }
     case "submitted":
       return event.type === "open-discussion"
         ? { ...state, status: "opening-discussion" }

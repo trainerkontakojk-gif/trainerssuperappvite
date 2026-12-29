@@ -40,16 +40,21 @@ function queueReducer(_state: QueueState, event: QueueEvent): QueueState {
 /** Antrean satu paket dan detail permohonannya, dengan tampilan iDebKu. */
 export function VerificationPractice({
   packageId,
+  sessionId,
   applicationId,
   participantName,
 }: {
   packageId: string;
+  sessionId: string | undefined;
   applicationId: string | undefined;
   participantName: string | null;
 }) {
   const navigate = useNavigate();
   const [queue, dispatch] = useReducer(queueReducer, { status: "loading" });
   const [attemptNumber, setAttemptNumber] = useState(0);
+  const [initialSession] = useState(sessionId);
+  const [id] = useState(() => sessionId ?? crypto.randomUUID());
+  const [name, setName] = useState(participantName);
   const [results, setResults] = useState<CaseResults>({});
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -58,19 +63,57 @@ export function VerificationPractice({
 
   useEffect(() => {
     let current = true;
-    klasikApi.applications(packageId).then(
-      (loaded) => current && dispatch({ type: "loaded", applications: loaded }),
-      (error: unknown) =>
-        current &&
-        dispatch({
-          type: "failed",
-          message: apiErrorMessage(error, "Antrean belum bisa dimuat."),
-        }),
-    );
+    async function load() {
+      try {
+        const [loaded, session] = await Promise.all([
+          klasikApi.applications(packageId),
+          initialSession ? klasikApi.session(initialSession) : null,
+        ]);
+        if (!current) return;
+        if (session) {
+          if (
+            session.packageId !== packageId ||
+            loaded.length !== session.queue.length ||
+            loaded.some(
+              (item, index) =>
+                item.id !== session.queue[index]?.id ||
+                item.version !== session.queue[index]?.version,
+            )
+          ) {
+            dispatch({
+              type: "failed",
+              message:
+                "Isi paket sudah berubah. Mulai latihan baru dari halaman KLASIK.",
+            });
+            return;
+          }
+          setName(session.participantName);
+          setResults(
+            Object.fromEntries(
+              session.entries.map(({ caseId, reviewedAt, ...entry }) => [
+                caseId,
+                {
+                  attempt: { ...entry, status: "submitted" as const },
+                  reviewedAt: new Date(reviewedAt),
+                },
+              ]),
+            ),
+          );
+        }
+        dispatch({ type: "loaded", applications: loaded });
+      } catch (error) {
+        if (current)
+          dispatch({
+            type: "failed",
+            message: apiErrorMessage(error, "Antrean belum bisa dimuat."),
+          });
+      }
+    }
+    void load();
     return () => {
       current = false;
     };
-  }, [packageId, attemptNumber]);
+  }, [packageId, attemptNumber, initialSession]);
 
   // Pindah antara daftar dan detail: mulai dari judulnya, bukan dari posisi
   // gulir layar sebelumnya.
@@ -82,12 +125,13 @@ export function VerificationPractice({
       search: {
         tahap: "verifikasi",
         paket: packageId,
+        ...(sessionId ? { sesi: sessionId } : {}),
         ...(permohonan ? { permohonan } : {}),
       },
     });
   const shell = {
     headingRef,
-    participantName,
+    participantName: name,
     onQueue: () => open(),
     onExit: () => void navigate({ to: "/klasik", search: {} }),
   };
@@ -117,10 +161,32 @@ export function VerificationPractice({
           item={active}
           onBack={() => open()}
           submitted={results[active.id]?.attempt}
-          onSubmitted={(attempt) => {
+          onSubmitted={async (attempt) => {
+            const saved = await klasikApi.submit(id, {
+              packageId,
+              participantName: name,
+              caseId: active.id,
+              version: active.version,
+              decision: attempt.decision,
+              dukcapilChecked: attempt.dukcapilChecked,
+              rejections:
+                attempt.decision === "approved" ? [] : [...attempt.rejections],
+            });
+            if (!sessionId)
+              void navigate({
+                to: "/klasik",
+                replace: true,
+                search: {
+                  tahap: "verifikasi",
+                  paket: packageId,
+                  sesi: id,
+                  permohonan: active.id,
+                },
+              });
+
             setResults((current) => ({
               ...current,
-              [active.id]: { attempt, reviewedAt: new Date() },
+              [active.id]: { attempt, reviewedAt: new Date(saved.reviewedAt) },
             }));
             setSelectedId(null);
           }}
@@ -155,7 +221,7 @@ export function VerificationPractice({
     content = (
       <VerificationQueue
         applications={applications}
-        officer={participantName ?? "Anda"}
+        officer={name ?? "Anda"}
         results={results}
         selectedId={selectedId}
         onSelect={setSelectedId}

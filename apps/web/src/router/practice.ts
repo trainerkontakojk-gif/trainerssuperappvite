@@ -132,13 +132,21 @@ const klasikRoute = createRoute({
   component: KlasikLanding,
   validateSearch: (
     search: Record<string, unknown>,
-  ): { tahap?: "verifikasi"; paket?: string; permohonan?: string } =>
+  ): {
+    tahap?: "verifikasi";
+    paket?: string;
+    sesi?: string;
+    permohonan?: string;
+  } =>
     search.tahap === "verifikasi" &&
     typeof search.paket === "string" &&
     search.paket
       ? {
           tahap: "verifikasi",
           paket: search.paket,
+          ...(typeof search.sesi === "string" && search.sesi
+            ? { sesi: search.sesi }
+            : {}),
           ...(typeof search.permohonan === "string" && search.permohonan
             ? { permohonan: search.permohonan }
             : {}),

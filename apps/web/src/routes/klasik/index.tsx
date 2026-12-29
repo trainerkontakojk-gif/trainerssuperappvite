@@ -21,6 +21,7 @@ import {
 import { APP_MODULES } from "../../lib/app-config";
 import { lazyPage as lazy } from "../../lib/lazyPage";
 import { useAuthStore } from "../../store/authStore";
+import { KlasikHistory } from "./components/KlasikHistory";
 import { KlasikStagePreview } from "./components/KlasikStagePreview";
 import { KlasikStartDialog } from "./components/KlasikStartDialog";
 import { VerificationPractice } from "./verification/VerificationPractice";
@@ -183,18 +184,19 @@ function KlasikMobile({ onStart, tools }: LandingViewProps) {
 /** Tipe hasil ditulis agar tipe router tidak melingkar lewat halaman ini. */
 export default function KlasikLanding(): ReactElement {
   const navigate = useNavigate();
-  const { tahap, paket, permohonan } = useSearch({ from: "/klasik" });
+  const { tahap, paket, sesi, permohonan } = useSearch({ from: "/klasik" });
   const isDesktop = useMediaQuery(LG_MEDIA_QUERY);
   const role = normalizeRole(useAuthStore((state) => state.profile?.role));
-  const [openDialog, setOpenDialog] = useState<"start" | "settings" | null>(
-    null,
-  );
+  const [openDialog, setOpenDialog] = useState<
+    "start" | "settings" | "history" | null
+  >(null);
   const [participantName, setParticipantName] = useState<string | null>(null);
 
   if (tahap === "verifikasi" && paket)
     return (
       <VerificationPractice
         key={paket}
+        sessionId={sesi}
         packageId={paket}
         applicationId={permohonan}
         participantName={participantName}
@@ -204,15 +206,24 @@ export default function KlasikLanding(): ReactElement {
   const landing = {
     onStart: () => setOpenDialog("start"),
     tools: can(role, "klasik.settings.manage") ? (
-      <Button
-        type="button"
-        variant="ghost"
-        onClick={() => setOpenDialog("settings")}
-        className={isDesktop ? landingNavButtonClass : mobileToolClass}
-      >
-        <SlidersHorizontal data-icon="inline-start" />
-        Pengaturan
-      </Button>
+      <>
+        <Button
+          variant="ghost"
+          className={isDesktop ? landingNavButtonClass : mobileToolClass}
+          onClick={() => setOpenDialog("history")}
+        >
+          Riwayat latihan
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={() => setOpenDialog("settings")}
+          className={isDesktop ? landingNavButtonClass : mobileToolClass}
+        >
+          <SlidersHorizontal data-icon="inline-start" />
+          Pengaturan
+        </Button>
+      </>
     ) : null,
   };
   return (
@@ -221,6 +232,23 @@ export default function KlasikLanding(): ReactElement {
         <KlasikDesktop {...landing} />
       ) : (
         <KlasikMobile {...landing} />
+      )}
+      {openDialog === "history" && (
+        <KlasikHistory
+          onClose={() => setOpenDialog(null)}
+          onOpen={(item) => {
+            setOpenDialog(null);
+            setParticipantName(item.participantName);
+            void navigate({
+              to: "/klasik",
+              search: {
+                tahap: "verifikasi",
+                paket: item.packageId,
+                sesi: item.id,
+              },
+            });
+          }}
+        />
       )}
       {openDialog === "start" && (
         <KlasikStartDialog

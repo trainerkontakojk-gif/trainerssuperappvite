@@ -1,4 +1,9 @@
 import type {
+  KlasikReportRow,
+  KlasikEntry,
+  KlasikHistoryItem,
+  KlasikSession,
+  KlasikSubmission,
   KlasikApplication,
   KlasikCase,
   KlasikCaseInput,
@@ -15,6 +20,18 @@ import { klasikClient } from "./api/rpc-client";
 
 /** KLASIK practice and its shared settings; the server checks the role. */
 export const klasikApi = {
+  report: async (id: string): Promise<KlasikReportRow[]> =>
+    unwrapResponse(
+      await klasikClient.sessions[":id"].report.$get({ param: { id } }),
+    ),
+  history: async (): Promise<KlasikHistoryItem[]> =>
+    unwrapResponse(await klasikClient.sessions.$get()),
+  session: async (id: string): Promise<KlasikSession> =>
+    unwrapResponse(await klasikClient.sessions[":id"].$get({ param: { id } })),
+  submit: async (id: string, json: KlasikSubmission): Promise<KlasikEntry> =>
+    unwrapResponse(
+      await klasikClient.sessions[":id"].$post({ param: { id }, json }),
+    ),
   settings: async (): Promise<KlasikSettings> =>
     unwrapResponse(await klasikClient.settings.$get()),
   /** Creates a case, or saves over the version that was opened. */

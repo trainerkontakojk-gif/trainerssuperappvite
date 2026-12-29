@@ -279,6 +279,7 @@ done
   replies and chats stay. Revert the API and web first.
 - `rollback_20261229200000_klasik_cases.sql` removes the KLASIK practice cases
   and packages. DATA LOSS: every case and package trainers made is dropped.
-  Practice results are not stored, so nothing else is lost. The private
+  Session reports are independent of case rows. Removed packages cannot be resumed. The private
   `klasik-documents` bucket and its files stay: empty and delete it in the
   dashboard. Revert the API and web first: KLASIK reads both tables.
+- `rollback_20261229220000_klasik_sessions.sql` drops all KLASIK practice history. Export decisions and revert API and web first.

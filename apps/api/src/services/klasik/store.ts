@@ -237,7 +237,7 @@ export async function createPackage(
   return toPackage(data);
 }
 
-async function findPackageRow(id: string): Promise<PackageRow> {
+export async function findPackageRow(id: string): Promise<PackageRow> {
   const { data, error } = await supabaseAdmin
     .from("klasik_packages")
     .select(PACKAGE_COLUMNS)

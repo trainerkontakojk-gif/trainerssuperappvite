@@ -1,6 +1,8 @@
 import type { Page } from "@playwright/test";
 import {
   isKlasikCaseInQueue,
+  type KlasikSession,
+  type KlasikSubmission,
   type KlasikCase,
   type KlasikCaseInput,
   type KlasikDecision,
@@ -71,6 +73,7 @@ export function createKlasikApi() {
   /** Berkas unggahan dijawab dengan data URL-nya sendiri. */
   const documentUrls: Record<string, string> = {};
   const urls = () => new Map(Object.entries(documentUrls));
+  const sessions = new Map<string, KlasikSession>();
   const calls: string[] = [];
   /** Jawaban galat untuk permintaan yang cocok. */
   let failure: {
@@ -96,6 +99,45 @@ export function createKlasikApi() {
       return saved;
     };
     const current = cases.find((item) => item.id === id);
+    if (resource === "sessions") {
+      if (!id) return [...sessions.values()];
+      if (action === "report")
+        return sessions.get(id)?.entries.map((entry) => {
+          const item = cases.find((c) => c.id === entry.caseId)!;
+          return {
+            ...entry,
+            title: item.title,
+            ...reviewDecision(item, {
+              decision: entry.decision,
+              dukcapilChecked: entry.dukcapilChecked,
+              reasons: entry.rejections.map((r) => r.reason),
+            }),
+          };
+        });
+      if (method === "GET") return sessions.get(id);
+      const { packageId, participantName, ...answer } =
+        body as KlasikSubmission;
+      const pack = packages.find((p) => p.id === packageId)!;
+      const queue = pack.caseIds.flatMap((key) =>
+        cases
+          .filter((c) => c.id === key && isKlasikCaseInQueue(c))
+          .map(({ id, version }) => ({ id, version })),
+      );
+      const entry = { ...answer, reviewedAt: new Date().toISOString() };
+      const entries = [...(sessions.get(id)?.entries ?? []), entry];
+      sessions.set(id, {
+        id,
+        packageId,
+        participantName,
+        queue,
+        entries,
+        completed: entries.length,
+        total: queue.length,
+        title: pack.title,
+        updatedAt: entry.reviewedAt,
+      });
+      return entry;
+    }
     if (resource === "settings") return { cases, packages, documentUrls };
     if (resource === "documents") {
       const { dataUrl } = body as { dataUrl: string };

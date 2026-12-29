@@ -8,12 +8,12 @@ import {
   expectHermetic,
   openHermeticShell,
 } from "./helpers/hermeticShell";
+import { readDownloadedWorkbook } from "./helpers/sidakReportsDataHarness";
 import { createKlasikApi } from "./helpers/klasikApi";
 import { assertLocalDevOnlyTargetAt } from "./helpers/sidakJadwalShiftingHarness";
 import { findLowContrastText, setDocumentTheme } from "./helpers/textContrast";
 
-async function openQueue(page: Page) {
-  const api = createKlasikApi();
+async function openQueue(page: Page, api = createKlasikApi()) {
   const audit = await openHermeticShell(page, {
     path: "/klasik",
     auth: { role: "admin" },
@@ -117,6 +117,119 @@ const overflow = (page: Page) =>
 test.describe("KLASIK verifikasi (hermetic)", () => {
   test.beforeAll(async () => {
     await assertLocalDevOnlyTargetAt(APP_ORIGIN);
+  });
+
+  test("riwayat privat tidak mengakui simpan yang gagal", async ({ page }) => {
+    const api = createKlasikApi();
+    await openQueue(page, api);
+    await openCase(page, "Bagas Nugroho");
+    api.failNext("POST /sessions/", 503, "Coba simpan lagi.");
+    await page.getByRole("button", { name: "Setuju", exact: true }).click();
+    await page.getByRole("button", { name: "Ya, setujui" }).click();
+    await expect(page.getByRole("dialog").getByRole("alert")).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "Keputusan terkirim" }),
+    ).toHaveCount(0);
+    await confirm(page, "Setujui permohonan ini?", "Ya, setujui");
+    await expectSubmittedWithoutKey(page);
+  });
+
+  test("riwayat privat membuka paket selesai langsung pada daftar selesai", async ({
+    page,
+  }) => {
+    const api = createKlasikApi();
+    await openQueue(page, api);
+    api.packages()[1].caseIds.splice(1);
+    await page.reload();
+    await openCase(page, "Sari Wulandari");
+    await page.getByRole("button", { name: "Setuju", exact: true }).click();
+    await confirm(page, "Setujui permohonan ini?", "Ya, setujui");
+    await expectSubmittedWithoutKey(page);
+    await page.goto(APP_ORIGIN + "/klasik");
+    await page.getByRole("button", { name: "Riwayat latihan" }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Tinjau" })
+      .click();
+    await expect(
+      page.getByRole("combobox", { name: "Status Pendaftaran" }),
+    ).toHaveValue("Selesai Latihan");
+    await openCase(page, "Sari Wulandari");
+    api.cases()[0].version++;
+    await page.reload();
+    await expect(page.getByRole("alert")).toContainText(
+      "Isi paket sudah berubah",
+    );
+    await expect(
+      page.getByRole("button", { name: "Bahas jawaban" }),
+    ).toHaveCount(0);
+  });
+
+  test("@hp unduh rekap Excel hanya berisi keputusan sesi terpilih", async ({
+    page,
+  }) => {
+    await openQueue(page);
+    await openCase(page, "Bagas Nugroho");
+    await page.getByRole("button", { name: "Tolak", exact: true }).click();
+    await addReason(page, "Dokumen Tidak Jelas", "Tulisan kabur");
+    await page.getByRole("button", { name: "Tolak", exact: true }).click();
+    await confirm(page, "Tolak permohonan ini?", "Ya, tolak");
+    await expectSubmittedWithoutKey(page);
+    await page.goto(APP_ORIGIN + "/klasik");
+    await page.getByRole("button", { name: "Riwayat latihan" }).click();
+    const history = page.getByRole("dialog", { name: "Riwayat latihan" });
+    await history.getByRole("button", { name: "Rekap" }).click();
+    await expect(
+      history.getByRole("button", { name: "Unduh Excel" }),
+    ).toBeVisible();
+    await page.screenshot({ path: test.info().outputPath("rekap.png") });
+    const download = page.waitForEvent("download");
+    await history.getByRole("button", { name: "Unduh Excel" }).click();
+    const workbook = await readDownloadedWorkbook(await download);
+    expect(workbook.KLASIK).toHaveLength(2);
+    expect(workbook.KLASIK[1]).toEqual(
+      expect.arrayContaining([
+        "Tolak",
+        "Dokumen Tidak Jelas",
+        "Tulisan kabur",
+        "Belum tepat",
+      ]),
+    );
+    expect(JSON.stringify(workbook)).not.toMatch(
+      /https?:|Bagas Nugroho|@example/,
+    );
+  });
+
+  test("@hp riwayat privat bertahan setelah muat ulang", async ({ page }) => {
+    await openQueue(page);
+    await openCase(page, "Bagas Nugroho");
+    await page.getByRole("button", { name: "Setuju", exact: true }).click();
+    await confirm(page, "Setujui permohonan ini?", "Ya, setujui");
+    await expect(
+      page.getByRole("region", { name: "Keputusan terkirim" }),
+    ).toBeVisible();
+    await page.reload();
+    await expect(
+      page.getByRole("region", { name: "Keputusan terkirim" }),
+    ).toBeVisible();
+    await expect(page.getByText("Belum tepat")).toHaveCount(0);
+    await page.goto(APP_ORIGIN + "/klasik");
+    await page.getByRole("button", { name: "Riwayat latihan" }).click();
+    const history = page.getByRole("dialog", { name: "Riwayat latihan" });
+    await expect(history).toContainText("1 dari 6");
+    await page.screenshot({ path: test.info().outputPath("riwayat.png") });
+    await expect(history.getByText("Belum tepat")).toHaveCount(0);
+    await history.getByRole("button", { name: "Rekap" }).click();
+    await expect(history).toContainText(
+      "0 dari 1 keputusan memenuhi seluruh kriteria",
+    );
+    await history.getByText("Belum tepat", { exact: true }).click();
+    await expect(history).toContainText("Dokumen Tidak Jelas");
+    await history.getByRole("button", { name: "Kembali ke riwayat" }).click();
+    await history.getByRole("button", { name: "Lanjutkan" }).click();
+    await expect(await discuss(page, "Bagas Nugroho")).toContainText(
+      "Belum tepat",
+    );
   });
 
   test("menolak foto yang tidak sesuai, lalu membahas jawabannya", async ({
@@ -272,10 +385,19 @@ test.describe("KLASIK verifikasi (hermetic)", () => {
     await expect(approved.getByRole("heading")).toHaveText("Tepat");
     await expect(approved).toContainText("bukan alasan menolak");
 
-    // Muat ulang tetap di paket yang sama; hasilnya memang belum disimpan.
+    // Dua keputusan tetap selesai setelah muat ulang.
     await page.reload();
     await page.getByRole("button", { name: "Kembali Ke Daftar" }).click();
-    await expect(page.getByRole("button", { name: /^Pilih / })).toHaveCount(6);
+    await expect(page.getByRole("button", { name: /^Pilih / })).toHaveCount(4);
+    await page
+      .getByRole("combobox", { name: "Status Pendaftaran" })
+      .selectOption("Selesai Latihan");
+    await page.getByRole("button", { name: "Tampilkan" }).click();
+    await expect(page.getByRole("button", { name: /^Pilih / })).toHaveCount(2);
+    for (const person of ["Bagas Nugroho", "Sari Wulandari"])
+      await expect(
+        page.getByRole("button", { name: new RegExp("^Pilih .*" + person) }),
+      ).toBeVisible();
   });
 
   test("ahli waris dan badan usaha memuat dokumennya sendiri", async ({

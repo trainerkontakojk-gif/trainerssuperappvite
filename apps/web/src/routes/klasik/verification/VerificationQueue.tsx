@@ -18,7 +18,7 @@ export interface CaseResult {
   attempt: SubmittedAttempt;
   reviewedAt: Date;
 }
-/** Hasil terakhir per permohonan selama halaman terbuka. */
+/** Hasil terakhir per permohonan untuk sesi ini. */
 export type CaseResults = Readonly<Record<string, CaseResult>>;
 
 const WAITING = "Sedang Dalam Antrian Verifikasi";
@@ -91,8 +91,14 @@ const DISABLED_FIELDS = [
 ] as const;
 
 /** Hanya Status Pendaftaran yang dipakai latihan; isian lain nonaktif. */
-function FilterCard({ onApply }: { onApply: (status: string) => void }) {
-  const [status, setStatus] = useState(WAITING);
+function FilterCard({
+  initialStatus,
+  onApply,
+}: {
+  initialStatus: string;
+  onApply: (status: string) => void;
+}) {
+  const [status, setStatus] = useState(initialStatus);
   return (
     <form
       onSubmit={(event) => {
@@ -150,7 +156,11 @@ export function VerificationQueue({
   selectedId: string | null;
   onSelect: (id: string | null) => void;
 }) {
-  const [status, setStatus] = useState(WAITING);
+  const [status, setStatus] = useState(() =>
+    applications.length > 0 && applications.every((item) => results[item.id])
+      ? DONE
+      : WAITING,
+  );
   const [search, setSearch] = useState<Filters>({});
   const rows = applications
     .map((item) => toRow(item, results[item.id], officer))
@@ -159,6 +169,7 @@ export function VerificationQueue({
   return (
     <>
       <FilterCard
+        initialStatus={status}
         onApply={(next) => {
           setStatus(next);
           onSelect(null);

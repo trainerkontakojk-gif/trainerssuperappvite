@@ -1,6 +1,11 @@
 import { UserFacingError } from "../../lib/user-facing-error";
 
 const errors = {
+  KLASIK_SESSION_MISSING: [404, "Riwayat latihan tidak ditemukan."],
+  KLASIK_SESSION_CONFLICT: [
+    409,
+    "Keputusan atau paket sudah berubah. Muat ulang untuk memeriksa riwayat.",
+  ],
   KLASIK_CASE_NOT_FOUND: [404, "Kasus ini sudah dihapus. Muat ulang daftar."],
   KLASIK_CASE_CHANGED: [
     409,

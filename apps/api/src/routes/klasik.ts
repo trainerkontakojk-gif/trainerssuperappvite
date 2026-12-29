@@ -3,6 +3,7 @@ import { zValidator } from "@hono/zod-validator";
 import { z } from "zod";
 import type { User } from "@supabase/supabase-js";
 import {
+  klasikSubmissionSchema,
   klasikCaseInputSchema,
   klasikPackageInputSchema,
   previewKlasikCaseSchema,
@@ -20,6 +21,7 @@ import {
 } from "../lib/user-facing-error";
 import { uploadDocument } from "../services/klasik/documents";
 import { KlasikError } from "../services/klasik/errors";
+import { history, report, session, submit } from "../services/klasik/sessions";
 import { reviewDecision } from "../services/klasik/review";
 import {
   createCase,
@@ -90,6 +92,25 @@ const canPractise = requireCapability("klasik.landing");
 
 /** plans/markdown/klasik-pengaturan.md */
 export const klasik = new Hono<{ Variables: Variables }>()
+  .get("/sessions", canPractise, (c) =>
+    respond(c, "LOAD", () => history(getActor(c).id)),
+  )
+  .get("/sessions/:id/report", canManage, idParam, (c) =>
+    respond(c, "LOAD", () => report(getActor(c).id, c.req.valid("param").id)),
+  )
+  .get("/sessions/:id", canPractise, idParam, (c) =>
+    respond(c, "LOAD", () => session(getActor(c).id, c.req.valid("param").id)),
+  )
+  .post(
+    "/sessions/:id",
+    canPractise,
+    idParam,
+    json(klasikSubmissionSchema),
+    (c) =>
+      respond(c, "SAVE", () =>
+        submit(getActor(c).id, c.req.valid("param").id, c.req.valid("json")),
+      ),
+  )
   .get("/settings", canManage, (c) => respond(c, "LOAD", getSettings))
   .post("/documents", canManage, json(uploadKlasikDocumentSchema), (c) =>
     respond(c, "SAVE", () => uploadDocument(c.req.valid("json").dataUrl)),
