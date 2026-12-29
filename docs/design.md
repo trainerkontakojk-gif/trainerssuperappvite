@@ -37,7 +37,8 @@ Semua warna lewat token CSS di `apps/web/src/index.css`; jangan menulis hex di k
 | `--destructive-text` | Memburuk, galat (teks di permukaan netral) |
 | `--destructive` | Isi tombol hapus |
 | `--info` | Informasi netral |
-| `--module-*` | Penanda modul: titik, garis aktif navigasi. Profiler cyan `#0e7490`, SIDAK rose, KETIK biru, PDKT ungu, Telefun hijau, TNA cokelat |
+| `--module-*` | Penanda modul: titik, garis aktif navigasi. Profiler cyan `#0e7490`, SIDAK rose, KETIK biru, PDKT ungu, Telefun hijau, KLASIK hijau zaitun, TNA cokelat |
+| `.idebku` | Pengecualian khusus layar latihan verifikasi KLASIK: menimpa token warna, huruf (Poppins), dan sudut agar mirip iDebKu, selalu tema terang. Jangan dipakai di layar lain |
 
 - **Status** ditulis sebagai titik warna + kata ("Membaik", "Perlu perhatian", "Memburuk", "Belum diaudit"), bukan pil berlatar warna. Arti tidak boleh hanya lewat warna.
 - **Warna modul** tidak dipakai untuk tombol utama atau latar besar.
@@ -103,7 +104,7 @@ Pakai Tailwind spacing scale konsisten: `4` (16px), `6` (24px), `8` (32px) sebag
 ### Kepala halaman
 
 - Semua halaman kerja memakai `PageHeader` (`components/ui/page-header.tsx`): tanpa penanda modul di atas judul (nama modul sudah ada di breadcrumb dan sidebar), `h1` 22px di HP dan 28px mulai 640px (Outfit 800, −0,02em), paling banyak satu kalimat deskripsi `text-body` `--fg2` bila judul belum cukup, baris info `text-caption` hanya untuk hal yang belum terbaca di filter, aksi di kanan (di HP turun dan selebar layar, 44px). Paling banyak satu tombol utama.
-- Halaman yang kepalanya punya susunan sendiri memakai `pageTitleClass` untuk `h1`. Halaman depan KETIK/PDKT/Telefun dan Kegiatan tetap memakai hero, kecuali halaman depan KETIK/PDKT/Telefun di bawah 1024px: di sana dipakai `LandingMobile` (`components/simulation/landing/LandingMobile.tsx`), yaitu ringkasan progres, tombol alat berlabel, daftar baris yang bisa diketuk, dan "Mulai simulasi" yang menempel di atas tab bawah. Contoh telaah dibuka sebagai lembar bawah.
+- Halaman yang kepalanya punya susunan sendiri memakai `pageTitleClass` untuk `h1`. Halaman depan KETIK/PDKT/Telefun/KLASIK dan Kegiatan tetap memakai hero, kecuali halaman depan KETIK/PDKT/Telefun/KLASIK di bawah 1024px: di sana dipakai `LandingMobile` (`components/simulation/landing/LandingMobile.tsx`), yaitu ringkasan progres, tombol alat berlabel, daftar baris yang bisa diketuk, dan "Mulai simulasi" yang menempel di atas tab bawah. Contoh telaah dibuka sebagai lembar bawah.
 - Halaman 404/403 memakai `SystemPage`: kode besar abu, `h1`, satu kalimat, tombol utama hitam.
 
 ### Kerangka HP (< 1024px)

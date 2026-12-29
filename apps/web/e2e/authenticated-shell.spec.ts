@@ -105,7 +105,8 @@ test.describe("Shell terautentikasi (hermetic)", () => {
  * Satu sumber navigasi (`buildNavModel`). Sidebar, tab bar, dan drawer harus
  * memuat himpunan modul yang sama untuk tiap peran, sesuai `access.ts`:
  * TELEFUN untuk semua peran (mulai panggilan dibatasi jatah harian); TNA hanya
- * admin/trainer; Ruang nonton hanya admin/trainer (leader dan agen menonton
+ * admin/trainer; KLASIK hanya admin/trainer selama hasilnya belum disimpan; Ruang
+ * nonton hanya admin/trainer (leader dan agen menonton
  * lewat tautan dari trainer). Agent mendapat SIDAK dan KTP versi diri sendiri
  * (`/sidak/saya`, `/profiler/saya`), bukan workspace staff, dan tanpa
  * Beranda: `/dashboard` mengalihkan agent ke SIDAK saya.
@@ -115,6 +116,7 @@ const ALL_MODULE_LABELS = [
   "KETIK",
   "PDKT",
   "TELEFUN",
+  "KLASIK",
   "Ruang nonton",
   "SIDAK",
   "TNA",
@@ -131,6 +133,7 @@ const NAV_MATRIX: Record<
       "KETIK",
       "PDKT",
       "TELEFUN",
+      "KLASIK",
       "Ruang nonton",
       "SIDAK",
       "TNA",
@@ -144,6 +147,7 @@ const NAV_MATRIX: Record<
       "KETIK",
       "PDKT",
       "TELEFUN",
+      "KLASIK",
       "Ruang nonton",
       "SIDAK",
       "TNA",
