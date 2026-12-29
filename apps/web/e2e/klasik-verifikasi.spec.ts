@@ -14,7 +14,7 @@ import { findLowContrastText, setDocumentTheme } from "./helpers/textContrast";
 async function openQueue(page: Page) {
   const audit = await openHermeticShell(page, {
     path: "/klasik",
-    auth: { role: "trainer" },
+    auth: { role: "admin" },
   });
   await page
     .getByRole("button", { name: "Mulai simulasi" })

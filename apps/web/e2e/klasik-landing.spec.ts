@@ -12,7 +12,7 @@ import { expectAccessibleSampleTabs } from "./helpers/sampleCaseTabs";
 import { assertLocalDevOnlyTargetAt } from "./helpers/sidakJadwalShiftingHarness";
 import { findLowContrastText, setDocumentTheme } from "./helpers/textContrast";
 
-const openKlasik = (page: Page, role = "trainer") =>
+const openKlasik = (page: Page, role = "admin") =>
   openHermeticShell(page, { path: "/klasik", auth: { role } });
 
 async function expectStartReady(page: Page) {
@@ -126,7 +126,7 @@ test.describe("KLASIK landing (hermetic)", () => {
     },
   );
 
-  for (const role of ["leader", "agent"]) {
+  for (const role of ["trainer", "leader", "agent"]) {
     test(`${role} belum bisa membuka KLASIK`, async ({ page }) => {
       await openHermeticShell(page, {
         path: "/klasik",

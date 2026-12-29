@@ -12,7 +12,7 @@ Lane C. Nama dan dua mode latihan disepakati Fajar 2026-12-29. Hanya frontend.
 - Kode nomor pendaftaran: awalan OL (online) atau WI (walk-in), lalu PS (perseorangan), MD (debitur meninggal dunia), atau BU (badan usaha). (Fajar 2026-12-29)
 - Semua permohonan fiktif. Data dan foto pemohon asli tidak masuk repo.
 - Belum ada backend: hasil hanya di memori, tanpa riwayat dan skor.
-- Sampai hasil latihan tersimpan, hanya admin dan trainer yang melihat menu dan membuka rute (`klasik.landing`).
+- Selama uji coba, hanya admin yang melihat menu dan membuka rute (`klasik.landing`; Fajar 2026-12-29).
 - Bukan cakupan: Walk-in, penilaian AI, riwayat, API, database, landing publik.
 
 ## Design
