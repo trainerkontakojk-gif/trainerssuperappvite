@@ -1,6 +1,6 @@
 import { Suspense, useContext, useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, RefreshCw } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import {
   LandingAuthProvider,
   AuthContext,
@@ -40,18 +40,18 @@ const HERO_INTRO: readonly FlapFrame[] = [
 
 const CYCLE = [
   {
-    title: "Latih",
+    title: "Latihan",
     text: "Peserta berlatih komunikasi lewat chat, email, dan telepon.",
     uses: ["ketik", "pdkt", "telefun"],
   },
   {
     title: "Evaluasi",
-    text: "Tinjau skor audit, pola temuan, dan profil peserta.",
+    text: "Trainer meninjau profil peserta, skor audit, dan temuan yang berulang.",
     uses: ["sidak", "ktp"],
   },
   {
-    title: "Susun",
-    text: "Ubah temuan menjadi kebutuhan dan rencana pelatihan.",
+    title: "Perencanaan",
+    text: "Trainer menentukan keterampilan yang perlu dilatih dan menyusun rencana untuk tiap tim.",
     uses: ["tna"],
   },
 ] as const;
@@ -106,15 +106,7 @@ function WorkflowCycle() {
       aria-labelledby="workflow-title"
     >
       <div className="section-heading">
-        <h2 id="workflow-title">
-          Satu siklus.
-          <br />
-          Terus berputar.
-        </h2>
-        <p>
-          Latihan menghasilkan data, data menunjukkan kebutuhan, kebutuhan
-          menjadi rencana pelatihan berikutnya.
-        </p>
+        <h2 id="workflow-title">Alur pelatihan</h2>
       </div>
       <div className="cycle" ref={ref}>
         <span className="cycle-track" aria-hidden="true">
@@ -124,7 +116,7 @@ function WorkflowCycle() {
           {CYCLE.map((step, index) => (
             <li key={step.title} className={index < lit ? "lit" : undefined}>
               <span className="node" aria-hidden="true">
-                {String(index + 1).padStart(2, "0")}
+                {index + 1}
               </span>
               <h3>{step.title}</h3>
               <p>{step.text}</p>
@@ -139,10 +131,6 @@ function WorkflowCycle() {
           ))}
         </ol>
       </div>
-      <p className="loop-note">
-        <RefreshCw className="icon" aria-hidden="true" />
-        Rencana pelatihan menjadi dasar latihan berikutnya.
-      </p>
     </section>
   );
 }
@@ -152,14 +140,14 @@ function FinalCta() {
   return (
     <section className="lp-container final-cta" aria-labelledby="cta-title">
       <h2 id="cta-title">
-        Mulai dari
-        <br />
-        satu tempat.
+        {isLoggedIn ? "Lanjutkan ke dashboard" : "Akses Trainers SuperApp"}
       </h2>
-      <p>
-        Masuk dengan akun yang sudah disetujui, atau ajukan akses sesuai peran
-        Anda di tim.
-      </p>
+      {!isLoggedIn && !isCheckingAuth && (
+        <p>
+          Sudah punya akun? Masuk untuk membuka modul Anda. Jika belum, ajukan
+          akses sesuai peran Anda di tim.
+        </p>
+      )}
       <div className="final-actions">
         {isCheckingAuth ? null : isLoggedIn ? (
           <Link to="/dashboard" className="button primary large">
@@ -207,8 +195,7 @@ function LandingFooter() {
             interactive
           />
           <p className="footer-tagline">
-            Simulasi, profil peserta, analisis kualitas, dan kebutuhan pelatihan
-            dalam satu platform untuk tim trainer.
+            Platform pelatihan untuk tim layanan konsumen.
           </p>
         </div>
         <nav className="footer-nav" aria-label="Navigasi footer">
@@ -228,7 +215,7 @@ function LandingFooter() {
             <h2 className="footer-title">Platform</h2>
             <ul>
               <li>
-                <a href="#alur-kerja">Alur kerja</a>
+                <a href="#alur-kerja">Alur pelatihan</a>
               </li>
               {isCheckingAuth ? null : isLoggedIn ? (
                 <li>
@@ -285,7 +272,7 @@ function LandingContent() {
             />
           </h1>
           <a className="hero-cue" href="#modul">
-            Gulir
+            Lihat modul
           </a>
         </section>
         <ModuleStory />

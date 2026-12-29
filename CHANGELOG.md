@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-29
 
+- fix(landing): Ringkas beranda dan tautkan setiap baris ke detail modul tanpa ikon panah.
 - fix(home): Sederhanakan grafik tren QA, ringkasan filter ponsel dan teks tindakan Beranda staf.
 - ci: job `migrations` memesan port 54320-54329 untuk Supabase lokal sebelum langkah lain berjalan. Sebelumnya Linux kadang memberikan port 54322 ke unduhan, sehingga database uji gagal menyala ("address already in use") dan pemeriksaan merah tanpa ada kode yang rusak. Kode aplikasi dan isi pemeriksaan tidak berubah
 - fix(web): Ganti favicon Vercel dengan Ruang Dialog dan perbarui URL ikon.
