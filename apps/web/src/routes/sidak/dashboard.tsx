@@ -50,42 +50,14 @@ function DashboardSkeleton() {
   return (
     <div
       data-testid="sidak-dashboard-skeleton"
-      className="space-y-6 motion-safe:animate-pulse"
+      className="space-y-5 motion-safe:animate-pulse"
     >
-      <div className="rounded-2xl border border-border bg-surface p-3">
-        <div className="h-[120px] rounded-xl bg-muted/40" />
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, index) => (
-          <div
-            key={index}
-            className="min-h-[170px] rounded-xl border border-border bg-surface p-4"
-          >
-            <div className="flex items-start justify-between">
-              <div className="h-12 w-12 rounded-full bg-muted/60" />
-              <div className="h-8 w-20 rounded-full bg-muted/60" />
-            </div>
-            <div className="mt-6 space-y-3">
-              <div className="h-3 w-32 rounded-full bg-muted/60" />
-              <div className="h-12 w-40 rounded-full bg-muted/60" />
-              <div className="h-4 w-48 rounded-full bg-muted/60" />
-            </div>
-            <div className="mt-8 h-16 rounded-b-2xl bg-muted/40" />
-          </div>
-        ))}
-      </div>
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
-          <div className="h-[560px] rounded-2xl border border-border bg-surface" />
-          <div className="h-[420px] rounded-2xl border border-border bg-surface" />
-        </div>
-        <div className="space-y-6">
-          <div className="h-[520px] rounded-2xl border border-border bg-surface" />
-          <div className="h-[360px] rounded-2xl border border-border bg-surface" />
-          <div className="h-[320px] rounded-2xl border border-border bg-surface" />
-        </div>
+      <div className="h-[58px] rounded-xl border border-border bg-surface-elevated max-sm:h-[140px]" />
+      <div className="h-[152px] rounded-xl border border-border bg-surface-elevated max-sm:h-[262px]" />
+      <div className="h-[420px] rounded-xl border border-border bg-surface-elevated max-sm:h-[490px]" />
+      <div className="grid gap-5 @[880px]/dashboard:grid-cols-2">
+        <div className="h-[480px] rounded-xl border border-border bg-surface-elevated" />
+        <div className="h-[480px] rounded-xl border border-border bg-surface-elevated" />
       </div>
     </div>
   );
@@ -342,19 +314,24 @@ export default function SidakDashboardPage() {
   );
 
   const sparklines = data?.sparklines ?? {};
+  // Periode berjalan belum penuh, jadi tidak ikut dibandingkan.
+  const runningLabel = data?.insights?.runningPeriod?.label;
+  const isFinished = (point: { label: string }) => point.label !== runningLabel;
+  const [previousPoint, latestPoint] = (sparklines["total-defects"] ?? [])
+    .filter(isFinished)
+    .slice(-2);
   const buildDelta = (
     id: string,
     unit: "relative-percent" | "percentage-point",
     lowerIsBetter: boolean,
   ) => {
-    const points = sparklines[id];
-    if (!points || points.length < 2) return null;
-    const previous = points[points.length - 2];
-    const current = points[points.length - 1];
+    const [previous, current] = (sparklines[id] ?? [])
+      .filter(isFinished)
+      .slice(-2);
+    if (!previous || !current) return null;
     return buildKpiDelta({
       current: current.value,
       previous: previous.value,
-      previousLabel: previous.label,
       unit,
       lowerIsBetter,
     });
@@ -363,8 +340,9 @@ export default function SidakDashboardPage() {
   const percentLabel = (value: number) => `${formatOneDecimal(value)}%`;
   const numberLabel = (value: number) =>
     value.toLocaleString("id-ID", { maximumFractionDigits: 1 });
-  const latestMetric = data?.periodMetrics?.at(-1);
-  const previousMetric = data?.periodMetrics?.at(-2);
+  const [previousMetric, latestMetric] = (data?.periodMetrics ?? [])
+    .filter(isFinished)
+    .slice(-2);
   const perAudited =
     latestMetric &&
     previousMetric &&
@@ -421,6 +399,7 @@ export default function SidakDashboardPage() {
         <SidakPageHeader
           title="Dashboard"
           headingRef={headingRef}
+          className="max-sm:flex-row max-sm:items-center max-sm:justify-between max-sm:[&>div:last-child]:w-auto"
           actions={
             <button
               type="button"
@@ -433,7 +412,9 @@ export default function SidakDashboardPage() {
                 aria-hidden="true"
                 className={`size-4 ${loading ? "motion-safe:animate-spin" : ""}`}
               />
-              {loading ? "Memperbarui data…" : "Perbarui data"}
+              <span className="max-sm:sr-only">
+                {loading ? "Memperbarui data…" : "Perbarui data"}
+              </span>
             </button>
           }
         />
@@ -573,11 +554,26 @@ export default function SidakDashboardPage() {
                   />
                 ))}
               </div>
+              {previousPoint && latestPoint && (
+                <p className="border-t border-border px-4 py-2 text-caption text-muted-foreground @[640px]/dashboard:px-5">
+                  Perubahan: {latestPoint.label} dibanding {previousPoint.label}
+                </p>
+              )}
             </section>
 
             <SidakDashboardPanel
               id="sidak-trend-title"
               title="Tren temuan"
+              control={
+                data.paramTrend?.labels?.length ? (
+                  <ForecastSeriesPicker
+                    inline
+                    selected={selectedSeries}
+                    parameterLabels={parameterLabels}
+                    onSelect={selectSeries}
+                  />
+                ) : undefined
+              }
               action={
                 <SidakForecastLine
                   summary={totalForecastSummary ?? null}
@@ -596,32 +592,25 @@ export default function SidakDashboardPage() {
                   </p>
                 </div>
               ) : (
-                <>
-                  <ForecastSeriesPicker
-                    selected={selectedSeries}
-                    parameterLabels={parameterLabels}
-                    onSelect={selectSeries}
+                <div className="relative h-[320px] w-full">
+                  {forecastLoading && (
+                    <div className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-surface-elevated/80">
+                      <Loader2
+                        aria-hidden="true"
+                        className="size-6 text-foreground motion-safe:animate-spin"
+                      />
+                    </div>
+                  )}
+                  <ParamTrendChart
+                    forecastYear={selectedYear}
+                    labels={data.paramTrend.labels}
+                    datasets={chartDatasets}
+                    showParameters={true}
+                    forecastResults={forecastResults}
+                    parameterRange
+                    showForecastAnnotations
                   />
-                  <div className="relative mt-4 h-[320px] w-full">
-                    {forecastLoading && (
-                      <div className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-surface-elevated/80">
-                        <Loader2
-                          aria-hidden="true"
-                          className="size-6 text-foreground motion-safe:animate-spin"
-                        />
-                      </div>
-                    )}
-                    <ParamTrendChart
-                      forecastYear={selectedYear}
-                      labels={data.paramTrend.labels}
-                      datasets={chartDatasets}
-                      showParameters={true}
-                      forecastResults={forecastResults}
-                      parameterRange
-                      showForecastAnnotations
-                    />
-                  </div>
-                </>
+                </div>
               )}
             </SidakDashboardPanel>
 

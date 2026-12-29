@@ -27,7 +27,6 @@ import {
 } from "./heatmap-insights";
 import SidakDashboardPanel, { panelLinkClass } from "./SidakDashboardPanel";
 import { SidakWeekdayBars } from "./SidakWeekdayBars";
-import { CountUp } from "../motion/CountUp";
 import { SidakHeatmapTimeProfile } from "./SidakHeatmapTimeProfile";
 
 interface Props {
@@ -63,11 +62,6 @@ function tabsFor(serviceType?: ServiceType): TimeTab[] {
 }
 
 const INTEGER = new Intl.NumberFormat("id-ID");
-const DECIMAL = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 });
-const PERCENT = new Intl.NumberFormat("id-ID", {
-  style: "percent",
-  maximumFractionDigits: 0,
-});
 
 export default function SidakDashboardHeatmap({
   year,
@@ -124,7 +118,6 @@ export default function SidakDashboardHeatmap({
     [data],
   );
   const weekdayTotals = insights?.weekdayTotals ?? new Array<number>(7).fill(0);
-  const weekendTotal = weekdayTotals[5]! + weekdayTotals[6]!;
 
   function renderTimeProfile(view: "jam" | "durasi"): ReactNode {
     return (
@@ -176,68 +169,20 @@ export default function SidakDashboardHeatmap({
           </div>
         ) : insights?.busiestDay ? (
           <>
-            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <p className="text-label text-fg2">
-                <span className="font-outfit text-[1.75rem] leading-none font-bold tracking-[-0.03em] text-foreground tabular-nums">
-                  <CountUp value={insights.total} />
-                </span>{" "}
-                temuan pada rentang ini
-              </p>
-              <p className="text-label text-foreground">
-                <span className="font-semibold">Puncak:</span>{" "}
-                {formatInsightDateLong(insights.busiestDay.date)} ·{" "}
-                {INTEGER.format(insights.busiestDay.count)} temuan
-              </p>
-            </div>
+            <p className="text-label text-foreground">
+              Paling banyak pada{" "}
+              {formatInsightDateLong(insights.busiestDay.date)},{" "}
+              {INTEGER.format(insights.busiestDay.count)} temuan
+            </p>
             <div className="mt-5 flex min-h-0 flex-1 flex-col">
               <SidakWeekdayBars totals={weekdayTotals} year={year} />
             </div>
-            <ul
-              aria-label="Statistik pola harian"
-              className="mt-4 grid grid-cols-3 gap-3 border-t border-border pt-4"
-            >
-              {(
-                [
-                  {
-                    label: "Hari dengan temuan",
-                    value: `${INTEGER.format(insights.activeDays)} hari`,
-                  },
-                  {
-                    label: "Rata-rata per hari aktif",
-                    value: `${DECIMAL.format(insights.averagePerActiveDay ?? 0)} temuan`,
-                  },
-                  {
-                    label: "Porsi akhir pekan",
-                    value: PERCENT.format(weekendTotal / insights.total),
-                    detail: `${INTEGER.format(weekendTotal)} dari ${INTEGER.format(insights.total)} temuan`,
-                  },
-                ] as { label: string; value: string; detail?: string }[]
-              ).map((stat) => (
-                <li key={stat.label} className="min-w-0">
-                  <p className="text-caption leading-4 text-muted-foreground">
-                    {stat.label}
-                  </p>
-                  <p className="mt-1 text-label font-semibold text-foreground tabular-nums">
-                    {stat.value}
-                  </p>
-                  {stat.detail && (
-                    <p className="mt-0.5 text-caption leading-4 text-muted-foreground tabular-nums">
-                      {stat.detail}
-                    </p>
-                  )}
-                </li>
-              ))}
-            </ul>
           </>
         ) : (
           <p className="py-6 text-label text-muted-foreground">
             Belum ada temuan pada rentang ini.
           </p>
         )}
-        <p className="mt-auto pt-4 text-caption leading-5 text-muted-foreground">
-          Jumlah temuan, bukan tingkat kesalahan. % = porsi dari total
-          Senin–Minggu.
-        </p>
       </>
     );
   }
@@ -246,7 +191,7 @@ export default function SidakDashboardHeatmap({
     <SidakDashboardPanel
       id="sidak-dashboard-heatmap-title"
       title="Kapan temuan terjadi"
-      description="Dihitung per tanggal layanan"
+      info="Dihitung per tanggal layanan. Angka adalah jumlah temuan, bukan tingkat kesalahan."
       busy={tab === "hari" && loading}
       action={
         <Link to="/sidak/heatmap" className={panelLinkClass}>

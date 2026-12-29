@@ -29,7 +29,7 @@ export default function SidakDashboardBrief({
   const role = useAuthStore((s) => s.profile?.role);
   if (!insights) return null;
 
-  const { what, soWhat, nowWhat, focusParameter } = insights;
+  const { what, soWhat, nowWhat, focusParameter, runningPeriod } = insights;
   const coachingFocus =
     nowWhat.action === "coach_focus_agents" ? focusParameter : null;
   const canOpenTna =
@@ -56,9 +56,15 @@ export default function SidakDashboardBrief({
             />
             {lead}:
           </span>{" "}
-          <span>{what.headline}.</span>{" "}
           {what.tone === "neutral" && <span>{what.text} </span>}
           <span>{soWhat.text}</span>
+          {runningPeriod && (
+            <span>
+              {" "}
+              {runningPeriod.label} masih berjalan, {runningPeriod.total} temuan
+              sejauh ini.
+            </span>
+          )}
           {coachingFocus && (
             <>
               {" "}

@@ -49,6 +49,7 @@ const insights: DashboardInsights = {
     text: RECOMMENDATION,
     action: "coach_focus_agents",
   },
+  runningPeriod: null,
   parameterChanges: [
     { name: "Verifikasi data", latestCount: 40, change: -3 },
     { name: FOCUS, latestCount: 12, change: 6 },
@@ -259,6 +260,76 @@ test(
   },
 );
 
+test(
+  "Periode berjalan tidak ikut dinilai; tiap fakta sekali; angka grafik tetap di layar",
+  { tag: "@hp" },
+  async ({ page }, testInfo) => {
+    const points = (values: number[]) =>
+      ["Sep 26", "Okt 26", "Nov 26"].map((label, i) => ({
+        label,
+        value: values[i],
+      }));
+    const base = mocks(
+      { ...insights, runningPeriod: { label: "Nov 26", total: 3 } },
+      {
+        labels: ["Sep 26", "Okt 26", "Nov 26"],
+        datasets: [
+          { label: "Total Temuan", data: [20, 26, 3], isTotal: true },
+          { label: LONG_SERIES[1], data: [6, 12, 1], isTotal: false },
+        ],
+      },
+    ).map((mock) => {
+      if (mock.path !== "/api/v1/sidak/dashboard") return mock;
+      const body = mock.body as { success: true; data: object };
+      return {
+        ...mock,
+        body: {
+          ...body,
+          data: { ...body.data, sparklines: { "total-defects": points([20, 26, 3]) } },
+        },
+      };
+    });
+    const audit = await openHermeticShell(page, {
+      path: `/sidak/dashboard?layanan=call&tahun=${YEAR}&dari=9&sampai=11&tim=ALL`,
+      apiMocks: base,
+    });
+    await waitForMockedApi(audit, ["/sidak/dashboard?", "/sidak/heatmap?"]);
+
+    const brief = page.getByRole("region", { name: "Kesimpulan", exact: true });
+    await expect(brief).toContainText("Okt 26 memburuk");
+    await expect(brief).toContainText(
+      "Nov 26 masih berjalan, 3 temuan sejauh ini.",
+    );
+    // 20 → 26, bukan 26 → 3 dari periode yang belum penuh.
+    const kpis = page.getByRole("region", { name: "Indikator utama" });
+    await expect(kpis.getByRole("article").first()).toContainText("Naik 30,0%");
+    await expect(
+      kpis.getByText("Perubahan: Okt 26 dibanding Sep 26"),
+    ).toBeVisible();
+    await expect(page.getByText(/vs Sep 26/)).toHaveCount(0);
+
+    await pickSelect(page, "Tampilkan", LONG_SERIES[1]);
+    const trend = page.getByRole("region", { name: "Tren temuan", exact: true });
+    await expect(trend.getByText(/Belum ada proyeksi/)).toHaveCount(0);
+    const plot = trend.locator("svg.recharts-surface").first();
+    await plot.scrollIntoViewIfNeeded();
+    const box = (await plot.boundingBox())!;
+    const tooltip = trend.locator(".recharts-default-tooltip");
+    for (const part of [0.15, 0.5, 0.85]) {
+      await page.mouse.move(box.x + box.width * part, box.y + box.height / 2);
+      await expect(tooltip).toBeVisible();
+      await expect
+        .poll(async () => {
+          const tip = (await tooltip.boundingBox())!;
+          return tip.x >= 0 && tip.x + tip.width <= page.viewportSize()!.width;
+        })
+        .toBe(true);
+    }
+    await page.screenshot({ path: testInfo.outputPath("periode-berjalan.png") });
+    expectHermetic(audit);
+  },
+);
+
 test("Kesimpulan tampil sebagai strip ringkas dengan aksi coaching; responsif light/dark", async ({
   page,
 }, testInfo) => {
@@ -275,7 +346,8 @@ test("Kesimpulan tampil sebagai strip ringkas dengan aksi coaching; responsif li
   ).toBeAttached();
   await expect(brief.getByRole("heading")).toHaveCount(1);
   await expect(brief).toContainText("Okt 26 memburuk");
-  await expect(brief).toContainText("Temuan naik 30% dari Sep 26");
+  // Besar perubahannya cukup di kartu Total temuan.
+  await expect(brief).not.toContainText("Temuan naik 30%");
   await expect(brief).toContainText(
     "Skor rata-rata 90% di Okt 26, 5 poin di bawah target 95; 2 agen masih di bawah 95.",
   );
@@ -302,11 +374,10 @@ test("Kesimpulan tampil sebagai strip ringkas dengan aksi coaching; responsif li
   ).toHaveCount(0);
   await expect(parameters).not.toContainText("Saran coaching");
   await expect(
-    parameters.getByText("+6 vs Sep 26", { exact: true }),
+    parameters.getByText("Tanda + dan − dibanding Sep 26"),
   ).toBeVisible();
-  await expect(
-    parameters.getByText("−3 vs Sep 26", { exact: true }),
-  ).toBeVisible();
+  await expect(parameters.getByText("+6", { exact: true })).toBeVisible();
+  await expect(parameters.getByText("−3", { exact: true })).toBeVisible();
   // Agent names belong in TNA, not the summary or parameter ranking.
   await expect(
     parameters.getByRole("link", { name: /Ayu Larasati/ }),

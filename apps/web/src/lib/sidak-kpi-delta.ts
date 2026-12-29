@@ -7,7 +7,6 @@ export type KpiDeltaTone = "good" | "bad" | "neutral";
 export interface KpiDeltaInput {
   current: number;
   previous: number;
-  previousLabel: string;
   unit: KpiDeltaUnit;
   lowerIsBetter: boolean;
 }
@@ -18,7 +17,6 @@ export interface KpiDeltaViewModel {
   unitLabel: "%" | "poin";
   tone: KpiDeltaTone;
   text: string;
-  comparisonLabel: string;
   current: number;
   previous: number;
 }
@@ -49,7 +47,6 @@ export function buildKpiDelta(input: KpiDeltaInput): KpiDeltaViewModel | null {
     unitLabel,
     tone: good === null ? "neutral" : good ? "good" : "bad",
     text: `${verb} ${formatOneDecimal(magnitude)}${unitLabel === "%" ? "%" : " poin"}`,
-    comparisonLabel: `vs ${input.previousLabel}`,
     current: input.current,
     previous: input.previous,
   };

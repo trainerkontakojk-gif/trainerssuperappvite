@@ -2,6 +2,7 @@
 
 Satu baris per keputusan, terbaru di atas: tanggal, keputusannya, siapa yang memutuskan, dan alasan singkat. Untuk desain teknis yang panjang, pakai file di `docs/adr/`. Aturan yang dihapus dari `AGENTS.md` saat ditinjau juga dicatat di sini.
 
+- 2026-12-29: Kesimpulan dan perbandingan di Dashboard SIDAK memakai dua periode terakhir yang sudah selesai; periode berjalan hanya disebut jumlah temuannya. Persentase per parameter dan per hari serta porsi akhir pekan dihapus dari Dashboard. (Disetujui Fajar lewat contoh sebelum dan sesudah)
 - 2026-12-29: Dashboard SIDAK memakai label Lihat ranking tanpa panah, sama seperti Buka TNA. (Permintaan Fajar)
 - 2026-12-29: Dashboard SIDAK memakai label Buka TNA tanpa panah karena tujuan sudah jelas. Kedua tombol reset memakai teks Atur ulang filter. (Permintaan Fajar)
 - 2026-12-29: Seluruh baris daftar modul di beranda publik menaut ke contoh dan nama lengkap modul tanpa panah. Tombol Masuk menjadi aksi utama agar konsisten dengan bagian akses. (Permintaan Fajar)

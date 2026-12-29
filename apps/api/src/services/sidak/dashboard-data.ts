@@ -16,6 +16,7 @@ import { buildDashboardTrends } from "./dashboard-trends";
 import {
   buildDashboardInsights,
   getDashboardParameterChanges,
+  splitRunningPeriod,
 } from "./dashboard-insights";
 import {
   calculateQAScoreFromTemuan,
@@ -589,7 +590,12 @@ export async function getDashboardData(params: {
 
   // Reuse the already scoped countable rows. Only latest-period rows contribute
   // names/counts; raw indicator names match the keys used by paramTrend exactly.
-  const latestPeriodId = trends.periodMetrics.at(-1)?.periodId;
+  const open = getSidakOpenPeriod();
+  const finished = splitRunningPeriod(
+    trends,
+    periods.find((p) => p.year === open.year && p.month === open.month)?.id,
+  );
+  const latestPeriodId = finished.periodMetrics.at(-1)?.periodId;
   const indicatorById = new Map(
     indicators.map((indicator) => [indicator.id, indicator]),
   );
@@ -615,10 +621,7 @@ export async function getDashboardData(params: {
     findings.push(row);
     parameterRows.set(name, findings);
   }
-  const { focus } = getDashboardParameterChanges({
-    periodMetrics: trends.periodMetrics,
-    paramTrend: trends.paramTrend,
-  });
+  const { focus } = getDashboardParameterChanges(finished);
   const focusRows = focus ? (parameterRows.get(focus.name) ?? []) : [];
   const focusRowsWithNotes: DashboardTemuanRow[] = [];
   for (let start = 0; start < focusRows.length; start += 100) {
@@ -636,8 +639,7 @@ export async function getDashboardData(params: {
     }
   }
   const insights = buildDashboardInsights({
-    periodMetrics: trends.periodMetrics,
-    paramTrend: trends.paramTrend,
+    ...finished,
     paretoData: paretoArray,
     parameterAgents,
     parameterRows: focus

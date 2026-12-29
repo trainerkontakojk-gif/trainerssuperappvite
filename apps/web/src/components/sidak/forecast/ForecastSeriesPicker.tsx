@@ -17,7 +17,10 @@ export default function ForecastSeriesPicker({
   selected,
   parameterLabels,
   onSelect,
+  inline,
 }: {
+  /** Di kepala panel: tanpa label terlihat. */
+  inline?: boolean;
   selected: string;
   parameterLabels: string[];
   onSelect: (series: string) => void;
@@ -32,7 +35,7 @@ export default function ForecastSeriesPicker({
       <div className="flex min-w-0 flex-col sm:w-96">
         <Label
           htmlFor="sidak-forecast-series"
-          className="mb-1.5 text-caption font-semibold text-muted-foreground"
+          className={inline ? "sr-only" : "mb-1.5 text-caption font-semibold text-muted-foreground"}
         >
           Tampilkan
         </Label>

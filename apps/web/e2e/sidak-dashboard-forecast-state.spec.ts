@@ -108,9 +108,7 @@ test.describe("Forecast state di Dashboard SIDAK (hermetic)", () => {
       name: "Ada data baru, perbarui proyeksi",
     });
     await expect(stale).toBeEnabled();
-    await expect(forecastRegion(page)).toContainText(
-      "Belum ada proyeksi untuk filter ini.",
-    );
+    await expect(forecastRegion(page).getByRole("status")).toBeEmpty();
     expect(bodies.every((body) => body.cacheOnly && !body.forceRefresh)).toBe(
       true,
     );

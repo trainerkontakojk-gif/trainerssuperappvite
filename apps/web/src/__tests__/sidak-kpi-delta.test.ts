@@ -7,7 +7,6 @@ describe("buildKpiDelta", () => {
       buildKpiDelta({
         current: 80,
         previous: 100,
-        previousLabel: "Apr 26",
         unit: "relative-percent",
         lowerIsBetter: true,
       }),
@@ -17,7 +16,6 @@ describe("buildKpiDelta", () => {
       unitLabel: "%",
       tone: "good",
       text: "Turun 20,0%",
-      comparisonLabel: "vs Apr 26",
     });
   });
 
@@ -26,7 +24,6 @@ describe("buildKpiDelta", () => {
       buildKpiDelta({
         current: 97.6,
         previous: 96.9,
-        previousLabel: "Apr 26",
         unit: "percentage-point",
         lowerIsBetter: false,
       }),
@@ -36,7 +33,6 @@ describe("buildKpiDelta", () => {
       unitLabel: "poin",
       tone: "good",
       text: "Naik 0,7 poin",
-      comparisonLabel: "vs Apr 26",
     });
   });
 
@@ -45,7 +41,6 @@ describe("buildKpiDelta", () => {
       buildKpiDelta({
         current: 10,
         previous: 0,
-        previousLabel: "Apr 26",
         unit: "relative-percent",
         lowerIsBetter: true,
       }),

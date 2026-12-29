@@ -742,6 +742,8 @@ export interface DashboardInsights {
     text: string;
     action: "coach_focus_agents" | "open_ranking" | "none";
   };
+  /** Periode QA yang masih berjalan; angkanya belum penuh, jadi tidak ikut dinilai. */
+  runningPeriod: { label: string; total: number } | null;
   parameterChanges: Array<{
     name: string;
     latestCount: number;

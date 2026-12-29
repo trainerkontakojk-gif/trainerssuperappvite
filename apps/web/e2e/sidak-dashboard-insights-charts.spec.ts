@@ -116,8 +116,7 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
     );
     await page.keyboard.press("Escape");
     const heatmap = page.getByRole("region", { name: "Kapan temuan terjadi" });
-    await expect(heatmap).toContainText("Dihitung per tanggal layanan");
-    await expect(heatmap).toContainText("temuan pada rentang ini");
+    await expect(heatmap).toContainText("Paling banyak pada");
     // Angka sudah tertulis di atas bar; tanpa tooltip `title` yang mengulangnya.
     await expect(heatmap.locator("[title]")).toHaveCount(0);
     for (const width of [390, 1280]) {
@@ -311,16 +310,13 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
             const heatmapGap = await page
               .getByRole("region", { name: "Kapan temuan terjadi" })
               .evaluate((panel) => {
-                const stats = panel.querySelector(
-                  "[aria-label='Statistik pola harian']",
+                const bars = panel.querySelector(
+                  "[aria-label^='Temuan per hari dalam minggu']",
                 );
-                const note = [...panel.querySelectorAll("p")].find((item) =>
-                  item.textContent?.startsWith("Jumlah temuan, bukan tingkat"),
-                );
-                if (!stats || !note) return Number.POSITIVE_INFINITY;
+                if (!bars) return Number.POSITIVE_INFINITY;
                 return (
-                  note.getBoundingClientRect().top -
-                  stats.getBoundingClientRect().bottom
+                  panel.getBoundingClientRect().bottom -
+                  bars.getBoundingClientRect().bottom
                 );
               });
             expect
@@ -678,7 +674,7 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
     });
     await retry.click();
     await expect(
-      heatmap.getByText(`Puncak: 2 Mei ${YEAR} · 8 temuan`),
+      heatmap.getByText(`Paling banyak pada 2 Mei ${YEAR}, 8 temuan`),
     ).toBeVisible();
     expect(retryCalls).toBe(1);
     expectHermetic(audit);
@@ -701,7 +697,7 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
     await expect(
       heatmap.getByText("Belum ada temuan pada rentang ini."),
     ).toBeVisible();
-    await expect(heatmap.getByText(/Puncak:/)).toHaveCount(0);
+    await expect(heatmap.getByText(/Paling banyak pada/)).toHaveCount(0);
     expectHermetic(audit);
   });
 });
