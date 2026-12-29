@@ -213,19 +213,10 @@ html:has(.landing-wrapper) {
   letter-spacing: -0.02em;
 }
 .landing-wrapper .brand-mark {
-  display: inline-grid;
-  place-items: center;
+  flex: none;
   width: 30px;
   height: 30px;
-  border-radius: 8px;
-  background: var(--inv-bg);
-  color: var(--inv-fg);
-  font-weight: 800;
-  font-size: 18px;
-}
-/* Huruf logo sebagai hiasan: teks CSS tidak dihitung sebagai label tautan. */
-.landing-wrapper .brand-mark::before {
-  content: "S";
+  background: url("/ruang-dialog.svg") center / contain no-repeat;
 }
 .landing-wrapper .header-link {
   display: inline-flex;
