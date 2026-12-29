@@ -16,7 +16,7 @@ async function openSettings(page: Page) {
   const api = createKlasikApi();
   const audit = await openHermeticShell(page, {
     path: "/klasik",
-    auth: { role: "trainer" },
+    auth: { role: "admin" },
     beforeNavigate: (target) => api.install(target),
   });
   await page

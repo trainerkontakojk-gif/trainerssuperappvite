@@ -25,7 +25,7 @@ import { KlasikStagePreview } from "./components/KlasikStagePreview";
 import { KlasikStartDialog } from "./components/KlasikStartDialog";
 import { VerificationPractice } from "./verification/VerificationPractice";
 
-/** Dimuat saat dibuka: hanya admin dan trainer yang memakainya. */
+/** Dimuat saat dibuka: hanya pengelola kasus yang memakainya. */
 const KlasikSettingsDialog = lazy(
   () => import("./components/settings/KlasikSettingsDialog"),
 );

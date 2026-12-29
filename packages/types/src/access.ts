@@ -33,10 +33,10 @@ export const CAPABILITIES = {
   "ketik.use": ["admin", "trainer", "leader", "agent"],
   "ketik.worker.process": ["admin", "trainer"],
   "kegiatan.manage": ["admin", "trainer"],
-  /** Not open to leaders and agents while practice results are not saved. */
-  "klasik.landing": ["admin", "trainer"],
+  /** Admin only while KLASIK is being tried out (docs/decisions.md). */
+  "klasik.landing": ["admin"],
   /** One shared list of practice cases and packages. */
-  "klasik.settings.manage": ["admin", "trainer"],
+  "klasik.settings.manage": ["admin"],
   "live.rooms.manage": ["admin", "trainer"],
   "live.rooms.watch": ["admin", "trainer", "leader", "agent"],
   "monitoring.accountUsage.read": ["admin", "trainer"],

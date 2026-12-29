@@ -50,7 +50,7 @@ export function KlasikCaseList({
       <SettingsSection
         id="klasik-cases"
         title="Kasus"
-        description="Satu kasus adalah satu pendaftaran di antrean. Daftar ini dipakai bersama oleh admin dan semua trainer."
+        description="Satu kasus adalah satu pendaftaran di antrean. Daftar ini dipakai bersama oleh semua pengelola."
         action={
           <Button
             type="button"

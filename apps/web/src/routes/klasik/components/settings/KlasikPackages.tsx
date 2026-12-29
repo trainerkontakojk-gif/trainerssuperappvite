@@ -160,7 +160,7 @@ export function KlasikPackageEditor({
       isSaving={task.status === "busy"}
       onSave={() => void save()}
       onDelete={remove}
-      deleteDescription="Paket dihapus untuk semua trainer. Kasusnya tetap ada."
+      deleteDescription="Paket dihapus untuk semua pengguna. Kasusnya tetap ada."
       onClose={onClose}
       container={container}
     >

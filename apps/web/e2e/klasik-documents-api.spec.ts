@@ -26,7 +26,7 @@ const PHOTO =
 const PDF = `data:application/pdf;base64,${Buffer.from("%PDF-1.4\n%%EOF").toString("base64")}`;
 
 let app: Hono;
-let trainer: Awaited<ReturnType<typeof createUserWithJwt>>;
+let manager: Awaited<ReturnType<typeof createUserWithJwt>>;
 const caseIds: string[] = [];
 const files = () => createAdmin(env).storage.from("klasik-documents");
 
@@ -37,7 +37,7 @@ async function api(path: string, method = "GET", body?: unknown) {
     {
       method,
       headers: {
-        Authorization: `Bearer ${trainer.token}`,
+        Authorization: `Bearer ${manager.token}`,
         "Content-Type": "application/json",
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -64,14 +64,14 @@ test.beforeAll(async () => {
     OPENAI_API_KEY: "e2e-only",
   });
   installLoopbackFetchGuard();
-  trainer = await createUserWithJwt(env, "trainer", `klasik-berkas-${ns}`);
+  manager = await createUserWithJwt(env, "admin", `klasik-berkas-${ns}`);
   app = (await import("../../api/src/app")).default as unknown as Hono;
 });
 
 test.afterAll(async () => {
   const admin = createAdmin(env);
   await admin.from("klasik_cases").delete().in("id", caseIds);
-  if (trainer) await admin.auth.admin.deleteUser(trainer.userId);
+  if (manager) await admin.auth.admin.deleteUser(manager.userId);
 });
 
 test("foto disimpan privat, tanpa lokasi, dan hanya terbuka lewat tautan sementara", async () => {
@@ -88,7 +88,7 @@ test("foto disimpan privat, tanpa lokasi, dan hanya terbuka lewat tautan sementa
   expect((await fetch(publicUrl)).ok).toBe(false);
   const browser = createClient(env.apiUrl, env.anonKey, {
     auth: { persistSession: false },
-    global: { headers: { Authorization: `Bearer ${trainer.token}` } },
+    global: { headers: { Authorization: `Bearer ${manager.token}` } },
   }).storage.from("klasik-documents");
   expect((await browser.download(path)).error).not.toBeNull();
   expect((await browser.createSignedUrl(path, 60)).error).not.toBeNull();

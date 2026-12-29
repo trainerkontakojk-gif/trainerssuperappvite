@@ -28,8 +28,8 @@ const env = readLoopbackEnv();
 const ns = randomUUID().slice(0, 8);
 type Identity = Awaited<ReturnType<typeof createUserWithJwt>>;
 let app: Hono;
-let trainer: Identity;
-let otherTrainer: Identity;
+let manager: Identity;
+let otherManager: Identity;
 const caseIds: string[] = [];
 const packageIds: string[] = [];
 
@@ -55,13 +55,13 @@ async function api(
 }
 
 async function addCase(input: KlasikCaseInput): Promise<KlasikCase> {
-  const { status, body } = await api(trainer, "/cases", "POST", input);
+  const { status, body } = await api(manager, "/cases", "POST", input);
   expect(status, JSON.stringify(body)).toBe(200);
   caseIds.push(body.data.id);
   return body.data;
 }
 async function addPackage(ids: string[]): Promise<KlasikPackage> {
-  const { status, body } = await api(trainer, "/packages", "POST", {
+  const { status, body } = await api(manager, "/packages", "POST", {
     title: `Paket ${ns}`,
     caseIds: ids,
   });
@@ -70,7 +70,7 @@ async function addPackage(ids: string[]): Promise<KlasikPackage> {
   return body.data;
 }
 async function openPackage(id: string): Promise<KlasikApplication[]> {
-  const { status, body } = await api(trainer, `/packages/${id}/applications`);
+  const { status, body } = await api(manager, `/packages/${id}/applications`);
   expect(status, JSON.stringify(body)).toBe(200);
   return body.data;
 }
@@ -88,8 +88,8 @@ test.beforeAll(async () => {
     OPENAI_API_KEY: "e2e-only",
   });
   installLoopbackFetchGuard();
-  trainer = await createUserWithJwt(env, "trainer", `klasik-${ns}`);
-  otherTrainer = await createUserWithJwt(env, "trainer", `klasik-lain-${ns}`);
+  manager = await createUserWithJwt(env, "admin", `klasik-${ns}`);
+  otherManager = await createUserWithJwt(env, "admin", `klasik-lain-${ns}`);
   app = (await import("../../api/src/app")).default as unknown as Hono;
 });
 
@@ -97,7 +97,7 @@ test.afterAll(async () => {
   const admin = createAdmin(env);
   await admin.from("klasik_packages").delete().in("id", packageIds);
   await admin.from("klasik_cases").delete().in("id", caseIds);
-  for (const identity of [trainer, otherTrainer])
+  for (const identity of [manager, otherManager])
     if (identity) await admin.auth.admin.deleteUser(identity.userId);
 });
 
@@ -114,17 +114,17 @@ test("tabel kasus dan paket tertutup untuk browser", async () => {
   ).toBe("0");
   const browser = createClient(env.apiUrl, env.anonKey, {
     auth: { persistSession: false },
-    global: { headers: { Authorization: `Bearer ${trainer.token}` } },
+    global: { headers: { Authorization: `Bearer ${manager.token}` } },
   });
   for (const table of ["klasik_cases", "klasik_packages"])
     expect((await browser.from(table).select("id")).error?.code).toBe("42501");
 });
 
-test("daftar bersama: trainer lain bisa mengubah, simpanan usang ditolak", async () => {
+test("daftar bersama: akun lain bisa mengubah, simpanan usang ditolak", async () => {
   const created = await addCase(personCase({ title: `Bersama ${ns}` }));
   expect(created).toMatchObject({ isActive: true, version: 1 });
 
-  const { body: settings } = await api(otherTrainer, "/settings");
+  const { body: settings } = await api(otherManager, "/settings");
   expect(settings.data.cases).toContainEqual(created);
 
   const update = (identity: Identity, title: string) =>
@@ -132,26 +132,26 @@ test("daftar bersama: trainer lain bisa mengubah, simpanan usang ditolak", async
       version: 1,
       input: personCase({ title }),
     });
-  const saved = await update(otherTrainer, `Diubah ${ns}`);
+  const saved = await update(otherManager, `Diubah ${ns}`);
   expect(saved.body.data).toMatchObject({ title: `Diubah ${ns}`, version: 2 });
-  const stale = await update(trainer, `Usang ${ns}`);
+  const stale = await update(manager, `Usang ${ns}`);
   expect(stale.status).toBe(409);
   expect(stale.body.error.code).toBe("KLASIK_CASE_CHANGED");
 
   const paket = await addPackage([created.id]);
   const change = (title: string) =>
-    api(trainer, `/packages/${paket.id}`, "PUT", {
+    api(manager, `/packages/${paket.id}`, "PUT", {
       version: 1,
       input: { title, caseIds: [created.id] },
     });
   expect((await change("Baru")).body.data.version).toBe(2);
   expect((await change("Usang")).status).toBe(409);
 
-  expect((await api(trainer, `/cases/${created.id}`, "DELETE")).status).toBe(
+  expect((await api(manager, `/cases/${created.id}`, "DELETE")).status).toBe(
     200,
   );
   expect(await openPackage(paket.id)).toEqual([]);
-  expect((await update(trainer, "Hilang")).status).toBe(404);
+  expect((await update(manager, "Hilang")).status).toBe(404);
 });
 
 test("data yang bisa milik orang sungguhan ditolak", async () => {
@@ -165,7 +165,7 @@ test("data yang bisa milik orang sungguhan ditolak", async () => {
   ];
   for (const [data, message] of invalid) {
     const { status, body } = await api(
-      trainer,
+      manager,
       "/cases",
       "POST",
       personCase({ data: { ...base.data, ...data } }),
@@ -174,13 +174,13 @@ test("data yang bisa milik orang sungguhan ditolak", async () => {
     expect(body.error.message).toMatch(message);
   }
   const conflict = await api(
-    trainer,
+    manager,
     "/cases",
     "POST",
     deceasedCase({ irregularities: ["akta-kematian-kosong", "nama-beda"] }),
   );
   expect(conflict.status).toBe(400);
-  const unknown = await api(trainer, "/packages", "POST", {
+  const unknown = await api(manager, "/packages", "POST", {
     title: "Kasus tidak ada",
     caseIds: [randomUUID()],
   });
@@ -201,7 +201,7 @@ test("antrean mengikuti urutan paket dan tidak membawa kunci jawaban", async () 
     await addCase(personCase({ channel: "WI" })),
     await addCase(companyCase({ irregularities: ["akta-perubahan-kosong"] })),
   ];
-  await api(trainer, `/cases/${off.id}/active`, "PUT", { isActive: false });
+  await api(manager, `/cases/${off.id}/active`, "PUT", { isActive: false });
   const paket = await addPackage([company.id, off.id, walkIn.id, blurred.id]);
 
   const applications = await openPackage(paket.id);
@@ -215,7 +215,7 @@ test("antrean mengikuti urutan paket dan tidak membawa kunci jawaban", async () 
   for (const leak of [secret, "irregularities", "explanation", "ktp-buram"])
     expect(sent).not.toContain(leak);
 
-  const { body } = await api(trainer, "/packages");
+  const { body } = await api(manager, "/packages");
   expect(body.data).toContainEqual({
     id: paket.id,
     title: paket.title,
@@ -258,7 +258,7 @@ test("Dukcapil mengikuti data yang diketik; alamat lengkap bernilai 60-80", asyn
   expect(dukcapil(d, "Nama Lengkap")).toBe("Sesuai (100)");
 
   // Nilai alamat yang rendah bukan alasan menolak.
-  const review = await api(trainer, `/cases/${full.id}/review`, "POST", {
+  const review = await api(manager, `/cases/${full.id}/review`, "POST", {
     version: 1,
     decision: "approved",
     dukcapilChecked: true,
@@ -273,7 +273,7 @@ test("penilaian dihitung server dan menolak kasus yang sudah berubah", async () 
     personCase({ irregularities: ["nama-beda", "jari-salah"] }),
   );
   const review = (reasons: string[], extra = {}) =>
-    api(trainer, `/cases/${item.id}/review`, "POST", {
+    api(manager, `/cases/${item.id}/review`, "POST", {
       version: 1,
       decision: "rejected",
       dukcapilChecked: true,
@@ -303,7 +303,7 @@ test("penilaian dihitung server dan menolak kasus yang sudah berubah", async () 
 test("pratinjau tidak menyimpan apa pun", async () => {
   const count = () => runSql(env, "SELECT count(*) FROM public.klasik_cases");
   const before = count();
-  const { status, body } = await api(trainer, "/cases/preview", "POST", {
+  const { status, body } = await api(manager, "/cases/preview", "POST", {
     number: null,
     input: deceasedCase({ irregularities: ["hubungan-keluarga-kosong"] }),
   });
@@ -316,7 +316,7 @@ test("pratinjau tidak menyimpan apa pun", async () => {
 });
 
 test("migrasi mengisi enam kasus contoh yang lolos aturan sekarang", async () => {
-  const { body } = await api(trainer, "/settings");
+  const { body } = await api(manager, "/settings");
   const { klasikCaseInputSchema } = await import("@trainers/types");
   const samples = (body.data.cases as KlasikCase[]).filter(({ id }) =>
     id.startsWith("5a1c0000-"),

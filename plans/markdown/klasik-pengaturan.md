@@ -4,7 +4,7 @@ Lane D (skema baru, kontrak API baru). Rancangan layar disetujui Fajar 2026-12-2
 
 ## Requirement
 
-- Admin dan semua trainer mengelola satu daftar kasus bersama dan satu daftar paket. Leader dan agen tidak punya akses.
+- Satu daftar kasus dan satu daftar paket dipakai bersama. Selama uji coba hanya admin yang punya akses (Fajar 2026-12-29); setelah itu admin dan semua trainer.
 - Kasus: judul (hanya di Pengaturan), jalur OL/WI, jenis PS/MD/BU, data, kejanggalan, penjelasan. Nomor pendaftaran dibuat otomatis.
 - Kabupaten/kota mengikuti provinsi: 38 provinsi, 514 kabupaten/kota (Kepmendagri 300.2.2-2138/2025).
 - Kunci jawaban diturunkan dari kejanggalan dan memakai lima alasan resmi iDebKu. Kunci tidak dikirim bersama antrean; penilaian dihitung server saat "Bahas jawaban".
@@ -26,7 +26,7 @@ Lane D (skema baru, kontrak API baru). Rancangan layar disetujui Fajar 2026-12-2
 - Kasus hanya boleh menunjuk berkas yang ada. Berkas yang diganti atau kasusnya dihapus ikut dihapus; unggahan yang tidak jadi disimpan dihapus setelah sehari, saat ada unggahan berikutnya.
 - Slot yang ditandai "tidak ada" tetapi berkasnya diunggah ditolak, supaya trainer memilih salah satu. Berkas tampil apa adanya; ilustrasi buram atau salah jari tidak dipakai untuk slot itu.
 - `packages/types/src/klasik.ts`: skema zod, kejanggalan, dan aturan kunci. `apps/api/src/services/klasik/`: penyimpanan, tampilan permohonan, dan penilaian.
-- Capability baru `klasik.settings.manage` (admin, trainer). Latihan memakai `klasik.landing`.
+- Capability baru `klasik.settings.manage` (admin selama uji coba). Latihan memakai `klasik.landing`.
 - Urutan rilis: migrasi dulu, lalu API dan web. Rollback: API dan web dulu, lalu database.
 
 ## Tasklist

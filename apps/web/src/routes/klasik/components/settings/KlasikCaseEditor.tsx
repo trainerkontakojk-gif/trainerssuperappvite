@@ -186,7 +186,7 @@ export function KlasikCaseEditor({
         saveDisabled={busy !== null}
         onSave={() => void save()}
         onDelete={remove}
-        deleteDescription="Kasus dan berkasnya dihapus untuk semua trainer, juga dari paket yang memakainya. Tidak bisa dikembalikan."
+        deleteDescription="Kasus dan berkasnya dihapus untuk semua pengguna, juga dari paket yang memakainya. Tidak bisa dikembalikan."
         onClose={onClose}
         container={container}
       >

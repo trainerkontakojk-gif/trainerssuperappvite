@@ -1,7 +1,7 @@
 BEGIN;
 
 -- KLASIK practice cases (plans/markdown/klasik-pengaturan.md): one list shared
--- by admins and trainers, and the packages they practise with. Backend-only:
+-- by everyone who manages them, and the packages they practise with. Backend-only:
 -- the API checks the capability, then reads and writes with the service role.
 -- Fictional data only; the API rejects a NIK or NPWP that could be real.
 CREATE TABLE public.klasik_cases (
