@@ -94,8 +94,10 @@ test.describe("KLASIK landing (hermetic)", () => {
       ).toBeAttached({ timeout: 20000 });
       await expectStartReady(page);
       await expect(
-        page.getByRole("navigation", { name: "Menu KLASIK" }),
-      ).toHaveCount(0);
+        page
+          .getByRole("navigation", { name: "Menu KLASIK" })
+          .getByRole("button", { name: "Pengaturan" }),
+      ).toBeVisible();
       await page.getByRole("tab", { name: "Nama dan foto berbeda" }).click();
       await expect(page.getByText("Keputusan: Tolak")).toBeVisible();
 

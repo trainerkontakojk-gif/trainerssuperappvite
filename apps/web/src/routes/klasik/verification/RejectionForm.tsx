@@ -1,7 +1,10 @@
 import { useState } from "react";
+import {
+  KLASIK_REJECTION_REASONS,
+  type KlasikRejectionReason,
+} from "@trainers/types";
 import { cn } from "@/lib/utils";
 import type { RejectionEntry } from "./attempt";
-import { REJECTION_REASONS, type RejectionReason } from "./cases";
 import {
   cellClass,
   controlClass,
@@ -22,11 +25,11 @@ export function RejectionForm({
 }: {
   rejections: readonly RejectionEntry[];
   onAdd: (entry: RejectionEntry) => void;
-  onRemove: (reason: RejectionReason) => void;
+  onRemove: (reason: KlasikRejectionReason) => void;
   onReject: () => void;
   onCancel: () => void;
 }) {
-  const [reason, setReason] = useState<RejectionReason | "">("");
+  const [reason, setReason] = useState<KlasikRejectionReason | "">("");
   const [note, setNote] = useState("");
 
   return (
@@ -46,12 +49,12 @@ export function RejectionForm({
           <select
             value={reason}
             onChange={(event) =>
-              setReason(event.target.value as RejectionReason | "")
+              setReason(event.target.value as KlasikRejectionReason | "")
             }
             className={controlClass}
           >
             <option value="">Pilih...</option>
-            {REJECTION_REASONS.map((option) => (
+            {KLASIK_REJECTION_REASONS.map((option) => (
               <option key={option}>{option}</option>
             ))}
           </select>

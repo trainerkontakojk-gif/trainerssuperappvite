@@ -1,6 +1,6 @@
 /**
  * Latihan verifikasi KLASIK (hermetic): plans/markdown/klasik-landing.md.
- * Semua data permohonan fiktif dan statis; tidak ada `/api` yang dipanggil.
+ * Permohonannya fiktif, dari API KLASIK di memori (`helpers/klasikApi.ts`).
  */
 import { expect, test, type Page } from "@playwright/test";
 import {
@@ -8,13 +8,16 @@ import {
   expectHermetic,
   openHermeticShell,
 } from "./helpers/hermeticShell";
+import { createKlasikApi } from "./helpers/klasikApi";
 import { assertLocalDevOnlyTargetAt } from "./helpers/sidakJadwalShiftingHarness";
 import { findLowContrastText, setDocumentTheme } from "./helpers/textContrast";
 
 async function openQueue(page: Page) {
+  const api = createKlasikApi();
   const audit = await openHermeticShell(page, {
     path: "/klasik",
     auth: { role: "admin" },
+    beforeNavigate: (target) => api.install(target),
   });
   await page
     .getByRole("button", { name: "Mulai simulasi" })
@@ -30,6 +33,9 @@ async function openQueue(page: Page) {
   await expect(
     picker.getByRole("radio", { name: /Verifikasi data/ }),
   ).toBeChecked();
+  await picker
+    .getByRole("combobox", { name: "Paket kasus" })
+    .selectOption({ label: "Lengkap semua jenis (6 kasus)" });
   await page.screenshot({ path: test.info().outputPath("pilihan.png") });
   await picker.getByRole("button", { name: "Mulai", exact: true }).click();
   await expect(
@@ -250,6 +256,26 @@ test.describe("KLASIK verifikasi (hermetic)", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: "Layanan Online" }),
     ).toBeVisible();
+
+    // Alamat yang ditulis lengkap menurunkan nilainya, tetapi tetap disetujui.
+    await openCase(page, "Sari Wulandari");
+    await page.getByRole("button", { name: "Verifikasi Dukcapil" }).click();
+    await expect(
+      page.getByRole("row", {
+        name: /^Alamat (Tidak )?Sesuai \((6\d|7\d|80)\)/,
+      }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Setuju", exact: true }).click();
+    await confirm(page, "Setujui permohonan ini?", "Ya, setujui");
+    await expectSubmittedWithoutKey(page);
+    const approved = await discuss(page, "Sari Wulandari");
+    await expect(approved.getByRole("heading")).toHaveText("Tepat");
+    await expect(approved).toContainText("bukan alasan menolak");
+
+    // Muat ulang tetap di paket yang sama; hasilnya memang belum disimpan.
+    await page.reload();
+    await page.getByRole("button", { name: "Kembali Ke Daftar" }).click();
+    await expect(page.getByRole("button", { name: /^Pilih / })).toHaveCount(6);
   });
 
   test("ahli waris dan badan usaha memuat dokumennya sendiri", async ({

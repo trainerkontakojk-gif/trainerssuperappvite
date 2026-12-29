@@ -24,6 +24,7 @@ interface SettingsDropdownProps<T extends string> {
   placeholder?: string;
   required?: boolean;
   invalid?: boolean;
+  disabled?: boolean;
   describedBy?: string;
   className?: string;
 }
@@ -39,6 +40,7 @@ export function SettingsDropdown<T extends string>({
   placeholder,
   required,
   invalid,
+  disabled,
   describedBy,
   className,
 }: SettingsDropdownProps<T>) {
@@ -47,6 +49,7 @@ export function SettingsDropdown<T extends string>({
       items={options}
       value={value}
       required={required}
+      disabled={disabled}
       onValueChange={(next, details) => {
         // Base UI juga memanggil ini tanpa aksi pengguna (reason "none") saat
         // daftar opsi berubah; nilai tetap milik pemanggil.

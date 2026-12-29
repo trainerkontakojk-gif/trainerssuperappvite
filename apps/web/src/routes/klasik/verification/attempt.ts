@@ -1,8 +1,8 @@
-import type { RejectionReason, VerificationCase } from "./cases";
+import type { KlasikRejectionReason, KlasikReview } from "@trainers/types";
 
 /** Satu pengerjaan permohonan; semua transisinya ada di `attemptReducer`. */
 export interface RejectionEntry {
-  reason: RejectionReason;
+  reason: KlasikRejectionReason;
   note: string;
 }
 
@@ -21,11 +21,12 @@ export type AttemptState = AttemptWork &
     | SubmittedState
   );
 
-interface SubmittedState {
-  /** `discussing` membuka kunci jawaban; sebelum itu kuncinya tidak tampil. */
-  status: "submitted" | "discussing";
-  decision: "approved" | "rejected";
-}
+/** Kunci jawaban baru diminta dari server saat pembahasan dibuka. */
+type SubmittedState = { decision: "approved" | "rejected" } & (
+  | { status: "submitted"; error?: string }
+  | { status: "opening-discussion" }
+  | { status: "discussing"; review: KlasikReview }
+);
 export type SubmittedAttempt = AttemptWork & SubmittedState;
 
 export type AttemptEvent =
@@ -34,11 +35,13 @@ export type AttemptEvent =
   | { type: "open-rejection" }
   | { type: "close-rejection" }
   | { type: "add-rejection"; entry: RejectionEntry }
-  | { type: "remove-rejection"; reason: RejectionReason }
+  | { type: "remove-rejection"; reason: KlasikRejectionReason }
   | { type: "reject" }
   | { type: "confirm" }
   | { type: "cancel-confirmation" }
-  | { type: "open-discussion" };
+  | { type: "open-discussion" }
+  | { type: "discussion-opened"; review: KlasikReview }
+  | { type: "discussion-failed"; message: string };
 
 export const NEW_ATTEMPT: AttemptState = {
   status: "checking",
@@ -75,8 +78,14 @@ export function attemptReducer(
       return state;
     case "submitted":
       return event.type === "open-discussion"
-        ? { ...state, status: "discussing" }
+        ? { ...state, status: "opening-discussion" }
         : state;
+    case "opening-discussion":
+      if (event.type === "discussion-opened")
+        return { ...state, status: "discussing", review: event.review };
+      if (event.type === "discussion-failed")
+        return { ...state, status: "submitted", error: event.message };
+      return state;
     case "discussing":
       return state;
   }
@@ -115,48 +124,4 @@ function rejectingReducer(
     default:
       return state;
   }
-}
-
-export interface AttemptReview {
-  passed: boolean;
-  points: readonly { ok: boolean; text: string }[];
-}
-
-/** Bandingkan pengerjaan dengan kunci jawaban permohonan. */
-export function reviewAttempt(
-  attempt: SubmittedAttempt,
-  { answer, dukcapil }: VerificationCase,
-): AttemptReview {
-  const expected = answer.reason ? "rejected" : "approved";
-  const points = [
-    {
-      ok: attempt.decision === expected,
-      text: answer.reason
-        ? "Permohonan ini seharusnya ditolak."
-        : "Permohonan ini seharusnya disetujui.",
-    },
-  ];
-  if (dukcapil)
-    points.push({
-      ok: attempt.dukcapilChecked,
-      text: attempt.dukcapilChecked
-        ? "Verifikasi Dukcapil sudah dijalankan."
-        : "Verifikasi Dukcapil belum dijalankan sebelum memutuskan.",
-    });
-  if (answer.reason) {
-    const given = attempt.rejections.map(({ reason }) => reason);
-    const accepted = [answer.reason, ...(answer.alsoAccepted ?? [])];
-    points.push({
-      ok:
-        attempt.decision === "rejected" &&
-        given.includes(answer.reason) &&
-        given.every((reason) => accepted.includes(reason)),
-      text: `Alasan yang tepat: ${answer.reason}.${
-        answer.alsoAccepted
-          ? ` Boleh ditambah: ${answer.alsoAccepted.join(", ")}.`
-          : ""
-      }`,
-    });
-  }
-  return { passed: points.every(({ ok }) => ok), points };
 }

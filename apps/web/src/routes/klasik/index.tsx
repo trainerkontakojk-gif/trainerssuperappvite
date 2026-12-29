@@ -1,30 +1,34 @@
-import { useEffect, useRef, useState, type ReactElement } from "react";
+import { Suspense, useState, type ReactElement, type ReactNode } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { ArrowLeft, ArrowRight, Eye } from "lucide-react";
+import { can, normalizeRole } from "@trainers/types";
+import { ArrowRight, SlidersHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LG_MEDIA_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
 import { Button } from "../../components/ui/button";
+import { HeaderActions } from "../../components/layout/HeaderActions";
 import {
   LandingMobile,
   LeadStrong,
   MobileExampleInline,
   MobileSection,
+  mobileToolClass,
 } from "../../components/simulation/landing/LandingMobile";
 import {
   landingHeadingClass,
+  landingNavButtonClass,
   landingPressClass,
 } from "../../components/simulation/landing/LandingParts";
 import { APP_MODULES } from "../../lib/app-config";
+import { lazyPage as lazy } from "../../lib/lazyPage";
+import { useAuthStore } from "../../store/authStore";
 import { KlasikStagePreview } from "./components/KlasikStagePreview";
 import { KlasikStartDialog } from "./components/KlasikStartDialog";
-import { VERIFICATION_CASES } from "./verification/cases";
-import { focusClass } from "./verification/idebkuStyles";
-import { IdebkuShell } from "./verification/IdebkuShell";
-import {
-  VerificationQueue,
-  type CaseResults,
-} from "./verification/VerificationQueue";
-import { VerificationWorkspace } from "./verification/VerificationWorkspace";
+import { VerificationPractice } from "./verification/VerificationPractice";
+
+/** Dimuat saat dibuka: hanya pengelola kasus yang memakainya. */
+const KlasikSettingsDialog = lazy(
+  () => import("./components/settings/KlasikSettingsDialog"),
+);
 
 /** Kepanjangan KLASIK dari metadata modul kanonik (`lib/app-config.ts`). */
 const KLASIK_EXPANDED_TITLE = APP_MODULES.find(
@@ -32,12 +36,6 @@ const KLASIK_EXPANDED_TITLE = APP_MODULES.find(
 )?.expandedTitle;
 
 const START_STATUS_ID = "klasik-start-status";
-
-/** Tombol di bilah judul iDebKu: "Proses" dan "Kembali Ke Daftar". */
-const titleActionClass = cn(
-  "inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-[3px] px-3 font-display text-caption font-medium disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-[34px]",
-  focusClass,
-);
 
 const MODES = [
   {
@@ -82,9 +80,22 @@ function ModeList({ className }: { className?: string }) {
   );
 }
 
-function KlasikDesktop({ onStart }: { onStart: () => void }) {
+interface LandingViewProps {
+  onStart: () => void;
+  /** Tombol Pengaturan; kosong bila akun tidak boleh mengaturnya. */
+  tools: ReactNode;
+}
+
+function KlasikDesktop({ onStart, tools }: LandingViewProps) {
   return (
     <>
+      {tools && (
+        <HeaderActions>
+          <nav aria-label="Menu KLASIK" className="flex gap-0.5">
+            {tools}
+          </nav>
+        </HeaderActions>
+      )}
       <section
         aria-labelledby="klasik-hero-title"
         className="mx-auto flex w-full max-w-6xl flex-col items-center px-6 pt-12 text-center"
@@ -140,7 +151,7 @@ function KlasikDesktop({ onStart }: { onStart: () => void }) {
   );
 }
 
-function KlasikMobile({ onStart }: { onStart: () => void }) {
+function KlasikMobile({ onStart, tools }: LandingViewProps) {
   return (
     <LandingMobile
       module="KLASIK"
@@ -151,6 +162,7 @@ function KlasikMobile({ onStart }: { onStart: () => void }) {
           yang datang langsung dan periksa data permohonan iDeb dengan teliti.
         </p>
       }
+      tools={tools}
       start={{
         onClick: onStart,
         disabled: false,
@@ -171,118 +183,62 @@ function KlasikMobile({ onStart }: { onStart: () => void }) {
 /** Tipe hasil ditulis agar tipe router tidak melingkar lewat halaman ini. */
 export default function KlasikLanding(): ReactElement {
   const navigate = useNavigate();
-  const { tahap, permohonan } = useSearch({ from: "/klasik" });
+  const { tahap, paket, permohonan } = useSearch({ from: "/klasik" });
   const isDesktop = useMediaQuery(LG_MEDIA_QUERY);
-  const [pickerOpen, setPickerOpen] = useState(false);
+  const role = normalizeRole(useAuthStore((state) => state.profile?.role));
+  const [openDialog, setOpenDialog] = useState<"start" | "settings" | null>(
+    null,
+  );
   const [participantName, setParticipantName] = useState<string | null>(null);
-  const [results, setResults] = useState<CaseResults>({});
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const headingRef = useRef<HTMLHeadingElement>(null);
-  const activeCase = VERIFICATION_CASES.find((item) => item.id === permohonan);
 
-  // Pindah antara daftar dan detail: mulai dari judulnya, bukan dari posisi
-  // gulir layar sebelumnya.
-  useEffect(() => headingRef.current?.focus(), [tahap, activeCase]);
-
-  const openQueue = () =>
-    void navigate({ to: "/klasik", search: { tahap: "verifikasi" } });
-
-  const openCase = (id: string) =>
-    void navigate({
-      to: "/klasik",
-      search: { tahap: "verifikasi", permohonan: id },
-    });
-
-  if (tahap === "verifikasi") {
-    const crumbs = ["Verifikasi Dokumen", "Layanan Online"];
-    const shell = {
-      headingRef,
-      participantName,
-      onQueue: openQueue,
-      onExit: () => void navigate({ to: "/klasik", search: {} }),
-    };
-    return activeCase ? (
-      <IdebkuShell
-        {...shell}
-        title="Verifikasi Layanan Online"
-        crumbs={[...crumbs, "Verifikasi Layanan Online"]}
-        action={
-          <button
-            type="button"
-            onClick={openQueue}
-            className={cn(
-              titleActionClass,
-              "bg-(--idebku-back-bg) text-(--idebku-back)",
-            )}
-          >
-            <ArrowLeft aria-hidden="true" className="size-4" />
-            Kembali Ke Daftar
-          </button>
-        }
-      >
-        <VerificationWorkspace
-          key={activeCase.id}
-          item={activeCase}
-          onBack={openQueue}
-          submitted={results[activeCase.id]?.attempt}
-          onSubmitted={(attempt) => {
-            setResults((current) => ({
-              ...current,
-              [activeCase.id]: { attempt, reviewedAt: new Date() },
-            }));
-            setSelectedId(null);
-          }}
-        />
-      </IdebkuShell>
-    ) : (
-      <IdebkuShell
-        {...shell}
-        title="Layanan Online"
-        crumbs={crumbs}
-        action={
-          <button
-            type="button"
-            disabled={!selectedId}
-            onClick={() => selectedId && openCase(selectedId)}
-            className={cn(
-              titleActionClass,
-              "bg-(--idebku-process-bg) text-(--idebku-process)",
-            )}
-          >
-            <Eye aria-hidden="true" className="size-4" />
-            Proses
-          </button>
-        }
-      >
-        <VerificationQueue
-          officer={participantName ?? "Anda"}
-          results={results}
-          selectedId={selectedId}
-          onSelect={setSelectedId}
-        />
-      </IdebkuShell>
+  if (tahap === "verifikasi" && paket)
+    return (
+      <VerificationPractice
+        key={paket}
+        packageId={paket}
+        applicationId={permohonan}
+        participantName={participantName}
+      />
     );
-  }
 
-  const openPicker = () => setPickerOpen(true);
+  const landing = {
+    onStart: () => setOpenDialog("start"),
+    tools: can(role, "klasik.settings.manage") ? (
+      <Button
+        type="button"
+        variant="ghost"
+        onClick={() => setOpenDialog("settings")}
+        className={isDesktop ? landingNavButtonClass : mobileToolClass}
+      >
+        <SlidersHorizontal data-icon="inline-start" />
+        Pengaturan
+      </Button>
+    ) : null,
+  };
   return (
     <div className="font-sans lg:min-h-screen">
       {isDesktop ? (
-        <KlasikDesktop onStart={openPicker} />
+        <KlasikDesktop {...landing} />
       ) : (
-        <KlasikMobile onStart={openPicker} />
+        <KlasikMobile {...landing} />
       )}
-      {pickerOpen && (
+      {openDialog === "start" && (
         <KlasikStartDialog
-          onCancel={() => setPickerOpen(false)}
-          onStart={(name) => {
-            setPickerOpen(false);
+          onCancel={() => setOpenDialog(null)}
+          onStart={(name, packageId) => {
+            setOpenDialog(null);
             setParticipantName(name);
-            setResults({});
-            setSelectedId(null);
-            openQueue();
+            void navigate({
+              to: "/klasik",
+              search: { tahap: "verifikasi", paket: packageId },
+            });
           }}
         />
+      )}
+      {openDialog === "settings" && (
+        <Suspense fallback={null}>
+          <KlasikSettingsDialog onClose={() => setOpenDialog(null)} />
+        </Suspense>
       )}
     </div>
   );

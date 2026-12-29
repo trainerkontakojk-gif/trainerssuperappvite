@@ -143,6 +143,7 @@ test.beforeAll(async () => {
     tna,
     assignments,
     liveRooms,
+    klasik,
   ] = await Promise.all([
       import("../../api/src/routes/admin"),
       import("../../api/src/routes/ai"),
@@ -154,6 +155,7 @@ test.beforeAll(async () => {
       import("../../api/src/routes/tna"),
       import("../../api/src/routes/simulation-assignments"),
       import("../../api/src/routes/live-rooms"),
+      import("../../api/src/routes/klasik"),
     ]);
   routers = {
     admin: admin.adminRouter as unknown as Hono,
@@ -167,6 +169,7 @@ test.beforeAll(async () => {
     "simulation-assignments":
       assignments.simulationAssignments as unknown as Hono,
     "live-rooms": liveRooms.liveRooms as unknown as Hono,
+    klasik: klasik.klasik as unknown as Hono,
   };
 });
 

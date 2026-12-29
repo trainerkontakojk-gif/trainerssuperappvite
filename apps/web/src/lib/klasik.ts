@@ -1,0 +1,83 @@
+import type {
+  KlasikApplication,
+  KlasikCase,
+  KlasikCaseInput,
+  KlasikDecision,
+  KlasikPackage,
+  KlasikPackageInput,
+  KlasikPackageOption,
+  KlasikReview,
+  KlasikSettings,
+  KlasikUploadedDocument,
+} from "@trainers/types";
+import { unwrapResponse } from "./api";
+import { klasikClient } from "./api/rpc-client";
+
+/** KLASIK practice and its shared settings; the server checks the role. */
+export const klasikApi = {
+  settings: async (): Promise<KlasikSettings> =>
+    unwrapResponse(await klasikClient.settings.$get()),
+  /** Creates a case, or saves over the version that was opened. */
+  saveCase: async (
+    input: KlasikCaseInput,
+    opened: KlasikCase | null,
+  ): Promise<KlasikCase> =>
+    unwrapResponse(
+      opened
+        ? await klasikClient.cases[":id"].$put({
+            param: { id: opened.id },
+            json: { version: opened.version, input },
+          })
+        : await klasikClient.cases.$post({ json: input }),
+    ),
+  setCaseActive: async (id: string, isActive: boolean): Promise<KlasikCase> =>
+    unwrapResponse(
+      await klasikClient.cases[":id"].active.$put({
+        param: { id },
+        json: { isActive },
+      }),
+    ),
+  deleteCase: async (id: string) => {
+    await unwrapResponse(
+      await klasikClient.cases[":id"].$delete({ param: { id } }),
+    );
+  },
+  previewCase: async (
+    number: number | null,
+    input: KlasikCaseInput,
+  ): Promise<KlasikApplication> =>
+    unwrapResponse(
+      await klasikClient.cases.preview.$post({ json: { number, input } }),
+    ),
+  uploadDocument: async (dataUrl: string): Promise<KlasikUploadedDocument> =>
+    unwrapResponse(await klasikClient.documents.$post({ json: { dataUrl } })),
+  savePackage: async (
+    input: KlasikPackageInput,
+    opened: KlasikPackage | null,
+  ): Promise<KlasikPackage> =>
+    unwrapResponse(
+      opened
+        ? await klasikClient.packages[":id"].$put({
+            param: { id: opened.id },
+            json: { version: opened.version, input },
+          })
+        : await klasikClient.packages.$post({ json: input }),
+    ),
+  deletePackage: async (id: string) => {
+    await unwrapResponse(
+      await klasikClient.packages[":id"].$delete({ param: { id } }),
+    );
+  },
+  packages: async (): Promise<KlasikPackageOption[]> =>
+    unwrapResponse(await klasikClient.packages.$get()),
+  applications: async (packageId: string): Promise<KlasikApplication[]> =>
+    unwrapResponse(
+      await klasikClient.packages[":id"].applications.$get({
+        param: { id: packageId },
+      }),
+    ),
+  review: async (id: string, json: KlasikDecision): Promise<KlasikReview> =>
+    unwrapResponse(
+      await klasikClient.cases[":id"].review.$post({ param: { id }, json }),
+    ),
+};
