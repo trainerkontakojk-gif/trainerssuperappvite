@@ -44,6 +44,8 @@ const baseItem = {
   actor: { userId: "actor-1", email: "trainer@example.com", role: "trainer" },
 };
 
+// Daftar HP dan tabel ada bersamaan di jsdom (CSS tidak berlaku), jadi isi
+// dicari lewat tabelnya; daftar HP diuji di sidak-agent-detail-audit.spec.ts.
 describe("SidakSimulationHistory", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -54,7 +56,7 @@ describe("SidakSimulationHistory", () => {
   it("shows zero as a score, keeps the filter independent, and opens SIDAK detail", async () => {
     render(<SidakSimulationHistory agentId={agentId} />);
 
-    expect(await screen.findByText("0 / 100")).toBeTruthy();
+    expect(await screen.findByRole("cell", { name: "0 / 100" })).toBeTruthy();
     expect(getList).toHaveBeenCalledWith(expect.objectContaining({
       param: { id: agentId },
       query: { module: "all" },
@@ -107,7 +109,7 @@ describe("SidakSimulationHistory", () => {
     resolveFirst?.({ items: [{ ...baseItem, scenarioTitle: "Agent lama" }], nextCursor: null });
     resolveSecond?.({ items: [{ ...baseItem, scenarioTitle: "Agent baru" }], nextCursor: null });
 
-    expect(await screen.findByText("Agent baru")).toBeTruthy();
+    expect(await screen.findByRole("rowheader", { name: "Agent baru" })).toBeTruthy();
     expect(screen.queryByText("Agent lama")).toBeNull();
   });
 });

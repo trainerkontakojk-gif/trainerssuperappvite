@@ -93,7 +93,12 @@ export default function AgentTemuanTab({
   focusRequest = null,
   filtered = false,
 }: Props) {
-  const [openMonths, setOpenMonths] = useState<Set<string>>(new Set());
+  // Bulan yang dibuka atau ditutup pengguna; tanpa isi, bulan terbaru terbuka.
+  const [openOverrides, setOpenOverrides] = useState<
+    ReadonlyMap<string, boolean>
+  >(new Map());
+  const setMonthOpen = (key: string, open: boolean) =>
+    setOpenOverrides((current) => new Map(current).set(key, open));
   const [appliedNonce, setAppliedNonce] = useState<number | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -102,7 +107,7 @@ export default function AgentTemuanTab({
   if (focusRequest && focusRequest.nonce !== appliedNonce) {
     setAppliedNonce(focusRequest.nonce);
     const key = focusRequest.month + "-" + focusRequest.year;
-    if (!openMonths.has(key)) setOpenMonths(new Set(openMonths).add(key));
+    setMonthOpen(key, true);
   }
 
   useEffect(() => {
@@ -174,16 +179,6 @@ export default function AgentTemuanTab({
     return yearB - yearA || monthB - monthA;
   });
 
-  const toggleMonth = (key: string, open?: boolean) => {
-    setOpenMonths((current) => {
-      const next = new Set(current);
-      const shouldOpen = open ?? !next.has(key);
-      if (shouldOpen) next.add(key);
-      else next.delete(key);
-      return next;
-    });
-  };
-
   return (
     <div ref={rootRef} className="flex flex-col border-t border-border" aria-busy={loading}>
         {loading ? (
@@ -191,11 +186,11 @@ export default function AgentTemuanTab({
             Memuat pembaruan temuan…
           </p>
         ) : null}
-        {sortedKeys.map((key) => {
+        {sortedKeys.map((key, keyIndex) => {
           const [month, year] = key.split("-").map(Number);
           const monthItems = grouped[key] ?? [];
           const monthPhantoms = groupedPhantoms[key] ?? [];
-          const isOpen = openMonths.has(key);
+          const isOpen = openOverrides.get(key) ?? keyIndex === 0;
           const panelId = "temuan-month-panel-" + key;
           const headingId = "temuan-month-heading-" + key;
           const tickets: Record<string, { label: string; items: TemuanItem[] }> = {};
@@ -205,7 +200,7 @@ export default function AgentTemuanTab({
             const ticketKey = rawTicket ? rawTicket.toUpperCase() : "audit-" + item.id;
             if (!tickets[ticketKey]) {
               tickets[ticketKey] = {
-                label: rawTicket ? rawTicket.toUpperCase() : "AUDIT INTERNAL",
+                label: rawTicket ? rawTicket.toUpperCase() : "Audit Internal",
                 items: [],
               };
             }
@@ -218,7 +213,7 @@ export default function AgentTemuanTab({
             <Collapsible
               key={key}
               open={isOpen}
-              onOpenChange={(open) => toggleMonth(key, open)}
+              onOpenChange={(open) => setMonthOpen(key, open)}
               className="border-b border-border"
             >
               <section aria-labelledby={headingId}>
@@ -325,7 +320,7 @@ export default function AgentTemuanTab({
                                         aria-label={"Edit temuan " + item.indicatorName}
                                         title="Edit temuan"
                                         onClick={() => onEdit(item)}
-                                        className="min-h-[44px] min-w-[44px] text-info hover:bg-info/10 hover:text-info dark:hover:bg-info/10"
+                                        className="min-h-[44px] min-w-[44px] text-muted-foreground hover:text-foreground"
                                       >
                                         <Pencil className="size-4" aria-hidden="true" />
                                       </Button>
@@ -337,7 +332,7 @@ export default function AgentTemuanTab({
                                         title="Hapus temuan"
                                         onClick={() => onDelete(item)}
                                         disabled={deletingId === item.id}
-                                        className="min-h-[44px] min-w-[44px] text-destructive-text hover:bg-destructive/10 hover:text-destructive-text dark:hover:bg-destructive/10"
+                                        className="min-h-[44px] min-w-[44px] text-muted-foreground hover:bg-destructive/10 hover:text-destructive-text dark:hover:bg-destructive/10"
                                       >
                                         {deletingId === item.id ? (
                                           <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />

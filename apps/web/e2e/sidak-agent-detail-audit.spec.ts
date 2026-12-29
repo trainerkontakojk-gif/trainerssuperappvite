@@ -1,7 +1,8 @@
 /**
  * E2E perbaikan hasil audit detail agen (`/sidak/agents/:id`), 29 Des 2026:
  * konfirmasi hapus temuan, periode berjalan yang belum final, tiket akar
- * masalah sesuai rentang, filter Simulasi, dan rincian tanggal Heatmap di HP.
+ * masalah sesuai rentang, filter Simulasi, dan rincian tanggal Heatmap di HP,
+ * lalu tampilan yang disetujui Fajar lewat mockup di hari yang sama.
  *
  * Hermetic: semua `/api` di-mock lewat harness detail agen, data sintetis.
  * Rencana: `plans/markdown/audit-detail-agen-sidak.md`.
@@ -87,7 +88,6 @@ test.describe("Hapus temuan di tab Temuan", () => {
 
     await page.getByRole("tab", { name: "Temuan" }).click();
     const panel = page.getByRole("tabpanel", { name: "Temuan" });
-    await panel.getByRole("button", { name: /Juni 2026/ }).click();
     const remove = panel
       .getByRole("button", { name: "Hapus temuan Ketepatan Solusi" })
       .first();
@@ -313,6 +313,117 @@ test.describe("Heatmap dengan sentuhan", () => {
         page.getByRole("button", { name: "Buka TKT-2026-03-090 di tab Temuan" }),
       ).toBeInViewport({ ratio: 1 });
       await page.screenshot({ path: testInfo.outputPath("heatmap-hp.png") });
+    },
+  );
+});
+
+test.describe("Tampilan ringkas", () => {
+  test.slow();
+
+  test("Temuan: bulan terbaru langsung terbuka dan bisa ditutup", async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize(LAPTOP);
+    await open(page);
+    await page.getByRole("tab", { name: "Temuan" }).click();
+    const panel = page.getByRole("tabpanel", { name: "Temuan" });
+    const month = (name: RegExp) => panel.getByRole("button", { name });
+    await expect(month(/Juni 2026/)).toHaveAttribute("aria-expanded", "true");
+    await expect(month(/Mei 2026/)).toHaveAttribute("aria-expanded", "false");
+    await page.screenshot({ path: testInfo.outputPath("temuan.png") });
+
+    await month(/Juni 2026/).click();
+    await expect(month(/Juni 2026/)).toHaveAttribute("aria-expanded", "false");
+    await month(/Mei 2026/).click();
+    await expect(month(/Mei 2026/)).toHaveAttribute("aria-expanded", "true");
+    await expect(month(/Juni 2026/)).toHaveAttribute("aria-expanded", "false");
+  });
+
+  test("Heatmap: tanpa data durasi, batang kosong tidak ditampilkan", async ({
+    page,
+  }) => {
+    await page.setViewportSize(LAPTOP);
+    await open(page);
+    await page.getByRole("tab", { name: "Heatmap" }).click();
+    const profile = page.getByRole("group", { name: "Profil waktu temuan" });
+    await expect(
+      profile.getByText(/Belum ada temuan dengan durasi/),
+    ).toBeVisible();
+    await expect(
+      profile.getByRole("list", { name: "Temuan per kategori durasi" }),
+    ).toHaveCount(0);
+    await expect(profile.getByText(/perlu dicek/)).toHaveCount(0);
+  });
+
+  test(
+    "HP: riwayat Simulasi berupa daftar yang muat dan bisa dibuka",
+    { tag: "@hp" },
+    async ({ page }, testInfo) => {
+      await page.setViewportSize(PHONE);
+      await open(page);
+      const detailRequests: string[] = [];
+      await page.route(
+        (url) =>
+          url.pathname.startsWith(
+            `/api/v1/sidak/agents/${AGENT_ID}/simulations`,
+          ),
+        async (route) => {
+          const { pathname } = new URL(route.request().url());
+          if (!pathname.endsWith("/simulations")) {
+            detailRequests.push(pathname);
+            await route.fulfill({
+              status: 404,
+              json: {
+                success: false,
+                error: { code: "NOT_FOUND", message: "Sesi tidak ditemukan" },
+              },
+            });
+            return;
+          }
+          await route.fulfill({
+            json: {
+              success: true,
+              data: {
+                items: [
+                  {
+                    id: "s-1",
+                    module: "ketik",
+                    scenarioTitle: "Tagihan Kartu Kredit Ganda",
+                    occurredAt: "2026-10-14T02:12:00.000Z",
+                    durationSeconds: 300,
+                    score: 82,
+                    scoreScale: 100,
+                    reviewStatus: "completed",
+                    simulationSubject: {},
+                    actor: {
+                      userId: "u-1",
+                      email: "trainer@example.test",
+                      role: "trainer",
+                    },
+                  },
+                ],
+                nextCursor: null,
+              },
+            },
+          });
+        },
+      );
+      await page.getByRole("tab", { name: "Simulasi" }).click();
+      const row = page
+        .getByRole("list", { name: "Riwayat simulasi" })
+        .getByRole("button", { name: /Tagihan Kartu Kredit Ganda/ });
+      await expect(row).toContainText("82 / 100");
+      await expect(row).toContainText("Selesai");
+      await expect(
+        page.getByRole("table", { name: "Riwayat simulasi" }),
+      ).toBeHidden();
+      const box = (await row.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.x + box.width).toBeLessThanOrEqual(PHONE.width);
+      await page.screenshot({ path: testInfo.outputPath("simulasi-hp.png") });
+      await row.click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      expect(detailRequests.length).toBeGreaterThan(0);
     },
   );
 });

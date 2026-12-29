@@ -73,6 +73,51 @@ function formatWibDate(value: string): string {
   }).format(date);
 }
 
+function formatScore(score: number, scale: number): string {
+  return `${SCORE_FORMAT.format(score)} / ${scale}`;
+}
+
+/** Satu sesi di HP: tabel enam kolom tidak muat, jadi seluruh baris membuka sesi. */
+function HistoryListItem({
+  item,
+  onOpen,
+}: {
+  item: SidakSimulationSummary;
+  onOpen: (item: SidakSimulationSummary) => void;
+}) {
+  const review = REVIEW_LABELS[item.reviewStatus] ?? REVIEW_LABELS.not_started;
+  return (
+    <li className="border-b border-border">
+      <button
+        type="button"
+        onClick={() => onOpen(item)}
+        className="grid min-h-[44px] w-full grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-0.5 py-3 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      >
+        <span className="break-words text-label font-semibold text-foreground">
+          {item.scenarioTitle}
+        </span>
+        <span className="text-right text-label font-semibold tabular-nums text-foreground">
+          {item.score === null ? (
+            <>
+              <span aria-hidden="true">—</span>
+              <span className="sr-only">Belum ada skor</span>
+            </>
+          ) : (
+            formatScore(item.score, item.scoreScale)
+          )}
+        </span>
+        <span className="text-caption text-fg2">
+          {MODULE_LABELS[item.module]} · {formatWibDate(item.occurredAt)}
+        </span>
+        <span className="inline-flex items-center justify-end gap-1.5 text-caption text-fg2">
+          <span aria-hidden="true" className={cn("size-2 rounded-full", review.dot)} />
+          {review.label}
+        </span>
+      </button>
+    </li>
+  );
+}
+
 function HistoryRow({
   item,
   onOpen,
@@ -107,10 +152,10 @@ function HistoryRow({
           {review.label}
         </span>
       </td>
-      <td className="whitespace-nowrap px-3 py-2 text-right font-mono tabular-nums text-foreground">
+      <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-foreground">
         {item.score === null
           ? <span className="text-muted-foreground">—</span>
-          : `${SCORE_FORMAT.format(item.score)} / ${item.scoreScale}`}
+          : formatScore(item.score, item.scoreScale)}
       </td>
       <td className="whitespace-nowrap px-3 py-1 text-right">
         <Button
@@ -242,11 +287,24 @@ export default function SidakSimulationHistory({ agentId }: { agentId: string })
 
           {items.length > 0 ? (
             <>
+              <ul
+                role="list"
+                aria-label="Riwayat simulasi"
+                className="flex flex-col border-t border-border sm:hidden"
+              >
+                {items.map((item) => (
+                  <HistoryListItem
+                    key={`${item.module}-${item.id}`}
+                    item={item}
+                    onOpen={openDetail}
+                  />
+                ))}
+              </ul>
               <div
                 role="region"
                 aria-label="Gulir tabel riwayat simulasi"
                 tabIndex={0}
-                className="min-w-0 overflow-x-auto rounded-xl border border-border focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                className="hidden min-w-0 overflow-x-auto rounded-xl border border-border sm:block focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
               >
                 <table className="w-full border-collapse text-left text-label">
                   <caption className="sr-only">Riwayat simulasi</caption>

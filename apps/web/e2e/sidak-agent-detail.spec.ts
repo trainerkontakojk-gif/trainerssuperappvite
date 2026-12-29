@@ -46,12 +46,10 @@ async function openTab(page: Page, name: string) {
   return panel;
 }
 
-/** Buka tab Temuan dan perluas grup bulan pertama supaya isinya ter-render. */
+/** Buka tab Temuan; bulan terbaru langsung terbuka sehingga isinya ter-render. */
 async function openTemuanTab(page: Page) {
   const panel = await openTab(page, "Temuan");
   const group = panel.locator("button", { hasText: /temuan · / }).first();
-  await group.waitFor({ state: "visible" });
-  await group.click();
   await expect(group).toHaveAttribute("aria-expanded", "true");
   return panel;
 }
@@ -203,7 +201,7 @@ test.describe("Detail agent SIDAK: tab", () => {
     ).toHaveCount(0);
   });
 
-  test("accordion temuan menutup kembali saat layanan audit berubah", async ({
+  test("pilihan bulan temuan kembali ke bawaan saat layanan audit berubah", async ({
     page,
   }) => {
     const audit = startAudit();
@@ -214,12 +212,14 @@ test.describe("Detail agent SIDAK: tab", () => {
       .filter({ hasText: "Februari 2026" })
       .first();
 
-    await expect(february).toHaveAttribute("aria-expanded", "true");
+    // Ditutup pengguna di Call; layanan lain mulai lagi dari bulan terbaru terbuka.
+    await february.click();
+    await expect(february).toHaveAttribute("aria-expanded", "false");
     await page.getByRole("combobox", { name: "Pilihan layanan audit" }).click();
     await page.getByRole("option", { name: "Chat", exact: true }).click();
 
     await expect(february).toContainText("2 temuan");
-    await expect(february).toHaveAttribute("aria-expanded", "false");
+    await expect(february).toHaveAttribute("aria-expanded", "true");
   });
 
   test("tiap temuan menampilkan nilai 'dari 3' dan kategori parameternya", async ({
@@ -242,11 +242,6 @@ test.describe("Detail agent SIDAK: tab", () => {
     // Layanan Chat: dua temuan (nilai 2 dan 1) pada parameter non-kritis.
     await page.getByRole("combobox", { name: "Pilihan layanan audit" }).click();
     await page.getByRole("option", { name: "Chat", exact: true }).click();
-    await panel
-      .getByRole("button")
-      .filter({ hasText: "Februari 2026" })
-      .first()
-      .click();
 
     const nonCritical = panel
       .locator("article")

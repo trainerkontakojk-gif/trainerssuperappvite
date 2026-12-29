@@ -289,7 +289,7 @@ export default function SidakAgentHeatmapPanel({
                         key={`${ticket.noTiket}-${ticket.year}-${ticket.month}`}
                         type="button"
                         onClick={() => onOpenTicket(ticket)}
-                        className="inline-flex min-h-[44px] items-center self-start text-label font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                        className="inline-flex min-h-[44px] items-center self-start text-label font-medium text-foreground underline underline-offset-[3px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                       >
                         Buka {ticket.noTiket} di tab Temuan
                       </button>
@@ -302,7 +302,7 @@ export default function SidakAgentHeatmapPanel({
                   <dt className="text-caption text-muted-foreground">
                     Total temuan {data.year}
                   </dt>
-                  <dd className="font-mono text-h3 font-bold tabular-nums text-foreground">
+                  <dd className="text-h3 font-bold tabular-nums text-foreground">
                     {data.totalFindings}
                   </dd>
                 </div>
@@ -312,7 +312,7 @@ export default function SidakAgentHeatmapPanel({
                   </dt>
                   <dd
                     data-testid="agent-heatmap-fact-days"
-                    className="font-mono text-h3 font-bold tabular-nums text-foreground"
+                    className="text-h3 font-bold tabular-nums text-foreground"
                   >
                     {insights.activeDays}
                   </dd>
@@ -323,7 +323,7 @@ export default function SidakAgentHeatmapPanel({
                   </dt>
                   <dd
                     data-testid="agent-heatmap-fact-peak"
-                    className="font-mono text-h3 font-bold tabular-nums text-foreground"
+                    className="text-h3 font-bold tabular-nums text-foreground"
                   >
                     {insights.busiestDay
                       ? formatInsightDateShort(insights.busiestDay.date)
@@ -334,7 +334,7 @@ export default function SidakAgentHeatmapPanel({
                   <dt className="text-caption text-muted-foreground">
                     Temuan tanpa tanggal
                   </dt>
-                  <dd className="font-mono text-h3 font-bold tabular-nums text-foreground">
+                  <dd className="text-h3 font-bold tabular-nums text-foreground">
                     {data.missingDateFindingsAllPeriods}
                   </dd>
                 </div>

@@ -240,14 +240,12 @@ export default function AgentTrendTab({
 
         <p
           id={chartDescriptionId}
-          className={totalDescription ? "mt-1 text-label text-fg2" : "sr-only"}
+          className="sr-only"
         >
           {totalDescription}
-          {hasParameterDescription ? (
-            <span className="sr-only">
-              {" "}Rincian bulanan ada di tabel Temuan per parameter.
-            </span>
-          ) : null}
+          {hasParameterDescription
+            ? " Rincian bulanan ada di tabel Temuan per parameter."
+            : null}
         </p>
 
         {paramDatasets.length > 0 ? (
