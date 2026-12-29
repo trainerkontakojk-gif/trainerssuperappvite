@@ -28,10 +28,40 @@ interface Input {
   indicators: QAIndicator[];
   periodById: Map<string, QAPeriod>;
   hasFindings: boolean;
+  runningPeriod: DashboardInsights["runningPeriod"];
 }
 const fmt = formatInsightNumber;
 /** Kenaikan absolut minimal agar sebuah parameter menjadi fokus. */
 const FOCUS_MIN_INCREASE = 5;
+
+/**
+ * Pisahkan periode yang masih berjalan supaya angka yang belum penuh tidak
+ * dibandingkan dengan periode penuh. Bila hanya periode itu yang dipilih,
+ * angkanya tetap dipakai, tanpa pembanding.
+ */
+export function splitRunningPeriod(
+  trends: Pick<Input, "paramTrend" | "periodMetrics">,
+  runningPeriodId: string | undefined,
+): Pick<Input, "paramTrend" | "periodMetrics" | "runningPeriod"> {
+  const { paramTrend, periodMetrics } = trends;
+  const last = periodMetrics.at(-1);
+  if (!last || last.periodId !== runningPeriodId)
+    return { paramTrend, periodMetrics, runningPeriod: null };
+  const runningPeriod = { label: last.label, total: last.total };
+  if (periodMetrics.length === 1)
+    return { paramTrend, periodMetrics, runningPeriod };
+  return {
+    periodMetrics: periodMetrics.slice(0, -1),
+    paramTrend: {
+      labels: paramTrend.labels.slice(0, -1),
+      datasets: paramTrend.datasets.map((ds) => ({
+        ...ds,
+        data: ds.data.slice(0, -1),
+      })),
+    },
+    runningPeriod,
+  };
+}
 
 export function getDashboardParameterChanges(
   input: Pick<Input, "paramTrend" | "periodMetrics">,
@@ -88,6 +118,9 @@ export function buildDashboardInsights(input: Input): DashboardInsights | null {
     perAuditedLatest: perLatest === null ? null : roundTo(perLatest, 1),
     perAuditedPrevious: perPrevious === null ? null : roundTo(perPrevious, 1),
   };
+  // "Pilih rentang minimal dua bulan" keliru bila bulan keduanya belum selesai.
+  if (!previous && input.runningPeriod)
+    what.text = "Perbandingan muncul setelah dua periode selesai.";
   const { parameterChanges, focus } = getDashboardParameterChanges(input);
   let focusParameter: DashboardInsights["focusParameter"] = null;
   if (focus) {
@@ -200,6 +233,7 @@ export function buildDashboardInsights(input: Input): DashboardInsights | null {
     soWhat,
     focusParameter,
     nowWhat,
+    runningPeriod: input.runningPeriod,
     parameterChanges,
   };
 }

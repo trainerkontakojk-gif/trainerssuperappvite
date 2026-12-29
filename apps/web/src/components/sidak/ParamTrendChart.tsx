@@ -452,6 +452,8 @@ export default function ParamTrendChart({
               fontSize: "12px",
               fontWeight: "500",
               color: "var(--foreground)",
+              maxWidth: "min(16rem, 62vw)",
+              whiteSpace: "normal",
             }}
             formatter={(value: any, name: any, props: any) => {
               const isForecastSeries = String(props.dataKey).startsWith("forecast_");

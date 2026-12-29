@@ -64,11 +64,7 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
       ),
     ).toBe(true);
     await expect(page.getByRole("main").getByText(/\d\.\d%/)).toHaveCount(0);
-    await expect(
-      page.getByText(
-        "Jumlah temuan, bukan tingkat kesalahan. % = porsi dari total Senin–Minggu.",
-      ),
-    ).toBeVisible();
+    await expect(page.getByText(/bukan tingkat kesalahan/)).toHaveCount(0);
     await page.screenshot({
       path: testInfo.outputPath("dashboard-hp.png"),
       fullPage: true,
@@ -144,7 +140,9 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
       kpis.getByText("Tiket dengan temuan", { exact: true }),
     ).toBeVisible();
     await expect(kpis.getByText("Rata-rata Temuan per Agen")).toHaveCount(0);
-    await expect(kpis.getByText(`vs ${PREVIOUS_LABEL}`)).toBeVisible();
+    await expect(
+      kpis.getByText(`Perubahan: ${LATEST_LABEL} dibanding ${PREVIOUS_LABEL}`),
+    ).toBeVisible();
 
     // Perkiraan satu baris di kepala Tren temuan.
     const trend = page.getByRole("region", { name: "Tren temuan" });
@@ -187,7 +185,7 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
     );
     await expect(priorityAgent).toContainText("84,5");
     await expect(priorityAgent).toContainText("12");
-    await expect(priorityAgent).toContainText("Ada temuan kritikal");
+    await expect(priorityAgent).toContainText("Kritikal");
     // Ranking page reads `service_type`, so the link must carry it verbatim.
     await expect(
       page
@@ -222,13 +220,18 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
     );
     const heatmap = page.getByRole("region", { name: "Kapan temuan terjadi" });
     await expect(
-      heatmap.getByText(`Puncak: 2 Mei ${YEAR} · 8 temuan`),
+      heatmap.getByText(`Paling banyak pada 2 Mei ${YEAR}, 8 temuan`),
     ).toBeVisible();
+    // Catatannya di balik ⓘ, tidak lagi di bawah grafik.
+    await heatmap
+      .getByRole("button", { name: "Tentang Kapan temuan terjadi" })
+      .click();
     await expect(
-      heatmap.getByText(
-        "Jumlah temuan, bukan tingkat kesalahan. % = porsi dari total Senin–Minggu.",
-      ),
-    ).toBeVisible();
+      page.getByRole("dialog", { name: "Tentang Kapan temuan terjadi" }),
+    ).toHaveText(
+      "Dihitung per tanggal layanan. Angka adalah jumlah temuan, bukan tingkat kesalahan.",
+    );
+    await page.keyboard.press("Escape");
     // Weekday distribution, not a second monthly chart next to Tren temuan.
     await expect(
       heatmap.getByRole("img", {
@@ -239,24 +242,9 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
       }),
     ).toBeVisible();
     await expect(heatmap.getByRole("img", { name: /Mei:/ })).toHaveCount(0);
-    const heatmapStats = heatmap.getByRole("list", {
-      name: "Statistik pola harian",
-    });
-    await expect(heatmapStats.getByText("Hari dengan temuan")).toBeVisible();
     await expect(
-      heatmapStats.getByText("3 hari", { exact: true }),
-    ).toBeVisible();
-    await expect(
-      heatmapStats.getByText("Rata-rata per hari aktif"),
-    ).toBeVisible();
-    await expect(
-      heatmapStats.getByText("5 temuan", { exact: true }),
-    ).toBeVisible();
-    await expect(heatmapStats.getByText("Porsi akhir pekan")).toBeVisible();
-    await expect(heatmapStats.getByText("80%", { exact: true })).toBeVisible();
-    await expect(
-      heatmapStats.getByText("12 dari 15 temuan", { exact: true }),
-    ).toBeVisible();
+      heatmap.getByRole("list", { name: "Statistik pola harian" }),
+    ).toHaveCount(0);
     await expect(heatmap.locator("details")).toHaveCount(0);
     await expect(
       heatmap.getByRole("link", { name: "Kalender lengkap" }),
@@ -452,7 +440,7 @@ test.describe("Dashboard SIDAK insights (hermetic)", () => {
 
     const forecast = page.getByRole("group", { name: "Perkiraan temuan" });
     await expect(
-      forecast.getByText("Belum ada proyeksi untuk filter ini."),
+      forecast.getByRole("button", { name: "Buat proyeksi" }),
     ).toBeVisible();
     await expect(
       page

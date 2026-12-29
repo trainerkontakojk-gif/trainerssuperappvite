@@ -72,7 +72,7 @@ export default function KpiCard({
                 margin={{ top: 2, right: 2, left: 2, bottom: 2 }}
               >
                 <Area
-                  type="monotone"
+                  type="linear"
                   dataKey="value"
                   stroke="var(--fg2)"
                   strokeWidth={1.5}
@@ -99,9 +99,6 @@ export default function KpiCard({
                 <DeltaIcon className="size-3.5" aria-hidden="true" />
               )}
               {delta.text}
-            </span>
-            <span className="text-muted-foreground">
-              {delta.comparisonLabel}
             </span>
           </span>
         ) : null}

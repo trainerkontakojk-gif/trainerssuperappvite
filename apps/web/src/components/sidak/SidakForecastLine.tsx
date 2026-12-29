@@ -45,9 +45,7 @@ function ForecastText({
     );
   }
   if (loading) return <>Memuat proyeksi…</>;
-  return hasEnoughPeriods ? (
-    <>Belum ada proyeksi untuk filter ini.</>
-  ) : (
+  return hasEnoughPeriods ? null : (
     <>Proyeksi butuh minimal dua periode.</>
   );
 }
@@ -67,7 +65,7 @@ export default function SidakForecastLine({
       aria-busy={loading}
       className="-my-2 flex flex-wrap items-center gap-x-1 max-sm:[&>button]:-ml-2"
     >
-      <p role="status" className="mr-2 text-label text-fg2">
+      <p role="status" className="mr-2 text-label text-fg2 empty:mr-0">
         <ForecastText
           summary={summary}
           loading={loading}

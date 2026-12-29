@@ -16,10 +16,8 @@ function formatShare(total: number, sum: number) {
 const WEEKDAY_SHORT = WEEKDAY_FULL.map((label) => label.slice(0, 3));
 
 /**
- * Bar jumlah temuan per hari dalam minggu (Senin–Minggu). Dipakai Dashboard
- * dan di bawah kalender Heatmap supaya hari bisa dibandingkan sekilas. Angka
- * tiap bar tertulis, dengan persentase (porsi dari total Senin–Minggu) di
- * bawahnya bila hari itu ada temuan; bar tertinggi diberi warna penuh.
+ * Bar jumlah temuan per hari dalam minggu (Senin–Minggu) di Dashboard. Angka
+ * tiap bar tertulis di atasnya; bar tertinggi diberi warna penuh.
  */
 export function SidakWeekdayBars({
   totals,
@@ -81,11 +79,6 @@ export function SidakWeekdayBars({
                     >
                       {INTEGER.format(total)}
                     </span>
-                    {total > 0 ? (
-                      <span className="text-caption whitespace-nowrap text-muted-foreground">
-                        {formatShare(total, sum)}
-                      </span>
-                    ) : null}
                   </span>
                 </div>
               </div>
