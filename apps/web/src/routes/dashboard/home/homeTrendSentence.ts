@@ -1,5 +1,5 @@
 /**
- * Kalimat "apa yang terjadi" untuk kartu Tren temuan QA di Beranda.
+ * Kalimat "apa yang terjadi" untuk kartu Tren temuan di Beranda.
  *
  * Teksnya berasal dari `describeFindingsChange` di `@trainers/types`, fungsi
  * pure yang juga dipakai ringkasan dashboard SIDAK, sehingga Beranda dan SIDAK
@@ -8,8 +8,8 @@
  */
 import {
   describeFindingsChange,
-  findingsPerAudited,
-  formatInsightNumber,
+  formatSidakForecastPeriod,
+  getSidakOpenForecastPeriod,
   type FindingsChangeCopy,
   type FindingsPeriod,
 } from "@trainers/types";
@@ -17,14 +17,21 @@ import {
 /** Satu periode pada grafik: temuan dan jumlah agen yang diaudit. */
 export type TrendPeriod = FindingsPeriod;
 
-/** Angka gaya Indonesia dengan maksimal satu desimal, mis. "1,1". */
-export const formatTrendNumber = formatInsightNumber;
-
-/** Temuan per agen diaudit; null bila tidak ada agen diaudit. */
-export const perAudited = findingsPerAudited;
+const normalizeLabel = (label: string) => label.replace(/^Agt /, "Agu ");
 
 /**
- * `latest` = periode terakhir di grafik, `previous` = periode sebelumnya.
+ * Periode QA yang masih berjalan. Angkanya belum penuh, jadi tidak dibandingkan
+ * dengan periode penuh (aturan yang sama dengan Dashboard SIDAK).
+ */
+export function isRunningPeriod(label: string): boolean {
+  return (
+    normalizeLabel(label) ===
+    normalizeLabel(formatSidakForecastPeriod(getSidakOpenForecastPeriod()))
+  );
+}
+
+/**
+ * `latest` = periode selesai terakhir di grafik, `previous` = periode sebelumnya.
  * Null bila belum ada periode sama sekali (kartu sudah menampilkan keadaan
  * kosongnya sendiri).
  */

@@ -1426,15 +1426,15 @@ test("grafik layanan menyorot periode berjalan dan selisih dari proyeksi", async
 
   const chart = trendSection(page);
   await expect(chart.getByText("Periode berjalan", { exact: true })).toBeVisible();
-  await expect(chart.locator("circle.sidak-chart-partial-dot")).toHaveCount(1);
-  await expect(chart.locator("circle.sidak-chart-partial-dot")).toHaveAttribute("stroke", "var(--warning)");
-  await expect(chart.getByTestId("chart-legend").locator("span.border-warning")).toHaveCount(1);
+  await expect(chart.locator("rect.sidak-chart-partial-dot")).toHaveCount(1);
+  await expect(chart.locator("rect.sidak-chart-partial-dot")).toHaveAttribute("stroke", "var(--foreground)");
+  await expect(chart.getByTestId("chart-legend").locator("span.border-foreground")).toHaveCount(1);
   const strip = chart.getByTestId("forecast-key-figures");
   await expect(strip).toContainText("Nov 26");
   await expect(strip.getByTestId("forecast-last-value")).toHaveText("12");
   await expect(strip.getByTestId("forecast-running-value")).toHaveText("2");
   await expect(strip.locator("dt").filter({ hasText: /^Des 26$/ })).toHaveCount(1);
-  await expect(strip.getByTestId("forecast-running-value")).toHaveClass(/text-warning/);
+  await expect(strip.getByTestId("forecast-running-value")).not.toHaveClass(/text-warning/);
   await expect(strip.getByTestId("forecast-month-value")).toHaveText("18");
   await expect(chart.locator("svg text").filter({ hasText: /^Des 26$/ })).toHaveCount(1);
   await expect(chart.locator("[data-chart-label=actual]").filter({ hasText: /^2$/ })).toHaveCount(0);
@@ -1448,9 +1448,9 @@ test("grafik layanan menyorot periode berjalan dan selisih dari proyeksi", async
   await expect(plot.getByText("Gap: −12,1", { exact: true })).toBeVisible();
   await expect(plot.getByText("Di bawah proyeksi", { exact: true })).toBeVisible();
   const gapLine = chart.locator(".forecast-gap-line line");
-  const runningDot = chart.locator("circle.sidak-chart-partial-dot");
-  await expect(gapLine).toHaveAttribute("x1", (await runningDot.getAttribute("cx"))!);
-  await expect(gapLine).toHaveAttribute("y2", (await runningDot.getAttribute("cy"))!);
+  const runningDot = chart.locator("rect.sidak-chart-partial-dot");
+  await expect(gapLine).toHaveAttribute("x1", (await runningDot.getAttribute("data-cx"))!);
+  await expect(gapLine).toHaveAttribute("y2", (await runningDot.getAttribute("data-cy"))!);
   await expect(chart.locator(".forecast-range-band")).toBeVisible();
 
   await page.setViewportSize({ width: 390, height: 844 });
@@ -1476,7 +1476,7 @@ test("label titik grafik berhalo dan periode berjalan dibuka lewat kartu detail 
 
   const chart = trendSection(page);
   const plot = chart.locator(".recharts-wrapper");
-  const runningDot = chart.locator("circle.sidak-chart-partial-dot");
+  const runningDot = chart.locator("rect.sidak-chart-partial-dot");
   await expect(runningDot).toBeVisible();
   await expect(plot.locator("[data-chart-label=forecast]").filter({ hasText: /^14,1$/ })).toHaveCount(0);
   const labels = plot.locator("[data-chart-label]");
@@ -1547,10 +1547,10 @@ for (const [running, gap] of [[16, "Gap: +1,9"], [2, "Gap: −12,1"]] as const) 
     await expect(plot.getByText(gap, { exact: true })).toBeVisible();
     const gapBox = (await plot.locator("rect.forecast-gap-box").boundingBox())!;
     expect(overlaps((await count.boundingBox())!, gapBox)).toBe(false);
-    const runningDot = plot.locator("circle.sidak-chart-partial-dot");
+    const runningDot = plot.locator("rect.sidak-chart-partial-dot");
     expect(overlaps((await runningDot.boundingBox())!, gapBox)).toBe(false);
     // Label juga tidak menutupi titik proyeksi di bulan yang sama.
-    const projectionDot = plot.locator(`circle[cx="${await runningDot.getAttribute("cx")}"]:not(.sidak-chart-partial-dot)`);
+    const projectionDot = plot.locator(`rect.sidak-chart-forecast-dot[data-cx="${await runningDot.getAttribute("data-cx")}"]`);
     await expect(projectionDot).toHaveCount(1);
     expect(overlaps((await count.boundingBox())!, (await projectionDot.boundingBox())!)).toBe(false);
     // Kotak Gap digambar di depan garis proyeksi (lapisan Recharts mengikuti urutan dokumen).
@@ -1579,7 +1579,7 @@ test("Forecast tetap menampilkan periode berjalan saat proyeksi belum tersedia",
   const chart = trendSection(page);
   await expect(chart.getByText("Periode berjalan", { exact: true })).toBeVisible();
   await expect(chart.getByText("Proyeksi membutuhkan minimal 2 periode QA yang sudah selesai.")).toBeVisible();
-  await expect(chart.locator("circle.sidak-chart-partial-dot")).toBeVisible();
+  await expect(chart.locator("rect.sidak-chart-partial-dot")).toBeVisible();
   await expect(chart.locator("[data-chart-label=forecast]")).toHaveCount(0);
   await expect(chart.locator(".forecast-gap-line")).toHaveCount(0);
   expect(service).toHaveLength(0);

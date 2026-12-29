@@ -279,7 +279,7 @@ function attentionSection(page: Page) {
 }
 
 function trendCard(page: Page) {
-  return page.getByRole("region", { name: "Tren temuan QA" });
+  return page.getByRole("region", { name: "Tren temuan" });
 }
 
 /** Nilai `<dd>` milik `<dt>` dengan teks persis `label`. */
@@ -321,14 +321,14 @@ test.describe("Beranda staff", () => {
     ).toHaveAttribute("href", "/sidak/input");
 
     await expect(
-      main.getByRole("heading", { name: "Tren temuan QA" }),
+      main.getByRole("heading", { name: "Tren temuan" }),
     ).toBeVisible();
     const order = await main
       .getByRole("heading", { level: 2 })
       .allTextContents();
     const expected = [
       "Perlu perhatian",
-      "Tren temuan QA",
+      "Tren temuan",
       "Temuan per layanan",
       "Aktivitas terakhir",
       "Pintasan",
@@ -538,7 +538,7 @@ test.describe("Beranda staff", () => {
       section.getByText("Daftar tindakan belum dapat dimuat"),
     ).toBeVisible({ timeout: 20000 });
     await expect(
-      content(page).getByRole("heading", { name: "Tren temuan QA" }),
+      content(page).getByRole("heading", { name: "Tren temuan" }),
     ).toBeVisible();
 
     // Rute yang didaftarkan belakangan didahulukan Playwright.
@@ -613,13 +613,11 @@ test.describe("Beranda staff", () => {
 
     const stats = card.locator("dl");
     await expect(stat(stats, "Temuan 6 bulan")).toHaveText("254");
-    await expect(stat(stats, "Sep 26 vs Agu 26")).toHaveText("−25% turun");
-    // Tahap 3: temuan per agen diaudit periode terakhir, arah vs sebelumnya.
-    await expect(stat(stats, "Per agen diaudit")).toHaveText("1,1 turun");
-    await expect(stat(stats, "Agen diaudit")).toHaveText("32");
+    await expect(stat(stats, "Sep 26 dibanding Agu 26")).toHaveText("Turun 25%");
+    // Per agen diaudit ada di kalimat bawah grafik, tidak diulang sebagai angka.
+    await expect(stats.locator("dt")).toHaveCount(2);
     await expect(card.locator(".home-chart-line")).toHaveAttribute("d", /^M[^C]+L/);
     await expect(card.locator("linearGradient")).toHaveCount(0);
-    await expect(stat(stats, "Layanan aktif")).toHaveText("2");
     await expect(chartRows(card)).toHaveCount(6);
 
     // Urutan klik bebas: bulan akhir tidak pernah sebelum bulan awal.
@@ -636,13 +634,11 @@ test.describe("Beranda staff", () => {
     ]);
     await pickFromTrigger(service, "Chat");
     await expect(stat(stats, "Temuan 3 bulan")).toHaveText("43");
-    await expect(stat(stats, "Sep 26 vs Agu 26")).toHaveText("−20% turun");
+    await expect(stat(stats, "Sep 26 dibanding Agu 26")).toHaveText("Turun 20%");
     // Volume turun tidak otomatis berarti baik: laju per agen justru naik.
     await expect(
-      stat(stats, "Sep 26 vs Agu 26").locator(".home-good, .home-bad"),
+      stat(stats, "Sep 26 dibanding Agu 26").locator(".home-good, .home-bad"),
     ).toHaveCount(0);
-    // Layanan terpilih memakai agen diaudit layanan itu: 12/6 vs 15/15.
-    await expect(stat(stats, "Per agen diaudit")).toHaveText("2 naik");
 
     // "Semua bulan" berarti semua bulan yang sudah berjalan, bukan 12 bulan.
     await (await openMonthRange(range))
@@ -672,10 +668,11 @@ test.describe("Beranda staff", () => {
 
     // Turun ≥5% dan per agen diaudit juga turun (40/20 → 30/28).
     await expect(
-      card.getByText("Temuan turun 25% dari Agu 26", { exact: true }),
+      card.getByText("Sep 26 dibanding Agu 26", { exact: true }),
     ).toBeVisible({ timeout: 20000 });
+    await expect(card).not.toContainText("Temuan turun 25%");
     await expect(card).toContainText(
-      "Rata-rata temuan per agen diaudit juga turun (2 → 1,1), jadi kualitas membaik.",
+      "Rata-rata temuan per agen diaudit juga turun (dari 2 menjadi 1,1), jadi kualitas membaik.",
     );
     // "Semua layanan" tidak mengirim `layanan`; buka periode terakhir berdata,
     // bukan Januari–Oktober (September adalah periode terakhir pada fixture).
@@ -687,7 +684,7 @@ test.describe("Beranda staff", () => {
     // Turun 20% tetapi per agen diaudit naik (15/15 → 12/6): ikut jumlah audit.
     await pickFromTrigger(selectTrigger(card, "Layanan"), "Chat");
     await expect(card).toContainText(
-      "Rata-rata temuan per agen diaudit tidak turun (1 → 2). Penurunan ini karena lebih sedikit agen diaudit, belum tentu kualitas membaik.",
+      "Rata-rata temuan per agen diaudit tidak turun (dari 1 menjadi 2). Penurunan ini karena lebih sedikit agen diaudit, belum tentu kualitas membaik.",
     );
     expect(await link.getAttribute("href")).toContain("layanan=chat");
 
@@ -792,7 +789,7 @@ test.describe("Beranda staff", () => {
       });
       await expect(selectTrigger(card, "Layanan")).toHaveCount(0);
       await expect(card.locator(".home-section-sub")).toHaveText(
-        "Jumlah temuan per bulan. Kotak kosong menandai periode berjalan.",
+        "Jumlah temuan per bulan",
         { useInnerText: true },
       );
       // Subjudul berada di bawah judul, jadi rata kiri seperti judulnya.
@@ -822,7 +819,53 @@ test.describe("Beranda staff", () => {
     },
   );
 
-  test("temuan per layanan: periode terakhir, porsi, perubahan, tautan SIDAK", async ({
+  test(
+    "periode berjalan tidak ikut dibandingkan di tren maupun per layanan",
+    { tag: "@hp" },
+    async ({ page }, testInfo) => {
+      if (testInfo.project.name === "hp")
+        await page.setViewportSize({ width: 412, height: 839 });
+      // Oktober masih berjalan: 4 temuan, jauh di bawah September yang penuh.
+      const october = {
+        ...PERIODS.at(-1)!,
+        month: 10,
+        label: "Okt 26",
+        call: 3,
+        chat: 1,
+      };
+      const audit = await openHermeticShell(page, {
+        path: "/dashboard",
+        apiMocks: mocks(ok([]), 200, (start, end) =>
+          seriesFrom(
+            [...PERIODS, october].filter(
+              (p) => p.month >= start && p.month <= end,
+            ),
+          ),
+        ),
+      });
+      const card = trendCard(page);
+      await expect(
+        stat(card.locator("dl"), "Sep 26 dibanding Agu 26"),
+      ).toHaveText("Turun 25%", { timeout: 20000 });
+      await expect(card).toContainText(
+        "Okt 26 masih berjalan, 4 temuan sejauh ini.",
+      );
+      const services = page.getByRole("region", {
+        name: "Temuan per layanan",
+      });
+      await expect(services).toContainText(
+        "30 temuan pada Sep 26, dibanding Agu 26",
+      );
+      await expect(services.getByRole("listitem").first()).toHaveText(
+        /Call\s*18\s*−28%/,
+      );
+      await card.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: testInfo.outputPath("berjalan.png") });
+      expectHermetic(audit);
+    },
+  );
+
+  test("temuan per layanan: periode terakhir, perubahan, tautan SIDAK", async ({
     page,
   }) => {
     const audit = await openHermeticShell(page, {
@@ -836,9 +879,9 @@ test.describe("Beranda staff", () => {
     });
     const rows = card.getByRole("listitem");
     await expect(rows).toHaveCount(2);
-    // Porsi dari 30 temuan; perubahan vs Agu 26 (25/15).
-    await expect(rows.nth(0)).toHaveText(/Call\s*18\s*60%\s*−28%/);
-    await expect(rows.nth(1)).toHaveText(/Chat\s*12\s*40%\s*−20%/);
+    // Perubahan vs Agu 26 (25/15).
+    await expect(rows.nth(0)).toHaveText(/Call\s*18\s*−28%/);
+    await expect(rows.nth(1)).toHaveText(/Chat\s*12\s*−20%/);
     await expect(
       card.getByRole("link", { name: "Buka Dashboard SIDAK" }),
     ).toHaveAttribute("href", "/sidak");
@@ -851,8 +894,8 @@ test.describe("Beranda staff", () => {
 
     await pickMonthRange(range, "Juli", "Agustus");
     await expect(card).toContainText("40 temuan pada Agu 26");
-    await expect(rows.nth(0)).toHaveText(/Call\s*25\s*63%\s*−7%/);
-    await expect(rows.nth(1)).toHaveText(/Chat\s*15\s*38%\s*−6%/);
+    await expect(rows.nth(0)).toHaveText(/Call\s*25\s*−7%/);
+    await expect(rows.nth(1)).toHaveText(/Chat\s*15\s*−6%/);
     // Periode terakhir di header tidak ikut menyempit bersama filter.
     await expect(content(page)).toContainText("Periode QA terakhir: Sep 26");
     expectHermetic(audit);
@@ -870,21 +913,21 @@ test.describe("Beranda staff", () => {
       timeout: 20000,
     });
     const rows = card.getByRole("listitem");
-    await expect(rows.nth(0)).toHaveText(/Chat\s*20\s*69%\s*\+100%/);
-    await expect(rows.nth(1)).toHaveText(/Call\s*9\s*31%\s*−10%/);
+    await expect(rows.nth(0)).toHaveText(/Chat\s*20\s*\+100%/);
+    await expect(rows.nth(1)).toHaveText(/Call\s*9\s*−10%/);
     const changeColor = (row: Locator) =>
       row
         .locator(".home-bar-change")
         .evaluate((el) => getComputedStyle(el).color);
-    const shareColor = (row: Locator) =>
+    const nameColor = (row: Locator) =>
       row
-        .locator(".home-bar-share")
+        .locator(".home-bar-name")
         .evaluate((el) => getComputedStyle(el).color);
     expect(await changeColor(rows.nth(0))).not.toBe(
-      await shareColor(rows.nth(0)),
+      await nameColor(rows.nth(0)),
     );
     expect(await changeColor(rows.nth(1))).not.toBe(
-      await shareColor(rows.nth(1)),
+      await nameColor(rows.nth(1)),
     );
     await expect(card).toContainText("Chat naik paling tajam.");
     await expect(
@@ -934,10 +977,10 @@ test.describe("Beranda staff", () => {
     const rows = card.getByRole("listitem");
     await expect(rows).toHaveCount(2);
     await expect(rows.filter({ hasText: "Call" })).toHaveText(
-      /Call\s*0\s*0%\s*−100%/,
+      /Call\s*0\s*−100%/,
     );
     await expect(rows.filter({ hasText: "Chat" })).toHaveText(
-      /Chat\s*0\s*0%\s*−100%/,
+      /Chat\s*0\s*−100%/,
     );
     await expect(
       card.getByRole("link", { name: "Buka Dashboard SIDAK" }),
@@ -968,7 +1011,7 @@ test.describe("Beranda staff", () => {
       },
       {
         rows: [RISING_PERIODS[0], { ...RISING_PERIODS[1], call: 10, chat: 10 }],
-        text: "Temuan stabil (+0%)",
+        text: "Jumlah temuan Sep 26 hampir sama dengan Agu 26.",
       },
     ]) {
       const audit = await openHermeticShell(page, {

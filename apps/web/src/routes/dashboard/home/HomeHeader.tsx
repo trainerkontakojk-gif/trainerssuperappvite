@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { pageTitleClass } from "@/components/ui/page-header";
 
 const TIME_ZONE = "Asia/Jakarta";
 const DATE = new Intl.DateTimeFormat("id-ID", {
@@ -39,7 +40,7 @@ export function HomeHeader({
   return (
     <header className="home-head">
       <div className="min-w-0">
-        <h1 className="font-display text-h2 font-bold leading-tight tracking-[-0.03em] text-fg text-balance">
+        <h1 className={pageTitleClass}>
           {greeting(now)}, {firstName}.
         </h1>
         <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5 text-label text-fg2">

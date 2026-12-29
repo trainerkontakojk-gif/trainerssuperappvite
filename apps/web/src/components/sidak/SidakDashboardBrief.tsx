@@ -3,6 +3,7 @@ import type { DashboardInsightTone, DashboardInsights } from "@trainers/types";
 import { useAuthStore } from "../../store/authStore";
 import { isCapabilityAllowed } from "../../lib/app-config";
 import { sidakRankingUrl } from "../../lib/sidak-ranking-url";
+import { panelLinkClass } from "./SidakDashboardPanel";
 import { buttonVariants } from "../ui/button";
 
 const VERDICT: Record<DashboardInsightTone, string> = {
@@ -42,7 +43,7 @@ export default function SidakDashboardBrief({
   return (
     <section
       aria-labelledby="sidak-brief-title"
-      className="rounded-xl border border-border bg-surface-elevated"
+      className="rounded-xl border border-border bg-surface"
     >
       <h2 id="sidak-brief-title" className="sr-only">
         Kesimpulan
@@ -88,10 +89,7 @@ export default function SidakDashboardBrief({
         {nowWhat.action === "open_ranking" && (
           <Link
             to={sidakRankingUrl(serviceType, selectedYear)}
-            className={buttonVariants({
-              variant: "outline",
-              className: "min-h-[44px] shrink-0",
-            })}
+            className={panelLinkClass}
           >
             Lihat ranking
           </Link>

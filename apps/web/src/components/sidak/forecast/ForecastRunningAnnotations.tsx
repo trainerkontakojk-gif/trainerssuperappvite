@@ -60,7 +60,7 @@ export function RunningBand({ x, y, width, height }: {
 
   return (
     <g aria-hidden="true" pointerEvents="none">
-      <rect x={x} y={y} width={width} height={height} fill="var(--warning)" fillOpacity={0.07} />
+      <rect x={x} y={y} width={width} height={height} fill="var(--fg)" fillOpacity={0.02} />
       <g className={DESKTOP_ANNOTATION}>
         <rect x={center - badgeWidth / 2} y={y - 32} width={badgeWidth} height={24} rx={6} fill="var(--card)" stroke="var(--border)" />
         <text x={center} y={y - 16} textAnchor="middle" fontSize={12} fontWeight={500} fill="var(--foreground)">
@@ -117,7 +117,7 @@ export function RunningCount({ x, y, projectedValue, details }: {
   const label = countLabelPosition({ x, y }, plot, projectedY);
   return (
     <text aria-hidden="true" className={DESKTOP_ANNOTATION} x={label.x} y={label.y}
-      fontSize={12} fontWeight={600} textAnchor="middle" fill="var(--warning)" pointerEvents="none"
+      fontSize={12} fontWeight={600} textAnchor="middle" fill="var(--foreground)" pointerEvents="none"
       stroke="var(--card)" strokeWidth={4} strokeLinejoin="round" paintOrder="stroke">
       {details.count}
     </text>
@@ -215,7 +215,7 @@ export function RunningDetailsCard({ month, value, overlay, details, range, onCl
           <X className="size-4" aria-hidden="true" />
         </button>
       </div>
-      <p className="font-semibold text-warning">{details.count}</p>
+      <p className="font-semibold text-foreground">{details.count}</p>
       {details.projected !== null && <p className="text-muted-foreground">{METHOD_LABEL}: {details.projected}</p>}
       {range && <p className="text-muted-foreground">Kisaran perkiraan: {range}</p>}
       {details.gap && (
@@ -230,7 +230,7 @@ export function RunningDetailsSummary({ month, details }: { month: string; detai
   return (
     <p data-testid="forecast-running-summary" className="flex flex-wrap items-baseline gap-x-2 gap-y-1 border-t border-border pt-2 text-caption @min-[720px]/forecast-chart:sr-only">
       <span className="font-medium">{month} · {PERIOD_LABEL}</span>
-      <span className="font-semibold text-warning">{details.count}</span>
+      <span className="font-semibold text-foreground">{details.count}</span>
       {details.projected !== null && (
         <>
           <span className="text-muted-foreground">{METHOD_LABEL}: {details.projected}</span>

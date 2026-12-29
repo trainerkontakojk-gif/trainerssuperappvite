@@ -303,7 +303,7 @@ test.describe("Redesign Dashboard SIDAK (hermetic)", () => {
       plot.getByText("2 temuan berjalan", { exact: true }),
     ).toBeVisible();
     await expect(plot.getByText("Gap: −12,1", { exact: true })).toBeVisible();
-    await expect(panel.locator("circle.sidak-chart-partial-dot")).toHaveCount(
+    await expect(panel.locator("rect.sidak-chart-partial-dot")).toHaveCount(
       1,
     );
 

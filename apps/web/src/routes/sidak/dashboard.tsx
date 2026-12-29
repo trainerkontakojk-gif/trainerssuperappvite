@@ -52,12 +52,12 @@ function DashboardSkeleton() {
       data-testid="sidak-dashboard-skeleton"
       className="space-y-5 motion-safe:animate-pulse"
     >
-      <div className="h-[58px] rounded-xl border border-border bg-surface-elevated max-sm:h-[140px]" />
-      <div className="h-[152px] rounded-xl border border-border bg-surface-elevated max-sm:h-[262px]" />
-      <div className="h-[420px] rounded-xl border border-border bg-surface-elevated max-sm:h-[490px]" />
+      <div className="h-[58px] rounded-xl border border-border bg-surface max-sm:h-[140px]" />
+      <div className="h-[152px] rounded-xl border border-border bg-surface max-sm:h-[262px]" />
+      <div className="h-[420px] rounded-xl border border-border bg-surface max-sm:h-[490px]" />
       <div className="grid gap-5 @[880px]/dashboard:grid-cols-2">
-        <div className="h-[480px] rounded-xl border border-border bg-surface-elevated" />
-        <div className="h-[480px] rounded-xl border border-border bg-surface-elevated" />
+        <div className="h-[480px] rounded-xl border border-border bg-surface" />
+        <div className="h-[480px] rounded-xl border border-border bg-surface" />
       </div>
     </div>
   );
@@ -536,7 +536,7 @@ export default function SidakDashboardPage() {
             />
             <section
               aria-labelledby="sidak-kpi-title"
-              className="rounded-xl border border-border bg-surface-elevated"
+              className="rounded-xl border border-border bg-surface"
             >
               <h2 id="sidak-kpi-title" className="sr-only">
                 Indikator utama
@@ -594,7 +594,7 @@ export default function SidakDashboardPage() {
               ) : (
                 <div className="relative h-[320px] w-full">
                   {forecastLoading && (
-                    <div className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-surface-elevated/80">
+                    <div className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-surface/80">
                       <Loader2
                         aria-hidden="true"
                         className="size-6 text-foreground motion-safe:animate-spin"
