@@ -158,6 +158,7 @@ Satu komponen untuk foto orang di seluruh aplikasi: `PersonPhoto` (`apps/web/src
 - Formulir panjang tampil di halaman area kerja, bukan dialog.
 - Dialog Pengaturan KETIK, PDKT, dan Telefun memakai rangka `SettingsDialog`, editor `SettingsItemEditor`, dan draft `useSettingsDraft`. Pengaturan baru masuk ke tab yang ada; nama tab tidak boleh terpotong di HP.
 - Dropdown di dialog Pengaturan memakai `SettingsDropdown` (`ui/select`, tinggi 44px): panah berjarak dari tepi dan daftar menempel di kolomnya. Isi `container` dengan wadah dialog supaya daftar tidak tertutup lapisan ruang kerja.
+- Teks pilihan `SelectItem` turun baris bila tidak muat, tidak dipotong. Untuk pilihan panjang (nama parameter), daftar dibuka di bawah kolom (`alignItemWithTrigger={false}`) dan boleh lebih lebar dari kolomnya, paling lebar 32rem.
 
 ### Muat, kosong, gagal
 

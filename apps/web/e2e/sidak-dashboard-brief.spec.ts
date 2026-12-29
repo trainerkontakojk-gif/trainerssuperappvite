@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { pickSelect } from "./helpers/pickSelect";
+import { openSelect, pickSelect, selectTrigger } from "./helpers/pickSelect";
 import type { DashboardInsights } from "@trainers/types";
 import {
   expectHermetic,
@@ -167,6 +167,94 @@ test(
     ).toBeVisible();
     if (phone) await page.getByRole("button", { name: "Tutup filter" }).click();
     await expect(link).toBeVisible();
+    expectHermetic(audit);
+  },
+);
+
+const LONG_SERIES = [
+  "Kesesuaian dan kelengkapan pengiriman hasil iDeb kepada pemohon (Layanan Penarikan)",
+  "Kesesuaian Input Data Pendaftaran (Layanan Pendaftaran) — Kesalahan penulisan identitas",
+  "Kesesuaian Input Data Pendaftaran (Layanan Pendaftaran) — Kesalahan pemilihan jenis pemohon",
+];
+
+test(
+  "Lihat ranking tanpa panah; pilihan Tampilkan terbaca utuh di bawah kolomnya",
+  { tag: "@hp" },
+  async ({ page }, testInfo) => {
+    const audit = await openHermeticShell(page, {
+      path: `/sidak/dashboard?layanan=call&tahun=${YEAR}&dari=9&sampai=10&tim=ALL`,
+      apiMocks: mocks(
+        {
+          ...insights,
+          focusParameter: null,
+          nowWhat: { ...insights.nowWhat, action: "open_ranking" },
+        },
+        {
+          labels: TWO_PERIOD_TREND.labels,
+          datasets: [
+            TWO_PERIOD_TREND.datasets[0],
+            ...LONG_SERIES.map((label) => ({
+              label,
+              data: [6, 12],
+              isTotal: false,
+            })),
+          ],
+        },
+      ),
+    });
+    await waitForMockedApi(audit, ["/sidak/dashboard?", "/sidak/heatmap?"]);
+    const link = page.getByRole("link", { name: "Lihat ranking", exact: true });
+    await expect(link).toBeVisible();
+    await expect(link.locator("svg")).toHaveCount(0);
+
+    const trigger = selectTrigger(page, "Tampilkan");
+    // Sisakan ruang di bawah kolom supaya daftar tidak perlu membuka ke atas.
+    await trigger.evaluate((el) => el.scrollIntoView({ block: "start" }));
+    const listbox = await openSelect(trigger);
+    await expect(listbox.getByRole("option")).toHaveCount(4);
+    const popup = page.locator('[data-slot="select-content"]');
+    // Daftar tidak menutupi kolomnya dan tidak keluar layar.
+    await expect
+      .poll(async () => {
+        const field = (await trigger.boundingBox())!;
+        const list = (await popup.boundingBox())!;
+        return list.y >= field.y + field.height;
+      })
+      .toBe(true);
+    for (const name of LONG_SERIES) {
+      const clipped = await listbox
+        .getByRole("option", { name, exact: true })
+        .evaluate((option) => {
+          const text = document.createRange();
+          text.selectNodeContents(option);
+          const box = option
+            .closest('[data-slot="select-content"]')!
+            .getBoundingClientRect();
+          const edge = Math.min(box.right, window.innerWidth);
+          return [...text.getClientRects()].some(
+            (rect) => rect.right > edge + 1 || rect.left < box.left - 1,
+          );
+        });
+      expect(clipped, name).toBe(false);
+    }
+    await page.screenshot({ path: testInfo.outputPath("tampilkan-buka.png") });
+
+    await listbox
+      .getByRole("option", { name: LONG_SERIES[1], exact: true })
+      .click();
+    await expect(page.getByRole("listbox")).toHaveCount(0);
+    // Nama panjang yang terpilih tetap di dalam kotaknya.
+    const overflow = await trigger.evaluate((field) => {
+      const value = field
+        .querySelector('[data-slot="select-value"]')!
+        .getBoundingClientRect();
+      const box = field.getBoundingClientRect();
+      return Math.max(box.top - value.top, value.bottom - box.bottom);
+    });
+    expect(overflow).toBeLessThanOrEqual(0);
+    await page.screenshot({
+      path: testInfo.outputPath("tampilkan-terpilih.png"),
+    });
     expectHermetic(audit);
   },
 );

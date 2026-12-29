@@ -1,5 +1,4 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight } from "lucide-react";
 import type { DashboardInsightTone, DashboardInsights } from "@trainers/types";
 import { useAuthStore } from "../../store/authStore";
 import { isCapabilityAllowed } from "../../lib/app-config";
@@ -89,7 +88,6 @@ export default function SidakDashboardBrief({
             })}
           >
             Lihat ranking
-            <ArrowRight aria-hidden="true" />
           </Link>
         )}
       </div>

@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-29
 
+- fix(sidak): Lihat ranking di Dashboard tanpa panah. Daftar Tampilkan di Tren temuan (Dashboard dan Forecast) terbuka di bawah kolomnya dan nama parameter panjang terbaca utuh; teks pilihan pada semua dropdown kini turun baris, tidak terpotong. `sidak-dashboard-brief.spec.ts` RED lalu GREEN, termasuk `@hp`
 - ci: `Coolify images` tidak lagi ditandai gagal saat pemeriksaan satu versi dibatalkan karena ada versi lebih baru di `main`. Versi lama dilewati tanpa deploy, dan versi terbaru yang membawa isinya tetap menunggu pemeriksaannya sendiri lulus. Pemeriksaan yang benar-benar gagal tetap merah dan tetap menahan deploy
 - fix(sidak): Hilangkan panah pada Buka TNA dan samakan label Atur ulang filter di Dashboard.
 - fix(landing): Ringkas beranda dan tautkan setiap baris ke detail modul tanpa ikon panah.

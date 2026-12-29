@@ -2,6 +2,7 @@
 
 Satu baris per keputusan, terbaru di atas: tanggal, keputusannya, siapa yang memutuskan, dan alasan singkat. Untuk desain teknis yang panjang, pakai file di `docs/adr/`. Aturan yang dihapus dari `AGENTS.md` saat ditinjau juga dicatat di sini.
 
+- 2026-12-29: Dashboard SIDAK memakai label Lihat ranking tanpa panah, sama seperti Buka TNA. (Permintaan Fajar)
 - 2026-12-29: Dashboard SIDAK memakai label Buka TNA tanpa panah karena tujuan sudah jelas. Kedua tombol reset memakai teks Atur ulang filter. (Permintaan Fajar)
 - 2026-12-29: Seluruh baris daftar modul di beranda publik menaut ke contoh dan nama lengkap modul tanpa panah. Tombol Masuk menjadi aksi utama agar konsisten dengan bagian akses. (Permintaan Fajar)
 - 2026-12-28: Beranda staff memakai satu tautan berlabel per baris Perlu perhatian. Pintasan hanya memuat tujuan tambahan, dan ringkasan layanan menampilkan angka secara langsung. Label aksi bergaris bawah menggantikan panah yang mengulang maknanya. (Tindak lanjut contoh deslop-ui dari Fajar)

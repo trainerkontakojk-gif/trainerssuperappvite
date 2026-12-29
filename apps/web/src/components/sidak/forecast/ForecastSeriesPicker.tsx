@@ -29,7 +29,7 @@ export default function ForecastSeriesPicker({
 
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-      <div className="flex min-w-0 flex-col sm:w-72">
+      <div className="flex min-w-0 flex-col sm:w-96">
         <Label
           htmlFor="sidak-forecast-series"
           className="mb-1.5 text-caption font-semibold text-muted-foreground"
@@ -46,14 +46,22 @@ export default function ForecastSeriesPicker({
           <SelectTrigger
             id="sidak-forecast-series"
             aria-label="Tampilkan"
-            className="min-h-[44px] w-full rounded-lg border-border bg-background text-label font-medium hover:bg-muted focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/30"
+            className="min-h-[44px] w-full rounded-lg border-border bg-background px-3 text-label data-[size=default]:h-auto font-medium hover:bg-muted focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/30"
           >
             <SelectValue placeholder="Pilih seri" />
           </SelectTrigger>
-          <SelectContent align="start">
+          <SelectContent
+            align="start"
+            alignItemWithTrigger={false}
+            className="max-h-[min(24rem,var(--available-height))] w-auto min-w-(--anchor-width) max-w-[min(32rem,calc(100vw-2rem))]"
+          >
             <SelectGroup>
               {items.map((item) => (
-                <SelectItem key={item.value} value={item.value}>
+                <SelectItem
+                  key={item.value}
+                  value={item.value}
+                  className="min-h-[36px] pl-2 any-pointer-coarse:min-h-[44px]"
+                >
                   {item.label}
                 </SelectItem>
               ))}
