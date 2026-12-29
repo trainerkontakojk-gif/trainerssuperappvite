@@ -4,6 +4,10 @@ Every commit that changes the repository adds one entry here, in the same commit
 
 Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scope): summary` bullet per commit. Entries before 2026-10-17 were backfilled from `git log` and carry the short commit hash.
 
+## 2026-12-29
+
+- ci: job `migrations` memesan port 54320-54329 untuk Supabase lokal sebelum langkah lain berjalan. Sebelumnya Linux kadang memberikan port 54322 ke unduhan, sehingga database uji gagal menyala ("address already in use") dan pemeriksaan merah tanpa ada kode yang rusak. Kode aplikasi dan isi pemeriksaan tidak berubah
+
 ## 2026-12-28
 
 - fix(home): sederhanakan tindakan dan pintasan Beranda staff
