@@ -277,3 +277,8 @@ done
   PDKT rooms and the scenario per participant. DATA LOSS: PDKT rooms are
   dropped; a KETIK room keeps only the first participant's scenario. Emails,
   replies and chats stay. Revert the API and web first.
+- `rollback_20261229200000_klasik_cases.sql` removes the KLASIK practice cases
+  and packages. DATA LOSS: every case and package trainers made is dropped.
+  Practice results are not stored, so nothing else is lost. The private
+  `klasik-documents` bucket and its files stay: empty and delete it in the
+  dashboard. Revert the API and web first: KLASIK reads both tables.

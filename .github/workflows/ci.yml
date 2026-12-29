@@ -392,7 +392,8 @@ jobs:
           --project=chromium
           --reporter=line
 
-      # KLASIK (plans/markdown/klasik-landing.md); ukuran HP lewat @hp.
+      # KLASIK (plans/markdown/klasik-landing.md dan klasik-pengaturan.md);
+      # ukuran HP lewat @hp.
       - name: Hermetic browser E2E (KLASIK)
         if: ${{ !cancelled() }}
         working-directory: apps/web
@@ -400,6 +401,7 @@ jobs:
           pnpm exec playwright test
           klasik-landing.spec.ts
           klasik-verifikasi.spec.ts
+          klasik-pengaturan.spec.ts
           --project=chromium
           --reporter=line
 
@@ -546,6 +548,7 @@ jobs:
           --project rls-fixture-catalog-real-backend
           --project simulation-assignments-real-backend
           --project live-rooms-real-backend
+          --project klasik-real-backend
           --project merged-permissive-policies-real-backend
           --project activity-logs-lockdown-real-backend
           --project qa-dashboard-summary-lockdown-real-backend

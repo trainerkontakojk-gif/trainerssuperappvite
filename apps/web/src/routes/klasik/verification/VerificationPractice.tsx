@@ -1,0 +1,188 @@
+import { useEffect, useReducer, useRef, useState, type ReactNode } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { ArrowLeft, Eye } from "lucide-react";
+import type { KlasikApplication } from "@trainers/types";
+import { cn } from "@/lib/utils";
+import { apiErrorMessage } from "../../../lib/api";
+import { klasikApi } from "../../../lib/klasik";
+import { cardClass, focusClass, plainButtonClass } from "./idebkuStyles";
+import { IdebkuShell } from "./IdebkuShell";
+import { VerificationQueue, type CaseResults } from "./VerificationQueue";
+import { VerificationWorkspace } from "./VerificationWorkspace";
+
+/** Tombol di bilah judul iDebKu: "Proses" dan "Kembali Ke Daftar". */
+const titleActionClass = cn(
+  "inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-[3px] px-3 font-display text-caption font-medium disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-[34px]",
+  focusClass,
+);
+const CRUMBS = ["Verifikasi Dokumen", "Layanan Online"];
+
+type QueueState =
+  | { status: "loading" }
+  | { status: "failed"; message: string }
+  | { status: "ready"; applications: readonly KlasikApplication[] };
+type QueueEvent =
+  | { type: "load" }
+  | { type: "loaded"; applications: readonly KlasikApplication[] }
+  | { type: "failed"; message: string };
+
+function queueReducer(_state: QueueState, event: QueueEvent): QueueState {
+  switch (event.type) {
+    case "load":
+      return { status: "loading" };
+    case "loaded":
+      return { status: "ready", applications: event.applications };
+    case "failed":
+      return { status: "failed", message: event.message };
+  }
+}
+
+/** Antrean satu paket dan detail permohonannya, dengan tampilan iDebKu. */
+export function VerificationPractice({
+  packageId,
+  applicationId,
+  participantName,
+}: {
+  packageId: string;
+  applicationId: string | undefined;
+  participantName: string | null;
+}) {
+  const navigate = useNavigate();
+  const [queue, dispatch] = useReducer(queueReducer, { status: "loading" });
+  const [attemptNumber, setAttemptNumber] = useState(0);
+  const [results, setResults] = useState<CaseResults>({});
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const applications = queue.status === "ready" ? queue.applications : [];
+  const active = applications.find(({ id }) => id === applicationId);
+
+  useEffect(() => {
+    let current = true;
+    klasikApi.applications(packageId).then(
+      (loaded) => current && dispatch({ type: "loaded", applications: loaded }),
+      (error: unknown) =>
+        current &&
+        dispatch({
+          type: "failed",
+          message: apiErrorMessage(error, "Antrean belum bisa dimuat."),
+        }),
+    );
+    return () => {
+      current = false;
+    };
+  }, [packageId, attemptNumber]);
+
+  // Pindah antara daftar dan detail: mulai dari judulnya, bukan dari posisi
+  // gulir layar sebelumnya.
+  useEffect(() => headingRef.current?.focus(), [active?.id, queue.status]);
+
+  const open = (permohonan?: string) =>
+    void navigate({
+      to: "/klasik",
+      search: {
+        tahap: "verifikasi",
+        paket: packageId,
+        ...(permohonan ? { permohonan } : {}),
+      },
+    });
+  const shell = {
+    headingRef,
+    participantName,
+    onQueue: () => open(),
+    onExit: () => void navigate({ to: "/klasik", search: {} }),
+  };
+
+  if (active)
+    return (
+      <IdebkuShell
+        {...shell}
+        title="Verifikasi Layanan Online"
+        crumbs={[...CRUMBS, "Verifikasi Layanan Online"]}
+        action={
+          <button
+            type="button"
+            onClick={() => open()}
+            className={cn(
+              titleActionClass,
+              "bg-(--idebku-back-bg) text-(--idebku-back)",
+            )}
+          >
+            <ArrowLeft aria-hidden="true" className="size-4" />
+            Kembali Ke Daftar
+          </button>
+        }
+      >
+        <VerificationWorkspace
+          key={active.id}
+          item={active}
+          onBack={() => open()}
+          submitted={results[active.id]?.attempt}
+          onSubmitted={(attempt) => {
+            setResults((current) => ({
+              ...current,
+              [active.id]: { attempt, reviewedAt: new Date() },
+            }));
+            setSelectedId(null);
+          }}
+        />
+      </IdebkuShell>
+    );
+
+  let content: ReactNode;
+  if (queue.status === "loading")
+    content = (
+      <p role="status" className={cn(cardClass, "text-body")}>
+        Memuat antrean…
+      </p>
+    );
+  else if (queue.status === "failed")
+    content = (
+      <div role="alert" className={cn(cardClass, "flex flex-col gap-4")}>
+        <p className="text-body">{queue.message}</p>
+        <button
+          type="button"
+          onClick={() => {
+            dispatch({ type: "load" });
+            setAttemptNumber((count) => count + 1);
+          }}
+          className={cn(plainButtonClass, "self-start")}
+        >
+          Coba lagi
+        </button>
+      </div>
+    );
+  else
+    content = (
+      <VerificationQueue
+        applications={applications}
+        officer={participantName ?? "Anda"}
+        results={results}
+        selectedId={selectedId}
+        onSelect={setSelectedId}
+      />
+    );
+
+  return (
+    <IdebkuShell
+      {...shell}
+      title="Layanan Online"
+      crumbs={CRUMBS}
+      action={
+        <button
+          type="button"
+          disabled={!selectedId}
+          onClick={() => selectedId && open(selectedId)}
+          className={cn(
+            titleActionClass,
+            "bg-(--idebku-process-bg) text-(--idebku-process)",
+          )}
+        >
+          <Eye aria-hidden="true" className="size-4" />
+          Proses
+        </button>
+      }
+    >
+      {content}
+    </IdebkuShell>
+  );
+}

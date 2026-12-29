@@ -1,4 +1,5 @@
-import { useEffect, useReducer, useRef, useState, type ReactNode } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
+import type { KlasikApplication, KlasikReview } from "@trainers/types";
 import { Check, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -7,106 +8,24 @@ import {
   DialogDescription,
   DialogTitle,
 } from "../../../components/ui/dialog";
+import { klasikApi } from "../../../lib/klasik";
+import { apiErrorMessage } from "../../../lib/api";
 import { ApplicantDocuments } from "./ApplicantDocuments";
+import { ApplicationData, Section } from "./ApplicationData";
 import {
   NEW_ATTEMPT,
   attemptReducer,
-  reviewAttempt,
   type AttemptEvent,
-  type AttemptReview,
   type SubmittedAttempt,
 } from "./attempt";
-import type { DataField, DukcapilRow, VerificationCase } from "./cases";
 import {
   cardClass,
-  cellClass,
   greenButtonClass,
-  headRowClass,
   plainButtonClass,
   redButtonClass,
   sectionTitleClass,
-  stripedClass,
-  tableClass,
 } from "./idebkuStyles";
-import { TableFooter } from "./IdebkuShell";
 import { RejectionForm } from "./RejectionForm";
-
-const dataTableClass = cn(tableClass, stripedClass, "table-fixed");
-const rowHeadClass = cn(cellClass, "font-normal");
-
-function DataTable({ fields }: { fields: readonly DataField[] }) {
-  return (
-    <table aria-label="Data Diri" className={dataTableClass}>
-      <tbody>
-        {fields.map(({ label, value }) => (
-          <tr key={label}>
-            <th scope="row" className={rowHeadClass}>
-              {label}
-            </th>
-            <td className={cn(cellClass, "wrap-anywhere")}>{value}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-}
-
-function DukcapilTable({
-  rows,
-  checked,
-}: {
-  rows: readonly DukcapilRow[];
-  checked: boolean;
-}) {
-  const withValue = rows.some((row) => row.value);
-  return (
-    <table
-      aria-label="Verifikasi Dukcapil"
-      aria-live="polite"
-      className={dataTableClass}
-    >
-      <thead>
-        <tr className={headRowClass}>
-          <th scope="col" className={rowHeadClass}>
-            Parameter
-          </th>
-          {withValue && (
-            <th scope="col" className={rowHeadClass}>
-              Isi
-            </th>
-          )}
-          <th scope="col" className={rowHeadClass}>
-            Hasil Verifikasi Dukcapil
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((row) => (
-          <tr key={row.parameter}>
-            <th scope="row" className={rowHeadClass}>
-              {row.parameter}
-            </th>
-            {withValue && (
-              <td className={cn(cellClass, "wrap-anywhere")}>
-                {checked && row.value}
-              </td>
-            )}
-            <td className={cellClass}>{checked && row.result}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section aria-label={title} className="flex min-w-0 flex-col gap-2">
-      <h2 className={sectionTitleClass}>{title}</h2>
-      {children}
-    </section>
-  );
-}
 
 /** Keputusan yang dikirim, tanpa tanda tepat atau keliru. */
 function SubmittedDecision({
@@ -153,6 +72,7 @@ function SubmittedDecision({
         {onDiscuss && (
           <button
             type="button"
+            disabled={attempt.status === "opening-discussion"}
             onClick={onDiscuss}
             className={plainButtonClass}
           >
@@ -160,17 +80,16 @@ function SubmittedDecision({
           </button>
         )}
       </div>
+      {attempt.status === "submitted" && attempt.error && (
+        <p role="alert" className="text-body text-(--idebku-red)">
+          {attempt.error}
+        </p>
+      )}
     </section>
   );
 }
 
-function Discussion({
-  review,
-  explanation,
-}: {
-  review: AttemptReview;
-  explanation: string;
-}) {
+function Discussion({ review }: { review: KlasikReview }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => headingRef.current?.focus(), []);
   return (
@@ -189,7 +108,7 @@ function Discussion({
       >
         {review.passed ? "Tepat" : "Belum tepat"}
       </h2>
-      <p className="max-w-[72ch] text-body text-pretty">{explanation}</p>
+      <p className="max-w-[72ch] text-body text-pretty">{review.explanation}</p>
       <ul className="flex flex-col gap-2 text-body">
         {review.points.map(({ ok, text }) => (
           <li key={text} className="flex items-start gap-2">
@@ -261,7 +180,7 @@ export function VerificationWorkspace({
   onBack,
   onSubmitted,
 }: {
-  item: VerificationCase;
+  item: KlasikApplication;
   /** Jawaban yang sudah dikirim sebelumnya di sesi ini. */
   submitted?: SubmittedAttempt;
   onBack: () => void;
@@ -281,57 +200,60 @@ export function VerificationWorkspace({
     dispatch(event);
     if (next.status === "submitted") onSubmitted(next);
   };
+  const openDiscussion = async (sent: SubmittedAttempt) => {
+    dispatch({ type: "open-discussion" });
+    try {
+      const review = await klasikApi.review(item.id, {
+        version: item.version,
+        decision: sent.decision,
+        dukcapilChecked: sent.dukcapilChecked,
+        reasons:
+          sent.decision === "rejected"
+            ? sent.rejections.map(({ reason }) => reason)
+            : [],
+      });
+      dispatch({ type: "discussion-opened", review });
+    } catch (error) {
+      dispatch({
+        type: "discussion-failed",
+        message: apiErrorMessage(error, "Pembahasan belum bisa dibuka."),
+      });
+    }
+  };
 
   return (
     <div className={cn(cardClass, "flex flex-col gap-8")}>
-      <div className="grid gap-8 lg:grid-cols-2 lg:gap-6">
-        <Section title="Data Diri">
-          <DataTable fields={item.fields} />
-        </Section>
-        {item.dukcapil && (
-          <Section title="Verifikasi Dukcapil">
-            <div>
-              <DukcapilTable
-                rows={item.dukcapil}
-                checked={attempt.dukcapilChecked}
-              />
-              <TableFooter total={item.dukcapil.length} />
-            </div>
-            <button
-              type="button"
-              disabled={
-                attempt.dukcapilChecked ||
-                attempt.status === "submitted" ||
-                attempt.status === "discussing"
-              }
-              onClick={() => dispatch({ type: "check-dukcapil" })}
-              className={cn(greenButtonClass, "mt-5 sm:w-44")}
-            >
-              Verifikasi Dukcapil
-            </button>
-          </Section>
-        )}
-      </div>
+      <ApplicationData
+        item={item}
+        dukcapilChecked={attempt.dukcapilChecked}
+        dukcapilAction={
+          <button
+            type="button"
+            disabled={attempt.dukcapilChecked || "decision" in attempt}
+            onClick={() => dispatch({ type: "check-dukcapil" })}
+            className={cn(greenButtonClass, "mt-5 sm:w-44")}
+          >
+            Verifikasi Dukcapil
+          </button>
+        }
+      />
 
       <ApplicantDocuments photos={item.photos} files={item.files} />
 
       <div className="border-t-[3px] border-(--idebku-rule) pt-3">
-        {attempt.status === "submitted" || attempt.status === "discussing" ? (
+        {"decision" in attempt ? (
           <>
             <SubmittedDecision
               attempt={attempt}
               onDiscuss={
-                reopened && attempt.status === "submitted"
-                  ? () => dispatch({ type: "open-discussion" })
+                reopened && attempt.status !== "discussing"
+                  ? () => void openDiscussion(attempt)
                   : undefined
               }
               onBack={onBack}
             />
             {attempt.status === "discussing" && (
-              <Discussion
-                review={reviewAttempt(attempt, item)}
-                explanation={item.answer.explanation}
-              />
+              <Discussion review={attempt.review} />
             )}
           </>
         ) : (

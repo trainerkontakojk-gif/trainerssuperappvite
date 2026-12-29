@@ -1,4 +1,11 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import type {
+  KlasikFile,
+  KlasikIdentityCard,
+  KlasikPersonPose,
+  KlasikPhoto,
+  KlasikUpload,
+} from "@trainers/types";
 import { cn } from "@/lib/utils";
 import {
   Dialog,
@@ -6,12 +13,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "../../../components/ui/dialog";
-import type {
-  ApplicantFile,
-  ApplicantPhoto,
-  IdentityCard,
-  PersonPose,
-} from "./cases";
 import {
   cellClass,
   controlLabelClass,
@@ -29,7 +30,7 @@ function IdentityCardArt({
   card,
   zoom,
 }: {
-  card: IdentityCard;
+  card: KlasikIdentityCard;
   /** Potong tepat di kartunya supaya tulisannya terbaca. */
   zoom?: boolean;
 }) {
@@ -38,15 +39,19 @@ function IdentityCardArt({
     ["Nama", card.name],
     ["TTL", card.birth],
     ["Kelamin", card.gender],
-    ["Alamat", card.address],
+    ["Alamat", card.street],
+    ["RT/RW", card.rtRw],
+    ["Kel/Desa", card.village],
+    ["Kecamatan", card.district],
   ];
+  const hair = card.gender === "PEREMPUAN" ? "panjang" : "pendek";
   return (
     <svg
       role="img"
       aria-label={
         card.blurred
           ? "KTP latihan, tulisannya buram dan tidak terbaca"
-          : `KTP latihan. ${rows.map(([label, value]) => `${label} ${value}`).join(", ")}`
+          : `KTP latihan. ${rows.map(([label, value]) => `${label} ${value}`).join(", ")}, foto berambut ${hair}`
       }
       viewBox={zoom ? "8 104 228 150" : "0 0 244 352"}
       className="block w-full"
@@ -85,12 +90,17 @@ function IdentityCardArt({
           <text
             key={label}
             x="22"
-            y={144 + index * 17}
+            y={143 + index * 13}
             fontSize="7"
             className="fill-(--photo-ink)"
           >
             {label}
-            <tspan x="50" fontWeight="600">
+            <tspan
+              x="58"
+              fontWeight="600"
+              // Empat baris pertama berhenti di pasfoto, sisanya di tepi kartu.
+              {...fitText(`: ${value}`, index < 4 ? 118 : 166)}
+            >
               : {value}
             </tspan>
           </text>
@@ -128,6 +138,12 @@ function IdentityCardArt({
     </svg>
   );
 }
+
+/** Rapatkan huruf hanya bila teksnya lebih lebar dari tempatnya. */
+const fitText = (text: string, width: number) =>
+  text.length * 4.7 > width
+    ? { textLength: width, lengthAdjust: "spacingAndGlyphs" as const }
+    : {};
 
 /** Telapak menghadap kamera; jari kelima adalah jempol. */
 function RaisedHand({ fingers }: { fingers: number }) {
@@ -213,15 +229,16 @@ function HeldCard() {
   );
 }
 
-function PersonArt({ pose }: { pose: PersonPose }) {
+function PersonArt({ pose }: { pose: KlasikPersonPose }) {
   const long = pose.hair === "long";
+  const who = `Ilustrasi pemohon berambut ${long ? "panjang" : "pendek"}${pose.glasses ? " dan berkacamata" : ""}`;
   return (
     <svg
       role="img"
       aria-label={
         pose.fingers
-          ? `Ilustrasi pemohon memperagakan angka ${pose.fingers} di samping wajah`
-          : "Ilustrasi pemohon memegang KTP di samping wajah"
+          ? `${who} memperagakan angka ${pose.fingers} di samping wajah`
+          : `${who} memegang KTP di samping wajah`
       }
       viewBox="0 0 244 352"
       className="block w-full"
@@ -278,6 +295,13 @@ function PersonArt({ pose }: { pose: PersonPose }) {
       <ellipse cx="173" cy="155" rx="8" ry="4.5" className="fill-white" />
       <circle cx="131" cy="155" r="4" className="fill-(--photo-hair)" />
       <circle cx="173" cy="155" r="4" className="fill-(--photo-hair)" />
+      {pose.glasses && (
+        <path
+          d="M118 155a13 11 0 1 0 26 0a13 11 0 1 0-26 0M160 155a13 11 0 1 0 26 0a13 11 0 1 0-26 0M144 153q8-4 16 0M118 153l-14-3M186 153l14-3"
+          className="fill-none stroke-(--photo-ink)"
+          strokeWidth="3"
+        />
+      )}
       <path
         d="M151 158c-1 12-6 18-6 22 2 5 12 5 15 0"
         className="fill-none stroke-(--photo-skin-shade)"
@@ -290,7 +314,45 @@ function PersonArt({ pose }: { pose: PersonPose }) {
   );
 }
 
-function PhotoArt({ photo, zoom }: { photo: ApplicantPhoto; zoom?: boolean }) {
+function LostUpload() {
+  return (
+    <span className="block p-4 text-body text-fg2">
+      Berkas tidak bisa dibuka. Muat ulang halaman; bila tetap gagal, unggah
+      ulang di Pengaturan.
+    </span>
+  );
+}
+
+/** Berkas unggahan trainer, apa adanya. */
+function UploadedImage({
+  upload,
+  label,
+  zoom,
+}: {
+  upload: KlasikUpload;
+  label: string;
+  zoom?: boolean;
+}) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  if (!upload.url || failedUrl === upload.url) return <LostUpload />;
+  return (
+    <img
+      src={upload.url}
+      alt={label}
+      onError={() => setFailedUrl(upload.url)}
+      className={cn(
+        "block w-full",
+        zoom
+          ? "max-h-[75dvh] object-contain"
+          : "aspect-[244/352] bg-(--photo-desk) object-contain",
+      )}
+    />
+  );
+}
+
+function PhotoArt({ photo, zoom }: { photo: KlasikPhoto; zoom?: boolean }) {
+  if (photo.kind === "upload")
+    return <UploadedImage upload={photo} label={photo.label} zoom={zoom} />;
   return photo.kind === "identity" ? (
     <IdentityCardArt card={photo.card} zoom={zoom} />
   ) : (
@@ -331,12 +393,63 @@ function DocumentDialog({
   );
 }
 
+function FileContent({ file }: { file: KlasikFile }) {
+  if (file.kind === "upload")
+    return <UploadedImage upload={file} label={file.label} zoom />;
+  const fields = (
+    <dl
+      className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-3 border border-border p-5 text-body"
+      style={file.blurred ? { filter: "blur(5px)" } : undefined}
+    >
+      {file.fields.map(({ label, value }) => (
+        <div key={label} className="contents">
+          <dt className="text-fg2">{label}</dt>
+          <dd className="font-medium">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+  return file.blurred ? (
+    <div
+      role="img"
+      aria-label={`${file.label}, tulisannya buram dan tidak terbaca`}
+      className="select-none"
+    >
+      {fields}
+    </div>
+  ) : (
+    fields
+  );
+}
+
+/** PDF dibuka di tab baru; yang lain di dialog. */
+function FileLink({ file }: { file: KlasikFile }) {
+  const className = cn(
+    linkClass,
+    "inline-flex min-h-[44px] items-center text-left lg:min-h-[32px]",
+  );
+  return file.kind === "upload" && file.format === "pdf" && file.url ? (
+    <a href={file.url} target="_blank" rel="noreferrer" className={className}>
+      {file.file}
+    </a>
+  ) : (
+    <DocumentDialog
+      title={file.label}
+      className={className}
+      contentClassName="sm:max-w-xl"
+      trigger={file.file}
+    >
+      <FileContent file={file} />
+    </DocumentDialog>
+  );
+}
+
 export function ApplicantDocuments({
   photos,
   files = [],
 }: {
-  photos: readonly ApplicantPhoto[];
-  files?: readonly ApplicantFile[];
+  photos: readonly KlasikPhoto[];
+  files?: readonly KlasikFile[];
 }) {
   return (
     <section
@@ -392,27 +505,10 @@ export function ApplicantDocuments({
                 <tbody>
                   <tr>
                     <td className={cn(cellClass, "py-0")}>
-                      <DocumentDialog
-                        title={file.label}
-                        className={cn(
-                          linkClass,
-                          "min-h-[44px] text-left lg:min-h-[32px]",
-                        )}
-                        contentClassName="sm:max-w-xl"
-                        trigger={file.file}
-                      >
-                        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-3 border border-border p-5 text-body">
-                          {file.fields.map(({ label, value }) => (
-                            <div key={label} className="contents">
-                              <dt className="text-fg2">{label}</dt>
-                              <dd className="font-medium">{value}</dd>
-                            </div>
-                          ))}
-                        </dl>
-                      </DocumentDialog>
+                      <FileLink file={file} />
                     </td>
                     <td className={cn(cellClass, "text-right align-middle")}>
-                      {file.size}
+                      {file.kind === "sample" ? file.size : "-"}
                     </td>
                   </tr>
                 </tbody>

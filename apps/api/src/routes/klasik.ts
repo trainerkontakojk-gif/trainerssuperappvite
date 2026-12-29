@@ -1,0 +1,179 @@
+import { Hono, type Context } from "hono";
+import { zValidator } from "@hono/zod-validator";
+import { z } from "zod";
+import type { User } from "@supabase/supabase-js";
+import {
+  klasikCaseInputSchema,
+  klasikPackageInputSchema,
+  previewKlasikCaseSchema,
+  reviewKlasikDecisionSchema,
+  setKlasikCaseActiveSchema,
+  updateKlasikCaseSchema,
+  updateKlasikPackageSchema,
+  uploadKlasikDocumentSchema,
+} from "@trainers/types";
+import { getActor, requireCapability } from "../middleware/role";
+import {
+  UserFacingError,
+  publicErrorMessage,
+  validationMessage,
+} from "../lib/user-facing-error";
+import { uploadDocument } from "../services/klasik/documents";
+import { KlasikError } from "../services/klasik/errors";
+import { reviewDecision } from "../services/klasik/review";
+import {
+  createCase,
+  createPackage,
+  deleteCase,
+  deletePackage,
+  getCaseAtVersion,
+  getSettings,
+  listApplications,
+  listPackageOptions,
+  previewApplication,
+  setCaseActive,
+  updateCase,
+  updatePackage,
+} from "../services/klasik/store";
+
+type Variables = { user: User; profile: unknown };
+
+/** Run a handler body; a failure becomes a message a trainer can act on. */
+async function respond<T>(
+  c: Context,
+  action: "LOAD" | "SAVE",
+  run: () => Promise<T>,
+) {
+  try {
+    return c.json({ success: true as const, data: await run() });
+  } catch (error) {
+    if (!(error instanceof UserFacingError))
+      console.error("[klasik] failed", action, error);
+    return c.json(
+      {
+        success: false as const,
+        error: {
+          code:
+            error instanceof KlasikError
+              ? error.code
+              : `KLASIK_${action}_FAILED`,
+          message: publicErrorMessage(
+            error,
+            action === "LOAD"
+              ? "Data KLASIK belum bisa dimuat. Coba lagi."
+              : "Perubahan belum tersimpan. Coba lagi.",
+          ),
+        },
+      },
+      error instanceof KlasikError ? error.status : 500,
+    );
+  }
+}
+
+const json = <T extends z.ZodType>(schema: T) =>
+  zValidator("json", schema, (result, c) => {
+    if (result.success) return;
+    return c.json(
+      {
+        success: false as const,
+        error: {
+          code: "VALIDATION_ERROR",
+          message: validationMessage(result.error, "Isian belum lengkap."),
+        },
+      },
+      400,
+    );
+  });
+const idParam = zValidator("param", z.object({ id: z.uuid() }));
+const canManage = requireCapability("klasik.settings.manage");
+const canPractise = requireCapability("klasik.landing");
+
+/** plans/markdown/klasik-pengaturan.md */
+export const klasik = new Hono<{ Variables: Variables }>()
+  .get("/settings", canManage, (c) => respond(c, "LOAD", getSettings))
+  .post("/documents", canManage, json(uploadKlasikDocumentSchema), (c) =>
+    respond(c, "SAVE", () => uploadDocument(c.req.valid("json").dataUrl)),
+  )
+  .post("/cases", canManage, json(klasikCaseInputSchema), (c) =>
+    respond(c, "SAVE", () => createCase(c.req.valid("json"), getActor(c).id)),
+  )
+  .post("/cases/preview", canManage, json(previewKlasikCaseSchema), (c) =>
+    respond(c, "LOAD", () => {
+      const { number, input } = c.req.valid("json");
+      return previewApplication(number, input);
+    }),
+  )
+  .put("/cases/:id", canManage, idParam, json(updateKlasikCaseSchema), (c) =>
+    respond(c, "SAVE", () => {
+      const { version, input } = c.req.valid("json");
+      return updateCase(
+        c.req.valid("param").id,
+        version,
+        input,
+        getActor(c).id,
+      );
+    }),
+  )
+  .put(
+    "/cases/:id/active",
+    canManage,
+    idParam,
+    json(setKlasikCaseActiveSchema),
+    (c) =>
+      respond(c, "SAVE", () =>
+        setCaseActive(
+          c.req.valid("param").id,
+          c.req.valid("json").isActive,
+          getActor(c).id,
+        ),
+      ),
+  )
+  .delete("/cases/:id", canManage, idParam, (c) =>
+    respond(c, "SAVE", async () => {
+      await deleteCase(c.req.valid("param").id);
+      return null;
+    }),
+  )
+  .post(
+    "/cases/:id/review",
+    canPractise,
+    idParam,
+    json(reviewKlasikDecisionSchema),
+    (c) =>
+      respond(c, "LOAD", async () => {
+        const { version, ...attempt } = c.req.valid("json");
+        const item = await getCaseAtVersion(c.req.valid("param").id, version);
+        return reviewDecision(item, attempt);
+      }),
+  )
+  .get("/packages", canPractise, (c) => respond(c, "LOAD", listPackageOptions))
+  .post("/packages", canManage, json(klasikPackageInputSchema), (c) =>
+    respond(c, "SAVE", () =>
+      createPackage(c.req.valid("json"), getActor(c).id),
+    ),
+  )
+  .put(
+    "/packages/:id",
+    canManage,
+    idParam,
+    json(updateKlasikPackageSchema),
+    (c) =>
+      respond(c, "SAVE", () => {
+        const { version, input } = c.req.valid("json");
+        return updatePackage(
+          c.req.valid("param").id,
+          version,
+          input,
+          getActor(c).id,
+        );
+      }),
+  )
+  .delete("/packages/:id", canManage, idParam, (c) =>
+    respond(c, "SAVE", async () => {
+      await deletePackage(c.req.valid("param").id);
+      return null;
+    }),
+  )
+  .get("/packages/:id/applications", canPractise, idParam, (c) =>
+    respond(c, "LOAD", () => listApplications(c.req.valid("param").id)),
+  );

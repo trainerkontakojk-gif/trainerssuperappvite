@@ -1,0 +1,34 @@
+import { UserFacingError } from "../../lib/user-facing-error";
+
+const errors = {
+  KLASIK_CASE_NOT_FOUND: [404, "Kasus ini sudah dihapus. Muat ulang daftar."],
+  KLASIK_CASE_CHANGED: [
+    409,
+    "Kasus ini sudah diubah orang lain. Muat ulang, lalu coba lagi.",
+  ],
+  KLASIK_PACKAGE_NOT_FOUND: [404, "Paket ini sudah dihapus. Pilih paket lain."],
+  KLASIK_PACKAGE_CHANGED: [
+    409,
+    "Paket ini sudah diubah orang lain. Muat ulang, lalu coba lagi.",
+  ],
+  KLASIK_PACKAGE_CASE_MISSING: [
+    400,
+    "Ada kasus di paket ini yang sudah dihapus. Muat ulang daftar.",
+  ],
+  KLASIK_DOCUMENT_INVALID: [
+    400,
+    "Berkas ini tidak bisa dibaca. Pakai JPG, PNG, WebP, atau PDF, paling besar 5 MB.",
+  ],
+  KLASIK_DOCUMENT_MISSING: [
+    400,
+    "Ada berkas yang sudah terhapus. Hapus dari kasus ini, lalu unggah ulang.",
+  ],
+} as const;
+
+export class KlasikError extends UserFacingError {
+  readonly status;
+  constructor(readonly code: keyof typeof errors) {
+    super(errors[code][1]);
+    this.status = errors[code][0];
+  }
+}

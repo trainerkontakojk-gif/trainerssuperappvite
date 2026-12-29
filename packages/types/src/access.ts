@@ -35,6 +35,8 @@ export const CAPABILITIES = {
   "kegiatan.manage": ["admin", "trainer"],
   /** Not open to leaders and agents while practice results are not saved. */
   "klasik.landing": ["admin", "trainer"],
+  /** One shared list of practice cases and packages. */
+  "klasik.settings.manage": ["admin", "trainer"],
   "live.rooms.manage": ["admin", "trainer"],
   "live.rooms.watch": ["admin", "trainer", "leader", "agent"],
   "monitoring.accountUsage.read": ["admin", "trainer"],

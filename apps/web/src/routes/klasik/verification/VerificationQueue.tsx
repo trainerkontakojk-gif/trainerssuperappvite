@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { Search } from "lucide-react";
+import type { KlasikApplication } from "@trainers/types";
 import { cn } from "@/lib/utils";
 import type { SubmittedAttempt } from "./attempt";
-import { VERIFICATION_CASES, type VerificationCase } from "./cases";
 import {
   cardClass,
   cellClass,
@@ -44,11 +44,11 @@ type QueueRow = Record<ColumnKey, string> & { id: string };
 const formatDate = (date: Date) =>
   `${date.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })} ${date.toLocaleTimeString("id-ID")}`;
 
-const fieldValue = (item: VerificationCase, label: string) =>
+const fieldValue = (item: KlasikApplication, label: string) =>
   item.fields.find((field) => field.label === label)?.value ?? "";
 
 function toRow(
-  item: VerificationCase,
+  item: KlasikApplication,
   result: CaseResult | undefined,
   officer: string,
 ): QueueRow {
@@ -138,11 +138,13 @@ function FilterCard({ onApply }: { onApply: (status: string) => void }) {
 
 /** Daftar "Layanan Online": pilih baris, lalu tekan Proses di bilah judul. */
 export function VerificationQueue({
+  applications,
   officer,
   results,
   selectedId,
   onSelect,
 }: {
+  applications: readonly KlasikApplication[];
   officer: string;
   results: CaseResults;
   selectedId: string | null;
@@ -150,9 +152,9 @@ export function VerificationQueue({
 }) {
   const [status, setStatus] = useState(WAITING);
   const [search, setSearch] = useState<Filters>({});
-  const rows = VERIFICATION_CASES.map((item) =>
-    toRow(item, results[item.id], officer),
-  ).filter((row) => row.status.startsWith(status) && matches(row, search));
+  const rows = applications
+    .map((item) => toRow(item, results[item.id], officer))
+    .filter((row) => row.status.startsWith(status) && matches(row, search));
 
   return (
     <>
@@ -163,7 +165,7 @@ export function VerificationQueue({
         }}
       />
       <ul className="divide-y divide-border border border-border bg-surface-elevated sm:hidden">
-        {VERIFICATION_CASES.map((item) => {
+        {applications.map((item) => {
           return (
             <li key={item.id}>
               <button

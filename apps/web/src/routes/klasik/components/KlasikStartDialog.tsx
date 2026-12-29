@@ -1,6 +1,10 @@
+import { useEffect, useReducer, useState } from "react";
 import { useAuthStore } from "../../../store/authStore";
-import { can, normalizeRole } from "@trainers/types";
+import { can, normalizeRole, type KlasikPackageOption } from "@trainers/types";
 import { SimulationSubjectPicker } from "../../../components/simulation/SimulationSubjectPicker";
+import { Button } from "../../../components/ui/button";
+import { apiErrorMessage } from "../../../lib/api";
+import { klasikApi } from "../../../lib/klasik";
 
 const MODES = [
   {
@@ -17,29 +21,138 @@ const MODES = [
   },
 ] as const;
 
+type PackagesState =
+  | { status: "loading" }
+  | { status: "failed"; message: string }
+  | { status: "ready"; options: KlasikPackageOption[]; selectedId: string };
+type PackagesEvent =
+  | { type: "retry" }
+  | { type: "loaded"; options: KlasikPackageOption[] }
+  | { type: "failed"; message: string }
+  | { type: "select"; id: string };
+
+function packagesReducer(
+  state: PackagesState,
+  event: PackagesEvent,
+): PackagesState {
+  switch (event.type) {
+    case "retry":
+      return { status: "loading" };
+    case "loaded":
+      return {
+        status: "ready",
+        options: event.options,
+        selectedId:
+          event.options.find(({ caseCount }) => caseCount > 0)?.id ?? "",
+      };
+    case "failed":
+      return { status: "failed", message: event.message };
+    case "select":
+      return state.status === "ready"
+        ? { ...state, selectedId: event.id }
+        : state;
+  }
+}
+
+function PackageField({
+  state,
+  onSelect,
+  onRetry,
+}: {
+  state: PackagesState;
+  onSelect: (id: string) => void;
+  onRetry: () => void;
+}) {
+  if (state.status === "failed")
+    return (
+      <div role="alert" className="flex items-center gap-3 text-label">
+        <p className="flex-1">{state.message}</p>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onRetry}
+          className="min-h-[44px]"
+        >
+          Coba lagi
+        </Button>
+      </div>
+    );
+  if (state.status === "ready" && !state.selectedId)
+    return (
+      <p className="text-label text-fg2">
+        Belum ada paket dengan kasus aktif. Buat dulu di Pengaturan.
+      </p>
+    );
+  return (
+    <label className="flex flex-col gap-1.5 text-label font-medium">
+      Paket kasus
+      <select
+        disabled={state.status === "loading"}
+        value={state.status === "ready" ? state.selectedId : ""}
+        onChange={(event) => onSelect(event.target.value)}
+        className="min-h-[44px] w-full rounded-lg border border-border bg-background px-3 font-normal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring any-pointer-coarse:text-[16px]"
+      >
+        {state.status === "loading" ? (
+          <option value="">Memuat paket…</option>
+        ) : (
+          state.options.map(({ id, title, caseCount }) => (
+            <option key={id} value={id} disabled={caseCount === 0}>
+              {title} ({caseCount} kasus)
+            </option>
+          ))
+        )}
+      </select>
+    </label>
+  );
+}
+
 export function KlasikStartDialog({
   onStart,
   onCancel,
 }: {
-  onStart: (participantName: string | null) => void;
+  onStart: (participantName: string | null, packageId: string) => void;
   onCancel: () => void;
 }) {
   const accountKey = useAuthStore((s) => s.session?.user?.id ?? null);
   const role = normalizeRole(useAuthStore((s) => s.profile?.role));
+  const [packages, dispatch] = useReducer(packagesReducer, {
+    status: "loading",
+  });
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let current = true;
+    klasikApi.packages().then(
+      (options) => current && dispatch({ type: "loaded", options }),
+      (error: unknown) =>
+        current &&
+        dispatch({
+          type: "failed",
+          message: apiErrorMessage(error, "Paket belum bisa dimuat."),
+        }),
+    );
+    return () => {
+      current = false;
+    };
+  }, [attempt]);
+  const packageId = packages.status === "ready" ? packages.selectedId : "";
+
   return (
     <SimulationSubjectPicker
       accountKey={accountKey}
       canPickParticipant={can(role, "simulation.subject.select")}
       module="klasik"
       title="Mulai simulasi"
-      description="Pilih peserta dan jenis latihan."
-      onConfirm={(_selection, participantName) => onStart(participantName)}
+      description="Pilih peserta, jenis latihan, dan paket kasusnya."
+      confirmDisabled={!packageId}
+      onConfirm={(_selection, participantName) =>
+        onStart(participantName, packageId)
+      }
       onCancel={onCancel}
     >
       <div
         role="radiogroup"
         aria-label="Jenis latihan"
-        className="flex flex-col gap-2"
+        className="mb-4 flex flex-col gap-2"
       >
         <p aria-hidden="true" className="text-label font-medium">
           Jenis latihan
@@ -64,6 +177,14 @@ export function KlasikStartDialog({
           </label>
         ))}
       </div>
+      <PackageField
+        state={packages}
+        onSelect={(id) => dispatch({ type: "select", id })}
+        onRetry={() => {
+          dispatch({ type: "retry" });
+          setAttempt((count) => count + 1);
+        }}
+      />
     </SimulationSubjectPicker>
   );
 }
