@@ -1,5 +1,6 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { useApi } from "./useApi";
+import { useConfirmRequest } from "./useConfirmRequest";
 import { ApiError, sidakClient, unwrapResponse } from "../lib/api";
 import {
   getSidakLatestSelectableMonth,
@@ -32,6 +33,14 @@ import type {
  * melempar error".
  */
 const EXPORT_ERROR_TITLE = "Gagal membuat laporan";
+
+/** Pesan API hanya untuk galat yang bisa ditindaklanjuti; selain itu `fallback`. */
+function actionableMessage(error: unknown, fallback: string): string {
+  return error instanceof ApiError &&
+    ["VALIDATION_ERROR", "NOT_FOUND", "FORBIDDEN"].includes(error.code)
+    ? error.message
+    : fallback;
+}
 
 interface TicketScore {
   no_tiket: string;
@@ -164,6 +173,8 @@ export function useAgentDetail(
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const deleteConfirmer = useConfirmRequest();
+  const confirmDelete = deleteConfirmer.confirm;
 
   const queryParams = useMemo(() => {
     const p = new URLSearchParams();
@@ -503,6 +514,9 @@ export function useAgentDetail(
             (item) =>
               item.periodId !== null && activePeriodIds.has(item.periodId),
           ),
+          ticketReferences: cause.ticketReferences?.filter((ref) =>
+            activePeriodIds.has(ref.periodId),
+          ),
           periods: activePeriods,
         };
       })
@@ -663,10 +677,10 @@ export function useAgentDetail(
         console.error("[sidak] gagal membuat laporan audit", error);
         notify.error(
           EXPORT_ERROR_TITLE,
-          error instanceof ApiError &&
-            ["VALIDATION_ERROR", "NOT_FOUND", "FORBIDDEN"].includes(error.code)
-            ? error.message
-            : "Laporan tidak dapat dibuat. Muat ulang halaman lalu coba unduh ulang.",
+          actionableMessage(
+            error,
+            "Laporan tidak dapat dibuat. Muat ulang halaman lalu coba unduh ulang.",
+          ),
         );
       } finally {
         // Jangan revoke pada task yang sama dengan `click()`: unduhan blob
@@ -742,20 +756,30 @@ export function useAgentDetail(
   }, [editingTemuan, editForm, refetch]);
 
   const handleDelete = useCallback(
-    async (id: string) => {
+    async ({ id, indicatorName }: TemuanDisplayItem) => {
+      const ok = await confirmDelete({
+        title: "Hapus temuan ini?",
+        description: `Temuan ${indicatorName} dihapus dan skor bulan itu dihitung ulang.`,
+        confirmLabel: "Hapus temuan",
+      });
+      if (!ok) return;
       setDeletingId(id);
       try {
         await unwrapResponse(
           sidakClient.temuan[":id"].$delete({ param: { id } }),
         );
+        notify.success("Temuan dihapus");
         refetch();
-      } catch {
-        // silent
+      } catch (error) {
+        notify.error(
+          "Temuan belum dihapus",
+          actionableMessage(error, "Coba lagi sebentar."),
+        );
       } finally {
         setDeletingId(null);
       }
     },
-    [refetch],
+    [confirmDelete, refetch],
   );
 
   const handleYearChange = useCallback(
@@ -824,6 +848,7 @@ export function useAgentDetail(
     editForm,
     isSubmitting,
     deletingId,
+    deleteConfirmer,
     setEditForm,
     setEditingTemuan,
     handleYearChange,

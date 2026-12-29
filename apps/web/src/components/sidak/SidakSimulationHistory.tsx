@@ -179,7 +179,7 @@ export default function SidakSimulationHistory({ agentId }: { agentId: string })
             </p>
           </div>
           <div
-            className="inline-flex max-w-full self-start overflow-x-auto rounded-lg border border-border p-0.5"
+            className="inline-flex max-w-full self-start overflow-x-auto sm:shrink-0 rounded-lg border border-border p-0.5"
             role="group"
             aria-label="Filter modul riwayat simulasi"
           >

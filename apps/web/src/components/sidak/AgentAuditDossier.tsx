@@ -14,6 +14,7 @@ import {
   sidakScoreLabel,
   sidakScoreTone,
 } from "../../utils/sidakScoreStatus";
+import { isSidakRunningPeriod } from "../../utils/sidakRunningPeriod";
 
 interface TicketItem {
   no_tiket: string;
@@ -61,7 +62,8 @@ function capitalize(text: string): string {
 /**
  * Satu blok untuk bulan terpilih di grafik: skor dan statusnya sekali,
  * parameter yang paling sering muncul, tiket pengurang terbesar, dan akar
- * masalah. "Salin bahan coaching" menyalin isi yang sama sebagai teks.
+ * masalah. "Salin bahan coaching" menyalin isi yang sama sebagai teks. Skor
+ * periode berjalan tidak dinilai dan tidak dibandingkan karena belum final.
  */
 export default function AgentAuditDossier({
   monthTitle,
@@ -78,8 +80,11 @@ export default function AgentAuditDossier({
   rootCauseMonthLabel,
   onTicketSelect,
 }: Props) {
-  const tone = sidakScoreTone(finalScore);
-  const status = sidakScoreLabel(finalScore);
+  const isRunning = isSidakRunningPeriod({ month, year });
+  const tone = isRunning ? "warn" : sidakScoreTone(finalScore);
+  const status = isRunning
+    ? "Berjalan, belum final"
+    : sidakScoreLabel(finalScore);
   const change =
     previousScore !== null && previousMonthName
       ? describeScoreChange(finalScore - previousScore, previousMonthName)
@@ -111,7 +116,9 @@ export default function AgentAuditDossier({
     const cause = causes[0] ?? null;
     const lines = [
       `Bahan coaching ${monthTitle}`,
-      `Skor ${formatSidakScore(finalScore)}% (${status}, target ${SIDAK_QA_TARGET}%). ${capitalize(change)}.`,
+      isRunning
+        ? `Skor sementara ${formatSidakScore(finalScore)}% (periode berjalan, belum final, target ${SIDAK_QA_TARGET}%).`
+        : `Skor ${formatSidakScore(finalScore)}% (${status}, target ${SIDAK_QA_TARGET}%). ${capitalize(change)}.`,
       frequent
         ? `Paling sering: ${frequent.name} (${frequent.count} dari ${frequent.total} temuan).`
         : "Tidak ada temuan bulan ini.",
@@ -148,7 +155,7 @@ export default function AgentAuditDossier({
             </span>
             {" · "}
             <SidakStatusText tone={tone}>{status}</SidakStatusText>
-            {` · ${change} · ${sessionCount} sesi audit, ${findingsCount} temuan`}
+            {`${isRunning ? "" : ` · ${change}`} · ${sessionCount} sesi audit, ${findingsCount} temuan`}
           </p>
         </div>
         <Button

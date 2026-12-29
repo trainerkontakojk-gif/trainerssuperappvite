@@ -12,6 +12,7 @@ import StatePanel from "@/components/ui/state-panel";
 import AgentComparisonTableView from "./AgentComparisonTable";
 import { cn } from "@/lib/utils";
 import { parameterDirection } from "../../utils/parameterTrendDirection";
+import { sidakRunningLabelIndex } from "../../utils/sidakRunningPeriod";
 import { SidakStatusText } from "./SidakStatusText";
 
 interface TrendDataset {
@@ -22,6 +23,8 @@ interface TrendDataset {
 
 interface Props {
   labels: string[];
+  /** Tahun yang ditampilkan; menentukan bulan mana yang masih berjalan. */
+  year: number;
   datasets: TrendDataset[];
   loading?: boolean;
   comparisonTable?: AgentComparisonTable;
@@ -79,6 +82,7 @@ function monthlyAverageLine(
 
 export default function AgentTrendTab({
   labels,
+  year,
   datasets,
   loading,
   comparisonTable,
@@ -115,6 +119,7 @@ export default function AgentTrendTab({
   }
 
   const paramDatasets = datasets.filter((ds) => !ds.isTotal);
+  const runningIndex = sidakRunningLabelIndex(labels, year);
   const isFiltered = series !== TOTAL_ONLY && series !== ALL_SERIES;
   const isTotalOnly = series === TOTAL_ONLY;
 
@@ -173,7 +178,14 @@ export default function AgentTrendTab({
             </h2>
             <CardDescription className="mt-1 text-body text-fg2">
               Jumlah temuan {trendRangeLabel ? `${trendRangeLabel} ` : ""}
-              ({labels.length} bulan berdata).
+              (
+              <span>
+                {labels.length} bulan berdata
+                {runningIndex >= 0
+                  ? `, ${labels[runningIndex]} masih berjalan`
+                  : ""}
+              </span>
+              ).
             </CardDescription>
           </div>
         </div>
@@ -208,6 +220,7 @@ export default function AgentTrendTab({
             isFiltered={isFiltered}
             colorMap={colorMap}
             averageLine={averageLine ?? undefined}
+            forecastYear={year}
             accessibleSummary={{
               label: `Grafik tren temuan per bulan: ${chartSeriesLabel}`,
               descriptionId: chartDescriptionId,
@@ -238,7 +251,11 @@ export default function AgentTrendTab({
         </p>
 
         {paramDatasets.length > 0 ? (
-          <ParameterTable labels={labels} datasets={paramDatasets} />
+          <ParameterTable
+            labels={labels}
+            datasets={paramDatasets}
+            runningIndex={runningIndex}
+          />
         ) : null}
 
         <AgentComparisonTableView comparisonTable={comparisonTable} embedded />
@@ -252,9 +269,12 @@ export default function AgentTrendTab({
 function ParameterTable({
   labels,
   datasets,
+  runningIndex,
 }: {
   labels: string[];
   datasets: TrendDataset[];
+  /** Kolom periode berjalan, -1 bila tidak ada. */
+  runningIndex: number;
 }) {
   const rows = datasets
     .map((ds) => ({
@@ -264,7 +284,7 @@ function ParameterTable({
     .map((row) => ({
       ...row,
       total: row.values.reduce((sum, value) => sum + value, 0),
-      direction: parameterDirection(row.values),
+      direction: parameterDirection(row.values, runningIndex),
     }))
     .sort(
       (a, b) => b.total - a.total || a.label.localeCompare(b.label, "id"),
@@ -294,13 +314,16 @@ function ParameterTable({
               <th scope="col" className="whitespace-nowrap px-3 py-2 text-caption font-medium text-muted-foreground">
                 Parameter
               </th>
-              {labels.map((label) => (
+              {labels.map((label, i) => (
                 <th
                   key={label}
                   scope="col"
                   className="whitespace-nowrap px-3 py-2 text-right text-caption font-medium text-muted-foreground"
                 >
                   {label}
+                  {i === runningIndex ? (
+                    <span className="block text-warning"> berjalan</span>
+                  ) : null}
                 </th>
               ))}
               <th scope="col" className="whitespace-nowrap px-3 py-2 text-right text-caption font-medium text-muted-foreground">

@@ -6,6 +6,7 @@ import {
   formatSidakScore,
   sidakScoreTone,
 } from "../../utils/sidakScoreStatus";
+import { isSidakRunningPeriod } from "../../utils/sidakRunningPeriod";
 
 const MONTHS_SHORT = [
   "Jan",
@@ -39,6 +40,7 @@ interface Props {
  * Grafik batang skor Jan–Des dengan garis target QA. Bulan berdata adalah
  * tombol pemilih bulan; bulan tanpa audit tampil sebagai slot kosong. Batang
  * netral, bulan terpilih berwarna teks; warna status hanya di angka skor.
+ * Periode berjalan belum dinilai: angkanya netral dan bulannya bertitik amber.
  */
 export default function MonthRail({
   summaries,
@@ -125,7 +127,13 @@ export default function MonthRail({
 
             const isActive = selectedMonth === month;
             const isBelowQaTarget = summary.finalScore < SIDAK_QA_TARGET;
+            const isRunning = isSidakRunningPeriod(summary);
             const tone = sidakScoreTone(summary.finalScore);
+            const note = isRunning
+              ? ", periode berjalan, belum final"
+              : isBelowQaTarget
+                ? `, QA di bawah target ${SIDAK_QA_TARGET} persen`
+                : "";
 
             return (
               <button
@@ -133,13 +141,13 @@ export default function MonthRail({
                 type="button"
                 onClick={() => onMonthSelect(month)}
                 aria-pressed={isActive}
-                aria-label={`Pilih bulan ${label} ${year}, skor ${formatSidakScore(summary.finalScore)} persen, ${summary.findingsCount} temuan${isBelowQaTarget ? `, QA di bawah target ${SIDAK_QA_TARGET} persen` : ""}`}
+                aria-label={`Pilih bulan ${label} ${year}, skor ${formatSidakScore(summary.finalScore)} persen, ${summary.findingsCount} temuan${note}`}
                 className="group flex h-48 flex-col items-center gap-1 rounded-lg px-0.5 transition-transform duration-150 ease-out focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 sm:h-56"
               >
                 <span
                   className={cn(
                     "flex h-5 items-end text-caption font-semibold tabular-nums",
-                    SIDAK_SCORE_TEXT[tone],
+                    isRunning ? "text-foreground" : SIDAK_SCORE_TEXT[tone],
                     // Di layar sempit tanpa gulir, hanya angka bulan terpilih.
                     !isActive && "any-pointer-fine:max-[26rem]:invisible",
                   )}
@@ -160,12 +168,18 @@ export default function MonthRail({
                 </span>
                 <span
                   className={cn(
-                    "flex h-6 items-center text-caption",
+                    "flex h-6 items-center gap-1 text-caption",
                     isActive
                       ? "font-semibold text-foreground"
                       : "text-muted-foreground",
                   )}
                 >
+                  {isRunning && (
+                    <span
+                      aria-hidden="true"
+                      className="size-1.5 shrink-0 rounded-full bg-warning forced-colors:bg-[CanvasText]"
+                    />
+                  )}
                   {label}
                 </span>
               </button>
