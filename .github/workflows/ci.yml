@@ -465,6 +465,14 @@ jobs:
   migrations:
     runs-on: ubuntu-latest
     steps:
+      # Supabase lokal memakai port 54320-54329, yang termasuk rentang port
+      # yang dibagikan Linux secara acak ke koneksi keluar (32768-60999).
+      # Kadang unduhan image mendapat 54322 lebih dulu, lalu database gagal
+      # menyala ("address already in use"; 8, 12, 24, dan 28 Des 2026).
+      # Pesan port itu sebelum langkah lain membuka koneksi.
+      - name: Reserve the local Supabase ports
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
