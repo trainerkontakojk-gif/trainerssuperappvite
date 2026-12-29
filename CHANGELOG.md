@@ -6,6 +6,8 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-29
 
+- fix(web): Tampilkan logo sebagai dekorasi agar halaman Kegiatan kosong tetap tanpa foto.
+- fix(web): Gunakan logo Ruang Dialog monokrom di header publik dan ikon tab.
 - ci: `Coolify images` tidak lagi ditandai gagal saat pemeriksaan satu versi dibatalkan karena ada versi lebih baru di `main`. Versi lama dilewati tanpa deploy, dan versi terbaru yang membawa isinya tetap menunggu pemeriksaannya sendiri lulus. Pemeriksaan yang benar-benar gagal tetap merah dan tetap menahan deploy
 - fix(sidak): Hilangkan panah pada Buka TNA dan samakan label Atur ulang filter di Dashboard.
 - fix(landing): Ringkas beranda dan tautkan setiap baris ke detail modul tanpa ikon panah.

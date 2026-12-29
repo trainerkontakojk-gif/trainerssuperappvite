@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 100 100">
+<title>Trainers SuperApp — Ruang Dialog</title>
+<rect width="100" height="100" rx="18" fill="#0a0a0a"/>
+<g fill="#fff">
+<path d="M30 12H50Q65 12 66 27C46 28 33 35 33 45C33 55 49 53 49 57Q49 61 27 60L15 68Q12 69 13 66L18 55Q10 49 10 40V31Q10 12 30 12Z"/>
+<path d="M70 33C60 33 45 38 45 43C45 49 62 46 62 56C62 65 46 68 33 68Q35 80 49 80H70L82 88Q85 89 84 86L80 75Q89 70 89 59V51Q89 33 70 33Z"/>
+</g></svg>
