@@ -125,8 +125,12 @@ jobs:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      # Only "true" lets the deploy job run.
+      passed: ${{ steps.wait.outputs.passed }}
     steps:
       - name: Wait for the CI workflow on this commit
+        id: wait
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -139,7 +143,21 @@ jobs:
             case "$state" in
               "completed success")
                 echo "CI passed for ${IMAGE_SHA}."
+                echo "passed=true" >> "$GITHUB_OUTPUT"
                 exit 0
+                ;;
+              "completed cancelled")
+                # A newer push to main cancels this commit's CI (concurrency
+                # in ci.yml). The newer commit contains this one and deploys
+                # it, so this run ends without a deploy and without an error.
+                # Cancelled while still the newest commit is a real problem.
+                newest=$(gh api "repos/${GITHUB_REPOSITORY}/commits/main" --jq .sha)
+                if [[ "$newest" != "$IMAGE_SHA" ]]; then
+                  echo "::notice::CI for ${IMAGE_SHA} was cancelled because main moved on to ${newest}. That commit's own run deploys both."
+                  exit 0
+                fi
+                echo "::error::CI was cancelled for ${IMAGE_SHA}, still the newest commit on main; latest is not moved and Coolify is not asked to deploy. Re-run CI, then this workflow."
+                exit 1
                 ;;
               completed*)
                 echo "::error::CI did not pass for ${IMAGE_SHA} (${state}); latest is not moved and Coolify is not asked to deploy."
@@ -153,12 +171,14 @@ jobs:
   deploy:
     name: Minta Coolify redeploy
     needs: [backend, web, ci-passed]
-    # ci-passed is skipped on a manual run; on a push it must have passed.
+    # ci-passed is skipped on a manual run; on a push CI must have passed.
+    # Its result alone is not enough: it also succeeds, without passed=true,
+    # when a newer commit has taken over.
     if: >-
       !cancelled() &&
       needs.backend.result == 'success' &&
       needs.web.result == 'success' &&
-      (needs.ci-passed.result == 'success' ||
+      (needs.ci-passed.outputs.passed == 'true' ||
        (github.event_name == 'workflow_dispatch' &&
         needs.ci-passed.result == 'skipped'))
     runs-on: ubuntu-latest
