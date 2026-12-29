@@ -113,8 +113,8 @@ Pakai Tailwind spacing scale konsisten: `4` (16px), `6` (24px), `8` (32px) sebag
 - **Menu** layar penuh (dialog "Menu navigasi"): cari halaman, baris akun, kisi modul 2 kolom (nama + deskripsi), chip halaman SIDAK, Administrasi 2 kolom dengan lencana, tema Terang/Gelap, Keluar. Tidak ada drawer kedua atau ikon menu di kiri header; avatar di kanan header membuka Menu yang sama.
 - **Sub-halaman modul** (SIDAK) tampil sebagai strip tab yang bisa digeser di bawah header, bukan hanya di menu. Tepi strip memudar bila masih ada tab di luar layar, dan geseran berhenti di awal tab.
 - **Satu batas HP untuk semua halaman:** tata letak HP berlaku di bawah 1024px (`lg`), termasuk tabel yang berubah jadi baris ringkas (Ranking) dan Beranda. Jangan memakai `md` atau 560px sebagai batas HP.
-- **Beranda staff:** seluruh baris Perlu perhatian adalah satu tautan dengan label aksi bergaris bawah. Skeleton menyediakan ruang untuk isi dan label aksi. Pintasan memakai satu label per tujuan, dan aksi dari kepala halaman tidak diulang. Ringkasan layanan menampilkan jumlah, porsi, dan perubahan.
-- **Tren QA Beranda:** gunakan garis lurus tanpa isian, kotak solid untuk bulan terakhir yang selesai, kotak kosong untuk periode berjalan, dan garis putus-putus untuk proyeksi. Pada ponsel, tampilkan rentang hanya di tombol filter.
+- **Beranda staff:** seluruh baris Perlu perhatian adalah satu tautan dengan label aksi bergaris bawah. Skeleton menyediakan ruang untuk isi dan label aksi. Pintasan memakai satu label per tujuan, dan aksi dari kepala halaman tidak diulang. Ringkasan layanan menampilkan jumlah dan perubahan. Judul halaman memakai `pageTitleClass`.
+- **Grafik tren Beranda, Dashboard SIDAK, dan Forecast:** satu gaya. Gunakan garis lurus tanpa isian, kotak solid untuk bulan terakhir yang selesai, kotak kosong untuk periode berjalan, dan garis putus-putus untuk proyeksi. Periode berjalan memakai warna netral, tidak dibandingkan dengan periode penuh (`isRunningPeriod`), dan hanya disebut jumlah temuannya. Pada ponsel, tampilkan rentang hanya di tombol filter.
 - **Baris daftar di HP diketuk utuh:** bila satu baris membuka satu halaman, seluruh barisnya jadi area ketuk (tautan dengan lapisan `::after` menutupi baris), bukan hanya teks namanya.
 - Meta viewport memakai `viewport-fit=cover`, supaya `env(safe-area-inset-*)` di tab bawah, Menu, dan lembar filter terisi di HP berponi.
 - Isi ketiganya selalu dari `buildNavModel`; jangan membuat daftar menu lokal.
@@ -245,6 +245,7 @@ Kartu per entitas diperbolehkan ketika setiap kartu adalah target navigasi yang 
 ### Dashboard SIDAK
 
 - **Urutan:** Kesimpulan → indikator utama → Tren temuan (satu baris penuh) → Posisi agen → Parameter teratas dan Kapan temuan terjadi (sebaris di layar lebar: apa dan kapan).
+- **Gaya sama dengan Beranda:** kartu `bg-surface`, judul kartu `font-display text-h3`, tautan bergaris bawah (`panelLinkClass`).
 - **Periode berjalan tidak dinilai:** Kesimpulan, kartu indikator, dan Parameter teratas membandingkan dua periode terakhir yang sudah selesai. Server mengirim periode berjalan terpisah (`insights.runningPeriod`); Kesimpulan hanya menyebut jumlah temuannya sejauh ini.
 - **Satu fakta sekali:** besar perubahan temuan hanya di kartu Total temuan, parameter yang naik hanya di Kesimpulan; periode pembanding satu baris per bagian ("Perubahan: Nov 26 dibanding Okt 26"), bukan "vs" di tiap angka; arti tiap indikator di balik ⓘ (`InfoTip`) di samping labelnya; jumlah temuan kritikal di keterangan Parameter teratas; perkiraan satu baris di kepala Tren temuan (`SidakForecastLine`).
 - **Tren temuan** memakai pola grafik Forecast:

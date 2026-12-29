@@ -1338,7 +1338,7 @@
   }
   .home-section-title {
     font-family: var(--font-display);
-    font-size: 17px;
+    font-size: 16px;
     font-weight: 700;
     letter-spacing: -0.02em;
     color: var(--fg);
@@ -1563,10 +1563,6 @@
     font-variant-numeric: tabular-nums;
     color: var(--fg);
   }
-  .home-stats > div:nth-last-child(-n + 2) dd {
-    font-size: 15px;
-    color: var(--fg2);
-  }
   .home-chart {
     position: relative;
     margin-top: 8px;
@@ -1704,7 +1700,7 @@
   }
   .home-bar-row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 40px 40px 48px;
+    grid-template-columns: minmax(0, 1fr) 40px 48px;
     align-items: center;
     gap: 8px;
     min-height: 32px;
@@ -1720,7 +1716,6 @@
     font-variant-numeric: tabular-nums;
     color: var(--fg);
   }
-  .home-bar-share,
   .home-bar-change {
     text-align: right;
     font-size: 12px;
@@ -1741,23 +1736,6 @@
     line-height: 1.5;
     color: var(--fg2);
     text-wrap: pretty;
-  }
-  .home-trend-headline {
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--foreground);
-  }
-  .home-trend-note[data-tone="bad"] .home-trend-headline {
-    color: var(--home-bad);
-  }
-  .home-trend-note[data-tone="good"] .home-trend-headline {
-    color: var(--home-good);
-  }
-  .home-stat-trend {
-    font-family: inherit;
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: normal;
   }
   .home-trend-link {
     margin-top: 6px;

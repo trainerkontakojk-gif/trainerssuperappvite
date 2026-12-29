@@ -264,6 +264,7 @@ test(
   "Periode berjalan tidak ikut dinilai; tiap fakta sekali; angka grafik tetap di layar",
   { tag: "@hp" },
   async ({ page }, testInfo) => {
+    await page.clock.setFixedTime(new Date("2026-11-10T05:00:00Z"));
     const points = (values: number[]) =>
       ["Sep 26", "Okt 26", "Nov 26"].map((label, i) => ({
         label,
@@ -290,7 +291,7 @@ test(
       };
     });
     const audit = await openHermeticShell(page, {
-      path: `/sidak/dashboard?layanan=call&tahun=${YEAR}&dari=9&sampai=11&tim=ALL`,
+      path: `/sidak/dashboard?layanan=call&tahun=2026&dari=9&sampai=11&tim=ALL`,
       apiMocks: base,
     });
     await waitForMockedApi(audit, ["/sidak/dashboard?", "/sidak/heatmap?"]);
@@ -311,6 +312,18 @@ test(
     await pickSelect(page, "Tampilkan", LONG_SERIES[1]);
     const trend = page.getByRole("region", { name: "Tren temuan", exact: true });
     await expect(trend.getByText(/Belum ada proyeksi/)).toHaveCount(0);
+    // Satu gaya dengan Beranda: judul Outfit 16px, tautan bergaris bawah,
+    // garis tanpa isian, penanda kotak, periode berjalan kotak kosong.
+    const title = trend.getByRole("heading", { name: "Tren temuan" });
+    await expect(title).toHaveCSS("font-family", /Outfit/);
+    await expect(title).toHaveCSS("font-size", "16px");
+    await expect(
+      trend.getByRole("link", { name: "Analisis lengkap" }),
+    ).toHaveCSS("text-decoration-line", "underline");
+    await expect(trend.locator("rect.sidak-chart-partial-dot")).toHaveCount(1);
+    await expect(
+      trend.locator("rect.sidak-chart-actual-dot").first(),
+    ).toBeVisible();
     const plot = trend.locator("svg.recharts-surface").first();
     await plot.scrollIntoViewIfNeeded();
     const box = (await plot.boundingBox())!;

@@ -1,15 +1,13 @@
 import { Link } from "@tanstack/react-router";
+import { isRunningPeriod } from "./homeTrendSentence";
 import { serviceLabel, type TrendData } from "./useDashboardTrend";
 
 const NUMBER = new Intl.NumberFormat("id-ID");
-const INTEGER = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 0 });
 
 interface Row {
   service: string;
   /** Temuan layanan ini pada periode terakhir di rentang. */
   value: number;
-  /** Porsi dari seluruh temuan periode itu, dibulatkan ke persen. */
-  share: number;
   /** Perubahan persen vs periode sebelumnya; null bila tidak bisa dibanding. */
   change: number | null;
 }
@@ -30,14 +28,16 @@ function changeTone(change: number | null) {
 }
 
 /**
- * Temuan per layanan pada **periode terakhir** di rentang yang sama dengan
- * kartu tren: porsi periode itu dan perubahan vs periode sebelumnya. Layanan
+ * Temuan per layanan pada **periode selesai terakhir** di rentang yang sama dengan
+ * kartu tren, dan perubahannya vs periode sebelumnya. Layanan
  * yang naik paling tajam (≥5%) memimpin kalimat dan tautan SIDAK.
  */
 export function ServiceBreakdown({ trend }: { trend: TrendData }) {
   const labels = trend.labels;
-  const latestIndex = labels.length - 1;
-  const previousIndex = labels.length - 2;
+  // Periode berjalan belum penuh, jadi tidak dibandingkan (sama dengan SIDAK).
+  const skipRunning = labels.length > 1 && isRunningPeriod(labels.at(-1)!);
+  const latestIndex = labels.length - (skipRunning ? 2 : 1);
+  const previousIndex = latestIndex - 1;
   const latestLabel = labels[latestIndex];
   const previousLabel = labels[previousIndex];
   const activeServices = trend.activeServices.filter(
@@ -62,7 +62,6 @@ export function ServiceBreakdown({ trend }: { trend: TrendData }) {
       return {
         service,
         value,
-        share: total > 0 ? Math.round((value / total) * 100) : 0,
         change,
       };
     })
@@ -86,7 +85,7 @@ export function ServiceBreakdown({ trend }: { trend: TrendData }) {
       </h2>
       <p className="home-section-sub">
         {latestLabel
-          ? `${NUMBER.format(total)} temuan pada ${latestLabel}`
+          ? `${NUMBER.format(total)} temuan pada ${latestLabel}${previousLabel ? `, dibanding ${previousLabel}` : ""}`
           : "Belum ada periode QA"}
       </p>
       {rows.length > 0 ? (
@@ -99,12 +98,6 @@ export function ServiceBreakdown({ trend }: { trend: TrendData }) {
                 <span className="home-bar-name">{label}</span>
                 <span className="home-bar-value">
                   {NUMBER.format(row.value)}
-                </span>
-                <span
-                  className="home-bar-share"
-                  title={`Porsi dari ${NUMBER.format(total)} temuan ${latestLabel ?? ""}`.trim()}
-                >
-                  {INTEGER.format(row.share)}%
                 </span>
                 <span
                   className={`home-bar-change ${changeTone(row.change) ?? ""}`.trim()}

@@ -154,7 +154,7 @@ export default function SidakDashboardQuadrant({
                     onClick={() => setSelected(key)}
                     className={`quadrant-pick flex min-h-[44px] flex-col items-start gap-1 rounded-lg border px-3 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
                       active
-                        ? "border-foreground bg-surface"
+                        ? "border-foreground bg-surface-elevated"
                         : "border-border hover:bg-muted"
                     }`}
                   >
@@ -167,7 +167,7 @@ export default function SidakDashboardQuadrant({
                       {QUADRANT_TITLES[key]}
                     </span>
                     <span className="text-label text-muted-foreground">
-                      <span className="font-outfit text-h3 leading-none font-bold text-foreground tabular-nums">
+                      <span className="text-h3 leading-none font-bold text-foreground tabular-nums">
                         {counts[key]}
                       </span>{" "}
                       agen
@@ -327,7 +327,7 @@ export default function SidakDashboardQuadrant({
             <div className="max-h-[420px] overflow-y-auto overscroll-contain @[880px]/dashboard:absolute @[880px]/dashboard:inset-0 @[880px]/dashboard:max-h-none">
               <div
                 aria-hidden="true"
-                className={`sticky top-0 z-[1] border-b border-border bg-surface-elevated px-2 pb-2 text-caption text-muted-foreground ${RANK_ROW_GRID}`}
+                className={`sticky top-0 z-[1] border-b border-border bg-surface px-2 pb-2 text-caption text-muted-foreground ${RANK_ROW_GRID}`}
               >
                 <span />
                 <span>Agen</span>

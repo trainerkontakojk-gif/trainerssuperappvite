@@ -81,7 +81,7 @@ export default function SidakForecastLine({
       />
       <Link
         to="/sidak/forecast"
-        className="inline-flex min-h-[44px] items-center rounded-md px-2 text-label font-medium text-foreground underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="inline-flex min-h-[44px] items-center rounded-md px-2 text-label text-fg2 underline underline-offset-[3px] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         Analisis lengkap
       </Link>

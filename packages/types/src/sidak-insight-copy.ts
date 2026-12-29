@@ -24,6 +24,10 @@ export interface FindingsChangeCopy {
   tone: InsightTone;
 }
 
+/** Dipakai saat periode berjalan ada tetapi belum ada dua periode selesai. */
+export const WAITING_FINISHED_PERIODS_TEXT =
+  "Perbandingan muncul setelah dua periode selesai.";
+
 /** |perubahan| di bawah ambang ini dibaca "stabil". */
 export const FINDINGS_STABLE_THRESHOLD_PCT = 5;
 
@@ -79,7 +83,7 @@ export function describeFindingsChange(
       tone: "neutral",
     };
 
-  const rates = `(${NUMBER.format(before)} → ${NUMBER.format(now)})`;
+  const rates = `(dari ${NUMBER.format(before)} menjadi ${NUMBER.format(now)})`;
   if (up ? now > before : now < before)
     return {
       headline,

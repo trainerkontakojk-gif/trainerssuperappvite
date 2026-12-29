@@ -69,6 +69,14 @@ const CURVE = "linear";
 const formatRange = (range: readonly number[]) =>
   `${VALUE_FORMAT.format(range[0])}–${VALUE_FORMAT.format(range[1])}`;
 
+interface SquareDotProps {
+  cx?: number;
+  cy?: number;
+  index: number;
+  value?: unknown;
+  payload?: ChartRow;
+}
+
 interface PointLabelProps {
   x?: number | string;
   y?: number | string;
@@ -143,6 +151,46 @@ function pointLabel(
         >
           {VALUE_FORMAT.format(value)}
         </text>
+    );
+  };
+}
+
+/**
+ * Penanda kotak seperti grafik Beranda: penuh di titik kunci aktual, kosong
+ * untuk periode berjalan dan proyeksi (proyeksi lebih pudar).
+ */
+function squareDot(
+  kind: "actual" | "partial" | "forecast",
+  rows: ChartRow[] = [],
+  dataKey = "",
+) {
+  const keys = kind === "actual" ? keyPointIndexes(rows, dataKey) : null;
+  const stroke =
+    kind === "actual"
+      ? "var(--card)"
+      : kind === "partial"
+        ? "var(--foreground)"
+        : "var(--fg2)";
+  return function SquareDot({ cx, cy, index, value, payload }: SquareDotProps) {
+    const key = `${kind}-${index}`;
+    if (typeof cx !== "number" || typeof cy !== "number" || value == null || (keys && !keys.has(index)) ||
+      // Titik sambung proyeksi sudah ditandai sebagai titik aktual.
+      (kind === "forecast" && payload?.isForecast !== 1))
+      return <g key={key} />;
+    return (
+      <rect
+        key={key}
+        className={`sidak-chart-${kind}-dot`}
+        data-cx={cx}
+        data-cy={cy}
+        x={cx - 4}
+        y={cy - 4}
+        width={8}
+        height={8}
+        fill={keys ? "var(--foreground)" : "var(--card)"}
+        stroke={stroke}
+        strokeWidth={1.5}
+      />
     );
   };
 }
@@ -350,7 +398,7 @@ export default function ParamTrendChart({
       fill="none"
       activeDot={false}
       isAnimationActive={false}
-      dot={{ r: 4, fill: "var(--card)", stroke: "var(--warning)", strokeWidth: 1.5, className: "sidak-chart-partial-dot" }}
+      dot={showForecastAnnotations ? squareDot("partial") : { r: 4, fill: "var(--card)", stroke: "var(--warning)", strokeWidth: 1.5, className: "sidak-chart-partial-dot" }}
     >
       {running && (
         <LabelList content={({ x, y, value }) => typeof value === "number" && x != null && y != null ? (
@@ -516,13 +564,13 @@ export default function ParamTrendChart({
                     stroke={color}
                     strokeWidth={isFiltered ? 2.5 : 1.5}
                     fill={color}
-                    fillOpacity={showForecastAnnotations ? 0.08 : isFiltered ? 0.15 : 0.05}
+                    fillOpacity={showForecastAnnotations ? 0 : isFiltered ? 0.15 : 0.05}
                     isAnimationActive={animationEnabled}
                     animationDuration={1000}
-                    dot={isFiltered || isForecastingThis ? { r: 3.5, fill: "var(--card)", strokeWidth: 1.5, stroke: color } : false}
+                    dot={showForecastAnnotations ? squareDot("actual", chartData, `actual_dataset_${i}`) : isFiltered || isForecastingThis ? { r: 3.5, fill: "var(--card)", strokeWidth: 1.5, stroke: color } : false}
                     connectNulls
                   >
-                    {isFiltered || isForecastingThis ? (
+                    {showForecastAnnotations || isFiltered || isForecastingThis ? (
                       <LabelList
                         dataKey={`actual_dataset_${i}`}
                         content={pointLabel("actual", chartData, `actual_dataset_${i}`)}
@@ -542,7 +590,7 @@ export default function ParamTrendChart({
                       fill="transparent"
                       isAnimationActive={animationEnabled}
                       animationDuration={1000}
-                      dot={{ r: 3, fill: "var(--card)", strokeWidth: 1, stroke: color }}
+                      dot={showForecastAnnotations ? squareDot("forecast") : { r: 3, fill: "var(--card)", strokeWidth: 1, stroke: color }}
                     >
                       <LabelList
                         dataKey={`forecast_dataset_${i}`}
@@ -585,10 +633,10 @@ export default function ParamTrendChart({
                   stroke={totalColor}
                   strokeWidth={2.5}
                   fill={totalColor}
-                  fillOpacity={showForecastAnnotations ? 0.08 : 0.06}
+                  fillOpacity={showForecastAnnotations ? 0 : 0.06}
                   isAnimationActive={animationEnabled}
                   animationDuration={1500}
-                  dot={{ r: 3.5, fill: "var(--card)", strokeWidth: 1.5, stroke: totalColor }}
+                  dot={showForecastAnnotations ? squareDot("actual", chartData, `actual_dataset_${i}`) : { r: 3.5, fill: "var(--card)", strokeWidth: 1.5, stroke: totalColor }}
                   activeDot={{ r: 5, strokeWidth: 0, fill: totalColor }}
                   connectNulls
                 >
@@ -610,7 +658,7 @@ export default function ParamTrendChart({
                     fill="transparent"
                     isAnimationActive={animationEnabled}
                     animationDuration={1500}
-                    dot={{ r: 3, fill: "var(--card)", strokeWidth: 1, stroke: totalColor }}
+                    dot={showForecastAnnotations ? squareDot("forecast") : { r: 3, fill: "var(--card)", strokeWidth: 1, stroke: totalColor }}
                   >
                     <LabelList
                       dataKey={`forecast_dataset_${i}`}
@@ -640,7 +688,7 @@ export default function ParamTrendChart({
           </span>
           {hasPartial && (
             <span className="inline-flex items-center gap-1.5">
-              <span aria-hidden="true" className="size-2 rounded-full border border-warning" />
+              <span aria-hidden="true" className={showForecastAnnotations ? "size-2 border border-foreground" : "size-2 rounded-full border border-warning"} />
               Periode berjalan
             </span>
           )}

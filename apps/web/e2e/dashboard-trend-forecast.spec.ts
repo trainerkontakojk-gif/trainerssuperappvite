@@ -1,5 +1,5 @@
 /**
- * Proyeksi tren di Beranda (`/dashboard`, kartu "Tren temuan QA").
+ * Proyeksi tren di Beranda (`/dashboard`, kartu "Tren temuan").
  *
  * Hermetic: semua `/api` di-mock lewat `helpers/hermeticShell` (fail-closed).
  * Beranda hanya membaca proyeksi yang sudah tersimpan (`cacheOnly`); membuat
@@ -137,13 +137,13 @@ async function openDashboard(
   });
   await page.reload();
   await expect(
-    page.getByRole("heading", { name: "Tren temuan QA" }),
+    page.getByRole("heading", { name: "Tren temuan" }),
   ).toBeVisible({ timeout: 20000 });
   return { audit, bodies };
 }
 
 const card = (page: Page) =>
-  page.getByRole("region", { name: "Tren temuan QA" });
+  page.getByRole("region", { name: "Tren temuan" });
 
 /** Baris tabel alternatif grafik: `[label, nilai]`, proyeksi ditandai. */
 const chartTable = (page: Page) =>

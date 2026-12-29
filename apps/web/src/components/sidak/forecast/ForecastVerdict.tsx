@@ -75,7 +75,6 @@ export default function ForecastVerdict({
               term={runningPeriod.label}
               value={runningPeriod.value}
               testId="forecast-running-value"
-              valueClassName="text-warning"
             />
           ) : null}
           <KeyFigure

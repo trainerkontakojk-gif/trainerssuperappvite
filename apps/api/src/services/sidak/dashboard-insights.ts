@@ -1,5 +1,6 @@
 import {
   describeFindingsChange,
+  WAITING_FINISHED_PERIODS_TEXT,
   formatInsightNumber,
   type DashboardData,
   type DashboardInsightAgent,
@@ -120,7 +121,7 @@ export function buildDashboardInsights(input: Input): DashboardInsights | null {
   };
   // "Pilih rentang minimal dua bulan" keliru bila bulan keduanya belum selesai.
   if (!previous && input.runningPeriod)
-    what.text = "Perbandingan muncul setelah dua periode selesai.";
+    what.text = WAITING_FINISHED_PERIODS_TEXT;
   const { parameterChanges, focus } = getDashboardParameterChanges(input);
   let focusParameter: DashboardInsights["focusParameter"] = null;
   if (focus) {
