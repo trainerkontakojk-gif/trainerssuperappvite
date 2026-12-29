@@ -1549,6 +1549,10 @@
     font-variant-numeric: tabular-nums;
     color: var(--fg);
   }
+  .home-stats > div:nth-last-child(-n + 2) dd {
+    font-size: 15px;
+    color: var(--fg2);
+  }
   .home-chart {
     position: relative;
     margin-top: 8px;
@@ -1586,14 +1590,6 @@
     stroke: var(--fg3);
     stroke-dasharray: 3 3;
   }
-  .home-chart-fill-top {
-    stop-color: var(--fg);
-    stop-opacity: 0.1;
-  }
-  .home-chart-fill-bottom {
-    stop-color: var(--fg);
-    stop-opacity: 0;
-  }
   .home-chart-line {
     fill: none;
     stroke: var(--fg);
@@ -1622,17 +1618,10 @@
     fill: var(--fg);
     stroke: var(--surface);
   }
-  .home-chart-halo {
-    fill: var(--fg);
-    fill-opacity: 0.1;
-  }
   @media (prefers-reduced-motion: no-preference) {
     .home-chart-line {
       stroke-dasharray: 1;
       animation: home-chart-draw 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
-    }
-    .home-chart-area {
-      animation: home-chart-fade 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
     }
   }
   @keyframes home-chart-draw {
@@ -1641,11 +1630,6 @@
     }
     to {
       stroke-dashoffset: 0;
-    }
-  }
-  @keyframes home-chart-fade {
-    from {
-      opacity: 0;
     }
   }
   .home-chart-end,

@@ -186,7 +186,10 @@ test.describe("Proyeksi tren di Beranda (hermetic)", () => {
         ["Feb 26", "15"],
         ["Mar 26 (proyeksi)", "20"],
       ]);
-    await expect(card(page)).toContainText("garis putus-putus = proyeksi");
+    await expect(card(page).locator(".home-chart-projection")).toHaveCSS(
+      "stroke-dasharray",
+      "4px, 5px",
+    );
     expect(bodies.length).toBeGreaterThan(0);
     for (const body of bodies) {
       expect(body).toMatchObject({
@@ -215,7 +218,7 @@ test.describe("Proyeksi tren di Beranda (hermetic)", () => {
       0,
     );
     await expect(card(page).locator("tr[data-projection]")).toHaveCount(0);
-    await expect(card(page)).not.toContainText("putus-putus");
+    await expect(card(page).locator(".home-chart-projection")).toHaveCount(0);
     expectHermetic(audit);
   });
 
@@ -232,7 +235,7 @@ test.describe("Proyeksi tren di Beranda (hermetic)", () => {
     await expect(card(page).getByText("Proyeksi", { exact: true })).toHaveCount(
       0,
     );
-    await expect(card(page)).not.toContainText("putus-putus");
+    await expect(card(page).locator(".home-chart-projection")).toHaveCount(0);
     expectHermetic(audit);
   });
 
@@ -296,7 +299,7 @@ test.describe("Proyeksi tren di Beranda (hermetic)", () => {
     if (!box) throw new Error("Trend chart has no bounding box");
     await page.mouse.move(box.x + box.width - 4, box.y + box.height / 2);
     const tooltip = card(page).getByRole("tooltip");
-    await expect(tooltip).toHaveText("Mar 26 (proyeksi) · 20 temuan");
+    await expect(tooltip).toHaveText("Mar 26 (proyeksi), 20 temuan");
     expect(await findTextBelowFloor(main)).toEqual([]);
     expectHermetic(audit);
   });
@@ -335,8 +338,8 @@ test("Beranda menampilkan Desember berjalan dan proyeksinya pada bulan yang sama
     ["Des 26 (berjalan)", "2"],
     ["Des 26 (proyeksi)", "14"],
   ]);
-  const partialDot = card(page).locator("circle.home-chart-partial-dot");
-  const forecastDot = card(page).locator("circle.home-chart-projection-dot");
-  await expect(partialDot).toHaveAttribute("cx", (await forecastDot.getAttribute("cx"))!);
+  const partialDot = card(page).locator("rect.home-chart-partial-dot");
+  const forecastDot = card(page).locator("rect.home-chart-projection-dot");
+  await expect(partialDot).toHaveAttribute("x", (await forecastDot.getAttribute("x"))!);
   expectHermetic(audit);
 });

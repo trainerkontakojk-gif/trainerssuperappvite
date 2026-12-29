@@ -224,13 +224,13 @@ export function TrendCard({
         Tren temuan QA
       </h2>
       <p className="home-section-sub">
-        Jumlah temuan per bulan, {scopeText}
-        {points.some((point) => point.partial) ? " · titik kosong = periode berjalan" : ""}
+        Jumlah temuan per bulan<span className="hidden lg:inline">, {scopeText}</span>
+        {points.some((point) => point.partial) ? ". Kotak kosong menandai periode berjalan." : ""}
       </p>
 
       <div className="mt-3">
         <FilterSheet
-          summary={`${service === "all" ? "Semua layanan" : serviceLabel(service)} · ${scopeText}`}
+          summary={`${service === "all" ? "Semua layanan" : serviceLabel(service)}, ${scopeText}`}
         >
           <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-end">
             <FilterSelect

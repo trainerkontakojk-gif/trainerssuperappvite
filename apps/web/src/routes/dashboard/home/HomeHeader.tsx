@@ -39,7 +39,7 @@ export function HomeHeader({
   return (
     <header className="home-head">
       <div className="min-w-0">
-        <h1 className="font-display text-h1 font-extrabold leading-tight tracking-[-0.03em] text-fg text-balance">
+        <h1 className="font-display text-h2 font-bold leading-tight tracking-[-0.03em] text-fg text-balance">
           {greeting(now)}, {firstName}.
         </h1>
         <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5 text-label text-fg2">

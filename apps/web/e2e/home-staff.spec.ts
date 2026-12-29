@@ -437,7 +437,7 @@ test.describe("Beranda staff", () => {
         { timeout: 20000 },
       );
       await expect(row).toContainText(
-        "Desember 2026 · sekarang 20 agen, bertambah 2",
+        "Desember 2026, sekarang 20 agen, bertambah 2",
       );
       await expect(row).toContainText(
         "Masuk: Bima Contoh, Nadia Contoh, Raka Contoh dan 1 lainnya",
@@ -483,7 +483,7 @@ test.describe("Beranda staff", () => {
     const row = rows.nth(3);
     await expect(row).toContainText("Ulang tahun Budi Santoso ke-25");
     await expect(row).toContainText("KTP");
-    await expect(row).toContainText("8 Okt · 3 hari lagi · Batch-12");
+    await expect(row).toContainText("8 Okt, 3 hari lagi, Batch-12");
     await expect(
       row.getByRole("link", { name: /Buka folder/ }),
     ).toHaveAttribute("href", "/profiler?batch=Batch-12");
@@ -501,7 +501,7 @@ test.describe("Beranda staff", () => {
     await expect(section.getByRole("listitem")).toHaveCount(1, {
       timeout: 20000,
     });
-    await expect(section).toContainText("5 Okt · Hari ini · Batch-12");
+    await expect(section).toContainText("5 Okt, Hari ini, Batch-12");
     await expect(section.getByText(/hal menunggu Anda/)).toHaveCount(0);
     expectHermetic(audit);
   });
@@ -617,6 +617,8 @@ test.describe("Beranda staff", () => {
     // Tahap 3: temuan per agen diaudit periode terakhir, arah vs sebelumnya.
     await expect(stat(stats, "Per agen diaudit")).toHaveText("1,1 turun");
     await expect(stat(stats, "Agen diaudit")).toHaveText("32");
+    await expect(card.locator(".home-chart-line")).toHaveAttribute("d", /^M[^C]+L/);
+    await expect(card.locator("linearGradient")).toHaveCount(0);
     await expect(stat(stats, "Layanan aktif")).toHaveText("2");
     await expect(chartRows(card)).toHaveCount(6);
 
@@ -785,10 +787,14 @@ test.describe("Beranda staff", () => {
       });
       const card = trendCard(page);
       const trigger = card.getByRole("button", { name: /^Ubah filter:/ });
-      await expect(trigger).toContainText("Semua layanan · Jan 2027", {
+      await expect(trigger).toContainText("Semua layanan, Jan 2027", {
         timeout: 20000,
       });
       await expect(selectTrigger(card, "Layanan")).toHaveCount(0);
+      await expect(card.locator(".home-section-sub")).toHaveText(
+        "Jumlah temuan per bulan. Kotak kosong menandai periode berjalan.",
+        { useInnerText: true },
+      );
       // Subjudul berada di bawah judul, jadi rata kiri seperti judulnya.
       await expect(card.getByText("Jumlah temuan per bulan")).not.toHaveCSS(
         "text-align",
@@ -803,7 +809,7 @@ test.describe("Beranda staff", () => {
       await sheet.getByRole("button", { name: "Selesai" }).click();
       await expect(sheet).toBeHidden();
 
-      await expect(trigger).toContainText("Semua layanan · Jul–Des 2026");
+      await expect(trigger).toContainText("Semua layanan, Jul–Des 2026");
       await expect(chartRows(card)).toHaveCount(3);
       await card.scrollIntoViewIfNeeded();
       expect(
