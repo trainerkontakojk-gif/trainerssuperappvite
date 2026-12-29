@@ -89,7 +89,7 @@ function coachingTotal(item: HomeAttentionItem): string {
 const COPY: Record<HomeAttentionKind, (item: HomeAttentionItem) => Copy> = {
   leader_access_pending: () => ({
     title: "Permintaan akses leader",
-    meta: "Menunggu persetujuan",
+    meta: "Perlu persetujuan",
     module: "Administrasi",
     moduleColor: "var(--fg3)",
     cta: "Tinjau",
@@ -97,7 +97,7 @@ const COPY: Record<HomeAttentionKind, (item: HomeAttentionItem) => Copy> = {
   }),
   agents_below_target: (item) => ({
     title: "Agen di bawah target skor 95",
-    meta: `${item.scope === "team" ? "Tim Anda" : "Semua layanan"} · ${
+    meta: `${item.scope === "team" ? "Tim Anda" : "Semua layanan"}, ${
       item.period
         ? MONTH.format(Date.UTC(item.period.year, item.period.month - 1))
         : "Periode audit terbaru"
@@ -123,7 +123,7 @@ const COPY: Record<HomeAttentionKind, (item: HomeAttentionItem) => Copy> = {
       coachingTotal(item),
     ]
       .filter(Boolean)
-      .join(" · "),
+      .join(", "),
     module: "TNA",
     moduleColor: "var(--module-tna)",
     cta: "Lihat perubahan",
@@ -134,7 +134,7 @@ const COPY: Record<HomeAttentionKind, (item: HomeAttentionItem) => Copy> = {
     title: item.period
       ? `Periode QA ${MONTH.format(Date.UTC(item.period.year, item.period.month - 1))} belum dibuat`
       : "Periode QA yang berjalan belum dibuat",
-    meta: "Input temuan untuk periode ini belum bisa dipakai",
+    meta: "Input temuan belum tersedia",
     module: "SIDAK",
     moduleColor: "var(--module-sidak)",
     cta: "Buat periode",
@@ -147,7 +147,7 @@ const COPY: Record<HomeAttentionKind, (item: HomeAttentionItem) => Copy> = {
         ? `Ulang tahun ${b.nama} ke-${b.age}`
         : "Ulang tahun peserta terdekat",
       meta: b
-        ? `${formatWibDay(b.tglLahir.slice(0, 10), false)} · ${daysUntilLabel(b.daysUntil)} · ${b.batchName}`
+        ? `${formatWibDay(b.tglLahir.slice(0, 10), false)}, ${daysUntilLabel(b.daysUntil)}, ${b.batchName}`
         : "",
       module: "KTP",
       moduleColor: "var(--module-profiler)",

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 
 export type ChartPoint = { label: string; value: number; partial?: boolean };
 
@@ -15,43 +15,8 @@ function yScale(max: number) {
   return { top, ticks };
 }
 
-type XY = [number, number];
-
 /**
- * Kurva monotone (seperti `curveMonotoneX` d3): halus, tetapi tidak pernah
- * melampaui nilai tetangganya, jadi tidak menggambar puncak atau nilai di
- * bawah nol yang tidak ada di data.
- */
-function monotonePath(pts: XY[]) {
-  if (pts.length === 0) return "";
-  const [x0, y0] = pts[0];
-  if (pts.length === 1) return `M${x0} ${y0}`;
-  const n = pts.length;
-  const h = pts.slice(1).map(([x], i) => x - pts[i][0]);
-  const s = pts.slice(1).map(([, y], i) => (y - pts[i][1]) / h[i]);
-  const m = pts.map((_, i) => {
-    if (i === 0) return s[0];
-    if (i === n - 1) return s[n - 2];
-    const [a, b] = [s[i - 1], s[i]];
-    if (a * b <= 0) return 0;
-    const p = (a * h[i] + b * h[i - 1]) / (h[i - 1] + h[i]);
-    return (
-      (Math.sign(a) + Math.sign(b)) *
-      Math.min(Math.abs(a), Math.abs(b), 0.5 * Math.abs(p))
-    );
-  });
-  let d = `M${x0.toFixed(1)} ${y0.toFixed(1)}`;
-  for (let i = 0; i < n - 1; i++) {
-    const [xa, ya] = pts[i];
-    const [xb, yb] = pts[i + 1];
-    const t = h[i] / 3;
-    d += ` C${(xa + t).toFixed(1)} ${(ya + m[i] * t).toFixed(1)} ${(xb - t).toFixed(1)} ${(yb - m[i + 1] * t).toFixed(1)} ${xb.toFixed(1)} ${yb.toFixed(1)}`;
-  }
-  return d;
-}
-
-/**
- * Tren temuan per bulan: kurva halus dengan area tipis, bulan terakhir
+ * Tren temuan per bulan: garis lurus antarbulan, bulan terakhir
  * disorot beserta angkanya, dan satu titik proyeksi putus-putus bila ada.
  * SVG-nya dekoratif; data yang sama tersedia sebagai tabel untuk pembaca
  * layar.
@@ -64,7 +29,6 @@ export function TrendChart({
   projection: ChartPoint | null;
 }) {
   const hostRef = useRef<HTMLElement>(null);
-  const gradientId = useId();
   const [width, setWidth] = useState(640);
   const [active, setActive] = useState<number | null>(null);
 
@@ -101,13 +65,10 @@ export function TrendChart({
   const shortLabels = slot < 60;
   const labelEvery = Math.max(1, Math.ceil((shortLabels ? 32 : 56) / slot));
 
-  const coords = actual.map((point): XY => [x(pointIndex(point)), y(point.value)]);
-  const line = monotonePath(coords);
-  const area =
-    coords.length > 1
-      ? `${line} L${coords[coords.length - 1][0].toFixed(1)} ${base} L${coords[0][0].toFixed(1)} ${base} Z`
-      : "";
-  // Kunci animasi: kurva digambar ulang hanya bila datanya berubah.
+  const line = actual
+    .map((point, i) => `${i ? "L" : "M"}${x(pointIndex(point))} ${y(point.value)}`)
+    .join(" ");
+  // Kunci animasi: garis digambar ulang hanya bila datanya berubah.
   const seriesKey = actual.map((p) => `${p.label}:${p.value}`).join("|");
 
   const onMove = (event: PointerEvent<SVGSVGElement>) => {
@@ -134,12 +95,6 @@ export function TrendChart({
         onPointerMove={onMove}
         onPointerLeave={() => setActive(null)}
       >
-        <defs>
-          <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0%" className="home-chart-fill-top" />
-            <stop offset="100%" className="home-chart-fill-bottom" />
-          </linearGradient>
-        </defs>
 
         {ticks.map((t) => (
           <g key={t}>
@@ -197,13 +152,6 @@ export function TrendChart({
         )}
 
         <g key={seriesKey}>
-          {area && (
-            <path
-              className="home-chart-area"
-              d={area}
-              fill={`url(#${gradientId})`}
-            />
-          )}
           <path className="home-chart-line" d={line} pathLength={1} />
         </g>
 
@@ -215,11 +163,12 @@ export function TrendChart({
         )}
         {projection && (
           <>
-            <circle
+            <rect
               className="home-chart-projection-dot"
-              cx={x(forecastIndex)}
-              cy={y(projection.value)}
-              r={4}
+              x={x(forecastIndex) - 4}
+              y={y(projection.value) - 4}
+              width={8}
+              height={8}
             />
             {!activeProjection && (
               <text
@@ -235,40 +184,35 @@ export function TrendChart({
         )}
 
         {points.filter((point) => point.partial).map((point) => (
-          <circle
+          <rect
             key={point.label}
             className="home-chart-partial-dot"
-            cx={x(pointIndex(point))}
-            cy={y(point.value)}
-            r={4}
+            x={x(pointIndex(point)) - 4}
+            y={y(point.value) - 4}
+            width={8}
+            height={8}
             fill="var(--surface)"
             stroke="currentColor"
             strokeWidth={1.5}
           />
         ))}
         {activeActual && !activeActual.partial && active !== last && (
-          <circle
+          <rect
             className="home-chart-dot"
-            cx={x(active!)}
-            cy={y(activeActual.value)}
-            r={4}
+            x={x(active!) - 4}
+            y={y(activeActual.value) - 4}
+            width={8}
+            height={8}
           />
         )}
         {lastPoint && (
-          <>
-            <circle
-              className="home-chart-halo"
-              cx={x(last)}
-              cy={y(lastPoint.value)}
-              r={9}
-            />
-            <circle
-              className="home-chart-dot home-chart-dot-last"
-              cx={x(last)}
-              cy={y(lastPoint.value)}
-              r={4.5}
-            />
-          </>
+          <rect
+            className="home-chart-dot home-chart-dot-last"
+            x={x(last) - 4}
+            y={y(lastPoint.value) - 4}
+            width={8}
+            height={8}
+          />
         )}
       </svg>
 
@@ -296,10 +240,10 @@ export function TrendChart({
           }}
         >
           {activePoint.label}
-          {activeActual?.partial ? " (berjalan)" : !activeActual ? " (proyeksi)" : ""} ·{" "}
+          {activeActual?.partial ? " (berjalan)" : !activeActual ? " (proyeksi)" : ""},{" "}
           {NUMBER.format(activePoint.value)} temuan
           {activeActual && activeProjection && (
-            <span className="block">Proyeksi · {NUMBER.format(activeProjection.value)} temuan</span>
+            <span className="block">Proyeksi, {NUMBER.format(activeProjection.value)} temuan</span>
           )}
         </div>
       )}

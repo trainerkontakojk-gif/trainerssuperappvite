@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-29
 
+- fix(home): Sederhanakan grafik tren QA, ringkasan filter ponsel dan teks tindakan Beranda staf.
 - fix(web): Ganti favicon Vercel dengan Ruang Dialog dan perbarui URL ikon.
 
 ## 2026-12-28
