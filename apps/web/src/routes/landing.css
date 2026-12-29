@@ -54,8 +54,6 @@
   --font-display: "Outfit", sans-serif;
   --font-body: "Inter", -apple-system, sans-serif;
   --header-h: 64px;
-  /* Jarak hero ke judul Modul; hero dipendekkan sebesar ini plus sepotong
-     judul, supaya judul itu mengintip di layar pertama. */
   --modul-lead: clamp(40px, 6vw, 72px);
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   /* `clip`, not `hidden`: a hidden overflow makes this a scroll container and
@@ -290,8 +288,8 @@ html:has(.landing-wrapper) {
   position: relative;
   display: grid;
   place-items: center;
-  min-height: calc(100svh - var(--header-h) - var(--modul-lead) - 56px);
-  padding-block: 48px 88px;
+  min-height: clamp(300px, 56svh, 580px);
+  padding-block: 40px 88px;
 }
 .landing-wrapper .wordmark {
   margin: 0;
@@ -306,7 +304,7 @@ html:has(.landing-wrapper) {
 }
 .landing-wrapper .hero-cue {
   position: absolute;
-  bottom: 16px;
+  bottom: 8px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -456,17 +454,6 @@ html:has(.landing-wrapper) {
   height: 7px;
   border-radius: 50%;
   background: var(--channel);
-}
-.landing-wrapper .loop-note {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 48px 0 0;
-  color: var(--fg2);
-  font-size: 15px;
-}
-.landing-wrapper .loop-note .icon {
-  color: var(--fg);
 }
 .landing-wrapper .final-cta {
   display: grid;
@@ -635,6 +622,12 @@ html:has(.landing-wrapper) {
   }
 }
 @media (max-width: 440px) {
+  .landing-wrapper .hero {
+    min-height: clamp(252px, 43svh, 390px);
+  }
+  .landing-wrapper .final-actions .button {
+    width: 100%;
+  }
   .landing-wrapper .brand-name {
     display: none;
   }

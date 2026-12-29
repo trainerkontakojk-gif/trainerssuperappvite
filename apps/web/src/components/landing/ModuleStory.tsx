@@ -197,12 +197,11 @@ function KetikScene() {
         </span>
         <div>
           <strong>Konsumen</strong>
-          <small>Simulasi chat · data ilustrasi</small>
+          <small>Simulasi chat</small>
         </div>
       </div>
       <p className="bubble a-in" style={cssVars({ "--d": "250ms" })}>
-        Selamat siang, saya ingin melaporkan petugas penagih yang mengancam
-        saya.
+        Saya diancam penagih utang.
       </p>
       <span className="typing">
         <i />
@@ -210,14 +209,13 @@ function KetikScene() {
         <i />
       </span>
       <p className="bubble reply a-in" style={cssVars({ "--d": "2200ms" })}>
-        Baik, Bapak/Ibu. Saya memahami kekhawatirannya. Bisa diceritakan
-        kronologinya?
+        Saya turut prihatin. Apakah Anda aman sekarang?
       </p>
       <div className="feedback a-in" style={cssVars({ "--d": "3000ms" })}>
         <Check className="icon" />
         <span>
-          <strong>Umpan balik:</strong> tanggapan mengakui kekhawatiran sebelum
-          menggali kronologi.
+          <strong>Umpan balik:</strong> Anda menunjukkan empati dan menanyakan
+          keselamatan konsumen.
         </span>
       </div>
     </>
@@ -229,19 +227,19 @@ function PdktScene() {
     <>
       <div className="email-meta a-in">
         <span>Kepada</span>
-        <strong>Konsumen · contoh penerima</strong>
+        <strong>Konsumen</strong>
       </div>
       <div className="email-meta a-in" style={cssVars({ "--d": "120ms" })}>
         <span>Subjek</span>
-        <strong>Tindak lanjut pengaduan konsumen</strong>
+        <strong>Tindak lanjut laporan</strong>
       </div>
       <div className="email-copy">
         <p className="wipe" style={cssVars({ "--d": "400ms" })}>
           Yth. Bapak/Ibu Konsumen,
         </p>
         <p className="wipe" style={cssVars({ "--d": "900ms" })}>
-          Terima kasih telah menyampaikan pengaduan. Kami memahami kekhawatiran
-          Bapak/Ibu dan akan membantu menjelaskan langkah tindak lanjutnya.
+          Kami sudah menerima laporan Anda. Mohon kirimkan tanggal kejadian agar
+          kami bisa menelusurinya.
         </p>
         <p className="wipe" style={cssVars({ "--d": "1700ms" })}>
           Hormat kami, Tim Layanan
@@ -250,7 +248,7 @@ function PdktScene() {
       <div className="email-foot">
         <span className="sent a-in" style={cssVars({ "--d": "2900ms" })}>
           <Check className="icon" />
-          Draf terkirim
+          Email terkirim
         </span>
         <span className="send">
           <Send className="icon" />
@@ -271,7 +269,7 @@ function TelefunScene({ playing }: { playing: boolean }) {
         Konsumen
       </h4>
       <p className="call-time a-in" style={cssVars({ "--d": "200ms" })}>
-        <CallClock playing={playing} /> · Berlangsung
+        <CallClock playing={playing} />
       </p>
       <div className="wave">
         {WAVE.map(([height, duration], index) => (
@@ -297,7 +295,7 @@ function KtpScene() {
   return (
     <>
       <div className="roster-head a-in">
-        <strong>Peserta · Batch contoh</strong>
+        <strong>Daftar peserta</strong>
         <span>Data ilustrasi</span>
       </div>
       <ul className="roster">
@@ -325,7 +323,7 @@ function SidakScene({ playing }: { playing: boolean }) {
     <>
       <div className="score-row a-in">
         <div>
-          <span className="score-label">Skor audit · contoh agen</span>
+          <span className="score-label">Skor audit agen</span>
           <ScoreValue running={playing} />
         </div>
         <div className="score-status">
@@ -355,7 +353,7 @@ function SidakScene({ playing }: { playing: boolean }) {
 function TnaScene() {
   return (
     <>
-      <h4 className="plan-title a-in">Rencana pelatihan · contoh</h4>
+      <h4 className="plan-title a-in">Rencana pelatihan</h4>
       <ul className="plan">
         {PLAN.map(([title, note, rowDelay, checkDelay]) => (
           <li key={title} className="a-in" style={cssVars({ "--d": rowDelay })}>
@@ -414,7 +412,7 @@ function ModuleStage({
           <span key={module.id} className="stage-label swap">
             {module.code}
           </span>
-          <small>Contoh tampilan</small>
+          <small>Contoh</small>
         </span>
         <span className="rail">
           {LANDING_MODULES.map(({ id }) => (
@@ -451,8 +449,6 @@ export function ModuleStory() {
   const active = useActiveStep(stepsRef, stageRef, inlinePreviews);
   const activeModule =
     LANDING_MODULES.find((item) => item.id === active) ?? LANDING_MODULES[0];
-  const total = String(LANDING_MODULES.length).padStart(2, "0");
-
   return (
     <section
       className="lp-container"
@@ -460,14 +456,11 @@ export function ModuleStory() {
       aria-labelledby="modules-title"
     >
       <div className="section-heading">
-        <h2 id="modules-title">
-          Enam modul.
-          <br />
-          Satu alur kerja.
-        </h2>
+        <h2 id="modules-title">Modul pelatihan</h2>
         <p>
-          Dari latihan komunikasi hingga rencana pelatihan berbasis temuan.
-          Ketersediaan modul mengikuti hak akses.
+          Latih tim menangani pertanyaan konsumen lewat chat, email, dan
+          telepon. Gunakan hasil evaluasi untuk merencanakan pelatihan
+          berikutnya.
         </p>
       </div>
 
@@ -480,17 +473,19 @@ export function ModuleStory() {
         <ol className="departures">
           {LANDING_MODULES.map((item, index) => (
             <li key={item.id} style={channelStyle(item.id)}>
-              <span className="dep-code">
-                <span className="sr-only">{item.code}</span>
-                <SplitFlapBoard
-                  lines={[item.code]}
-                  cols={7}
-                  ink="var(--channel)"
-                  delay={index * 120}
-                />
-              </span>
-              <span className="dep-name">{item.fullName}</span>
-              <span className="dep-use">{item.use}</span>
+              <a href={`#modul-${item.id}`}>
+                <span className="dep-code">
+                  <span className="sr-only">{item.code}</span>
+                  <SplitFlapBoard
+                    lines={[item.code]}
+                    cols={7}
+                    ink="var(--channel)"
+                    delay={index * 120}
+                  />
+                </span>
+                <span className="dep-name">{item.fullName}</span>
+                <span className="dep-use">{item.use}</span>
+              </a>
             </li>
           ))}
         </ol>
@@ -498,7 +493,7 @@ export function ModuleStory() {
 
       <div className={inlinePreviews ? "story story-inline" : "story"}>
         <ol className="steps" ref={stepsRef}>
-          {LANDING_MODULES.map((item, index) => (
+          {LANDING_MODULES.map((item) => (
             <li
               key={item.id}
               id={`modul-${item.id}`}
@@ -510,9 +505,6 @@ export function ModuleStory() {
               }
               style={channelStyle(item.id)}
             >
-              <span className="step-index">
-                {String(index + 1).padStart(2, "0")} / {total}
-              </span>
               <h3>{item.code}</h3>
               <p className="step-full">{item.fullName}</p>
               <p className="step-desc">{item.description}</p>

@@ -87,14 +87,14 @@ export function LandingHeader() {
             <>
               <button
                 type="button"
-                className="button ghost"
+                className="button primary"
                 onClick={() => openAuth("login")}
               >
                 Masuk
               </button>
               <button
                 type="button"
-                className="button primary header-register"
+                className="button ghost header-register"
                 onClick={() => openAuth("register")}
               >
                 Ajukan akses

@@ -69,6 +69,28 @@ test.describe("Landing publik — split-flap", () => {
     await assertLocalDevOnlyTarget();
   });
 
+  test("@hp baris modul tanpa panah menuju nama lengkap dan contoh yang sesuai", async ({
+    page,
+  }) => {
+    const audit = await openGuestLanding(page, "reduce");
+    const rows = page.locator(".departures a");
+    await expect(rows).toHaveCount(MODULES.length);
+    await expect(rows.locator("svg")).toHaveCount(0);
+    for (const name of MODULES) {
+      const link = page.locator(`.departures a[href="#modul-${name}"]`);
+      const fullName = await link.locator(".dep-name").innerText();
+      await link.click();
+      const step = page.locator(`#modul-${name}`);
+      await expect(step.locator("h3")).toBeInViewport();
+      await expect(step.locator(".step-full")).toHaveText(fullName);
+      await expect(
+        page.locator(`.stage[data-active="${name}"]`),
+      ).toBeInViewport();
+    }
+    await page.locator(".departures").scrollIntoViewIfNeeded();
+    expectHermetic(audit);
+  });
+
   test("hero hanya wordmark: intro melewati nama modul, lalu mendarat; hover mengocok ulang", async ({
     page,
   }) => {
@@ -333,7 +355,7 @@ test.describe("Landing publik — split-flap", () => {
       .boundingBox())!;
     expect(kegiatanBox.x).toBeLessThan(masukBox.x);
 
-    const cta = page.getByRole("region", { name: /Mulai dari/ });
+    const cta = page.getByRole("region", { name: /Akses Trainers SuperApp/ });
     await expect(
       cta.getByRole("button", { name: "Masuk ke platform" }),
     ).toBeVisible();
@@ -389,7 +411,7 @@ test.describe("Landing publik — split-flap", () => {
     expectHermetic(audit);
   });
 
-  test("hero menyisakan judul Modul di layar pertama; tautan Gulir di bawah tengah menuju modul", async ({
+  test("hero menyisakan judul Modul di layar pertama; tautan Lihat modul di bawah tengah menuju modul", async ({
     page,
   }) => {
     const audit = await openGuestLanding(page, "reduce");
@@ -411,16 +433,24 @@ test.describe("Landing publik — split-flap", () => {
         viewport.height - 24,
       );
 
-      const cue = page.locator(".hero").getByRole("link", { name: /Gulir/ });
-      await expect(cue).toHaveText("Gulir");
+      const cue = page
+        .locator(".hero")
+        .getByRole("link", { name: /Lihat modul/ });
+      await expect(cue).toHaveText("Lihat modul");
       const box = (await cue.boundingBox())!;
       expect(
         Math.abs(box.x + box.width / 2 - viewport.width / 2),
-        `Scroll di tengah horizontal ${label}`,
+        `Lihat modul di tengah horizontal ${label}`,
       ).toBeLessThan(2);
-      expect(box.y, `Scroll di bagian bawah hero ${label}`).toBeGreaterThan(
-        viewport.height * 0.5,
+      expect(
+        box.y,
+        `Lihat modul di bagian bawah hero ${label}`,
+      ).toBeGreaterThan(
+        await page
+          .locator(".wordmark")
+          .evaluate((el) => el.getBoundingClientRect().bottom),
       );
+      await expect(page.locator("#modul .section-heading p")).toBeInViewport();
       expect(box.y + box.height).toBeLessThan(heading);
     }
 

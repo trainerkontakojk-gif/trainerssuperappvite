@@ -19,7 +19,7 @@ export const LANDING_MODULES: readonly LandingModule[] = [
     fullName: "Kelas Etika & Trik Komunikasi",
     use: "Simulasi chat",
     description:
-      "Simulasi chat dengan skenario konsumen. Latih tanggapan tertulis yang empatik dan solutif, lalu tinjau umpan baliknya.",
+      "Tulis balasan untuk konsumen, lalu tinjau umpan balik tentang kejelasan dan empati dalam jawaban Anda.",
   },
   {
     id: "pdkt",
@@ -27,7 +27,7 @@ export const LANDING_MODULES: readonly LandingModule[] = [
     fullName: "Paham Dulu Kasih Tanggapan",
     use: "Simulasi email",
     description:
-      "Mailbox simulasi untuk korespondensi email: susun draf, kirim tanggapan, dan evaluasi hasilnya.",
+      "Baca email konsumen, susun balasan, lalu tinjau hasil penilaian setelah mengirimnya.",
   },
   {
     id: "telefun",
@@ -35,7 +35,7 @@ export const LANDING_MODULES: readonly LandingModule[] = [
     fullName: "Telephone Fun",
     use: "Simulasi telepon",
     description:
-      "Simulasi percakapan telepon berbasis suara. Asah alur percakapan dan cara merespons konsumen secara langsung.",
+      "Dengarkan konsumen dan jawab dengan suara Anda. Latih cara menggali masalah dan menawarkan solusi.",
   },
   {
     id: "ktp",
@@ -43,7 +43,7 @@ export const LANDING_MODULES: readonly LandingModule[] = [
     fullName: "Kotak Tool Profil",
     use: "Profil peserta",
     description:
-      "Kelola profil agen, peserta, dan tim — impor, ekspor, dan data yang siap dipakai untuk pelatihan.",
+      "Impor profil peserta dan perbarui data tim sebelum pelatihan.",
   },
   {
     id: "sidak",
@@ -51,7 +51,7 @@ export const LANDING_MODULES: readonly LandingModule[] = [
     fullName: "Sistem Informasi Data Analisis Kualitas",
     use: "Analisis kualitas",
     description:
-      "Input audit, skor, ranking, dan pola temuan kualitas untuk menemukan area perbaikan lintas tim.",
+      "Bandingkan skor audit antartim dan temukan masalah yang berulang.",
   },
   {
     id: "tna",
@@ -59,7 +59,7 @@ export const LANDING_MODULES: readonly LandingModule[] = [
     fullName: "Training Needs Analysis",
     use: "Kebutuhan pelatihan",
     description:
-      "Validasi temuan kualitas, lalu susun kebutuhan dan rencana pelatihan. Tersedia untuk admin dan trainer.",
+      "Admin dan trainer meninjau hasil audit untuk menyusun rencana pelatihan tiap tim.",
   },
 ];
 
