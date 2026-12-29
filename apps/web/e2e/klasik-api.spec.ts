@@ -336,3 +336,106 @@ test("migrasi mengisi enam kasus contoh yang lolos aturan sekarang", async () =>
     ),
   ).toHaveLength(2);
 });
+
+test("riwayat privat memulihkan keputusan dan menolak penimpaan", async () => {
+  const item = await addCase(personCase());
+  const pack = await addPackage([item.id]);
+  const id = randomUUID();
+  const path = "/sessions/" + id;
+  const input = {
+    packageId: pack.id,
+    participantName: "Peserta A",
+    caseId: item.id,
+    version: item.version,
+    decision: "approved",
+    dukcapilChecked: true,
+    rejections: [],
+  };
+  const saved = await api(manager, path, "POST", input);
+  expect(saved.status, JSON.stringify(saved.body)).toBe(200);
+  expect((await api(manager, path, "POST", input)).status).toBe(200);
+  expect(
+    (await api(manager, path, "POST", { ...input, dukcapilChecked: false }))
+      .status,
+  ).toBe(409);
+  expect((await api(otherManager, path)).status).toBe(404);
+  expect((await api(otherManager, "/sessions")).body.data).toEqual([]);
+  const result = (await api(manager, path)).body.data;
+  expect(result.entries).toHaveLength(1);
+  expect(result.entries[0]).toMatchObject({
+    caseId: item.id,
+    decision: "approved",
+  });
+  expect(JSON.stringify(result)).not.toMatch(
+    /irregularities|explanation|documents/,
+  );
+  expect((await api(manager, "/sessions")).body.data[0].id).toBe(id);
+  expect(
+    (
+      await api(manager, "/sessions/" + randomUUID(), "POST", {
+        ...input,
+        caseId: randomUUID(),
+      })
+    ).status,
+  ).toBe(409);
+  expect(
+    runSql(
+      env,
+      "select relrowsecurity and not has_table_privilege('anon',oid,'select') and not has_table_privilege('authenticated',oid,'select') from pg_class where oid='public.klasik_sessions'::regclass",
+    ),
+  ).toBe("t");
+});
+
+test("riwayat mengurutkan dua keputusan dan mengunci latihan saat kasus berubah", async () => {
+  const first = await addCase(personCase());
+  const second = await addCase(personCase({ irregularities: ["ktp-buram"] }));
+  const pack = await addPackage([first.id, second.id]);
+  const input = {
+    packageId: pack.id,
+    participantName: null,
+    caseId: first.id,
+    version: first.version,
+    decision: "approved",
+    dukcapilChecked: true,
+    rejections: [],
+  };
+  const path = "/sessions/" + randomUUID();
+  const other = "/sessions/" + randomUUID();
+  for (const target of [path, other])
+    expect((await api(manager, target, "POST", input)).status).toBe(200);
+  const rejection = {
+    ...input,
+    caseId: second.id,
+    version: second.version,
+    decision: "rejected",
+    rejections: [{ reason: "Dokumen Tidak Jelas", note: "Foto buram" }],
+  };
+  expect(
+    (await api(manager, path, "POST", { ...rejection, rejections: [] })).status,
+  ).toBe(400);
+  expect((await api(manager, path, "POST", rejection)).status).toBe(200);
+  const result = (await api(manager, path)).body.data;
+  expect(result.completed).toBe(2);
+  expect(result.entries.map((e: { caseId: string }) => e.caseId)).toEqual(
+    pack.caseIds,
+  );
+  expect(result.entries[1].rejections).toEqual(rejection.rejections);
+  expect(
+    (
+      await api(otherManager, "/cases/" + first.id, "PUT", {
+        version: first.version,
+        input: personCase({ title: "Versi baru" }),
+      })
+    ).status,
+  ).toBe(200);
+  expect((await api(manager, other, "POST", rejection)).status).toBe(409);
+  expect((await api(manager, other)).body.data.completed).toBe(1);
+  expect(JSON.stringify(result)).not.toMatch(/passed|points|explanation/);
+  const report = await api(manager, path + "/report");
+  expect(report.status).toBe(200);
+  expect(
+    report.body.data.map((row: { passed: boolean }) => row.passed),
+  ).toEqual([true, true]);
+  expect(report.body.data[0].title).toBe(first.title);
+  expect((await api(otherManager, path + "/report")).status).toBe(404);
+});

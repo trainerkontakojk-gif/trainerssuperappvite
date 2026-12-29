@@ -572,3 +572,47 @@ export interface KlasikReview {
   points: readonly { ok: boolean; text: string }[];
   explanation: string;
 }
+
+export const klasikSubmissionSchema = z
+  .strictObject({
+    packageId: z.uuid(),
+    participantName: z.string().trim().min(1).max(200).nullable(),
+    caseId: z.uuid(),
+    version,
+    decision: z.enum(["approved", "rejected"]),
+    dukcapilChecked: z.boolean(),
+    rejections: z
+      .array(
+        z.strictObject({
+          reason: z.enum(KLASIK_REJECTION_REASONS),
+          note: z.string().trim().min(1).max(2000),
+        }),
+      )
+      .max(5),
+  })
+  .refine(
+    ({ decision, rejections }) =>
+      (decision === "approved") === (rejections.length === 0) &&
+      new Set(rejections.map((r) => r.reason)).size === rejections.length,
+    "Periksa kembali alasan penolakan.",
+  );
+export type KlasikSubmission = z.infer<typeof klasikSubmissionSchema>;
+export type KlasikEntry = Omit<
+  KlasikSubmission,
+  "packageId" | "participantName"
+> & { reviewedAt: string };
+export interface KlasikHistoryItem {
+  id: string;
+  packageId: string;
+  participantName: string | null;
+  title: string;
+  updatedAt: string;
+  total: number;
+  completed: number;
+}
+export interface KlasikSession extends KlasikHistoryItem {
+  entries: KlasikEntry[];
+  queue: { id: string; version: number }[];
+}
+
+export type KlasikReportRow = KlasikReview & KlasikEntry & { title: string };
