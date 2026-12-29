@@ -473,6 +473,15 @@ export default defineConfig({
       testMatch: "live-rooms-api.spec.ts",
     },
     {
+      name: "klasik-real-backend",
+      testMatch: "klasik-api.spec.ts",
+    },
+    {
+      // Needs storage-api, which CI and the bootstrap script leave out.
+      name: "klasik-documents-real-backend",
+      testMatch: "klasik-documents-api.spec.ts",
+    },
+    {
       name: "pdkt-practice-access-real-backend",
       testMatch: "pdkt-practice-access-api.spec.ts",
     },

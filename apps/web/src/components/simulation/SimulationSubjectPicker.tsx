@@ -11,7 +11,7 @@ import {
 
 /** What the picked participant gets; never names the scenario. */
 const PARTICIPANT_NOTES: Record<
-  AssignmentStatus | "pdkt",
+  AssignmentStatus | "pdkt" | "klasik",
   { title: string; detail: string }
 > = {
   loading: {
@@ -34,6 +34,10 @@ const PARTICIPANT_NOTES: Record<
     title: "Hanya email Anda yang terbuka",
     detail: "Email peserta lain terkunci.",
   },
+  klasik: {
+    title: "Hasil belum disimpan",
+    detail: "Latihan ini belum masuk riwayat peserta.",
+  },
 };
 
 export function SimulationSubjectPicker({
@@ -50,7 +54,7 @@ export function SimulationSubjectPicker({
 }: {
   accountKey: string | null;
   canPickParticipant: boolean;
-  module: AssignableModule | "pdkt";
+  module: AssignableModule | "pdkt" | "klasik";
   onConfirm: (
     selection: SimulationSubjectSelection,
     /** Name of the picked participant; null for "Diri sendiri". */
@@ -68,10 +72,13 @@ export function SimulationSubjectPicker({
   const subject = useSimulationSubject(accountKey);
   const picked = subject.mode === "participant" ? subject.selected : null;
   const assignment = useAssignmentStatus(
-    module === "pdkt" ? null : module,
+    module === "pdkt" || module === "klasik" ? null : module,
     picked?.id ?? null,
   );
-  const note = PARTICIPANT_NOTES[module === "pdkt" ? "pdkt" : assignment];
+  const note =
+    PARTICIPANT_NOTES[
+      module === "pdkt" || module === "klasik" ? module : assignment
+    ];
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
   const dialogRef = useRef<HTMLDivElement>(null);

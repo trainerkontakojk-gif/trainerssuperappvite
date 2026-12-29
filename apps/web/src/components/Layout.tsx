@@ -17,6 +17,7 @@ import {
   MobileTabBar,
   MobileDrawer,
 } from "./layout/index";
+import { useImmersiveScreen } from "./layout/useImmersiveScreen";
 import { useRouteFocus } from "./layout/useRouteFocus";
 import { SidakMobileTabs } from "./layout/SidakMobileTabs";
 import { MOBILE_TAB_BAR_HEIGHT } from "./layout/MobileTabBar";
@@ -34,6 +35,8 @@ function DashboardLayoutContent() {
   const session = useAuthStore((s) => s.session);
   const { pathname } = useLocation();
   const { theme, setTheme } = useThemeMode();
+
+  const immersive = useImmersiveScreen();
 
   const contentRef = useRef<HTMLElement>(null);
   const [pageSignal] = useState(createPageSignal);
@@ -78,22 +81,24 @@ function DashboardLayoutContent() {
           Lewati ke konten
         </a>
 
-        <Sidebar
-          pathname={pathname}
-          profile={profile}
-          session={session}
-          theme={theme}
-          setTheme={setTheme}
-          handleLogout={handleLogout}
-        />
+        {!immersive && (
+          <Sidebar
+            pathname={pathname}
+            profile={profile}
+            session={session}
+            theme={theme}
+            setTheme={setTheme}
+            handleLogout={handleLogout}
+          />
+        )}
 
         <main
-          className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden pb-[calc(var(--tab-bar-h)+env(safe-area-inset-bottom,0px))] lg:pb-0"
+          className={`flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${immersive ? "" : "pb-[calc(var(--tab-bar-h)+env(safe-area-inset-bottom,0px))] lg:pb-0"}`}
           style={
             { "--tab-bar-h": `${MOBILE_TAB_BAR_HEIGHT}px` } as CSSProperties
           }
         >
-          {!pathname.startsWith("/profiler") && (
+          {!pathname.startsWith("/profiler") && !immersive && (
             <AppHeader
               onOpenMobileMenu={() => setMobileDrawerOpen(true)}
               actionsRef={setHeaderActions}
@@ -130,11 +135,13 @@ function DashboardLayoutContent() {
           </section>
         </main>
 
-        <MobileTabBar
-          profile={profile}
-          onOpenDrawer={() => setMobileDrawerOpen(true)}
-          drawerOpen={mobileDrawerOpen}
-        />
+        {!immersive && (
+          <MobileTabBar
+            profile={profile}
+            onOpenDrawer={() => setMobileDrawerOpen(true)}
+            drawerOpen={mobileDrawerOpen}
+          />
+        )}
 
         <MobileDrawer
           isOpen={mobileDrawerOpen}

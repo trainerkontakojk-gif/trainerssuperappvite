@@ -44,15 +44,16 @@ interface SettingsDialogProps<T extends string> {
   saveError: string | null;
   itemSaved: string | null;
   hasUnsavedChanges: boolean;
-  onSave: () => void;
+  /** Kosong bila tiap item langsung tersimpan; kaki dialog tidak tampil. */
+  onSave?: () => void;
   /** Buang draft lalu tutup. */
   onDiscard: () => void;
   onClose: () => void;
-  resetDescription: string;
-  onReset: () => Promise<void>;
+  resetDescription?: string;
+  onReset?: () => Promise<void>;
 }
 
-/** Rangka dialog Pengaturan yang sama untuk KETIK, PDKT, dan Telefun. */
+/** Rangka dialog Pengaturan yang sama untuk KETIK, PDKT, Telefun, dan KLASIK. */
 export function SettingsDialog<T extends string>({
   isOpen,
   title,
@@ -68,7 +69,7 @@ export function SettingsDialog<T extends string>({
   onSave,
   onDiscard,
   onClose,
-  resetDescription,
+  resetDescription = "",
   onReset,
 }: SettingsDialogProps<T>) {
   const desktop = useMediaQuery("(min-width: 48rem)");
@@ -95,7 +96,7 @@ export function SettingsDialog<T extends string>({
   };
 
   const confirmReset = async () => {
-    await onReset();
+    await onReset?.();
     setPendingConfirm(null);
   };
 
@@ -217,7 +218,7 @@ export function SettingsDialog<T extends string>({
             ))}
           </Tabs>
 
-          {editorOpen ? null : (
+          {editorOpen || !onSave ? null : (
             <DialogFooter className="mx-0 mb-0 shrink-0 flex-row flex-wrap items-center gap-2 rounded-none border-0 border-t border-border bg-muted/20 px-5 py-3 sm:justify-start sm:px-6">
               {saveError && (
                 <p

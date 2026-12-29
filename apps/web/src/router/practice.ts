@@ -9,6 +9,7 @@ const PdktLanding = lazy(() => import("../routes/pdkt/index"));
 const PdktHistory = lazy(() => import("../routes/pdkt/history"));
 const TelefunLanding = lazy(() => import("../routes/telefun/index"));
 const TelefunHistory = lazy(() => import("../routes/telefun/history"));
+const KlasikLanding = lazy(() => import("../routes/klasik/index"));
 
 const LiveRooms = lazy(() => import("../routes/ruang-nonton/index"));
 const LiveRoomWatch = lazy(() => import("../routes/ruang-nonton/tonton"));
@@ -125,6 +126,27 @@ const telefunReplayRoute = createRoute({
   },
 });
 
+const klasikRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/klasik",
+  component: KlasikLanding,
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { tahap?: "verifikasi"; paket?: string; permohonan?: string } =>
+    search.tahap === "verifikasi" &&
+    typeof search.paket === "string" &&
+    search.paket
+      ? {
+          tahap: "verifikasi",
+          paket: search.paket,
+          ...(typeof search.permohonan === "string" && search.permohonan
+            ? { permohonan: search.permohonan }
+            : {}),
+        }
+      : {},
+  beforeLoad: requireCapability("klasik.landing"),
+});
+
 const liveRoomsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/ruang-nonton",
@@ -158,6 +180,7 @@ export const practiceRoutes = [
   telefunRoute,
   telefunHistoryRoute,
   telefunReplayRoute,
+  klasikRoute,
   liveRoomsRoute,
   liveRoomWatchRoute,
   liveRoomControlRoute,

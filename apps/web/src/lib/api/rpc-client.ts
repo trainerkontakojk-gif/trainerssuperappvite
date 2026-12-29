@@ -4,7 +4,7 @@ import {
   SERVER_UNAVAILABLE_MESSAGE,
 } from "./network-error";
 import type { ClientResponse } from "hono/client";
-import type { AppType, GuestLiveRoomsRoute, HealthRouteType, LiveRoomsRoute, PracticeHistoryRoute, SidakAgentSlideReportRoute, SidakHeatmapRoute, SidakManagementReportRoute, SimulationAssignmentsRoute } from "@trainers/api/types";
+import type { AppType, GuestLiveRoomsRoute, HealthRouteType, KlasikRoute, LiveRoomsRoute, PracticeHistoryRoute, SidakAgentSlideReportRoute, SidakHeatmapRoute, SidakManagementReportRoute, SimulationAssignmentsRoute } from "@trainers/api/types";
 import type {
   AccessGroupItemRow,
   AccountUsageSummary,
@@ -568,6 +568,11 @@ export const simulationAssignmentsClient = hc<SimulationAssignmentsRoute>(
 
 export const liveRoomsClient = hc<LiveRoomsRoute>(
   `${HC_BASE_URL}/v1/live-rooms`,
+  clientOptions,
+);
+
+export const klasikClient = hc<KlasikRoute>(
+  `${HC_BASE_URL}/v1/klasik`,
   clientOptions,
 );
 

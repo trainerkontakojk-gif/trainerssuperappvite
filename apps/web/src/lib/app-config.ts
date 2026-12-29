@@ -2,6 +2,7 @@ import { can, normalizeRole, type Capability } from "@trainers/types";
 import {
   BarChart3,
   ClipboardList,
+  IdCard,
   LayoutDashboard,
   Mail,
   MessageSquare,
@@ -96,6 +97,22 @@ export const APP_MODULES: AppModuleConfig[] = [
     accentClassName: "text-violet-600",
     accentSoftClassName: "bg-violet-100",
     capability: "telefun.use",
+  },
+  {
+    id: "klasik",
+    navLabel: "KLASIK",
+    navDescription: "Simulasi SLIK",
+    group: "latihan",
+    title: "KLASIK",
+    shortTitle: "Klasik",
+    expandedTitle: "Kelas Layanan & Simulasi SLIK",
+    description:
+      "Latihan melayani pemohon SLIK secara tatap muka dan memverifikasi data permohonan iDeb.",
+    href: "/klasik",
+    icon: IdCard,
+    accentClassName: "text-lime-700",
+    accentSoftClassName: "bg-lime-100",
+    capability: "klasik.landing",
   },
   {
     id: "ruang-nonton",
