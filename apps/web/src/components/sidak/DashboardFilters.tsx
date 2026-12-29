@@ -410,7 +410,7 @@ export default function DashboardFilters({
             onClick={onReset}
             className="min-h-[44px] self-start px-3 text-fg2 lg:self-end"
           >
-            Atur ulang
+            Atur ulang filter
           </Button>
         ) : null}
       </div>

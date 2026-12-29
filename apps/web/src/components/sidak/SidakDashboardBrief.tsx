@@ -78,7 +78,6 @@ export default function SidakDashboardBrief({
             className={buttonVariants({ className: "min-h-[44px] shrink-0" })}
           >
             Buka TNA
-            <ArrowRight aria-hidden="true" />
           </Link>
         )}
         {nowWhat.action === "open_ranking" && (

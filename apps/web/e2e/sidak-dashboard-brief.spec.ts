@@ -146,6 +146,31 @@ function mocks(
 }
 test.beforeAll(assertLocalDevOnlyTarget);
 
+test(
+  "Buka TNA tanpa panah dan label atur ulang filter",
+  { tag: "@hp" },
+  async ({ page }) => {
+    const audit = await openHermeticShell(page, {
+      path: `/sidak/dashboard?layanan=call&tahun=${YEAR}&dari=9&sampai=10&tim=ALL`,
+      apiMocks: mocks(insights),
+    });
+    await waitForMockedApi(audit, ["/sidak/dashboard?", "/sidak/heatmap?"]);
+    const link = page.getByRole("link", { name: "Buka TNA", exact: true });
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute("href", "/tna");
+    await expect(link.locator("svg")).toHaveCount(0);
+    const toggle = page.getByRole("button", { name: /^Ubah filter:/ });
+    const phone = (page.viewportSize()?.width ?? 1280) < 1024;
+    if (phone) await toggle.click();
+    await expect(
+      page.getByRole("button", { name: "Atur ulang filter", exact: true }),
+    ).toBeVisible();
+    if (phone) await page.getByRole("button", { name: "Tutup filter" }).click();
+    await expect(link).toBeVisible();
+    expectHermetic(audit);
+  },
+);
+
 test("Kesimpulan tampil sebagai strip ringkas dengan aksi coaching; responsif light/dark", async ({
   page,
 }, testInfo) => {
