@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef, type ReactNode } from "react";
+import { useEffect, useReducer, useRef, useState, type ReactNode } from "react";
 import { Check, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -14,6 +14,7 @@ import {
   reviewAttempt,
   type AttemptEvent,
   type AttemptReview,
+  type SubmittedAttempt,
 } from "./attempt";
 import type { DataField, DukcapilRow, VerificationCase } from "./cases";
 import {
@@ -107,21 +108,76 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function ReviewResult({
-  review,
-  explanation,
-  onRetry,
+/** Keputusan yang dikirim, tanpa tanda tepat atau keliru. */
+function SubmittedDecision({
+  attempt,
+  onDiscuss,
   onBack,
 }: {
-  review: AttemptReview;
-  explanation: string;
-  onRetry: () => void;
+  attempt: SubmittedAttempt;
+  /** Kosong tepat setelah mengirim: kunci dibahas nanti, bukan saat itu. */
+  onDiscuss?: () => void;
   onBack: () => void;
 }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => headingRef.current?.focus(), []);
   return (
-    <section aria-label="Hasil telaah" className="flex flex-col gap-4">
+    <section aria-label="Keputusan terkirim" className="flex flex-col gap-4">
+      <h2
+        ref={headingRef}
+        tabIndex={-1}
+        className={cn(sectionTitleClass, "outline-none")}
+      >
+        Keputusan terkirim
+      </h2>
+      <p className="text-body">
+        Keputusan Anda:{" "}
+        <strong className="font-semibold">
+          {attempt.decision === "approved" ? "Setuju" : "Tolak"}
+        </strong>
+        . Jawabannya dibahas bersama trainer.
+      </p>
+      {attempt.decision === "rejected" && (
+        <ul className="flex list-disc flex-col gap-1 pl-5 text-body">
+          {attempt.rejections.map(({ reason, note }) => (
+            <li key={reason} className="wrap-anywhere">
+              {reason}: {note}
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="flex flex-wrap gap-3">
+        <button type="button" onClick={onBack} className={greenButtonClass}>
+          Pilih permohonan lain
+        </button>
+        {onDiscuss && (
+          <button
+            type="button"
+            onClick={onDiscuss}
+            className={plainButtonClass}
+          >
+            Bahas jawaban
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function Discussion({
+  review,
+  explanation,
+}: {
+  review: AttemptReview;
+  explanation: string;
+}) {
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => headingRef.current?.focus(), []);
+  return (
+    <section
+      aria-label="Pembahasan"
+      className="mt-8 flex flex-col gap-4 border-t border-border pt-5"
+    >
       <h2
         ref={headingRef}
         tabIndex={-1}
@@ -152,14 +208,6 @@ function ReviewResult({
           </li>
         ))}
       </ul>
-      <div className="flex flex-wrap gap-3">
-        <button type="button" onClick={onBack} className={greenButtonClass}>
-          Pilih permohonan lain
-        </button>
-        <button type="button" onClick={onRetry} className={plainButtonClass}>
-          Ulangi
-        </button>
-      </div>
     </section>
   );
 }
@@ -209,22 +257,29 @@ function ConfirmDecision({
 /** Detail satu permohonan, mengikuti layar "Verifikasi Layanan Online" iDebKu. */
 export function VerificationWorkspace({
   item,
+  submitted,
   onBack,
-  onReviewed,
+  onSubmitted,
 }: {
   item: VerificationCase;
+  /** Jawaban yang sudah dikirim sebelumnya di sesi ini. */
+  submitted?: SubmittedAttempt;
   onBack: () => void;
-  onReviewed: (passed: boolean) => void;
+  onSubmitted: (attempt: SubmittedAttempt) => void;
 }) {
-  const [attempt, dispatch] = useReducer(attemptReducer, NEW_ATTEMPT);
+  const [attempt, dispatch] = useReducer(
+    attemptReducer,
+    submitted ?? NEW_ATTEMPT,
+  );
+  // Dinilai sekali saat dibuka: jawaban yang baru dikirim belum bisa dibahas.
+  const [reopened] = useState(submitted !== undefined);
   const rejecting =
     attempt.status === "rejecting" || attempt.status === "confirming-rejection";
   const confirmDecision = () => {
     const event: AttemptEvent = { type: "confirm" };
     const next = attemptReducer(attempt, event);
     dispatch(event);
-    if (next.status === "reviewed")
-      onReviewed(reviewAttempt(next, item).passed);
+    if (next.status === "submitted") onSubmitted(next);
   };
 
   return (
@@ -245,7 +300,9 @@ export function VerificationWorkspace({
             <button
               type="button"
               disabled={
-                attempt.dukcapilChecked || attempt.status === "reviewed"
+                attempt.dukcapilChecked ||
+                attempt.status === "submitted" ||
+                attempt.status === "discussing"
               }
               onClick={() => dispatch({ type: "check-dukcapil" })}
               className={cn(greenButtonClass, "mt-5 sm:w-44")}
@@ -259,13 +316,24 @@ export function VerificationWorkspace({
       <ApplicantDocuments photos={item.photos} files={item.files} />
 
       <div className="border-t-[3px] border-(--idebku-rule) pt-3">
-        {attempt.status === "reviewed" ? (
-          <ReviewResult
-            review={reviewAttempt(attempt, item)}
-            explanation={item.answer.explanation}
-            onRetry={() => dispatch({ type: "retry" })}
-            onBack={onBack}
-          />
+        {attempt.status === "submitted" || attempt.status === "discussing" ? (
+          <>
+            <SubmittedDecision
+              attempt={attempt}
+              onDiscuss={
+                reopened && attempt.status === "submitted"
+                  ? () => dispatch({ type: "open-discussion" })
+                  : undefined
+              }
+              onBack={onBack}
+            />
+            {attempt.status === "discussing" && (
+              <Discussion
+                review={reviewAttempt(attempt, item)}
+                explanation={item.answer.explanation}
+              />
+            )}
+          </>
         ) : (
           <Section title="Hasil Verifikasi">
             {rejecting ? (

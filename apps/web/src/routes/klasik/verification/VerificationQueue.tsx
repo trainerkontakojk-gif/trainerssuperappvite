@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Search } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { MobileRowStatus } from "../../../components/simulation/landing/LandingMobile";
+import type { SubmittedAttempt } from "./attempt";
 import { VERIFICATION_CASES, type VerificationCase } from "./cases";
 import {
   cardClass,
@@ -15,7 +15,7 @@ import {
 import { TableFooter } from "./IdebkuShell";
 
 export interface CaseResult {
-  passed: boolean;
+  attempt: SubmittedAttempt;
   reviewedAt: Date;
 }
 /** Hasil terakhir per permohonan selama halaman terbuka. */
@@ -63,9 +63,7 @@ function toRow(
     office: OFFICE,
     officer: result ? officer : "",
     reviewedAt: result ? formatDate(result.reviewedAt) : "",
-    status: result
-      ? `${DONE}: ${result.passed ? "Tepat" : "Belum tepat"}`
-      : WAITING,
+    status: result ? DONE : WAITING,
   };
 }
 
@@ -166,7 +164,6 @@ export function VerificationQueue({
       />
       <ul className="divide-y divide-border border border-border bg-surface-elevated sm:hidden">
         {VERIFICATION_CASES.map((item) => {
-          const result = results[item.id];
           return (
             <li key={item.id}>
               <button
@@ -188,13 +185,9 @@ export function VerificationQueue({
                     {item.debtorType}
                   </span>
                 </span>
-                <MobileRowStatus warn={result?.passed === false}>
-                  {!result
-                    ? "Antrian"
-                    : result.passed
-                      ? "Tepat"
-                      : "Belum tepat"}
-                </MobileRowStatus>
+                <span className="shrink-0 text-caption text-fg2">
+                  {results[item.id] ? "Selesai" : "Antrian"}
+                </span>
               </button>
             </li>
           );

@@ -18,8 +18,15 @@ export type AttemptState = AttemptWork &
     | { status: "confirming-approval" }
     | { status: "rejecting" }
     | { status: "confirming-rejection" }
-    | { status: "reviewed"; decision: "approved" | "rejected" }
+    | SubmittedState
   );
+
+interface SubmittedState {
+  /** `discussing` membuka kunci jawaban; sebelum itu kuncinya tidak tampil. */
+  status: "submitted" | "discussing";
+  decision: "approved" | "rejected";
+}
+export type SubmittedAttempt = AttemptWork & SubmittedState;
 
 export type AttemptEvent =
   | { type: "check-dukcapil" }
@@ -31,7 +38,7 @@ export type AttemptEvent =
   | { type: "reject" }
   | { type: "confirm" }
   | { type: "cancel-confirmation" }
-  | { type: "retry" };
+  | { type: "open-discussion" };
 
 export const NEW_ATTEMPT: AttemptState = {
   status: "checking",
@@ -54,7 +61,7 @@ export function attemptReducer(
       return state;
     case "confirming-approval":
       if (event.type === "confirm")
-        return { ...state, status: "reviewed", decision: "approved" };
+        return { ...state, status: "submitted", decision: "approved" };
       if (event.type === "cancel-confirmation")
         return { ...state, status: "checking" };
       return state;
@@ -62,12 +69,16 @@ export function attemptReducer(
       return rejectingReducer(state, event);
     case "confirming-rejection":
       if (event.type === "confirm")
-        return { ...state, status: "reviewed", decision: "rejected" };
+        return { ...state, status: "submitted", decision: "rejected" };
       if (event.type === "cancel-confirmation")
         return { ...state, status: "rejecting" };
       return state;
-    case "reviewed":
-      return event.type === "retry" ? NEW_ATTEMPT : state;
+    case "submitted":
+      return event.type === "open-discussion"
+        ? { ...state, status: "discussing" }
+        : state;
+    case "discussing":
+      return state;
   }
 }
 
@@ -113,7 +124,7 @@ export interface AttemptReview {
 
 /** Bandingkan pengerjaan dengan kunci jawaban permohonan. */
 export function reviewAttempt(
-  attempt: Extract<AttemptState, { status: "reviewed" }>,
+  attempt: SubmittedAttempt,
   { answer, dukcapil }: VerificationCase,
 ): AttemptReview {
   const expected = answer.reason ? "rejected" : "approved";
@@ -132,13 +143,20 @@ export function reviewAttempt(
         ? "Verifikasi Dukcapil sudah dijalankan."
         : "Verifikasi Dukcapil belum dijalankan sebelum memutuskan.",
     });
-  if (answer.reason)
+  if (answer.reason) {
+    const given = attempt.rejections.map(({ reason }) => reason);
+    const accepted = [answer.reason, ...(answer.alsoAccepted ?? [])];
     points.push({
       ok:
         attempt.decision === "rejected" &&
-        attempt.rejections.length === 1 &&
-        attempt.rejections[0].reason === answer.reason,
-      text: `Alasan yang tepat: ${answer.reason}.`,
+        given.includes(answer.reason) &&
+        given.every((reason) => accepted.includes(reason)),
+      text: `Alasan yang tepat: ${answer.reason}.${
+        answer.alsoAccepted
+          ? ` Boleh ditambah: ${answer.alsoAccepted.join(", ")}.`
+          : ""
+      }`,
     });
+  }
   return { passed: points.every(({ ok }) => ok), points };
 }

@@ -24,7 +24,7 @@ Lane C. Nama dan dua mode latihan disepakati Fajar 2026-12-29. Hanya frontend.
 - Token baru `--module-klasik`.
 - Permintaan Fajar 2026-12-29: layar verifikasi semirip mungkin dengan iDebKu. Kerangka aplikasi disembunyikan (`useImmersiveScreen`), dan `.idebku` di `index.css` menimpa token warna dan huruf (Poppins). Selalu tema terang. Tanpa logo resmi; foto berupa ilustrasi. Hijau, merah, dan jingga sedikit lebih tua demi kontras 4.5:1.
 - Tahap ada di URL (`tahap`, `permohonan`) agar tombol kembali bekerja; nama peserta tidak masuk URL.
-- Status pengerjaan satu reducer di `verification/attempt.ts`: checking, confirming-approval, rejecting, confirming-rejection, reviewed. Setuju dan Tolak selalu dikonfirmasi; formulir penolakan hanya punya Tolak dan Batal Tolak (Fajar 2026-12-29).
+- Status pengerjaan satu reducer di `verification/attempt.ts`: checking, confirming-approval, rejecting, confirming-rejection, submitted, discussing. Setelah mengirim, kunci tidak tampil; dibuka lewat "Bahas jawaban" saat permohonan selesai dibuka lagi (Fajar 2026-12-29). Setuju dan Tolak selalu dikonfirmasi; formulir penolakan hanya punya Tolak dan Batal Tolak (Fajar 2026-12-29).
 - Kunci jawaban di `verification/cases.ts` hanya untuk prototipe. Saat hasil disimpan, kunci dan penilaian pindah ke API.
 
 ## Tasklist

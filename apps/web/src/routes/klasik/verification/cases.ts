@@ -3,11 +3,13 @@
  * memakai kode wilayah 99 yang tidak ada, email memakai example.com.
  */
 
+/** Pilihan "Alasan" di iDebKu, dengan urutan aslinya. */
 export const REJECTION_REASONS = [
+  "Data Tidak Tervalidasi Dukcapil",
+  "Data dan Dokumen Berbeda",
   "Dokumen Tidak Jelas",
-  "Dokumen Tidak Lengkap",
-  "Data Tidak Sesuai",
-  "Foto Diri Tidak Sesuai",
+  "Dokumen Tidak Sesuai Ketentuan",
+  "Lainnya",
 ] as const;
 export type RejectionReason = (typeof REJECTION_REASONS)[number];
 
@@ -65,6 +67,8 @@ export interface VerificationCase {
   answer: {
     /** Kosong berarti permohonan seharusnya disetujui. */
     reason?: RejectionReason;
+    /** Alasan lain yang juga benar bila ditambahkan bersama `reason`. */
+    alsoAccepted?: readonly RejectionReason[];
     explanation: string;
   };
 }
@@ -315,7 +319,7 @@ export const VERIFICATION_CASES: readonly VerificationCase[] = [
     dukcapil: dukcapilRows(),
     photos: personPhotos(DEWI, 4, { shown: 2 }),
     answer: {
-      reason: "Foto Diri Tidak Sesuai",
+      reason: "Dokumen Tidak Sesuai Ketentuan",
       explanation:
         "Pemohon memperagakan angka 2, padahal diminta angka 4 di samping wajah.",
     },
@@ -335,7 +339,8 @@ export const VERIFICATION_CASES: readonly VerificationCase[] = [
     dukcapil: dukcapilRows({ "Nama Lengkap": "Tidak Sesuai (62)" }),
     photos: personPhotos(DIMAS, 5, { card: { name: "Dimas Prakoso" } }),
     answer: {
-      reason: "Data Tidak Sesuai",
+      reason: "Data dan Dokumen Berbeda",
+      alsoAccepted: ["Data Tidak Tervalidasi Dukcapil"],
       explanation:
         "Nama di pendaftaran “Dimas Prasetyo”, sedangkan di KTP “Dimas Prakoso”. Nilai nama dari Dukcapil juga 62, di bawah batas 80.",
     },

@@ -77,6 +77,32 @@ async function confirm(page: Page, title: string, answer: string) {
   await expect(dialog).toHaveCount(0);
 }
 
+/** Kunci jawaban tidak tampil setelah mengirim; dibuka dari daftar selesai. */
+async function expectSubmittedWithoutKey(page: Page) {
+  const sent = page.getByRole("region", { name: "Keputusan terkirim" });
+  await expect(sent.getByRole("heading")).toBeFocused();
+  await expect(sent).toContainText("dibahas bersama trainer");
+  await expect(page.getByText(/tepat|seharusnya|padahal/i)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Bahas jawaban" })).toHaveCount(
+    0,
+  );
+  await page.getByRole("button", { name: "Kembali Ke Daftar" }).click();
+}
+
+async function discuss(page: Page, name: string) {
+  const status = page.getByRole("combobox", { name: "Status Pendaftaran" });
+  // Di HP filternya tidak tampil dan semua permohonan tetap terlihat.
+  if (await status.isVisible()) {
+    await status.selectOption("Selesai Latihan");
+    await page.getByRole("button", { name: "Tampilkan" }).click();
+  }
+  await openCase(page, name);
+  await page.getByRole("button", { name: "Bahas jawaban" }).click();
+  const discussion = page.getByRole("region", { name: "Pembahasan" });
+  await expect(discussion.getByRole("heading")).toBeFocused();
+  return discussion;
+}
+
 const overflow = (page: Page) =>
   page
     .locator("#konten-halaman")
@@ -87,7 +113,7 @@ test.describe("KLASIK verifikasi (hermetic)", () => {
     await assertLocalDevOnlyTargetAt(APP_ORIGIN);
   });
 
-  test("menolak foto yang tidak sesuai dengan alasan, lalu melihat telaah", async ({
+  test("menolak foto yang tidak sesuai, lalu membahas jawabannya", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1366, height: 768 });
@@ -144,6 +170,17 @@ test.describe("KLASIK verifikasi (hermetic)", () => {
     await page.getByRole("button", { name: "Tolak", exact: true }).click();
     // Formulir penolakan hanya punya Tolak dan Batal Tolak.
     const decision = page.getByRole("region", { name: "Hasil Verifikasi" });
+    // Daftar resmi iDebKu, dengan urutan aslinya.
+    await expect(
+      decision.getByRole("combobox", { name: "Alasan" }).getByRole("option"),
+    ).toHaveText([
+      "Pilih...",
+      "Data Tidak Tervalidasi Dukcapil",
+      "Data dan Dokumen Berbeda",
+      "Dokumen Tidak Jelas",
+      "Dokumen Tidak Sesuai Ketentuan",
+      "Lainnya",
+    ]);
     const approve = decision.getByRole("button", { name: "Setuju" });
     const cancel = decision.getByRole("button", { name: "Batal Verifikasi" });
     const send = decision.getByRole("button", { name: "Tolak", exact: true });
@@ -154,7 +191,11 @@ test.describe("KLASIK verifikasi (hermetic)", () => {
     await expect(approve).toBeVisible();
     await expect(cancel).toBeVisible();
     await send.click();
-    await addReason(page, "Foto Diri Tidak Sesuai", "Peragakan angka 4.");
+    await addReason(
+      page,
+      "Dokumen Tidak Sesuai Ketentuan",
+      "Peragakan angka 4.",
+    );
     for (const theme of ["dark", "light"] as const) {
       await setDocumentTheme(page, theme);
       expect(
@@ -167,24 +208,24 @@ test.describe("KLASIK verifikasi (hermetic)", () => {
         path: test.info().outputPath(`tolak-${theme}.png`),
       });
     }
-    const review = page.getByRole("region", { name: "Hasil telaah" });
+    const sent = page.getByRole("region", { name: "Keputusan terkirim" });
     await send.click();
     await page.screenshot({ path: test.info().outputPath("konfirmasi.png") });
     await confirm(page, "Tolak permohonan ini?", "Batal");
-    await expect(review).toHaveCount(0);
+    await expect(sent).toHaveCount(0);
     await send.click();
     await confirm(page, "Tolak permohonan ini?", "Ya, tolak");
-    await expect(review.getByRole("heading")).toBeFocused();
-    await expect(review).toContainText("Tepat");
-    await expect(review).toContainText("angka 2, padahal diminta angka 4");
-    await page.screenshot({ path: test.info().outputPath("telaah.png") });
-    await page.getByRole("button", { name: "Kembali Ke Daftar" }).click();
-    // Yang selesai keluar dari antrean dan ada di status "Selesai Latihan".
-    const done = page.getByRole("row", { name: /Dewi Anggraini/ });
-    await expect(done).toHaveCount(0);
-    await status.selectOption("Selesai Latihan");
-    await page.getByRole("button", { name: "Tampilkan" }).click();
-    await expect(done).toContainText("Tepat");
+    await expect(sent).toContainText("Peragakan angka 4.");
+    await page.screenshot({ path: test.info().outputPath("terkirim.png") });
+    await expectSubmittedWithoutKey(page);
+    // Yang selesai keluar dari antrean, juga tanpa tanda tepat atau keliru.
+    await expect(page.getByRole("row", { name: /Dewi Anggraini/ })).toHaveCount(
+      0,
+    );
+    const discussion = await discuss(page, "Dewi Anggraini");
+    await expect(discussion).toContainText("Tepat");
+    await expect(discussion).toContainText("angka 2, padahal diminta angka 4");
+    await page.screenshot({ path: test.info().outputPath("pembahasan.png") });
     expectHermetic(audit);
   });
 
@@ -195,16 +236,16 @@ test.describe("KLASIK verifikasi (hermetic)", () => {
     await openCase(page, "Bagas Nugroho");
     await page.getByRole("button", { name: "Setuju", exact: true }).click();
     await confirm(page, "Setujui permohonan ini?", "Ya, setujui");
-    const review = page.getByRole("region", { name: "Hasil telaah" });
-    await expect(review).toContainText("Belum tepat");
-    await expect(review).toContainText("Dokumen Tidak Jelas");
-    await expect(review).toContainText("Verifikasi Dukcapil belum dijalankan");
-    await page.getByRole("button", { name: "Ulangi" }).click();
-    await expect(review).toHaveCount(0);
-    await expect(
-      page.getByRole("button", { name: "Setuju", exact: true }),
-    ).toBeVisible();
+    await expectSubmittedWithoutKey(page);
+    const discussion = await discuss(page, "Bagas Nugroho");
+    await expect(discussion).toContainText("Belum tepat");
+    await expect(discussion).toContainText("Dokumen Tidak Jelas");
+    await expect(discussion).toContainText(
+      "Verifikasi Dukcapil belum dijalankan",
+    );
+    await page.getByRole("button", { name: "Kembali Ke Daftar" }).click();
 
+    await openCase(page, "Sari Wulandari");
     await page.getByRole("button", { name: "Batal Verifikasi" }).click();
     await expect(
       page.getByRole("heading", { level: 1, name: "Layanan Online" }),
@@ -235,9 +276,10 @@ test.describe("KLASIK verifikasi (hermetic)", () => {
     ).toHaveCount(0);
     await page.getByRole("button", { name: "Setuju", exact: true }).click();
     await confirm(page, "Setujui permohonan ini?", "Ya, setujui");
-    await expect(
-      page.getByRole("region", { name: "Hasil telaah" }),
-    ).toContainText("Tepat");
+    await expectSubmittedWithoutKey(page);
+    await expect(await discuss(page, "PT Contoh Maju Bersama")).toContainText(
+      "Tepat",
+    );
   });
 
   test(
@@ -250,7 +292,11 @@ test.describe("KLASIK verifikasi (hermetic)", () => {
       await openCase(page, "Dimas Prasetyo");
       await page.getByRole("button", { name: "Verifikasi Dukcapil" }).click();
       await page.getByRole("button", { name: "Tolak", exact: true }).click();
-      await addReason(page, "Data Tidak Sesuai", "Nama berbeda dengan KTP.");
+      await addReason(
+        page,
+        "Data dan Dokumen Berbeda",
+        "Nama berbeda dengan KTP.",
+      );
       for (const width of [320, 390]) {
         await page.setViewportSize({ width, height: 844 });
         await expect.poll(() => overflow(page)).toBeLessThanOrEqual(0);
@@ -260,6 +306,19 @@ test.describe("KLASIK verifikasi (hermetic)", () => {
         .locator("#konten-halaman")
         .evaluate((node) => node.scrollTo(0, 0));
       await page.screenshot({ path: test.info().outputPath("hp-detail.png") });
+
+      // Alasan kedua yang juga benar tidak menggagalkan jawaban.
+      await addReason(
+        page,
+        "Data Tidak Tervalidasi Dukcapil",
+        "Nilai nama di bawah batas.",
+      );
+      await page.getByRole("button", { name: "Tolak", exact: true }).click();
+      await confirm(page, "Tolak permohonan ini?", "Ya, tolak");
+      await expectSubmittedWithoutKey(page);
+      const discussion = await discuss(page, "Dimas Prasetyo");
+      await expect(discussion.getByRole("heading")).toHaveText("Tepat");
+      await page.screenshot({ path: test.info().outputPath("hp-bahas.png") });
     },
   );
 });

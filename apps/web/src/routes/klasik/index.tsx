@@ -224,10 +224,11 @@ export default function KlasikLanding(): ReactElement {
           key={activeCase.id}
           item={activeCase}
           onBack={openQueue}
-          onReviewed={(passed) => {
+          submitted={results[activeCase.id]?.attempt}
+          onSubmitted={(attempt) => {
             setResults((current) => ({
               ...current,
-              [activeCase.id]: { passed, reviewedAt: new Date() },
+              [activeCase.id]: { attempt, reviewedAt: new Date() },
             }));
             setSelectedId(null);
           }}
