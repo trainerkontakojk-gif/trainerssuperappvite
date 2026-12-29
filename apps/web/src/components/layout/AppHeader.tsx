@@ -4,7 +4,7 @@ import { buildBreadcrumb } from "./nav-config";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "../../store/authStore";
 
-const PRACTICE_HOMES = new Set(["/ketik", "/telefun", "/pdkt"]);
+const PRACTICE_HOMES = new Set(["/ketik", "/telefun", "/pdkt", "/klasik"]);
 
 interface AppHeaderProps {
   onOpenMobileMenu: () => void;

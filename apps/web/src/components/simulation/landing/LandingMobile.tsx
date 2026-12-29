@@ -38,7 +38,8 @@ export function LandingMobile({
   description: string;
   /** Ringkasan progres, atau penjelasan singkat untuk pengguna baru. */
   lead: ReactNode;
-  tools: ReactNode;
+  /** Kosong bila modul belum punya alat; navigasinya tidak dirender. */
+  tools?: ReactNode;
   children: ReactNode;
   start: {
     onClick: () => void;
@@ -58,12 +59,14 @@ export function LandingMobile({
         <div className="text-[17px] leading-[26px] text-pretty text-fg2">
           {lead}
         </div>
-        <nav
-          aria-label={`Menu ${module}`}
-          className="grid auto-cols-fr grid-flow-col gap-2"
-        >
-          {tools}
-        </nav>
+        {tools && (
+          <nav
+            aria-label={`Menu ${module}`}
+            className="grid auto-cols-fr grid-flow-col gap-2"
+          >
+            {tools}
+          </nav>
+        )}
         {children}
       </div>
       <div className="sticky bottom-0 z-10 flex flex-col gap-2 border-t border-border bg-background px-4 py-2.5 text-center">

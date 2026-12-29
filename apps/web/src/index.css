@@ -85,6 +85,7 @@
   --color-module-pdkt-foreground: var(--module-pdkt-foreground);
   --color-module-telefun: var(--module-telefun);
   --color-module-telefun-foreground: var(--module-telefun-foreground);
+  --color-module-klasik: var(--module-klasik);
   --color-module-profiler: var(--module-profiler);
   --color-module-sidak: var(--module-sidak);
   --color-module-tna: var(--module-tna);
@@ -194,6 +195,7 @@
     --module-telefun-bg: #04785710;
     /* Warna teks/ikon di atas bg-module-telefun (putih ≥5:1 di tema terang) */
     --module-telefun-foreground: #ffffff;
+    --module-klasik: #4d7c0f; /* lime-700 — ≥4.5:1 sebagai teks di tema terang */
     --module-profiler: #0e7490; /* cyan-700    — terpisah dari ungu PDKT */
     --module-profiler-bg: #0e749010;
     --module-sidak: #f43f5e; /* rose-500    */
@@ -282,6 +284,7 @@
     --module-telefun-bg: #10b98115;
     /* Warna teks/ikon di atas bg-module-telefun (gelap ≈8:1 di emerald-500) */
     --module-telefun-foreground: #0a0a0a;
+    --module-klasik: #a3bf5f;
     --module-profiler: #06b6d4;
     --module-profiler-bg: #06b6d415;
     --module-sidak: #f43f5e;
@@ -555,6 +558,17 @@
     font-weight: 500;
     color: var(--fg2);
     white-space: nowrap;
+  }
+  /* Layar laptop pendek: jarak antargrup dirapatkan supaya semua menu muat;
+     tinggi item tetap 44px. */
+  @media (max-height: 720px) {
+    .app-sidebar-nav .nav-group-label {
+      padding-block: 8px 4px;
+    }
+    .app-sidebar-nav .nav-group[data-folded] {
+      margin-top: 4px;
+      padding-top: 4px;
+    }
   }
   .nav-item {
     position: relative;
@@ -2096,4 +2110,55 @@
   [data-print-root] :is(h2, h3, h4) {
     break-after: avoid;
   }
+}
+
+/* Layar latihan KLASIK yang meniru iDebKu. Aplikasi aslinya hanya punya tema
+   terang, jadi token umum ditimpa di sini dan tidak ikut tema gelap. Hijau,
+   merah, dan jingga sedikit lebih tua dari aslinya agar teksnya terbaca 4.5:1. */
+.idebku {
+  color-scheme: light;
+  --font-sans: "Segoe UI", "Inter", sans-serif;
+  --font-display: "Poppins", sans-serif;
+  --background: #f3f4f7;
+  --foreground: #333333;
+  --fg2: #565656;
+  --fg3: #6b6b6b;
+  --border: #dddddd;
+  --ring: #2d6fa8;
+  --popover: #ffffff;
+  --popover-foreground: #333333;
+  --surface: #f4f4f4;
+  --surface-elevated: #ffffff;
+  --surface-sunken: #ebebeb;
+  --warning: #96570a;
+
+  --idebku-line: #c0202f;
+  --idebku-brand: #1a6fa8;
+  --idebku-menu: #e6e6e6;
+  --idebku-head: #e2e2e2;
+  --idebku-search: #fdf3fb;
+  --idebku-row: #dcebf5;
+  --idebku-row-selected: #b3d3e8;
+  --idebku-rule: #b5b5b5;
+  --idebku-disabled: #9a9a9a;
+  --idebku-link: #5a5ad0;
+  --idebku-green: #398439;
+  --idebku-red: #c9302c;
+  --idebku-back: #8a5300;
+  --idebku-back-bg: #fff1d6;
+  --idebku-process: #1f64a0;
+  --idebku-process-bg: #dcecfb;
+
+  --photo-desk: #6f5a48;
+  --photo-desk-line: #5f4c3c;
+  --photo-wall: #cfcabf;
+  --photo-wall-shade: #beb8ab;
+  --photo-skin: #c98f68;
+  --photo-skin-shade: #ab7350;
+  --photo-hair: #1d1714;
+  --photo-lip: #a2574c;
+  --photo-shirt: #eceae6;
+  --photo-card: #b9d9ea;
+  --photo-card-back: #c64a45;
+  --photo-ink: #16202a;
 }

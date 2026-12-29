@@ -169,6 +169,7 @@ const MODULE_ORDER = [
   "ketik",
   "pdkt",
   "telefun",
+  "klasik",
   "ruang-nonton",
   "sidak-saya",
   "qa-analyzer",
@@ -181,6 +182,7 @@ const MODULE_COLORS: Record<string, string> = {
   ketik: "var(--module-ketik)",
   pdkt: "var(--module-pdkt)",
   telefun: "var(--module-telefun)",
+  klasik: "var(--module-klasik)",
   "qa-analyzer": "var(--module-sidak)",
   "sidak-saya": "var(--module-sidak)",
   "ktp-saya": "var(--module-profiler)",
@@ -388,6 +390,7 @@ export function buildBreadcrumb(
   if (pathname.startsWith("/ketik")) {
     return [{ label: "KETIK" }];
   }
+  if (pathname === "/klasik") return [{ label: "KLASIK" }];
   if (pathname.startsWith("/pdkt")) {
     crumbs.push({ label: "PDKT", href: "/pdkt" });
     if (pathname === "/pdkt/history") {
