@@ -6,7 +6,7 @@ import { useThemeMode } from "../../hooks/useThemeMode";
 
 const brand = (
   <>
-    <img className="brand-mark" src="/ruang-dialog.svg" alt="" width={30} height={30} />
+    <span className="brand-mark" aria-hidden="true" />
     <span className="brand-name">Trainers SuperApp</span>
   </>
 );

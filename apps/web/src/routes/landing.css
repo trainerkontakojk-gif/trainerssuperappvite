@@ -212,6 +212,12 @@ html:has(.landing-wrapper) {
   font-weight: 700;
   letter-spacing: -0.02em;
 }
+.landing-wrapper .brand-mark {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  background: url("/ruang-dialog.svg") center / contain no-repeat;
+}
 .landing-wrapper .header-link {
   display: inline-flex;
   align-items: center;
