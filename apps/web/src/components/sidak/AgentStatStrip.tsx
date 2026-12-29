@@ -11,7 +11,7 @@ import {
 
 interface Props {
   /** Bulan terakhir yang punya audit pada cakupan ini. */
-  latest: { monthName: string; score: number } | null;
+  latest: { monthName: string; score: number; running: boolean } | null;
   quickview: SidakAgentQuickviewResponse | null;
 }
 
@@ -73,8 +73,10 @@ export default function AgentStatStrip({ latest, quickview }: Props) {
         value={latest ? `${formatSidakScore(latest.score)}%` : "—"}
         note={
           latest ? (
-            <SidakStatusText tone={sidakScoreTone(latest.score)}>
-              {sidakScoreLabel(latest.score)}
+            <SidakStatusText
+              tone={latest.running ? "warn" : sidakScoreTone(latest.score)}
+            >
+              {latest.running ? "Berjalan" : sidakScoreLabel(latest.score)}
             </SidakStatusText>
           ) : (
             <span className="text-muted-foreground">Belum ada audit</span>

@@ -82,6 +82,7 @@ export default function SidakAgentHeatmapPanel({
     data: null,
   });
   const [selected, setSelected] = useState<HeatmapDay | null>(null);
+  const selectedCardRef = useRef<HTMLDivElement>(null);
   const generationRef = useRef(0);
   const headingId = useId();
   const loading = request.status === "loading";
@@ -137,6 +138,17 @@ export default function SidakAgentHeatmapPanel({
   useEffect(() => {
     setSelected(null);
   }, [agentId, year, countBy, resolvedService]);
+
+  // Di HP kartu bisa berada di bawah layar; geser hanya bila belum terlihat.
+  useEffect(() => {
+    if (!selected) return;
+    selectedCardRef.current?.scrollIntoView({
+      block: "nearest",
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+    });
+  }, [selected]);
 
   return (
     <section aria-labelledby={headingId} className="flex min-w-0 flex-col gap-5">
@@ -219,7 +231,9 @@ export default function SidakAgentHeatmapPanel({
           className="flex min-w-0 flex-col gap-4"
         >
           <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(16rem,1fr)] lg:items-start">
-            <div className="flex min-w-0 flex-col gap-4">
+            {/* Di layar sempit kedua kolom melebur (`contents`) supaya kartu
+                tanggal tepat di bawah kalender; order lain ikut setelahnya. */}
+            <div className="contents min-w-0 flex-col gap-4 lg:flex">
               <div data-testid="agent-heatmap-calendar" className="min-w-0">
                 <SidakHeatmapCalendar
                   year={data.year}
@@ -228,14 +242,19 @@ export default function SidakAgentHeatmapPanel({
                   onSelectDay={setSelected}
                 />
               </div>
-              <SidakWeekdayPattern days={data.days} year={data.year} />
+              <div className="order-2 min-w-0 lg:order-none">
+                <SidakWeekdayPattern days={data.days} year={data.year} />
+              </div>
             </div>
 
             <aside
               aria-label="Ringkasan heatmap agen"
-              className="flex min-w-0 flex-col gap-3"
+              className="contents min-w-0 flex-col gap-3 lg:flex"
             >
-              <div className="flex flex-col gap-1 rounded-xl border border-border bg-surface p-4">
+              <div
+                ref={selectedCardRef}
+                className="order-1 flex scroll-my-4 flex-col gap-1 rounded-xl border border-border bg-surface p-4 lg:order-none"
+              >
                 <div role="status" aria-atomic="true" className="flex flex-col gap-1">
                   <p className="text-caption text-muted-foreground">Tanggal dipilih</p>
                   {selected ? (
@@ -278,7 +297,7 @@ export default function SidakAgentHeatmapPanel({
                   : null}
               </div>
 
-              <dl className="grid grid-cols-2 overflow-hidden rounded-xl border border-border bg-border [&>div]:bg-surface gap-px">
+              <dl className="order-3 grid grid-cols-2 lg:order-none overflow-hidden rounded-xl border border-border bg-border [&>div]:bg-surface gap-px">
                 <div className="flex flex-col gap-0.5 p-3">
                   <dt className="text-caption text-muted-foreground">
                     Total temuan {data.year}
@@ -320,7 +339,7 @@ export default function SidakAgentHeatmapPanel({
                   </dd>
                 </div>
               </dl>
-              <p className="text-caption text-muted-foreground">
+              <p className="order-4 text-caption text-muted-foreground lg:order-none">
                 Temuan tanpa tanggal dihitung dari semua tahun dan tidak tampil
                 di kalender.
               </p>

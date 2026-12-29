@@ -52,7 +52,7 @@ interface Props {
   deletingId?: string | null;
   canEdit?: boolean;
   onEdit: (item: TemuanItem) => void;
-  onDelete: (id: string) => void;
+  onDelete: (item: TemuanItem) => void;
   /** Permintaan membuka satu tiket (dari ringkasan). `nonce` baru = permintaan baru. */
   focusRequest?: TemuanFocusRequest | null;
   /** Daftar sedang disaring Bulan/Cari; kosong berarti tidak ada yang cocok. */
@@ -335,7 +335,7 @@ export default function AgentTemuanTab({
                                         size="icon-lg"
                                         aria-label={"Hapus temuan " + item.indicatorName}
                                         title="Hapus temuan"
-                                        onClick={() => onDelete(item.id)}
+                                        onClick={() => onDelete(item)}
                                         disabled={deletingId === item.id}
                                         className="min-h-[44px] min-w-[44px] text-destructive-text hover:bg-destructive/10 hover:text-destructive-text dark:hover:bg-destructive/10"
                                       >

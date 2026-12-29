@@ -14,6 +14,7 @@ import {
   useAgentDetail,
   type AgentDetailScope,
 } from "../../hooks/useAgentDetail";
+import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { useSidakScope } from "../../hooks/useSidakScope";
 import { useAgentQuickview } from "../../hooks/useAgentQuickview";
 import AgentAuditDossier from "../../components/sidak/AgentAuditDossier";
@@ -45,6 +46,7 @@ import {
   type TemuanFilter,
 } from "../../utils/sidakTemuanFilter";
 import { SIDAK_QA_TARGET } from "../../utils/sidakScoreStatus";
+import { isSidakRunningPeriod } from "../../utils/sidakRunningPeriod";
 import { SERVICE_LABELS } from "../../lib/scoring";
 import { LG_MEDIA_QUERY, useMediaQuery } from "../../hooks/useMediaQuery";
 import {
@@ -103,6 +105,7 @@ export default function SidakAgentDetailPage() {
     editForm,
     isSubmitting,
     deletingId,
+    deleteConfirmer,
     setEditForm,
     setEditingTemuan,
     handleYearChange,
@@ -306,9 +309,27 @@ export default function SidakAgentDetailPage() {
     ? (SERVICE_LABELS[selectedService as ServiceType] ?? selectedService)
     : "—";
   const quickviewScopeLabel = "tahun " + selectedYear + " · " + serviceLabel;
-  const belowTargetMonths = monthlySummaries.filter(
+  // Periode berjalan belum final, jadi tidak ikut dinilai terhadap target.
+  const finishedMonths = monthlySummaries.filter(
+    (summary) => !isSidakRunningPeriod(summary),
+  );
+  const runningMonth = monthlySummaries.find(isSidakRunningPeriod);
+  const belowTargetMonths = finishedMonths.filter(
     (summary) => summary.finalScore < SIDAK_QA_TARGET,
   ).length;
+  const scoreSentences = [
+    finishedMonths.length === 0
+      ? null
+      : belowTargetMonths > 0
+        ? `${belowTargetMonths} dari ${finishedMonths.length} bulan di bawah target.`
+        : `Semua bulan${runningMonth ? " yang sudah selesai" : ""} memenuhi target ${SIDAK_QA_TARGET}%.`,
+    runningMonth
+      ? `${monthsFull[runningMonth.month - 1]} masih berjalan.`
+      : null,
+    "Pilih bulan untuk melihat rinciannya.",
+  ]
+    .filter(Boolean)
+    .join(" ");
   // Posisi agen dirender sekali: di sidebar (desktop) atau di awal Ringkasan.
   const positionSummary = (
     <AgentPositionSummary
@@ -384,6 +405,7 @@ export default function SidakAgentDetailPage() {
                     ? {
                         monthName: monthsFull[latestSummary.month - 1] ?? "",
                         score: latestSummary.finalScore,
+                        running: isSidakRunningPeriod(latestSummary),
                       }
                     : null
                 }
@@ -443,10 +465,7 @@ export default function SidakAgentDetailPage() {
                           Skor per bulan
                         </h2>
                         <p className="text-label text-fg2">
-                          {belowTargetMonths > 0
-                            ? `${belowTargetMonths} dari ${monthlySummaries.length} bulan di bawah target.`
-                            : `Semua bulan memenuhi target ${SIDAK_QA_TARGET}%.`}{" "}
-                          Pilih bulan untuk melihat rinciannya.
+                          {scoreSentences}
                         </p>
                       </div>
                       <MonthRail
@@ -490,6 +509,7 @@ export default function SidakAgentDetailPage() {
                 />
                 <AgentTrendTab
                   labels={data.personalTrend.labels}
+                  year={selectedYear}
                   datasets={data.personalTrend.datasets}
                   loading={loading}
                   comparisonTable={data.comparisonTable}
@@ -588,6 +608,14 @@ export default function SidakAgentDetailPage() {
         }
         onSave={handleEditSave}
         onClose={() => setEditingTemuan(null)}
+      />
+      <ConfirmDialog
+        open={deleteConfirmer.request !== null}
+        title={deleteConfirmer.request?.title ?? ""}
+        description={deleteConfirmer.request?.description ?? ""}
+        confirmLabel={deleteConfirmer.request?.confirmLabel ?? "Lanjutkan"}
+        onConfirm={() => deleteConfirmer.resolve(true)}
+        onCancel={() => deleteConfirmer.resolve(false)}
       />
     </div>
   );

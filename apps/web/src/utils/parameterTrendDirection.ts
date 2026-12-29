@@ -2,14 +2,27 @@ export type ParameterDirectionTone = "bad" | "ok" | "neutral";
 
 /**
  * Arah temuan satu parameter dari deret bulanan, dalam kata, untuk kolom
- * "Arah" di tab Tren detail agen. Temuan naik = memburuk (merah).
+ * "Arah" di tab Tren detail agen. Temuan naik = memburuk (merah). Periode
+ * berjalan (`runningIndex`) belum penuh, jadi tidak menentukan arah.
  */
-export function parameterDirection(values: number[]): {
+export function parameterDirection(
+  allValues: number[],
+  runningIndex = -1,
+): {
   label: string;
   tone: ParameterDirectionTone;
 } {
+  const values = allValues.filter((_, index) => index !== runningIndex);
   const total = values.reduce((sum, value) => sum + value, 0);
-  if (total === 0) return { label: "Tidak ada temuan", tone: "neutral" };
+  if (total === 0) {
+    return {
+      label:
+        (allValues[runningIndex] ?? 0) > 0
+          ? "Baru ada di periode berjalan"
+          : "Tidak ada temuan",
+      tone: "neutral",
+    };
+  }
   if (values.length >= 3) {
     const [a, b, c] = values.slice(-3);
     if (a < b && b < c) {

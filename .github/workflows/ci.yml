@@ -265,6 +265,7 @@ jobs:
           sidak-analytics-polish.spec.ts
           sidak-minor-polish.spec.ts
           sidak-agent-detail.spec.ts
+          sidak-agent-detail-audit.spec.ts
           sidak-heatmap.spec.ts
           sidak-periods.spec.ts
           profiler-phase4-overview-stats-slides.spec.ts
