@@ -20,7 +20,7 @@ export default function SidakParameterRanking({
   insights,
   severity,
 }: Props) {
-  const { chartData, insight } = viewModel;
+  const { chartData } = viewModel;
   const focus = insights?.focusParameter;
   const focusedRow = chartData.find((row) => row.fullName === focus?.name);
   const rows =
@@ -28,18 +28,20 @@ export default function SidakParameterRanking({
       ? [...chartData.slice(0, VISIBLE_ROWS - 1), focusedRow]
       : chartData.slice(0, VISIBLE_ROWS);
   const maxCount = Math.max(1, ...rows.map((row) => row.count));
-  const total = insight?.totalCount ?? 0;
+  const notes: string[] = [];
+  if (severity && severity.total > 0)
+    notes.push(
+      `${COUNT.format(severity.critical)} dari ${COUNT.format(severity.total)} temuan kritikal`,
+    );
+  if (insights?.previousLabel && rows.length > 0)
+    notes.push(`Tanda + dan − dibanding ${insights.previousLabel}`);
   const [listRef, barsSeen] = useSeenOnce<HTMLOListElement>(rows.length > 0);
 
   return (
     <SidakDashboardPanel
       id="sidak-parameter-ranking-title"
       title="Parameter teratas"
-      description={
-        severity && severity.total > 0
-          ? `${COUNT.format(severity.critical)} dari ${COUNT.format(severity.total)} temuan kritikal`
-          : undefined
-      }
+      description={notes.join(". ") || undefined}
     >
       {rows.length === 0 ? (
         <p className="py-8 text-center text-label text-muted-foreground">
@@ -52,7 +54,6 @@ export default function SidakParameterRanking({
           className="sidak-bar-list mb-5 space-y-3.5"
         >
           {rows.map((row, index) => {
-            const share = total > 0 ? Math.round((row.count / total) * 100) : 0;
             const critical = row.category === "critical";
             const change = insights?.parameterChanges.find(
               (item) => item.name === row.fullName,
@@ -72,9 +73,13 @@ export default function SidakParameterRanking({
                     <span className="font-semibold text-foreground">
                       {COUNT.format(row.count)}
                     </span>
-                    <span className="ml-2 inline-block w-10 text-right text-caption text-muted-foreground">
-                      {share}%
-                    </span>
+                    {change != null && (
+                      <span
+                        className={`ml-2 inline-block w-8 text-right text-caption ${change > 0 ? "text-destructive-text" : change < 0 ? "text-success" : "text-muted-foreground"}`}
+                      >
+                        {change === 0 ? "0" : `${change > 0 ? "+" : "−"}${COUNT.format(Math.abs(change))}`}
+                      </span>
+                    )}
                   </p>
                 </div>
                 <div
@@ -92,17 +97,6 @@ export default function SidakParameterRanking({
                     }
                   />
                 </div>
-                {change !== undefined &&
-                  change !== null &&
-                  insights?.previousLabel && (
-                    <p
-                      className={`mt-1 text-caption tabular-nums ${change > 0 ? "text-destructive-text" : change < 0 ? "text-success" : "text-muted-foreground"}`}
-                    >
-                      {change === 0
-                        ? "tetap"
-                        : `${change > 0 ? "+" : "−"}${COUNT.format(Math.abs(change))} vs ${insights.previousLabel}`}
-                    </p>
-                  )}
               </li>
             );
           })}

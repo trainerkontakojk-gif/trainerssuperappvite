@@ -1,6 +1,7 @@
 import { createServer, type Server } from "node:http";
 import { expect, test } from "@playwright/test";
 import type {
+  DashboardData,
   EfekReport,
   HomeAttentionResponse,
   TnaPeriodOption,
@@ -11,8 +12,8 @@ import { withShiftedClock } from "./helpers/shiftedClock";
 import { installLoopbackFetchGuard } from "./helpers/sidakRealBackend";
 
 /**
- * Periode QA berjalan di luar halaman SIDAK: TNA kelas, EFEK, dan Perlu
- * perhatian di Beranda. Desember ditutup 15 Desember WIB, lalu Januari tahun
+ * Periode QA berjalan di luar pemilih periode SIDAK: TNA kelas, EFEK, Perlu
+ * perhatian di Beranda, dan Kesimpulan Dashboard SIDAK. Desember ditutup 15 Desember WIB, lalu Januari tahun
  * berikutnya berjalan (docs/glossary-qa.md). Backend nyata in-process dengan
  * Supabase tiruan di loopback; jamnya digeser per tes.
  */
@@ -161,6 +162,10 @@ test.beforeAll(async () => {
   });
   const { tna } = await import("../../api/src/routes/tna");
   const { home } = await import("../../api/src/routes/home");
+  const { sidakDashboard } = await import(
+    "../../api/src/routes/sidak/dashboard"
+  );
+  root.route("/sidak", sidakDashboard as unknown as Hono);
   root.route("/tna", tna as unknown as Hono);
   root.route("/home", home as unknown as Hono);
   app = root as unknown as Hono;
@@ -265,4 +270,54 @@ test("Beranda: agen di bawah target memakai audit terbaru, juga di pergantian ta
     count: 1,
     period: { year: 2027, month: 1 },
   });
+});
+
+test("Dashboard SIDAK: Kesimpulan membandingkan periode yang sudah selesai", async () => {
+  const oct = period(5, 2026, 10);
+  const saved = { periods, rows };
+  // Oktober 2 temuan, November 1, Desember 2.
+  periods = [oct, nov, dec];
+  rows = [...lowIn(oct), ...lowIn(nov).slice(0, 1), ...lowIn(dec)];
+  const insights = async (at: string, extra = "") =>
+    (
+      await get<DashboardData>(
+        at,
+        `/sidak/dashboard?year=2026&service_type=chat${extra}`,
+      )
+    ).insights;
+  try {
+    // 15 Desember: Desember belum penuh, jadi tidak ikut dinilai.
+    const running = await insights(DEC_15);
+    expect(running).toMatchObject({
+      latestLabel: "Nov 26",
+      previousLabel: "Okt 26",
+      what: { headline: "Temuan turun 50% dari Okt 26", tone: "good" },
+      runningPeriod: { label: "Des 26", total: 2 },
+      parameterChanges: [{ latestCount: 1, change: -1 }],
+    });
+    expect(running!.soWhat.text).toContain("di Nov 26");
+
+    // 16 Desember: Desember selesai dan ikut dinilai.
+    expect(await insights(DEC_16)).toMatchObject({
+      latestLabel: "Des 26",
+      previousLabel: "Nov 26",
+      what: { headline: "Temuan naik 100% dari Nov 26", tone: "bad" },
+      runningPeriod: null,
+    });
+
+    // Hanya periode berjalan yang dipilih: tidak ada yang bisa dinilai.
+    expect(
+      await insights(DEC_15, "&startMonth=12&endMonth=12"),
+    ).toMatchObject({
+      latestLabel: null,
+      what: {
+        headline: "Belum ada pembanding",
+        text: "Perbandingan muncul setelah dua periode selesai.",
+        tone: "neutral",
+      },
+      runningPeriod: { label: "Des 26", total: 2 },
+    });
+  } finally {
+    ({ periods, rows } = saved);
+  }
 });

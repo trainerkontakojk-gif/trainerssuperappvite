@@ -158,6 +158,7 @@ Satu komponen untuk foto orang di seluruh aplikasi: `PersonPhoto` (`apps/web/src
 - Formulir panjang tampil di halaman area kerja, bukan dialog.
 - Dialog Pengaturan KETIK, PDKT, dan Telefun memakai rangka `SettingsDialog`, editor `SettingsItemEditor`, dan draft `useSettingsDraft`. Pengaturan baru masuk ke tab yang ada; nama tab tidak boleh terpotong di HP.
 - Dropdown di dialog Pengaturan memakai `SettingsDropdown` (`ui/select`, tinggi 44px): panah berjarak dari tepi dan daftar menempel di kolomnya. Isi `container` dengan wadah dialog supaya daftar tidak tertutup lapisan ruang kerja.
+- Teks pilihan `SelectItem` turun baris bila tidak muat, tidak dipotong. Untuk pilihan panjang (nama parameter), daftar dibuka di bawah kolom (`alignItemWithTrigger={false}`) dan boleh lebih lebar dari kolomnya, paling lebar 32rem.
 
 ### Muat, kosong, gagal
 
@@ -240,9 +241,10 @@ Kartu per entitas diperbolehkan ketika setiap kartu adalah target navigasi yang 
 ### Dashboard SIDAK
 
 - **Urutan:** Kesimpulan → indikator utama → Tren temuan (satu baris penuh) → Posisi agen → Parameter teratas dan Kapan temuan terjadi (sebaris di layar lebar: apa dan kapan).
-- **Satu fakta sekali:** perubahan periode terbaru dan parameter yang naik hanya di Kesimpulan; arti tiap indikator di balik ⓘ (`InfoTip`) di samping labelnya; jumlah temuan kritikal di keterangan Parameter teratas; perkiraan satu baris di kepala Tren temuan (`SidakForecastLine`).
+- **Periode berjalan tidak dinilai:** Kesimpulan, kartu indikator, dan Parameter teratas membandingkan dua periode terakhir yang sudah selesai. Server mengirim periode berjalan terpisah (`insights.runningPeriod`); Kesimpulan hanya menyebut jumlah temuannya sejauh ini.
+- **Satu fakta sekali:** besar perubahan temuan hanya di kartu Total temuan, parameter yang naik hanya di Kesimpulan; periode pembanding satu baris per bagian ("Perubahan: Nov 26 dibanding Okt 26"), bukan "vs" di tiap angka; arti tiap indikator di balik ⓘ (`InfoTip`) di samping labelnya; jumlah temuan kritikal di keterangan Parameter teratas; perkiraan satu baris di kepala Tren temuan (`SidakForecastLine`).
 - **Tren temuan** memakai pola grafik Forecast:
-  - satu seri lewat pemilih "Tampilkan" (Total temuan atau satu parameter), kembali ke total saat cakupan berubah;
+  - satu seri lewat pemilih "Tampilkan" di samping judul panel (`control` di `SidakDashboardPanel`) (Total temuan atau satu parameter), kembali ke total saat cakupan berubah;
   - proyeksi selalu tampil bila tersimpan;
   - anotasi periode berjalan ("Belum final", temuan berjalan, gap ke proyeksi SES).
   - tinggi grafik tetap 320px dan panelnya tidak berbagi baris, supaya tinggi grafik tidak ikut panjang daftar panel lain (dulu grafik tertarik setinggi Parameter teratas sehingga naik-turun terlihat berlebihan);
@@ -252,7 +254,7 @@ Kartu per entitas diperbolehkan ketika setiap kartu adalah target navigasi yang 
   - data dari seluruh ranking cakupan aktif (`/sidak/ranking`), bukan `topAgents` dashboard yang dibatasi;
   - empat tombol kuadran (`aria-pressed`) berisi jumlah agen dan menyorot titik kuadran itu;
   - tiap titik adalah tombol (`role="button"`, nama agen, skor, temuan): hover atau fokus menampilkan kartu rincian yang sama dengan Ranking (`AgentQuadrantCardBody`), klik atau Enter menahan kartu supaya tautan "Buka detail agen" bisa dipakai, Esc atau klik di luar titik menutupnya; di plot sempit (< 480px) kartu tampil di bawah grafik, di plot lebar di samping titik (`.quadrant-card`);
-  - panel "Peringkat agen" di sebelahnya memuat semua agen dengan urutan Ranking (kolom nomor, Agen beserta kuadran, Skor, Temuan; "Ada temuan kritikal" hanya pada agen yang punya), tiap baris menaut ke detail agen; di layar lebar daftarnya setinggi panel Posisi agen dan bergulir sendiri, saat bertumpuk maks. 420px.
+  - panel "Peringkat agen" di sebelahnya memuat semua agen dengan urutan Ranking (kolom nomor, Agen dengan titik warna kuadrannya, Skor, Temuan; nama kuadran hanya untuk pembaca layar; "Kritikal" hanya pada agen yang punya), tiap baris menaut ke detail agen; di layar lebar daftarnya setinggi panel Posisi agen dan bergulir sendiri, saat bertumpuk maks. 420px.
 - **Kapan temuan terjadi** punya tab Per hari / Per jam / Durasi panggilan menurut `SIDAK_TIME_SOURCE`:
 
   | Layanan | Tab |

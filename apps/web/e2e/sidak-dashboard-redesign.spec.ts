@@ -376,7 +376,7 @@ test.describe("Redesign Dashboard SIDAK (hermetic)", () => {
       "Skor rendah, banyak temuan",
       "84,5",
       "12",
-      "Ada temuan kritikal",
+      "Kritikal",
     ]) {
       await expect(links.nth(0)).toContainText(text);
     }
@@ -571,7 +571,7 @@ test.describe("Redesign Dashboard SIDAK (hermetic)", () => {
       "true",
     );
     await expect(
-      panel.getByText(`Puncak: 2 Desember ${YEAR} · 5 temuan`),
+      panel.getByText(`Paling banyak pada 2 Desember ${YEAR}, 5 temuan`),
     ).toBeVisible();
     expect(
       audit.mockedApi.some((entry) => entry.includes("/heatmap/time-profile")),

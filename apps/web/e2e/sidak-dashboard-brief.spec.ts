@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { pickSelect } from "./helpers/pickSelect";
+import { openSelect, pickSelect, selectTrigger } from "./helpers/pickSelect";
 import type { DashboardInsights } from "@trainers/types";
 import {
   expectHermetic,
@@ -49,6 +49,7 @@ const insights: DashboardInsights = {
     text: RECOMMENDATION,
     action: "coach_focus_agents",
   },
+  runningPeriod: null,
   parameterChanges: [
     { name: "Verifikasi data", latestCount: 40, change: -3 },
     { name: FOCUS, latestCount: 12, change: 6 },
@@ -171,6 +172,164 @@ test(
   },
 );
 
+const LONG_SERIES = [
+  "Kesesuaian dan kelengkapan pengiriman hasil iDeb kepada pemohon (Layanan Penarikan)",
+  "Kesesuaian Input Data Pendaftaran (Layanan Pendaftaran) — Kesalahan penulisan identitas",
+  "Kesesuaian Input Data Pendaftaran (Layanan Pendaftaran) — Kesalahan pemilihan jenis pemohon",
+];
+
+test(
+  "Lihat ranking tanpa panah; pilihan Tampilkan terbaca utuh di bawah kolomnya",
+  { tag: "@hp" },
+  async ({ page }, testInfo) => {
+    const audit = await openHermeticShell(page, {
+      path: `/sidak/dashboard?layanan=call&tahun=${YEAR}&dari=9&sampai=10&tim=ALL`,
+      apiMocks: mocks(
+        {
+          ...insights,
+          focusParameter: null,
+          nowWhat: { ...insights.nowWhat, action: "open_ranking" },
+        },
+        {
+          labels: TWO_PERIOD_TREND.labels,
+          datasets: [
+            TWO_PERIOD_TREND.datasets[0],
+            ...LONG_SERIES.map((label) => ({
+              label,
+              data: [6, 12],
+              isTotal: false,
+            })),
+          ],
+        },
+      ),
+    });
+    await waitForMockedApi(audit, ["/sidak/dashboard?", "/sidak/heatmap?"]);
+    const link = page.getByRole("link", { name: "Lihat ranking", exact: true });
+    await expect(link).toBeVisible();
+    await expect(link.locator("svg")).toHaveCount(0);
+
+    const trigger = selectTrigger(page, "Tampilkan");
+    // Sisakan ruang di bawah kolom supaya daftar tidak perlu membuka ke atas.
+    await trigger.evaluate((el) => el.scrollIntoView({ block: "start" }));
+    const listbox = await openSelect(trigger);
+    await expect(listbox.getByRole("option")).toHaveCount(4);
+    const popup = page.locator('[data-slot="select-content"]');
+    // Daftar tidak menutupi kolomnya dan tidak keluar layar.
+    await expect
+      .poll(async () => {
+        const field = (await trigger.boundingBox())!;
+        const list = (await popup.boundingBox())!;
+        return list.y >= field.y + field.height;
+      })
+      .toBe(true);
+    for (const name of LONG_SERIES) {
+      const clipped = await listbox
+        .getByRole("option", { name, exact: true })
+        .evaluate((option) => {
+          const text = document.createRange();
+          text.selectNodeContents(option);
+          const box = option
+            .closest('[data-slot="select-content"]')!
+            .getBoundingClientRect();
+          const edge = Math.min(box.right, window.innerWidth);
+          return [...text.getClientRects()].some(
+            (rect) => rect.right > edge + 1 || rect.left < box.left - 1,
+          );
+        });
+      expect(clipped, name).toBe(false);
+    }
+    await page.screenshot({ path: testInfo.outputPath("tampilkan-buka.png") });
+
+    await listbox
+      .getByRole("option", { name: LONG_SERIES[1], exact: true })
+      .click();
+    await expect(page.getByRole("listbox")).toHaveCount(0);
+    // Nama panjang yang terpilih tetap di dalam kotaknya.
+    const overflow = await trigger.evaluate((field) => {
+      const value = field
+        .querySelector('[data-slot="select-value"]')!
+        .getBoundingClientRect();
+      const box = field.getBoundingClientRect();
+      return Math.max(box.top - value.top, value.bottom - box.bottom);
+    });
+    expect(overflow).toBeLessThanOrEqual(0);
+    await page.screenshot({
+      path: testInfo.outputPath("tampilkan-terpilih.png"),
+    });
+    expectHermetic(audit);
+  },
+);
+
+test(
+  "Periode berjalan tidak ikut dinilai; tiap fakta sekali; angka grafik tetap di layar",
+  { tag: "@hp" },
+  async ({ page }, testInfo) => {
+    const points = (values: number[]) =>
+      ["Sep 26", "Okt 26", "Nov 26"].map((label, i) => ({
+        label,
+        value: values[i],
+      }));
+    const base = mocks(
+      { ...insights, runningPeriod: { label: "Nov 26", total: 3 } },
+      {
+        labels: ["Sep 26", "Okt 26", "Nov 26"],
+        datasets: [
+          { label: "Total Temuan", data: [20, 26, 3], isTotal: true },
+          { label: LONG_SERIES[1], data: [6, 12, 1], isTotal: false },
+        ],
+      },
+    ).map((mock) => {
+      if (mock.path !== "/api/v1/sidak/dashboard") return mock;
+      const body = mock.body as { success: true; data: object };
+      return {
+        ...mock,
+        body: {
+          ...body,
+          data: { ...body.data, sparklines: { "total-defects": points([20, 26, 3]) } },
+        },
+      };
+    });
+    const audit = await openHermeticShell(page, {
+      path: `/sidak/dashboard?layanan=call&tahun=${YEAR}&dari=9&sampai=11&tim=ALL`,
+      apiMocks: base,
+    });
+    await waitForMockedApi(audit, ["/sidak/dashboard?", "/sidak/heatmap?"]);
+
+    const brief = page.getByRole("region", { name: "Kesimpulan", exact: true });
+    await expect(brief).toContainText("Okt 26 memburuk");
+    await expect(brief).toContainText(
+      "Nov 26 masih berjalan, 3 temuan sejauh ini.",
+    );
+    // 20 → 26, bukan 26 → 3 dari periode yang belum penuh.
+    const kpis = page.getByRole("region", { name: "Indikator utama" });
+    await expect(kpis.getByRole("article").first()).toContainText("Naik 30,0%");
+    await expect(
+      kpis.getByText("Perubahan: Okt 26 dibanding Sep 26"),
+    ).toBeVisible();
+    await expect(page.getByText(/vs Sep 26/)).toHaveCount(0);
+
+    await pickSelect(page, "Tampilkan", LONG_SERIES[1]);
+    const trend = page.getByRole("region", { name: "Tren temuan", exact: true });
+    await expect(trend.getByText(/Belum ada proyeksi/)).toHaveCount(0);
+    const plot = trend.locator("svg.recharts-surface").first();
+    await plot.scrollIntoViewIfNeeded();
+    const box = (await plot.boundingBox())!;
+    const tooltip = trend.locator(".recharts-default-tooltip");
+    for (const part of [0.15, 0.5, 0.85]) {
+      await page.mouse.move(box.x + box.width * part, box.y + box.height / 2);
+      await expect(tooltip).toBeVisible();
+      await expect
+        .poll(async () => {
+          const tip = (await tooltip.boundingBox())!;
+          return tip.x >= 0 && tip.x + tip.width <= page.viewportSize()!.width;
+        })
+        .toBe(true);
+    }
+    await page.screenshot({ path: testInfo.outputPath("periode-berjalan.png") });
+    expectHermetic(audit);
+  },
+);
+
 test("Kesimpulan tampil sebagai strip ringkas dengan aksi coaching; responsif light/dark", async ({
   page,
 }, testInfo) => {
@@ -187,7 +346,8 @@ test("Kesimpulan tampil sebagai strip ringkas dengan aksi coaching; responsif li
   ).toBeAttached();
   await expect(brief.getByRole("heading")).toHaveCount(1);
   await expect(brief).toContainText("Okt 26 memburuk");
-  await expect(brief).toContainText("Temuan naik 30% dari Sep 26");
+  // Besar perubahannya cukup di kartu Total temuan.
+  await expect(brief).not.toContainText("Temuan naik 30%");
   await expect(brief).toContainText(
     "Skor rata-rata 90% di Okt 26, 5 poin di bawah target 95; 2 agen masih di bawah 95.",
   );
@@ -214,11 +374,10 @@ test("Kesimpulan tampil sebagai strip ringkas dengan aksi coaching; responsif li
   ).toHaveCount(0);
   await expect(parameters).not.toContainText("Saran coaching");
   await expect(
-    parameters.getByText("+6 vs Sep 26", { exact: true }),
+    parameters.getByText("Tanda + dan − dibanding Sep 26"),
   ).toBeVisible();
-  await expect(
-    parameters.getByText("−3 vs Sep 26", { exact: true }),
-  ).toBeVisible();
+  await expect(parameters.getByText("+6", { exact: true })).toBeVisible();
+  await expect(parameters.getByText("−3", { exact: true })).toBeVisible();
   // Agent names belong in TNA, not the summary or parameter ranking.
   await expect(
     parameters.getByRole("link", { name: /Ayu Larasati/ }),

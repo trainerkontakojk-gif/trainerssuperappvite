@@ -351,21 +351,19 @@ export default function SidakDashboardQuadrant({
                         {agent.rank ?? index + 1}
                       </span>
                       <span className="min-w-0">
-                        <span className="block truncate text-label font-semibold text-foreground group-hover:underline group-hover:underline-offset-4">
-                          {agent.nama}
-                        </span>
-                        <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-caption text-muted-foreground">
-                          <span className="inline-flex items-center gap-1.5">
-                            <span
-                              aria-hidden="true"
-                              className="size-2 shrink-0 rounded-full forced-color-adjust-none"
-                              style={{ background: QUADRANT_COLORS[quadrant] }}
-                            />
-                            {QUADRANT_TITLES[quadrant]}
+                        <span className="flex items-center gap-2">
+                          <span
+                            aria-hidden="true"
+                            className="size-2 shrink-0 rounded-full forced-color-adjust-none"
+                            style={{ background: QUADRANT_COLORS[quadrant] }}
+                          />
+                          <span className="truncate text-label font-semibold text-foreground group-hover:underline group-hover:underline-offset-4">
+                            {agent.nama}
                           </span>
+                          <span className="sr-only">{QUADRANT_TITLES[quadrant]}</span>
                           {agent.hasCritical ? (
-                            <span className="font-medium text-destructive-text">
-                              Ada temuan kritikal
+                            <span className="shrink-0 text-caption font-medium text-destructive-text">
+                              Kritikal
                             </span>
                           ) : null}
                         </span>
