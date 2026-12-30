@@ -2,6 +2,7 @@
 
 Satu baris per keputusan, terbaru di atas: tanggal, keputusannya, siapa yang memutuskan, dan alasan singkat. Untuk desain teknis yang panjang, pakai file di `docs/adr/`. Aturan yang dihapus dari `AGENTS.md` saat ditinjau juga dicatat di sini.
 
+- 2026-12-30: Selama uji coba KLASIK, pemandu dan peserta memakai akun Admin berbeda. Pemandu hanya melihat nama dan jumlah kasus selesai. Rekap peserta terbuka setelah penutupan ruang. (Keputusan implementasi untuk menjaga privasi.)
 - 2026-12-30: Perbandingan KLASIK berlaku untuk dua sesi selesai milik Admin yang sama. ID dan versi setiap kasus harus cocok agar urutan pengerjaan tidak memengaruhi hasil. Nama peserta hanya label. (Keputusan implementasi selama uji coba.)
 - 2026-12-29: Selama uji coba, Admin hanya melihat riwayat sendiri. Keputusan pertama membuat sesi. Perubahan isi paket menghentikan kelanjutan agar jawaban lama tidak dinilai dengan kasus baru. (Keputusan implementasi untuk menjaga privasi dan konsistensi latihan.)
 - 2026-12-29: Beranda membandingkan periode QA yang sudah selesai, sama dengan Dashboard SIDAK, dan kedua halaman memakai satu gaya kartu, judul, tautan, dan grafik. Agen diaudit, Layanan aktif, dan porsi per layanan dihapus dari Beranda. (Disetujui Fajar lewat contoh sebelum dan sesudah)

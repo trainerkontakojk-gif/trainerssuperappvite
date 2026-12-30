@@ -439,3 +439,145 @@ test("riwayat mengurutkan dua keputusan dan mengunci latihan saat kasus berubah"
   expect(report.body.data[0].title).toBe(first.title);
   expect((await api(otherManager, path + "/report")).status).toBe(404);
 });
+
+test("ruang bersama membatasi monitor dan mengunci keputusan setelah ditutup", async () => {
+  const a = await addCase(personCase());
+  const b = await addCase(personCase());
+  const pack = await addPackage([a.id, b.id]);
+  const created = await api(manager, "/rooms", "POST", { packageId: pack.id });
+  expect(created.status, JSON.stringify(created.body)).toBe(200);
+  const room = created.body.data;
+  const path = "/rooms/" + room.id;
+  expect((await api(manager, "/rooms")).body.data.id).toBe(room.id);
+  expect((await api(otherManager, path)).status).toBe(404);
+  expect((await api(manager, path + "/join", "POST")).status).toBe(409);
+  const joined = await api(otherManager, path + "/join", "POST");
+  expect(joined.status).toBe(200);
+  const sessionPath = "/sessions/" + joined.body.data.id;
+  expect((await api(otherManager, path + "/join", "POST")).body.data.id).toBe(
+    joined.body.data.id,
+  );
+  expect((await api(otherManager, sessionPath)).body.data.completed).toBe(0);
+  expect((await api(manager, path)).body.data.members[0].completed).toBe(0);
+  expect((await api(otherManager, path + "/end", "POST")).status).toBe(404);
+  const input = {
+    packageId: pack.id,
+    participantName: joined.body.data.participantName,
+    caseId: a.id,
+    version: a.version,
+    decision: "approved",
+    dukcapilChecked: true,
+    rejections: [],
+  };
+  expect((await api(otherManager, sessionPath, "POST", input)).status).toBe(
+    200,
+  );
+  const snapshot = (await api(manager, path)).body.data;
+  expect(snapshot.members).toHaveLength(1);
+  expect(snapshot.members[0].completed).toBe(1);
+  expect(JSON.stringify(snapshot)).not.toMatch(
+    /reports|entries|decision|irregularities|explanation|documents/,
+  );
+  expect((await api(otherManager, sessionPath + "/report")).status).toBe(409);
+  expect((await api(otherManager, sessionPath + "/room")).body.data).toBe(
+    "active",
+  );
+  expect((await api(manager, sessionPath + "/room")).status).toBe(404);
+  const review = () =>
+    api(otherManager, "/cases/" + a.id + "/review", "POST", {
+      decision: "approved",
+      version: a.version,
+      dukcapilChecked: true,
+      reasons: [],
+    });
+  expect((await review()).status).toBe(409);
+  expect((await api(manager, sessionPath)).status).toBe(404);
+  expect((await api(manager, path + "/end", "POST")).status).toBe(200);
+  expect((await review()).status).toBe(200);
+  expect((await api(otherManager, sessionPath + "/room")).body.data).toBe(
+    "ended",
+  );
+  expect((await api(otherManager, path + "/join", "POST")).status).toBe(409);
+  expect(
+    (await api(otherManager, sessionPath, "POST", { ...input, caseId: b.id }))
+      .status,
+  ).toBe(409);
+  expect((await api(otherManager, sessionPath + "/report")).status).toBe(200);
+  expect((await api(manager, path)).body.data.status).toBe("ended");
+  expect(
+    runSql(
+      env,
+      "select relrowsecurity and not has_table_privilege('anon',oid,'select') and not has_table_privilege('authenticated',oid,'select') from pg_class where oid='public.klasik_rooms'::regclass",
+    ),
+  ).toBe("t");
+});
+
+test("ruang bersama mempertahankan keputusan peserta bila akun pemandu dihapus", async () => {
+  const host = await createUserWithJwt(env, "admin", "klasik-host-" + ns);
+  const item = await addCase(personCase());
+  const pack = await addPackage([item.id]);
+  const room = (await api(host, "/rooms", "POST", { packageId: pack.id })).body
+    .data;
+  const joined = (await api(manager, "/rooms/" + room.id + "/join", "POST"))
+    .body.data;
+  const path = "/sessions/" + joined.id;
+  expect(
+    (
+      await api(manager, path, "POST", {
+        packageId: pack.id,
+        participantName: joined.participantName,
+        caseId: item.id,
+        version: item.version,
+        decision: "approved",
+        dukcapilChecked: true,
+        rejections: [],
+      })
+    ).status,
+  ).toBe(200);
+  expect(
+    (await createAdmin(env).auth.admin.deleteUser(host.userId)).error,
+  ).toBeNull();
+  const after = await api(manager, path);
+  expect(after.status).toBe(200);
+  expect(after.body.data).toMatchObject({ completed: 1, roomStatus: "ended" });
+});
+
+test("dua peserta mengerjakan paket bersama tanpa saling membaca sesi", async () => {
+  const guest = await createUserWithJwt(env, "admin", "klasik-guest-" + ns);
+  try {
+    const item = await addCase(personCase());
+    const pack = await addPackage([item.id]);
+    const room = (await api(manager, "/rooms", "POST", { packageId: pack.id }))
+      .body.data;
+    const path = "/rooms/" + room.id;
+    const first = (await api(otherManager, path + "/join", "POST")).body.data;
+    const second = (await api(guest, path + "/join", "POST")).body.data;
+    expect(first.id).not.toBe(second.id);
+    expect((await api(guest, "/sessions/" + first.id)).status).toBe(404);
+    expect((await api(otherManager, "/sessions/" + second.id)).status).toBe(
+      404,
+    );
+    expect(
+      (
+        await api(guest, "/sessions/" + second.id, "POST", {
+          packageId: pack.id,
+          participantName: second.participantName,
+          caseId: item.id,
+          version: item.version,
+          decision: "approved",
+          dukcapilChecked: true,
+          rejections: [],
+        })
+      ).status,
+    ).toBe(200);
+    const snapshot = (await api(manager, path)).body.data;
+    expect(
+      snapshot.members
+        .map((row: { completed: number }) => row.completed)
+        .sort(),
+    ).toEqual([0, 1]);
+    expect((await api(manager, path + "/end", "POST")).status).toBe(200);
+  } finally {
+    await createAdmin(env).auth.admin.deleteUser(guest.userId);
+  }
+});
