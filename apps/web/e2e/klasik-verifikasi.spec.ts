@@ -470,3 +470,55 @@ test.describe("KLASIK verifikasi (hermetic)", () => {
     },
   );
 });
+
+for (const changed of [false, true]) {
+  test(
+    "@hp bandingkan sesi " +
+      (changed ? "menolak versi berbeda" : "memadankan urutan berbeda"),
+    async ({ page }) => {
+      await assertLocalDevOnlyTargetAt(APP_ORIGIN);
+      const api = createKlasikApi();
+      const pack = api.packages()[0];
+      for (const [i, name] of ["Rina", "Dani"].entries()) {
+        for (const caseId of i ? [...pack.caseIds].reverse() : pack.caseIds) {
+          api.seedDecision(api.cases()[i].id, {
+            packageId: pack.id,
+            participantName: name,
+            caseId,
+            version: changed && i ? 2 : 1,
+            decision: "approved",
+            dukcapilChecked: i === 0,
+            rejections: [],
+          });
+        }
+      }
+      await openHermeticShell(page, {
+        path: "/klasik",
+        auth: { role: "admin" },
+        beforeNavigate: (target) => api.install(target),
+      });
+      await page.getByRole("button", { name: "Riwayat latihan" }).click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByRole("checkbox", { name: /Rina/ }).check();
+      await dialog.getByRole("checkbox", { name: /Dani/ }).check();
+      await dialog.getByRole("button", { name: "Bandingkan" }).click();
+      if (changed) {
+        await expect(dialog.getByRole("alert")).toContainText("versi kasus");
+        await expect(dialog.getByRole("table")).toHaveCount(0);
+      } else {
+        const table = dialog.getByRole("table");
+        await expect(
+          table
+            .getByRole("row")
+            .filter({ hasText: "Data lengkap" })
+            .getByRole("cell"),
+        ).toHaveText(["Tepat", "Belum tepat"]);
+        await expect(dialog).toContainText("1 dari 3");
+        await expect(dialog).toContainText("0 dari 3");
+        await page.screenshot({ path: test.info().outputPath("banding.png") });
+      }
+      await dialog.getByRole("button", { name: "Kembali ke riwayat" }).click();
+      await expect(dialog.getByRole("checkbox")).toHaveCount(2);
+    },
+  );
+}

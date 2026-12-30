@@ -1,4 +1,5 @@
-import { useEffect, useReducer } from "react";
+import { Comparison } from "./KlasikComparison";
+import { useEffect, useReducer, useState } from "react";
 import type { KlasikReportRow, KlasikHistoryItem } from "@trainers/types";
 import {
   Dialog,
@@ -13,6 +14,7 @@ import { apiErrorMessage } from "@/lib/api";
 
 type HistoryState =
   | { status: "loading" }
+  | { status: "compare"; pair: [KlasikHistoryItem, KlasikHistoryItem] }
   | { status: "report"; item: KlasikHistoryItem }
   | { status: "ready"; items: KlasikHistoryItem[] }
   | { status: "failed"; message: string };
@@ -23,6 +25,7 @@ export function KlasikHistory({
   onOpen: (item: KlasikHistoryItem) => void;
   onClose: () => void;
 }) {
+  const [selection, select] = useState<KlasikHistoryItem[]>([]);
   const [state, dispatch] = useReducer(
     (_: HistoryState, next: HistoryState) => next,
     { status: "loading" },
@@ -31,7 +34,12 @@ export function KlasikHistory({
     if (state.status !== "loading") return;
     let current = true;
     klasikApi.history().then(
-      (items) => current && dispatch({ status: "ready", items }),
+      (items) => {
+        if (current) {
+          select([]);
+          dispatch({ status: "ready", items });
+        }
+      },
       (error: unknown) =>
         current &&
         dispatch({
@@ -43,6 +51,19 @@ export function KlasikHistory({
       current = false;
     };
   }, [state.status]);
+  const comparable =
+    state.status === "ready"
+      ? state.items.filter(
+          (item) =>
+            item.completed === item.total &&
+            state.items.some(
+              (other) =>
+                other.id !== item.id &&
+                other.packageId === item.packageId &&
+                other.completed === other.total,
+            ),
+        )
+      : [];
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[85dvh] overflow-y-auto">
@@ -51,6 +72,12 @@ export function KlasikHistory({
           30 latihan terakhir di akun ini. Riwayat mulai tersimpan setelah
           keputusan pertama.
         </DialogDescription>
+        {state.status === "compare" && (
+          <Comparison
+            pair={state.pair}
+            back={() => dispatch({ status: "loading" })}
+          />
+        )}
         {state.status === "report" && (
           <SessionReport
             item={state.item}
@@ -70,42 +97,90 @@ export function KlasikHistory({
           (state.items.length === 0 ? (
             <p>Belum ada keputusan yang tersimpan.</p>
           ) : (
-            <ul className="divide-y">
-              {state.items.map((item) => (
-                <li
-                  key={item.id}
-                  className="flex flex-wrap items-center justify-between gap-3 py-4"
-                >
-                  <div className="min-w-0 basis-full wrap-anywhere sm:flex-1">
-                    <h3 className="font-semibold">{item.title}</h3>
-                    <p className="text-body">
-                      {item.participantName ?? "Anda"} · {item.completed} dari{" "}
-                      {item.total} kasus
-                    </p>
-                    <time
-                      className="text-body text-fg2"
-                      dateTime={item.updatedAt}
-                    >
-                      {new Date(item.updatedAt).toLocaleString("id-ID", {
-                        dateStyle: "medium",
-                        timeStyle: "short",
-                      })}
-                    </time>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button
-                      variant="ghost"
-                      onClick={() => dispatch({ status: "report", item })}
-                    >
-                      Rekap
-                    </Button>
-                    <Button variant="outline" onClick={() => onOpen(item)}>
-                      {item.completed === item.total ? "Tinjau" : "Lanjutkan"}
-                    </Button>
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <>
+              {comparable.length > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-body">
+                    Pilih dua latihan selesai dari paket yang sama.
+                  </p>
+                  <Button
+                    disabled={selection.length !== 2}
+                    onClick={() =>
+                      dispatch({
+                        status: "compare",
+                        pair: [selection[0], selection[1]],
+                      })
+                    }
+                  >
+                    Bandingkan
+                  </Button>
+                </div>
+              )}
+              <ul className="divide-y">
+                {state.items.map((item) => (
+                  <li
+                    key={item.id}
+                    className="flex flex-wrap items-center justify-between gap-3 py-4"
+                  >
+                    <div className="min-w-0 basis-full wrap-anywhere sm:flex-1">
+                      <h3 className="font-semibold">{item.title}</h3>
+                      <p className="text-body">
+                        {item.participantName ?? "Anda"} · {item.completed} dari{" "}
+                        {item.total} kasus
+                      </p>
+                      <time
+                        className="text-body text-fg2"
+                        dateTime={item.updatedAt}
+                      >
+                        {new Date(item.updatedAt).toLocaleString("id-ID", {
+                          dateStyle: "medium",
+                          timeStyle: "short",
+                        })}
+                      </time>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {comparable.includes(item) && (
+                        <label className="flex min-h-[44px] items-center gap-2 text-body">
+                          <input
+                            type="checkbox"
+                            className="size-4"
+                            checked={selection.includes(item)}
+                            disabled={
+                              !selection.includes(item) &&
+                              (selection.length === 2 ||
+                                (!!selection[0] &&
+                                  selection[0].packageId !== item.packageId))
+                            }
+                            onChange={(event) =>
+                              select(
+                                event.target.checked
+                                  ? [...selection, item]
+                                  : selection.filter(
+                                      (row) => row.id !== item.id,
+                                    ),
+                              )
+                            }
+                          />
+                          Pilih
+                          <span className="sr-only">
+                            {item.participantName ?? "Anda"} {item.updatedAt}
+                          </span>
+                        </label>
+                      )}
+                      <Button
+                        variant="ghost"
+                        onClick={() => dispatch({ status: "report", item })}
+                      >
+                        Rekap
+                      </Button>
+                      <Button variant="outline" onClick={() => onOpen(item)}>
+                        {item.completed === item.total ? "Tinjau" : "Lanjutkan"}
+                      </Button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </>
           ))}
       </DialogContent>
     </Dialog>
