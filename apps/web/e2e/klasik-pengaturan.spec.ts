@@ -113,7 +113,14 @@ test.describe("Pengaturan KLASIK (hermetic)", () => {
     await expect(
       preview.getByRole("row", { name: /^Alamat .*\((6\d|7\d|80)\)/ }),
     ).toBeVisible();
+    // Escape menutup jendela fotonya saja; pratinjau dan editor tetap terbuka.
+    await preview.getByRole("button", { name: /^Perbesar Identitas/ }).click();
+    const photo = page.getByRole("dialog", { name: /^Identitas Asli/ });
+    await expect(photo).toBeFocused();
+    await photo.getByRole("button", { name: "Putar" }).click();
     await page.screenshot({ path: test.info().outputPath("pratinjau.png") });
+    await page.keyboard.press("Escape");
+    await expect(photo).toHaveCount(0);
     await preview.getByRole("button", { name: "Tutup pratinjau" }).click();
     expect(api.cases()).toHaveLength(6);
 

@@ -2,7 +2,7 @@
  * Latihan verifikasi KLASIK (hermetic): plans/markdown/klasik-landing.md.
  * Permohonannya fiktif, dari API KLASIK di memori (`helpers/klasikApi.ts`).
  */
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   APP_ORIGIN,
   expectHermetic,
@@ -68,10 +68,10 @@ async function addReason(page: Page, reason: string, note: string) {
   await expect(page.getByRole("row", { name: new RegExp(note) })).toBeVisible();
 }
 
-/** Escape baru didengar setelah dialog mengambil fokus. */
+/** Escape baru didengar setelah jendela dokumen mengambil fokus. */
 async function closeDialog(page: Page) {
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByRole("button", { name: "Close" })).toBeFocused();
+  await expect(dialog).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
 }
@@ -97,6 +97,11 @@ async function expectSubmittedWithoutKey(page: Page) {
 
 async function discuss(page: Page, name: string) {
   const status = page.getByRole("combobox", { name: "Status Pendaftaran" });
+  // Filter baru ada setelah antreannya selesai dimuat.
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Layanan Online" }),
+  ).toBeVisible();
+  await expect(page.getByText("Memuat antrean…")).toHaveCount(0);
   // Di HP filternya tidak tampil dan semua permohonan tetap terlihat.
   if (await status.isVisible()) {
     await status.selectOption("Selesai Latihan");
@@ -399,6 +404,189 @@ test.describe("KLASIK verifikasi (hermetic)", () => {
         page.getByRole("button", { name: new RegExp("^Pilih .*" + person) }),
       ).toBeVisible();
   });
+
+  test("foto dibuka di jendela melayang seperti iDebKu", async ({ page }) => {
+    await openQueue(page);
+    await openCase(page, "Dewi Anggraini");
+    const open = (name: RegExp) => page.getByRole("button", { name }).click();
+    await open(/^Perbesar Identitas Asli/);
+    const ktp = page.getByRole("dialog", { name: /^Identitas Asli/ });
+    await expect(ktp).toBeFocused();
+    const art = ktp.getByRole("img", { name: /^KTP latihan/ });
+    const boxOf = async (target: Locator) => {
+      const box = await target.boundingBox();
+      if (!box) throw new Error("Elemen tidak terlihat");
+      return {
+        x: Math.round(box.x),
+        y: Math.round(box.y),
+        width: Math.round(box.width),
+        height: Math.round(box.height),
+      };
+    };
+    const drag = async (target: Locator, dx: number, dy: number) => {
+      const box = await boxOf(target);
+      const x = box.x + Math.min(40, box.width / 2);
+      const y = box.y + box.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + dx, y + dy, { steps: 3 });
+      await page.mouse.up();
+    };
+
+    // Tombolnya sama dengan iDebKu, tanpa tambahan.
+    await expect(ktp.getByRole("button")).toHaveCount(9);
+    for (const name of [
+      "Besarkan jendela",
+      "Tutup",
+      "Perbesar",
+      "Perkecil",
+      "Dokumen sebelumnya",
+      "Layar penuh",
+      "Dokumen berikutnya",
+      "Kembalikan ke awal",
+      "Putar",
+    ])
+      await expect(
+        ktp.getByRole("button", { name, exact: true }),
+      ).toBeVisible();
+
+    const size = async () => {
+      const { width, height } = await boxOf(art);
+      return { width, height };
+    };
+    const start = await boxOf(ktp);
+    const photo = await size();
+    await drag(ktp.getByRole("heading"), 60, 30);
+    expect(await boxOf(ktp)).toEqual({
+      ...start,
+      x: start.x + 60,
+      y: start.y + 30,
+    });
+    await drag(ktp.getByRole("heading"), -60, -30);
+
+    // Tiap sisi dan sudut menarik jendelanya; ukuran foto tetap.
+    for (const edge of ["n", "s", "e", "w", "ne", "nw", "se", "sw"]) {
+      const before = await boxOf(ktp);
+      const dx = edge.includes("e") ? 12 : edge.includes("w") ? -12 : 0;
+      const dy = edge.includes("s") ? 12 : edge.includes("n") ? -12 : 0;
+      await drag(ktp.locator(`[data-edge="${edge}"]`), dx, dy);
+      expect(await boxOf(ktp), edge).toEqual({
+        x: before.x + Math.min(dx, 0),
+        y: before.y + Math.min(dy, 0),
+        width: before.width + Math.abs(dx),
+        height: before.height + Math.abs(dy),
+      });
+    }
+    expect(await size()).toEqual(photo);
+
+    await ktp.getByRole("button", { name: "Besarkan jendela" }).click();
+    expect((await boxOf(ktp)).width).toBeGreaterThan(1200);
+    expect(await size()).toEqual(photo);
+    await ktp.getByRole("button", { name: "Kecilkan jendela" }).click();
+
+    await ktp.getByRole("button", { name: "Layar penuh" }).click();
+    await expect
+      .poll(() => page.evaluate(() => document.fullscreenElement?.role))
+      .toBe("dialog");
+    await ktp.getByRole("button", { name: "Layar penuh" }).click();
+    await expect
+      .poll(() => page.evaluate(() => document.fullscreenElement))
+      .toBeNull();
+
+    // Roda mouse membesarkan foto di titik yang ditunjuk kursor.
+    const spot = await boxOf(art);
+    const cursor = { x: spot.x + spot.width / 4, y: spot.y + spot.height / 4 };
+    await page.mouse.move(cursor.x, cursor.y);
+    await page.mouse.wheel(0, -100);
+    await page.mouse.wheel(0, -100);
+    await page.mouse.wheel(0, -100);
+    await expect
+      .poll(async () => (await size()).width / photo.width)
+      .toBeGreaterThan(1.7);
+    const zoomed = await boxOf(art);
+    expect(Math.abs((cursor.x - zoomed.x) / zoomed.width - 0.25)).toBeLessThan(
+      0.05,
+    );
+    expect(Math.abs((cursor.y - zoomed.y) / zoomed.height - 0.25)).toBeLessThan(
+      0.05,
+    );
+    await page.screenshot({ path: test.info().outputPath("zoom.png") });
+    const reset = ktp.getByRole("button", { name: "Kembalikan ke awal" });
+    await reset.click();
+    const fitted = await size();
+    await ktp.getByRole("button", { name: "Putar" }).click();
+    await expect
+      .poll(size)
+      .toEqual({ width: fitted.height, height: fitted.width });
+    await reset.click();
+    await expect.poll(size).toEqual(fitted);
+
+    // Halaman di belakangnya tetap jelas dan bisa dipakai.
+    await expect(page.locator('[data-slot="dialog-overlay"]')).toHaveCount(0);
+    await drag(ktp.getByRole("heading"), -500, 0);
+    await page.getByRole("button", { name: "Verifikasi Dukcapil" }).click();
+    await expect(ktp).toBeVisible();
+
+    // Beberapa jendela sekaligus; Escape menutup yang paling depan.
+    await open(/^Perbesar Foto Diri Meng/);
+    const pose = page.getByRole("dialog", { name: /^Foto Diri Meng/ });
+    await expect(pose).toBeFocused();
+    await expect(page.getByRole("dialog")).toHaveCount(2);
+    await page.screenshot({ path: test.info().outputPath("jendela.png") });
+    await page.keyboard.press("Escape");
+    await expect(pose).toHaveCount(0);
+    await expect(ktp).toBeVisible();
+
+    await ktp.getByRole("button", { name: "Dokumen berikutnya" }).click();
+    await expect(
+      page.getByRole("dialog", { name: "Foto Diri dengan Identitas Asli" }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Dokumen sebelumnya" }).click();
+    await ktp.getByRole("button", { name: "Tutup", exact: true }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
+
+  test(
+    "HP: jendela foto mengisi layar dan bisa dicubit",
+    { tag: "@hp" },
+    async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 740 });
+      await openQueue(page);
+      await openCase(page, "Dewi Anggraini");
+      await page.getByRole("button", { name: /^Perbesar Identitas/ }).click();
+      const ktp = page.getByRole("dialog", { name: /^Identitas Asli/ });
+      const art = ktp.getByRole("img", { name: /^KTP latihan/ });
+      const width = async () => (await art.boundingBox())?.width ?? 0;
+      await expect.poll(width).toBeGreaterThan(280);
+      for (const button of await ktp.getByRole("button").all()) {
+        const box = await button.boundingBox();
+        expect(box?.height).toBeGreaterThanOrEqual(44);
+        expect(box?.width).toBeGreaterThanOrEqual(44);
+      }
+      const start = await width();
+      const cdp = await page.context().newCDPSession(page);
+      const touch = (type: "touchStart" | "touchMove", gap: number) =>
+        cdp.send("Input.dispatchTouchEvent", {
+          type,
+          touchPoints: [
+            { x: 160 - gap, y: 370, id: 0 },
+            { x: 160 + gap, y: 370, id: 1 },
+          ],
+        });
+      await touch("touchStart", 40);
+      await touch("touchMove", 60);
+      await touch("touchMove", 80);
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchEnd",
+        touchPoints: [],
+      });
+      await expect.poll(width).toBeGreaterThan(start * 1.7);
+      await ktp.getByRole("button", { name: "Kembalikan ke awal" }).click();
+      await page.screenshot({ path: test.info().outputPath("hp-foto.png") });
+      await ktp.getByRole("button", { name: "Tutup", exact: true }).click();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    },
+  );
 
   test("ahli waris dan badan usaha memuat dokumennya sendiri", async ({
     page,
