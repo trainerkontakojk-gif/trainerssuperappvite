@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-30
 
+- fix(deps): Naikkan `semver` 6 ke 6.3.2 (GHSA-rfgr-cjwv-66j6). Hanya dipakai plugin ESLint React, tidak ikut ke aplikasi produksi.
 - fix(deps): Naikkan `parse5` ke 8.1.1 (GHSA-wp8c-jm64-5g84). Hanya dipakai `jsdom` di unit test, tidak ikut ke aplikasi produksi.
 - fix(deps): Naikkan `minimatch` ke 11.0.25 (GHSA-p9q2-3w37-w9wr) untuk server statis web dan ESLint, supaya audit dependensi prod di CI lulus lagi.
 - feat(klasik): Aktifkan latihan Walk-in dari cek identitas hingga penyalinan kode pendaftaran simulasi. Panduan swafoto memakai peraga fiktif buatan AI.
