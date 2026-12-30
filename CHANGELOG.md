@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-30
 
+- fix(profiler): File foto ikut terhapus dari penyimpanan saat peserta dihapus, fotonya diganti atau dikosongkan, atau penyimpanan datanya gagal setelah foto diunggah. Foto yang masih dipakai peserta salinan dipertahankan, juga bila alamatnya masih memakai proyek Supabase lama. Bila file gagal dihapus saat peserta dihapus, log aktivitas mencatatnya. `profiler-photo-cleanup-api.spec.ts` RED lalu GREEN; ekspektasi unit test `deletePeserta` disesuaikan karena fungsi itu kini mengembalikan status foto.
 - test(klasik): Tes kasus contoh mengabaikan `createdAt`, metadata server yang kini ikut dikirim untuk nomor pendaftaran.
 - fix(klasik): Mulai simulasi tidak lagi menampilkan pilihan paket; Verifikasi data memakai paket pertama yang punya kasus aktif. Dialog peserta kini bisa digulir di layar pendek, jadi Walk-in dan tombol Mulai tidak terpotong (juga di KETIK, PDKT, dan Telefun). Nomor pendaftaran di verifikasi memakai format iDebKu yang sama dengan Walk-in (`OL/PS/DPLK/ddmmyy/14 angka`).
 - fix(deps): Naikkan `semver` 6 ke 6.3.2 (GHSA-rfgr-cjwv-66j6). Hanya dipakai plugin ESLint React, tidak ikut ke aplikasi produksi.

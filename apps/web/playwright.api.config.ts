@@ -163,6 +163,10 @@ export default defineConfig({
       name: "profiler-folder-delete-stub",
       testMatch: "profiler-folder-delete-api.spec.ts",
     },
+    {
+      name: "profiler-photo-cleanup-stub",
+      testMatch: "profiler-photo-cleanup-api.spec.ts",
+    },
     { name: "dev-database-guard", testMatch: "dev-database-guard-api.spec.ts" },
     {
       name: "telefun-idle-orphans-real-backend",

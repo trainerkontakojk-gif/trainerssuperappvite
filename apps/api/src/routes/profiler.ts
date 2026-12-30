@@ -777,11 +777,11 @@ profiler.delete(
     const id = c.req.param("id");
     const user = c.get("user");
     try {
-      await profilerService.deletePeserta(id);
+      const { photoRemoved } = await profilerService.deletePeserta(id);
       await logActivity({
         user_id: user.id,
         user_name: user.email ?? "",
-        action: `Menghapus Peserta ID: ${id}`,
+        action: `Menghapus Peserta ID: ${id}${photoRemoved ? "" : " (file foto belum terhapus)"}`,
         module: "KTP",
         type: "delete",
       });

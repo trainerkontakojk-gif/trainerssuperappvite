@@ -2,6 +2,7 @@
 
 Satu baris per keputusan, terbaru di atas: tanggal, keputusannya, siapa yang memutuskan, dan alasan singkat. Untuk desain teknis yang panjang, pakai file di `docs/adr/`. Aturan yang dihapus dari `AGENTS.md` saat ditinjau juga dicatat di sini.
 
+- 2026-12-30: Menghapus peserta di Profiler juga menghapus file fotonya. (Fajar) Foto lama juga dihapus saat fotonya diganti atau dikosongkan, kecuali masih dipakai peserta salinan. (Keputusan implementasi)
 - 2026-12-30: Peserta tidak memilih paket kasus saat mulai simulasi KLASIK; paket akan ditugaskan trainer. (Fajar) Sebelum penugasan tersedia, dipakai paket pertama yang punya kasus aktif, dan pemandu tetap bisa memilih paket di Latihan bersama. (Keputusan implementasi)
 - 2026-12-30: Walk-in mengacak 4 atau 5 jari di samping atau di bawah wajah sekali per latihan. Nomor WI memuat jenis debitur, DPLK, tanggal WIB, dan 14 angka acak. (Fajar)
 - 2026-12-30: Latihan Walk-in KLASIK memproses data dan foto di browser serta memberi kode simulasi agar peserta bisa berlatih tanpa mengirim permohonan ke OJK. (Keputusan implementasi)
