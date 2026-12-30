@@ -51,6 +51,7 @@ import {
 } from "../lib/ai-thinking-policy";
 import {
   readTelefunLivePolicy,
+  tinyAsrPolicy,
   setTelefunLivePolicy,
 } from "../lib/telefun-live-policy";
 import { publicErrorMessage } from "../lib/user-facing-error";
@@ -852,6 +853,38 @@ ai.delete(
   },
 );
 
+ai.get(
+  "/monitoring/telefun-tinyasr-policy",
+  requireCapability("monitoring.models.write"),
+  async (c) => {
+    try {
+      return c.json({
+        success: true,
+        data: await tinyAsrPolicy(createAdminClient()),
+      });
+    } catch (error) {
+      return dbErrorResponse(c, "telefun-tinyasr-policy GET", error);
+    }
+  },
+);
+ai.put(
+  "/monitoring/telefun-tinyasr-policy",
+  requireCapability("monitoring.models.write"),
+  zValidator("json", z.object({ enabled: z.boolean() }).strict()),
+  async (c) => {
+    try {
+      return c.json({
+        success: true,
+        data: await tinyAsrPolicy(createAdminClient(), {
+          enabled: c.req.valid("json").enabled,
+          actor: c.get("user").id,
+        }),
+      });
+    } catch (error) {
+      return dbErrorResponse(c, "telefun-tinyasr-policy PUT", error);
+    }
+  },
+);
 ai.get(
   "/monitoring/telefun-live-policy",
   requireCapability("monitoring.models.read"),

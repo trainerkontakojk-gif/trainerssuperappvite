@@ -342,6 +342,19 @@ export function telefunMocks(
     },
     {
       method: "GET",
+      path: "/api/v1/ai/monitoring/telefun-tinyasr-policy",
+      body: {
+        success: true,
+        data: {
+          enabled: false,
+          source: "default",
+          updatedAt: null,
+          updatedByName: null,
+        },
+      },
+    },
+    {
+      method: "GET",
       path: "/api/v1/ai/monitoring/telefun-live-policy",
       body: {
         success: true,

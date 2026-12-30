@@ -2,6 +2,7 @@
 
 Satu baris per keputusan, terbaru di atas: tanggal, keputusannya, siapa yang memutuskan, dan alasan singkat. Untuk desain teknis yang panjang, pakai file di `docs/adr/`. Aturan yang dihapus dari `AGENTS.md` saat ditinjau juga dicatat di sini.
 
+- 2026-12-31: TinyASR mati secara bawaan. Pengelola model bisa mengaktifkan pemeriksaan rekaman agen untuk sesi baru. Selama evaluasi hanya hitungan kata yang dicatat, tanpa perubahan nilai atau transkrip. (Keputusan implementasi)
 - 2026-12-30: Di antrean verifikasi KLASIK, Petugas Verifikasi dan Tanggal Verifikasi mengikuti saat simulasi dimulai (peserta yang ditugaskan atau berlatih, dan waktu mulainya), bukan saat keputusan dikirim. Permohonan Walk-in memakai waktu pendaftarannya. (Fajar)
 - 2026-12-30: Trainer menugaskan satu paket kasus KLASIK per peserta resmi lewat menu Penugasan, hanya untuk verifikasi. (Fajar) Tanpa penugasan, hanya "Verifikasi saja" yang menunggu; "Diri sendiri" di akun admin/trainer memakai paket pertama yang punya kasus aktif untuk mencoba. (Keputusan implementasi)
 - 2026-12-30: Menghapus peserta di Profiler juga menghapus file fotonya. (Fajar) Foto lama juga dihapus saat fotonya diganti atau dikosongkan, kecuali masih dipakai peserta salinan. (Keputusan implementasi)

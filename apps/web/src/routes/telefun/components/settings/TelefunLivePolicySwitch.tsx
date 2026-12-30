@@ -1,20 +1,21 @@
 import { useEffect, useReducer } from "react";
-import type { TelefunLivePolicy } from "@trainers/types";
+import type { TelefunTinyAsrPolicy, TelefunLivePolicy } from "@trainers/types";
 import { SettingsSwitch } from "../../../../components/settings/SettingsSwitch";
 import { Button } from "../../../../components/ui/button";
 import { aiClient, unwrapResponse } from "../../../../lib/api";
 import { formatTelefunDate } from "../../utils/reviewDisplay";
 
-const LABEL = "Pangkas konteks panggilan panjang";
+const tinyClient = aiClient["monitoring/telefun-tinyasr-policy"];
+type Policy = TelefunLivePolicy | TelefunTinyAsrPolicy;
 const policyClient = aiClient["monitoring/telefun-live-policy"];
 
 type State =
   | { status: "loading" | "loadFailed" }
-  | { status: "ready" | "saving" | "saveFailed"; policy: TelefunLivePolicy };
+  | { status: "ready" | "saving" | "saveFailed"; policy: Policy };
 
 type Action =
   | { type: "reload" | "loadFailed" | "save" | "saveFailed" }
-  | { type: "resolved"; policy: TelefunLivePolicy };
+  | { type: "resolved"; policy: Policy };
 
 function reducer(state: State, action: Action): State {
   switch (action.type) {
@@ -31,7 +32,10 @@ function reducer(state: State, action: Action): State {
   }
 }
 
-export function TelefunLivePolicySwitch() {
+export function TelefunLivePolicySwitch({ tiny = false }: { tiny?: boolean }) {
+  const label = tiny
+    ? "Penyempurnaan transkrip"
+    : "Pangkas konteks panggilan panjang";
   const [state, dispatch] = useReducer(reducer, { status: "loading" });
   const { status } = state;
   const policy = "policy" in state ? state.policy : null;
@@ -39,29 +43,36 @@ export function TelefunLivePolicySwitch() {
   useEffect(() => {
     if (status !== "loading") return;
     let active = true;
-    void policyClient
-      .$get()
-      .then(unwrapResponse)
-      .then(
-        (policy) => {
-          if (active) dispatch({ type: "resolved", policy });
-        },
-        () => {
-          if (active) dispatch({ type: "loadFailed" });
-        },
-      );
+    void (
+      tiny
+        ? tinyClient.$get().then(unwrapResponse)
+        : policyClient.$get().then(unwrapResponse)
+    ).then(
+      (policy) => {
+        if (active) dispatch({ type: "resolved", policy });
+      },
+      () => {
+        if (active) dispatch({ type: "loadFailed" });
+      },
+    );
     return () => {
       active = false;
     };
-  }, [status]);
+  }, [status, tiny]);
 
   async function save(contextCompressionEnabled: boolean) {
     if (!policy || status === "saving") return;
     dispatch({ type: "save" });
     try {
-      const policy = await unwrapResponse(
-        await policyClient.$put({ json: { contextCompressionEnabled } }),
-      );
+      const policy = tiny
+        ? await unwrapResponse(
+            await tinyClient.$put({
+              json: { enabled: contextCompressionEnabled },
+            }),
+          )
+        : await unwrapResponse(
+            await policyClient.$put({ json: { contextCompressionEnabled } }),
+          );
       dispatch({ type: "resolved", policy });
     } catch {
       dispatch({ type: "saveFailed" });
@@ -71,11 +82,17 @@ export function TelefunLivePolicySwitch() {
   return (
     <section className="flex items-start justify-between gap-4">
       <div className="min-w-0 max-w-[60ch] space-y-1">
-        <h3 className="text-h3 font-semibold text-foreground">{LABEL}</h3>
+        <h3 className="text-h3 font-semibold text-foreground">{label}</h3>
         <p className="text-label leading-5 text-fg2">
-          Langsung berlaku untuk semua panggilan baru yang memakai Gemini Live.
-          Pemangkasan mengurangi biaya panggilan panjang dengan membuang bagian
-          percakapan paling awal.
+          {tiny ? (
+            "TinyASR membandingkan ucapan agen dengan transkrip setelah setiap panggilan baru. Selama uji coba, nilai dan transkrip asli tetap sama."
+          ) : (
+            <>
+              Langsung berlaku untuk semua panggilan baru yang memakai Gemini
+              Live. Pemangkasan mengurangi biaya panggilan panjang dengan
+              membuang bagian percakapan paling awal.
+            </>
+          )}
         </p>
         {policy?.updatedAt && (
           <p className="text-label leading-5 text-fg2">
@@ -95,7 +112,7 @@ export function TelefunLivePolicySwitch() {
               role="alert"
               className="text-label leading-5 text-destructive-text"
             >
-              Gagal memuat pengaturan pemangkasan konteks.
+              Gagal memuat pengaturan {label}.
             </p>
             <Button
               type="button"
@@ -118,8 +135,12 @@ export function TelefunLivePolicySwitch() {
       </div>
       {policy && (
         <SettingsSwitch
-          label={LABEL}
-          checked={policy.contextCompressionEnabled}
+          label={label}
+          checked={
+            "enabled" in policy
+              ? policy.enabled
+              : policy.contextCompressionEnabled
+          }
           disabled={status === "saving"}
           onCheckedChange={save}
         />

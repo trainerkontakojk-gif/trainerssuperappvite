@@ -37,6 +37,11 @@ export const TELEFUN_GEMINI_CONTEXT_WINDOW_UNCAPPED = {
 
 export const TELEFUN_LIVE_CONTEXT_COMPRESSION_DEFAULT = true;
 
+export type TelefunTinyAsrPolicy = Omit<
+  TelefunLivePolicy,
+  "contextCompressionEnabled"
+> & { enabled: boolean };
+
 export interface TelefunLivePolicy {
   contextCompressionEnabled: boolean;
   source: "default" | "policy";

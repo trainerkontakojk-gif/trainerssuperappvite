@@ -1,6 +1,7 @@
 import {
   TELEFUN_LIVE_CONTEXT_COMPRESSION_DEFAULT,
   type TelefunLivePolicy,
+  type TelefunTinyAsrPolicy,
 } from "@trainers/types";
 import type { createAdminClient } from "./supabase";
 
@@ -19,10 +20,45 @@ const DEFAULT_POLICY: TelefunLivePolicy = {
   updatedByName: null,
 };
 
+export async function tinyAsrPolicy(
+  admin: AdminClient,
+  change?: { enabled: boolean; actor: string },
+): Promise<TelefunTinyAsrPolicy> {
+  const table = admin.from("telefun_tinyasr_policy");
+  const fields = "enabled, updated_by, updated_at";
+  const { data, error } = change
+    ? await table
+        .insert({ enabled: change.enabled, updated_by: change.actor })
+        .select(fields)
+        .single()
+    : await table
+        .select(fields)
+        .order("revision", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+  if (error) throw error;
+  if (!data)
+    return {
+      enabled: false,
+      source: "default",
+      updatedAt: null,
+      updatedByName: null,
+    };
+  return { enabled: data.enabled, ...(await metadata(admin, data)) };
+}
 async function toResponse(
   admin: AdminClient,
   row: PolicyRow,
 ): Promise<TelefunLivePolicy> {
+  return {
+    contextCompressionEnabled: row.context_compression_enabled,
+    ...(await metadata(admin, row)),
+  };
+}
+async function metadata(
+  admin: AdminClient,
+  row: Omit<PolicyRow, "context_compression_enabled">,
+): Promise<Omit<TelefunLivePolicy, "contextCompressionEnabled">> {
   let updatedByName: string | null = null;
   if (row.updated_by) {
     const { data, error } = await admin
@@ -40,7 +76,6 @@ async function toResponse(
   }
 
   return {
-    contextCompressionEnabled: row.context_compression_enabled,
     source: "policy",
     updatedAt: new Date(row.updated_at).toISOString(),
     updatedByName,

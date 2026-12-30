@@ -38,10 +38,15 @@ function clearPolicy(): void {
   );
 }
 
-async function call(who: Identity, method: "GET" | "PUT", body?: unknown) {
+async function call(
+  who: Identity,
+  method: "GET" | "PUT",
+  body?: unknown,
+  tiny = false,
+) {
   return tnaApiRequest(
     app,
-    "http://localhost/api/v1/ai/monitoring/telefun-live-policy",
+    `http://localhost/api/v1/ai/monitoring/telefun-${tiny ? "tinyasr" : "live"}-policy`,
     {
       method,
       headers: {
@@ -158,4 +163,43 @@ test("tabel dan RPC hanya untuk service_role", async () => {
                        'public.telefun_live_policy_audit'::regclass)`,
     ),
   ).toBe("false:false:true:false");
+});
+
+test("TinyASR hanya untuk pengelola model", async () => {
+  expect((await call(agent, "GET", undefined, true)).status).toBe(403);
+  expect((await call(agent, "PUT", { enabled: true }, true)).status).toBe(403);
+  expect(
+    runSql(
+      env,
+      `select bool_or(has_table_privilege(r,'public.telefun_tinyasr_policy','SELECT,INSERT,UPDATE,DELETE')) from unnest(array['anon','authenticated']) r`,
+    ),
+  ).toBe("f");
+  expect((await call(trainer, "PUT", { enabled: "false" }, true)).status).toBe(
+    400,
+  );
+  const id = randomUUID();
+  try {
+    for (const enabled of [true, false]) {
+      expect((await call(trainer, "PUT", { enabled }, true)).status).toBe(200);
+      expect(
+        await (await call(trainer, "GET", undefined, true)).json(),
+      ).toMatchObject({ data: { enabled } });
+      if (enabled)
+        runSql(
+          env,
+          `insert into telefun_history(id,user_id,scenario_title,consumer_name) values ('${id}','${trainer.userId}','Demo','Demo')`,
+        );
+      expect(
+        runSql(
+          env,
+          `select tinyasr_enabled from telefun_history where id='${id}'`,
+        ),
+      ).toBe("t");
+    }
+  } finally {
+    runSql(
+      env,
+      `delete from telefun_history where id='${id}';delete from telefun_tinyasr_policy where updated_by='${trainer.userId}'`,
+    );
+  }
 });

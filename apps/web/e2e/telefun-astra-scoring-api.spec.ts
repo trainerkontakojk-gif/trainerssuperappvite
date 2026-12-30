@@ -1,3 +1,4 @@
+import { writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { createServer, type Server } from "node:http";
 import { expect, test } from "@playwright/test";
@@ -183,6 +184,18 @@ test.beforeAll(async () => {
     }
     switch (url.pathname) {
       case "/rest/v1/telefun_history":
+        if (
+          row.beforeTinyMigration &&
+          url.searchParams.get("select")?.includes("tinyasr_enabled")
+        ) {
+          res.writeHead(400, { "content-type": "application/json" });
+          return res.end(
+            JSON.stringify({
+              code: "42703",
+              message: "missing tinyasr_enabled",
+            }),
+          );
+        }
         return reply(single ? row : [row]);
       case "/rest/v1/rpc/claim_telefun_scoring":
         row.scoring_status = "processing";
@@ -622,5 +635,68 @@ test("worker menyimpan coaching gabungan hanya jika klaimnya menang", async () =
       lost ? undefined : COACHING.recommendations,
     );
     expect(openAiCalls.map((call) => call.model)).toEqual([ASTRA, TERRA]);
+  }
+});
+
+test("sebelum migrasi TinyASR penilaian tetap tersedia", async () => {
+  reset({ beforeTinyMigration: true });
+  expect((await post("/score")).status).toBe(200);
+  expect(openAiCalls.map((call) => call.model)).toEqual([ASTRA, TERRA]);
+});
+
+test("TinyASR gagal tanpa mengubah hasil penilaian", async () => {
+  reset({ tinyasr_enabled: true });
+  const previous = process.env.TELEFUN_TINYASR_BIN;
+  const warn = console.warn;
+  let failed = false;
+  try {
+    process.env.TELEFUN_TINYASR_BIN = "/nonexistent/telefun-tinyasr";
+    console.warn = (...args) => {
+      if (args[0] === "[telefun-tinyasr] unavailable") failed = true;
+      else warn(...args);
+    };
+    expect((await post("/score")).status).toBe(200);
+    await expect.poll(() => failed).toBe(true);
+    expect(openAiCalls.map((call) => call.model)).toEqual([ASTRA, TERRA]);
+  } finally {
+    console.warn = warn;
+    if (previous === undefined) delete process.env.TELEFUN_TINYASR_BIN;
+    else process.env.TELEFUN_TINYASR_BIN = previous;
+  }
+});
+
+test("TinyASR membandingkan audio agen tanpa menulis ulang transkrip", async () => {
+  reset({ tinyasr_enabled: true });
+  const previous = process.env.TELEFUN_TINYASR_BIN;
+  const bin = test.info().outputPath("decoder");
+  writeFileSync(
+    bin,
+    `#!/bin/sh
+test "$(wc -c)" -gt 0 || exit 1
+echo '[{"text":"OJK157"},{"text":"jangan"},{"text":"anu"}]'
+`,
+    { mode: 0o700 },
+  );
+  const log = console.info;
+  const comparisons: unknown[] = [];
+  try {
+    process.env.TELEFUN_TINYASR_BIN = bin;
+    console.info = (...args) => {
+      if (args[0] === "[telefun-tinyasr] comparison") comparisons.push(args[1]);
+      else log(...args);
+    };
+    expect((await post("/score")).status).toBe(200);
+    await expect
+      .poll(() => comparisons)
+      .toEqual([
+        expect.objectContaining({
+          tinyasr: { words: 4, ojk: 1, negations: 1, fillers: 1 },
+        }),
+      ]);
+    expect(JSON.stringify(row.voice_assessment)).not.toContain("OJK157");
+  } finally {
+    console.info = log;
+    if (previous === undefined) delete process.env.TELEFUN_TINYASR_BIN;
+    else process.env.TELEFUN_TINYASR_BIN = previous;
   }
 });

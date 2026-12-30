@@ -109,6 +109,8 @@ export function TelefunSystemTab({
         <>
           <SettingsDivider />
           <TelefunLivePolicySwitch />
+          <SettingsDivider />
+          <TelefunLivePolicySwitch tiny />
         </>
       )}
     </div>
