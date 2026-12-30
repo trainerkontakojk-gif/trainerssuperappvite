@@ -186,12 +186,14 @@ function ConfirmDecision({
 
 /** Detail satu permohonan, mengikuti layar "Verifikasi Layanan Online" iDebKu. */
 export function VerificationWorkspace({
+  shared,
   item,
   submitted,
   onBack,
   onSubmitted,
 }: {
   item: KlasikApplication;
+  shared: boolean;
   /** Jawaban yang sudah dikirim sebelumnya di sesi ini. */
   submitted?: SubmittedAttempt;
   onBack: () => void;
@@ -272,7 +274,7 @@ export function VerificationWorkspace({
             <SubmittedDecision
               attempt={attempt}
               onDiscuss={
-                reopened && attempt.status !== "discussing"
+                !shared && reopened && attempt.status !== "discussing"
                   ? () => void openDiscussion(attempt)
                   : undefined
               }

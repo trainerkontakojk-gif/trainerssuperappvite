@@ -19,6 +19,7 @@ import {
   publicErrorMessage,
   validationMessage,
 } from "../lib/user-facing-error";
+import * as rooms from "../services/klasik/rooms";
 import { uploadDocument } from "../services/klasik/documents";
 import { KlasikError } from "../services/klasik/errors";
 import { history, report, session, submit } from "../services/klasik/sessions";
@@ -92,6 +93,38 @@ const canPractise = requireCapability("klasik.landing");
 
 /** plans/markdown/klasik-pengaturan.md */
 export const klasik = new Hono<{ Variables: Variables }>()
+  .get("/rooms", canManage, (c) =>
+    respond(c, "LOAD", () => rooms.currentRoom(getActor(c).id)),
+  )
+  .post(
+    "/rooms",
+    canManage,
+    json(z.strictObject({ packageId: z.uuid() })),
+    (c) =>
+      respond(c, "SAVE", () =>
+        rooms.createRoom(getActor(c).id, c.req.valid("json").packageId),
+      ),
+  )
+  .get("/rooms/:id", canManage, idParam, (c) =>
+    respond(c, "LOAD", () =>
+      rooms.monitor(getActor(c).id, c.req.valid("param").id),
+    ),
+  )
+  .post("/rooms/:id/end", canManage, idParam, (c) =>
+    respond(c, "SAVE", () =>
+      rooms.endRoom(getActor(c).id, c.req.valid("param").id),
+    ),
+  )
+  .post("/rooms/:id/join", canPractise, idParam, (c) =>
+    respond(c, "SAVE", () =>
+      rooms.joinRoom(getActor(c).id, c.req.valid("param").id),
+    ),
+  )
+  .get("/sessions/:id/room", canPractise, idParam, (c) =>
+    respond(c, "LOAD", () =>
+      rooms.roomStatus(getActor(c).id, c.req.valid("param").id),
+    ),
+  )
   .get("/sessions", canPractise, (c) =>
     respond(c, "LOAD", () => history(getActor(c).id)),
   )
@@ -163,6 +196,10 @@ export const klasik = new Hono<{ Variables: Variables }>()
     (c) =>
       respond(c, "LOAD", async () => {
         const { version, ...attempt } = c.req.valid("json");
+        await rooms.requireDiscussionOpen(
+          getActor(c).id,
+          c.req.valid("param").id,
+        );
         const item = await getCaseAtVersion(c.req.valid("param").id, version);
         return reviewDecision(item, attempt);
       }),

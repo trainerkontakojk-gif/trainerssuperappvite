@@ -283,3 +283,4 @@ done
   `klasik-documents` bucket and its files stay: empty and delete it in the
   dashboard. Revert the API and web first: KLASIK reads both tables.
 - `rollback_20261229220000_klasik_sessions.sql` drops all KLASIK practice history. Export decisions and revert API and web first.
+- `rollback_20261230080000_klasik_rooms.sql` removes rooms and empty memberships. Saved decisions remain as private history. Revert web and API first.

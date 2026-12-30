@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-30
 
+- feat(klasik): Tambah Latihan bersama khusus Admin. Pemandu membagikan kode, memantau progres tiap lima detik, dan mengakhiri sesi. Terapkan migrasi `20261230080000_klasik_rooms.sql` sebelum rilis.
 - feat(klasik): Admin dapat membandingkan dua latihan selesai dengan paket dan versi kasus yang sama melalui Riwayat latihan.
 
 ## 2026-12-29

@@ -1,4 +1,6 @@
 import type {
+  KlasikRoomStatus,
+  KlasikRoom,
   KlasikReportRow,
   KlasikEntry,
   KlasikHistoryItem,
@@ -20,6 +22,25 @@ import { klasikClient } from "./api/rpc-client";
 
 /** KLASIK practice and its shared settings; the server checks the role. */
 export const klasikApi = {
+  roomStatus: async (id: string): Promise<KlasikRoomStatus> =>
+    unwrapResponse(
+      await klasikClient.sessions[":id"].room.$get({ param: { id } }),
+    ),
+  currentRoom: async (): Promise<KlasikRoom | null> =>
+    unwrapResponse(await klasikClient.rooms.$get()),
+  room: async (id: string): Promise<KlasikRoom> =>
+    unwrapResponse(await klasikClient.rooms[":id"].$get({ param: { id } })),
+  createRoom: async (packageId: string): Promise<KlasikRoom> =>
+    unwrapResponse(await klasikClient.rooms.$post({ json: { packageId } })),
+  joinRoom: async (id: string): Promise<KlasikSession> =>
+    unwrapResponse(
+      await klasikClient.rooms[":id"].join.$post({ param: { id } }),
+    ),
+  endRoom: async (id: string): Promise<KlasikRoom> =>
+    unwrapResponse(
+      await klasikClient.rooms[":id"].end.$post({ param: { id } }),
+    ),
+
   report: async (id: string): Promise<KlasikReportRow[]> =>
     unwrapResponse(
       await klasikClient.sessions[":id"].report.$get({ param: { id } }),

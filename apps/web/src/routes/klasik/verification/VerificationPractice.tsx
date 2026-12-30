@@ -20,18 +20,34 @@ const CRUMBS = ["Verifikasi Dokumen", "Layanan Online"];
 type QueueState =
   | { status: "loading" }
   | { status: "failed"; message: string }
-  | { status: "ready"; applications: readonly KlasikApplication[] };
+  | { status: "ended" }
+  | {
+      status: "ready";
+      shared: boolean;
+      applications: readonly KlasikApplication[];
+    };
 type QueueEvent =
   | { type: "load" }
-  | { type: "loaded"; applications: readonly KlasikApplication[] }
+  | { type: "ended" }
+  | {
+      type: "loaded";
+      shared: boolean;
+      applications: readonly KlasikApplication[];
+    }
   | { type: "failed"; message: string };
 
 function queueReducer(_state: QueueState, event: QueueEvent): QueueState {
   switch (event.type) {
     case "load":
       return { status: "loading" };
+    case "ended":
+      return { status: "ended" };
     case "loaded":
-      return { status: "ready", applications: event.applications };
+      return {
+        status: "ready",
+        shared: event.shared,
+        applications: event.applications,
+      };
     case "failed":
       return { status: "failed", message: event.message };
   }
@@ -70,6 +86,10 @@ export function VerificationPractice({
           initialSession ? klasikApi.session(initialSession) : null,
         ]);
         if (!current) return;
+        if (session?.roomStatus === "ended") {
+          dispatch({ type: "ended" });
+          return;
+        }
         if (session) {
           if (
             session.packageId !== packageId ||
@@ -100,7 +120,11 @@ export function VerificationPractice({
             ),
           );
         }
-        dispatch({ type: "loaded", applications: loaded });
+        dispatch({
+          type: "loaded",
+          shared: session?.roomStatus === "active",
+          applications: loaded,
+        });
       } catch (error) {
         if (current)
           dispatch({
@@ -114,6 +138,35 @@ export function VerificationPractice({
       current = false;
     };
   }, [packageId, attemptNumber, initialSession]);
+
+  const shared = queue.status === "ready" && queue.shared;
+  useEffect(() => {
+    if (!shared || !initialSession) return;
+    const key = initialSession;
+    let current = true;
+    let timer = window.setTimeout(check, 5000);
+    async function check() {
+      try {
+        const status = await klasikApi.roomStatus(key);
+        if (!current) return;
+        if (status === "ended") dispatch({ type: "ended" });
+        else timer = window.setTimeout(check, 5000);
+      } catch (error) {
+        if (current)
+          dispatch({
+            type: "failed",
+            message: apiErrorMessage(
+              error,
+              "Status sesi belum bisa diperiksa. Muat ulang sebelum melanjutkan.",
+            ),
+          });
+      }
+    }
+    return () => {
+      current = false;
+      window.clearTimeout(timer);
+    };
+  }, [shared, initialSession]);
 
   // Pindah antara daftar dan detail: mulai dari judulnya, bukan dari posisi
   // gulir layar sebelumnya.
@@ -129,11 +182,12 @@ export function VerificationPractice({
         ...(permohonan ? { permohonan } : {}),
       },
     });
+  const onExit = () => void navigate({ to: "/klasik", search: {} });
   const shell = {
     headingRef,
     participantName: name,
     onQueue: () => open(),
-    onExit: () => void navigate({ to: "/klasik", search: {} }),
+    onExit,
   };
 
   if (active)
@@ -158,6 +212,7 @@ export function VerificationPractice({
       >
         <VerificationWorkspace
           key={active.id}
+          shared={shared}
           item={active}
           onBack={() => open()}
           submitted={results[active.id]?.attempt}
@@ -195,7 +250,19 @@ export function VerificationPractice({
     );
 
   let content: ReactNode;
-  if (queue.status === "loading")
+  if (queue.status === "ended")
+    content = (
+      <div className={cn(cardClass, "grid gap-3")}>
+        <p role="status">
+          Sesi sudah berakhir. Lihat keputusan yang tersimpan di Riwayat
+          latihan.
+        </p>
+        <button className={plainButtonClass} onClick={onExit}>
+          Kembali ke KLASIK
+        </button>
+      </div>
+    );
+  else if (queue.status === "loading")
     content = (
       <p role="status" className={cn(cardClass, "text-body")}>
         Memuat antrean…
@@ -236,7 +303,7 @@ export function VerificationPractice({
       action={
         <button
           type="button"
-          disabled={!selectedId}
+          disabled={queue.status !== "ready" || !selectedId}
           onClick={() => selectedId && open(selectedId)}
           className={cn(
             titleActionClass,

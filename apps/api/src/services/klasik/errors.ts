@@ -1,6 +1,21 @@
 import { UserFacingError } from "../../lib/user-facing-error";
 
 const errors = {
+  KLASIK_ROOM_MISSING: [404, "Ruang tidak ditemukan. Periksa kode ruang."],
+  KLASIK_ROOM_CLOSED: [
+    409,
+    "Sesi sudah berakhir. Keputusan baru tidak dapat dikirim.",
+  ],
+  KLASIK_ROOM_BUSY: [
+    409,
+    "Anda sudah memandu sesi aktif. Buka ulang Latihan bersama.",
+  ],
+  KLASIK_ROOM_HOST: [409, "Gunakan akun lain untuk bergabung sebagai peserta."],
+  KLASIK_ROOM_LOCKED: [
+    409,
+    "Pembahasan tersedia setelah pemandu mengakhiri sesi.",
+  ],
+
   KLASIK_SESSION_MISSING: [404, "Riwayat latihan tidak ditemukan."],
   KLASIK_SESSION_CONFLICT: [
     409,

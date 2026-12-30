@@ -602,6 +602,7 @@ export type KlasikEntry = Omit<
   "packageId" | "participantName"
 > & { reviewedAt: string };
 export interface KlasikHistoryItem {
+  roomStatus?: KlasikRoomStatus;
   id: string;
   packageId: string;
   participantName: string | null;
@@ -616,3 +617,13 @@ export interface KlasikSession extends KlasikHistoryItem {
 }
 
 export type KlasikReportRow = KlasikReview & KlasikEntry & { title: string };
+
+export type KlasikRoomStatus = "active" | "ended";
+export interface KlasikRoom {
+  id: string;
+  packageId: string;
+  title: string;
+  total: number;
+  status: KlasikRoomStatus;
+  members: { name: string; completed: number }[];
+}

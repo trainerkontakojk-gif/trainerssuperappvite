@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { isDeepStrictEqual } from "node:util";
 import type {
   KlasikSession,
@@ -10,8 +11,9 @@ import { KlasikError } from "./errors";
 import { reviewDecision } from "./review";
 import { findPackageRow, getCaseAtVersion } from "./store";
 
+export const linkedRoom = z.object({ status: z.enum(["active", "ended"]) });
 const columns =
-  "id,packageId:package_id,participantName:participant_name,title,updatedAt:updated_at,completed:revision,queue";
+  "id,packageId:package_id,participantName:participant_name,title,updatedAt:updated_at,completed:revision,queue,room:klasik_rooms(status)";
 export async function history(owner: string): Promise<KlasikHistoryItem[]> {
   const { data, error } = await supabaseAdmin
     .from("klasik_sessions")
@@ -20,7 +22,11 @@ export async function history(owner: string): Promise<KlasikHistoryItem[]> {
     .order("updated_at", { ascending: false })
     .limit(30);
   if (error) throw error;
-  return data.map(({ queue, ...item }) => ({ ...item, total: queue.length }));
+  return data.map(({ queue, room, ...item }) => ({
+    ...item,
+    roomStatus: room === null ? undefined : linkedRoom.parse(room).status,
+    total: queue.length,
+  }));
 }
 async function find(
   owner: string,
@@ -33,7 +39,13 @@ async function find(
     .eq("id", id)
     .maybeSingle();
   if (error) throw error;
-  return data ? { ...data, total: data.queue.length } : null;
+  if (!data) return null;
+  const { room, ...item } = data;
+  return {
+    ...item,
+    roomStatus: room === null ? undefined : linkedRoom.parse(room).status,
+    total: data.queue.length,
+  };
 }
 export async function session(owner: string, id: string) {
   const result = await find(owner, id);
@@ -44,6 +56,8 @@ export async function session(owner: string, id: string) {
 export async function report(owner: string, id: string) {
   const result = await find(owner, id);
   if (!result) throw new KlasikError("KLASIK_SESSION_MISSING");
+  if (result.roomStatus === "active")
+    throw new KlasikError("KLASIK_ROOM_LOCKED");
   return result.reports;
 }
 function conflict(): never {
@@ -73,17 +87,7 @@ export async function submit(
       conflict();
     return existing;
   }
-  const pack = await findPackageRow(packageId);
-  const { data, error } = await supabaseAdmin
-    .from("klasik_cases")
-    .select("id,version")
-    .in("id", pack.case_ids)
-    .eq("is_active", true)
-    .eq("channel", "OL");
-  if (error) throw error;
-  const queue = pack.case_ids.flatMap((key) =>
-    data.filter((row) => row.id === key),
-  );
+  const { pack, queue } = await packageQueue(packageId);
   if (
     !queue.some(
       (row) => row.id === answer.caseId && row.version === answer.version,
@@ -125,7 +129,24 @@ export async function submit(
         entries: [entry],
       });
   const saved = await write.select("id").maybeSingle();
+  if (saved.error?.code === "P0001")
+    throw new KlasikError("KLASIK_ROOM_CLOSED");
   if (saved.error && saved.error.code !== "23505") throw saved.error;
   if (!saved.data) conflict();
   return entry;
+}
+
+export async function packageQueue(packageId: string) {
+  const pack = await findPackageRow(packageId);
+  const { data, error } = await supabaseAdmin
+    .from("klasik_cases")
+    .select("id,version")
+    .in("id", pack.case_ids)
+    .eq("is_active", true)
+    .eq("channel", "OL");
+  if (error) throw error;
+  const queue = pack.case_ids.flatMap((key) =>
+    data.filter((row) => row.id === key),
+  );
+  return { pack, queue };
 }

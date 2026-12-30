@@ -29,7 +29,7 @@ Unduhan Excel tersedia di Rekap dan hanya memuat keputusan dari sesi terpilih. K
 
 ## Batas
 
-Riwayat adalah milik akun yang masuk. Nama peserta hanya label dan tidak menjadi identitas login. Latihan bersama masih memerlukan identitas peserta, undangan, otorisasi lintas akun, dan kontrol pembahasan di server. Akses tetap dibatasi untuk Admin. Walk-in masih membutuhkan alur layanan yang disetujui.
+Riwayat adalah milik akun yang masuk. Nama peserta hanya label dan tidak menjadi identitas login. Untuk latihan bersama, identitas peserta mengikuti akun yang bergabung. Sesi dibuat saat bergabung sesuai `klasik-rooms.md`. Akses tetap dibatasi untuk Admin. Walk-in masih membutuhkan alur layanan yang disetujui.
 
 ## Verifikasi lokal 29 Desember 2026
 

@@ -55,11 +55,13 @@ export function KlasikHistory({
     state.status === "ready"
       ? state.items.filter(
           (item) =>
+            item.roomStatus !== "active" &&
             item.completed === item.total &&
             state.items.some(
               (other) =>
                 other.id !== item.id &&
                 other.packageId === item.packageId &&
+                other.roomStatus !== "active" &&
                 other.completed === other.total,
             ),
         )
@@ -69,8 +71,8 @@ export function KlasikHistory({
       <DialogContent className="max-h-[85dvh] overflow-y-auto">
         <DialogTitle>Riwayat latihan</DialogTitle>
         <DialogDescription>
-          30 latihan terakhir di akun ini. Riwayat mulai tersimpan setelah
-          keputusan pertama.
+          30 latihan terakhir di akun ini. Latihan pribadi tersimpan setelah
+          keputusan pertama. Latihan bersama tercatat sejak Anda bergabung.
         </DialogDescription>
         {state.status === "compare" && (
           <Comparison
@@ -167,15 +169,25 @@ export function KlasikHistory({
                           </span>
                         </label>
                       )}
-                      <Button
-                        variant="ghost"
-                        onClick={() => dispatch({ status: "report", item })}
-                      >
-                        Rekap
-                      </Button>
-                      <Button variant="outline" onClick={() => onOpen(item)}>
-                        {item.completed === item.total ? "Tinjau" : "Lanjutkan"}
-                      </Button>
+                      {item.roomStatus !== "active" && (
+                        <Button
+                          variant="ghost"
+                          onClick={() => dispatch({ status: "report", item })}
+                        >
+                          Rekap
+                        </Button>
+                      )}
+                      {item.roomStatus === "ended" ? (
+                        <span>Sesi berakhir</span>
+                      ) : (
+                        <Button variant="outline" onClick={() => onOpen(item)}>
+                          {item.roomStatus === "active"
+                            ? "Masuk sesi"
+                            : item.completed === item.total
+                              ? "Tinjau"
+                              : "Lanjutkan"}
+                        </Button>
+                      )}
                     </div>
                   </li>
                 ))}

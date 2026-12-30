@@ -522,3 +522,102 @@ for (const changed of [false, true]) {
     },
   );
 }
+
+test("@hp sesi bersama memantau progres dan mengakhiri ruang", async ({
+  page,
+}) => {
+  await assertLocalDevOnlyTargetAt(APP_ORIGIN);
+  const api = createKlasikApi();
+  const pack = api.packages()[0];
+  const room = {
+    id: pack.id,
+    packageId: pack.id,
+    title: pack.title,
+    total: 3,
+    status: "active",
+    members: [{ name: "Peserta Rina", completed: 0 }],
+  };
+  let created = false;
+  await openHermeticShell(page, {
+    path: "/klasik",
+    auth: { role: "admin" },
+    beforeNavigate: async (target) => {
+      await api.install(target);
+      await target.route("**/api/v1/klasik/rooms**", async (route) => {
+        const req = route.request();
+        if (req.url().endsWith("/end")) room.status = "ended";
+        else if (req.method() === "POST") {
+          expect(req.postDataJSON()).toEqual({ packageId: pack.id });
+          created = true;
+        }
+        await route.fulfill({
+          json: { success: true, data: created ? room : null },
+        });
+      });
+    },
+  });
+  await page.getByRole("button", { name: "Latihan bersama" }).click();
+  const dlg = page.getByRole("dialog");
+  await dlg.getByRole("combobox").selectOption(pack.id);
+  await dlg.getByRole("button", { name: "Buat ruang" }).click();
+  await expect(dlg).toContainText("Peserta Rina");
+  await expect(dlg).toContainText("0 dari 3");
+  room.members[0].completed = 2;
+  await expect(dlg).toContainText("2 dari 3", { timeout: 12000 });
+  await page.screenshot({ path: test.info().outputPath("monitor.png") });
+  await dlg.getByRole("button", { name: "Akhiri sesi" }).click();
+  await dlg.getByRole("button", { name: "Ya, akhiri" }).click();
+  await expect(dlg).toContainText("Sesi berakhir");
+});
+
+test("@hp sesi bersama peserta masuk, memulihkan sesi dan menerima penutupan", async ({
+  page,
+}) => {
+  await assertLocalDevOnlyTargetAt(APP_ORIGIN);
+  const api = createKlasikApi();
+  const pack = api.packages()[0];
+  const session = {
+    id: pack.id,
+    packageId: pack.id,
+    participantName: "Peserta Rina",
+    roomStatus: "active",
+    entries: [],
+    queue: pack.caseIds.map((id) => ({ id, version: 1 })),
+  };
+  await openHermeticShell(page, {
+    path: "/klasik",
+    auth: { role: "admin" },
+    beforeNavigate: async (target) => {
+      await api.install(target);
+      const respond = (data: unknown) => ({ json: { success: true, data } });
+      await target.route("**/api/v1/klasik/rooms", (r) =>
+        r.fulfill(respond(null)),
+      );
+      await target.route("**/api/v1/klasik/rooms/" + pack.id + "/join", (r) =>
+        r.fulfill(respond(session)),
+      );
+      await target.route("**/api/v1/klasik/sessions/" + pack.id, (r) =>
+        r.fulfill(respond(session)),
+      );
+      await target.route(
+        "**/api/v1/klasik/sessions/" + pack.id + "/room",
+        (r) => r.fulfill(respond(session.roomStatus)),
+      );
+    },
+  });
+  await page.getByRole("button", { name: "Latihan bersama" }).click();
+  await page.getByLabel("Kode dari pemandu").fill(pack.id);
+  await page.getByRole("button", { name: "Gabung ruang" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Layanan Online", exact: true }),
+  ).toBeVisible();
+  await page.reload();
+  await openCase(page, "Sari Wulandari");
+  session.roomStatus = "ended";
+  await expect(
+    page.getByText("Sesi sudah berakhir.", { exact: false }),
+  ).toBeVisible({ timeout: 12000 });
+  await expect(
+    page.getByRole("button", { name: "Setuju", exact: true }),
+  ).toHaveCount(0);
+});

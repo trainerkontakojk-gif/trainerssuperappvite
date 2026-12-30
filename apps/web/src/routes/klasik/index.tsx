@@ -21,6 +21,7 @@ import {
 import { APP_MODULES } from "../../lib/app-config";
 import { lazyPage as lazy } from "../../lib/lazyPage";
 import { useAuthStore } from "../../store/authStore";
+import { KlasikRooms } from "./components/KlasikRooms";
 import { KlasikHistory } from "./components/KlasikHistory";
 import { KlasikStagePreview } from "./components/KlasikStagePreview";
 import { KlasikStartDialog } from "./components/KlasikStartDialog";
@@ -188,7 +189,7 @@ export default function KlasikLanding(): ReactElement {
   const isDesktop = useMediaQuery(LG_MEDIA_QUERY);
   const role = normalizeRole(useAuthStore((state) => state.profile?.role));
   const [openDialog, setOpenDialog] = useState<
-    "start" | "settings" | "history" | null
+    "start" | "settings" | "rooms" | "history" | null
   >(null);
   const [participantName, setParticipantName] = useState<string | null>(null);
 
@@ -207,6 +208,13 @@ export default function KlasikLanding(): ReactElement {
     onStart: () => setOpenDialog("start"),
     tools: can(role, "klasik.settings.manage") ? (
       <>
+        <Button
+          variant="ghost"
+          className={isDesktop ? landingNavButtonClass : mobileToolClass}
+          onClick={() => setOpenDialog("rooms")}
+        >
+          Latihan bersama
+        </Button>
         <Button
           variant="ghost"
           className={isDesktop ? landingNavButtonClass : mobileToolClass}
@@ -232,6 +240,23 @@ export default function KlasikLanding(): ReactElement {
         <KlasikDesktop {...landing} />
       ) : (
         <KlasikMobile {...landing} />
+      )}
+      {openDialog === "rooms" && (
+        <KlasikRooms
+          onClose={() => setOpenDialog(null)}
+          onJoin={(item) => {
+            setOpenDialog(null);
+            setParticipantName(item.participantName);
+            void navigate({
+              to: "/klasik",
+              search: {
+                tahap: "verifikasi",
+                paket: item.packageId,
+                sesi: item.id,
+              },
+            });
+          }}
+        />
       )}
       {openDialog === "history" && (
         <KlasikHistory
