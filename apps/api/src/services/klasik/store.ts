@@ -57,6 +57,7 @@ const toCase = (row: CaseRow) =>
     explanation: row.explanation,
     isActive: row.is_active,
     version: row.version,
+    createdAt: row.created_at,
   }) as KlasikCase;
 const toRow = (input: KlasikCaseInput, actorId: string) => ({
   title: input.title,
@@ -309,12 +310,10 @@ export async function listApplications(
     const row = rows.get(id);
     if (!row) return [];
     const item = toCase(row);
-    return isKlasikCaseInQueue(item) ? [{ item, at: row.created_at }] : [];
+    return isKlasikCaseInQueue(item) ? [item] : [];
   });
-  const urls = await signDocuments(
-    documentPaths(queue.map(({ item }) => item)),
-  );
-  return queue.map(({ item, at }) => toApplication(item, item, at, urls));
+  const urls = await signDocuments(documentPaths(queue));
+  return queue.map((item) => toApplication(item, item, item.createdAt, urls));
 }
 
 /** An unsaved case the way the participant will see it. */

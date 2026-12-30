@@ -248,14 +248,14 @@ export function KlasikCaseEditor({
               Nomor pendaftaran:{" "}
               <span className="font-semibold text-foreground tabular-nums">
                 {item
-                  ? klasikRegistration(draft, item.number)
+                  ? klasikRegistration(draft, item.number, item.createdAt)
                   : "dibuat saat disimpan"}
               </span>
             </p>
             {draft.channel === "WI" && (
               <p className="text-label text-fg2">
-                Kasus Walk-in sudah bisa disiapkan, tetapi baru muncul setelah
-                latihan Walk-in tersedia.
+                Kasus Walk-in bisa disiapkan, tetapi belum dipakai: latihan
+                Walk-in saat ini berupa pengisian formulir.
               </p>
             )}
           </SettingsSection>

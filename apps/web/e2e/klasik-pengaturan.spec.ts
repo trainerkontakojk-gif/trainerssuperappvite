@@ -224,7 +224,9 @@ test.describe("Pengaturan KLASIK (hermetic)", () => {
       .getByRole("button", { name: "Ubah Ahli waris, dokumen lengkap" })
       .click();
     const editor = editorOf(page, "Ubah kasus");
-    await expect(editor.getByText("OL/MD/LATIHAN/0005")).toBeVisible();
+    await expect(
+      editor.getByText("OL/MD/DPLK/291226/09016994374945"),
+    ).toBeVisible();
     await editor.getByRole("checkbox", { name: /Akta kematian tidak/ }).check();
     await editor.getByRole("checkbox", { name: /Nama di akta/ }).check();
     await expect(editor.getByText(/Pilih salah satu/)).toBeVisible();
@@ -264,11 +266,11 @@ test.describe("Pengaturan KLASIK (hermetic)", () => {
     await expect(dialog.getByText("5 dari 5 kasus aktif")).toBeVisible();
   });
 
-  test("paket baru langsung bisa dipilih saat mulai, sesuai urutannya", async ({
+  test("paket baru langsung dipakai saat mulai, sesuai urutannya", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1366, height: 900 });
-    const { dialog } = await openSettings(page);
+    const { api, dialog } = await openSettings(page);
     await dialog.getByRole("tab", { name: /Paket/ }).click();
     await expect(dialog.getByRole("listitem")).toHaveCount(2);
     await expect(
@@ -287,15 +289,16 @@ test.describe("Pengaturan KLASIK (hermetic)", () => {
     await expect(dialog.getByText("Paket tersimpan.")).toBeVisible();
     await dialog.getByRole("button", { name: "Tutup pengaturan" }).click();
 
+    api.keepOnlyPackage("Paket ahli waris");
     await page.getByRole("button", { name: "Mulai simulasi" }).click();
     const picker = page.getByRole("dialog", { name: "Mulai simulasi" });
-    await picker
-      .getByRole("combobox", { name: "Paket kasus" })
-      .selectOption({ label: "Paket ahli waris (2 kasus)" });
+    await expect(picker).toContainText("Paket ahli waris, 2 kasus");
     await picker.getByRole("button", { name: "Mulai", exact: true }).click();
     const rows = page.getByRole("button", { name: /^Pilih / });
     await expect(rows).toHaveCount(2);
-    await expect(rows.first()).toContainText("OL/MD/LATIHAN/0005");
+    await expect(rows.first()).toContainText(
+      "OL/MD/DPLK/291226/09016994374945",
+    );
   });
 
   test(

@@ -466,6 +466,7 @@ export type KlasikCase = KlasikCaseInput & {
   number: number;
   isActive: boolean;
   version: number;
+  createdAt: string;
 };
 export type KlasikPackage = KlasikPackageInput & {
   id: string;
@@ -483,12 +484,41 @@ export const isKlasikCaseInQueue = (
   item: Pick<KlasikCase, "isActive" | "channel">,
 ) => item.isActive && item.channel === "OL";
 
-/** A case gets its number when it is first saved. */
+const registrationDate = new Intl.DateTimeFormat("en-GB", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "2-digit",
+  timeZone: "Asia/Jakarta",
+});
+/** iDebKu's format: channel/debtor type/DPLK/ddmmyy (WIB)/14 digits. */
+export const formatKlasikRegistration = (
+  channel: KlasikChannel,
+  debtorType: KlasikDebtorType,
+  registeredAt: number,
+  sequence: string,
+) =>
+  `${channel}/${debtorType}/DPLK/${registrationDate.format(registeredAt).replaceAll("/", "")}/${sequence}`;
+
+/**
+ * A case gets its number when it is first saved. The multiplier has no factor
+ * in common with 10^14, so two cases never share the same 14 digits.
+ */
 export const klasikRegistration = (
   item: Pick<KlasikCase, "channel" | "debtorType">,
   number: number | null,
+  registeredAt: string,
 ) =>
-  `${item.channel}/${item.debtorType}/LATIHAN/${number === null ? "BARU" : String(number).padStart(4, "0")}`;
+  formatKlasikRegistration(
+    item.channel,
+    item.debtorType,
+    Date.parse(registeredAt),
+    number === null
+      ? "BARU"
+      : String((BigInt(number) * 61803398874989n) % 100000000000000n).padStart(
+          14,
+          "0",
+        ),
+  );
 
 /** What the start dialog offers. */
 export interface KlasikPackageOption {
