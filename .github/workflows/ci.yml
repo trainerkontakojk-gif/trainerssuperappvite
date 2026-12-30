@@ -25,10 +25,9 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # Bersamaan, bukan berurutan; --continue supaya satu kegagalan tidak
-      # menutupi yang lain.
-      - name: Lint, typecheck, build
-        run: pnpm exec turbo lint typecheck build --continue
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm build
 
       # Fails the job on any prod advisory. pnpm 12's audit reports
       # transitive advisories that pnpm 11 missed, so keep it blocking.

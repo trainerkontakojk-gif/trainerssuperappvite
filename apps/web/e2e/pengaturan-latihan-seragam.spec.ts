@@ -17,6 +17,7 @@ import {
   SETTINGS_FOR_DIALOG,
   openKetikSettings,
 } from "./helpers/ketikFlowHarness";
+import { settleFiniteAnimations } from "./helpers/settleAnimations";
 import { telefunMocks } from "./helpers/telefunFixtures";
 
 async function openTelefunSettings(page: Page) {
@@ -324,6 +325,8 @@ test.describe("Pengaturan KETIK dan Telefun seragam dengan PDKT", () => {
         await more.click();
         const reset = page.getByRole("menuitem", { name: "Pulihkan bawaan" });
         await expect(reset).toBeVisible();
+        // Menu membesar saat dibuka; ukur setelah animasinya selesai.
+        await settleFiniteAnimations(page);
         for (const control of [more, reset]) {
           const box = await control.boundingBox();
           expect.soft(box!.width).toBeGreaterThanOrEqual(44);
@@ -332,6 +335,8 @@ test.describe("Pengaturan KETIK dan Telefun seragam dengan PDKT", () => {
         await page.keyboard.press("Escape");
         await button(dialog, "Skenario baru").click();
         const editor = page.getByRole("dialog", { name: "Skenario baru" });
+        await expect(editor).toBeVisible();
+        await settleFiniteAnimations(page);
         for (const field of [
           editor.locator("input").first(),
           editor.locator("textarea").first(),

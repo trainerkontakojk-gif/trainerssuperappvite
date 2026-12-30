@@ -27,6 +27,14 @@ Tiga bagian, masing-masing dengan database sendiri. Tes di dalam satu bagian tet
 
 Image runner GitHub sudah membawa Chrome stable, jadi tidak dipasang ulang (dulu 20 sampai 80 detik per job). Bila suatu saat tidak ada, langkah yang sama memasangnya.
 
+## Lint, typecheck, build
+
+Tetap berurutan. Menjalankan ketiganya sekaligus sudah dicoba dan justru lebih lambat (95 detik, dari 63 detik), karena masing-masing sudah memakai semua inti.
+
+## Mengukur ukuran kontrol
+
+Halaman hasil build tampil lebih cepat, jadi tes bisa mengukur menu yang masih membesar (43,7px untuk tombol 44px). Panggil `settleFiniteAnimations(page)` sebelum `boundingBox()` di menu atau dialog yang baru dibuka.
+
 ## Batas 20 job
 
 Akun GitHub gratis menjalankan paling banyak 20 job bersamaan. Menambah bagian terus-menerus membuat PR lain mengantre, jadi percepat tesnya dulu sebelum menambah job.
