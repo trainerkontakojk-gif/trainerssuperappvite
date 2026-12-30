@@ -133,14 +133,17 @@ const klasikRoute = createRoute({
   validateSearch: (
     search: Record<string, unknown>,
   ): {
-    tahap?: "verifikasi";
+    tahap?: "verifikasi" | "walk-in";
     paket?: string;
     sesi?: string;
     permohonan?: string;
-  } =>
-    search.tahap === "verifikasi" &&
-    typeof search.paket === "string" &&
-    search.paket
+  } => {
+    if (search.tahap === "walk-in") {
+      return { tahap: "walk-in" };
+    }
+    return search.tahap === "verifikasi" &&
+      typeof search.paket === "string" &&
+      search.paket
       ? {
           tahap: "verifikasi",
           paket: search.paket,
@@ -151,7 +154,8 @@ const klasikRoute = createRoute({
             ? { permohonan: search.permohonan }
             : {}),
         }
-      : {},
+      : {};
+  },
   beforeLoad: requireCapability("klasik.landing"),
 });
 

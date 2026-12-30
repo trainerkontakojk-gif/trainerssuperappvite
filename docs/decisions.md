@@ -2,6 +2,8 @@
 
 Satu baris per keputusan, terbaru di atas: tanggal, keputusannya, siapa yang memutuskan, dan alasan singkat. Untuk desain teknis yang panjang, pakai file di `docs/adr/`. Aturan yang dihapus dari `AGENTS.md` saat ditinjau juga dicatat di sini.
 
+- 2026-12-30: Walk-in mengacak 4 atau 5 jari di samping atau di bawah wajah sekali per latihan. Nomor WI memuat jenis debitur, DPLK, tanggal WIB, dan 14 angka acak. (Fajar)
+- 2026-12-30: Latihan Walk-in KLASIK memproses data dan foto di browser serta memberi kode simulasi agar peserta bisa berlatih tanpa mengirim permohonan ke OJK. (Keputusan implementasi)
 - 2026-12-30: Foto dan dokumen di latihan verifikasi KLASIK dibuka di jendela melayang yang sama dengan iDebKu, tanpa tombol tambahan seperti balik foto. Ukuran foto hanya berubah lewat zoom, tidak lewat ukuran jendela. (Fajar)
 - 2026-12-30: Selama uji coba KLASIK, pemandu dan peserta memakai akun Admin berbeda. Pemandu hanya melihat nama dan jumlah kasus selesai. Rekap peserta terbuka setelah penutupan ruang. (Keputusan implementasi untuk menjaga privasi.)
 - 2026-12-30: Perbandingan KLASIK berlaku untuk dua sesi selesai milik Admin yang sama. ID dan versi setiap kasus harus cocok agar urutan pengerjaan tidak memengaruhi hasil. Nama peserta hanya label. (Keputusan implementasi selama uji coba.)

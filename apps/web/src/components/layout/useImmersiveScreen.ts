@@ -7,6 +7,8 @@ import { useLocation } from "@tanstack/react-router";
 export function useImmersiveScreen(): boolean {
   const { pathname, search } = useLocation();
   return (
-    pathname === "/klasik" && "tahap" in search && search.tahap === "verifikasi"
+    pathname === "/klasik" &&
+    "tahap" in search &&
+    (search.tahap === "verifikasi" || search.tahap === "walk-in")
   );
 }

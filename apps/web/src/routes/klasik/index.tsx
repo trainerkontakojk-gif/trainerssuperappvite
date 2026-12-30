@@ -26,6 +26,7 @@ import { KlasikHistory } from "./components/KlasikHistory";
 import { KlasikStagePreview } from "./components/KlasikStagePreview";
 import { KlasikStartDialog } from "./components/KlasikStartDialog";
 import { VerificationPractice } from "./verification/VerificationPractice";
+import { WalkinPractice } from "./walkin/WalkinPractice";
 
 /** Dimuat saat dibuka: hanya pengelola kasus yang memakainya. */
 const KlasikSettingsDialog = lazy(
@@ -55,7 +56,7 @@ const MODES = [
 function StartStatus() {
   return (
     <p id={START_STATUS_ID} className="text-label text-fg2">
-      Verifikasi data sudah bisa dicoba. Walk-in menyusul.
+      Walk-in dan Verifikasi data sudah bisa dicoba.
     </p>
   );
 }
@@ -193,6 +194,14 @@ export default function KlasikLanding(): ReactElement {
   >(null);
   const [participantName, setParticipantName] = useState<string | null>(null);
 
+  if (tahap === "walk-in")
+    return (
+      <WalkinPractice
+        participantName={participantName}
+        onExit={() => void navigate({ to: "/klasik", search: {} })}
+      />
+    );
+
   if (tahap === "verifikasi" && paket)
     return (
       <VerificationPractice
@@ -278,12 +287,15 @@ export default function KlasikLanding(): ReactElement {
       {openDialog === "start" && (
         <KlasikStartDialog
           onCancel={() => setOpenDialog(null)}
-          onStart={(name, packageId) => {
+          onStart={(name, packageId, mode) => {
             setOpenDialog(null);
             setParticipantName(name);
             void navigate({
               to: "/klasik",
-              search: { tahap: "verifikasi", paket: packageId },
+              search:
+                mode === "walk-in"
+                  ? { tahap: "walk-in" }
+                  : { tahap: "verifikasi", paket: packageId },
             });
           }}
         />
