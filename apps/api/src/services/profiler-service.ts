@@ -9,7 +9,11 @@ import {
   resolveDataScope,
   scopePesertaIds,
 } from "./access/scope";
-import { canonicalProfilerPhotoUrl, validateProfilerPhotoUrl } from "./profiler-photo-storage";
+import {
+  canonicalProfilerPhotoUrl,
+  removeUnusedProfilerPhoto,
+  validateProfilerPhotoUrl,
+} from "./profiler-photo-storage";
 import { quotedInList } from "./postgrest-filters";
 import { invalidateSidakTemuanCaches } from "./sidak/agent-directory";
 import type {
@@ -391,7 +395,19 @@ export async function createPeserta(
 ): Promise<ProfilerPeserta> {
   const cleaned = cleanEmptyStrings(peserta);
   const fotoUrl = await validateProfilerPhotoUrl(cleaned.foto_url, { actorId });
+  try {
+    return await insertPeserta(cleaned, fotoUrl);
+  } catch (error) {
+    // Foto diunggah sebelum baris peserta ada.
+    await removeUnusedProfilerPhoto(fotoUrl);
+    throw error;
+  }
+}
 
+async function insertPeserta(
+  cleaned: any,
+  fotoUrl: string | null,
+): Promise<ProfilerPeserta> {
   if (cleaned.batch_name && cleaned.nama) {
     const { data: existing, error: existingError } = await supabaseAdmin
       .from("profiler_peserta")
@@ -453,7 +469,7 @@ export async function createPeserta(
   } catch (error: any) {
     if (error.code === "23505") {
       throw new UserFacingError(
-        `Peserta dengan nama "${peserta.nama}" sudah terdaftar di batch "${peserta.batch_name}"`,
+        `Peserta dengan nama "${cleaned.nama}" sudah terdaftar di batch "${cleaned.batch_name}"`,
         { cause: error },
       );
     }
@@ -477,11 +493,13 @@ export async function updatePeserta(
     ...editable
   } = (updates ?? {}) as Partial<ProfilerPeserta> & { created_at?: unknown };
   const cleaned = cleanEmptyStrings(editable);
+  let previousPhoto: string | null | undefined;
   if ("foto_url" in cleaned) {
+    previousPhoto = (await getPesertaById(id)).foto_url;
     cleaned.foto_url = await validateProfilerPhotoUrl(cleaned.foto_url, {
       actorId,
       participantId: id,
-      currentPhoto: async () => (await getPesertaById(id)).foto_url,
+      currentPhoto: async () => previousPhoto,
     });
   }
 
@@ -494,8 +512,10 @@ export async function updatePeserta(
       .single();
     if (error) throw error;
     invalidateSidakTemuanCaches();
+    if ("foto_url" in cleaned) await removeUnusedProfilerPhoto(previousPhoto);
     return withEmployment(data as ProfilerPeserta & History);
   } catch (error: any) {
+    await removeUnusedProfilerPhoto(cleaned.foto_url);
     if (error.code === "23505") {
       let nama = updates.nama;
       let batchName = updates.batch_name;
@@ -513,16 +533,22 @@ export async function updatePeserta(
   }
 }
 
-export async function deletePeserta(id: string): Promise<void> {
-  const { error } = await supabaseAdmin
+/** `photoRemoved: false` = peserta terhapus, tetapi file fotonya mungkin tertinggal. */
+export async function deletePeserta(
+  id: string,
+): Promise<{ photoRemoved: boolean }> {
+  const { data, error } = await supabaseAdmin
     .from("profiler_peserta")
     .delete()
-    .eq("id", id);
+    .eq("id", id)
+    .select("foto_url")
+    .maybeSingle();
   if (error)
     throw new UserFacingError(
       "Peserta tidak dapat dihapus. Pertahankan riwayat QA dan gunakan Tandai Resign.",
     );
   invalidateSidakTemuanCaches();
+  return { photoRemoved: await removeUnusedProfilerPhoto(data?.foto_url) };
 }
 
 export async function bulkCreatePeserta(

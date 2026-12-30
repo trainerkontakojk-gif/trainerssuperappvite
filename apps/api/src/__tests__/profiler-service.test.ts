@@ -231,7 +231,7 @@ describe("profiler-service", () => {
       pendingResolve = () => ({ error: null });
       await expect(
         profilerService.deletePeserta("p1"),
-      ).resolves.toBeUndefined();
+      ).resolves.toEqual({ photoRemoved: true });
     });
   });
 
