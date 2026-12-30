@@ -212,6 +212,8 @@ export function createKlasikApi() {
 
   return {
     calls,
+    seedDecision: (id: string, input: KlasikSubmission) =>
+      answer("POST", "/sessions/" + id, input),
     cases: () => cases,
     packages: () => packages,
     failNext(call: string, status: number, message: string) {

@@ -4,6 +4,10 @@ Every commit that changes the repository adds one entry here, in the same commit
 
 Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scope): summary` bullet per commit. Entries before 2026-10-17 were backfilled from `git log` and carry the short commit hash.
 
+## 2026-12-30
+
+- feat(klasik): Admin dapat membandingkan dua latihan selesai dengan paket dan versi kasus yang sama melalui Riwayat latihan.
+
 ## 2026-12-29
 
 - feat(klasik): Simpan keputusan latihan per akun Admin dan buka kembali 30 latihan terakhir lewat Riwayat latihan. Rekap dan unduhan Excel tersedia ketika Admin membuka pembahasan dari riwayat. Terapkan migrasi `20261229220000_klasik_sessions.sql` sebelum rilis.
