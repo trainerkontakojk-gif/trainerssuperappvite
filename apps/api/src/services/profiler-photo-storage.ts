@@ -123,6 +123,36 @@ export async function validateProfilerPhotoUrl(
   return canonical;
 }
 
+/**
+ * Hapus file foto yang baru dilepas dari satu peserta. Peserta salinan berbagi
+ * file yang sama, jadi file yang masih dirujuk peserta mana pun dipertahankan.
+ * `false` berarti file mungkin tertinggal; perubahan data peserta tetap berlaku.
+ */
+export async function removeUnusedProfilerPhoto(
+  value: string | null | undefined,
+): Promise<boolean> {
+  const photo = value ? parsePhotoReference(value) : null;
+  if (!photo || !("path" in photo) || photo.bucket !== PROFILER_PHOTO_BUCKET) return true;
+  // Alamat lama, URL ter-encode, dan path polos semuanya harus cocok. Pola yang
+  // terlalu longgar hanya membuat file dipertahankan.
+  const anyAddress = `%${photo.path.replace(/[^\w.-]+/g, "%")}%`;
+  try {
+    const { data, error } = await supabaseAdmin
+      .from("profiler_peserta")
+      .select("id")
+      .ilike("foto_url", anyAddress)
+      .limit(1);
+    if (error) throw error;
+    if (data.length > 0) return true;
+    const removal = await supabaseAdmin.storage.from(photo.bucket).remove([photo.path]);
+    if (removal.error) throw removal.error;
+    return true;
+  } catch (error) {
+    console.error("[profiler] unused photo could not be removed", { path: photo.path, error });
+    return false;
+  }
+}
+
 /** Sign only references already selected by an authorized API route. */
 export async function signProfilerPhotoUrls(
   values: readonly (string | null | undefined)[],
