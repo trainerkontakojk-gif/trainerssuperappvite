@@ -40,6 +40,10 @@ const errors = {
     409,
     "Paket ini sudah diubah orang lain. Muat ulang, lalu coba lagi.",
   ],
+  KLASIK_ASSIGNMENT_PARTICIPANT: [
+    404,
+    "Ada peserta yang sudah tidak terdaftar. Muat ulang daftar peserta.",
+  ],
   KLASIK_PACKAGE_CASE_MISSING: [
     400,
     "Ada kasus di paket ini yang sudah dihapus. Muat ulang daftar.",

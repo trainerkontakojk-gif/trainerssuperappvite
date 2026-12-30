@@ -73,6 +73,13 @@ export type AssignTelefunScenarios = z.infer<
   typeof assignTelefunScenariosSchema
 >;
 
+/** KLASIK: one case package, by reference (plans/markdown/klasik-penugasan.md). */
+export const assignKlasikPackageSchema = z.strictObject({
+  participantIds,
+  packageId: z.uuid(),
+});
+export type AssignKlasikPackage = z.infer<typeof assignKlasikPackageSchema>;
+
 export const removeAssignmentsSchema = z.strictObject({ participantIds });
 
 export interface AssignableParticipant {

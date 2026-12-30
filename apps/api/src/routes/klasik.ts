@@ -3,6 +3,7 @@ import { zValidator } from "@hono/zod-validator";
 import { z } from "zod";
 import type { User } from "@supabase/supabase-js";
 import {
+  assignKlasikPackageSchema,
   can,
   createKlasikWalkinSchema,
   klasikSubmissionSchema,
@@ -13,6 +14,7 @@ import {
   setKlasikCaseActiveSchema,
   updateKlasikCaseSchema,
   updateKlasikPackageSchema,
+  removeAssignmentsSchema,
   uploadKlasikDocumentSchema,
   verifyKlasikWalkinSchema,
 } from "@trainers/types";
@@ -22,6 +24,8 @@ import {
   publicErrorMessage,
   validationMessage,
 } from "../lib/user-facing-error";
+import * as assignments from "../services/klasik/assignments";
+import { SimulationAssignmentError } from "../services/simulation-assignments";
 import * as rooms from "../services/klasik/rooms";
 import { uploadDocument } from "../services/klasik/documents";
 import { KlasikError } from "../services/klasik/errors";
@@ -56,14 +60,15 @@ async function respond<T>(
   } catch (error) {
     if (!(error instanceof UserFacingError))
       console.error("[klasik] failed", action, error);
+    const known =
+      error instanceof KlasikError || error instanceof SimulationAssignmentError
+        ? error
+        : null;
     return c.json(
       {
         success: false as const,
         error: {
-          code:
-            error instanceof KlasikError
-              ? error.code
-              : `KLASIK_${action}_FAILED`,
+          code: known?.code ?? `KLASIK_${action}_FAILED`,
           message: publicErrorMessage(
             error,
             action === "LOAD"
@@ -72,7 +77,7 @@ async function respond<T>(
           ),
         },
       },
-      error instanceof KlasikError ? error.status : 500,
+      known?.status ?? 500,
     );
   }
 }
@@ -151,6 +156,33 @@ export const klasik = new Hono<{ Variables: Variables }>()
       respond(c, "SAVE", () =>
         submit(getActor(c).id, c.req.valid("param").id, c.req.valid("json")),
       ),
+  )
+  .get(
+    "/practice-package",
+    canPractise,
+    zValidator("query", z.object({ participantId: z.uuid().optional() })),
+    (c) =>
+      respond(c, "LOAD", () =>
+        assignments.practicePackage(
+          getActor(c),
+          c.req.valid("query").participantId ?? null,
+        ),
+      ),
+  )
+  .get("/assignments", canManage, (c) =>
+    respond(c, "LOAD", assignments.listAssignments),
+  )
+  .put("/assignments", canManage, json(assignKlasikPackageSchema), (c) =>
+    respond(c, "SAVE", async () => {
+      await assignments.assignPackage(getActor(c).id, c.req.valid("json"));
+      return null;
+    }),
+  )
+  .post("/assignments/remove", canManage, json(removeAssignmentsSchema), (c) =>
+    respond(c, "SAVE", async () => {
+      await assignments.removeAssignments(c.req.valid("json").participantIds);
+      return null;
+    }),
   )
   .get(
     "/walkins",

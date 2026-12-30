@@ -477,6 +477,10 @@ export default defineConfig({
       testMatch: "klasik-api.spec.ts",
     },
     {
+      name: "klasik-assignments-real-backend",
+      testMatch: "klasik-assignments-api.spec.ts",
+    },
+    {
       name: "klasik-walkin-real-backend",
       testMatch: "klasik-walkin-api.spec.ts",
     },

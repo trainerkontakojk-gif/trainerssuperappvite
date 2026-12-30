@@ -21,6 +21,7 @@ import {
 import { APP_MODULES } from "../../lib/app-config";
 import { lazyPage as lazy } from "../../lib/lazyPage";
 import { useAuthStore } from "../../store/authStore";
+import { KlasikAssignmentDialog } from "./components/KlasikAssignmentDialog";
 import { KlasikRooms } from "./components/KlasikRooms";
 import { KlasikHistory } from "./components/KlasikHistory";
 import { KlasikStagePreview } from "./components/KlasikStagePreview";
@@ -193,7 +194,7 @@ export default function KlasikLanding(): ReactElement {
   const isDesktop = useMediaQuery(LG_MEDIA_QUERY);
   const role = normalizeRole(useAuthStore((state) => state.profile?.role));
   const [openDialog, setOpenDialog] = useState<
-    "start" | "settings" | "rooms" | "history" | null
+    "start" | "settings" | "assignments" | "rooms" | "history" | null
   >(null);
   const [participantName, setParticipantName] = useState<string | null>(null);
 
@@ -247,6 +248,13 @@ export default function KlasikLanding(): ReactElement {
         <Button
           variant="ghost"
           className={isDesktop ? landingNavButtonClass : mobileToolClass}
+          onClick={() => setOpenDialog("assignments")}
+        >
+          Penugasan
+        </Button>
+        <Button
+          variant="ghost"
+          className={isDesktop ? landingNavButtonClass : mobileToolClass}
           onClick={() => setOpenDialog("rooms")}
         >
           Latihan bersama
@@ -276,6 +284,9 @@ export default function KlasikLanding(): ReactElement {
         <KlasikDesktop {...landing} />
       ) : (
         <KlasikMobile {...landing} />
+      )}
+      {openDialog === "assignments" && (
+        <KlasikAssignmentDialog onClose={() => setOpenDialog(null)} />
       )}
       {openDialog === "rooms" && (
         <KlasikRooms

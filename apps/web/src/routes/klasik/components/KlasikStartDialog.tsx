@@ -27,27 +27,60 @@ const MODES = [
 
 export type KlasikStartMode = (typeof MODES)[number]["id"];
 
-/** The package is not a choice here: the first one with active cases is used. */
-type PackageState =
+/** The package is not a choice here: the server knows who gets which. */
+type PackageState = { participantId: string | null } & (
   | { status: "loading" }
   | { status: "failed"; message: string }
-  | { status: "ready"; option: KlasikPackageOption | null };
-type PackageEvent =
-  | { type: "retry" }
-  | { type: "loaded"; options: KlasikPackageOption[] }
-  | { type: "failed"; message: string };
+  | { status: "ready"; option: KlasikPackageOption | null }
+);
+type PackageEvent = { participantId: string | null } & (
+  | { type: "load" }
+  | { type: "loaded"; option: KlasikPackageOption | null }
+  | { type: "failed"; message: string }
+);
 
-function packageReducer(_: PackageState, event: PackageEvent): PackageState {
+function packageReducer(
+  _: PackageState,
+  { participantId, ...event }: PackageEvent,
+): PackageState {
   switch (event.type) {
-    case "retry":
-      return { status: "loading" };
+    case "load":
+      return { participantId, status: "loading" };
     case "loaded":
+      return { participantId, status: "ready", option: event.option };
+    case "failed":
+      return { participantId, status: "failed", message: event.message };
+  }
+}
+
+function participantNote(state: PackageState) {
+  switch (state.status) {
+    case "loading":
       return {
-        status: "ready",
-        option: event.options.find(({ caseCount }) => caseCount > 0) ?? null,
+        title: "Memeriksa penugasan…",
+        detail: "Sebentar, paket peserta sedang dicek.",
       };
     case "failed":
-      return { status: "failed", message: event.message };
+      return {
+        title: "Penugasan belum bisa diperiksa",
+        detail: "Walk-in tetap bisa dimulai.",
+      };
+    case "ready":
+      if (!state.option)
+        return {
+          title: "Belum ada paket untuk peserta ini",
+          detail:
+            "Verifikasi saja menunggu penugasan. Pilihan lain tetap bisa.",
+        };
+      return state.option.caseCount
+        ? {
+            title: "Paket sudah disiapkan trainer",
+            detail: "Terpakai di Verifikasi. Semua jenis latihan bisa dipilih.",
+          }
+        : {
+            title: "Paket peserta ini belum punya kasus aktif",
+            detail: "Trainer perlu mengaktifkan kasusnya di Pengaturan.",
+          };
   }
 }
 
@@ -80,6 +113,8 @@ function PackageNote({
         </div>
       );
     case "ready":
+      // The note under the participant says it, without naming the package.
+      if (state.participantId) return null;
       return (
         <p className="text-label text-fg2">
           {state.option
@@ -104,35 +139,51 @@ export function KlasikStartDialog({
   const accountKey = useAuthStore((s) => s.session?.user?.id ?? null);
   const role = normalizeRole(useAuthStore((s) => s.profile?.role));
   const [mode, setMode] = useState<KlasikStartMode>("alur");
-  const [pack, dispatch] = useReducer(packageReducer, {
+  const [participantId, setParticipantId] = useState<string | null>(null);
+  const [latest, dispatch] = useReducer(packageReducer, {
+    participantId: null,
     status: "loading",
   });
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let current = true;
-    klasikApi.packages().then(
-      (options) => current && dispatch({ type: "loaded", options }),
+    dispatch({ type: "load", participantId });
+    klasikApi.practicePackage(participantId).then(
+      (option) =>
+        current && dispatch({ type: "loaded", participantId, option }),
       (error: unknown) =>
         current &&
         dispatch({
           type: "failed",
+          participantId,
           message: apiErrorMessage(error, "Kasus belum bisa dimuat."),
         }),
     );
     return () => {
       current = false;
     };
-  }, [attempt]);
-  const packageId = pack.status === "ready" ? (pack.option?.id ?? "") : "";
+  }, [participantId, attempt]);
+  // An answer about someone else never counts for the picked participant.
+  const pack: PackageState =
+    latest.participantId === participantId
+      ? latest
+      : { participantId, status: "loading" };
+  const packageId =
+    pack.status === "ready" && pack.option?.caseCount ? pack.option.id : "";
 
   return (
     <SimulationSubjectPicker
       accountKey={accountKey}
       canPickParticipant={can(role, "simulation.subject.select")}
-      module="klasik"
+      module={null}
+      participantNote={participantNote(pack)}
+      onParticipantChange={setParticipantId}
       title="Mulai simulasi"
       description="Pilih peserta dan jenis latihan."
-      confirmDisabled={mode === "verification" && !packageId}
+      confirmDisabled={
+        (mode === "verification" && !packageId) ||
+        (mode === "alur" && pack.status === "loading")
+      }
       onConfirm={(_selection, participantName) =>
         onStart(participantName, packageId, mode)
       }
@@ -167,10 +218,7 @@ export function KlasikStartDialog({
       {mode === "verification" && (
         <PackageNote
           state={pack}
-          onRetry={() => {
-            dispatch({ type: "retry" });
-            setAttempt((count) => count + 1);
-          }}
+          onRetry={() => setAttempt((count) => count + 1)}
         />
       )}
     </SimulationSubjectPicker>

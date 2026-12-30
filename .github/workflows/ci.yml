@@ -458,6 +458,7 @@ jobs:
           klasik-verifikasi.spec.ts
           klasik-walkin.spec.ts
           klasik-pengaturan.spec.ts
+          klasik-penugasan.spec.ts
           --project=chromium
           --reporter=line
 
@@ -630,6 +631,7 @@ jobs:
           --project live-rooms-real-backend
           --project klasik-real-backend
           --project klasik-walkin-real-backend
+          --project klasik-assignments-real-backend
           --project merged-permissive-policies-real-backend
           --project activity-logs-lockdown-real-backend
           --project qa-dashboard-summary-lockdown-real-backend
