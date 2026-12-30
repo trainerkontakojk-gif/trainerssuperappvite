@@ -6,6 +6,8 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-30
 
+- fix(deps): Naikkan `minimatch` ke 11.0.25 (GHSA-p9q2-3w37-w9wr) untuk server statis web dan ESLint, supaya audit dependensi prod di CI lulus lagi.
+- feat(klasik): Aktifkan latihan Walk-in dari cek identitas hingga penyalinan kode pendaftaran simulasi. Panduan swafoto memakai peraga fiktif buatan AI.
 - feat(klasik): Foto dan dokumen permohonan terbuka di jendela melayang seperti iDebKu, bukan dialog yang mengaburkan halaman. Jendelanya bisa digeser, ditarik dari semua sisi, dibuka beberapa sekaligus, dan punya tujuh tombol iDebKu (perbesar, perkecil, sebelumnya, layar penuh, berikutnya, kembalikan, putar). Zoom juga lewat roda mouse, trackpad, dan cubitan di HP; ukuran foto tidak ikut berubah saat jendela ditarik. PDF tetap di tab baru. `klasik-verifikasi.spec.ts` RED lalu GREEN, termasuk `@hp`; helper `discuss` di spec itu kini menunggu antrean selesai dimuat
 - ci: tes tampilan (`web-e2e-hermetic`) dibagi menjadi tujuh job yang jalan bersamaan, dari tiga, karena bagian ketiga sendirian menentukan lama CI (median 11,9 menit dari 37 run sukses pertama kali jalan, 29-30 Des 2026; job lain paling lama sekitar 5 menit). Semua langkah dan daftar spec tetap sama, hanya pindah job. Check `web-e2e-hermetic` tetap ada dan sekarang membaca hasil semua bagian langsung dari `needs`. Kode aplikasi dan langkah deploy tidak berubah
 - feat(klasik): Tambah Latihan bersama khusus Admin. Pemandu membagikan kode, memantau progres tiap lima detik, dan mengakhiri sesi. Terapkan migrasi `20261230080000_klasik_rooms.sql` sebelum rilis.

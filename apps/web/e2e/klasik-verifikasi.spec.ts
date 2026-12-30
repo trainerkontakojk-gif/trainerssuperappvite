@@ -29,7 +29,7 @@ async function openQueue(page: Page, api = createKlasikApi()) {
   await expect(
     picker.getByRole("radio", { name: /Peserta resmi/ }),
   ).toBeVisible();
-  await expect(picker.getByRole("radio", { name: /Walk-in/ })).toBeDisabled();
+  await expect(picker.getByRole("radio", { name: /Walk-in/ })).toBeEnabled();
   await expect(
     picker.getByRole("radio", { name: /Verifikasi data/ }),
   ).toBeChecked();

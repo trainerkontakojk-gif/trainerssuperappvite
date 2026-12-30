@@ -18,7 +18,9 @@ const openKlasik = (page: Page, role = "admin") =>
 async function expectStartReady(page: Page) {
   const start = page.getByRole("button", { name: "Mulai simulasi" });
   await expect(start).toBeEnabled();
-  await expect(start).toHaveAccessibleDescription(/Walk-in menyusul/);
+  await expect(start).toHaveAccessibleDescription(
+    /Walk-in dan Verifikasi data sudah bisa dicoba/,
+  );
 }
 
 async function expectReadableInBothThemes(page: Page, name: string) {

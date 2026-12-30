@@ -1,0 +1,273 @@
+.walkin {
+  --idebku-process: #2e75ae;
+  --idebku-line: #d71920;
+  --idebku-green: #248442;
+  --idebku-red: #c92e41;
+  --font-sans: Arial, sans-serif;
+}
+.walkin header {
+  background: #f3f3f3;
+}
+.walkin header > div {
+  max-width: none;
+  padding-inline: 3.8%;
+}
+.walkin header nav {
+  font-family: var(--font-display);
+  letter-spacing: 0.06em;
+}
+.walkin header img {
+  max-width: 64%;
+}
+.walkin .walkin-form {
+  margin-inline: auto;
+  padding-block: 24px;
+  width: 90%;
+  padding-inline: 0;
+}
+
+.walkin .walkin-heading h1 {
+  font-size: 14px;
+  letter-spacing: 0.055em;
+}
+.walkin .walkin-form label {
+  letter-spacing: 0.05em;
+}
+.walkin
+  .walkin-form
+  input:is(:disabled, :read-only):not([type="checkbox"], [type="file"]) {
+  background: white;
+  color: #555;
+  border-style: dashed;
+}
+.walkin form > .grid {
+  column-gap: 10px;
+}
+.walkin form > div:last-child > button {
+  min-width: 132px;
+}
+.walkin footer > div {
+  max-width: none;
+  width: 92%;
+  line-height: 1.55;
+  font-size: 15px;
+}
+.walkin [role="dialog"] button {
+  min-height: 44px;
+  font-size: 16px;
+}
+.walkin [aria-labelledby="walkin-preregister-title"] button {
+  min-width: 86px;
+}
+.walkin-photos img {
+  height: auto;
+  aspect-ratio: 3/4;
+  object-fit: contain;
+  padding: 0;
+  border: 1px solid #333;
+}
+.walkin-photos img + p {
+  display: none;
+}
+.walkin-photos > div {
+  min-width: 0;
+}
+@media (min-width: 768px) {
+  .walkin header > div {
+    min-height: 70px;
+  }
+  .walkin .walkin-form {
+    padding-block: 28px 30px;
+  }
+  .walkin .walkin-heading > span {
+    width: 52px;
+    height: 52px;
+    font-size: 26px;
+    font-weight: 400;
+    border-color: #999;
+  }
+  .walkin .walkin-heading {
+    padding-bottom: 7px;
+  }
+  .walkin .walkin-form label {
+    font-size: 13px;
+  }
+  .walkin
+    .walkin-form
+    :is(input:not([type="file"], [type="checkbox"]), select) {
+    min-height: 36px;
+    font-size: 14px;
+    padding-inline: 10px;
+  }
+  .walkin[data-step="1"] .walkin-heading {
+    padding-bottom: 9px;
+  }
+  .walkin[data-step="1"] form > .grid {
+    row-gap: 19px;
+  }
+  .walkin[data-step="1"] form > div:last-child {
+    padding-top: 0;
+  }
+  .walkin[data-step="1"] .walkin-captcha {
+    width: 200px;
+    height: 50px;
+  }
+  .walkin[data-step="3"] .walkin-heading > span {
+    width: 64px;
+    height: 64px;
+    font-size: 32px;
+  }
+  .walkin[data-step="3"] .walkin-heading h1,
+  .walkin[data-step="3"] .walkin-form label {
+    font-size: clamp(13px, 1.2vw, 16px);
+  }
+  .walkin[data-step="3"] form > .grid {
+    column-gap: 32px;
+  }
+  .walkin[data-step="3"] form label + button {
+    margin-right: auto;
+  }
+  .walkin[data-step="3"] form img[width] {
+    width: clamp(110px, 10vw, 155px);
+    height: auto;
+  }
+}
+@media (max-width: 767px) {
+  .walkin header > div {
+    justify-content: center;
+    gap: 0;
+  }
+  .walkin header nav {
+    justify-content: center;
+  }
+  .walkin form > div:last-child > button {
+    min-width: 0;
+    flex: 1;
+  }
+  .walkin [role="dialog"] button {
+    font-size: 14px;
+  }
+}
+
+.walkin .walkin-home h1 {
+  font-size: clamp(20px, 2.6vw, 36px);
+}
+.walkin .walkin-home > div:last-child span {
+  width: 46%;
+  min-width: 140px;
+  padding-inline: 8px;
+}
+.walkin [aria-labelledby="walkin-success-title"] > div {
+  max-width: min(94vw, 620px);
+}
+.walkin [aria-labelledby="walkin-success-title"] button {
+  padding-inline: 12px;
+}
+.walkin .walkin-form input::placeholder {
+  color: #777;
+}
+.walkin form > div:last-child {
+  gap: 10px;
+}
+.walkin .walkin-form select:has(option[value=""]:checked) {
+  color: #767676;
+}
+.walkin .walkin-form select option {
+  color: #333;
+}
+@media (min-width: 768px) {
+  .walkin[data-step="1"] .walkin-form > div > div:last-child {
+    padding-top: 21px;
+  }
+  .walkin[data-step="1"] form {
+    gap: 20px;
+  }
+  .walkin[data-step="1"] form > .grid > div {
+    gap: 10px;
+  }
+  .walkin[data-step="1"] form > div:nth-child(2) > div {
+    gap: 6px;
+  }
+  .walkin[data-step="1"] .walkin-heading {
+    margin-inline: -5px;
+    padding-inline: 5px;
+  }
+  .walkin[data-step="3"] form > .grid > div:first-child {
+    gap: 50px;
+  }
+  .walkin[data-step="3"] form img[width] + p {
+    margin-block: 8px;
+  }
+  .walkin[data-step="3"] form > div:last-child button,
+  .walkin[data-step="2"] form > div:last-child button {
+    min-width: 14vw;
+  }
+  .walkin[data-step="3"] form > .grid > div:last-child img {
+    margin-top: 18px;
+  }
+  .walkin[data-step="3"] form > .grid > div:last-child img + p {
+    margin-block: 18px;
+  }
+  .walkin[data-step="3"] form > .grid > div:first-child > div {
+    gap: 16px;
+  }
+  .walkin[data-step="2"] .walkin-form {
+    padding-top: 19px;
+  }
+  .walkin[data-step="2"] footer {
+    padding-block: 10px;
+  }
+  .walkin[data-step="2"] footer > div > div:last-child p {
+    margin: 0;
+  }
+  .walkin[data-step="2"] select:disabled {
+    background: white;
+  }
+  .walkin[data-step="2"] form > .grid > div {
+    gap: 23px;
+  }
+  .walkin[data-step="4"] form > .grid:first-child > div {
+    gap: 24px;
+  }
+  .walkin[data-step="4"] form > .grid:first-child input {
+    min-height: 44px;
+  }
+  .walkin[data-step="3"] footer {
+    min-height: 17dvh;
+  }
+  .walkin[data-step="3"] .walkin-form {
+    padding-top: clamp(42px, 6.4dvh, 72px);
+    width: 94%;
+  }
+  .walkin[data-step="4"] .walkin-form {
+    width: 84%;
+    flex: 0 0 auto;
+  }
+}
+@media (min-width: 1024px) {
+  .walkin [aria-labelledby="walkin-success-title"] > div {
+    padding: 48px 24px 24px;
+  }
+  .walkin [aria-labelledby="walkin-success-title"] h2 {
+    font-size: 36px;
+  }
+  .walkin [aria-labelledby="walkin-success-title"] p:not(.sr-only) {
+    font-size: 20px;
+  }
+  .walkin [aria-labelledby="walkin-success-title"] button {
+    font-size: 18px;
+    min-height: 48px;
+  }
+  .walkin [aria-labelledby="walkin-success-title"] > div > div:first-child {
+    width: 104px;
+    height: 104px;
+    margin-bottom: 34px;
+  }
+  .walkin [aria-labelledby="walkin-preregister-title"] > div {
+    padding-top: 44px;
+    padding-bottom: 24px;
+  }
+  .walkin [aria-labelledby="walkin-preregister-title"] button {
+    min-height: 50px;
+  }
+}

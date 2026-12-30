@@ -16,10 +16,12 @@ const MODES = [
   {
     id: "walk-in",
     label: "Walk-in",
-    detail: "Layani pemohon tatap muka. Belum tersedia.",
-    available: false,
+    detail: "Simulasi pengisian formulir pendaftaran walk-in iDebKu.",
+    available: true,
   },
 ] as const;
+
+export type KlasikStartMode = (typeof MODES)[number]["id"];
 
 type PackagesState =
   | { status: "loading" }
@@ -110,11 +112,16 @@ export function KlasikStartDialog({
   onStart,
   onCancel,
 }: {
-  onStart: (participantName: string | null, packageId: string) => void;
+  onStart: (
+    participantName: string | null,
+    packageId: string,
+    mode: KlasikStartMode,
+  ) => void;
   onCancel: () => void;
 }) {
   const accountKey = useAuthStore((s) => s.session?.user?.id ?? null);
   const role = normalizeRole(useAuthStore((s) => s.profile?.role));
+  const [mode, setMode] = useState<KlasikStartMode>("verification");
   const [packages, dispatch] = useReducer(packagesReducer, {
     status: "loading",
   });
@@ -142,10 +149,14 @@ export function KlasikStartDialog({
       canPickParticipant={can(role, "simulation.subject.select")}
       module="klasik"
       title="Mulai simulasi"
-      description="Pilih peserta, jenis latihan, dan paket kasusnya."
-      confirmDisabled={!packageId}
+      description={
+        mode === "walk-in"
+          ? "Pilih peserta dan jenis latihan."
+          : "Pilih peserta, jenis latihan, dan paket kasusnya."
+      }
+      confirmDisabled={mode === "verification" && !packageId}
       onConfirm={(_selection, participantName) =>
-        onStart(participantName, packageId)
+        onStart(participantName, packageId, mode)
       }
       onCancel={onCancel}
     >
@@ -157,34 +168,35 @@ export function KlasikStartDialog({
         <p aria-hidden="true" className="text-label font-medium">
           Jenis latihan
         </p>
-        {MODES.map((mode) => (
+        {MODES.map((item) => (
           <label
-            key={mode.id}
-            className="flex items-start gap-2 rounded-md border border-border p-3"
+            key={item.id}
+            className="flex cursor-pointer items-start gap-2 rounded-md border border-border p-3"
           >
-            {/* Baru satu jenis yang tersedia, jadi pilihannya tetap. */}
             <input
               type="radio"
               name="klasik-mode"
-              checked={mode.available}
-              disabled={!mode.available}
-              readOnly
+              checked={mode === item.id}
+              disabled={!item.available}
+              onChange={() => setMode(item.id)}
             />
             <span>
-              <span className="block text-label font-medium">{mode.label}</span>
-              <span className="block text-caption text-fg2">{mode.detail}</span>
+              <span className="block text-label font-medium">{item.label}</span>
+              <span className="block text-caption text-fg2">{item.detail}</span>
             </span>
           </label>
         ))}
       </div>
-      <PackageField
-        state={packages}
-        onSelect={(id) => dispatch({ type: "select", id })}
-        onRetry={() => {
-          dispatch({ type: "retry" });
-          setAttempt((count) => count + 1);
-        }}
-      />
+      {mode === "verification" && (
+        <PackageField
+          state={packages}
+          onSelect={(id) => dispatch({ type: "select", id })}
+          onRetry={() => {
+            dispatch({ type: "retry" });
+            setAttempt((count) => count + 1);
+          }}
+        />
+      )}
     </SimulationSubjectPicker>
   );
 }
