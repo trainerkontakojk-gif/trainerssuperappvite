@@ -25,6 +25,9 @@ const SITI = {
   batch_name: "Batch 13",
 };
 
+// Jam di kolom tanggal mengikuti zona waktu browser.
+test.use({ timezoneId: "Asia/Jakarta" });
+
 async function openKlasik(page: Page) {
   const api = createKlasikApi();
   const audit = await openHermeticShell(page, {
@@ -182,6 +185,47 @@ test.describe("Penugasan KLASIK (hermetic)", () => {
     await expect(again.go).toBeEnabled();
     await again.go.click();
     await expect(page).toHaveURL(/tahap=alur&paket=/);
+    expectHermetic(audit);
+  });
+
+  test("petugas dan tanggal verifikasi mengikuti saat simulasi dimulai", async ({
+    page,
+  }, info) => {
+    await page.clock.setFixedTime(new Date("2026-12-30T09:00:00+07:00"));
+    const { api, audit } = await openKlasik(page);
+    api.assign([BUDI.id], "Lengkap semua jenis");
+    const { mode, go } = await startAsBudi(page);
+    await mode(/Verifikasi saja/).check();
+    await go.click();
+    const row = page.getByRole("row").filter({ hasText: "Bagas Nugroho" });
+    const expectStarted = async () => {
+      await expect(row.getByRole("cell").nth(8)).toHaveText("Budi Santoso");
+      await expect(row.getByRole("cell").nth(9)).toContainText("30 Des 2026");
+      await expect(row.getByRole("cell").nth(9)).toContainText("09.00.00");
+    };
+    await expectStarted();
+    await page.screenshot({ path: info.outputPath("mulai.png") });
+
+    // Muat ulang dan keputusan di hari lain tidak menggeser waktu mulai.
+    await page.clock.setFixedTime(new Date("2026-12-31T10:30:00+07:00"));
+    await page.reload();
+    await expectStarted();
+    await page.getByRole("button", { name: /^Pilih .*Bagas Nugroho/ }).click();
+    await page.getByRole("button", { name: "Proses", exact: true }).click();
+    await page.getByRole("button", { name: "Setuju", exact: true }).click();
+    await page.getByRole("button", { name: "Ya, setujui" }).click();
+    await page.getByRole("button", { name: "Kembali Ke Daftar" }).click();
+    const showDone = async () => {
+      await page
+        .getByRole("combobox", { name: "Status Pendaftaran" })
+        .selectOption("Selesai Latihan");
+      await page.getByRole("button", { name: "Tampilkan" }).click();
+    };
+    await showDone();
+    await expectStarted();
+    await page.reload();
+    await showDone();
+    await expectStarted();
     expectHermetic(audit);
   });
 

@@ -29,6 +29,7 @@ import { KlasikStartDialog } from "./components/KlasikStartDialog";
 import { WalkinVerification } from "./verification/WalkinVerification";
 import { VerificationPractice } from "./verification/VerificationPractice";
 import { WalkinPractice } from "./walkin/WalkinPractice";
+import { usePracticeRun } from "./practiceRun";
 
 /** Dimuat saat dibuka: hanya pengelola kasus yang memakainya. */
 const KlasikSettingsDialog = lazy(
@@ -196,7 +197,7 @@ export default function KlasikLanding(): ReactElement {
   const [openDialog, setOpenDialog] = useState<
     "start" | "settings" | "assignments" | "rooms" | "history" | null
   >(null);
-  const [participantName, setParticipantName] = useState<string | null>(null);
+  const [run, setRun] = usePracticeRun();
 
   const verifyWalkin = (id: string) =>
     void navigate({
@@ -212,7 +213,7 @@ export default function KlasikLanding(): ReactElement {
     return (
       <WalkinPractice
         mode={tahap}
-        participantName={participantName}
+        participantName={run.participantName}
         onContinue={verifyWalkin}
         onExit={() => void navigate({ to: "/klasik", search: {} })}
       />
@@ -237,7 +238,8 @@ export default function KlasikLanding(): ReactElement {
         packageId={paket}
         applicationId={permohonan}
         walkinId={walkin}
-        participantName={participantName}
+        participantName={run.participantName}
+        startedAt={run.startedAt}
       />
     );
 
@@ -293,7 +295,10 @@ export default function KlasikLanding(): ReactElement {
           onClose={() => setOpenDialog(null)}
           onJoin={(item) => {
             setOpenDialog(null);
-            setParticipantName(item.participantName);
+            setRun({
+              participantName: item.participantName,
+              startedAt: null,
+            });
             void navigate({
               to: "/klasik",
               search: {
@@ -314,7 +319,10 @@ export default function KlasikLanding(): ReactElement {
           }}
           onOpen={(item) => {
             setOpenDialog(null);
-            setParticipantName(item.participantName);
+            setRun({
+              participantName: item.participantName,
+              startedAt: null,
+            });
             void navigate({
               to: "/klasik",
               search: {
@@ -331,7 +339,10 @@ export default function KlasikLanding(): ReactElement {
           onCancel={() => setOpenDialog(null)}
           onStart={(name, packageId, mode) => {
             setOpenDialog(null);
-            setParticipantName(name);
+            setRun({
+              participantName: name,
+              startedAt: new Date().toISOString(),
+            });
             void navigate({
               to: "/klasik",
               search:

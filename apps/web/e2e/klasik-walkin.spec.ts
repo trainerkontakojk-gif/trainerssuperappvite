@@ -475,6 +475,12 @@ test.describe("KLASIK Walk-in (hermetic)", () => {
       await expect(
         page.getByRole("heading", { level: 1, name: "Layanan Walk In" }),
       ).toBeVisible();
+      // Petugas dan tanggal terisi sejak awal; di HP kolomnya tidak tampil.
+      const cells = page.locator("tbody tr").locator("td");
+      await expect(cells.nth(8)).toHaveText("Admin Contoh");
+      await expect(cells.nth(9)).toHaveText(
+        (await cells.nth(6).textContent()) ?? "",
+      );
       await page.getByRole("button", { name: /^Pilih .*Rudi Hartono/ }).click();
       await page.screenshot({ path: test.info().outputPath("antrean.png") });
       await page.getByRole("button", { name: "Proses", exact: true }).click();

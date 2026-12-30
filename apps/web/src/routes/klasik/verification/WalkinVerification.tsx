@@ -46,11 +46,10 @@ function reducer(state: WalkinState, event: WalkinEvent): WalkinState {
 
 function resultsOf({ id, verification }: KlasikWalkin): CaseResults {
   if (!verification) return {};
-  const { reviewedAt, ...decision } = verification;
+  const { reviewedAt: _reviewedAt, ...decision } = verification;
   return {
     [id]: {
       attempt: { ...decision, status: "submitted" },
-      reviewedAt: new Date(reviewedAt),
     },
   };
 }
@@ -165,7 +164,8 @@ export function WalkinVerification({
     content = (
       <VerificationQueue
         applications={[walkin.application]}
-        officer={walkin.participantName ?? "Anda"}
+        officer={walkin.participantName ?? walkin.ownerName ?? "Anda"}
+        startedAt={new Date(walkin.createdAt)}
         results={resultsOf(walkin)}
         selectedId={selectedId}
         onSelect={setSelectedId}
