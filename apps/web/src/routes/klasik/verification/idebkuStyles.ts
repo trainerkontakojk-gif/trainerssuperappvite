@@ -16,6 +16,11 @@ export const redButtonClass = cn(
   buttonBase,
   "bg-(--idebku-red) text-white hover:brightness-90",
 );
+/** Tombol di bilah judul iDebKu: "Proses" dan "Kembali Ke Daftar". */
+export const titleActionClass = cn(
+  "inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-[3px] px-3 font-display text-caption font-medium disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-[34px]",
+  focusClass,
+);
 export const plainButtonClass = cn(
   buttonBase,
   "border border-border bg-surface-elevated text-foreground hover:bg-surface",

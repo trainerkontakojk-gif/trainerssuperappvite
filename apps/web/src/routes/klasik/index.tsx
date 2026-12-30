@@ -25,6 +25,7 @@ import { KlasikRooms } from "./components/KlasikRooms";
 import { KlasikHistory } from "./components/KlasikHistory";
 import { KlasikStagePreview } from "./components/KlasikStagePreview";
 import { KlasikStartDialog } from "./components/KlasikStartDialog";
+import { WalkinVerification } from "./verification/WalkinVerification";
 import { VerificationPractice } from "./verification/VerificationPractice";
 import { WalkinPractice } from "./walkin/WalkinPractice";
 
@@ -186,7 +187,9 @@ function KlasikMobile({ onStart, tools }: LandingViewProps) {
 /** Tipe hasil ditulis agar tipe router tidak melingkar lewat halaman ini. */
 export default function KlasikLanding(): ReactElement {
   const navigate = useNavigate();
-  const { tahap, paket, sesi, permohonan } = useSearch({ from: "/klasik" });
+  const { tahap, paket, sesi, permohonan, walkin, layanan } = useSearch({
+    from: "/klasik",
+  });
   const isDesktop = useMediaQuery(LG_MEDIA_QUERY);
   const role = normalizeRole(useAuthStore((state) => state.profile?.role));
   const [openDialog, setOpenDialog] = useState<
@@ -194,11 +197,34 @@ export default function KlasikLanding(): ReactElement {
   >(null);
   const [participantName, setParticipantName] = useState<string | null>(null);
 
-  if (tahap === "walk-in")
+  const verifyWalkin = (id: string) =>
+    void navigate({
+      to: "/klasik",
+      search: {
+        tahap: "verifikasi",
+        walkin: id,
+        ...(paket ? { paket } : {}),
+      },
+    });
+
+  if (tahap === "walk-in" || tahap === "alur")
     return (
       <WalkinPractice
+        mode={tahap}
         participantName={participantName}
+        onContinue={verifyWalkin}
         onExit={() => void navigate({ to: "/klasik", search: {} })}
+      />
+    );
+
+  if (tahap === "verifikasi" && walkin && layanan !== "online")
+    return (
+      <WalkinVerification
+        key={walkin}
+        walkinId={walkin}
+        packageId={paket}
+        sessionId={sesi}
+        opened={permohonan === walkin}
       />
     );
 
@@ -209,6 +235,7 @@ export default function KlasikLanding(): ReactElement {
         sessionId={sesi}
         packageId={paket}
         applicationId={permohonan}
+        walkinId={walkin}
         participantName={participantName}
       />
     );
@@ -270,6 +297,10 @@ export default function KlasikLanding(): ReactElement {
       {openDialog === "history" && (
         <KlasikHistory
           onClose={() => setOpenDialog(null)}
+          onVerifyWalkin={(id) => {
+            setOpenDialog(null);
+            verifyWalkin(id);
+          }}
           onOpen={(item) => {
             setOpenDialog(null);
             setParticipantName(item.participantName);
@@ -295,7 +326,10 @@ export default function KlasikLanding(): ReactElement {
               search:
                 mode === "walk-in"
                   ? { tahap: "walk-in" }
-                  : { tahap: "verifikasi", paket: packageId },
+                  : {
+                      tahap: mode === "alur" ? "alur" : "verifikasi",
+                      ...(packageId ? { paket: packageId } : {}),
+                    },
             });
           }}
         />

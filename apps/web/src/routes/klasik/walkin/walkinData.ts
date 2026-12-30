@@ -1,4 +1,3 @@
-import { formatKlasikRegistration } from "@trainers/types";
 import sideFour from "./assets/hand-four.png";
 import sideFive from "./assets/hand-five.png";
 import belowFour from "./assets/below-four.png";
@@ -110,22 +109,6 @@ export function generateCaptchaCode(previous?: string): string {
     return `${next.slice(0, 5)}K`;
   }
   return next;
-}
-
-export function generateSimulatedRegistrationCode(
-  jenisDebitur: string,
-  now: number,
-): string {
-  const debtorCode =
-    jenisDebitur === "Badan Usaha"
-      ? "BU"
-      : jenisDebitur === "Debitur Meninggal Dunia"
-        ? "MD"
-        : "PS";
-  const seq = Array.from({ length: 14 }, () =>
-    Math.floor(Math.random() * 10),
-  ).join("");
-  return formatKlasikRegistration("WI", debtorCode, now, seq);
 }
 
 const registrationDeadline = new Intl.DateTimeFormat("id-ID", {

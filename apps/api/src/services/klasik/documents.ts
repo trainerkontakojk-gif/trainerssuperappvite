@@ -20,12 +20,10 @@ const DATA_URL = /^data:(image\/(?:jpeg|png|webp)|application\/pdf);base64,/;
 /** URL per path. A file that no longer exists is left out. */
 export async function signDocuments(
   paths: string[],
+  from = bucket(),
 ): Promise<Map<string, string>> {
   if (paths.length === 0) return new Map();
-  const { data, error } = await bucket().createSignedUrls(
-    paths,
-    URL_TTL_SECONDS,
-  );
+  const { data, error } = await from.createSignedUrls(paths, URL_TTL_SECONDS);
   if (error) throw error;
   return new Map(
     data.flatMap(({ path, signedUrl }) =>
@@ -41,10 +39,25 @@ export async function requireDocuments(paths: string[]): Promise<void> {
     throw new KlasikError("KLASIK_DOCUMENT_MISSING");
 }
 
-/**
- * A photo is stored as a new JPEG, which also drops its EXIF data (the place
- * and phone it was taken with). A PDF is stored unchanged.
- */
+/** A new JPEG, without EXIF data (the place and phone it was taken with). */
+const toPhoto = (bytes: Buffer): Promise<Buffer> =>
+  sharp(bytes, { limitInputPixels: 64_000_000 })
+    .rotate()
+    .resize(2000, 2000, { fit: "inside", withoutEnlargement: true })
+    .flatten({ background: "white" })
+    .jpeg({ quality: 85 })
+    .toBuffer()
+    .catch(() => {
+      throw new KlasikError("KLASIK_DOCUMENT_INVALID");
+    });
+
+export async function readPhoto(dataUrl: string): Promise<Buffer> {
+  const { bytes, type } = await readDataUrl(dataUrl);
+  if (type !== "image/jpeg") throw new KlasikError("KLASIK_DOCUMENT_INVALID");
+  return bytes;
+}
+
+/** A photo becomes a new JPEG; a PDF is stored unchanged. */
 async function readDataUrl(dataUrl: string) {
   const match = DATA_URL.exec(dataUrl);
   const bytes = Buffer.from(dataUrl.slice(match?.[0].length ?? 0), "base64");
@@ -55,16 +68,11 @@ async function readDataUrl(dataUrl: string) {
       throw new KlasikError("KLASIK_DOCUMENT_INVALID");
     return { bytes, type: "application/pdf", extension: "pdf" };
   }
-  const photo = await sharp(bytes, { limitInputPixels: 64_000_000 })
-    .rotate()
-    .resize(2000, 2000, { fit: "inside", withoutEnlargement: true })
-    .flatten({ background: "white" })
-    .jpeg({ quality: 85 })
-    .toBuffer()
-    .catch(() => {
-      throw new KlasikError("KLASIK_DOCUMENT_INVALID");
-    });
-  return { bytes: photo, type: "image/jpeg", extension: "jpg" };
+  return {
+    bytes: await toPhoto(bytes),
+    type: "image/jpeg",
+    extension: "jpg",
+  };
 }
 
 export async function uploadDocument(

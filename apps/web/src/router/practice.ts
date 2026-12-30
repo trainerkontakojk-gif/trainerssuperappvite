@@ -133,28 +133,38 @@ const klasikRoute = createRoute({
   validateSearch: (
     search: Record<string, unknown>,
   ): {
-    tahap?: "verifikasi" | "walk-in";
+    tahap?: "verifikasi" | "walk-in" | "alur";
     paket?: string;
     sesi?: string;
     permohonan?: string;
+    /** Walk-in yang diverifikasi; `layanan` memilih antrean yang tampil. */
+    walkin?: string;
+    layanan?: "online";
   } => {
-    if (search.tahap === "walk-in") {
-      return { tahap: "walk-in" };
-    }
-    return search.tahap === "verifikasi" &&
-      typeof search.paket === "string" &&
-      search.paket
-      ? {
-          tahap: "verifikasi",
-          paket: search.paket,
-          ...(typeof search.sesi === "string" && search.sesi
-            ? { sesi: search.sesi }
-            : {}),
-          ...(typeof search.permohonan === "string" && search.permohonan
-            ? { permohonan: search.permohonan }
-            : {}),
-        }
-      : {};
+    const text = (key: "paket" | "sesi" | "permohonan" | "walkin") => {
+      const value = search[key];
+      return typeof value === "string" && value ? { [key]: value } : {};
+    };
+    if (search.tahap === "walk-in") return { tahap: "walk-in" };
+    if (search.tahap === "alur") return { tahap: "alur", ...text("paket") };
+    const opened = {
+      ...text("paket"),
+      ...text("sesi"),
+      ...text("permohonan"),
+      ...text("walkin"),
+    };
+    if (
+      search.tahap !== "verifikasi" ||
+      !("paket" in opened || "walkin" in opened)
+    )
+      return {};
+    return {
+      tahap: "verifikasi",
+      ...opened,
+      ...(search.layanan === "online" && "paket" in opened
+        ? { layanan: "online" as const }
+        : {}),
+    };
   },
   beforeLoad: requireCapability("klasik.landing"),
 });

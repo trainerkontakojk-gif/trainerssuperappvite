@@ -40,8 +40,19 @@ function DisabledItem({
   );
 }
 
-/** Menu iDebKu dengan "Verifikasi Dokumen" terbuka pada "Layanan Online". */
-function SideMenu({ onQueue }: { onQueue: () => void }) {
+/** Antrean di "Verifikasi Dokumen"; yang tidak dipakai latihan nonaktif. */
+export interface VerificationServices {
+  active: "online" | "walk-in";
+  onOnline?: () => void;
+  onWalkin?: () => void;
+}
+const serviceItems = ({ active, onOnline, onWalkin }: VerificationServices) => [
+  { label: "Layanan Online", current: active === "online", open: onOnline },
+  { label: "Layanan Walk In", current: active === "walk-in", open: onWalkin },
+];
+
+/** Menu iDebKu dengan "Verifikasi Dokumen" terbuka. */
+function SideMenu({ services }: { services: VerificationServices }) {
   return (
     <nav
       aria-label="Menu latihan iDebKu"
@@ -61,24 +72,22 @@ function SideMenu({ onQueue }: { onQueue: () => void }) {
           Verifikasi Dokumen
           <ChevronDown aria-hidden="true" className="ml-auto size-3.5" />
         </p>
-        <button
-          type="button"
-          aria-current="page"
-          onClick={onQueue}
-          className={cn(
-            "flex min-h-[36px] w-full cursor-pointer items-center bg-surface-elevated pl-12 text-left font-medium",
-            focusClass,
-          )}
-        >
-          Layanan Online
-        </button>
-        <button
-          type="button"
-          disabled
-          className="flex min-h-[36px] w-full cursor-not-allowed items-center pl-12 text-left text-(--idebku-disabled)"
-        >
-          Layanan Walk In
-        </button>
+        {serviceItems(services).map(({ label, current, open }) => (
+          <button
+            key={label}
+            type="button"
+            aria-current={current ? "page" : undefined}
+            disabled={!open}
+            onClick={open}
+            className={cn(
+              "flex min-h-[36px] w-full cursor-pointer items-center pl-12 text-left disabled:cursor-not-allowed disabled:text-(--idebku-disabled)",
+              focusClass,
+              current && "bg-surface-elevated font-medium",
+            )}
+          >
+            {label}
+          </button>
+        ))}
         <DisabledItem icon={FileText} label="Proses iDeb" />
         <DisabledItem icon={Clock} label="Monitoring Layanan" hasChildren />
       </div>
@@ -93,7 +102,7 @@ export function IdebkuShell({
   action,
   headingRef,
   participantName,
-  onQueue,
+  services,
   onExit,
   children,
 }: {
@@ -102,13 +111,13 @@ export function IdebkuShell({
   action: ReactNode;
   headingRef: Ref<HTMLHeadingElement>;
   participantName: string | null;
-  onQueue: () => void;
+  services: VerificationServices;
   onExit: () => void;
   children: ReactNode;
 }) {
   return (
     <div className="idebku min-h-full bg-background font-sans text-foreground lg:grid lg:grid-cols-[234px_minmax(0,1fr)]">
-      <SideMenu onQueue={onQueue} />
+      <SideMenu services={services} />
       <div className="flex min-h-dvh min-w-0 flex-col">
         <div className="flex min-h-[58px] items-center gap-3 border-b border-border bg-surface-elevated px-4 sm:px-6">
           <span className="rounded-[3px] bg-surface px-3 py-2 font-display text-caption font-medium">
@@ -135,11 +144,33 @@ export function IdebkuShell({
           <div className="ml-auto">{action}</div>
         </div>
         <div className="flex flex-1 flex-col gap-6 px-3 py-6 sm:px-6">
+          {/* Menu samping tidak tampil di HP. */}
+          {services.onOnline && services.onWalkin && (
+            <nav
+              aria-label="Pilih layanan"
+              className="grid grid-cols-2 gap-2 lg:hidden"
+            >
+              {serviceItems(services).map(({ label, current, open }) => (
+                <button
+                  key={label}
+                  type="button"
+                  aria-current={current ? "page" : undefined}
+                  onClick={open}
+                  className={cn(
+                    plainButtonClass,
+                    current && "border-(--idebku-line) font-semibold",
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </nav>
+          )}
           {children}
         </div>
         <p className="px-4 pb-4 font-display text-caption text-fg2 sm:px-6">
-          Layar latihan KLASIK, bukan aplikasi iDebKu. Semua data fiktif dan
-          hasilnya belum disimpan.
+          Layar latihan KLASIK, bukan aplikasi iDebKu. Keputusan tersimpan di
+          Riwayat latihan.
         </p>
       </div>
     </div>

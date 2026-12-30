@@ -477,6 +477,10 @@ export default defineConfig({
       testMatch: "klasik-api.spec.ts",
     },
     {
+      name: "klasik-walkin-real-backend",
+      testMatch: "klasik-walkin-api.spec.ts",
+    },
+    {
       // Needs storage-api, which CI and the bootstrap script leave out.
       name: "klasik-documents-real-backend",
       testMatch: "klasik-documents-api.spec.ts",

@@ -31,18 +31,21 @@ function ReadOnlyField({
 export function WalkinStep4({
   state,
   dispatch,
+  onSubmit,
 }: {
   state: WalkinState;
   dispatch: (action: WalkinAction) => void;
+  onSubmit: () => void;
 }) {
   const { draft, consentAccepted, errors } = state;
+  const saving = state.status === "saving";
 
   return (
     <form
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
-        dispatch({ type: "SUBMIT_APPLICATION", now: Date.now() });
+        onSubmit();
       }}
       className="flex flex-col gap-6"
     >
@@ -182,6 +185,7 @@ export function WalkinStep4({
           <input
             type="checkbox"
             checked={consentAccepted}
+            disabled={saving || state.status === "save-failed"}
             onChange={(e) =>
               dispatch({ type: "TOGGLE_CONSENT", accepted: e.target.checked })
             }
@@ -204,9 +208,15 @@ export function WalkinStep4({
         )}
       </div>
 
+      {state.saveError && (
+        <p role="alert" className="text-body font-medium text-(--idebku-red)">
+          {state.saveError}
+        </p>
+      )}
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
+          disabled={saving}
           onClick={() => dispatch({ type: "PREV_STEP" })}
           className={plainButtonClass}
         >
@@ -214,10 +224,14 @@ export function WalkinStep4({
         </button>
         <button
           type="submit"
-          disabled={!consentAccepted}
+          disabled={!consentAccepted || saving}
           className={redButtonClass}
         >
-          Ajukan Permohonan
+          {saving
+            ? "Mengirim…"
+            : state.status === "save-failed"
+              ? "Kirim lagi"
+              : "Ajukan Permohonan"}
         </button>
       </div>
     </form>

@@ -8,16 +8,20 @@ import { klasikApi } from "../../../lib/klasik";
 
 const MODES = [
   {
+    id: "alur",
+    label: "Walk-in lalu verifikasi",
+    detail:
+      "Layani konsumen dan input datanya, lalu verifikasi permohonan itu.",
+  },
+  {
     id: "verification",
-    label: "Verifikasi data",
-    detail: "Periksa permohonan iDeb, lalu setujui atau tolak.",
-    available: true,
+    label: "Verifikasi saja",
+    detail: "Periksa permohonan dari paket kasus, lalu setujui atau tolak.",
   },
   {
     id: "walk-in",
-    label: "Walk-in",
-    detail: "Simulasi pengisian formulir pendaftaran walk-in iDebKu.",
-    available: true,
+    label: "Walk-in saja",
+    detail: "Input data konsumen sampai nomor pendaftaran keluar.",
   },
 ] as const;
 
@@ -99,7 +103,7 @@ export function KlasikStartDialog({
 }) {
   const accountKey = useAuthStore((s) => s.session?.user?.id ?? null);
   const role = normalizeRole(useAuthStore((s) => s.profile?.role));
-  const [mode, setMode] = useState<KlasikStartMode>("verification");
+  const [mode, setMode] = useState<KlasikStartMode>("alur");
   const [pack, dispatch] = useReducer(packageReducer, {
     status: "loading",
   });
@@ -151,7 +155,6 @@ export function KlasikStartDialog({
               type="radio"
               name="klasik-mode"
               checked={mode === item.id}
-              disabled={!item.available}
               onChange={() => setMode(item.id)}
             />
             <span>

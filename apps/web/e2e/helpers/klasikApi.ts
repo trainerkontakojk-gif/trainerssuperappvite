@@ -8,8 +8,12 @@ import {
   type KlasikDecision,
   type KlasikPackage,
   type KlasikPackageInput,
+  type CreateKlasikWalkin,
+  type KlasikWalkin,
+  type VerifyKlasikWalkin,
 } from "@trainers/types";
 import { toApplication } from "../../../api/src/services/klasik/application";
+import { toWalkinApplication } from "../../../api/src/services/klasik/walkin-application";
 import { reviewDecision } from "../../../api/src/services/klasik/review";
 import { companyCase, deceasedCase, personCase } from "./klasikCases";
 
@@ -75,6 +79,7 @@ export function createKlasikApi() {
   const documentUrls: Record<string, string> = {};
   const urls = () => new Map(Object.entries(documentUrls));
   const sessions = new Map<string, KlasikSession>();
+  const walkins = new Map<string, KlasikWalkin>();
   const calls: string[] = [];
   /** Jawaban galat untuk permintaan yang cocok. */
   let failure: {
@@ -139,6 +144,51 @@ export function createKlasikApi() {
         updatedAt: entry.reviewedAt,
       });
       return entry;
+    }
+    if (resource === "walkins") {
+      if (!id)
+        return {
+          items: [...walkins.values()].reverse().map((item) => {
+            const { application: _a, verification: _v, ...rest } = item;
+            return rest;
+          }),
+          next: null,
+        };
+      const walkin = walkins.get(id);
+      if (method === "DELETE") return walkins.delete(id) && null;
+      if (method === "GET") return walkin;
+      if (action === "verification") {
+        const verification = {
+          ...(body as VerifyKlasikWalkin),
+          reviewedAt: new Date().toISOString(),
+        };
+        walkins.set(id, { ...walkin!, status: "verified", verification });
+        return verification;
+      }
+      const { data, photos, ...rest } = body as CreateKlasikWalkin;
+      const registration = "WI/PS/DPLK/301226/42475248444342";
+      const createdAt = new Date().toISOString();
+      walkins.set(id, {
+        ...rest,
+        id,
+        status: "registered",
+        ownerName: "Admin Contoh",
+        isOwner: true,
+        registration,
+        debtorName: data.namaLengkap,
+        createdAt,
+        application: toWalkinApplication(
+          { id, registration, data, registeredAt: createdAt },
+          new Map(
+            Object.entries(photos).map(([slot, url]) => [
+              `${id}/${slot}.jpg`,
+              url,
+            ]),
+          ),
+        ),
+        verification: null,
+      });
+      return { id, registration };
     }
     if (resource === "settings") return { cases, packages, documentUrls };
     if (resource === "documents") {
@@ -214,6 +264,9 @@ export function createKlasikApi() {
 
   return {
     calls,
+    walkins: () => [...walkins.values()],
+    seedWalkin: (id: string, input: CreateKlasikWalkin) =>
+      answer("POST", "/walkins/" + id, input),
     seedDecision: (id: string, input: KlasikSubmission) =>
       answer("POST", "/sessions/" + id, input),
     cases: () => cases,

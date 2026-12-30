@@ -9,9 +9,14 @@ import {
   expectHermetic,
   openHermeticShell,
 } from "./helpers/hermeticShell";
+import type { CreateKlasikWalkin } from "@trainers/types";
 import { createKlasikApi } from "./helpers/klasikApi";
+import { walkinData } from "./helpers/klasikWalkinData";
 import { assertLocalDevOnlyTargetAt } from "./helpers/sidakJadwalShiftingHarness";
 import { findLowContrastText, setDocumentTheme } from "./helpers/textContrast";
+
+const PIXEL =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 
 async function sampleDocument(page: Page) {
   const png = await page.evaluate(() => {
@@ -33,8 +38,11 @@ async function sampleDocument(page: Page) {
   return Buffer.from(png.split(",")[1], "base64");
 }
 
-async function openWalkinFromLanding(page: Page) {
-  const api = createKlasikApi();
+async function openWalkinFromLanding(
+  page: Page,
+  api = createKlasikApi(),
+  mode: "alur" | "walk-in" = "walk-in",
+) {
   const audit = await openHermeticShell(page, {
     path: "/klasik",
     auth: { role: "admin" },
@@ -44,14 +52,16 @@ async function openWalkinFromLanding(page: Page) {
     .getByRole("button", { name: "Mulai simulasi" })
     .click({ timeout: 20000 });
   const picker = page.getByRole("dialog", { name: "Mulai simulasi" });
-  const walkinRadio = picker.getByRole("radio", { name: /Walk-in/ });
+  const walkinRadio = picker.getByRole("radio", {
+    name: mode === "alur" ? /Walk-in lalu verifikasi/ : /Walk-in saja/,
+  });
   await expect(walkinRadio).toBeEnabled();
   await walkinRadio.check();
   await expect(
     picker.getByRole("combobox", { name: "Paket kasus" }),
   ).toHaveCount(0);
   await picker.getByRole("button", { name: "Mulai", exact: true }).click();
-  await expect(page).toHaveURL(/\/klasik\?tahap=walk-in/);
+  await expect(page).toHaveURL(new RegExp(`/klasik\\?tahap=${mode}`));
   return audit;
 }
 
@@ -71,6 +81,50 @@ async function requestRegistration(page: Page) {
 
   await page.getByRole("button", { name: "Selanjutnya" }).click();
 }
+
+/** Dari cek layanan sampai layar konfirmasi, dengan data fiktif. */
+async function fillForm(page: Page) {
+  await requestRegistration(page);
+  await page.getByRole("button", { name: "Ya", exact: true }).click();
+  const data = walkinData();
+  await page.getByLabel(/NAMA LENGKAP DEBITUR/i).fill(data.namaLengkap);
+  await page
+    .getByLabel(/JENIS KELAMIN DEBITUR/i)
+    .selectOption(data.jenisKelamin);
+  await page.getByLabel(/TEMPAT LAHIR DEBITUR/i).fill(data.tempatLahir);
+  await page.getByLabel(/TANGGAL LAHIR DEBITUR/i).fill(data.tanggalLahir);
+  await page.getByLabel(/^ALAMAT DEBITUR/i).fill(data.alamat);
+  await page.getByLabel(/PROVINSI DEBITUR/i).selectOption(data.provinsi);
+  await page
+    .getByLabel(/KABUPATEN\/KOTA DEBITUR/i)
+    .selectOption(data.kabupatenKota);
+  await page.getByLabel(/ALAMAT EMAIL AKTIF/i).fill(data.email);
+  await page.getByLabel(/NOMOR HANDPHONE/i).fill(data.noHandphone);
+  await page
+    .getByLabel(/TUJUAN PERMOHONAN INFORMASI DEBITUR/i)
+    .selectOption(data.tujuanPermohonan);
+  await page.getByLabel(/NAMA IBU KANDUNG DEBITUR/i).fill(data.namaIbuKandung);
+  await page.getByRole("button", { name: "Selanjutnya" }).click();
+  for (const label of [
+    /UNGGAH IDENTITAS ASLI/i,
+    /UNGGAH FOTO DIRI DENGAN IDENTITAS ASLI/i,
+    /UNGGAH FOTO DIRI MENGIKUTI GAMBAR BERIKUT/i,
+  ])
+    await page.getByLabel(label).setInputFiles({
+      name: "foto.png",
+      mimeType: "image/png",
+      buffer: await sampleDocument(page),
+    });
+  await page.getByRole("button", { name: "Selanjutnya" }).click();
+  await page.getByRole("checkbox", { name: /Saya menyatakan/i }).check();
+}
+
+const seed = (mode: "alur" | "walk-in"): CreateKlasikWalkin => ({
+  mode,
+  participantName: "Budi Santoso",
+  data: walkinData(),
+  photos: { ktp: PIXEL, "foto-ktp": PIXEL, "foto-diri": PIXEL },
+});
 
 test.describe("KLASIK Walk-in (hermetic)", () => {
   test.beforeAll(async () => {
@@ -94,13 +148,13 @@ test.describe("KLASIK Walk-in (hermetic)", () => {
     await picker.getByRole("radio", { name: /Peserta resmi/ }).check();
     for (const control of [
       picker.getByRole("heading", { name: "Mulai simulasi" }),
-      picker.getByRole("radio", { name: /Walk-in/ }),
+      picker.getByRole("radio", { name: /Walk-in saja/ }),
       picker.getByRole("button", { name: "Mulai", exact: true }),
     ]) {
       await control.scrollIntoViewIfNeeded();
       await expect(control).toBeInViewport({ ratio: 1 });
     }
-    await picker.getByRole("radio", { name: /Walk-in/ }).check();
+    await picker.getByRole("radio", { name: /Walk-in saja/ }).check();
     await page.screenshot({ path: test.info().outputPath("pendek.png") });
     await picker.getByRole("radio", { name: /Diri sendiri/ }).check();
     await picker.getByRole("button", { name: "Mulai", exact: true }).click();
@@ -386,6 +440,188 @@ test.describe("KLASIK Walk-in (hermetic)", () => {
       await expect(expired).toBeVisible();
       await expired.getByRole("button", { name: "Ulangi Simulasi" }).click();
       await expect(page.getByLabel(/NOMOR IDENTITAS DEBITUR/i)).toHaveValue("");
+      expectHermetic(audit);
+    },
+  );
+
+  test(
+    "Walk-in lalu verifikasi: gagal kirim bisa diulang, lalu permohonan yang sama diverifikasi",
+    { tag: "@hp" },
+    async ({ page }) => {
+      const api = createKlasikApi();
+      const audit = await openWalkinFromLanding(page, api, "alur");
+      await fillForm(page);
+
+      api.failNext("POST /walkins/", 503, "Server sedang sibuk.");
+      await page.getByRole("button", { name: "Ajukan Permohonan" }).click();
+      await expect(page.getByRole("alert")).toContainText(
+        "Server sedang sibuk.",
+      );
+      await page.getByRole("button", { name: "Kirim lagi" }).click();
+      const success = page.getByRole("dialog", {
+        name: "Pendaftaran Berhasil",
+      });
+      await expect(success).toBeVisible();
+      const [saved] = api.walkins();
+      await expect(success).toContainText(saved.registration);
+      expect(api.walkins()).toHaveLength(1);
+      const sent = api.calls.filter((call) => call.startsWith("POST /walkins"));
+      expect(new Set(sent).size).toBe(1);
+      await page.screenshot({ path: test.info().outputPath("berhasil.png") });
+      await success
+        .getByRole("button", { name: "Lanjut ke verifikasi" })
+        .click();
+
+      await expect(
+        page.getByRole("heading", { level: 1, name: "Layanan Walk In" }),
+      ).toBeVisible();
+      await page.getByRole("button", { name: /^Pilih .*Rudi Hartono/ }).click();
+      await page.screenshot({ path: test.info().outputPath("antrean.png") });
+      await page.getByRole("button", { name: "Proses", exact: true }).click();
+      await expect(
+        page.getByRole("heading", { name: "Verifikasi Layanan Walk In" }),
+      ).toBeVisible();
+      await page.getByRole("button", { name: "Verifikasi Dukcapil" }).click();
+      await expect(
+        page.getByRole("img", { name: /Identitas Asli/ }).first(),
+      ).toBeVisible();
+      await page.screenshot({
+        path: test.info().outputPath("verifikasi.png"),
+        fullPage: true,
+      });
+      await page.getByRole("button", { name: "Tolak", exact: true }).click();
+      await page
+        .getByRole("combobox", { name: "Alasan" })
+        .selectOption("Dokumen Tidak Jelas");
+      await page.getByLabel("Keterangan Lainnya").fill("Foto KTP buram.");
+      await page.getByRole("button", { name: "Tambah Alasan" }).click();
+      await page.getByRole("button", { name: "Tolak", exact: true }).click();
+      await page.getByRole("button", { name: "Ya, tolak" }).click();
+      await expect(
+        page.getByRole("region", { name: "Keputusan terkirim" }),
+      ).toContainText("Foto KTP buram.");
+      expect(api.walkins()[0].status).toBe("verified");
+
+      // Setelah dimuat ulang keputusannya tetap ada, tanpa penilaian otomatis.
+      await page.reload();
+      await expect(
+        page.getByRole("region", { name: "Keputusan terkirim" }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Bahas jawaban" }),
+      ).toHaveCount(0);
+
+      // Paket dari trainer tetap di Layanan Online.
+      await page.getByRole("button", { name: "Layanan Online" }).click();
+      await expect(
+        page.getByRole("heading", { level: 1, name: "Layanan Online" }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: /^Pilih .*Sari Wulandari/ }),
+      ).toBeVisible();
+      await page
+        .getByRole("button", { name: "Layanan Walk In" })
+        .last()
+        .click();
+      await expect(
+        page.getByRole("heading", { level: 1, name: "Layanan Walk In" }),
+      ).toBeVisible();
+      expectHermetic(audit);
+    },
+  );
+
+  test("Walk-in saja berhenti di nomor pendaftaran", async ({ page }) => {
+    const api = createKlasikApi();
+    const audit = await openWalkinFromLanding(page, api);
+    await fillForm(page);
+    await page.getByRole("button", { name: "Ajukan Permohonan" }).click();
+    const success = page.getByRole("dialog", { name: "Pendaftaran Berhasil" });
+    await expect(success).toBeVisible();
+    await expect(
+      success.getByRole("button", { name: "Lanjut ke verifikasi" }),
+    ).toHaveCount(0);
+    expect(api.walkins()[0].mode).toBe("walk-in");
+    expectHermetic(audit);
+  });
+
+  test("foto yang rusak dikembalikan ke langkah unggah", async ({ page }) => {
+    const api = createKlasikApi();
+    await openWalkinFromLanding(page, api);
+    await fillForm(page);
+    await page.getByRole("button", { name: "Kembali", exact: true }).click();
+    await page.getByLabel(/UNGGAH IDENTITAS ASLI/i).setInputFiles({
+      name: "rusak.png",
+      mimeType: "image/png",
+      buffer: Buffer.from("bukan gambar"),
+    });
+    await page.getByRole("button", { name: "Selanjutnya" }).click();
+    await page.getByRole("button", { name: "Ajukan Permohonan" }).click();
+    await expect(
+      page.getByRole("heading", { name: /UNGGAH DOKUMEN PENDUKUNG/i }),
+    ).toBeVisible();
+    await expect(page.getByRole("alert")).toContainText("tidak bisa dibaca");
+    expect(api.walkins()).toHaveLength(0);
+  });
+
+  test(
+    "Riwayat menampilkan data dan foto Walk-in, bisa dilanjutkan, dan bisa dihapus",
+    { tag: "@hp" },
+    async ({ page }) => {
+      const api = createKlasikApi();
+      const id = "7a1c0000-0000-4000-8000-000000000001";
+      api.seedWalkin(id, seed("alur"));
+      const audit = await openHermeticShell(page, {
+        path: "/klasik",
+        auth: { role: "admin" },
+        beforeNavigate: (target) => api.install(target),
+      });
+      const openRecord = async () => {
+        await page
+          .getByRole("button", { name: "Riwayat latihan" })
+          .click({ timeout: 20000 });
+        await page
+          .getByRole("button", { name: "Lihat data Rudi Hartono" })
+          .click();
+      };
+      await openRecord();
+      const history = page.getByRole("dialog", { name: "Riwayat latihan" });
+      await expect(history).toContainText("3201010101900001");
+      await expect(history).toContainText("Belum diverifikasi");
+      await expect(history.getByRole("img")).toHaveCount(3);
+      await history
+        .getByRole("button", { name: "Lanjutkan ke verifikasi" })
+        .click();
+      await expect(
+        page.getByRole("heading", { level: 1, name: "Layanan Walk In" }),
+      ).toBeVisible();
+      await page.getByRole("button", { name: "Selesai latihan" }).click();
+
+      await openRecord();
+      await history
+        .getByRole("button", { name: "Hapus data dan foto" })
+        .click();
+      const confirm = page.getByRole("dialog", {
+        name: "Hapus data walk-in ini?",
+      });
+      await page.screenshot({ path: test.info().outputPath("hapus.png") });
+      await confirm.getByRole("button", { name: "Batal" }).click();
+      expect(api.walkins()).toHaveLength(1);
+
+      await history
+        .getByRole("button", { name: "Hapus data dan foto" })
+        .click();
+      api.failNext("DELETE /walkins/", 502, "Fotonya belum bisa dihapus.");
+      await confirm.getByRole("button", { name: "Hapus", exact: true }).click();
+      await expect(history.getByRole("alert")).toContainText(
+        "Fotonya belum bisa dihapus.",
+      );
+      await page.screenshot({ path: test.info().outputPath("rincian.png") });
+      await history
+        .getByRole("button", { name: "Hapus data dan foto" })
+        .click();
+      await confirm.getByRole("button", { name: "Hapus", exact: true }).click();
+      await expect(history).toContainText("Belum ada data Walk-in.");
+      expect(api.walkins()).toHaveLength(0);
       expectHermetic(audit);
     },
   );
