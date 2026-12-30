@@ -35,6 +35,8 @@ Lane C. Mengimplementasikan alur latihan Walk-in KLASIK dalam bahasa Indonesia y
   - Nomor identitas dan data pemohon dalam tes bersifat fiktif; tidak ada permintaan ke jaringan eksternal.
   - Mendukung desktop dan HP (`@hp`) tanpa overflow horizontal dan memenuhi kontras teks.
 
+- **Pembaruan 30 Desember 2026**: pilihan paket dihapus dari dialog mulai, dialog bisa digulir di layar pendek, dan verifikasi memakai format nomor yang sama (`formatKlasikRegistration`). Untuk kasus tersimpan, 14 angkanya tetap dan unik per nomor kasus.
+
 ## Design
 
 - **Satu reducer eksplisit (`apps/web/src/routes/klasik/walkin/walkinState.ts`)**:

@@ -185,7 +185,7 @@ export function SimulationSubjectPicker({
         aria-modal="true"
         aria-labelledby="sim-subject-title"
         aria-describedby="sim-subject-description"
-        className="w-full max-w-md rounded-lg border bg-[var(--surface)] p-5 text-[var(--fg)]"
+        className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-lg border bg-[var(--surface)] p-5 text-[var(--fg)]"
         style={{ borderColor: "var(--border)" }}
         onClick={(e) => e.stopPropagation()}
       >

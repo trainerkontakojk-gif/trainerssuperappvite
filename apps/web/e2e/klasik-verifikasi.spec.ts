@@ -14,6 +14,7 @@ import { assertLocalDevOnlyTargetAt } from "./helpers/sidakJadwalShiftingHarness
 import { findLowContrastText, setDocumentTheme } from "./helpers/textContrast";
 
 async function openQueue(page: Page, api = createKlasikApi()) {
+  api.keepOnlyPackage("Lengkap semua jenis");
   const audit = await openHermeticShell(page, {
     path: "/klasik",
     auth: { role: "admin" },
@@ -33,9 +34,8 @@ async function openQueue(page: Page, api = createKlasikApi()) {
   await expect(
     picker.getByRole("radio", { name: /Verifikasi data/ }),
   ).toBeChecked();
-  await picker
-    .getByRole("combobox", { name: "Paket kasus" })
-    .selectOption({ label: "Lengkap semua jenis (6 kasus)" });
+  await expect(picker.getByRole("combobox")).toHaveCount(0);
+  await expect(picker).toContainText("Lengkap semua jenis, 6 kasus");
   await page.screenshot({ path: test.info().outputPath("pilihan.png") });
   await picker.getByRole("button", { name: "Mulai", exact: true }).click();
   await expect(
@@ -144,7 +144,7 @@ test.describe("KLASIK verifikasi (hermetic)", () => {
   }) => {
     const api = createKlasikApi();
     await openQueue(page, api);
-    api.packages()[1].caseIds.splice(1);
+    api.packages()[0].caseIds.splice(1);
     await page.reload();
     await openCase(page, "Sari Wulandari");
     await page.getByRole("button", { name: "Setuju", exact: true }).click();

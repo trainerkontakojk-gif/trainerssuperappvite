@@ -1,3 +1,4 @@
+import { formatKlasikRegistration } from "@trainers/types";
 import sideFour from "./assets/hand-four.png";
 import sideFive from "./assets/hand-five.png";
 import belowFour from "./assets/below-four.png";
@@ -121,18 +122,10 @@ export function generateSimulatedRegistrationCode(
       : jenisDebitur === "Debitur Meninggal Dunia"
         ? "MD"
         : "PS";
-  const date = new Intl.DateTimeFormat("en-GB", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "2-digit",
-    timeZone: "Asia/Jakarta",
-  })
-    .format(now)
-    .replaceAll("/", "");
   const seq = Array.from({ length: 14 }, () =>
     Math.floor(Math.random() * 10),
   ).join("");
-  return `WI/${debtorCode}/DPLK/${date}/${seq}`;
+  return formatKlasikRegistration("WI", debtorCode, now, seq);
 }
 
 const registrationDeadline = new Intl.DateTimeFormat("id-ID", {

@@ -55,6 +55,7 @@ export function createKlasikApi() {
     number: index + 1,
     isActive: true,
     version: 1,
+    createdAt: CREATED_AT,
   }));
   let packages: KlasikPackage[] = [
     {
@@ -92,6 +93,7 @@ export function createKlasikApi() {
         number: current?.number ?? cases.length + 1,
         isActive: current?.isActive ?? true,
         version: (current?.version ?? 0) + 1,
+        createdAt: current?.createdAt ?? CREATED_AT,
       };
       cases = current
         ? cases.map((item) => (item.id === saved.id ? saved : item))
@@ -216,6 +218,10 @@ export function createKlasikApi() {
       answer("POST", "/sessions/" + id, input),
     cases: () => cases,
     packages: () => packages,
+    /** Latihan memakai paket pertama; sisakan paket yang diuji. */
+    keepOnlyPackage(title: string) {
+      packages = packages.filter((item) => item.title === title);
+    },
     failNext(call: string, status: number, message: string) {
       failure = { call, status, message, once: true };
     },

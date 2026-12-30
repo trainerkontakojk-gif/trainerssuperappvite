@@ -206,7 +206,7 @@ test("antrean mengikuti urutan paket dan tidak membawa kunci jawaban", async () 
 
   const applications = await openPackage(paket.id);
   expect(applications.map(({ id }) => id)).toEqual([company.id, blurred.id]);
-  expect(applications[0].registration).toMatch(/^OL\/BU\/LATIHAN\/\d{4,}$/);
+  expect(applications[0].registration).toMatch(/^OL\/BU\/DPLK\/\d{6}\/\d{14}$/);
   expect(applications[0].files?.map(({ file }) => file)).toEqual([
     "NPWP badan usaha.pdf",
     "Akta pendirian.pdf",
@@ -308,7 +308,7 @@ test("pratinjau tidak menyimpan apa pun", async () => {
     input: deceasedCase({ irregularities: ["hubungan-keluarga-kosong"] }),
   });
   expect(status).toBe(200);
-  expect(body.data.registration).toBe("OL/MD/LATIHAN/BARU");
+  expect(body.data.registration).toMatch(/^OL\/MD\/DPLK\/\d{6}\/BARU$/);
   expect(body.data.files.map(({ file }: { file: string }) => file)).toEqual([
     "Akta kematian.pdf",
   ]);
@@ -327,6 +327,7 @@ test("migrasi mengisi enam kasus contoh yang lolos aturan sekarang", async () =>
     number: _number,
     isActive: _isActive,
     version: _version,
+    createdAt: _createdAt,
     ...input
   } of samples)
     expect(klasikCaseInputSchema.parse(input)).toEqual(input);

@@ -470,7 +470,7 @@ export function toApplication(
   registeredAt: string,
   documentUrls: ReadonlyMap<string, string>,
 ): KlasikApplication {
-  const registration = klasikRegistration(item, number);
+  const registration = klasikRegistration(item, number, registeredAt);
   return {
     id,
     version,

@@ -77,6 +77,37 @@ test.describe("KLASIK Walk-in (hermetic)", () => {
     await assertLocalDevOnlyTargetAt(APP_ORIGIN);
   });
 
+  test("Walk-in tetap bisa dipilih untuk peserta resmi di layar pendek", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 460 });
+    const api = createKlasikApi();
+    const audit = await openHermeticShell(page, {
+      path: "/klasik",
+      auth: { role: "admin" },
+      beforeNavigate: (target) => api.install(target),
+    });
+    await page
+      .getByRole("button", { name: "Mulai simulasi" })
+      .click({ timeout: 20000 });
+    const picker = page.getByRole("dialog", { name: "Mulai simulasi" });
+    await picker.getByRole("radio", { name: /Peserta resmi/ }).check();
+    for (const control of [
+      picker.getByRole("heading", { name: "Mulai simulasi" }),
+      picker.getByRole("radio", { name: /Walk-in/ }),
+      picker.getByRole("button", { name: "Mulai", exact: true }),
+    ]) {
+      await control.scrollIntoViewIfNeeded();
+      await expect(control).toBeInViewport({ ratio: 1 });
+    }
+    await picker.getByRole("radio", { name: /Walk-in/ }).check();
+    await page.screenshot({ path: test.info().outputPath("pendek.png") });
+    await picker.getByRole("radio", { name: /Diri sendiri/ }).check();
+    await picker.getByRole("button", { name: "Mulai", exact: true }).click();
+    await expect(page).toHaveURL(/tahap=walk-in/);
+    expectHermetic(audit);
+  });
+
   test("laptop: alur lengkap 6 layar Walk-in hingga pendaftaran berhasil", async ({
     page,
   }) => {
