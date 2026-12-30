@@ -80,6 +80,7 @@ export function createKlasikApi() {
   const urls = () => new Map(Object.entries(documentUrls));
   const sessions = new Map<string, KlasikSession>();
   const walkins = new Map<string, KlasikWalkin>();
+  const assigned = new Map<string, string>();
   const calls: string[] = [];
   /** Jawaban galat untuk permintaan yang cocok. */
   let failure: {
@@ -89,8 +90,45 @@ export function createKlasikApi() {
     once: boolean;
   } | null = null;
 
-  const answer = (method: string, path: string, body: unknown): unknown => {
+  const packageOptions = () =>
+    packages.map(({ id, title, caseIds }) => ({
+      id,
+      title,
+      caseCount: cases.filter(
+        (entry) => caseIds.includes(entry.id) && isKlasikCaseInQueue(entry),
+      ).length,
+    }));
+
+  const answer = (
+    method: string,
+    path: string,
+    body: unknown,
+    participantId: string | null = null,
+  ): unknown => {
     const [resource, id, action] = path.split("/").filter(Boolean);
+    if (resource === "practice-package")
+      return (
+        packageOptions().find((item) =>
+          participantId
+            ? item.id === assigned.get(participantId)
+            : item.caseCount > 0,
+        ) ?? null
+      );
+    if (resource === "assignments") {
+      if (method === "GET")
+        return [...assigned].map(([participantId, packageId]) => ({
+          participantId,
+          scenarios: packages
+            .filter((item) => item.id === packageId)
+            .map(({ id, title }) => ({ id, title })),
+          assignedAt: CREATED_AT,
+        }));
+      const input = body as { participantIds: string[]; packageId: string };
+      for (const person of input.participantIds)
+        if (id === "remove") assigned.delete(person);
+        else assigned.set(person, input.packageId);
+      return null;
+    }
     const save = (input: KlasikCaseInput, current?: KlasikCase): KlasikCase => {
       const saved: KlasikCase = {
         ...input,
@@ -233,14 +271,7 @@ export function createKlasikApi() {
           ? [toApplication(item, item, CREATED_AT, urls())]
           : [];
       });
-    if (method === "GET")
-      return packages.map(({ caseIds, ...item }) => ({
-        id: item.id,
-        title: item.title,
-        caseCount: cases.filter(
-          (entry) => caseIds.includes(entry.id) && isKlasikCaseInQueue(entry),
-        ).length,
-      }));
+    if (method === "GET") return packageOptions();
     if (method === "DELETE") {
       packages = packages.filter((item) => item.id !== id);
       return null;
@@ -269,6 +300,10 @@ export function createKlasikApi() {
       answer("POST", "/walkins/" + id, input),
     seedDecision: (id: string, input: KlasikSubmission) =>
       answer("POST", "/sessions/" + id, input),
+    assign(participantIds: string[], title: string) {
+      const target = packages.find((item) => item.title === title)!;
+      for (const person of participantIds) assigned.set(person, target.id);
+    },
     cases: () => cases,
     packages: () => packages,
     /** Latihan memakai paket pertama; sisakan paket yang diuji. */
@@ -288,10 +323,8 @@ export function createKlasikApi() {
     install: async (page: Page) => {
       await page.route("**/api/v1/klasik/**", async (route) => {
         const request = route.request();
-        const path = new URL(request.url()).pathname.replace(
-          "/api/v1/klasik",
-          "",
-        );
+        const url = new URL(request.url());
+        const path = url.pathname.replace("/api/v1/klasik", "");
         const call = `${request.method()} ${path}`;
         calls.push(call);
         if (failure && call.startsWith(failure.call)) {
@@ -306,7 +339,12 @@ export function createKlasikApi() {
         await route.fulfill({
           json: {
             success: true,
-            data: answer(request.method(), path, request.postDataJSON()),
+            data: answer(
+              request.method(),
+              path,
+              request.postDataJSON(),
+              url.searchParams.get("participantId"),
+            ),
           },
         });
       });

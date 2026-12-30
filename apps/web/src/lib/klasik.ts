@@ -1,4 +1,5 @@
 import type {
+  AssignKlasikPackage,
   KlasikRoomStatus,
   KlasikRoom,
   KlasikReportRow,
@@ -21,6 +22,7 @@ import type {
   KlasikWalkinPage,
   KlasikWalkinVerification,
   VerifyKlasikWalkin,
+  SimulationAssignmentSummary,
 } from "@trainers/types";
 import { unwrapResponse } from "./api";
 import { klasikClient } from "./api/rpc-client";
@@ -58,6 +60,25 @@ export const klasikApi = {
     unwrapResponse(
       await klasikClient.sessions[":id"].$post({ param: { id }, json }),
     ),
+  /** `null`: the participant linked to this account, or oneself. */
+  practicePackage: async (
+    participantId: string | null,
+  ): Promise<KlasikPackageOption | null> =>
+    unwrapResponse(
+      await klasikClient["practice-package"].$get({
+        query: participantId ? { participantId } : {},
+      }),
+    ),
+  assignments: async (): Promise<SimulationAssignmentSummary[]> =>
+    unwrapResponse(await klasikClient.assignments.$get()),
+  assignPackage: async (json: AssignKlasikPackage) => {
+    await unwrapResponse(await klasikClient.assignments.$put({ json }));
+  },
+  removeAssignments: async (participantIds: string[]) => {
+    await unwrapResponse(
+      await klasikClient.assignments.remove.$post({ json: { participantIds } }),
+    );
+  },
   walkins: async (before?: string): Promise<KlasikWalkinPage> =>
     unwrapResponse(await klasikClient.walkins.$get({ query: { before } })),
   walkin: async (id: string): Promise<KlasikWalkin> =>

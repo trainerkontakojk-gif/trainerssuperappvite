@@ -11,7 +11,7 @@ import {
 
 /** What the picked participant gets; never names the scenario. */
 const PARTICIPANT_NOTES: Record<
-  AssignmentStatus | "pdkt" | "klasik",
+  AssignmentStatus | "pdkt",
   { title: string; detail: string }
 > = {
   loading: {
@@ -34,10 +34,6 @@ const PARTICIPANT_NOTES: Record<
     title: "Hanya email Anda yang terbuka",
     detail: "Email peserta lain terkunci.",
   },
-  klasik: {
-    title: "Hasil belum disimpan",
-    detail: "Latihan ini belum masuk riwayat peserta.",
-  },
 };
 
 export function SimulationSubjectPicker({
@@ -50,11 +46,14 @@ export function SimulationSubjectPicker({
   description = "Pilih peserta latihan. Batal tidak membuat sesi atau memicu AI.",
   confirmLabel = "Mulai",
   confirmDisabled = false,
+  participantNote,
+  onParticipantChange,
   children,
 }: {
   accountKey: string | null;
   canPickParticipant: boolean;
-  module: AssignableModule | "pdkt" | "klasik";
+  /** `null`: the module checks assignments itself and passes a note. */
+  module: AssignableModule | "pdkt" | null;
   onConfirm: (
     selection: SimulationSubjectSelection,
     /** Name of the picked participant; null for "Diri sendiri". */
@@ -66,19 +65,27 @@ export function SimulationSubjectPicker({
   confirmLabel?: string;
   /** Syarat tambahan modul, mis. mikrofon Telefun belum siap. */
   confirmDisabled?: boolean;
+  /** Menggantikan catatan bawaan di bawah nama peserta. */
+  participantNote?: { title: string; detail: string };
+  /** `null` untuk "Diri sendiri" atau belum ada yang dipilih. */
+  onParticipantChange?: (participantId: string | null) => void;
   /** Baris tambahan di bawah pilihan peserta, mis. cek mikrofon. */
   children?: ReactNode;
 }) {
   const subject = useSimulationSubject(accountKey);
   const picked = subject.mode === "participant" ? subject.selected : null;
   const assignment = useAssignmentStatus(
-    module === "pdkt" || module === "klasik" ? null : module,
+    module === "pdkt" ? null : module,
     picked?.id ?? null,
   );
   const note =
-    PARTICIPANT_NOTES[
-      module === "pdkt" || module === "klasik" ? module : assignment
-    ];
+    participantNote ??
+    PARTICIPANT_NOTES[module === "pdkt" ? module : assignment];
+  const pickedId = picked?.id ?? null;
+  useEffect(
+    () => onParticipantChange?.(pickedId),
+    [onParticipantChange, pickedId],
+  );
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
   const dialogRef = useRef<HTMLDivElement>(null);
