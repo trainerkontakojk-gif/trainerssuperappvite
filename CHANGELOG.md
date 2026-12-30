@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-30
 
+- fix(deps): Naikkan `parse5` ke 8.1.1 (GHSA-wp8c-jm64-5g84). Hanya dipakai `jsdom` di unit test, tidak ikut ke aplikasi produksi.
 - fix(deps): Naikkan `minimatch` ke 11.0.25 (GHSA-p9q2-3w37-w9wr) untuk server statis web dan ESLint, supaya audit dependensi prod di CI lulus lagi.
 - feat(klasik): Aktifkan latihan Walk-in dari cek identitas hingga penyalinan kode pendaftaran simulasi. Panduan swafoto memakai peraga fiktif buatan AI.
 - feat(klasik): Foto dan dokumen permohonan terbuka di jendela melayang seperti iDebKu, bukan dialog yang mengaburkan halaman. Jendelanya bisa digeser, ditarik dari semua sisi, dibuka beberapa sekaligus, dan punya tujuh tombol iDebKu (perbesar, perkecil, sebelumnya, layar penuh, berikutnya, kembalikan, putar). Zoom juga lewat roda mouse, trackpad, dan cubitan di HP; ukuran foto tidak ikut berubah saat jendela ditarik. PDF tetap di tab baru. `klasik-verifikasi.spec.ts` RED lalu GREEN, termasuk `@hp`; helper `discuss` di spec itu kini menunggu antrean selesai dimuat

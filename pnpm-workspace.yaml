@@ -37,6 +37,8 @@ overrides:
   serve-handler@6.1.7>minimatch: 11.0.25
   # Same advisories on the dev-only eslint tree (eslint, @eslint/config-array).
   "minimatch@>=11.0.0 <11.0.25": 11.0.25
+  # GHSA-wp8c-jm64-5g84: parse5 >=8.1.1 (dev-only, jsdom transitive).
+  parse5@^8: 8.1.1
   # GHSA-37g9-w4hg-h9qr, GHSA-8862-65x6-997w, GHSA-25qv-j4h4-x525: ws >=8.23.4 (telefun direct, @google/genai transitive).
   ws@^8: 8.23.4
   # cross-spawn <7.1.0 advisory; reached only via serve>clipboardy>execa.
