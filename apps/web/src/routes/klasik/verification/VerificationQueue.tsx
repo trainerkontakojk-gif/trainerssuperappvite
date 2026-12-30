@@ -16,7 +16,6 @@ import { TableFooter } from "./IdebkuShell";
 
 export interface CaseResult {
   attempt: SubmittedAttempt;
-  reviewedAt: Date;
 }
 /** Hasil terakhir per permohonan untuk sesi ini. */
 export type CaseResults = Readonly<Record<string, CaseResult>>;
@@ -34,7 +33,7 @@ const COLUMNS = [
   { key: "registeredAt", label: "Tanggal Pendaftaran" },
   { key: "office", label: "Nama Satker" },
   { key: "officer", label: "Petugas Verifikasi" },
-  { key: "reviewedAt", label: "Tanggal Verifikasi" },
+  { key: "verifiedAt", label: "Tanggal Verifikasi" },
   { key: "status", label: "Status Pendaftaran" },
 ] as const;
 type ColumnKey = (typeof COLUMNS)[number]["key"];
@@ -51,6 +50,7 @@ function toRow(
   item: KlasikApplication,
   result: CaseResult | undefined,
   officer: string,
+  startedAt: Date,
 ): QueueRow {
   return {
     id: item.id,
@@ -61,8 +61,8 @@ function toRow(
     name: item.name,
     registeredAt: formatDate(new Date(item.registeredAt)),
     office: OFFICE,
-    officer: result ? officer : "",
-    reviewedAt: result ? formatDate(result.reviewedAt) : "",
+    officer,
+    verifiedAt: formatDate(startedAt),
     status: result ? DONE : WAITING,
   };
 }
@@ -146,12 +146,15 @@ function FilterCard({
 export function VerificationQueue({
   applications,
   officer,
+  startedAt,
   results,
   selectedId,
   onSelect,
 }: {
   applications: readonly KlasikApplication[];
   officer: string;
+  /** Waktu simulasi dimulai, bukan waktu keputusan dikirim. */
+  startedAt: Date;
   results: CaseResults;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
@@ -163,7 +166,7 @@ export function VerificationQueue({
   );
   const [search, setSearch] = useState<Filters>({});
   const rows = applications
-    .map((item) => toRow(item, results[item.id], officer))
+    .map((item) => toRow(item, results[item.id], officer, startedAt))
     .filter((row) => row.status.startsWith(status) && matches(row, search));
 
   return (

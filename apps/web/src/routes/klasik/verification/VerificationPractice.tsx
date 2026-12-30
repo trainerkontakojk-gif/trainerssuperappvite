@@ -1,10 +1,11 @@
 import { useEffect, useReducer, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Eye } from "lucide-react";
-import type { KlasikApplication } from "@trainers/types";
+import type { KlasikApplication, KlasikSession } from "@trainers/types";
 import { cn } from "@/lib/utils";
 import { apiErrorMessage } from "../../../lib/api";
 import { klasikApi } from "../../../lib/klasik";
+import { useAuthStore } from "../../../store/authStore";
 import { cardClass, plainButtonClass, titleActionClass } from "./idebkuStyles";
 import { IdebkuShell } from "./IdebkuShell";
 import { VerificationQueue, type CaseResults } from "./VerificationQueue";
@@ -48,6 +49,15 @@ function queueReducer(_state: QueueState, event: QueueEvent): QueueState {
   }
 }
 
+/**
+ * Server baru menyimpan sesi saat keputusan pertama. Tanpa waktu mulai dari tab
+ * ini, keputusan pertama (atau waktu bergabung di latihan bersama) dipakai.
+ */
+function sessionStart(session: KlasikSession, startedAt: string | null) {
+  const saved = session.entries[0]?.reviewedAt ?? session.updatedAt;
+  return new Date(Math.min(Date.parse(saved), Date.parse(startedAt ?? saved)));
+}
+
 /** Antrean satu paket dan detail permohonannya, dengan tampilan iDebKu. */
 export function VerificationPractice({
   packageId,
@@ -55,6 +65,7 @@ export function VerificationPractice({
   applicationId,
   walkinId,
   participantName,
+  startedAt,
 }: {
   packageId: string;
   sessionId: string | undefined;
@@ -62,13 +73,19 @@ export function VerificationPractice({
   /** Permohonan Walk-in dari latihan yang sama, bila ada. */
   walkinId: string | undefined;
   participantName: string | null;
+  /** Kosong untuk latihan yang dibuka lagi. */
+  startedAt: string | null;
 }) {
   const navigate = useNavigate();
   const [queue, dispatch] = useReducer(queueReducer, { status: "loading" });
   const [attemptNumber, setAttemptNumber] = useState(0);
   const [initialSession] = useState(sessionId);
   const [id] = useState(() => sessionId ?? crypto.randomUUID());
+  const accountName = useAuthStore((state) => state.profile?.full_name);
   const [name, setName] = useState(participantName);
+  const [started, setStarted] = useState(() =>
+    startedAt ? new Date(startedAt) : new Date(),
+  );
   const [results, setResults] = useState<CaseResults>({});
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -106,15 +123,17 @@ export function VerificationPractice({
             return;
           }
           setName(session.participantName);
+          setStarted(sessionStart(session, startedAt));
           setResults(
             Object.fromEntries(
-              session.entries.map(({ caseId, reviewedAt, ...entry }) => [
-                caseId,
-                {
-                  attempt: { ...entry, status: "submitted" as const },
-                  reviewedAt: new Date(reviewedAt),
-                },
-              ]),
+              session.entries.map(
+                ({ caseId, reviewedAt: _reviewedAt, ...entry }) => [
+                  caseId,
+                  {
+                    attempt: { ...entry, status: "submitted" as const },
+                  },
+                ],
+              ),
             ),
           );
         }
@@ -135,7 +154,7 @@ export function VerificationPractice({
     return () => {
       current = false;
     };
-  }, [packageId, attemptNumber, initialSession]);
+  }, [packageId, attemptNumber, initialSession, startedAt]);
 
   const shared = queue.status === "ready" && queue.shared;
   useEffect(() => {
@@ -231,7 +250,7 @@ export function VerificationPractice({
           onBack={() => open()}
           submitted={results[active.id]?.attempt}
           onSubmitted={async (attempt) => {
-            const saved = await klasikApi.submit(id, {
+            await klasikApi.submit(id, {
               packageId,
               participantName: name,
               caseId: active.id,
@@ -250,7 +269,7 @@ export function VerificationPractice({
 
             setResults((current) => ({
               ...current,
-              [active.id]: { attempt, reviewedAt: new Date(saved.reviewedAt) },
+              [active.id]: { attempt },
             }));
             setSelectedId(null);
           }}
@@ -297,7 +316,8 @@ export function VerificationPractice({
     content = (
       <VerificationQueue
         applications={applications}
-        officer={name ?? "Anda"}
+        officer={name ?? (accountName || "Anda")}
+        startedAt={started}
         results={results}
         selectedId={selectedId}
         onSelect={setSelectedId}
