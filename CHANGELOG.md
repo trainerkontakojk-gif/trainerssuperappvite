@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-30
 
+- ci: tes tampilan (`web-e2e-hermetic`) dibagi menjadi tujuh job yang jalan bersamaan, dari tiga, karena bagian ketiga sendirian menentukan lama CI (median 11,9 menit dari 37 run sukses pertama kali jalan, 29-30 Des 2026; job lain paling lama sekitar 5 menit). Semua langkah dan daftar spec tetap sama, hanya pindah job. Check `web-e2e-hermetic` tetap ada dan sekarang membaca hasil semua bagian langsung dari `needs`. Kode aplikasi dan langkah deploy tidak berubah
 - feat(klasik): Tambah Latihan bersama khusus Admin. Pemandu membagikan kode, memantau progres tiap lima detik, dan mengakhiri sesi. Terapkan migrasi `20261230080000_klasik_rooms.sql` sebelum rilis.
 - feat(klasik): Admin dapat membandingkan dua latihan selesai dengan paket dan versi kasus yang sama melalui Riwayat latihan.
 

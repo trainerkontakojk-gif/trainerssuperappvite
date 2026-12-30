@@ -137,12 +137,13 @@ jobs:
   # (plans/markdown/animasi-beranda-ranking.md): the new spec plus the specs of
   # the two screens it touches. The Dashboard SIDAK redesign
   # (plans/markdown/redesign-dashboard-sidak.md) adds its own spec.
-  # Dibagi tiga job yang jalan bersamaan (masing-masing sekitar 4 menit tes),
-  # karena satu job berisi semua langkah ini menjadi bagian terlama CI (median
-  # 12,3 menit, 10-24 Des 2026). Setiap langkah dan daftar spec tetap sama,
-  # hanya pindah job. Langkah baru masuk ke bagian yang paling ringan.
+  # Dibagi tujuh job yang jalan bersamaan, masing-masing sekitar 4 menit tes,
+  # karena bagian terlama menentukan lama seluruh CI: satu job butuh median
+  # 12,3 menit (10-24 Des 2026), dan bagian terberat dari tiga job tumbuh lagi
+  # menjadi 11,9 menit (29-30 Des 2026). Langkah baru masuk ke bagian yang
+  # paling ringan; bila satu bagian melewati sekitar 6 menit, pecah lagi.
   web-e2e-hermetic-1:
-    name: web-e2e-hermetic (1/3, Beranda, Ranking, tanda simpan)
+    name: web-e2e-hermetic (1/7, Beranda, Ranking, ruang nonton)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -173,10 +174,50 @@ jobs:
           sidebar-nav-state.spec.ts
           --reporter=line
 
+      # Ruang nonton live (plans/markdown/ruang-nonton-live.md): kendali
+      # trainer, penonton berakun, dan tamu tanpa akun; ukuran HP lewat @hp.
+      - name: Hermetic browser E2E (ruang nonton)
+        if: ${{ !cancelled() }}
+        working-directory: apps/web
+        run: >-
+          pnpm exec playwright test
+          ruang-nonton.spec.ts
+          --project=chromium
+          --reporter=line
+
+      # Pindah halaman lebih cepat (plans/markdown/pindah-halaman-cepat.md):
+      # data terakhir tampil saat halaman dibuka lagi, kode halaman diunduh
+      # saat tautan menu di-hover, profil tidak dibaca ulang tiap pindah.
+      - name: Hermetic browser E2E (pindah halaman lebih cepat)
+        if: ${{ !cancelled() }}
+        working-directory: apps/web
+        run: >-
+          pnpm exec playwright test
+          pindah-halaman-cepat.spec.ts
+          --reporter=line
+
+  web-e2e-hermetic-2:
+    name: web-e2e-hermetic (2/7, input temuan, penugasan, periode SIDAK)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Install Chrome for browser E2E
+        working-directory: apps/web
+        run: pnpm exec playwright install --with-deps chrome
+
       # Tanda simpan berhasil di Input temuan SIDAK
       # (plans/markdown/tanda-simpan.md), bersama dua spec halaman yang sama.
       - name: Hermetic browser E2E (tanda simpan, input temuan)
-        if: ${{ !cancelled() }}
         working-directory: apps/web
         run: >-
           pnpm exec playwright test
@@ -197,19 +238,22 @@ jobs:
           --project=chromium
           --reporter=line
 
-      # Ruang nonton live (plans/markdown/ruang-nonton-live.md): kendali
-      # trainer, penonton berakun, dan tamu tanpa akun; ukuran HP lewat @hp.
-      - name: Hermetic browser E2E (ruang nonton)
+      # Pergantian tahun periode QA (Januari mulai 16 Desember): tahun depan
+      # harus bisa dipilih di Data & laporan sejak 16 Desember, di tahun
+      # berapa pun, dan di pemilih Tahun halaman Agen.
+      # Pasangannya di API: sidak-period-rollover-real-backend.
+      - name: Hermetic browser E2E (pergantian tahun periode SIDAK)
         if: ${{ !cancelled() }}
         working-directory: apps/web
         run: >-
           pnpm exec playwright test
-          ruang-nonton.spec.ts
-          --project=chromium
+          sidak-period-rollover-web.spec.ts
+          sidak-period-rollover-defaults.spec.ts
+          sidak-agents-year-picker.spec.ts
           --reporter=line
 
-  web-e2e-hermetic-2:
-    name: web-e2e-hermetic (2/3, SIDAK dan Monitoring)
+  web-e2e-hermetic-3:
+    name: web-e2e-hermetic (3/7, SIDAK lain, Profiler, Log Aktivitas)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -227,37 +271,9 @@ jobs:
         working-directory: apps/web
         run: pnpm exec playwright install --with-deps chrome
 
-      # Step sendiri supaya daftar spec Beranda dan Ranking (bagian 1) tetap
-      # milik PR lain; langkah sesudahnya tetap jalan bila step ini gagal,
-      # supaya satu kegagalan tidak menutupi yang lain.
-      - name: Hermetic browser E2E (detail agen, matriks)
-        working-directory: apps/web
-        run: >-
-          pnpm exec playwright test
-          sidak-agent-detail-matrix.spec.ts
-          sidak-agent-slide-quadrant.spec.ts
-          sidak-agent-slide-download.spec.ts
-          --reporter=line
-
-      # Animasi Dashboard dan Heatmap SIDAK
-      # (plans/markdown/animasi-dashboard-heatmap.md), bersama spec halaman
-      # yang sama, plus redesign Dashboard SIDAK
-      # (plans/markdown/redesign-dashboard-sidak.md).
-      - name: Hermetic browser E2E (Dashboard dan Heatmap SIDAK)
-        if: ${{ !cancelled() }}
-        working-directory: apps/web
-        run: >-
-          pnpm exec playwright test
-          motion-dashboard-heatmap.spec.ts
-          sidak-dashboard-insights-charts.spec.ts
-          sidak-dashboard-redesign.spec.ts
-          sidak-heatmap-time.spec.ts
-          --reporter=line
-
       # Spec yang pernah usang karena tidak dijalankan CI
       # (plans/markdown/log-aktivitas-dan-ci-spec.md). Tes HP lewat @hp.
       - name: Hermetic browser E2E (SIDAK lain, Profiler, Log Aktivitas, biaya KETIK)
-        if: ${{ !cancelled() }}
         working-directory: apps/web
         run: >-
           pnpm exec playwright test
@@ -274,18 +290,50 @@ jobs:
           --project=chromium
           --reporter=line
 
-      # Pergantian tahun periode QA (Januari mulai 16 Desember): tahun depan
-      # harus bisa dipilih di Data & laporan sejak 16 Desember, di tahun
-      # berapa pun, dan di pemilih Tahun halaman Agen.
-      # Pasangannya di API: sidak-period-rollover-real-backend.
-      - name: Hermetic browser E2E (pergantian tahun periode SIDAK)
+  web-e2e-hermetic-4:
+    name: web-e2e-hermetic (4/7, Dashboard SIDAK, Monitoring, Kegiatan)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Install Chrome for browser E2E
+        working-directory: apps/web
+        run: pnpm exec playwright install --with-deps chrome
+
+      # Animasi Dashboard dan Heatmap SIDAK
+      # (plans/markdown/animasi-dashboard-heatmap.md), bersama spec halaman
+      # yang sama, plus redesign Dashboard SIDAK
+      # (plans/markdown/redesign-dashboard-sidak.md).
+      - name: Hermetic browser E2E (Dashboard dan Heatmap SIDAK)
+        working-directory: apps/web
+        run: >-
+          pnpm exec playwright test
+          motion-dashboard-heatmap.spec.ts
+          sidak-dashboard-insights-charts.spec.ts
+          sidak-dashboard-redesign.spec.ts
+          sidak-heatmap-time.spec.ts
+          --reporter=line
+
+      # Step sendiri supaya daftar spec Beranda dan Ranking (bagian 1) tetap
+      # milik PR lain; langkah sesudahnya tetap jalan bila step ini gagal,
+      # supaya satu kegagalan tidak menutupi yang lain.
+      - name: Hermetic browser E2E (detail agen, matriks)
         if: ${{ !cancelled() }}
         working-directory: apps/web
         run: >-
           pnpm exec playwright test
-          sidak-period-rollover-web.spec.ts
-          sidak-period-rollover-defaults.spec.ts
-          sidak-agents-year-picker.spec.ts
+          sidak-agent-detail-matrix.spec.ts
+          sidak-agent-slide-quadrant.spec.ts
+          sidak-agent-slide-download.spec.ts
           --reporter=line
 
       # Animasi Monitoring, Kegiatan dan Riwayat latihan
@@ -306,8 +354,8 @@ jobs:
           practice-staff-history-pdkt-review.spec.ts
           --reporter=line
 
-  web-e2e-hermetic-3:
-    name: web-e2e-hermetic (3/3, TNA, Telefun, ukuran HP)
+  web-e2e-hermetic-5:
+    name: web-e2e-hermetic (5/7, TNA dan EFEK)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -346,26 +394,33 @@ jobs:
           efek-import-lifecycle.spec.ts
           --reporter=line
 
+  web-e2e-hermetic-6:
+    name: web-e2e-hermetic (6/7, Telefun, pengaturan latihan, KLASIK)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Install Chrome for browser E2E
+        working-directory: apps/web
+        run: pnpm exec playwright install --with-deps chrome
+
       # Reaksi konsumen Telefun saat dipotong agen: Marah dan Kritis menegur
       # wajar tetapi tetap memberi giliran (full duplex GPT-Live 1.1).
       - name: Hermetic browser E2E (reaksi Telefun saat dipotong, prompt ringkas)
-        if: ${{ !cancelled() }}
         working-directory: apps/web
         run: >-
           pnpm exec playwright test
           telefun-interruption-reaction.spec.ts
           telefun-prompt-ringkas.spec.ts
-          --reporter=line
-
-      # Pindah halaman lebih cepat (plans/markdown/pindah-halaman-cepat.md):
-      # data terakhir tampil saat halaman dibuka lagi, kode halaman diunduh
-      # saat tautan menu di-hover, profil tidak dibaca ulang tiap pindah.
-      - name: Hermetic browser E2E (pindah halaman lebih cepat)
-        if: ${{ !cancelled() }}
-        working-directory: apps/web
-        run: >-
-          pnpm exec playwright test
-          pindah-halaman-cepat.spec.ts
           --reporter=line
 
       # Pengaturan PDKT tiga tab (plans/markdown/pdkt-pengaturan-tiga-tab.md):
@@ -405,13 +460,31 @@ jobs:
           --project=chromium
           --reporter=line
 
+  web-e2e-hermetic-7:
+    name: web-e2e-hermetic (7/7, ukuran HP)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Install Chrome for browser E2E
+        working-directory: apps/web
+        run: pnpm exec playwright install --with-deps chrome
+
       # Ukuran HP: project "hp" (Pixel 7) menjalankan setiap tes bertanda
       # @hp, jadi tes HP baru ikut CI tanpa menambah daftar di sini
       # (AGENTS.md, bagian Tests). Hanya file yang memuat @hp yang diberikan
       # ke Playwright: beberapa spec real-backend membaca
       # apps/api/.env.integration saat dimuat, dan file itu tidak ada di CI.
       - name: Hermetic browser E2E (ukuran HP, semua tes @hp)
-        if: ${{ !cancelled() }}
         working-directory: apps/web
         run: |
           set -euo pipefail
@@ -423,22 +496,28 @@ jobs:
           printf 'Spec dengan tes @hp: %s\n' "${specs[*]}"
           pnpm exec playwright test "${specs[@]}" --project=hp --reporter=line
 
-  # Nama check lama tetap ada: job ini lulus hanya bila ketiga bagian di atas
+  # Nama check lama tetap ada: job ini lulus hanya bila semua bagian di atas
   # lulus, jadi aturan branch atau kebiasaan yang menunggu "web-e2e-hermetic"
-  # tidak berubah.
+  # tidak berubah. Bagian baru wajib ditambahkan ke "needs"; hasilnya dibaca
+  # dari situ, jadi tidak ada daftar kedua yang bisa terlewat.
   web-e2e-hermetic:
-    needs: [web-e2e-hermetic-1, web-e2e-hermetic-2, web-e2e-hermetic-3]
+    needs:
+      - web-e2e-hermetic-1
+      - web-e2e-hermetic-2
+      - web-e2e-hermetic-3
+      - web-e2e-hermetic-4
+      - web-e2e-hermetic-5
+      - web-e2e-hermetic-6
+      - web-e2e-hermetic-7
     if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
       - name: Semua bagian hermetic browser E2E lulus
         env:
-          PART_1: ${{ needs.web-e2e-hermetic-1.result }}
-          PART_2: ${{ needs.web-e2e-hermetic-2.result }}
-          PART_3: ${{ needs.web-e2e-hermetic-3.result }}
+          PARTS: ${{ toJSON(needs) }}
         run: |
-          echo "Bagian 1: $PART_1, bagian 2: $PART_2, bagian 3: $PART_3"
-          [ "$PART_1" = success ] && [ "$PART_2" = success ] && [ "$PART_3" = success ]
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$PARTS"
+          jq -e 'length > 0 and all(.[]; .result == "success")' <<<"$PARTS"
 
   changelog:
     runs-on: ubuntu-latest
