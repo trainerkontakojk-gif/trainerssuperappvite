@@ -37,6 +37,8 @@ Lane C. Mengimplementasikan alur latihan Walk-in KLASIK dalam bahasa Indonesia y
 
 - **Pembaruan 30 Desember 2026**: pilihan paket dihapus dari dialog mulai, dialog bisa digulir di layar pendek, dan verifikasi memakai format nomor yang sama (`formatKlasikRegistration`). Untuk kasus tersimpan, 14 angkanya tetap dan unik per nomor kasus.
 
+- **Diganti 30 Desember 2026**: isian dan foto kini disimpan di server dan alurnya bisa berlanjut ke verifikasi. Kontrak yang berlaku: `klasik-alur-walkin.md`.
+
 ## Design
 
 - **Satu reducer eksplisit (`apps/web/src/routes/klasik/walkin/walkinState.ts`)**:

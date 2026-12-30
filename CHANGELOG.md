@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-30
 
+- feat(klasik): Walk-in bisa langsung berlanjut ke verifikasi. Dialog mulai punya tiga jenis latihan (Walk-in lalu verifikasi, Verifikasi saja, Walk-in saja), dan permohonan yang baru didaftarkan muncul di antrean Layanan Walk In dengan nomor yang sama. Isian, tiga foto, dan keputusannya tersimpan di server, bisa dibuka lagi di Riwayat latihan, dan bisa dihapus pengelola KLASIK beserta fotonya. Terapkan migrasi `20261230130000_klasik_walkins.sql` sebelum rilis.
 - test(klasik): Tes kasus contoh mengabaikan `createdAt`, metadata server yang kini ikut dikirim untuk nomor pendaftaran.
 - fix(klasik): Mulai simulasi tidak lagi menampilkan pilihan paket; Verifikasi data memakai paket pertama yang punya kasus aktif. Dialog peserta kini bisa digulir di layar pendek, jadi Walk-in dan tombol Mulai tidak terpotong (juga di KETIK, PDKT, dan Telefun). Nomor pendaftaran di verifikasi memakai format iDebKu yang sama dengan Walk-in (`OL/PS/DPLK/ddmmyy/14 angka`).
 - fix(deps): Naikkan `semver` 6 ke 6.3.2 (GHSA-rfgr-cjwv-66j6). Hanya dipakai plugin ESLint React, tidak ikut ke aplikasi produksi.

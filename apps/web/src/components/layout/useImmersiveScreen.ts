@@ -9,6 +9,8 @@ export function useImmersiveScreen(): boolean {
   return (
     pathname === "/klasik" &&
     "tahap" in search &&
-    (search.tahap === "verifikasi" || search.tahap === "walk-in")
+    (search.tahap === "verifikasi" ||
+      search.tahap === "walk-in" ||
+      search.tahap === "alur")
   );
 }

@@ -16,6 +16,11 @@ import type {
   KlasikReview,
   KlasikSettings,
   KlasikUploadedDocument,
+  CreateKlasikWalkin,
+  KlasikWalkin,
+  KlasikWalkinPage,
+  KlasikWalkinVerification,
+  VerifyKlasikWalkin,
 } from "@trainers/types";
 import { unwrapResponse } from "./api";
 import { klasikClient } from "./api/rpc-client";
@@ -53,6 +58,33 @@ export const klasikApi = {
     unwrapResponse(
       await klasikClient.sessions[":id"].$post({ param: { id }, json }),
     ),
+  walkins: async (before?: string): Promise<KlasikWalkinPage> =>
+    unwrapResponse(await klasikClient.walkins.$get({ query: { before } })),
+  walkin: async (id: string): Promise<KlasikWalkin> =>
+    unwrapResponse(await klasikClient.walkins[":id"].$get({ param: { id } })),
+  /** Repeating the same id never saves a second one. */
+  saveWalkin: async (
+    id: string,
+    json: CreateKlasikWalkin,
+  ): Promise<{ id: string; registration: string }> =>
+    unwrapResponse(
+      await klasikClient.walkins[":id"].$post({ param: { id }, json }),
+    ),
+  verifyWalkin: async (
+    id: string,
+    json: VerifyKlasikWalkin,
+  ): Promise<KlasikWalkinVerification> =>
+    unwrapResponse(
+      await klasikClient.walkins[":id"].verification.$post({
+        param: { id },
+        json,
+      }),
+    ),
+  deleteWalkin: async (id: string) => {
+    await unwrapResponse(
+      await klasikClient.walkins[":id"].$delete({ param: { id } }),
+    );
+  },
   settings: async (): Promise<KlasikSettings> =>
     unwrapResponse(await klasikClient.settings.$get()),
   /** Creates a case, or saves over the version that was opened. */

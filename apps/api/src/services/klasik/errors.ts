@@ -21,6 +21,15 @@ const errors = {
     409,
     "Keputusan atau paket sudah berubah. Muat ulang untuk memeriksa riwayat.",
   ],
+  KLASIK_WALKIN_MISSING: [404, "Data Walk-in ini sudah dihapus."],
+  KLASIK_WALKIN_CONFLICT: [
+    409,
+    "Permohonan ini sudah diverifikasi. Buka hasilnya di Riwayat latihan.",
+  ],
+  KLASIK_WALKIN_PHOTO_DELETE: [
+    502,
+    "Fotonya belum bisa dihapus, jadi datanya juga masih ada. Coba lagi.",
+  ],
   KLASIK_CASE_NOT_FOUND: [404, "Kasus ini sudah dihapus. Muat ulang daftar."],
   KLASIK_CASE_CHANGED: [
     409,

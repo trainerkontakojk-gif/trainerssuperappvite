@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import type { KlasikCase, KlasikUploadedDocument } from "@trainers/types";
 import type { Hono } from "hono";
 import { deceasedCase, personCase } from "./helpers/klasikCases";
+import { walkinData } from "./helpers/klasikWalkinData";
 import {
   createAdmin,
   createUserWithJwt,
@@ -175,4 +176,41 @@ test("berkas menggantikan ilustrasi; yang diganti atau dihapus ikut terhapus", a
   await api(`/cases/${item.id}`, "DELETE");
   expect(await exists(next.path)).toBe(false);
   expect(await exists(akta.path)).toBe(false);
+});
+
+test("foto Walk-in privat, tanpa lokasi, dan hilang bersama datanya", async () => {
+  const id = randomUUID();
+  const created = await api(`/walkins/${id}`, "POST", {
+    mode: "walk-in",
+    participantName: null,
+    data: walkinData(),
+    photos: { ktp: PHOTO, "foto-ktp": PHOTO, "foto-diri": PHOTO },
+  });
+  expect(created.status, JSON.stringify(created.body)).toBe(200);
+  const { body } = await api(`/walkins/${id}`);
+  const urls: string[] = body.data.application.photos.map(
+    (photo: { url: string }) => photo.url,
+  );
+  for (const url of urls) {
+    const response = await fetch(url);
+    expect(response.headers.get("content-type")).toBe("image/jpeg");
+    expect(Buffer.from(await response.arrayBuffer()).includes("Exif")).toBe(
+      false,
+    );
+  }
+  const photos = createAdmin(env).storage.from("klasik-walkins");
+  expect((await photos.list(id)).data).toHaveLength(3);
+  expect(
+    (await fetch(photos.getPublicUrl(`${id}/ktp.jpg`).data.publicUrl)).ok,
+  ).toBe(false);
+  const browser = createClient(env.apiUrl, env.anonKey, {
+    auth: { persistSession: false },
+    global: { headers: { Authorization: `Bearer ${manager.token}` } },
+  }).storage.from("klasik-walkins");
+  expect((await browser.download(`${id}/ktp.jpg`)).error).not.toBeNull();
+
+  expect((await api(`/walkins/${id}`, "DELETE")).status).toBe(200);
+  expect((await photos.list(id)).data).toEqual([]);
+  // Tautan yang sudah dibuka sebelumnya ikut mati.
+  for (const url of urls) expect((await fetch(url)).ok).toBe(false);
 });

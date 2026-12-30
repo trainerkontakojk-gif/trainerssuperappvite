@@ -2,6 +2,7 @@
 
 Satu baris per keputusan, terbaru di atas: tanggal, keputusannya, siapa yang memutuskan, dan alasan singkat. Untuk desain teknis yang panjang, pakai file di `docs/adr/`. Aturan yang dihapus dari `AGENTS.md` saat ditinjau juga dicatat di sini.
 
+- 2026-12-30: Walk-in KLASIK berlanjut ke verifikasi dengan nomor pendaftaran yang sama; Walk-in saja dan Verifikasi saja tetap bisa dipilih, dan Walk-in tidak dinilai otomatis. (Fajar) Isian dan tiga fotonya disimpan lengkap tanpa batas waktu untuk pembahasan, terlihat oleh akun pembuatnya dan pengelola KLASIK, sampai pengelola menghapus data dan foto bersama. (Fajar) Ini menggantikan keputusan bahwa Walk-in hanya diproses di browser. Hasil Dukcapil Walk-in selalu "Sesuai" karena KTP talent tidak punya data Dukcapil latihan. (Keputusan implementasi)
 - 2026-12-30: Peserta tidak memilih paket kasus saat mulai simulasi KLASIK; paket akan ditugaskan trainer. (Fajar) Sebelum penugasan tersedia, dipakai paket pertama yang punya kasus aktif, dan pemandu tetap bisa memilih paket di Latihan bersama. (Keputusan implementasi)
 - 2026-12-30: Walk-in mengacak 4 atau 5 jari di samping atau di bawah wajah sekali per latihan. Nomor WI memuat jenis debitur, DPLK, tanggal WIB, dan 14 angka acak. (Fajar)
 - 2026-12-30: Latihan Walk-in KLASIK memproses data dan foto di browser serta memberi kode simulasi agar peserta bisa berlatih tanpa mengirim permohonan ke OJK. (Keputusan implementasi)

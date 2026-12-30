@@ -1,4 +1,5 @@
 import { useEffect, useReducer, useState } from "react";
+import type { KlasikWalkinMode } from "@trainers/types";
 import "./walkin.css";
 import portal from "./assets/portal.png";
 import ojk from "./assets/ojk.png";
@@ -17,6 +18,7 @@ import { WalkinStep1 } from "./WalkinStep1";
 import { WalkinStep2 } from "./WalkinStep2";
 import { WalkinStep3 } from "./WalkinStep3";
 import { WalkinStep4 } from "./WalkinStep4";
+import { submitWalkin } from "./submitWalkin";
 import { createInitialWalkinState, walkinReducer } from "./walkinState";
 
 function stepMetadata(
@@ -33,6 +35,8 @@ function stepMetadata(
     case "step3":
       return { number: 3, title: `UNGGAH DOKUMEN PENDUKUNG (${timer})` };
     case "step4":
+    case "saving":
+    case "save-failed":
     case "submitted":
     case "expired":
       return { number: 4, title: `KONFIRMASI REGISTRASI (${timer})` };
@@ -40,10 +44,15 @@ function stepMetadata(
 }
 
 export function WalkinPractice({
+  mode,
   participantName,
+  onContinue,
   onExit,
 }: {
+  mode: KlasikWalkinMode;
   participantName: string | null;
+  /** Verifikasi permohonan yang baru didaftarkan. */
+  onContinue: (id: string) => void;
   onExit: () => void;
 }) {
   const [state, dispatch] = useReducer(
@@ -77,6 +86,14 @@ export function WalkinPractice({
     document.querySelector("#konten-halaman")?.scrollTo(0, 0);
     window.scrollTo(0, 0);
   }, [step.number]);
+
+  const submit = async () => {
+    const event = { type: "SUBMIT_APPLICATION", now: Date.now() } as const;
+    const next = walkinReducer(state, event);
+    dispatch(event);
+    if (next.status === "saving")
+      dispatch(await submitWalkin(next, mode, participantName));
+  };
 
   const handleCopyCode = async () => {
     if (!state.registrationCode) return;
@@ -137,9 +154,10 @@ export function WalkinPractice({
         </div>
       </header>
 
-      {/* Pemberitahuan simulasi lokal */}
+      {/* Pemberitahuan penyimpanan */}
       <div role="note" className="px-4 py-1 text-center text-caption text-fg2">
-        Simulasi pelatihan KLASIK · Data hanya diproses di perangkat ini.
+        Simulasi pelatihan KLASIK · Data dan foto disimpan untuk pembahasan,
+        jadi sebaiknya pakai KTP contoh.
       </div>
 
       {/* Konten utama */}
@@ -200,8 +218,15 @@ export function WalkinPractice({
                   onOpenSelfieGuide={() => setInfoModal("swafoto")}
                 />
               )}
-              {(state.status === "step4" || state.status === "expired") && (
-                <WalkinStep4 state={state} dispatch={dispatch} />
+              {(state.status === "step4" ||
+                state.status === "saving" ||
+                state.status === "save-failed" ||
+                state.status === "expired") && (
+                <WalkinStep4
+                  state={state}
+                  dispatch={dispatch}
+                  onSubmit={() => void submit()}
+                />
               )}
             </div>
           </div>
@@ -254,6 +279,7 @@ export function WalkinPractice({
         <RegistrationSuccessModal
           registrationCode={state.registrationCode}
           copyStatus={state.copyStatus}
+          onContinue={mode === "alur" ? () => onContinue(state.id) : undefined}
           onCopy={handleCopyCode}
           onClose={() => dispatch({ type: "RESET" })}
         />

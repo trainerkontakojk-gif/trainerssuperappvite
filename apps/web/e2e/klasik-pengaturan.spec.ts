@@ -197,6 +197,7 @@ test.describe("Pengaturan KLASIK (hermetic)", () => {
     await dialog.getByRole("button", { name: "Tutup pengaturan" }).click();
 
     await page.getByRole("button", { name: "Mulai simulasi" }).click();
+    await page.getByRole("radio", { name: /Verifikasi saja/ }).check();
     await page.getByRole("button", { name: "Mulai", exact: true }).click();
     await page.getByRole("button", { name: /^Pilih .*Bagas/ }).click();
     await page.getByRole("button", { name: "Proses", exact: true }).click();
@@ -292,6 +293,7 @@ test.describe("Pengaturan KLASIK (hermetic)", () => {
     api.keepOnlyPackage("Paket ahli waris");
     await page.getByRole("button", { name: "Mulai simulasi" }).click();
     const picker = page.getByRole("dialog", { name: "Mulai simulasi" });
+    await picker.getByRole("radio", { name: /Verifikasi saja/ }).check();
     await expect(picker).toContainText("Paket ahli waris, 2 kasus");
     await picker.getByRole("button", { name: "Mulai", exact: true }).click();
     const rows = page.getByRole("button", { name: /^Pilih / });
