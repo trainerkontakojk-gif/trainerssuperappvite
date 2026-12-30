@@ -32,6 +32,7 @@ export * from "./simulation-assignments";
 export * from "./live-rooms";
 export * from "./indonesia-regions";
 export * from "./klasik";
+export * from "./klasik-walkin";
 export * from "./sidak-simulations";
 export * from "./ai-pricing";
 export * from "./practice-quota";

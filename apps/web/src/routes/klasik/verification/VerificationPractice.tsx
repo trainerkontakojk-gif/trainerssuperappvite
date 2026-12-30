@@ -5,16 +5,11 @@ import type { KlasikApplication } from "@trainers/types";
 import { cn } from "@/lib/utils";
 import { apiErrorMessage } from "../../../lib/api";
 import { klasikApi } from "../../../lib/klasik";
-import { cardClass, focusClass, plainButtonClass } from "./idebkuStyles";
+import { cardClass, plainButtonClass, titleActionClass } from "./idebkuStyles";
 import { IdebkuShell } from "./IdebkuShell";
 import { VerificationQueue, type CaseResults } from "./VerificationQueue";
 import { VerificationWorkspace } from "./VerificationWorkspace";
 
-/** Tombol di bilah judul iDebKu: "Proses" dan "Kembali Ke Daftar". */
-const titleActionClass = cn(
-  "inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-[3px] px-3 font-display text-caption font-medium disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-[34px]",
-  focusClass,
-);
 const CRUMBS = ["Verifikasi Dokumen", "Layanan Online"];
 
 type QueueState =
@@ -58,11 +53,14 @@ export function VerificationPractice({
   packageId,
   sessionId,
   applicationId,
+  walkinId,
   participantName,
 }: {
   packageId: string;
   sessionId: string | undefined;
   applicationId: string | undefined;
+  /** Permohonan Walk-in dari latihan yang sama, bila ada. */
+  walkinId: string | undefined;
   participantName: string | null;
 }) {
   const navigate = useNavigate();
@@ -172,21 +170,37 @@ export function VerificationPractice({
   // gulir layar sebelumnya.
   useEffect(() => headingRef.current?.focus(), [active?.id, queue.status]);
 
+  const here = {
+    tahap: "verifikasi",
+    paket: packageId,
+    ...(walkinId ? { walkin: walkinId, layanan: "online" as const } : {}),
+  } as const;
+  const session = sessionId ? { sesi: sessionId } : {};
   const open = (permohonan?: string) =>
     void navigate({
       to: "/klasik",
-      search: {
-        tahap: "verifikasi",
-        paket: packageId,
-        ...(sessionId ? { sesi: sessionId } : {}),
-        ...(permohonan ? { permohonan } : {}),
-      },
+      search: { ...here, ...session, ...(permohonan ? { permohonan } : {}) },
     });
   const onExit = () => void navigate({ to: "/klasik", search: {} });
   const shell = {
     headingRef,
     participantName: name,
-    onQueue: () => open(),
+    services: {
+      active: "online" as const,
+      onOnline: () => open(),
+      onWalkin: walkinId
+        ? () =>
+            void navigate({
+              to: "/klasik",
+              search: {
+                tahap: "verifikasi",
+                paket: packageId,
+                ...session,
+                walkin: walkinId,
+              },
+            })
+        : undefined,
+    },
     onExit,
   };
 
@@ -212,7 +226,7 @@ export function VerificationPractice({
       >
         <VerificationWorkspace
           key={active.id}
-          shared={shared}
+          canDiscuss={!shared}
           item={active}
           onBack={() => open()}
           submitted={results[active.id]?.attempt}
@@ -231,12 +245,7 @@ export function VerificationPractice({
               void navigate({
                 to: "/klasik",
                 replace: true,
-                search: {
-                  tahap: "verifikasi",
-                  paket: packageId,
-                  sesi: id,
-                  permohonan: active.id,
-                },
+                search: { ...here, sesi: id, permohonan: active.id },
               });
 
             setResults((current) => ({

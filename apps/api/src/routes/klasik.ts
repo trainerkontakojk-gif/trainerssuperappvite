@@ -3,6 +3,8 @@ import { zValidator } from "@hono/zod-validator";
 import { z } from "zod";
 import type { User } from "@supabase/supabase-js";
 import {
+  can,
+  createKlasikWalkinSchema,
   klasikSubmissionSchema,
   klasikCaseInputSchema,
   klasikPackageInputSchema,
@@ -12,6 +14,7 @@ import {
   updateKlasikCaseSchema,
   updateKlasikPackageSchema,
   uploadKlasikDocumentSchema,
+  verifyKlasikWalkinSchema,
 } from "@trainers/types";
 import { getActor, requireCapability } from "../middleware/role";
 import {
@@ -23,6 +26,7 @@ import * as rooms from "../services/klasik/rooms";
 import { uploadDocument } from "../services/klasik/documents";
 import { KlasikError } from "../services/klasik/errors";
 import { history, report, session, submit } from "../services/klasik/sessions";
+import * as walkins from "../services/klasik/walkins";
 import { reviewDecision } from "../services/klasik/review";
 import {
   createCase,
@@ -90,6 +94,10 @@ const json = <T extends z.ZodType>(schema: T) =>
 const idParam = zValidator("param", z.object({ id: z.uuid() }));
 const canManage = requireCapability("klasik.settings.manage");
 const canPractise = requireCapability("klasik.landing");
+const walkinViewer = (c: Context): walkins.WalkinViewer => {
+  const { id, role } = getActor(c);
+  return { id, manages: can(role, "klasik.settings.manage") };
+};
 
 /** plans/markdown/klasik-pengaturan.md */
 export const klasik = new Hono<{ Variables: Variables }>()
@@ -143,6 +151,57 @@ export const klasik = new Hono<{ Variables: Variables }>()
       respond(c, "SAVE", () =>
         submit(getActor(c).id, c.req.valid("param").id, c.req.valid("json")),
       ),
+  )
+  .get(
+    "/walkins",
+    canPractise,
+    zValidator(
+      "query",
+      z.object({ before: z.iso.datetime({ offset: true }).optional() }),
+    ),
+    (c) =>
+      respond(c, "LOAD", () =>
+        walkins.listWalkins(walkinViewer(c), c.req.valid("query").before),
+      ),
+  )
+  .get("/walkins/:id", canPractise, idParam, (c) =>
+    respond(c, "LOAD", () =>
+      walkins.getWalkin(walkinViewer(c), c.req.valid("param").id),
+    ),
+  )
+  .post(
+    "/walkins/:id",
+    canPractise,
+    idParam,
+    json(createKlasikWalkinSchema),
+    (c) =>
+      respond(c, "SAVE", () =>
+        walkins.createWalkin(
+          getActor(c).id,
+          c.req.valid("param").id,
+          c.req.valid("json"),
+        ),
+      ),
+  )
+  .post(
+    "/walkins/:id/verification",
+    canPractise,
+    idParam,
+    json(verifyKlasikWalkinSchema),
+    (c) =>
+      respond(c, "SAVE", () =>
+        walkins.verifyWalkin(
+          getActor(c).id,
+          c.req.valid("param").id,
+          c.req.valid("json"),
+        ),
+      ),
+  )
+  .delete("/walkins/:id", canManage, idParam, (c) =>
+    respond(c, "SAVE", async () => {
+      await walkins.deleteWalkin(c.req.valid("param").id);
+      return null;
+    }),
   )
   .get("/settings", canManage, (c) => respond(c, "LOAD", getSettings))
   .post("/documents", canManage, json(uploadKlasikDocumentSchema), (c) =>

@@ -630,6 +630,7 @@ jobs:
           --project simulation-assignments-real-backend
           --project live-rooms-real-backend
           --project klasik-real-backend
+          --project klasik-walkin-real-backend
           --project merged-permissive-policies-real-backend
           --project activity-logs-lockdown-real-backend
           --project qa-dashboard-summary-lockdown-real-backend

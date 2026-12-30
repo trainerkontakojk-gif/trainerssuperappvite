@@ -30,10 +30,10 @@ async function openQueue(page: Page, api = createKlasikApi()) {
   await expect(
     picker.getByRole("radio", { name: /Peserta resmi/ }),
   ).toBeVisible();
-  await expect(picker.getByRole("radio", { name: /Walk-in/ })).toBeEnabled();
   await expect(
-    picker.getByRole("radio", { name: /Verifikasi data/ }),
+    picker.getByRole("radio", { name: /Walk-in lalu verifikasi/ }),
   ).toBeChecked();
+  await picker.getByRole("radio", { name: /Verifikasi saja/ }).check();
   await expect(picker.getByRole("combobox")).toHaveCount(0);
   await expect(picker).toContainText("Lengkap semua jenis, 6 kasus");
   await page.screenshot({ path: test.info().outputPath("pilihan.png") });

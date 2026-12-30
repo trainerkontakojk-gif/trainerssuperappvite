@@ -1,4 +1,5 @@
 import { Comparison } from "./KlasikComparison";
+import { WalkinList, WalkinRecord } from "./WalkinHistory";
 import { useEffect, useReducer, useState } from "react";
 import type { KlasikReportRow, KlasikHistoryItem } from "@trainers/types";
 import {
@@ -16,13 +17,16 @@ type HistoryState =
   | { status: "loading" }
   | { status: "compare"; pair: [KlasikHistoryItem, KlasikHistoryItem] }
   | { status: "report"; item: KlasikHistoryItem }
+  | { status: "walkin"; id: string }
   | { status: "ready"; items: KlasikHistoryItem[] }
   | { status: "failed"; message: string };
 export function KlasikHistory({
   onOpen,
+  onVerifyWalkin,
   onClose,
 }: {
   onOpen: (item: KlasikHistoryItem) => void;
+  onVerifyWalkin: (id: string) => void;
   onClose: () => void;
 }) {
   const [selection, select] = useState<KlasikHistoryItem[]>([]);
@@ -71,9 +75,17 @@ export function KlasikHistory({
       <DialogContent className="max-h-[85dvh] overflow-y-auto">
         <DialogTitle>Riwayat latihan</DialogTitle>
         <DialogDescription>
-          30 latihan terakhir di akun ini. Latihan pribadi tersimpan setelah
-          keputusan pertama. Latihan bersama tercatat sejak Anda bergabung.
+          Data Walk-in, dan 30 latihan verifikasi paket terakhir di akun ini.
+          Latihan pribadi tersimpan setelah keputusan pertama. Latihan bersama
+          tercatat sejak Anda bergabung.
         </DialogDescription>
+        {state.status === "walkin" && (
+          <WalkinRecord
+            id={state.id}
+            back={() => dispatch({ status: "loading" })}
+            onVerify={() => onVerifyWalkin(state.id)}
+          />
+        )}
         {state.status === "compare" && (
           <Comparison
             pair={state.pair}
@@ -94,6 +106,12 @@ export function KlasikHistory({
               Coba lagi
             </Button>
           </div>
+        )}
+        {state.status === "ready" && (
+          <>
+            <WalkinList onOpen={(id) => dispatch({ status: "walkin", id })} />
+            <h3 className="border-t pt-4 font-semibold">Verifikasi paket</h3>
+          </>
         )}
         {state.status === "ready" &&
           (state.items.length === 0 ? (
@@ -125,7 +143,7 @@ export function KlasikHistory({
                     className="flex flex-wrap items-center justify-between gap-3 py-4"
                   >
                     <div className="min-w-0 basis-full wrap-anywhere sm:flex-1">
-                      <h3 className="font-semibold">{item.title}</h3>
+                      <h4 className="font-semibold">{item.title}</h4>
                       <p className="text-body">
                         {item.participantName ?? "Anda"} · {item.completed} dari{" "}
                         {item.total} kasus

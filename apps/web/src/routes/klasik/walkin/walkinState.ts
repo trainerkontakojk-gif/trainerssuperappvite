@@ -1,7 +1,6 @@
 import {
   SELFIE_POSES,
   generateCaptchaCode,
-  generateSimulatedRegistrationCode,
   validateWalkinDocument,
 } from "./walkinData";
 
@@ -13,6 +12,8 @@ export type WalkinStatus =
   | "step2"
   | "step3"
   | "step4"
+  | "saving"
+  | "save-failed"
   | "submitted"
   | "expired";
 
@@ -42,7 +43,12 @@ export interface WalkinDraft {
 export type WalkinErrorKey = keyof WalkinDraft | "consent";
 export type WalkinErrors = Partial<Record<WalkinErrorKey, string>>;
 
+export type WalkinPhotoField =
+  "dokumenKtp" | "dokumenSelfieKtp" | "dokumenSelfiePose";
+
 export interface WalkinState {
+  /** Tetap selama satu formulir: kirim ulang tidak menyimpan data kedua. */
+  id: string;
   status: WalkinStatus;
   pose: (typeof SELFIE_POSES)[number];
   draft: WalkinDraft;
@@ -51,6 +57,7 @@ export interface WalkinState {
   consentAccepted: boolean;
   registrationCode: string | null;
   copyStatus: "idle" | "failed" | "copied";
+  saveError: string | null;
   errors: WalkinErrors;
 }
 
@@ -58,7 +65,7 @@ export type WalkinAction =
   | { type: "UPDATE_FIELD"; field: keyof WalkinDraft; value: string }
   | {
       type: "SET_DOCUMENT";
-      field: "dokumenKtp" | "dokumenSelfieKtp" | "dokumenSelfiePose";
+      field: WalkinPhotoField;
       file: File | null;
     }
   | { type: "REFRESH_CAPTCHA" }
@@ -69,6 +76,9 @@ export type WalkinAction =
   | { type: "EXPIRE"; deadlineAt: number }
   | { type: "TOGGLE_CONSENT"; accepted: boolean }
   | { type: "SUBMIT_APPLICATION"; now: number }
+  | { type: "SAVED"; registrationCode: string }
+  | { type: "SAVE_FAILED"; message: string }
+  | { type: "PHOTO_UNREADABLE"; field: WalkinPhotoField }
   | { type: "COPY_RESULT"; result: "failed" | "copied" }
   | { type: "RESET" };
 
@@ -97,6 +107,7 @@ const INITIAL_DRAFT: WalkinDraft = {
 
 export function createInitialWalkinState(): WalkinState {
   return {
+    id: crypto.randomUUID(),
     status: "step1",
     draft: { ...INITIAL_DRAFT },
     pose: SELFIE_POSES[Math.floor(Math.random() * SELFIE_POSES.length)],
@@ -105,6 +116,7 @@ export function createInitialWalkinState(): WalkinState {
     consentAccepted: false,
     registrationCode: null,
     copyStatus: "idle",
+    saveError: null,
     errors: {},
   };
 }
@@ -249,6 +261,15 @@ export function walkinReducer(
         return { ...state, status: "step2", errors: {} };
       if (state.status === "step4")
         return { ...state, status: "step3", errors: {} };
+      // Isian bisa berubah setelah ini, jadi kiriman berikutnya data baru.
+      if (state.status === "save-failed")
+        return {
+          ...state,
+          id: crypto.randomUUID(),
+          status: "step3",
+          saveError: null,
+          errors: {},
+        };
       return state;
     }
 
@@ -282,6 +303,9 @@ export function walkinReducer(
     }
 
     case "SUBMIT_APPLICATION": {
+      // Batas waktu sudah dipenuhi saat pertama kali diajukan.
+      if (state.status === "save-failed")
+        return { ...state, status: "saving", saveError: null };
       if (state.status !== "step4") return state;
       if (state.deadlineAt === null || action.now >= state.deadlineAt)
         return { ...state, status: "expired" };
@@ -294,17 +318,35 @@ export function walkinReducer(
           },
         };
       }
-      return {
-        ...state,
-        status: "submitted",
-        registrationCode: generateSimulatedRegistrationCode(
-          state.draft.jenisDebitur,
-          action.now,
-        ),
-        copyStatus: "idle",
-        errors: {},
-      };
+      return { ...state, status: "saving", errors: {} };
     }
+
+    case "SAVED":
+      return state.status === "saving"
+        ? {
+            ...state,
+            status: "submitted",
+            registrationCode: action.registrationCode,
+            copyStatus: "idle",
+          }
+        : state;
+
+    case "SAVE_FAILED":
+      return state.status === "saving"
+        ? { ...state, status: "save-failed", saveError: action.message }
+        : state;
+
+    case "PHOTO_UNREADABLE":
+      return state.status === "saving"
+        ? {
+            ...state,
+            status: "step3",
+            draft: { ...state.draft, [action.field]: null },
+            errors: {
+              [action.field]: "Foto ini tidak bisa dibaca. Pilih foto lain.",
+            },
+          }
+        : state;
 
     case "COPY_RESULT":
       return { ...state, copyStatus: action.result };

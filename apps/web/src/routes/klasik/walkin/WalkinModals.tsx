@@ -72,11 +72,14 @@ export function PreRegisterConfirmModal({
 export function RegistrationSuccessModal({
   registrationCode,
   copyStatus,
+  onContinue,
   onCopy,
   onClose,
 }: {
   registrationCode: string;
   copyStatus: "idle" | "failed" | "copied";
+  /** Kosong pada Walk-in saja. */
+  onContinue?: () => void;
   onCopy: () => void;
   onClose: () => void;
 }) {
@@ -98,7 +101,7 @@ export function RegistrationSuccessModal({
         &ldquo;{registrationCode}&rdquo;
       </p>
       <p className="sr-only">
-        Kode simulasi lokal untuk latihan KLASIK. Tidak dikirim ke OJK.
+        Kode simulasi untuk latihan KLASIK. Tidak dikirim ke OJK.
       </p>
       {copyStatus === "failed" && (
         <p role="alert">Salin kode secara manual dari nomor di atas.</p>
@@ -112,6 +115,15 @@ export function RegistrationSuccessModal({
         </p>
       )}
       <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+        {onContinue && (
+          <button
+            type="button"
+            onClick={onContinue}
+            className={greenButtonClass}
+          >
+            Lanjut ke verifikasi
+          </button>
+        )}
         <button type="button" onClick={onCopy} className={greenButtonClass}>
           Salin Kode Pendaftaran
         </button>
@@ -204,7 +216,7 @@ export function PortalInfoModal({
       </h2>
       <p className="mt-3 text-left text-caption text-fg2">
         {mode === "informasi"
-          ? "Halaman ini mensimulasikan alur pra-registrasi dan pengisian formulir iDebKu OJK untuk keperluan pelatihan petugas SLIK di KLASIK. Semua isian bersifat lokal dan tidak dikirim ke sistem eksternal."
+          ? "Halaman ini mensimulasikan alur pra-registrasi dan pengisian formulir iDebKu OJK untuk keperluan pelatihan petugas SLIK di KLASIK. Isian dan foto disimpan di aplikasi pelatihan untuk dibahas bersama trainer, dan tidak dikirim ke OJK."
           : "Pemohon menyiapkan identitas asli (KTP/Paspor/NPWP), mengisi data registrasi dalam batas waktu yang ditentukan, serta mengunggah tiga foto pendukung sebelum mengajukan permohonan."}
       </p>
       <div className="mt-6 flex justify-center">

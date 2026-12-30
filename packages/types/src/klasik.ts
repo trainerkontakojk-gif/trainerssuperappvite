@@ -603,6 +603,25 @@ export interface KlasikReview {
   explanation: string;
 }
 
+export const klasikRejectionsSchema = z
+  .array(
+    z.strictObject({
+      reason: z.enum(KLASIK_REJECTION_REASONS),
+      note: z.string().trim().min(1).max(2000),
+    }),
+  )
+  .max(5);
+/** Reasons go with a rejection only, and each at most once. */
+export const rejectionsMatchDecision = ({
+  decision,
+  rejections,
+}: {
+  decision: "approved" | "rejected";
+  rejections: z.infer<typeof klasikRejectionsSchema>;
+}) =>
+  (decision === "approved") === (rejections.length === 0) &&
+  new Set(rejections.map((r) => r.reason)).size === rejections.length;
+
 export const klasikSubmissionSchema = z
   .strictObject({
     packageId: z.uuid(),
@@ -611,21 +630,9 @@ export const klasikSubmissionSchema = z
     version,
     decision: z.enum(["approved", "rejected"]),
     dukcapilChecked: z.boolean(),
-    rejections: z
-      .array(
-        z.strictObject({
-          reason: z.enum(KLASIK_REJECTION_REASONS),
-          note: z.string().trim().min(1).max(2000),
-        }),
-      )
-      .max(5),
+    rejections: klasikRejectionsSchema,
   })
-  .refine(
-    ({ decision, rejections }) =>
-      (decision === "approved") === (rejections.length === 0) &&
-      new Set(rejections.map((r) => r.reason)).size === rejections.length,
-    "Periksa kembali alasan penolakan.",
-  );
+  .refine(rejectionsMatchDecision, "Periksa kembali alasan penolakan.");
 export type KlasikSubmission = z.infer<typeof klasikSubmissionSchema>;
 export type KlasikEntry = Omit<
   KlasikSubmission,
