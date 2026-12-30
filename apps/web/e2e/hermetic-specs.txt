@@ -1,0 +1,97 @@
+# Spec browser hermetik yang dijalankan CI di ukuran laptop, satu nama file per
+# baris. Dibaca playwright.hermetic.config.ts, yang juga membaginya rata ke
+# beberapa job; urutan di sini tidak berpengaruh. Tes ukuran HP (@hp) tidak
+# perlu didaftarkan: semuanya ditemukan dari tandanya.
+
+# Beranda, Ranking, transisi halaman
+motion-beranda-ranking.spec.ts
+home-staff.spec.ts
+sidak-ranking.spec.ts
+transisi-halaman.spec.ts
+main-landmark.spec.ts
+mobile-shell.spec.ts
+sidebar-nav-state.spec.ts
+
+# Ruang nonton (plans/markdown/ruang-nonton-live.md)
+ruang-nonton.spec.ts
+
+# Pindah halaman lebih cepat (plans/markdown/pindah-halaman-cepat.md)
+pindah-halaman-cepat.spec.ts
+
+# Tanda simpan, input temuan (plans/markdown/tanda-simpan.md)
+tanda-simpan.spec.ts
+pesan-akun.spec.ts
+sidak-input-layout.spec.ts
+sidak-temuan-dates.spec.ts
+
+# Penugasan peserta (plans/markdown/penugasan-peserta-resmi.md)
+penugasan-peserta.spec.ts
+
+# Pergantian tahun periode SIDAK
+sidak-period-rollover-web.spec.ts
+sidak-period-rollover-defaults.spec.ts
+sidak-agents-year-picker.spec.ts
+
+# SIDAK lain, Profiler, Log Aktivitas, biaya KETIK (plans/markdown/log-aktivitas-dan-ci-spec.md)
+sidak-dashboard-insights-narrative.spec.ts
+sidak-analytics-polish.spec.ts
+sidak-minor-polish.spec.ts
+sidak-agent-detail.spec.ts
+sidak-agent-detail-audit.spec.ts
+sidak-heatmap.spec.ts
+sidak-periods.spec.ts
+profiler-phase4-overview-stats-slides.spec.ts
+activities.spec.ts
+ketik-usage-lifecycle.spec.ts
+
+# Dashboard dan Heatmap SIDAK (plans/markdown/animasi-dashboard-heatmap.md, plans/markdown/redesign-dashboard-sidak.md)
+motion-dashboard-heatmap.spec.ts
+sidak-dashboard-insights-charts.spec.ts
+sidak-dashboard-redesign.spec.ts
+sidak-heatmap-time.spec.ts
+
+# Detail agen, matriks
+sidak-agent-detail-matrix.spec.ts
+sidak-agent-slide-quadrant.spec.ts
+sidak-agent-slide-download.spec.ts
+
+# Monitoring, Kegiatan dan Riwayat latihan (plans/markdown/animasi-monitoring-kegiatan-riwayat.md, plans/markdown/nama-aksesibel-kegiatan.md, plans/markdown/staff-history-telefun-telaah.md)
+motion-monitoring-kegiatan-riwayat.spec.ts
+monitoring-biaya.spec.ts
+kegiatan.spec.ts
+practice-staff-history-telefun-review.spec.ts
+practice-staff-history-ketik-review.spec.ts
+practice-staff-history-pdkt-review.spec.ts
+
+# TNA dan EFEK (plans/markdown/tna-redesign.md)
+tna-flow.spec.ts
+tna-agent-priority.spec.ts
+tna-catalog-flow.spec.ts
+tna-effectiveness-flow.spec.ts
+tna-evaluation-flow.spec.ts
+tna-export-flow.spec.ts
+tna-practice-flow.spec.ts
+tna-efek-summary.spec.ts
+tna-efek-sessions.spec.ts
+tna-efek-exclusions-export.spec.ts
+tna-efek-plan-link.spec.ts
+efek-import-lifecycle.spec.ts
+
+# Reaksi Telefun saat dipotong, prompt ringkas
+telefun-interruption-reaction.spec.ts
+telefun-prompt-ringkas.spec.ts
+
+# Pengaturan PDKT (plans/markdown/pdkt-pengaturan-tiga-tab.md)
+pdkt-pengaturan-tiga-tab.spec.ts
+
+# Pengaturan KETIK dan Telefun (plans/markdown/pengaturan-latihan-seragam.md)
+pengaturan-latihan-seragam.spec.ts
+ketik-settings-save-lifecycle.spec.ts
+ketik-scenario-editor-lifecycle.spec.ts
+
+# KLASIK (plans/markdown/klasik-landing.md)
+klasik-landing.spec.ts
+klasik-verifikasi.spec.ts
+klasik-walkin.spec.ts
+klasik-pengaturan.spec.ts
+klasik-penugasan.spec.ts

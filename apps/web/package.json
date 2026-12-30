@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "node ../../scripts/deployment/guard-no-railway-dev.mjs && vite",
     "build": "tsc && vite build",
+    "e2e:serve-build": "vite build --mode e2e --outDir dist-e2e --emptyOutDir && vite preview --mode e2e --outDir dist-e2e --host 127.0.0.1 --port 3005 --strictPort",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.e2e.json",
     "test": "vitest run",
     "test:targeted": "vitest run --config vitest.config.fast.ts --changed",

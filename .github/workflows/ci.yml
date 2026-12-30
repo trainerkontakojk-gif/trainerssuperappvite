@@ -25,9 +25,10 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - run: pnpm lint
-      - run: pnpm typecheck
-      - run: pnpm build
+      # Bersamaan, bukan berurutan; --continue supaya satu kegagalan tidak
+      # menutupi yang lain.
+      - name: Lint, typecheck, build
+        run: pnpm exec turbo lint typecheck build --continue
 
       # Fails the job on any prod advisory. pnpm 12's audit reports
       # transitive advisories that pnpm 11 missed, so keep it blocking.
@@ -67,7 +68,7 @@ jobs:
         run: pnpm --filter @trainers/web test
 
   # E2E-first policy (AGENTS.md): run the API-only Playwright projects that
-  # need no backend. Each spec boots its own loopback stubs and sets its own
+  # need no backend, four at a time. Each spec boots its own loopback stubs and sets its own
   # env, so no Supabase stack, browser, or secret is involved. Real-backend
   # projects read apps/api/.env.integration from
   # scripts/integration/supabase-bootstrap.sh and stay local-only gates; the
@@ -129,23 +130,24 @@ jobs:
           --project telefun-live-transcript-fidelity-stub
           --project telefun-relay-providers-stub
           --project telefun-call-limits
+          --workers=4
           --reporter=line
 
-  # Hermetic browser specs: every /api is mocked by helpers/hermeticShell and
-  # playwright.config.ts starts its own Vite dev server on :3005 with the
-  # dead-port E2E env, so no backend, database, or secret is involved.
-  # Started with the Beranda and Ranking motion work
-  # (plans/markdown/animasi-beranda-ranking.md): the new spec plus the specs of
-  # the two screens it touches. The Dashboard SIDAK redesign
-  # (plans/markdown/redesign-dashboard-sidak.md) adds its own spec.
-  # Dibagi tujuh job yang jalan bersamaan, masing-masing sekitar 4 menit tes,
-  # karena bagian terlama menentukan lama seluruh CI: satu job butuh median
-  # 12,3 menit (10-24 Des 2026), dan bagian terberat dari tiga job tumbuh lagi
-  # menjadi 11,9 menit (29-30 Des 2026). Langkah baru masuk ke bagian yang
-  # paling ringan; bila satu bagian melewati sekitar 6 menit, pecah lagi.
-  web-e2e-hermetic-1:
-    name: web-e2e-hermetic (1/7, Beranda, Ranking, ruang nonton)
+  # Hermetic browser specs: every /api is mocked by helpers/hermeticShell, so
+  # no backend, database, or secret is involved. Which specs run is decided by
+  # apps/web/playwright.hermetic.config.ts: the list in
+  # apps/web/e2e/hermetic-specs.txt plus every test tagged @hp at phone size.
+  # Playwright membagi semua tes rata ke tujuh job, jadi spec baru cukup
+  # ditambahkan ke daftar itu. Bila satu job melewati sekitar 2 menit, tambah
+  # angka di "part" dan di --shard (docs/catatan-teknis/ci-cepat.md).
+  web-e2e-hermetic-parts:
+    name: web-e2e-hermetic (${{ matrix.part }}/7)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7]
     steps:
       - uses: actions/checkout@v7
 
@@ -158,369 +160,30 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - name: Install Chrome for browser E2E
+      # Image runner GitHub sudah membawa Chrome stable; memasangnya lagi
+      # memakan 20 sampai 80 detik. Hanya dipasang bila ternyata tidak ada.
+      - name: Chrome for browser E2E
         working-directory: apps/web
-        run: pnpm exec playwright install --with-deps chrome
+        run: google-chrome --version || pnpm exec playwright install --with-deps chrome
 
-      - name: Hermetic browser E2E (Beranda, Ranking, transisi halaman)
-        working-directory: apps/web
-        run: >-
-          pnpm exec playwright test
-          motion-beranda-ranking.spec.ts
-          home-staff.spec.ts
-          sidak-ranking.spec.ts
-          transisi-halaman.spec.ts
-          main-landmark.spec.ts
-          mobile-shell.spec.ts
-          sidebar-nav-state.spec.ts
-          --reporter=line
-
-      # Ruang nonton live (plans/markdown/ruang-nonton-live.md): kendali
-      # trainer, penonton berakun, dan tamu tanpa akun; ukuran HP lewat @hp.
-      - name: Hermetic browser E2E (ruang nonton)
-        if: ${{ !cancelled() }}
+      - name: Hermetic browser E2E
         working-directory: apps/web
         run: >-
           pnpm exec playwright test
-          ruang-nonton.spec.ts
-          --project=chromium
+          --config=playwright.hermetic.config.ts
+          --shard=${{ matrix.part }}/7
           --reporter=line
-
-      # Pindah halaman lebih cepat (plans/markdown/pindah-halaman-cepat.md):
-      # data terakhir tampil saat halaman dibuka lagi, kode halaman diunduh
-      # saat tautan menu di-hover, profil tidak dibaca ulang tiap pindah.
-      - name: Hermetic browser E2E (pindah halaman lebih cepat)
-        if: ${{ !cancelled() }}
-        working-directory: apps/web
-        run: >-
-          pnpm exec playwright test
-          pindah-halaman-cepat.spec.ts
-          --reporter=line
-
-  web-e2e-hermetic-2:
-    name: web-e2e-hermetic (2/7, input temuan, penugasan, periode SIDAK)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
-
-      - name: Install Chrome for browser E2E
-        working-directory: apps/web
-        run: pnpm exec playwright install --with-deps chrome
-
-      # Tanda simpan berhasil di Input temuan SIDAK
-      # (plans/markdown/tanda-simpan.md), bersama dua spec halaman yang sama.
-      - name: Hermetic browser E2E (tanda simpan, input temuan)
-        working-directory: apps/web
-        run: >-
-          pnpm exec playwright test
-          tanda-simpan.spec.ts
-          pesan-akun.spec.ts
-          sidak-input-layout.spec.ts
-          sidak-temuan-dates.spec.ts
-          --reporter=line
-
-      # Penugasan melekat ke peserta resmi
-      # (plans/markdown/penugasan-peserta-resmi.md); ukuran HP lewat @hp.
-      - name: Hermetic browser E2E (penugasan peserta)
-        if: ${{ !cancelled() }}
-        working-directory: apps/web
-        run: >-
-          pnpm exec playwright test
-          penugasan-peserta.spec.ts
-          --project=chromium
-          --reporter=line
-
-      # Pergantian tahun periode QA (Januari mulai 16 Desember): tahun depan
-      # harus bisa dipilih di Data & laporan sejak 16 Desember, di tahun
-      # berapa pun, dan di pemilih Tahun halaman Agen.
-      # Pasangannya di API: sidak-period-rollover-real-backend.
-      - name: Hermetic browser E2E (pergantian tahun periode SIDAK)
-        if: ${{ !cancelled() }}
-        working-directory: apps/web
-        run: >-
-          pnpm exec playwright test
-          sidak-period-rollover-web.spec.ts
-          sidak-period-rollover-defaults.spec.ts
-          sidak-agents-year-picker.spec.ts
-          --reporter=line
-
-  web-e2e-hermetic-3:
-    name: web-e2e-hermetic (3/7, SIDAK lain, Profiler, Log Aktivitas)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
-
-      - name: Install Chrome for browser E2E
-        working-directory: apps/web
-        run: pnpm exec playwright install --with-deps chrome
-
-      # Spec yang pernah usang karena tidak dijalankan CI
-      # (plans/markdown/log-aktivitas-dan-ci-spec.md). Tes HP lewat @hp.
-      - name: Hermetic browser E2E (SIDAK lain, Profiler, Log Aktivitas, biaya KETIK)
-        working-directory: apps/web
-        run: >-
-          pnpm exec playwright test
-          sidak-dashboard-insights-narrative.spec.ts
-          sidak-analytics-polish.spec.ts
-          sidak-minor-polish.spec.ts
-          sidak-agent-detail.spec.ts
-          sidak-agent-detail-audit.spec.ts
-          sidak-heatmap.spec.ts
-          sidak-periods.spec.ts
-          profiler-phase4-overview-stats-slides.spec.ts
-          activities.spec.ts
-          ketik-usage-lifecycle.spec.ts
-          --project=chromium
-          --reporter=line
-
-  web-e2e-hermetic-4:
-    name: web-e2e-hermetic (4/7, Dashboard SIDAK, Monitoring, Kegiatan)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
-
-      - name: Install Chrome for browser E2E
-        working-directory: apps/web
-        run: pnpm exec playwright install --with-deps chrome
-
-      # Animasi Dashboard dan Heatmap SIDAK
-      # (plans/markdown/animasi-dashboard-heatmap.md), bersama spec halaman
-      # yang sama, plus redesign Dashboard SIDAK
-      # (plans/markdown/redesign-dashboard-sidak.md).
-      - name: Hermetic browser E2E (Dashboard dan Heatmap SIDAK)
-        working-directory: apps/web
-        run: >-
-          pnpm exec playwright test
-          motion-dashboard-heatmap.spec.ts
-          sidak-dashboard-insights-charts.spec.ts
-          sidak-dashboard-redesign.spec.ts
-          sidak-heatmap-time.spec.ts
-          --reporter=line
-
-      # Step sendiri supaya daftar spec Beranda dan Ranking (bagian 1) tetap
-      # milik PR lain; langkah sesudahnya tetap jalan bila step ini gagal,
-      # supaya satu kegagalan tidak menutupi yang lain.
-      - name: Hermetic browser E2E (detail agen, matriks)
-        if: ${{ !cancelled() }}
-        working-directory: apps/web
-        run: >-
-          pnpm exec playwright test
-          sidak-agent-detail-matrix.spec.ts
-          sidak-agent-slide-quadrant.spec.ts
-          sidak-agent-slide-download.spec.ts
-          --reporter=line
-
-      # Animasi Monitoring, Kegiatan dan Riwayat latihan
-      # (plans/markdown/animasi-monitoring-kegiatan-riwayat.md), bersama spec
-      # halaman yang sama, termasuk kegiatan.spec.ts (tes axe halaman publik
-      # Kegiatan, plans/markdown/nama-aksesibel-kegiatan.md), dan Telaah
-      # hanya-baca tab Admin & Trainer (plans/markdown/staff-history-telefun-telaah.md).
-      - name: Hermetic browser E2E (Monitoring, Kegiatan dan Riwayat latihan)
-        if: ${{ !cancelled() }}
-        working-directory: apps/web
-        run: >-
-          pnpm exec playwright test
-          motion-monitoring-kegiatan-riwayat.spec.ts
-          monitoring-biaya.spec.ts
-          kegiatan.spec.ts
-          practice-staff-history-telefun-review.spec.ts
-          practice-staff-history-ketik-review.spec.ts
-          practice-staff-history-pdkt-review.spec.ts
-          --reporter=line
-
-  web-e2e-hermetic-5:
-    name: web-e2e-hermetic (5/7, TNA dan EFEK)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
-
-      - name: Install Chrome for browser E2E
-        working-directory: apps/web
-        run: pnpm exec playwright install --with-deps chrome
-
-      # Redesign seluruh tampilan TNA dan EFEK (plans/markdown/tna-redesign.md):
-      # semua spec browser TNA yang hermetik (API ditiru), supaya tampilan
-      # baru diuji di setiap PR.
-      - name: Hermetic browser E2E (TNA dan EFEK)
-        working-directory: apps/web
-        run: >-
-          pnpm exec playwright test
-          tna-flow.spec.ts
-          tna-agent-priority.spec.ts
-          tna-catalog-flow.spec.ts
-          tna-effectiveness-flow.spec.ts
-          tna-evaluation-flow.spec.ts
-          tna-export-flow.spec.ts
-          tna-practice-flow.spec.ts
-          tna-efek-summary.spec.ts
-          tna-efek-sessions.spec.ts
-          tna-efek-exclusions-export.spec.ts
-          tna-efek-plan-link.spec.ts
-          efek-import-lifecycle.spec.ts
-          --reporter=line
-
-  web-e2e-hermetic-6:
-    name: web-e2e-hermetic (6/7, Telefun, pengaturan latihan, KLASIK)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
-
-      - name: Install Chrome for browser E2E
-        working-directory: apps/web
-        run: pnpm exec playwright install --with-deps chrome
-
-      # Reaksi konsumen Telefun saat dipotong agen: Marah dan Kritis menegur
-      # wajar tetapi tetap memberi giliran (full duplex GPT-Live 1.1).
-      - name: Hermetic browser E2E (reaksi Telefun saat dipotong, prompt ringkas)
-        working-directory: apps/web
-        run: >-
-          pnpm exec playwright test
-          telefun-interruption-reaction.spec.ts
-          telefun-prompt-ringkas.spec.ts
-          --reporter=line
-
-      # Pengaturan PDKT tiga tab (plans/markdown/pdkt-pengaturan-tiga-tab.md):
-      # simpan sekali dari editor tanpa menghilangkan perubahan lain.
-      - name: Hermetic browser E2E (Pengaturan PDKT)
-        if: ${{ !cancelled() }}
-        working-directory: apps/web
-        run: >-
-          pnpm exec playwright test
-          pdkt-pengaturan-tiga-tab.spec.ts
-          --project=chromium
-          --reporter=line
-
-      # Pengaturan KETIK dan Telefun seragam dengan PDKT
-      # (plans/markdown/pengaturan-latihan-seragam.md).
-      - name: Hermetic browser E2E (Pengaturan KETIK dan Telefun)
-        if: ${{ !cancelled() }}
-        working-directory: apps/web
-        run: >-
-          pnpm exec playwright test
-          pengaturan-latihan-seragam.spec.ts
-          ketik-settings-save-lifecycle.spec.ts
-          ketik-scenario-editor-lifecycle.spec.ts
-          --project=chromium
-          --reporter=line
-
-      # KLASIK (plans/markdown/klasik-landing.md dan klasik-pengaturan.md);
-      # ukuran HP lewat @hp.
-      - name: Hermetic browser E2E (KLASIK)
-        if: ${{ !cancelled() }}
-        working-directory: apps/web
-        run: >-
-          pnpm exec playwright test
-          klasik-landing.spec.ts
-          klasik-verifikasi.spec.ts
-          klasik-walkin.spec.ts
-          klasik-pengaturan.spec.ts
-          klasik-penugasan.spec.ts
-          --project=chromium
-          --reporter=line
-
-  web-e2e-hermetic-7:
-    name: web-e2e-hermetic (7/7, ukuran HP)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
-
-      - name: Install Chrome for browser E2E
-        working-directory: apps/web
-        run: pnpm exec playwright install --with-deps chrome
-
-      # Ukuran HP: project "hp" (Pixel 7) menjalankan setiap tes bertanda
-      # @hp, jadi tes HP baru ikut CI tanpa menambah daftar di sini
-      # (AGENTS.md, bagian Tests). Hanya file yang memuat @hp yang diberikan
-      # ke Playwright: beberapa spec real-backend membaca
-      # apps/api/.env.integration saat dimuat, dan file itu tidak ada di CI.
-      - name: Hermetic browser E2E (ukuran HP, semua tes @hp)
-        working-directory: apps/web
-        run: |
-          set -euo pipefail
-          mapfile -t specs < <(grep -l '@hp' e2e/*.spec.ts | grep -v -- '-api\.spec\.ts$' | grep -v -- '-real-backend\.spec\.ts$' || true)
-          if [ "${#specs[@]}" -eq 0 ]; then
-            echo "Tidak ada tes bertanda @hp."
-            exit 0
-          fi
-          printf 'Spec dengan tes @hp: %s\n' "${specs[*]}"
-          pnpm exec playwright test "${specs[@]}" --project=hp --reporter=line
 
   # Nama check lama tetap ada: job ini lulus hanya bila semua bagian di atas
   # lulus, jadi aturan branch atau kebiasaan yang menunggu "web-e2e-hermetic"
-  # tidak berubah. Bagian baru wajib ditambahkan ke "needs"; hasilnya dibaca
-  # dari situ, jadi tidak ada daftar kedua yang bisa terlewat.
+  # tidak berubah.
   web-e2e-hermetic:
-    needs:
-      - web-e2e-hermetic-1
-      - web-e2e-hermetic-2
-      - web-e2e-hermetic-3
-      - web-e2e-hermetic-4
-      - web-e2e-hermetic-5
-      - web-e2e-hermetic-6
-      - web-e2e-hermetic-7
+    needs: web-e2e-hermetic-parts
     if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
       - name: Semua bagian hermetic browser E2E lulus
-        env:
-          PARTS: ${{ toJSON(needs) }}
-        run: |
-          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$PARTS"
-          jq -e 'length > 0 and all(.[]; .result == "success")' <<<"$PARTS"
+        run: test "${{ needs.web-e2e-hermetic-parts.result }}" = success
 
   changelog:
     runs-on: ubuntu-latest
@@ -558,8 +221,17 @@ jobs:
           fi
           node scripts/check-agent-rules.mjs "$BASE"
 
-  migrations:
+  # Tiga bagian yang jalan bersamaan. Masing-masing memutar ulang semua migrasi
+  # di database kosongnya sendiri (sekitar 1 menit), lalu menjalankan bagian
+  # tesnya, jadi tidak ada data yang dipakai bersama antar bagian.
+  migrations-parts:
+    name: migrations (${{ matrix.part }})
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [api-1, api-2, browser]
     steps:
       # Supabase lokal memakai port 54320-54329, yang termasuk rentang port
       # yang dibagikan Linux secara acak ke koneksi keluar (32768-60999).
@@ -621,11 +293,14 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - name: Exposed-function guard E2E (replayed stack)
+        if: matrix.part != 'browser'
         working-directory: apps/web
         env:
           E2E_SUPABASE_WORKDIR: ${{ github.workspace }}
+          SHARD: ${{ matrix.part == 'api-1' && '1/2' || '2/2' }}
         run: >-
           pnpm exec playwright test --config=playwright.api.config.ts
+          --shard="$SHARD"
           --project db-guard-real-backend
           --project rls-fixture-catalog-real-backend
           --project simulation-assignments-real-backend
@@ -644,11 +319,13 @@ jobs:
       # stack (Monitoring > Model and thinking levels). playwright.config.ts
       # uses installed Chrome stable (channel "chrome") and starts its own
       # Vite dev server on :3005 with the dead-port E2E env.
-      - name: Install Chrome for browser E2E
+      - name: Chrome for browser E2E
+        if: matrix.part == 'browser'
         working-directory: apps/web
-        run: pnpm exec playwright install --with-deps chrome
+        run: google-chrome --version || pnpm exec playwright install --with-deps chrome
 
       - name: Real-backend browser E2E (replayed stack)
+        if: matrix.part == 'browser'
         working-directory: apps/web
         env:
           E2E_SUPABASE_WORKDIR: ${{ github.workspace }}
@@ -657,3 +334,12 @@ jobs:
           monitoring-models-real-backend.spec.ts
           monitoring-thinking-levels-real-backend.spec.ts
           --reporter=line
+
+  # Nama check lama tetap ada, lulus hanya bila ketiga bagian lulus.
+  migrations:
+    needs: migrations-parts
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Semua bagian migrations lulus
+        run: test "${{ needs.migrations-parts.result }}" = success
