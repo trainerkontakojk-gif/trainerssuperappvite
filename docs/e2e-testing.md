@@ -120,8 +120,10 @@ config whose `testMatch` names the spec. Shared fixtures and harnesses live in
 ## Hermetic specs in CI
 
 CI runs hermetic browser specs only when `.github/workflows/ci.yml` names them. Since
-2026-12-24 they are split over three jobs that run side by side, `web-e2e-hermetic-1`,
-`-2` and `-3`; a new spec goes into whichever part is lightest. The check named
-`web-e2e-hermetic` still exists and passes only when all three parts pass, so anything that
-waits on that name is unchanged. Tests tagged `@hp` need no entry: the last step of the third
-part runs every `@hp` test in any hermetic spec at phone size (project `hp`).
+2026-12-30 they are split over seven jobs that run side by side, `web-e2e-hermetic-1` to
+`-7` (three from 2026-12-24); a new spec goes into whichever part is lightest. The slowest
+part sets how long the whole CI takes, so split a part again once it passes about 6 minutes,
+and add the new job to `needs` of `web-e2e-hermetic`. The check named `web-e2e-hermetic`
+still exists and passes only when every part passes, so anything that waits on that name is
+unchanged. Tests tagged `@hp` need no entry: the last part runs every `@hp` test in any
+hermetic spec at phone size (project `hp`).
