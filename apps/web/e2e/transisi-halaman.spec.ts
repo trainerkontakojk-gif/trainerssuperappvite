@@ -280,7 +280,7 @@ test.describe("transisi antar halaman", () => {
     });
     let held = 0;
     await page.route(
-      /\/src\/routes\/sidak\/(index|dashboard)\.tsx(\?|$)/,
+      /\/src\/routes\/sidak\/(index|dashboard)\.tsx(\.js)?(\?|$)/,
       async (route) => {
         held += 1;
         await gate;
@@ -332,7 +332,9 @@ test.describe("transisi antar halaman", () => {
         if (shown && !now) {
           log.push({
             path: location.pathname,
-            ketikShown: Boolean(document.querySelector(`nav[aria-label="Menu KETIK"]`)),
+            ketikShown: Boolean(
+              document.querySelector(`nav[aria-label="Menu KETIK"]`),
+            ),
           });
         }
         shown = now;
@@ -349,7 +351,8 @@ test.describe("transisi antar halaman", () => {
     const ketikGate = new Promise<void>((resolve) => {
       releaseKetik = resolve;
     });
-    const sidakModule = /\/src\/routes\/sidak\/(index|dashboard)\.tsx(\?|$)/;
+    const sidakModule =
+      /\/src\/routes\/sidak\/(index|dashboard)\.tsx(\.js)?(\?|$)/;
     let heldSidak = 0;
     let doneSidak = 0;
     let heldKetik = 0;
@@ -362,7 +365,7 @@ test.describe("transisi antar halaman", () => {
       await route.fallback();
     });
     await page.route(
-      /\/src\/routes\/ketik\/index\.tsx(\?|$)/,
+      /\/src\/routes\/ketik\/index\.tsx(\.js)?(\?|$)/,
       async (route) => {
         heldKetik += 1;
         await ketikGate;
@@ -386,7 +389,9 @@ test.describe("transisi antar halaman", () => {
     // Baru setelah itu KETIK tiba. Garis tipis hanya boleh hilang setelah
     // halaman KETIK tampil.
     releaseKetik();
-    await expect(page.getByRole("navigation", { name: "Menu KETIK" })).toBeVisible({
+    await expect(
+      page.getByRole("navigation", { name: "Menu KETIK" }),
+    ).toBeVisible({
       timeout: 20000,
     });
     await expect(loadBar).toHaveCount(0);
@@ -417,10 +422,13 @@ test.describe("transisi antar halaman", () => {
       path: "/dashboard",
       apiMocks: MOCKS,
       beforeNavigate: async (p) => {
-        await p.route(/\/src\/routes\/dashboard\.tsx(\?|$)/, async (route) => {
-          await gate;
-          await route.fallback();
-        });
+        await p.route(
+          /\/src\/routes\/dashboard\.tsx(\.js)?(\?|$)/,
+          async (route) => {
+            await gate;
+            await route.fallback();
+          },
+        );
       },
     });
 

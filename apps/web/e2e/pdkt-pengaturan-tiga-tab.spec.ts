@@ -228,6 +228,8 @@ test.describe("PDKT Pengaturan tiga tab (hermetic)", () => {
         expect(box.x + box.width).toBeLessThanOrEqual(frame.x + frame.width);
         await tab.click();
         const panel = dialog.getByRole("tabpanel");
+        // Panel lama masih ada sampai animasi pindah tab selesai.
+        await expect(panel).toHaveCount(1);
         expect(
           await panel.evaluate((node) => node.scrollWidth - node.clientWidth),
         ).toBeLessThanOrEqual(0);

@@ -16,6 +16,12 @@ export default defineConfig({
   reporter: "list",
   outputDir: "./test-results/api",
   projects: [
+    // First on purpose: it waits out a real 60 s connection timeout, so with
+    // several workers (CI) it must start before the short projects.
+    {
+      name: "telefun-call-limits",
+      testMatch: "telefun-call-limits-api.spec.ts",
+    },
     {
       name: "leader-access-atomic-real-backend",
       testMatch: "leader-access-atomic-api.spec.ts",
@@ -199,10 +205,6 @@ export default defineConfig({
     {
       name: "telefun-relay-providers-stub",
       testMatch: "telefun-relay-providers-api.spec.ts",
-    },
-    {
-      name: "telefun-call-limits",
-      testMatch: "telefun-call-limits-api.spec.ts",
     },
     { name: "subdomain-robots", testMatch: "subdomain-robots-api.spec.ts" },
     {

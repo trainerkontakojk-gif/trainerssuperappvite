@@ -29,7 +29,7 @@ import { createServer, type Server, type ServerResponse } from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { mockSupabaseAuth } from "./mockAuth";
-import { E2E_SUPABASE_URL } from "./e2eTargets";
+import { E2E_SUPABASE_URL, E2E_WEB_SERVER_ENV } from "./e2eTargets";
 
 /**
  * Akar repo. Helper ini berada di `apps/web/e2e/helpers/`, jadi satu level lebih
@@ -333,6 +333,16 @@ export async function assertLocalDevOnlyTarget(): Promise<void> {
   await assertLocalDevOnlyTargetAt(APP_ORIGIN);
 }
 
+/** Env inside a `vite build --mode e2e` bundle; null for the Vite dev server. */
+async function readE2EBuildEnv(
+  origin: string,
+): Promise<Record<string, unknown> | null> {
+  const response = await fetch(`${origin}/e2e-build.json`).catch(() => null);
+  const type = response?.headers.get("content-type") ?? "";
+  if (!response?.ok || !type.includes("json")) return null;
+  return (await response.json()) as Record<string, unknown>;
+}
+
 export async function assertLocalDevOnlyTargetAt(
   origin: string,
 ): Promise<void> {
@@ -340,31 +350,43 @@ export async function assertLocalDevOnlyTargetAt(
     throw new Error("E2E preflight requires a loopback origin");
   const failures: string[] = [];
 
-  let documentBody: string;
-  try {
-    const response = await fetch(`${origin}/`);
-    const client = await fetch(`${origin}/@vite/client`);
-    if (!response.ok) failures.push(`GET / = ${response.status}`);
-    if (
-      !client.ok ||
-      !(client.headers.get("content-type") ?? "").includes("javascript")
-    ) {
-      failures.push(
-        `GET /@vite/client = ${client.status} ${client.headers.get("content-type") ?? "-"}`,
-      );
+  const builtEnv = await readE2EBuildEnv(origin);
+  if (builtEnv) {
+    // Bundled E2E build: the marker file names every env value
+    // baked into the bundle, and only `vite build --mode e2e` writes it.
+    for (const [key, expected] of Object.entries(E2E_WEB_SERVER_ENV)) {
+      if (key.startsWith("VITE_") && builtEnv[key] !== expected)
+        failures.push(`${key} pada build E2E = ${String(builtEnv[key])}`);
     }
-    documentBody = await response.text();
-  } catch (error) {
-    throw new Error(
-      `[preflight] tidak ada listener dev di ${origin}: ${(error as Error).message}. ` +
-        `Jalankan dev server lokal apps/web (port 3005) sebelum E2E.`,
-      { cause: error },
-    );
   }
 
+  let documentBody = "";
+  if (!builtEnv)
+    try {
+      const response = await fetch(`${origin}/`);
+      const client = await fetch(`${origin}/@vite/client`);
+      if (!response.ok) failures.push(`GET / = ${response.status}`);
+      if (
+        !client.ok ||
+        !(client.headers.get("content-type") ?? "").includes("javascript")
+      ) {
+        failures.push(
+          `GET /@vite/client = ${client.status} ${client.headers.get("content-type") ?? "-"}`,
+        );
+      }
+      documentBody = await response.text();
+    } catch (error) {
+      throw new Error(
+        `[preflight] tidak ada listener dev di ${origin}: ${(error as Error).message}. ` +
+          `Jalankan dev server lokal apps/web (port 3005) sebelum E2E.`,
+        { cause: error },
+      );
+    }
+
   if (
-    !documentBody.includes("/@vite/client") ||
-    !documentBody.includes("/src/main.tsx")
+    !builtEnv &&
+    (!documentBody.includes("/@vite/client") ||
+      !documentBody.includes("/src/main.tsx"))
   ) {
     failures.push(
       "dokumen tidak memuat marker dev-server Vite (/@vite/client, /src/main.tsx)",
@@ -401,7 +423,7 @@ export async function assertLocalDevOnlyTargetAt(
     );
   }
   console.log(
-    `[preflight] OK: ${origin} = Vite dev server repo ini; proxy /api = loopback; guard browser = fail-closed`,
+    `[preflight] OK: ${origin} = ${builtEnv ? "build E2E" : "Vite dev server"} repo ini; proxy /api = loopback; guard browser = fail-closed`,
   );
 }
 
