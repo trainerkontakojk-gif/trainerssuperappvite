@@ -38,10 +38,11 @@ const SECOND_PUBLIC_ITEM = {
 const publicResponse = (
   year: number,
   items: PublicKegiatanResponse["items"],
+  years = [2026, 2025],
 ): ApiMock => ({
   method: "GET",
   path: `/api/public/kegiatan?tahun=${year}`,
-  body: { success: true, data: { years: [2026, 2025], year, items } },
+  body: { success: true, data: { years, year, items } },
 });
 
 const publicLatest = (items: PublicKegiatanResponse["items"]): ApiMock => ({
@@ -346,6 +347,72 @@ test.describe("Kegiatan Trainers", () => {
       "aria-pressed",
       "true",
     );
+    expectHermetic(audit);
+  });
+
+  test(
+    "satu tahun: filter Tahun disembunyikan, catatan Drive di bawah daftar, urutan kartu tetap",
+    { tag: "@hp" },
+    async ({ page }) => {
+      await page.clock.setFixedTime(new Date("2027-01-05T03:00:00.000Z"));
+      const audit = await openPublic(page, "/kegiatan?tahun=2026", [
+        publicResponse(
+          2026,
+          [
+            PUBLIC_ITEM,
+            {
+              ...PUBLIC_ITEM,
+              id: "kegiatan-2026-sobat-2",
+              title: "Kelas Empati",
+            },
+          ],
+          [2026],
+        ),
+      ]);
+
+      await expect(page.locator(".kegiatan-card-title")).toHaveText([
+        "Pelatihan Kolaborasi Tim",
+        "Kelas Empati",
+      ]);
+      await expect(
+        page.getByRole("group", { name: "Pilih tahun" }),
+      ).toHaveCount(0);
+      await expect(
+        page.getByRole("group", { name: "Pilih program" }),
+      ).toBeVisible();
+
+      const note = page.getByText(/Folder Google Drive mungkin dibatasi/);
+      const lastCard = page.locator(".kegiatan-card").last();
+      const noteBox = await note.boundingBox();
+      const cardBox = await lastCard.boundingBox();
+      expect(noteBox!.y).toBeGreaterThanOrEqual(cardBox!.y + cardBox!.height);
+      await expect(page.getByText("© 2027 Trainers SuperApp")).toBeVisible();
+      expectHermetic(audit);
+    },
+  );
+
+  test("tautan ke tahun kosong tetap menampilkan filter Tahun untuk kembali", async ({
+    page,
+  }) => {
+    const audit = await openPublic(page, "/kegiatan?tahun=2025", [
+      publicResponse(2025, [], [2026]),
+      publicResponse(2026, [PUBLIC_ITEM], [2026]),
+    ]);
+
+    await expect(
+      page.getByText("Belum ada kegiatan yang diterbitkan."),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "2026" }).click();
+    await expect(page.getByText(PUBLIC_ITEM.title)).toBeVisible();
+    expectHermetic(audit);
+  });
+
+  test("tahun di bagian bawah beranda mengikuti tanggal hari ini", async ({
+    page,
+  }) => {
+    await page.clock.setFixedTime(new Date("2027-01-05T03:00:00.000Z"));
+    const audit = await openPublic(page, "/", []);
+    await expect(page.getByText("© 2027 Trainers SuperApp")).toBeVisible();
     expectHermetic(audit);
   });
 

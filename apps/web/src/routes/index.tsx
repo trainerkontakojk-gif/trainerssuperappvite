@@ -242,7 +242,7 @@ function LandingFooter() {
       <div className="lp-container">
         <div className="footer-bottom">
           <p>
-            <span>© 2026 Trainers SuperApp</span>
+            <span>© {new Date().getFullYear()} Trainers SuperApp</span>
           </p>
           <a href="#">Kembali ke atas</a>
         </div>
