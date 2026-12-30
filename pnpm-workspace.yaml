@@ -33,10 +33,10 @@ overrides:
   systeminformation@<5.33.16: 5.33.16
   # GHSA-g3hv-75wg-m249: serve-handler is the prod static server; needs patches/serve-handler@6.1.7.patch
   # because minimatch >=9 has no callable default export.
-  # GHSA-3924-r96c-gp9w: minimatch >=11.0.10.
-  serve-handler@6.1.7>minimatch: 11.0.10
-  # Same advisory on the dev-only eslint tree (eslint, @eslint/config-array).
-  "minimatch@>=11.0.6 <11.0.10": 11.0.10
+  # GHSA-3924-r96c-gp9w, GHSA-p9q2-3w37-w9wr: minimatch >=11.0.25.
+  serve-handler@6.1.7>minimatch: 11.0.25
+  # Same advisories on the dev-only eslint tree (eslint, @eslint/config-array).
+  "minimatch@>=11.0.0 <11.0.25": 11.0.25
   # GHSA-37g9-w4hg-h9qr, GHSA-8862-65x6-997w, GHSA-25qv-j4h4-x525: ws >=8.23.4 (telefun direct, @google/genai transitive).
   ws@^8: 8.23.4
   # cross-spawn <7.1.0 advisory; reached only via serve>clipboardy>execa.
