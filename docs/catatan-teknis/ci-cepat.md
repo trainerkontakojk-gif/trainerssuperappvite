@@ -21,7 +21,7 @@ Empat project jalan bersamaan; setiap spec memakai port acak. `telefun-call-limi
 
 ## Migrasi (`migrations`)
 
-Tiga bagian, masing-masing dengan database sendiri. Tes di dalam satu bagian tetap berurutan karena berbagi database. Mengunduh dan menyalakan Supabase lokal memakan sekitar 1 menit di setiap bagian; itu batas bawah lama CI.
+Empat bagian, masing-masing dengan database sendiri. Tes di dalam satu bagian tetap berurutan karena berbagi database. Mengunduh dan menyalakan Supabase lokal memakan sekitar 1 menit di setiap bagian; itu batas bawah lama CI.
 
 ## Chrome
 

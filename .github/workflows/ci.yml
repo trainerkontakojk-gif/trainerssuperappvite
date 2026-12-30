@@ -220,7 +220,7 @@ jobs:
           fi
           node scripts/check-agent-rules.mjs "$BASE"
 
-  # Tiga bagian yang jalan bersamaan. Masing-masing memutar ulang semua migrasi
+  # Empat bagian yang jalan bersamaan. Masing-masing memutar ulang semua migrasi
   # di database kosongnya sendiri (sekitar 1 menit), lalu menjalankan bagian
   # tesnya, jadi tidak ada data yang dipakai bersama antar bagian.
   migrations-parts:
@@ -230,7 +230,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [api-1, api-2, browser]
+        part: [api-1, api-2, api-3, browser]
     steps:
       # Supabase lokal memakai port 54320-54329, yang termasuk rentang port
       # yang dibagikan Linux secara acak ke koneksi keluar (32768-60999).
@@ -296,10 +296,10 @@ jobs:
         working-directory: apps/web
         env:
           E2E_SUPABASE_WORKDIR: ${{ github.workspace }}
-          SHARD: ${{ matrix.part == 'api-1' && '1/2' || '2/2' }}
+          PART: ${{ matrix.part }}
         run: >-
           pnpm exec playwright test --config=playwright.api.config.ts
-          --shard="$SHARD"
+          --shard="${PART#api-}/3"
           --project db-guard-real-backend
           --project rls-fixture-catalog-real-backend
           --project simulation-assignments-real-backend
@@ -334,7 +334,7 @@ jobs:
           monitoring-thinking-levels-real-backend.spec.ts
           --reporter=line
 
-  # Nama check lama tetap ada, lulus hanya bila ketiga bagian lulus.
+  # Nama check lama tetap ada, lulus hanya bila semua bagian lulus.
   migrations:
     needs: migrations-parts
     if: ${{ always() }}

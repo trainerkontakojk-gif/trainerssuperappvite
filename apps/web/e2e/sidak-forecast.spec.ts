@@ -26,6 +26,7 @@ import {
 import { findLowContrastText, setDocumentTheme } from "./helpers/textContrast";
 import { findTextBelowFloor } from "./helpers/typographyFloor";
 import { assertLocalDevOnlyTarget } from "./helpers/sidakJadwalShiftingHarness";
+import { settleFiniteAnimations } from "./helpers/settleAnimations";
 
 test.beforeAll(async () => {
   await assertLocalDevOnlyTarget();
@@ -1104,6 +1105,7 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     ).toBeVisible();
     const horizon = sheet.getByRole("combobox", { name: "Periode proyeksi" });
     await expect(horizon).toBeVisible();
+    await settleFiniteAnimations(page);
     expect((await horizon.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
   });
 

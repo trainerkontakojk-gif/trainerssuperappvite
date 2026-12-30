@@ -10,6 +10,7 @@ import {
   SIDAK_HOME_LEADER_MOCKS,
   SIDAK_HOME_MOCKS,
 } from "./helpers/sidakHomeFixture";
+import { settleFiniteAnimations } from "./helpers/settleAnimations";
 
 /**
  * Sidebar berlabel (≥1024px) — hermetic.
@@ -262,6 +263,7 @@ test.describe("Sidebar berlabel", () => {
 
     const expand = page.getByRole("button", { name: "Lebarkan sidebar" });
     await expect(expand).toBeVisible();
+    await settleFiniteAnimations(page);
     const box = await nav.boundingBox();
     expect(box?.width ?? 999).toBeLessThanOrEqual(72);
 

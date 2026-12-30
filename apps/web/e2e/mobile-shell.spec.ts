@@ -7,6 +7,7 @@ import {
 import { PROFILER_MOCKS } from "./helpers/profilerMocks";
 import { assertLocalDevOnlyTarget } from "./helpers/sidakJadwalShiftingHarness";
 import { SIDAK_HOME_MOCKS } from "./helpers/sidakHomeFixture";
+import { settleFiniteAnimations } from "./helpers/settleAnimations";
 
 /**
  * Shell ponsel hasil redesign mobile (`plans/markdown/mobile-redesign.md`,
@@ -111,6 +112,7 @@ test.describe("shell ponsel (redesign mobile)", () => {
       .click({ timeout: 20000 });
     const menu = page.getByRole("dialog", { name: "Menu navigasi" });
     await expect(menu).toBeVisible();
+    await settleFiniteAnimations(page);
     const menuBox = await menu.boundingBox();
     expect(menuBox?.height ?? 0).toBeGreaterThanOrEqual(800);
 

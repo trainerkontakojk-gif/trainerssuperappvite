@@ -381,6 +381,8 @@ test.describe("Pengaturan KETIK dan Telefun seragam dengan PDKT", () => {
           ).toBeLessThanOrEqual(0);
           await tab.click();
           const panel = dialog.getByRole("tabpanel");
+          // Panel lama masih ada sampai animasi pindah tab selesai.
+          await expect(panel).toHaveCount(1);
           expect(
             await panel.evaluate((node) => node.scrollWidth - node.clientWidth),
           ).toBeLessThanOrEqual(0);
