@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-30
 
+- feat(klasik): Foto dan dokumen permohonan terbuka di jendela melayang seperti iDebKu, bukan dialog yang mengaburkan halaman. Jendelanya bisa digeser, ditarik dari semua sisi, dibuka beberapa sekaligus, dan punya tujuh tombol iDebKu (perbesar, perkecil, sebelumnya, layar penuh, berikutnya, kembalikan, putar). Zoom juga lewat roda mouse, trackpad, dan cubitan di HP; ukuran foto tidak ikut berubah saat jendela ditarik. PDF tetap di tab baru. `klasik-verifikasi.spec.ts` RED lalu GREEN, termasuk `@hp`; helper `discuss` di spec itu kini menunggu antrean selesai dimuat
 - feat(klasik): Tambah Latihan bersama khusus Admin. Pemandu membagikan kode, memantau progres tiap lima detik, dan mengakhiri sesi. Terapkan migrasi `20261230080000_klasik_rooms.sql` sebelum rilis.
 - feat(klasik): Admin dapat membandingkan dua latihan selesai dengan paket dan versi kasus yang sama melalui Riwayat latihan.
 

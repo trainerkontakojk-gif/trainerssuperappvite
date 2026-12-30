@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import type {
   KlasikFile,
   KlasikIdentityCard,
@@ -7,12 +7,8 @@ import type {
   KlasikUpload,
 } from "@trainers/types";
 import { cn } from "@/lib/utils";
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogTrigger,
-} from "../../../components/ui/dialog";
+import { DocumentWindows, type ViewerDocument } from "./DocumentWindows";
+import { useDocumentWindows } from "./useDocumentWindows";
 import {
   cellClass,
   controlLabelClass,
@@ -316,7 +312,7 @@ function PersonArt({ pose }: { pose: KlasikPersonPose }) {
 
 function LostUpload() {
   return (
-    <span className="block p-4 text-body text-fg2">
+    <span className="block max-w-[320px] p-4 text-body text-fg2">
       Berkas tidak bisa dibuka. Muat ulang halaman; bila tetap gagal, unggah
       ulang di Pengaturan.
     </span>
@@ -341,10 +337,10 @@ function UploadedImage({
       alt={label}
       onError={() => setFailedUrl(upload.url)}
       className={cn(
-        "block w-full",
+        "block",
         zoom
-          ? "max-h-[75dvh] object-contain"
-          : "aspect-[244/352] bg-(--photo-desk) object-contain",
+          ? "max-w-none"
+          : "aspect-[244/352] w-full bg-(--photo-desk) object-contain",
       )}
     />
   );
@@ -357,39 +353,6 @@ function PhotoArt({ photo, zoom }: { photo: KlasikPhoto; zoom?: boolean }) {
     <IdentityCardArt card={photo.card} zoom={zoom} />
   ) : (
     <PersonArt pose={photo.pose} />
-  );
-}
-
-function DocumentDialog({
-  title,
-  className,
-  label,
-  trigger,
-  children,
-  contentClassName,
-}: {
-  title: string;
-  className: string;
-  label?: string;
-  trigger: ReactNode;
-  children: ReactNode;
-  contentClassName: string;
-}) {
-  return (
-    <Dialog>
-      <DialogTrigger aria-label={label} className={className}>
-        {trigger}
-      </DialogTrigger>
-      <DialogContent
-        className={cn(
-          "idebku max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-[3px] font-sans",
-          contentClassName,
-        )}
-      >
-        <DialogTitle className="pr-10 leading-snug">{title}</DialogTitle>
-        {children}
-      </DialogContent>
-    </Dialog>
   );
 }
 
@@ -422,27 +385,55 @@ function FileContent({ file }: { file: KlasikFile }) {
   );
 }
 
-/** PDF dibuka di tab baru; yang lain di dialog. */
-function FileLink({ file }: { file: KlasikFile }) {
+const isPdf = (file: KlasikFile) =>
+  file.kind === "upload" && file.format === "pdf" && Boolean(file.url);
+
+/** PDF dibuka di tab baru; yang lain di jendela dokumen. */
+function FileLink({ file, onOpen }: { file: KlasikFile; onOpen: () => void }) {
   const className = cn(
     linkClass,
     "inline-flex min-h-[44px] items-center text-left lg:min-h-[32px]",
   );
-  return file.kind === "upload" && file.format === "pdf" && file.url ? (
-    <a href={file.url} target="_blank" rel="noreferrer" className={className}>
+  return file.kind === "upload" && isPdf(file) ? (
+    <a
+      href={file.url ?? undefined}
+      target="_blank"
+      rel="noreferrer"
+      className={className}
+    >
       {file.file}
     </a>
   ) : (
-    <DocumentDialog
-      title={file.label}
-      className={className}
-      contentClassName="sm:max-w-xl"
-      trigger={file.file}
-    >
-      <FileContent file={file} />
-    </DocumentDialog>
+    <button type="button" onClick={onOpen} className={className}>
+      {file.file}
+    </button>
   );
 }
+
+/** Ilustrasi digambar selebar ini; unggahan memakai ukuran aslinya. */
+const photoDocument = (photo: KlasikPhoto): ViewerDocument => ({
+  label: photo.label,
+  portrait: photo.kind !== "identity" && photo.kind !== "upload",
+  content: (
+    <div className={photo.kind === "upload" ? undefined : "w-[488px]"}>
+      <PhotoArt photo={photo} zoom />
+    </div>
+  ),
+});
+
+const fileDocument = (file: KlasikFile): ViewerDocument => ({
+  label: file.label,
+  portrait: false,
+  content: (
+    <div
+      className={
+        file.kind === "upload" ? undefined : "w-[488px] bg-surface-elevated"
+      }
+    >
+      <FileContent file={file} />
+    </div>
+  ),
+});
 
 export function ApplicantDocuments({
   photos,
@@ -451,36 +442,35 @@ export function ApplicantDocuments({
   photos: readonly KlasikPhoto[];
   files?: readonly KlasikFile[];
 }) {
+  const viewer = useDocumentWindows();
+  const viewable = files.filter((file) => !isPdf(file));
+  const documents = [
+    ...photos.map(photoDocument),
+    ...viewable.map(fileDocument),
+  ];
   return (
     <section
       aria-label="Dokumen permohonan"
       className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
     >
-      {photos.map((photo) => (
+      {photos.map((photo, index) => (
         <figure key={photo.label} className="flex flex-col gap-2">
           <figcaption
             className={cn(controlLabelClass, "flex flex-1 items-end")}
           >
             {photo.label}
           </figcaption>
-          <DocumentDialog
-            title={photo.label}
-            label={`Perbesar ${photo.label}`}
+          <button
+            type="button"
+            aria-label={`Perbesar ${photo.label}`}
+            onClick={() => viewer.open(index)}
             className={cn("cursor-zoom-in border border-border", focusClass)}
-            contentClassName={
-              photo.kind === "identity" ? "sm:max-w-3xl" : "sm:max-w-md"
-            }
-            trigger={
-              <>
-                <PhotoArt photo={photo} />
-                <span className="flex min-h-[32px] items-center px-2 text-caption text-(--idebku-link)">
-                  {photo.file}
-                </span>
-              </>
-            }
           >
-            <PhotoArt photo={photo} zoom />
-          </DocumentDialog>
+            <PhotoArt photo={photo} />
+            <span className="flex min-h-[32px] items-center px-2 text-caption text-(--idebku-link)">
+              {photo.file}
+            </span>
+          </button>
         </figure>
       ))}
       {files.length > 0 && (
@@ -505,7 +495,12 @@ export function ApplicantDocuments({
                 <tbody>
                   <tr>
                     <td className={cn(cellClass, "py-0")}>
-                      <FileLink file={file} />
+                      <FileLink
+                        file={file}
+                        onOpen={() =>
+                          viewer.open(photos.length + viewable.indexOf(file))
+                        }
+                      />
                     </td>
                     <td className={cn(cellClass, "text-right align-middle")}>
                       {file.kind === "sample" ? file.size : "-"}
@@ -517,6 +512,7 @@ export function ApplicantDocuments({
           ))}
         </div>
       )}
+      <DocumentWindows documents={documents} viewer={viewer} />
     </section>
   );
 }
