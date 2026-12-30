@@ -136,6 +136,9 @@ function KegiatanContent() {
   }, [search.tahun, retryCount]);
 
   const selectedYear = search.tahun ?? response?.year ?? null;
+  const years = response?.years ?? [];
+  // Tautan ke tahun yang kosong tetap butuh tombol untuk kembali.
+  const showYearFilter = years.some((year) => year !== selectedYear);
   const filteredItems = useMemo(() => {
     const items = response?.items ?? [];
     return search.program
@@ -190,28 +193,30 @@ function KegiatanContent() {
           <p>Dokumentasi kegiatan pelatihan berdasarkan tahun dan program.</p>
         </header>
 
-        {response?.years.length ? (
+        {years.length ? (
           <section className="kegiatan-controls" aria-label="Filter kegiatan">
-            <div className="kegiatan-filter-block">
-              <h2>Tahun</h2>
-              <div
-                className="kegiatan-year-list"
-                role="group"
-                aria-label="Pilih tahun"
-              >
-                {response.years.map((year) => (
-                  <button
-                    key={year}
-                    type="button"
-                    className="kegiatan-year-button"
-                    aria-pressed={selectedYear === year}
-                    onClick={() => selectYear(year)}
-                  >
-                    {year}
-                  </button>
-                ))}
+            {showYearFilter ? (
+              <div className="kegiatan-filter-block">
+                <h2>Tahun</h2>
+                <div
+                  className="kegiatan-year-list"
+                  role="group"
+                  aria-label="Pilih tahun"
+                >
+                  {years.map((year) => (
+                    <button
+                      key={year}
+                      type="button"
+                      className="kegiatan-year-button"
+                      aria-pressed={selectedYear === year}
+                      onClick={() => selectYear(year)}
+                    >
+                      {year}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            ) : null}
 
             <div className="kegiatan-filter-block">
               <h2>Program</h2>
@@ -244,12 +249,6 @@ function KegiatanContent() {
             </div>
           </section>
         ) : null}
-
-        <p className="kegiatan-drive-note">
-          <LockKeyhole size={18} aria-hidden="true" />
-          Folder Google Drive mungkin dibatasi. Jika tidak bisa membuka berkas,
-          minta akses kepada pemilik folder.
-        </p>
 
         {loading ? (
           <div className="kegiatan-loading" role="status" aria-live="polite">
@@ -316,11 +315,16 @@ function KegiatanContent() {
                 </div>
               </section>
             ))}
+            <p className="kegiatan-drive-note">
+              <LockKeyhole size={18} aria-hidden="true" />
+              Folder Google Drive mungkin dibatasi. Jika tidak bisa membuka
+              berkas, minta akses kepada pemilik folder.
+            </p>
           </div>
         )}
       </main>
       <footer className="kegiatan-footer lp-container">
-        <span>© 2026 Trainers SuperApp</span>
+        <span>© {new Date().getFullYear()} Trainers SuperApp</span>
       </footer>
     </div>
   );
