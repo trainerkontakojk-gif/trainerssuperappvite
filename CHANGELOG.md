@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-30
 
+- test(klasik): Tes kasus contoh mengabaikan `createdAt`, metadata server yang kini ikut dikirim untuk nomor pendaftaran.
 - fix(klasik): Mulai simulasi tidak lagi menampilkan pilihan paket; Verifikasi data memakai paket pertama yang punya kasus aktif. Dialog peserta kini bisa digulir di layar pendek, jadi Walk-in dan tombol Mulai tidak terpotong (juga di KETIK, PDKT, dan Telefun). Nomor pendaftaran di verifikasi memakai format iDebKu yang sama dengan Walk-in (`OL/PS/DPLK/ddmmyy/14 angka`).
 - fix(deps): Naikkan `semver` 6 ke 6.3.2 (GHSA-rfgr-cjwv-66j6). Hanya dipakai plugin ESLint React, tidak ikut ke aplikasi produksi.
 - fix(deps): Naikkan `parse5` ke 8.1.1 (GHSA-wp8c-jm64-5g84). Hanya dipakai `jsdom` di unit test, tidak ikut ke aplikasi produksi.

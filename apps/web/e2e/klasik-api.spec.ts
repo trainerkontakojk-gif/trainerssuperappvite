@@ -327,6 +327,7 @@ test("migrasi mengisi enam kasus contoh yang lolos aturan sekarang", async () =>
     number: _number,
     isActive: _isActive,
     version: _version,
+    createdAt: _createdAt,
     ...input
   } of samples)
     expect(klasikCaseInputSchema.parse(input)).toEqual(input);
