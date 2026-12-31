@@ -2,24 +2,17 @@ import { z } from "zod";
 import type { EfekTrainingEntry } from "./efek";
 import type { PhotoFrameValue } from "./profiler";
 import { getSidakLatestSelectableMonth } from "./sidak-calendar";
+import { VALID_SERVICE_TYPES, type ServiceType } from "./service-types";
 import { temuanWaktuSchema } from "./sidak-time";
 import {
-  sidakSessionSelectionSchema,
+  SIDAK_SESSION_SELECTIONS,
   type SidakSessionSelection,
 } from "./sidak-scoring-policy";
+export * from "./service-types";
 export * from "./sidak-time";
 
-export const serviceTypeSchema = z.enum([
-  "call",
-  "chat",
-  "email",
-  "cso",
-  "pencatatan",
-  "bko",
-  "slik",
-]);
-export type ServiceType = z.infer<typeof serviceTypeSchema>;
-export const VALID_SERVICE_TYPES: ServiceType[] = serviceTypeSchema.options;
+export const serviceTypeSchema = z.enum(VALID_SERVICE_TYPES);
+export const sidakSessionSelectionSchema = z.enum(SIDAK_SESSION_SELECTIONS);
 
 export function isSidakActionableReportRow(row: {
   is_phantom_padding?: unknown;

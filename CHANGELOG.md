@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-31
 
+- perf(web): Muat awal lebih ringan sekitar 101 KB (JavaScript awal 984,5 menjadi 883,8 KB; 297,0 menjadi 268,3 KB gzip). Daftar layanan, daftar program kegiatan, hitungan masa aktif akun, dan pilihan aturan skor SIDAK dipisah dari file yang memuat pustaka validasi zod, jadi zod baru diunduh saat halaman yang memvalidasi isian dibuka. Beranda staf juga tidak lagi mengunduhnya. Isi daftar, aturan, dan tampilan tidak berubah.
 - feat(telefun): Monitoring → Model punya baris "Panggilan Telefun". Model yang dipilih admin atau trainer menjadi bawaan semua user mulai panggilan berikutnya; user masih bisa mengganti untuk akunnya sendiri sampai bawaan diubah lagi. Model bertarif per menit (GPT-Live, Eleven Realtime) bisa dipilih tanpa mengisi tab Harga. Sakelar "Pangkas konteks panggilan panjang" diberi tanda "Khusus Gemini Live". Tanpa migrasi. `telefun-default-model-api.spec.ts`, `telefun-model-bawaan.spec.ts`, `telefun-flow-landing.spec.ts`, dan `monitoring-models.spec.ts`, termasuk `@hp`
 - ci(telefun): verifikasi image Linux AMD64 dan pembanding TinyASR dengan suara sintetis di PR tanpa publikasi image.
 - feat(telefun): pengelola model dapat mengaktifkan perbandingan transkrip agen dengan TinyASR untuk sesi baru tanpa mengubah nilai.
