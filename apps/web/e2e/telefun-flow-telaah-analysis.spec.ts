@@ -1,3 +1,4 @@
+import { reviewAction } from "./helpers/reviewActions";
 /**
  * Telefun — landing berbasis data, layar panggilan, dan tahap Telaah
  * (hermetic). Semua `/api` dimock; server suara Gemini Live ditiru lewat
@@ -39,6 +40,55 @@ import {
 test.describe("Telefun Telaah (hermetic)", () => {
   test.beforeAll(async () => {
     await assertLocalDevOnlyTarget(APP_ORIGIN);
+  });
+
+  test("bukti Telaah responsif", { tag: "@hp" }, async ({ page }) => {
+    const audit = await openTelaah(page, ANNOTATED_ROW, ANNOTATIONS_MOCKS, [
+      ANNOTATED_ROW,
+      ...FULL_HISTORY.filter((row) => row.id !== ANNOTATED_ROW.id),
+    ]);
+
+    const source = page.getByRole("region", {
+      name: "Rekaman dan transkrip",
+      exact: true,
+    });
+    const menu = page.getByRole("button", { name: "Aksi lain", exact: true });
+    await expect(page.getByTestId("telefun-voice-score")).toHaveText("7,6", {
+      timeout: 20000,
+    });
+    await expect(
+      page.getByText("Konsumen tidak tahu berapa lama harus menunggu.", {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(menu).toBeVisible();
+    const mobile = (page.viewportSize()?.width ?? 0) < 1024;
+    if (mobile) {
+      await expect(source).toBeHidden();
+      const trigger = page.getByRole("button", {
+        name: "Rekaman",
+        exact: true,
+      });
+      expect((await trigger.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+      await trigger.press("Enter");
+      const sheet = page.getByRole("dialog", { name: "Rekaman dan transkrip" });
+      await expect(sheet).toBeVisible();
+      await expect(
+        sheet.getByRole("button", { name: "Tutup", exact: true }),
+      ).toBeFocused();
+      await setDocumentTheme(page, "dark");
+      await page.screenshot({
+        path: test.info().outputPath("bukti-gelap.png"),
+        animations: "disabled",
+      });
+      await page.keyboard.press("Escape");
+      await expect(sheet).toBeHidden();
+      await expect(trigger).toBeFocused();
+    } else {
+      await expect(source).toBeVisible();
+    }
+    await setDocumentTheme(page, "light");
+    await expectHermetic(audit);
   });
 
   test("menunggu analisis: status jujur, Periksa status memuat hasil", async ({
@@ -94,7 +144,7 @@ test.describe("Telefun Telaah (hermetic)", () => {
       timeout: 20000,
     });
     await expect(failed).toContainText("Rekaman tetap tersimpan");
-    await result.getByRole("button", { name: "Telaah ulang" }).click();
+    await failed.getByRole("button", { name: "Telaah ulang" }).click();
     await expect(result.getByTestId("telefun-voice-score")).toHaveText("8,1");
     await waitForMockedApi(audit, [
       `POST /api/v1/telefun/score/${FAILED_ROW.id}`,
@@ -154,7 +204,7 @@ test.describe("Telefun Telaah (hermetic)", () => {
       "Kontak Gojek 157",
       { timeout: 20000 },
     );
-    await result.getByRole("button", { name: "Telaah ulang" }).click();
+    await (await reviewAction(page, "Telaah ulang")).click();
     await expect(result.getByTestId("telefun-voice-score")).toHaveText("8,1");
     await expect(transcript.getByTestId("telefun-line-00.01")).toContainText(
       "Kontak OJK 157",
@@ -354,6 +404,10 @@ test.describe("Telefun Telaah (hermetic)", () => {
       await page.setViewportSize({ width, height: 900 });
       for (const theme of ["light", "dark"] as const) {
         await setDocumentTheme(page, theme);
+        if (width < 1024)
+          await page
+            .getByRole("button", { name: "Rekaman", exact: true })
+            .click();
         await transcript
           .getByTestId("telefun-line-00.24")
           .getByRole("button", { name: "Lihat kalimat agen 1", exact: true })
@@ -406,6 +460,9 @@ test.describe("Telefun Telaah (hermetic)", () => {
     const transcript = page.getByRole("region", {
       name: "Rekaman dan transkrip",
     });
+    await result
+      .getByText("Ringkasan dan catatan umum AI", { exact: true })
+      .click();
     await expect(
       result.getByRole("region", { name: "Ringkasan" }),
     ).toContainText("Klaim asuransi konsumen ditolak", { timeout: 20000 });
@@ -456,7 +513,7 @@ test.describe("Telefun Telaah (hermetic)", () => {
       exact: true,
     });
     const fixes = result.getByRole("region", {
-      name: "Perbaiki dulu",
+      name: "Perbaiki ini dulu",
       exact: true,
     });
     await expect(good).toContainText("Sudah tepat");
@@ -496,25 +553,18 @@ test.describe("Telefun Telaah (hermetic)", () => {
     await expect(good).not.toContainText("Perlu diperbaiki");
     await expect(good).not.toContainText("Intonasi naik turun wajar.");
     await expect(fixes).toContainText("Mohon izin, saya cek aturannya");
-    await result
-      .getByRole("list", { name: "Skor per aspek" })
-      .getByRole("button", { name: /Intonasi/ })
-      .click();
     const explanation = result.locator("#telefun-score-intonation");
+    await explanation.locator("summary").click();
     await expect(explanation).toHaveAttribute("open", "");
     await expect(explanation.locator("summary")).toBeFocused();
     await expect(explanation).toContainText("Intonasi naik turun wajar.");
-    await result
-      .getByRole("button", { name: "Lihat penjelasan Penggunaan hold" })
-      .click();
+    await result.locator("#telefun-score-holdManagement summary").click();
     await expect(
       result.getByRole("region", { name: "Alasan skor" }),
     ).toContainText("Sebutkan perkiraan waktu sebelum hold.");
     for (const width of [1280, 390]) {
       await page.setViewportSize({ width, height: 900 });
-      await result
-        .getByRole("button", { name: "Lihat penjelasan Intonasi" })
-        .click();
+      await expect(explanation).toHaveAttribute("open", "");
       await expect(
         explanation.getByText("Intonasi naik turun wajar.", { exact: true }),
       ).toBeVisible();
@@ -553,6 +603,12 @@ test.describe("Telefun Telaah (hermetic)", () => {
       const result = page.getByRole("region", { name: "Hasil telaah" });
       const point = (index: number) =>
         result.locator(`#telefun-question-${index}`);
+      const answered = result.getByText("1 pertanyaan sudah terjawab", {
+        exact: true,
+      });
+      await expect(answered).toBeVisible({ timeout: 20000 });
+      await expect(answered.locator("..")).not.toHaveAttribute("open", "");
+      await answered.click();
       const notLocated =
         "Kutipan jawaban agen tidak ditemukan di percakapan ini.";
       const none = "Belum ada jawaban agen untuk pertanyaan ini.";
@@ -677,7 +733,7 @@ test.describe("Telefun Telaah (hermetic)", () => {
       timeout: 20000,
     });
 
-    await result.getByRole("button", { name: "Telaah ulang" }).click();
+    await (await reviewAction(page, "Telaah ulang")).click();
     const dialog = page.getByRole("dialog", {
       name: "Telaah ulang panggilan ini?",
     });
@@ -688,12 +744,15 @@ test.describe("Telefun Telaah (hermetic)", () => {
       [],
     );
 
-    await result.getByRole("button", { name: "Telaah ulang" }).click();
+    await (await reviewAction(page, "Telaah ulang")).click();
     await page
       .getByRole("dialog", { name: "Telaah ulang panggilan ini?" })
       .getByRole("button", { name: "Telaah ulang" })
       .click();
     await expect(result.getByTestId("telefun-voice-score")).toHaveText("8,3");
+    await result
+      .getByText("Ringkasan dan catatan umum AI", { exact: true })
+      .click();
     await expect(
       result
         .getByRole("region", { name: "Ringkasan" })
@@ -738,9 +797,7 @@ test.describe("Telefun Telaah (hermetic)", () => {
       },
     );
     const result = page.getByRole("region", { name: "Hasil telaah" });
-    await result
-      .getByRole("button", { name: "Telaah ulang" })
-      .click({ timeout: 20000 });
+    await (await reviewAction(page, "Telaah ulang")).click({ timeout: 20000 });
     await page
       .getByRole("dialog", { name: "Telaah ulang panggilan ini?" })
       .getByRole("button", { name: "Telaah ulang" })
@@ -784,9 +841,7 @@ test.describe("Telefun Telaah (hermetic)", () => {
       },
     ]);
     const result = page.getByRole("region", { name: "Hasil telaah" });
-    await result
-      .getByRole("button", { name: "Telaah ulang" })
-      .click({ timeout: 20000 });
+    await (await reviewAction(page, "Telaah ulang")).click({ timeout: 20000 });
     await page
       .getByRole("dialog", { name: "Telaah ulang panggilan ini?" })
       .getByRole("button", { name: "Telaah ulang" })
@@ -934,9 +989,10 @@ test.describe("Telefun Telaah (hermetic)", () => {
     const transcript = page.getByRole("region", {
       name: "Rekaman dan transkrip",
     });
-    await result
-      .getByRole("button", { name: "Lihat penjelasan Filler" })
-      .click();
+    await expect(result.locator("#telefun-score-fillerWords")).toHaveAttribute(
+      "open",
+      "",
+    );
     for (const theme of ["light", "dark"] as const) {
       await setDocumentTheme(page, theme);
       const found = [

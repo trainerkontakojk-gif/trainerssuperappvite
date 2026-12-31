@@ -1,3 +1,4 @@
+import { reviewAction } from "./helpers/reviewActions";
 import { expect, test, type Page } from "@playwright/test";
 import {
   APP_ORIGIN,
@@ -233,8 +234,7 @@ async function open(page: Page, status: Status = "completed") {
     apiMocks: mocks(status),
   });
 }
-const pdfButton = (page: Page) =>
-  page.getByRole("button", { name: "Unduh PDF" });
+const pdfButton = (page: Page) => reviewAction(page, "Unduh PDF");
 async function printReview(page: Page) {
   await expect(
     page
@@ -243,12 +243,12 @@ async function printReview(page: Page) {
   ).toHaveText("85", { timeout: 20_000 });
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 900 });
-    const box = await pdfButton(page).boundingBox();
+    const box = await (await pdfButton(page)).boundingBox();
     expect(box?.width).toBeGreaterThanOrEqual(44);
     expect(box?.height).toBeGreaterThanOrEqual(44);
   }
   await stubPrint(page);
-  await pdfButton(page).click();
+  await (await pdfButton(page)).click();
   await expect.poll(async () => (await printCalls(page)).length).toBe(1);
   return (await printCalls(page))[0];
 }
@@ -259,10 +259,9 @@ test("PDF PDKT mencetak tampilan telaah, email konsumen, dan balasan peserta", a
   page,
 }) => {
   const audit = await open(page);
-  const rewrite = page.locator("details", {
-    hasText: "Lihat contoh balasan yang lebih baik",
-  });
-  await expect(rewrite).not.toHaveAttribute("open", "");
+  const rewrite = page.locator("h3", { hasText: /^Contoh balasan$/ });
+  await expect(rewrite).toHaveCount(1);
+  await expect(rewrite).toBeHidden();
   const title = await page.title();
   expect(await printReview(page)).toEqual({
     title: `pdkt_telaah_${HISTORY_ID}`,
@@ -290,7 +289,7 @@ test("PDF PDKT mencetak tampilan telaah, email konsumen, dan balasan peserta", a
     "Tambahkan pengantar sebelum masuk ke topik transaksi.",
     "Temuan lain",
     "Belum menyebut kanal pengaduan resmi",
-    // Contoh balasan ada di <details> tertutup; tetap tercetak.
+    // Tab contoh balasan yang tidak aktif juga tercetak.
     "Terima kasih, kami cek transaksi Ibu dalam 2 hari kerja.",
   ])
     expect(printed).toContain(squash(part));
@@ -300,16 +299,16 @@ test("PDF PDKT mencetak tampilan telaah, email konsumen, dan balasan peserta", a
     expect(printed).not.toContain(squash(chrome));
   await finishPrint(page);
   expect(await page.title()).toBe(title);
-  await expect(rewrite).not.toHaveAttribute("open", "");
+  await expect(rewrite).toBeHidden();
   expectHermetic(audit);
 });
 for (const status of ["processing", "failed"] as const) {
   test(`telaah ${status} tidak bisa diunduh`, async ({ page }) => {
     const audit = await open(page, status);
     await expect(
-      page.getByRole("heading", { name: "Balasan untuk Rina" }),
+      page.getByText("Balasan untuk Rina", { exact: true }),
     ).toBeVisible({ timeout: 20_000 });
-    await expect(pdfButton(page)).toBeDisabled();
+    await expect(await pdfButton(page)).toBeDisabled();
     expectHermetic(audit);
   });
 }

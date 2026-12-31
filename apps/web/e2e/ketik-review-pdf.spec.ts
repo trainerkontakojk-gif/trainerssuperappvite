@@ -1,3 +1,4 @@
+import { reviewAction } from "./helpers/reviewActions";
 import { expect, test, type Page } from "@playwright/test";
 import { DEFAULT_KETIK_SETTINGS } from "@trainers/types";
 import {
@@ -287,7 +288,7 @@ async function printReview(page: Page) {
   await expect(result.getByTestId("ketik-final-score")).toHaveText("82", {
     timeout: 20_000,
   });
-  const button = page.getByRole("button", { name: "Unduh PDF" });
+  const button = await reviewAction(page, "Unduh PDF");
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     const box = await button.boundingBox();
@@ -324,7 +325,7 @@ test("PDF sesi mencetak tampilan telaah dan percakapan seperti di aplikasi", asy
     "Andi Peserta",
     "Tagihan ganda",
     "Agen empatik, verifikasi terlambat.",
-    "Perbaiki dulu",
+    "Perbaiki ini dulu",
     "Pertanyaan konsumen",
     "Verifikasi data",
     "Sudah baik",
@@ -365,11 +366,11 @@ test("telaah yang disembunyikan tetap tercetak dalam tema terang", async ({
   await expect(page.getByTestId("ketik-final-score")).toHaveText("82", {
     timeout: 20_000,
   });
-  await page.getByRole("button", { name: "Sembunyikan telaah" }).click();
+  await (await reviewAction(page, "Sembunyikan telaah")).click();
   await expect(page.getByRole("region", { name: "Hasil telaah" })).toBeHidden();
   await page.evaluate(() => document.documentElement.classList.add("dark"));
   await stubPrint(page);
-  await page.getByRole("button", { name: "Unduh PDF" }).click();
+  await (await reviewAction(page, "Unduh PDF")).click();
   await expect.poll(async () => (await printCalls(page)).length).toBe(1);
   expect((await printCalls(page))[0].dark).toBe(false);
   const { text } = await capturePrintedReview(page, "ketik-telaah-tersembunyi");
@@ -404,7 +405,7 @@ for (const status of ["pending", "processing", "failed"])
         { exact: true },
       ),
     ).toBeVisible({ timeout: 20_000 });
-    const button = page.getByRole("button", { name: "Unduh PDF" });
+    const button = await reviewAction(page, "Unduh PDF");
     if (await button.count()) await expect(button).toBeDisabled();
     expectHermetic(audit);
   });
@@ -427,12 +428,9 @@ test("unduhan nonaktif selama telaah ulang berjalan", async ({ page }) => {
     });
   });
   try {
-    const button = page.getByRole("button", { name: "Unduh PDF" });
+    const button = await reviewAction(page, "Unduh PDF");
     await expect(button).toBeEnabled();
-    await page
-      .getByRole("region", { name: "Hasil telaah" })
-      .getByRole("button", { name: "Telaah ulang" })
-      .click();
+    await (await reviewAction(page, "Telaah ulang")).click();
     await page
       .getByRole("dialog", { name: "Telaah ulang sesi ini?" })
       .getByRole("button", { name: "Telaah ulang" })
@@ -457,7 +455,7 @@ test("hasil lama yang dipertahankan setelah telaah ulang gagal tidak dapat diund
     timeout: 20_000,
   });
   await expect(result).toContainText("Hasil sebelumnya tetap ditampilkan");
-  await expect(page.getByRole("button", { name: "Unduh PDF" })).toBeDisabled();
+  await expect(await reviewAction(page, "Unduh PDF")).toBeDisabled();
   expectHermetic(audit);
 });
 
@@ -482,7 +480,7 @@ test("unduhan menunggu hasil telaah selesai dimuat", async ({ page }) => {
     await expect.poll(() => requested, { timeout: 20_000 }).toBe(true);
     const result = page.getByRole("region", { name: "Hasil telaah" });
     await expect(result).toContainText("Memuat hasil telaah");
-    const button = page.getByRole("button", { name: "Unduh PDF" });
+    const button = await reviewAction(page, "Unduh PDF");
     await expect(button).toBeDisabled();
     release?.();
     await expect(result.getByTestId("ketik-final-score")).toHaveText("82");

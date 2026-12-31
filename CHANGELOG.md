@@ -6,6 +6,13 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-31
 
+- test(web): Pergantian tema di tes browser menunggu sampai tidak ada transisi yang berjalan, bukan janji `finished` dari transisi yang sudah dibatalkan browser, sehingga tes bukti Telaah KETIK di HP tidak macet.
+- fix(telefun): Panggilan yang koneksinya putus sebelum rekaman berisi suara tetap menampilkan "Panggilan terputus" dan penyebabnya, tidak lagi tertimpa "Panggilan belum dapat dimulai". `telefun-call.spec.ts`, `@hp`
+- fix(ketik): Label tautan pesan di Telaah tetap terbaca pada tema gelap.
+- test(pdkt): Buka rincian skor yang terlipat sebelum memeriksa penjelasan lima aspek dan saran telaah ulang.
+- fix(pdkt): Urutan fokus keyboard Telaah di desktop mengikuti posisi panel bukti di kiri lalu hasil di kanan.
+- fix(telaah): Pembaca layar dapat membaca nama dan nilai aspek pada kontrol rincian skor. Verifikasi browser mengikuti tab bukti dan menunggu data telaah sebelum memeriksa hasil.
+- feat(telaah): Dahulukan perbaikan dan pertanyaan konsumen di Telaah KETIK, PDKT, dan Telefun. Buka bukti di panel bawah pada HP atau panel berdampingan pada desktop, dan lihat rincian suara Telefun per aspek.
 - test(web): pemeriksaan tab "Contoh telaah" menunggu daftar beralih dari tampilan HP ke laptop sebelum membaca garis penanda, supaya tidak gagal acak di CI (`klasik-landing.spec.ts`, 31 Des) dan menahan deploy.
 - fix(telefun): Koneksi yang putus saat Telaah atau Telaah ulang berjalan tidak lagi langsung ditulis gagal. Halaman menanyakan status ke server: hasil baru ditampilkan, telaah yang masih berjalan ditunggu, dan yang gagal ditulis gagal. Bila server juga tidak bisa ditanya, muncul "Status telaah belum bisa diperiksa" dengan tombol Periksa status. Hasil lama tetap tampil dan tidak pernah disebut hasil baru; penilaian tidak dikirim ulang otomatis. `telefun-telaah-koneksi-putus.spec.ts`, termasuk `@hp`
 - fix(telaah): Di Telaah KETIK dan Telefun, poin "Terjawab" atau "Sebagian" yang kutipan jawabannya tidak ditemukan tidak lagi ditulis "Belum ada balasan/jawaban agen", tetapi "Kutipan jawaban agen tidak ditemukan di percakapan ini." Berlaku juga untuk hasil lama, Riwayat Admin & Trainer, dan PDF. Status dari AI tidak berubah.

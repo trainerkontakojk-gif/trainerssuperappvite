@@ -699,6 +699,8 @@ export default function PdktSimulation({
           }
         }}
         onInbox={backToInbox}
+        onBackToHistory={onBackToHistory}
+        onReadEmail={selectedListItem ? closeReview : undefined}
         onDelete={
           selectedItem.permissions?.can_delete === true
             ? () => mailboxDelete.requestDelete(selectedItem.id)
@@ -799,7 +801,8 @@ export default function PdktSimulation({
 
   return (
     <main className="relative flex h-screen w-full flex-col bg-background text-foreground">
-      {stage !== "pahami" && headerItem ? (
+      {stage === "telaah" && selectedItem ? null : stage !== "pahami" &&
+        headerItem ? (
         <PdktWorkspaceHeader
           mode="focus"
           stage={stage}

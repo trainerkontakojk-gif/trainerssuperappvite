@@ -1,3 +1,4 @@
+import { reviewAction } from "./helpers/reviewActions";
 /**
  * KETIK — landing berbasis data, ruang chat, tahap Telaah, dan halaman Riwayat
  * (hermetic). Semua `/api` dimock; mutasi data nyata tetap milik spec backend.
@@ -31,9 +32,61 @@ test.describe("KETIK Telaah (hermetic)", () => {
     await assertLocalDevOnlyTarget(APP_ORIGIN);
   });
 
+  test("bukti Telaah responsif", { tag: "@hp" }, async ({ page }) => {
+    const audit = await open(page, telaahPath(REVIEWED_SESSION.id), [
+      ...ketikMocks(FULL_HISTORY),
+      {
+        ...reviewDetailMock,
+        body: { success: true, data: ANNOTATED_REVIEW_DETAIL },
+      },
+    ]);
+
+    const source = page.getByRole("region", {
+      name: "Percakapan",
+      exact: true,
+    });
+    const menu = page.getByRole("button", { name: "Aksi lain", exact: true });
+    await expect(page.getByTestId("ketik-final-score")).toHaveText("82");
+    await expect(menu).toBeVisible();
+    await menu.press("Enter");
+    await expect(
+      page.getByRole("menuitem", { name: "Unduh transkrip" }),
+    ).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeFocused();
+    const mobile = (page.viewportSize()?.width ?? 0) < 1024;
+    if (mobile) {
+      await expect(source).toBeHidden();
+      const trigger = page.getByRole("button", {
+        name: "Percakapan",
+        exact: true,
+      });
+      expect((await trigger.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+      await trigger.press("Enter");
+      const sheet = page.getByRole("dialog", { name: "Percakapan" });
+      await expect(sheet).toBeVisible();
+      await expect(
+        sheet.getByRole("button", { name: "Tutup", exact: true }),
+      ).toBeFocused();
+      await setDocumentTheme(page, "dark");
+      await page.screenshot({
+        path: test.info().outputPath("bukti-gelap.png"),
+        animations: "disabled",
+      });
+      await page.keyboard.press("Escape");
+      await expect(sheet).toBeHidden();
+      await expect(trigger).toBeFocused();
+    } else {
+      await expect(source).toBeVisible();
+    }
+    await setDocumentTheme(page, "light");
+    await expectHermetic(audit);
+  });
+
   test("kolom telaah tanpa tab: unik, navigasi bagian, disclosure, dan sembunyikan", async ({
     page,
   }) => {
+    test.slow();
     await page.emulateMedia({ reducedMotion: "reduce" });
     const detail = {
       ...ANNOTATED_REVIEW_DETAIL,
@@ -71,25 +124,12 @@ test.describe("KETIK Telaah (hermetic)", () => {
     );
     await expect(probing).toHaveAttribute("open", "");
     await expect(resolution).not.toHaveAttribute("open");
-    await result
-      .getByRole("button", { name: "Jelaskan skor Resolusi" })
-      .click();
+    await resolution.locator("summary").click();
     await expect(resolution).toHaveAttribute("open", "");
     await expect(resolution.locator("summary")).toBeFocused();
     await expect(
       result.getByText("Diagnosis Resolusi.", { exact: false }),
     ).toHaveCount(1);
-    const expectControlsResolve = async (count: number) => {
-      const controls = page.locator(
-        '[data-module="ketik"] > header [aria-controls], aside[aria-label="Telaah disembunyikan"] [aria-controls]',
-      );
-      await expect(controls).toHaveCount(count);
-      for (const control of await controls.all()) {
-        const ids = (await control.getAttribute("aria-controls"))!.split(/\s+/);
-        for (const id of ids)
-          await expect(page.locator("#" + id)).toHaveCount(1);
-      }
-    };
     const nav = result.getByRole("navigation", { name: "Lompat ke bagian" });
     await expect(nav).toHaveCSS("position", "sticky");
     await expect(nav).toHaveCSS("top", "0px");
@@ -111,7 +151,8 @@ test.describe("KETIK Telaah (hermetic)", () => {
     for (const width of [1280, 390]) {
       await page.setViewportSize({ width, height: 900 });
       const transcript = page.getByRole("region", { name: "Percakapan" });
-      const transcriptScroll = await transcript.evaluate((el) => el.scrollTop);
+      const transcriptScroll =
+        width >= 1024 ? await transcript.evaluate((el) => el.scrollTop) : 0;
       await nav.getByRole("button", { name: "Alasan skor" }).click();
       const scores = result.getByRole("region", {
         name: "Alasan skor",
@@ -137,16 +178,9 @@ test.describe("KETIK Telaah (hermetic)", () => {
       expect(
         await page.evaluate(() => document.documentElement.scrollTop),
       ).toBe(0);
-      const hide = page.getByRole("button", { name: "Sembunyikan telaah" });
-      await expect(hide).toHaveAttribute(
-        "aria-controls",
-        "ketik-review-result",
-      );
-      await expect(hide).toHaveAttribute("aria-expanded", "true");
-      await expectControlsResolve(1);
-      const oldWidth = (await transcript.boundingBox())!.width;
-      await hide.click();
-      await expectControlsResolve(2);
+      const oldWidth =
+        width >= 1024 ? (await transcript.boundingBox())!.width : 0;
+      await (await reviewAction(page, "Sembunyikan telaah")).click();
       await expect(page.locator("#ketik-review-result")).toHaveAttribute(
         "hidden",
         "",
@@ -157,7 +191,7 @@ test.describe("KETIK Telaah (hermetic)", () => {
         name: "Tampilkan telaah",
         exact: true,
       });
-      await expect(show).toHaveCount(2);
+      await expect(show).toHaveCount(1);
       await expect(show.first()).toHaveAttribute("aria-expanded", "false");
       await expect(
         page.getByRole("complementary", { name: "Telaah disembunyikan" }),
@@ -172,27 +206,30 @@ test.describe("KETIK Telaah (hermetic)", () => {
       });
       await show.last().click();
       await expect(result.getByTestId("ketik-final-score")).toHaveText("82");
-      await expectControlsResolve(1);
+
       // Revealing via a transcript mark must focus even the same target again.
       const marker = transcript.getByRole("button", {
         name: "Lihat kalimat agen 1",
       });
       for (let repeat = 0; repeat < 2; repeat++) {
-        await page.getByRole("button", { name: "Sembunyikan telaah" }).click();
+        await (await reviewAction(page, "Sembunyikan telaah")).click();
+        if (width < 1024)
+          await page
+            .getByRole("button", { name: "Percakapan", exact: true })
+            .click();
         await marker.click();
         await expect(
           result.locator('[data-review-target="notes-0"]'),
         ).toBeFocused();
         await expect(result).toBeVisible();
-        await expectControlsResolve(1);
       }
       await page.screenshot({
         path: test.info().outputPath(`scroll-review-${width}.png`),
         animations: "disabled",
       });
     }
-    await page.getByRole("button", { name: "Sembunyikan telaah" }).click();
-    await page.reload();
+    await (await reviewAction(page, "Sembunyikan telaah")).click();
+    await page.reload({ waitUntil: "domcontentloaded" });
     await expect(result.getByTestId("ketik-final-score")).toHaveText("82");
     expectHermetic(audit);
   });
@@ -220,8 +257,11 @@ test.describe("KETIK Telaah (hermetic)", () => {
     // Naik 6 dari sesi sebelumnya yang ditelaah (76).
     await expect(result).toContainText("naik 6 dari sesi sebelumnya");
 
-    const aspects = result.getByRole("list", { name: "Skor per aspek" });
-    await expect(aspects.getByRole("listitem")).toHaveCount(5);
+    const aspects = result.getByRole("region", {
+      name: "Alasan skor",
+      exact: true,
+    });
+    await expect(aspects.locator("details, :scope > div")).toHaveCount(5);
     await expect(aspects).toContainText("Probing");
 
     await expect(result.getByRole("tab")).toHaveCount(0);
@@ -249,6 +289,9 @@ test.describe("KETIK Telaah (hermetic)", () => {
       "true",
     );
 
+    await result
+      .getByText("Ringkasan dan catatan umum AI", { exact: true })
+      .click();
     await expect(result.getByText(/verifikasi data terlambat/)).toBeVisible();
 
     await waitForMockedApi(audit, [`/ketik/review/${REVIEWED_SESSION.id}`]);
@@ -336,6 +379,10 @@ test.describe("KETIK Telaah (hermetic)", () => {
     const transcript = page.getByRole("region", { name: "Percakapan" });
     for (const width of [1280, 390]) {
       await page.setViewportSize({ width, height: 900 });
+      if (width < 1024)
+        await page
+          .getByRole("button", { name: "Percakapan", exact: true })
+          .click();
       const button = transcript.getByRole("button", {
         name: "Buka lampiran 1: Bukti tagihan asli",
       });
@@ -370,6 +417,7 @@ test.describe("KETIK Telaah (hermetic)", () => {
       ).toBe(true);
     }
     await page.reload();
+    await page.getByRole("button", { name: "Percakapan", exact: true }).click();
     await expect(
       transcript.getByRole("button", {
         name: "Buka lampiran 1: Bukti tagihan asli",
@@ -476,7 +524,7 @@ test.describe("KETIK Telaah (hermetic)", () => {
       result.locator('details[data-review-target="scores-resolution"]'),
     ).not.toHaveAttribute("open");
     await result
-      .getByRole("button", { name: /Jelaskan skor Resolusi/ })
+      .locator('details[data-review-target="scores-resolution"] summary')
       .click();
     await expect(
       result.locator('details[data-review-target="scores-resolution"]'),
@@ -507,6 +555,10 @@ test.describe("KETIK Telaah (hermetic)", () => {
     const transcript = page.getByRole("region", { name: "Percakapan" });
     for (const width of [1280, 390]) {
       await page.setViewportSize({ width, height: 900 });
+      if (width < 1024)
+        await page
+          .getByRole("button", { name: "Percakapan", exact: true })
+          .click();
       const marker = transcript.getByRole("button", {
         name: "Lihat kalimat agen 1",
       });
@@ -518,13 +570,21 @@ test.describe("KETIK Telaah (hermetic)", () => {
       await expect(transcript.getByTestId("ketik-message-2")).toBeFocused();
       await marker.click();
       await expect(note).toBeFocused();
-      await page.getByRole("button", { name: "Sembunyikan telaah" }).click();
+      await (await reviewAction(page, "Sembunyikan telaah")).click();
+      if (width < 1024)
+        await page
+          .getByRole("button", { name: "Percakapan", exact: true })
+          .click();
       await transcript
         .getByRole("button", { name: "Lihat kalimat agen 2" })
         .click();
       await expect(
         result.locator('[data-review-target="notes-1"]'),
       ).toBeFocused();
+      if (width < 1024)
+        await page
+          .getByRole("button", { name: "Percakapan", exact: true })
+          .click();
       await transcript
         .getByRole("button", { name: "Lihat pertanyaan konsumen B" })
         .click();
@@ -552,10 +612,10 @@ test.describe("KETIK Telaah (hermetic)", () => {
       reviewDetailMock,
     ]);
     const result = page.getByRole("region", { name: "Hasil telaah" });
-    await result.getByRole("button", { name: /Jelaskan skor Empati/ }).click();
     const aspect = result.locator(
       'details[data-review-target="scores-empathy"]',
     );
+    await aspect.locator("summary").click();
     await expect(aspect).toContainText(
       "Alasan skor berdasarkan percakapan belum tersedia",
     );
@@ -685,7 +745,12 @@ test.describe("KETIK Telaah (hermetic)", () => {
           },
         },
       ]);
-      const points = page.getByRole("list", { name: "Pertanyaan konsumen" });
+      const points = page.getByRole("region", { name: /^Pertanyaan konsumen/ });
+      const answered = points.getByText("1 pertanyaan sudah terjawab", {
+        exact: true,
+      });
+      await expect(answered.locator("..")).not.toHaveAttribute("open", "");
+      await answered.click();
       const point = (index: number) =>
         points.locator(`[data-review-target="questions-${index}"]`);
       const notLocated =

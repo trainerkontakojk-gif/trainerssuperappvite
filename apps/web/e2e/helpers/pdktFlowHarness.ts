@@ -542,7 +542,7 @@ export const hero = (page: Page) =>
   page.getByRole("heading", { name: /Pahami keluhannya/ });
 
 export const reviewHeading = (page: Page) =>
-  page.getByRole("heading", { name: "Balasan untuk Rina" });
+  page.getByText("Balasan untuk Rina", { exact: true });
 
 export async function expectSearch(
   page: Page,

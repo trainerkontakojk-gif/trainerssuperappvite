@@ -19,6 +19,7 @@ import { formatClock } from "../utils/reviewDisplay";
 export interface TelefunCallPlayerHandle {
   /** Putar rekaman dari posisi `ms`. */
   playFrom: (ms: number) => void;
+  download: () => Promise<void>;
 }
 
 export interface TelefunPlayerNote {
@@ -191,13 +192,6 @@ export function TelefunCallPlayer({
     audio.currentTime = target / 1000;
   };
 
-  useImperativeHandle(ref, () => ({
-    playFrom: (ms: number) => {
-      seek(ms);
-      void audioRef.current?.play().catch(() => {});
-    },
-  }));
-
   const toggle = () => {
     const audio = audioRef.current;
     if (!audio) return;
@@ -212,7 +206,7 @@ export function TelefunCallPlayer({
   };
 
   const download = async () => {
-    if (source.status !== "ready") return;
+    if (source.status !== "ready" || downloading) return;
     setDownloading(true);
     try {
       await downloadRecording(source.url, downloadName);
@@ -222,6 +216,14 @@ export function TelefunCallPlayer({
       setDownloading(false);
     }
   };
+
+  useImperativeHandle(ref, () => ({
+    playFrom: (ms: number) => {
+      seek(ms);
+      void audioRef.current?.play().catch(() => {});
+    },
+    download,
+  }));
 
   return (
     <div data-testid="telefun-call-player" className="flex flex-col gap-2.5">

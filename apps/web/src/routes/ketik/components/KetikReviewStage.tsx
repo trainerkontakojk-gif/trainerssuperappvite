@@ -1,13 +1,13 @@
+import {
+  ReviewAction,
+  ReviewActions,
+  ReviewEvidence,
+  ReviewFooter,
+} from "@/components/simulation/ReviewEvidence";
+import { useReviewEvidence } from "@/hooks/useReviewEvidence";
 import { Fragment, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import {
-  ArrowLeft,
-  Download,
-  Link2,
-  PanelRightOpen,
-  Play,
-  RotateCcw,
-} from "lucide-react";
+import { ArrowLeft, Link2, PanelRightOpen, RotateCcw } from "lucide-react";
 import { detectKetikSessionAnomalies } from "@trainers/types";
 import type {
   KetikHistoryDetail,
@@ -85,13 +85,21 @@ export function KetikReviewStage({
 }: KetikReviewStageProps) {
   const review = useKetikReviewStatus(session, onSessionChange, reviewReads);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
-  const [attachment, setAttachment] = useState<KetikHistoryAttachment | null>(
-    null,
-  );
+  const [attachment, setAttachment] = useState<{
+    value: KetikHistoryAttachment;
+    container: HTMLElement | null;
+  } | null>(null);
   const attachmentTrigger = useRef<HTMLButtonElement | null>(null);
   const [replayOpen, setReplayOpen] = useState(false);
   const [rerunOpen, setRerunOpen] = useState(false);
   const [target, setTarget] = useState<KetikReviewTarget | null>(null);
+  const {
+    bindDialog,
+    desktop,
+    close: closeEvidence,
+    open: openEvidence,
+    getOpenDialog,
+  } = useReviewEvidence();
   const [reviewVisible, setReviewVisible] = useState(true);
   const messageRefs = useRef(new Map<string, HTMLLIElement>());
   // Dialog di atas lapisan `fixed z-[100]` harus dirender di dalamnya.
@@ -144,17 +152,14 @@ export function KetikReviewStage({
     verification && verification.status !== "confirmed"
       ? verification.missedBeforeMessageId
       : null;
-  const quoteMarks = useMemo(
-    () =>
-      buildQuoteMarks(
-        education?.consumerPoints ?? [],
-        education?.agentNotes ?? [],
-        (nextTarget) => {
-          setReviewVisible(true);
-          setTarget(nextTarget);
-        },
-      ),
-    [education],
+  const quoteMarks = buildQuoteMarks(
+    education?.consumerPoints ?? [],
+    education?.agentNotes ?? [],
+    (nextTarget) => {
+      closeEvidence();
+      setReviewVisible(true);
+      setTarget(nextTarget);
+    },
   );
   // Huruf poin konsumen yang dijawab oleh tiap pesan agen.
   const answersByMessage = useMemo(() => {
@@ -173,7 +178,7 @@ export function KetikReviewStage({
     const element = messageRefs.current.get(messageId);
     if (!element) return;
     setHighlightedId(messageId);
-    focusReviewTarget(element);
+    openEvidence(() => focusReviewTarget(element));
   };
 
   const participant =
@@ -197,63 +202,50 @@ export function KetikReviewStage({
           <ArrowLeft data-icon="inline-start" />
           {backLabel}
         </Button>
-        <KetikStageNav />
+        <div className="hidden lg:block">
+          <KetikStageNav />
+        </div>
+        <span className="text-label font-semibold lg:hidden">Telaah</span>
         {readOnly && <ReadOnlyBadge />}
         {session.transcriptProvenance === "legacy" && (
           <p className="text-label text-muted-foreground">
             Transkrip lama belum terverifikasi server.
           </p>
         )}
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => setReplayOpen(true)}
-            className="min-h-[44px] gap-2 px-3 text-label"
-          >
-            <Play data-icon="inline-start" />
-            Putar ulang chat
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            aria-controls="ketik-review-result"
-            aria-expanded={reviewVisible}
-            onClick={() => setReviewVisible((visible) => !visible)}
-            className="min-h-[44px] px-3 text-label"
-          >
-            {reviewVisible ? "Sembunyikan telaah" : "Tampilkan telaah"}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => downloadKetikTranscript(session)}
-            className="min-h-[44px] gap-2 px-3 text-label"
-          >
-            <Download data-icon="inline-start" />
-            <span className="max-sm:sr-only">Unduh transkrip</span>
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={!canPrint}
-            onClick={printReview}
-            className="min-h-[44px] min-w-[44px] gap-2 px-3 text-label"
-          >
-            <Download data-icon="inline-start" />
-            <span>
-              <span className="max-sm:sr-only">Unduh </span>PDF
-            </span>
-          </Button>
+        <div className="ml-auto flex items-center gap-2">
           {onPracticeAgain && (
             <Button
               type="button"
               onClick={onPracticeAgain}
-              className="min-h-[44px] px-4 text-label font-semibold"
+              className="hidden min-h-[44px] lg:inline-flex"
             >
               Latihan lagi
             </Button>
           )}
+          <ReviewActions>
+            {review.phase === "ready" &&
+              review.review &&
+              canStartReview &&
+              review.rerunsLeft !== 0 && (
+                <ReviewAction onClick={() => setRerunOpen(true)}>
+                  Telaah ulang
+                </ReviewAction>
+              )}
+            <ReviewAction onClick={() => setReplayOpen(true)}>
+              Putar ulang chat
+            </ReviewAction>
+            <ReviewAction onClick={() => downloadKetikTranscript(session)}>
+              Unduh transkrip
+            </ReviewAction>
+            <ReviewAction onClick={printReview} disabled={!canPrint}>
+              Unduh PDF
+            </ReviewAction>
+            <ReviewAction
+              onClick={() => setReviewVisible((visible) => !visible)}
+            >
+              {reviewVisible ? "Sembunyikan telaah" : "Tampilkan telaah"}
+            </ReviewAction>
+          </ReviewActions>
         </div>
       </header>
       <ReviewPrintHeader
@@ -266,137 +258,157 @@ export function KetikReviewStage({
         data-review-scroll
         className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden"
       >
-        <section
-          aria-labelledby="ketik-transcript-title"
-          className="flex min-w-0 flex-col gap-4 border-border bg-background p-4 sm:p-6 lg:order-first lg:flex-[1_1_55%] lg:overflow-y-auto lg:border-r"
+        <ReviewEvidence
+          dialogRef={bindDialog}
+          desktop={desktop}
+          onClose={closeEvidence}
+          title="Percakapan"
         >
-          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <h2 id="ketik-transcript-title" className={sectionTitle}>
-              Percakapan
-            </h2>
-            <p className="text-label text-muted-foreground">
-              {[session.scenarioTitle, session.consumerName, participant]
-                .filter(Boolean)
-                .join(" · ")}
-            </p>
-          </div>
-          <KetikVisibleConsumerData
-            values={{
-              city: session.consumerCity,
-              phone: session.consumerPhone,
-              nik: session.consumerNik,
-              email: session.consumerEmail,
-            }}
-            anomalies={anomalies}
-          />
-          {hasConsumerGap && (
-            <p className="text-label text-muted-foreground">
-              Respons konsumen termasuk jeda simulasi dan waktu AI menyusun
-              balasan.
-            </p>
-          )}
-          <ol className="flex flex-col gap-3">
-            {messages.map((message) => {
-              if (message.sender === "system") return null;
-              const number = numbers.get(message.id);
-              const isAgent = message.sender === "agent";
-              const timestamp = messageDate(message);
-              const gap = gaps.get(message.id);
-              const flagged = typosByMessage.has(message.id);
-              const answers = answersByMessage.get(message.id);
-              const marker =
-                verification && message.id === missedBefore ? (
-                  <KetikVerificationMarker status={verification.status} />
-                ) : null;
-              return (
-                <Fragment key={message.id}>
-                  {marker}
-                  <li
-                    ref={(element) => {
-                      if (element) messageRefs.current.set(message.id, element);
-                      else messageRefs.current.delete(message.id);
-                    }}
-                    tabIndex={-1}
-                    data-testid={`ketik-message-${number}`}
-                    data-highlighted={highlightedId === message.id}
-                    className={cn(
-                      "flex items-start gap-2 rounded-xl outline-none",
-                      isAgent && "flex-row-reverse",
-                    )}
-                  >
-                    <span className="w-6 shrink-0 pt-2 text-center font-mono text-caption text-muted-foreground">
-                      <span className="sr-only">Pesan </span>
-                      {number}
-                    </span>
-                    <div
+          <section
+            aria-labelledby="ketik-transcript-title"
+            data-review-scroll
+            className="flex min-w-0 flex-col gap-4 overflow-y-auto overscroll-contain border-border bg-background p-4 sm:p-6 lg:order-first lg:flex-[1_1_50%] lg:border-r"
+          >
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <h2
+                id="ketik-transcript-title"
+                className={cn(sectionTitle, "max-lg:sr-only print:not-sr-only")}
+              >
+                Percakapan
+              </h2>
+              <p className="text-label text-muted-foreground">
+                {[session.scenarioTitle, session.consumerName, participant]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+            </div>
+            {education?.caseCore && (
+              <p className="max-w-[62ch] text-body text-fg2">
+                {education.caseCore}
+              </p>
+            )}
+            <KetikVisibleConsumerData
+              values={{
+                city: session.consumerCity,
+                phone: session.consumerPhone,
+                nik: session.consumerNik,
+                email: session.consumerEmail,
+              }}
+              anomalies={anomalies}
+            />
+            {hasConsumerGap && (
+              <p className="text-label text-muted-foreground">
+                Respons konsumen termasuk jeda simulasi dan waktu AI menyusun
+                balasan.
+              </p>
+            )}
+            <ol className="flex flex-col gap-3">
+              {messages.map((message) => {
+                if (message.sender === "system") return null;
+                const number = numbers.get(message.id);
+                const isAgent = message.sender === "agent";
+                const timestamp = messageDate(message);
+                const gap = gaps.get(message.id);
+                const flagged = typosByMessage.has(message.id);
+                const answers = answersByMessage.get(message.id);
+                const marker =
+                  verification && message.id === missedBefore ? (
+                    <KetikVerificationMarker status={verification.status} />
+                  ) : null;
+                return (
+                  <Fragment key={message.id}>
+                    {marker}
+                    <li
+                      ref={(element) => {
+                        if (element)
+                          messageRefs.current.set(message.id, element);
+                        else messageRefs.current.delete(message.id);
+                      }}
+                      tabIndex={-1}
+                      data-testid={`ketik-message-${number}`}
+                      data-highlighted={highlightedId === message.id}
                       className={cn(
-                        "max-w-[85%] rounded-2xl px-3.5 py-2 text-label leading-6 whitespace-pre-wrap break-words",
-                        isAgent
-                          ? "rounded-tr-sm bg-module-ketik text-module-ketik-foreground"
-                          : "rounded-tl-sm border border-border bg-surface-elevated text-foreground",
-                        (flagged || highlightedId === message.id) &&
-                          "outline-2 outline-offset-2 outline-chart-orange",
-                        highlightedId === message.id && "outline-foreground",
+                        "flex items-start gap-2 rounded-xl outline-none",
+                        isAgent && "flex-row-reverse",
                       )}
                     >
-                      <span className="sr-only">
-                        {isAgent ? "Agen: " : "Konsumen: "}
+                      <span className="w-6 shrink-0 pt-2 text-center font-mono text-caption text-muted-foreground">
+                        <span className="sr-only">Pesan </span>
+                        {number}
                       </span>
-                      <KetikReviewMessage
-                        text={message.text}
-                        attachments={session.attachments ?? []}
-                        marks={quoteMarks.get(message.id) ?? []}
-                        typoWords={
+                      <div
+                        className={cn(
+                          "max-w-[85%] rounded-2xl px-3.5 py-2 text-label leading-6 whitespace-pre-wrap break-words",
                           isAgent
-                            ? (typosByMessage.get(message.id) ?? [])
-                            : anomalyWords
-                        }
-                        onOpen={(selected, trigger) => {
-                          attachmentTrigger.current = trigger;
-                          setAttachment(selected);
-                        }}
-                      />
-                      {answers && (
-                        <span className="mt-1 block text-caption font-medium">
-                          Menjawab poin {answers.join(", ")}
+                            ? "rounded-tr-sm bg-module-ketik text-module-ketik-foreground"
+                            : "rounded-tl-sm border border-border bg-surface-elevated text-foreground",
+                          (flagged || highlightedId === message.id) &&
+                            "outline-2 outline-offset-2 outline-chart-orange",
+                          highlightedId === message.id && "outline-foreground",
+                        )}
+                      >
+                        <span className="sr-only">
+                          {isAgent ? "Agen: " : "Konsumen: "}
                         </span>
-                      )}
-                      {timestamp && (
-                        <span
-                          className={cn(
-                            "mt-1 flex flex-wrap items-baseline justify-end gap-x-2 text-label font-medium tabular-nums",
+                        <KetikReviewMessage
+                          text={message.text}
+                          attachments={session.attachments ?? []}
+                          marks={quoteMarks.get(message.id) ?? []}
+                          typoWords={
                             isAgent
-                              ? "text-module-ketik-foreground"
-                              : "text-muted-foreground",
-                          )}
-                        >
-                          {gap && (
-                            <span>
-                              {gap.sender === "agent"
-                                ? "Respons agen"
-                                : "Respons konsumen"}
-                              : {formatResponseGap(gap.ms)}
-                            </span>
-                          )}
-                          <time dateTime={message.timestamp}>
-                            {formatMessageClock(timestamp)}
-                          </time>
-                        </span>
-                      )}
-                    </div>
-                  </li>
-                </Fragment>
-              );
-            })}
-          </ol>
-        </section>
+                              ? (typosByMessage.get(message.id) ?? [])
+                              : anomalyWords
+                          }
+                          onOpen={(selected, trigger) => {
+                            attachmentTrigger.current = trigger;
+                            setAttachment({
+                              value: selected,
+                              container: getOpenDialog() ?? layer,
+                            });
+                          }}
+                        />
+                        {answers && (
+                          <span className="mt-1 block text-caption font-medium">
+                            Menjawab poin {answers.join(", ")}
+                          </span>
+                        )}
+                        {timestamp && (
+                          <span
+                            className={cn(
+                              "mt-1 flex flex-wrap items-baseline justify-end gap-x-2 text-label font-medium tabular-nums",
+                              isAgent
+                                ? "text-module-ketik-foreground"
+                                : "text-muted-foreground",
+                            )}
+                          >
+                            {gap && (
+                              <span>
+                                {gap.sender === "agent"
+                                  ? "Respons agen"
+                                  : "Respons konsumen"}
+                                : {formatResponseGap(gap.ms)}
+                              </span>
+                            )}
+                            <time dateTime={message.timestamp}>
+                              {formatMessageClock(timestamp)}
+                            </time>
+                          </span>
+                        )}
+                      </div>
+                    </li>
+                  </Fragment>
+                );
+              })}
+            </ol>
+          </section>
+        </ReviewEvidence>
 
         <section
           id="ketik-review-result"
           aria-labelledby="ketik-result-title"
           hidden={!reviewVisible}
           className={cn(
-            "order-first min-w-0 flex-col gap-6 bg-surface-elevated p-4 sm:p-6 lg:order-last lg:flex-[1_1_45%] lg:overflow-y-auto",
+            "order-first min-w-0 flex-col gap-6 bg-surface-elevated p-4 sm:p-6 lg:order-last lg:flex-[1_1_50%] lg:overflow-y-auto",
             reviewVisible ? "flex" : "hidden",
           )}
         >
@@ -480,11 +492,22 @@ export function KetikReviewStage({
           </aside>
         )}
       </div>
+      <ReviewFooter label="Percakapan" onOpen={() => openEvidence()}>
+        {onPracticeAgain && (
+          <Button
+            type="button"
+            onClick={onPracticeAgain}
+            className="min-h-[44px] flex-1"
+          >
+            Latihan lagi
+          </Button>
+        )}
+      </ReviewFooter>
 
       <KetikReviewAttachmentPreview
-        attachment={attachment}
+        attachment={attachment?.value ?? null}
         onClose={() => setAttachment(null)}
-        container={layer}
+        container={attachment?.container ?? layer}
         trigger={attachmentTrigger}
       />
 

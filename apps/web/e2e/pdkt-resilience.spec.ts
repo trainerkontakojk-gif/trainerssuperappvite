@@ -428,41 +428,45 @@ test(
   },
 );
 
-test("stalled re-review still shows the previous score", { tag: "@hp" }, async ({
-  page,
-}) => {
-  const audit = await openHermeticShell(page, {
-    path: "/pdkt?ruang=1&email=resilience-mail&tahap=telaah",
-    apiMocks: [
-      {
-        method: "GET",
-        path: `/api/v1/pdkt/history/eval/${completed.id}`,
-        body: {
-          success: true,
-          data: {
-            evaluation_status: "processing",
-            evaluation: completed.evaluation,
-            evaluation_error: null,
-            recovery: "retry_available",
+test(
+  "stalled re-review still shows the previous score",
+  { tag: "@hp" },
+  async ({ page }) => {
+    const audit = await openHermeticShell(page, {
+      path: "/pdkt?ruang=1&email=resilience-mail&tahap=telaah",
+      apiMocks: [
+        {
+          method: "GET",
+          path: `/api/v1/pdkt/history/eval/${completed.id}`,
+          body: {
+            success: true,
+            data: {
+              evaluation_status: "processing",
+              evaluation: completed.evaluation,
+              evaluation_error: null,
+              recovery: "retry_available",
+            },
           },
         },
-      },
-      ...mocks(mail("replied", completed.id), [
-        { ...completed, evaluation_status: "processing" },
-      ]),
-    ],
-  });
-  await expect(page.getByTestId("pdkt-review-score")).toHaveText("85", {
-    timeout: 15_000,
-  });
-  await expect(
-    page.getByRole("alert").filter({ hasText: "Telaah ulang belum berhasil" }),
-  ).toContainText("Hasil sebelumnya tetap ditampilkan");
-  await expect(
-    page.getByRole("button", { name: "Telaah ulang", exact: true }),
-  ).toBeVisible();
-  expectHermetic(audit);
-});
+        ...mocks(mail("replied", completed.id), [
+          { ...completed, evaluation_status: "processing" },
+        ]),
+      ],
+    });
+    await expect(page.getByTestId("pdkt-review-score")).toHaveText("85", {
+      timeout: 15_000,
+    });
+    await expect(
+      page
+        .getByRole("alert")
+        .filter({ hasText: "Telaah ulang belum berhasil" }),
+    ).toContainText("Hasil sebelumnya tetap ditampilkan");
+    await expect(
+      page.getByRole("button", { name: "Telaah ulang", exact: true }),
+    ).toBeVisible();
+    expectHermetic(audit);
+  },
+);
 
 test("stalled review offers an explicit retry without claiming it failed", async ({
   page,
@@ -727,11 +731,7 @@ for (const [label, marks, canRerun] of [
     },
     false,
   ],
-  [
-    "incomplete review advises a re-review together with its button",
-    {},
-    true,
-  ],
+  ["incomplete review advises a re-review together with its button", {}, true],
 ] as const) {
   test(label, { tag: "@hp" }, async ({ page }, info) => {
     const reviewed = {
@@ -757,7 +757,13 @@ for (const [label, marks, canRerun] of [
       ],
     });
     const breakdown = page.getByRole("region", { name: "Rincian skor" });
-    await expect(breakdown.getByText(NO_REASON).first()).toBeVisible();
+    const aspects = breakdown.locator("details");
+    await expect(aspects).toHaveCount(5);
+    for (const aspect of await aspects.all()) {
+      if (!(await aspect.evaluate((element) => element.hasAttribute("open"))))
+        await aspect.locator("summary").click();
+      await expect(aspect.getByText(NO_REASON)).toBeVisible();
+    }
     await expect(breakdown.getByText(NO_REASON)).toHaveCount(5);
     const button = page.getByRole("button", {
       name: "Telaah ulang",

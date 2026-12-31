@@ -81,11 +81,6 @@ const PdktReviewStage = lazy(() =>
     default: m.PdktReviewStage,
   })),
 );
-const PdktWorkspaceHeader = lazy(() =>
-  import("../pdkt/components/PdktWorkspaceHeader").then((m) => ({
-    default: m.PdktWorkspaceHeader,
-  })),
-);
 
 type PdktReplay = { item: PdktMailboxItem; evaluation: PdktEvaluationEntry };
 
@@ -359,14 +354,6 @@ function StaffHistory({
     return (
       <Suspense fallback={stageFallback("Memuat sesi latihan…")}>
         <div className="fixed inset-0 z-[100] flex flex-col overflow-hidden bg-background text-foreground">
-          <PdktWorkspaceHeader
-            mode="focus"
-            stage="telaah"
-            item={item}
-            readOnly
-            backLabel="Kembali ke riwayat"
-            onInbox={back}
-          />
           <PdktReviewStage
             key={item.id}
             item={item}
@@ -374,7 +361,7 @@ function StaffHistory({
             result={evaluation.result}
             error={evaluation.error}
             onInbox={back}
-            inboxLabel="Kembali ke riwayat"
+            readOnly
           />
         </div>
       </Suspense>
