@@ -210,7 +210,10 @@ test.describe("Telefun Telaah (hermetic)", () => {
       "Kontak Gojek 157",
       { timeout: 20000 },
     );
-    await (await reviewAction(page, "Telaah ulang")).click();
+    // Telaah yang gagal punya tombolnya di panel, bukan di menu.
+    await page
+      .getByRole("button", { name: "Telaah ulang", exact: true })
+      .click();
     await expect(result.getByTestId("telefun-voice-score")).toHaveText("8,1");
     await expect(transcript.getByTestId("telefun-line-00.01")).toContainText(
       "Kontak OJK 157",
@@ -346,9 +349,10 @@ test.describe("Telefun Telaah (hermetic)", () => {
     const transcript = page.getByRole("region", {
       name: "Rekaman dan transkrip",
     });
+    await result.getByText(/^\d+ kalimat agen lain$/).click({ timeout: 20000 });
     await expect(
       result.getByText("Efektivitas kalimat", { exact: true }),
-    ).toBeVisible({ timeout: 20000 });
+    ).toBeVisible();
     await expect(result.getByText("Pengulangan", { exact: true })).toHaveCount(
       2,
     );

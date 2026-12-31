@@ -85,6 +85,17 @@ telefun-model-bawaan.spec.ts
 # Telaah Telefun saat koneksi putus (plans/markdown/telaah-status-jawaban-dan-koneksi-putus.md)
 telefun-telaah-koneksi-putus.spec.ts
 
+# Telaah KETIK, PDKT, dan Telefun di laptop (plans/markdown/telaah-layout.md)
+ketik-flow-telaah.spec.ts
+ketik-flow-telaah-rerun.spec.ts
+ketik-review-pdf.spec.ts
+pdkt-flow-telaah.spec.ts
+pdkt-resilience.spec.ts
+pdkt-review-pdf.spec.ts
+telefun-flow-telaah-analysis.spec.ts
+telefun-flow-telaah-recording.spec.ts
+telefun-review-pdf.spec.ts
+
 # Pengaturan PDKT (plans/markdown/pdkt-pengaturan-tiga-tab.md)
 pdkt-pengaturan-tiga-tab.spec.ts
 

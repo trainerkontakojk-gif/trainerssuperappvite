@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-31
 
+- test(telaah): Perbaiki enam tes desktop Telaah KETIK dan Telefun yang tertinggal sejak tata letak baru, dan jalankan tes desktop Telaah KETIK, PDKT, dan Telefun di CI (`hermetic-specs.txt`).
 - fix(telaah): Hapus baris "Lompat ke bagian" di Telaah KETIK dan Telefun, sesuai mockup. Baris itu terpotong di HP dan mendorong "Perbaiki ini dulu" ke bawah. `@hp`
 - test(web): Pergantian tema di tes browser menunggu sampai tidak ada transisi yang berjalan, bukan janji `finished` dari transisi yang sudah dibatalkan browser, sehingga tes bukti Telaah KETIK di HP tidak macet.
 - fix(telefun): Panggilan yang koneksinya putus sebelum rekaman berisi suara tetap menampilkan "Panggilan terputus" dan penyebabnya, tidak lagi tertimpa "Panggilan belum dapat dimulai". `telefun-call.spec.ts`, `@hp`

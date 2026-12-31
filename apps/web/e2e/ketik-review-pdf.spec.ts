@@ -435,7 +435,8 @@ test("unduhan nonaktif selama telaah ulang berjalan", async ({ page }) => {
       .getByRole("button", { name: "Telaah ulang" })
       .click();
     await expect.poll(() => started).toBe(true);
-    await expect(button).toBeDisabled();
+    // Memilih "Telaah ulang" menutup menu, jadi menunya dibuka lagi.
+    await expect(await reviewAction(page, "Unduh PDF")).toBeDisabled();
     await expect(
       page.getByRole("region", { name: "Hasil telaah" }),
     ).toContainText("Memeriksa permintaan telaah");

@@ -249,7 +249,8 @@ test("gagal memuat catatan membatalkan cetak dan tombol pulih", async ({
   await expect(
     page.getByText("Catatan trainer belum bisa dimuat. Coba lagi."),
   ).toBeVisible();
-  await expect(button).toBeEnabled();
+  // Memilih aksi menutup menu, jadi menunya dibuka lagi.
+  await expect(await reviewAction(page, "Unduh PDF")).toBeEnabled();
   expect(await printCalls(page)).toEqual([]);
   expectHermetic(audit);
 });
