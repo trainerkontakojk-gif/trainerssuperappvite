@@ -597,6 +597,50 @@ test.describe("Telefun Pengaturan (hermetic)", () => {
     expectHermetic(audit);
   });
 
+  test("TinyASR aktif hanya setelah disimpan @hp", async ({ page }) => {
+    const path = "/api/v1/ai/monitoring/telefun-tinyasr-policy";
+    const audit = await open(page, "/telefun", [
+      ...telefunMocks([]),
+      {
+        method: "PUT",
+        path,
+        body: {
+          success: true,
+          data: {
+            enabled: true,
+            source: "policy",
+            updatedAt: "2026-12-10T06:00:00.000Z",
+            updatedByName: "Trainer Uji",
+          },
+        },
+      },
+    ]);
+    await page
+      .getByRole("navigation", { name: "Menu Telefun" })
+      .getByRole("button", { name: /^Pengaturan/ })
+      .click();
+    const dialog = page.getByRole("dialog", { name: "Pengaturan Telefun" });
+    await dialog.getByRole("tab", { name: /^Sesi & AI/ }).click();
+    const toggle = dialog.getByRole("switch", {
+      name: "Penyempurnaan transkrip",
+    });
+    await expect(toggle).not.toBeChecked();
+    await expect(dialog.getByText(/TinyASR/)).toBeVisible();
+    const saved = page.waitForRequest(
+      (request) =>
+        request.method() === "PUT" && new URL(request.url()).pathname === path,
+    );
+    await toggle.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: test.info().outputPath("tiny.png") });
+    await toggle.click();
+    expect((await saved).postDataJSON()).toEqual({
+      enabled: true,
+    });
+    await expect(toggle).toBeChecked();
+    await expect(dialog.getByText(/Terakhir diubah Trainer Uji/)).toBeVisible();
+    expectHermetic(audit);
+  });
+
   test("trainer mematikan pemangkasan konteks Gemini Live dari Sesi & AI", async ({
     page,
   }) => {
@@ -661,6 +705,9 @@ test.describe("Telefun Pengaturan (hermetic)", () => {
     await expect(
       dialog.getByRole("heading", { name: "Durasi panggilan", exact: true }),
     ).toBeVisible();
+    await expect(
+      dialog.getByRole("switch", { name: "Penyempurnaan transkrip" }),
+    ).toHaveCount(0);
     await expect(
       dialog.getByRole("switch", { name: "Pangkas konteks panggilan panjang" }),
     ).toHaveCount(0);

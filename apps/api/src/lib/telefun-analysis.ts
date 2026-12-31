@@ -1,3 +1,4 @@
+import { compareAgentTranscript } from "./telefun-tinyasr";
 import { TELEFUN_INVALID_ASSESSMENT_ERROR } from "./telefun-scoring-errors";
 import { createAdminClient } from "./supabase";
 import { generateGeminiContent } from "./gemini";
@@ -23,9 +24,7 @@ import type { VoiceQualityAssessment } from "@trainers/types";
 import { isRetiredTelefunOpenAiRealtimeSelection } from "@trainers/types";
 import { parseJsonFromModelText } from "./ai-json";
 import { applyTelefunSpeechMetrics } from "./telefun-speech-metrics";
-import {
-  scoreTelefunRecording,
-} from "./telefun-scoring";
+import { scoreTelefunRecording } from "./telefun-scoring";
 import {
   normalizeTelefunHoldMetrics,
   evaluateTelefunHoldAssessment,
@@ -101,13 +100,20 @@ export async function analyzeVoiceQuality(
     options.modelId ?? (await resolveTaskModel("telefun_assessment")).modelId;
   const adminClient = createAdminClient();
 
-  const { data: row, error: fetchError } = await adminClient
-    .from("telefun_history")
-    .select(
-      "id, user_id, status, scenario_title, recording_status, recording_error, recording_path, agent_recording_path, voice_assessment, session_metrics, messages, telefun_model_id, telefun_transport, scoring_ready_at, scoring_status, scoring_claim_token_hash",
-    )
-    .eq("id", sessionId)
-    .maybeSingle();
+  const fields =
+    "id, user_id, status, scenario_title, recording_status, recording_error, recording_path, agent_recording_path, voice_assessment, session_metrics, messages, telefun_model_id, telefun_transport, scoring_ready_at, scoring_status, scoring_claim_token_hash";
+  const load = <Columns extends string>(columns: Columns) =>
+    adminClient
+      .from("telefun_history")
+      .select(columns)
+      .eq("id", sessionId)
+      .maybeSingle();
+  const initial = await load(`${fields}, tinyasr_enabled` as const);
+  // A release may precede the separately approved TinyASR migration.
+  const { data: row, error: fetchError } =
+    initial.error?.code === "42703" || initial.error?.code === "PGRST204"
+      ? await load(fields)
+      : initial;
 
   // A shutdown can arrive while the preparation read is in flight. Do not
   // admit a provider call after that read settles.
@@ -306,6 +312,16 @@ export async function analyzeVoiceQuality(
       throw new Error("Invalid assessment after hold normalization");
     }
 
+    if ("tinyasr_enabled" in row && row.tinyasr_enabled === true && !signal?.aborted) {
+      compareAgentTranscript(
+        recording,
+        transcript
+          .filter((t) => t.speaker === "agent")
+          .map((t) => t.text)
+          .join(" "),
+        signal,
+      );
+    }
     return { success: true, assessment, coaching: scoring.coaching };
   } catch (err) {
     console.error("[Telefun] Parse error for assessment:", err);

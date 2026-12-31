@@ -30,6 +30,7 @@ import type {
   SidakSimulationModule,
   SidakSimulationPage,
   TelefunLivePolicy,
+  TelefunTinyAsrPolicy,
 } from "@trainers/types";
 
 export type {
@@ -385,6 +386,12 @@ type AiClient = {
   };
   "monitoring/models/audit": {
     $get(): Promise<RpcResponse<{ items: AiModelPolicyAuditEntry[] }>>;
+  };
+  "monitoring/telefun-tinyasr-policy": {
+    $get(): Promise<RpcResponse<TelefunTinyAsrPolicy>>;
+    $put(args: {
+      json: { enabled: boolean };
+    }): Promise<RpcResponse<TelefunTinyAsrPolicy>>;
   };
   "monitoring/telefun-live-policy": {
     $get(): Promise<RpcResponse<TelefunLivePolicy>>;

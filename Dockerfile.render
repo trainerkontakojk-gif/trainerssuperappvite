@@ -61,7 +61,12 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm-store \
   && find node_modules apps/api/node_modules apps/telefun/node_modules \
     packages/types/node_modules -exec touch -h -d @0 {} +
 
+FROM rust:1.94-bookworm AS tinyasr
+COPY scripts/telefun/tinyasr /build
+RUN sh /build/build.sh /opt/tinyasr
+
 FROM base AS runtime
+COPY --from=tinyasr /opt/tinyasr /opt/tinyasr
 
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=deps /app/apps/api/node_modules ./apps/api/node_modules

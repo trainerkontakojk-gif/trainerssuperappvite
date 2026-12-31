@@ -4,6 +4,11 @@ Every commit that changes the repository adds one entry here, in the same commit
 
 Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scope): summary` bullet per commit. Entries before 2026-10-17 were backfilled from `git log` and carry the short commit hash.
 
+## 2026-12-31
+
+- ci(telefun): verifikasi image Linux AMD64 dan pembanding TinyASR dengan suara sintetis di PR tanpa publikasi image.
+- feat(telefun): pengelola model dapat mengaktifkan perbandingan transkrip agen dengan TinyASR untuk sesi baru tanpa mengubah nilai.
+
 ## 2026-12-30
 
 - test(web): lima tes tampilan menunggu animasi atau panel tab lama selesai sebelum mengukur, supaya tidak gagal acak di CI yang kini paralel; tes database di `migrations` dibagi tiga (empat bagian dengan tes browser).
