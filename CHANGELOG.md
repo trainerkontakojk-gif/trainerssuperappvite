@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-31
 
+- test(web): Pergantian tema di tes browser menunggu sampai tidak ada transisi yang berjalan, bukan janji `finished` dari transisi yang sudah dibatalkan browser, sehingga tes bukti Telaah KETIK di HP tidak macet.
 - fix(telefun): Panggilan yang koneksinya putus sebelum rekaman berisi suara tetap menampilkan "Panggilan terputus" dan penyebabnya, tidak lagi tertimpa "Panggilan belum dapat dimulai". `telefun-call.spec.ts`, `@hp`
 - fix(ketik): Label tautan pesan di Telaah tetap terbaca pada tema gelap.
 - test(pdkt): Buka rincian skor yang terlipat sebelum memeriksa penjelasan lima aspek dan saran telaah ulang.

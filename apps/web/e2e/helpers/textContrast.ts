@@ -34,14 +34,22 @@ export const MIN_TEXT_CONTRAST = 4.5;
 export async function setDocumentTheme(page: Page, theme: "light" | "dark") {
   await page.evaluate(async (next) => {
     document.documentElement.classList.toggle("dark", next === "dark");
-    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+    await nextFrame();
+    await nextFrame();
     // Animasi tak berhingga (spinner, ilustrasi bergerak) tidak pernah selesai.
-    await Promise.all(
+    // Status dibaca tiap frame, bukan lewat `finished`: transisi yang dibatalkan
+    // browser menjadi `idle`, dan janji `finished`-nya tidak pernah selesai.
+    while (
       document
         .getAnimations()
-        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
-        .map((a) => a.finished.catch(() => undefined)),
-    );
+        .some(
+          (a) =>
+            a.playState === "running" &&
+            a.effect?.getComputedTiming().iterations !== Infinity,
+        )
+    )
+      await nextFrame();
   }, theme);
 }
 
