@@ -80,6 +80,8 @@ test.describe("PDKT (hermetic)", () => {
       await expect(trigger).toBeFocused();
     } else {
       await expect(source).toBeVisible();
+      await menu.press("Tab");
+      await expect(source.locator(":focus")).toHaveCount(1);
     }
     await setDocumentTheme(page, "light");
     await expectHermetic(audit);

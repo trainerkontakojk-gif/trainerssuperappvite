@@ -1032,67 +1032,6 @@ export function PdktReviewStage({
           />
         </div>
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row print:block">
-          <section
-            aria-label="Hasil telaah"
-            data-review-scroll
-            className="flex min-w-0 flex-col gap-4 overflow-y-auto overscroll-contain px-4 py-5 lg:order-last lg:flex-[1_1_50%] lg:px-6"
-          >
-            {completed ? (
-              <>
-                {rerunFailed && (
-                  <Alert className="items-start px-4 py-3">
-                    <AlertCircle aria-hidden="true" />
-                    <div className="flex min-w-0 flex-col gap-1">
-                      <AlertDescription className="font-semibold text-foreground">
-                        {PDKT_RERUN_FAILED.title}
-                      </AlertDescription>
-                      <p className="text-label leading-6 text-foreground">
-                        {PDKT_RERUN_FAILED.text}
-                        {rerun && " Coba lagi beberapa saat lagi."}
-                      </p>
-                    </div>
-                  </Alert>
-                )}
-                {missing && (
-                  <IncompleteReviewNotice missing={missing} onRetry={rerun} />
-                )}
-                <div className="flex flex-col gap-4">
-                  <ScoreSummary
-                    result={result}
-                    timeTaken={item.time_taken}
-                    points={consumerMarks.points}
-                    notes={numberReplyNotes(result.annotations, replyBody)}
-                    replyBody={replyBody}
-                    replyIdBase={replyIdBase}
-                    questions={
-                      <ConsumerQuestions
-                        points={consumerMarks.points}
-                        idBase={consumerIdBase}
-                      />
-                    }
-                  />
-                  {reply?.notes}
-                  <OtherFindings result={result} />
-                  <PdktScoreBreakdown
-                    result={result}
-                    canRerun={Boolean(rerun)}
-                  />
-                  {result.feedback?.trim() && (
-                    <ReviewDisclosure title="Catatan umum AI">
-                      <Section title="Catatan AI">
-                        <p className="text-label leading-6 text-foreground">
-                          {result.feedback}
-                        </p>
-                      </Section>
-                    </ReviewDisclosure>
-                  )}
-                </div>
-              </>
-            ) : (
-              <ReviewPending status={status} onRetry={onRetry} />
-            )}
-          </section>
-
           <ReviewEvidence
             dialogRef={bindDialog}
             desktop={desktop}
@@ -1195,6 +1134,67 @@ export function PdktReviewStage({
               )}
             </section>
           </ReviewEvidence>
+
+          <section
+            aria-label="Hasil telaah"
+            data-review-scroll
+            className="flex min-w-0 flex-col gap-4 overflow-y-auto overscroll-contain px-4 py-5 lg:flex-[1_1_50%] lg:px-6"
+          >
+            {completed ? (
+              <>
+                {rerunFailed && (
+                  <Alert className="items-start px-4 py-3">
+                    <AlertCircle aria-hidden="true" />
+                    <div className="flex min-w-0 flex-col gap-1">
+                      <AlertDescription className="font-semibold text-foreground">
+                        {PDKT_RERUN_FAILED.title}
+                      </AlertDescription>
+                      <p className="text-label leading-6 text-foreground">
+                        {PDKT_RERUN_FAILED.text}
+                        {rerun && " Coba lagi beberapa saat lagi."}
+                      </p>
+                    </div>
+                  </Alert>
+                )}
+                {missing && (
+                  <IncompleteReviewNotice missing={missing} onRetry={rerun} />
+                )}
+                <div className="flex flex-col gap-4">
+                  <ScoreSummary
+                    result={result}
+                    timeTaken={item.time_taken}
+                    points={consumerMarks.points}
+                    notes={numberReplyNotes(result.annotations, replyBody)}
+                    replyBody={replyBody}
+                    replyIdBase={replyIdBase}
+                    questions={
+                      <ConsumerQuestions
+                        points={consumerMarks.points}
+                        idBase={consumerIdBase}
+                      />
+                    }
+                  />
+                  {reply?.notes}
+                  <OtherFindings result={result} />
+                  <PdktScoreBreakdown
+                    result={result}
+                    canRerun={Boolean(rerun)}
+                  />
+                  {result.feedback?.trim() && (
+                    <ReviewDisclosure title="Catatan umum AI">
+                      <Section title="Catatan AI">
+                        <p className="text-label leading-6 text-foreground">
+                          {result.feedback}
+                        </p>
+                      </Section>
+                    </ReviewDisclosure>
+                  )}
+                </div>
+              </>
+            ) : (
+              <ReviewPending status={status} onRetry={onRetry} />
+            )}
+          </section>
         </div>
         <ReviewFooter label="Email" onOpen={() => openEvidence()}>
           {practice}

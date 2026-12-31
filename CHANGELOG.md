@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-31
 
+- fix(pdkt): Urutan fokus keyboard Telaah di desktop mengikuti posisi panel bukti di kiri lalu hasil di kanan.
 - fix(telaah): Pembaca layar dapat membaca nama dan nilai aspek pada kontrol rincian skor. Verifikasi browser mengikuti tab bukti dan menunggu data telaah sebelum memeriksa hasil.
 - feat(telaah): Dahulukan perbaikan dan pertanyaan konsumen di Telaah KETIK, PDKT, dan Telefun. Buka bukti di panel bawah pada HP atau panel berdampingan pada desktop, dan lihat rincian suara Telefun per aspek.
 - test(web): pemeriksaan tab "Contoh telaah" menunggu daftar beralih dari tampilan HP ke laptop sebelum membaca garis penanda, supaya tidak gagal acak di CI (`klasik-landing.spec.ts`, 31 Des) dan menahan deploy.
