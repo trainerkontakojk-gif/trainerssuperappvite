@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-31
 
+- fix(pdkt): Saran "Telaah ulang" di layar Telaah hanya muncul bila tombolnya ada. Telaah lengkap tanpa alasan per aspek dan tampilan hanya-baca kini hanya menyebut apa yang belum tersedia. `pdkt-resilience.spec.ts` termasuk `@hp`, `practice-staff-history-pdkt-review.spec.ts`
 - fix(pdkt): Telaah ulang yang gagal tidak lagi menghilangkan skor lama. Hasil sebelumnya tetap tampil di Telaah, Riwayat, dan Monitoring dengan keterangan "Telaah ulang belum berhasil", dan tombol telaah ulang tetap ada. Telaah ulang yang terhenti juga tetap menampilkan hasil lama di layar Telaah. Tanpa migrasi. `pdkt-resilience-api.spec.ts`, `pdkt-resilience.spec.ts` dan `monitoring-sesi.spec.ts`, termasuk `@hp`
 - fix(ketik): Jawaban AI dengan skor yang hilang atau bukan angka tidak lagi disimpan sebagai telaah selesai bernilai 0; telaah itu gagal lewat jalur yang sudah ada dan bisa dicoba lagi. Nol yang sah tetap nol. `openai-ketik-pdkt-api.spec.ts`
 - perf(web): Muat awal lebih ringan sekitar 101 KB (JavaScript awal 984,5 menjadi 883,8 KB; 297,0 menjadi 268,3 KB gzip). Daftar layanan, daftar program kegiatan, hitungan masa aktif akun, dan pilihan aturan skor SIDAK dipisah dari file yang memuat pustaka validasi zod, jadi zod baru diunduh saat halaman yang memvalidasi isian dibuka. Beranda staf juga tidak lagi mengunduhnya. Isi daftar, aturan, dan tampilan tidak berubah.

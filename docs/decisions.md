@@ -2,6 +2,7 @@
 
 Satu baris per keputusan, terbaru di atas: tanggal, keputusannya, siapa yang memutuskan, dan alasan singkat. Untuk desain teknis yang panjang, pakai file di `docs/adr/`. Aturan yang dihapus dari `AGENTS.md` saat ditinjau juga dicatat di sini.
 
+- 2026-12-31: Layar Telaah PDKT hanya menyarankan telaah ulang kepada pembaca yang punya tombolnya. Telaah yang sudah lengkap dan tampilan hanya-baca cukup menyebut apa yang belum tersedia. (Fajar)
 - 2026-12-31: Bila telaah ulang PDKT gagal, hasil dan skor sebelumnya tetap dipakai di Telaah, Riwayat, dan Monitoring, dengan keterangan bahwa telaah ulang belum berhasil. Telaah pertama yang gagal tetap berstatus gagal. Sama dengan KETIK dan Telefun. (Fajar)
 - 2026-12-31: Telaah KETIK yang skornya tidak lengkap atau bukan angka dari AI dianggap gagal, bukan disimpan sebagai nilai 0. Pengguna melihat telaah gagal dan bisa mencoba lagi; hasil lama tetap dipakai. Angka berupa teks juga ditolak, sama dengan PDKT. (Perbaikan diminta Fajar; detail penolakan keputusan implementasi)
 - 2026-12-31: Model panggilan Telefun diatur di Monitoring → Model dan menjadi bawaan semua user, bukan paksaan: user masih bisa mengganti untuk akunnya sendiri. (Fajar) Setiap perubahan bawaan mengganti pilihan model user sebelumnya, sedangkan penugasan yang sudah dibuat tetap memakai model tersimpannya. (Usulan di mockup, disetujui Fajar)

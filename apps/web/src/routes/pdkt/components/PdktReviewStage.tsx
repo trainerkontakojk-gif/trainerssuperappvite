@@ -689,6 +689,7 @@ function IncompleteReviewNotice({
       <Info aria-hidden="true" className="text-module-pdkt" />
       <p className="max-w-prose text-label leading-6 text-foreground">
         {PDKT_INCOMPLETE_REVIEW[missing].text}
+        {onRetry && ` ${PDKT_INCOMPLETE_REVIEW[missing].advice}`}
       </p>
       {onRetry && (
         <div className="col-start-2">
@@ -840,6 +841,16 @@ export function PdktReviewStage({
   // Telaah ulang yang terhenti (`retry_available`) masih punya hasil lamanya.
   const completed =
     (status === "completed" || status === "retry_available") && result;
+  const missing = !completed
+    ? null
+    : !result.annotations
+      ? "marks"
+      : !result.consumerPoints?.length
+        ? "points"
+        : null;
+  // Satu syarat untuk tombol "Telaah ulang" dan semua saran memakainya:
+  // backend hanya mengulang telaah yang belum lengkap.
+  const rerun = missing ? onRetry : undefined;
   const rerunFailed = status === "retry_available" || Boolean(error);
   const rewrite = completed ? result.edu?.suggestedRewrite : null;
   const consumerIdBase = useId();
@@ -930,17 +941,13 @@ export function PdktReviewStage({
                   </AlertDescription>
                   <p className="text-label leading-6 text-foreground">
                     {PDKT_RERUN_FAILED.text}
-                    {onRetry && " Coba lagi beberapa saat lagi."}
+                    {rerun && " Coba lagi beberapa saat lagi."}
                   </p>
                 </div>
               </Alert>
             )}
-            {!result.annotations ? (
-              <IncompleteReviewNotice missing="marks" onRetry={onRetry} />
-            ) : (
-              !result.consumerPoints?.length && (
-                <IncompleteReviewNotice missing="points" onRetry={onRetry} />
-              )
+            {missing && (
+              <IncompleteReviewNotice missing={missing} onRetry={rerun} />
             )}
             <div className="grid items-start gap-6 lg:grid-cols-2">
               <ScoreSummary
@@ -950,7 +957,7 @@ export function PdktReviewStage({
                 replyBody={replyBody}
                 replyIdBase={replyIdBase}
               />
-              <PdktScoreBreakdown result={result} />
+              <PdktScoreBreakdown result={result} canRerun={Boolean(rerun)} />
             </div>
           </>
         ) : (

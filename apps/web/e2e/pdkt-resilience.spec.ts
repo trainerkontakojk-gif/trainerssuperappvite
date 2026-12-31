@@ -707,3 +707,73 @@ test("partial mailbox deletion keeps the refused email and reports both counts",
   await expect(list.getByText(allowed.subject, { exact: true })).toBeHidden();
   expectHermetic(audit);
 });
+
+const NO_REASON =
+  "Alasan penilaian dengan kutipan belum tersedia untuk aspek ini.";
+
+for (const [label, marks, canRerun] of [
+  [
+    "complete review states a missing explanation without advising a re-review",
+    {
+      annotations: [],
+      consumerPoints: [
+        {
+          quote: "Mohon periksa tagihan saya.",
+          summary: "Periksa tagihan",
+          status: "answered",
+          reason: null,
+        },
+      ],
+    },
+    false,
+  ],
+  [
+    "incomplete review advises a re-review together with its button",
+    {},
+    true,
+  ],
+] as const) {
+  test(label, { tag: "@hp" }, async ({ page }, info) => {
+    const reviewed = {
+      ...completed,
+      evaluation: { ...completed.evaluation, ...marks },
+    };
+    const audit = await openHermeticShell(page, {
+      path: "/pdkt?ruang=1&email=resilience-mail&tahap=telaah",
+      apiMocks: [
+        {
+          method: "GET",
+          path: `/api/v1/pdkt/history/eval/${completed.id}`,
+          body: {
+            success: true,
+            data: {
+              evaluation_status: "completed",
+              evaluation: reviewed.evaluation,
+              evaluation_error: null,
+            },
+          },
+        },
+        ...mocks(mail("replied", completed.id), [reviewed]),
+      ],
+    });
+    const breakdown = page.getByRole("region", { name: "Rincian skor" });
+    await expect(breakdown.getByText(NO_REASON).first()).toBeVisible();
+    await expect(breakdown.getByText(NO_REASON)).toHaveCount(5);
+    const button = page.getByRole("button", {
+      name: "Telaah ulang",
+      exact: true,
+    });
+    const advice = breakdown.getByText("Telaah ulang dapat melengkapinya.");
+    await expect(button).toHaveCount(canRerun ? 1 : 0);
+    await expect(advice).toHaveCount(canRerun ? 5 : 0);
+    if (canRerun)
+      await expect(
+        page.getByRole("region", { name: "Telaah lama tanpa penanda" }),
+      ).toContainText("Telaah ulang untuk melihat tandanya");
+    await page.screenshot({
+      path: info.outputPath("saran-telaah-ulang.png"),
+      fullPage: true,
+    });
+    expectHermetic(audit);
+  });
+}

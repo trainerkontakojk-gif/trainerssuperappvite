@@ -75,15 +75,21 @@ export const PDKT_RERUN_FAILED = {
   text: "Hasil sebelumnya tetap ditampilkan.",
 } as const;
 
-/** Telaah tanpa penanda kalimat atau tanpa poin konsumen; bisa ditelaah ulang. */
+/**
+ * Telaah tanpa penanda kalimat atau tanpa poin konsumen; bisa ditelaah ulang.
+ * `advice` hanya untuk pembaca yang punya tombolnya.
+ */
 export const PDKT_INCOMPLETE_REVIEW = {
   marks: {
     label: "Telaah lama tanpa penanda",
-    text: "Telaah ini dibuat sebelum fitur penanda kalimat ada, jadi AI belum menandai kalimat yang perlu diperbaiki. Telaah ulang untuk melihat tandanya di balasan Anda.",
+    text: "Telaah ini dibuat sebelum fitur penanda kalimat ada, jadi AI belum menandai kalimat yang perlu diperbaiki.",
+    advice: "Telaah ulang untuk melihat tandanya di balasan Anda.",
   },
   points: {
     label: "Telaah tanpa poin konsumen",
-    text: "Telaah ini belum menandai permintaan di email konsumen. Telaah ulang untuk melihat poin mana yang sudah dan belum Anda jawab.",
+    text: "Telaah ini belum menandai permintaan di email konsumen.",
+    advice:
+      "Telaah ulang untuk melihat poin mana yang sudah dan belum Anda jawab.",
   },
 } as const;
 
