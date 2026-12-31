@@ -17,6 +17,8 @@ import {
   telefunScoreVerdict,
 } from "../utils/reviewDisplay";
 import { TelefunAnalysisWait } from "./TelefunAnalysisWait";
+import { CheckButton } from "./TelefunReviewStatus";
+import type { ReviewRunState } from "./reviewRunLifecycle";
 import { TelefunScoreDetails } from "./TelefunScoreDetails";
 import { TelefunProfileRadar } from "./TelefunProfileRadar";
 import {
@@ -98,8 +100,8 @@ export function ReviewResult({
   notesOpen,
   onNotesOpenChange,
   onShowLine,
-  rerunStartedAt,
-  rerunFailed,
+  reviewRun,
+  onCheckStatus,
   onRerun,
   notes,
   highlightedId = null,
@@ -112,9 +114,8 @@ export function ReviewResult({
   notesOpen: boolean;
   onNotesOpenChange: (open: boolean) => void;
   onShowLine: (startMs: number) => void;
-  /** Saat Telaah ulang dimulai; `null` bila tidak berjalan. */
-  rerunStartedAt: number | null;
-  rerunFailed: boolean;
+  reviewRun: ReviewRunState;
+  onCheckStatus: () => void;
   /** Tidak ada bila peran ini tidak boleh menilai ulang (hanya trainer/admin). */
   onRerun?: () => void;
   notes: ReactNode;
@@ -124,6 +125,12 @@ export function ReviewResult({
 }) {
   const { content, score, aspects, profile, toFix, good, nextSteps, change } =
     buildTelefunReviewView(record, assessment, previous);
+  const running =
+    reviewRun.status === "requesting" ||
+    reviewRun.status === "confirming" ||
+    reviewRun.status === "waiting";
+  const uncertain =
+    reviewRun.status === "unknown" || reviewRun.status === "rechecking";
   const root = useRef<HTMLElement | null>(null);
   const jump = (id: string) => {
     const element = root.current?.querySelector<HTMLElement>(`#${id}`);
@@ -164,25 +171,49 @@ export function ReviewResult({
             <Button
               type="button"
               variant="outline"
-              disabled={rerunStartedAt !== null}
+              disabled={running || uncertain}
               onClick={onRerun}
               className="ml-auto min-h-[44px] gap-2 px-3 text-label print:hidden"
             >
               <RotateCcw data-icon="inline-start" />
-              {rerunStartedAt !== null ? "Menelaah ulang…" : "Telaah ulang"}
+              {running ? "Menelaah ulang…" : "Telaah ulang"}
             </Button>
           )
         }
       />
 
-      {rerunStartedAt !== null && (
+      {running && (
         <TelefunAnalysisWait
-          startedAt={rerunStartedAt}
+          startedAt={reviewRun.run.startedAt}
           label="Telaah ulang berjalan"
           keepsPrevious
         />
       )}
-      {rerunFailed && (
+      {(reviewRun.status === "waiting" ||
+        reviewRun.status === "confirming") && (
+        <div className="print:hidden">
+          <CheckButton
+            checking={reviewRun.status === "confirming"}
+            onClick={onCheckStatus}
+          />
+        </div>
+      )}
+      {uncertain && (
+        <div role="alert" className="flex flex-col items-start gap-3">
+          <p className="text-label leading-5 text-fg2">
+            <strong className="font-semibold text-foreground">
+              Status telaah ulang belum bisa diperiksa.
+            </strong>{" "}
+            Telaah mungkin masih berjalan atau sudah selesai di server. Hasil
+            sebelumnya tetap ditampilkan.
+          </p>
+          <CheckButton
+            checking={reviewRun.status === "rechecking"}
+            onClick={onCheckStatus}
+          />
+        </div>
+      )}
+      {reviewRun.status === "failed" && (
         <p role="alert" className="text-label leading-5 text-fg2">
           <strong className="font-semibold text-foreground">
             Telaah ulang belum berhasil.

@@ -21,5 +21,5 @@ Lane C. Diminta Fajar, 2026-12-31. Tanpa migrasi, tanpa perubahan API.
 ## Tasklist
 
 - [x] E2E RED lalu GREEN untuk poin 1, termasuk `@hp`
-- [ ] E2E RED lalu GREEN untuk poin 2 dan 3, termasuk `@hp`
-- [ ] Review `thermo-nuclear`, unit web, typecheck, lint, build
+- [x] E2E RED lalu GREEN untuk poin 2 dan 3, termasuk `@hp`
+- [x] Review `thermo-nuclear`, unit web, typecheck, lint, build

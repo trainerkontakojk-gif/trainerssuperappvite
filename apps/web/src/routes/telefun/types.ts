@@ -27,6 +27,8 @@ export interface CallRecord {
   /** Scoring state owned by the backend scoring worker / manual scoring RPC. */
   scoringStatus?: TelefunScoringStatus;
   scoringReadyAt?: string | null;
+  /** Waktu server menyimpan hasil; tidak berubah saat telaah ulang gagal. */
+  scoringCompletedAt?: string | null;
   scoringNextAttemptAt?: string | null;
   scoringRetryable?: boolean;
   /** Legacy metadata retained so historical sessions remain readable. */
