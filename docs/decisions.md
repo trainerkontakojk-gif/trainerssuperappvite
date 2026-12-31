@@ -2,6 +2,7 @@
 
 Satu baris per keputusan, terbaru di atas: tanggal, keputusannya, siapa yang memutuskan, dan alasan singkat. Untuk desain teknis yang panjang, pakai file di `docs/adr/`. Aturan yang dihapus dari `AGENTS.md` saat ditinjau juga dicatat di sini.
 
+- 2026-12-31: Di Telaah KETIK dan Telefun, "Belum ada balasan/jawaban agen" hanya untuk poin berstatus Belum terjawab. Poin Terjawab atau Sebagian yang kutipannya tidak ditemukan ditulis apa adanya, tanpa mengubah status dari AI dan tanpa menampilkan kutipan yang tidak terverifikasi. (Perbaikan diminta Fajar, kalimatnya keputusan implementasi)
 - 2026-12-31: Model panggilan Telefun diatur di Monitoring → Model dan menjadi bawaan semua user, bukan paksaan: user masih bisa mengganti untuk akunnya sendiri. (Fajar) Setiap perubahan bawaan mengganti pilihan model user sebelumnya, sedangkan penugasan yang sudah dibuat tetap memakai model tersimpannya. (Usulan di mockup, disetujui Fajar)
 - 2026-12-31: TinyASR mati secara bawaan. Pengelola model bisa mengaktifkan pemeriksaan rekaman agen untuk sesi baru. Selama evaluasi hanya hitungan kata yang dicatat, tanpa perubahan nilai atau transkrip. (Keputusan implementasi)
 - 2026-12-30: Di antrean verifikasi KLASIK, Petugas Verifikasi dan Tanggal Verifikasi mengikuti saat simulasi dimulai (peserta yang ditugaskan atau berlatih, dan waktu mulainya), bukan saat keputusan dikirim. Permohonan Walk-in memakai waktu pendaftarannya. (Fajar)

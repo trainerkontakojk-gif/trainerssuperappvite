@@ -655,6 +655,56 @@ test.describe("KETIK Telaah (hermetic)", () => {
     expectHermetic(audit);
   });
 
+  test(
+    "poin terjawab tanpa kutipan yang ditemukan tidak disebut belum dibalas",
+    { tag: "@hp" },
+    async ({ page }) => {
+      const education = ANNOTATED_REVIEW_DETAIL.review.education;
+      const [first, unanswered] = education.consumerPoints;
+      const unlocated = { ...first, answerMessageId: null, answerQuote: null };
+      const audit = await open(page, telaahPath(REVIEWED_SESSION.id), [
+        ...ketikMocks(FULL_HISTORY),
+        {
+          ...reviewDetailMock,
+          body: {
+            success: true,
+            data: {
+              ...ANNOTATED_REVIEW_DETAIL,
+              review: {
+                ...ANNOTATED_REVIEW_DETAIL.review,
+                education: {
+                  ...education,
+                  consumerPoints: [
+                    { ...unlocated, status: "answered" },
+                    { ...unlocated, status: "partial" },
+                    unanswered,
+                  ],
+                },
+              },
+            },
+          },
+        },
+      ]);
+      const points = page.getByRole("list", { name: "Pertanyaan konsumen" });
+      const point = (index: number) =>
+        points.locator(`[data-review-target="questions-${index}"]`);
+      const notLocated =
+        "Kutipan jawaban agen tidak ditemukan di percakapan ini.";
+      const none = "Belum ada balasan agen untuk poin ini.";
+      for (const [index, label] of ["Terjawab", "Sebagian"].entries()) {
+        await expect(
+          point(index).getByText(label, { exact: true }),
+        ).toBeVisible({ timeout: 20000 });
+        await expect(point(index)).toContainText(notLocated);
+        await expect(point(index)).not.toContainText(none);
+      }
+      await expect(point(2)).toContainText(none);
+      await expect(point(2)).not.toContainText(notLocated);
+      await point(0).scrollIntoViewIfNeeded();
+      expectHermetic(audit);
+    },
+  );
+
   test("telaah lama tanpa anotasi: belum tersedia dan kekuatan menjadi fallback Sudah baik", async ({
     page,
   }) => {
