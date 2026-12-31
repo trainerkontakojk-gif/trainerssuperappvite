@@ -672,7 +672,7 @@ test.describe("Telefun Pengaturan (hermetic)", () => {
     });
     await expect(toggle).toBeChecked();
     await expect(
-      dialog.getByText(/semua panggilan baru.*Gemini Live/i),
+      dialog.getByText(/panggilan berikutnya untuk semua user/),
     ).toBeVisible();
     const saved = page.waitForRequest(
       (request) =>
@@ -714,6 +714,53 @@ test.describe("Telefun Pengaturan (hermetic)", () => {
     expect(audit.mockedApi).not.toContain(
       "GET /api/v1/ai/monitoring/telefun-live-policy",
     );
+    expectHermetic(audit);
+  });
+
+  test("Model AI mengikuti bawaan dari Monitoring; pemangkasan ditandai khusus Gemini Live", {
+    tag: "@hp",
+  }, async ({ page }) => {
+    const audit = await open(page, "/telefun", [
+      ...telefunMocks([], {
+        telefunModelId: "gemini-4-live",
+        telefunTransport: "gemini-live",
+        telefunDefaultModelId: "gemini-3.1-flash-live-preview",
+        telefunModelDefaultRevision: "revisi-1",
+      }),
+      {
+        method: "PUT",
+        path: "/api/v1/telefun/settings",
+        body: { success: true, data: null },
+      },
+    ]);
+    await page
+      .getByRole("button", { name: /^Pengaturan/ })
+      .last()
+      .click({ timeout: 20000 });
+    const dialog = page.getByRole("dialog", { name: "Pengaturan Telefun" });
+    await dialog.getByRole("tab", { name: /^Sesi & AI/ }).click();
+    await expect(
+      dialog.getByText(/Bawaan ditetapkan admin atau trainer di Monitoring/),
+    ).toBeVisible();
+    await expect(dialog.getByText("Khusus Gemini Live")).toBeVisible();
+
+    const model = dialog.getByRole("combobox", { name: "Model AI" });
+    await expect(model).toContainText("Gemini 4 Live");
+    await model.click();
+    await page
+      .getByRole("option", { name: "Gemini 3.1 Flash Live (bawaan)" })
+      .click();
+    const saved = page.waitForRequest(
+      (request) =>
+        request.method() === "PUT" &&
+        new URL(request.url()).pathname === "/api/v1/telefun/settings",
+    );
+    await dialog.getByRole("button", { name: "Simpan", exact: true }).click();
+    expect((await saved).postDataJSON()).toMatchObject({
+      telefunModelId: "gemini-3.1-flash-live-preview",
+      telefunModelDefaultRevision: "revisi-1",
+    });
+    await expect(dialog).toBeHidden();
     expectHermetic(audit);
   });
 

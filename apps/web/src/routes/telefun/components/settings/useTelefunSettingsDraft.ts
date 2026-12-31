@@ -6,7 +6,6 @@ import {
   type PersistSettingsItem,
 } from "../../../../hooks/useSettingsDraft";
 import {
-  DEFAULT_TELEFUN_SETTINGS,
   TelefunAppSettings as AppSettings,
   TelefunScenario as Scenario,
   TelefunConsumerType as ConsumerType,
@@ -14,6 +13,7 @@ import {
   coerceIdentityVoiceForModel,
   normalizeTelefunBrowserSelection,
   normalizeTelefunConsumerDifficulty,
+  telefunSettingsDefaults,
 } from "../../telefunSettings";
 import {
   normalizeTelefunConsumerDraft,
@@ -175,7 +175,7 @@ export function useTelefunSettingsDraft({
     scenarioForm,
     consumerForm,
     selectModel,
-    handleResetDefaults: () => restoreDefaults(DEFAULT_TELEFUN_SETTINGS),
+    handleResetDefaults: () => restoreDefaults(telefunSettingsDefaults(settings)),
     hasUnsavedChanges:
       hasDraftChanges ||
       scenarioForm.isDirty(draft.scenarios) ||

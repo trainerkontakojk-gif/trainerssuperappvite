@@ -80,6 +80,7 @@ efek-import-lifecycle.spec.ts
 # Reaksi Telefun saat dipotong, prompt ringkas
 telefun-interruption-reaction.spec.ts
 telefun-prompt-ringkas.spec.ts
+telefun-model-bawaan.spec.ts
 
 # Pengaturan PDKT (plans/markdown/pdkt-pengaturan-tiga-tab.md)
 pdkt-pengaturan-tiga-tab.spec.ts

@@ -131,9 +131,19 @@ export function ModelEditDialog({
           </div>
 
           <div className="rounded-md bg-muted/60 p-3 text-caption text-muted-foreground">
-            <strong>Catatan:</strong> Perubahan berlaku untuk pemanggilan AI
-            baru. Unit kerja atau proses yang sedang berjalan tidak akan
-            terpengaruh.
+            {policy.task === "telefun_live" ? (
+              <>
+                Menjadi model bawaan semua user mulai panggilan berikutnya, dan
+                mengganti pilihan model mereka sebelumnya. Penugasan yang sudah
+                dibuat tetap memakai modelnya sendiri.
+              </>
+            ) : (
+              <>
+                <strong>Catatan:</strong> Perubahan berlaku untuk pemanggilan AI
+                baru. Unit kerja atau proses yang sedang berjalan tidak akan
+                terpengaruh.
+              </>
+            )}
           </div>
         </div>
 

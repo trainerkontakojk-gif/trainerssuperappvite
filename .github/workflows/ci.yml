@@ -313,6 +313,7 @@ jobs:
           --project sidak-profiler-read-lockdown-real-backend
           --project sidak-year-picker-real-backend
           --project sidak-period-rollover-real-backend
+          --project telefun-default-model-real-backend
 
       # Browser specs that drive the real Hono router against this replayed
       # stack (Monitoring > Model and thinking levels). playwright.config.ts

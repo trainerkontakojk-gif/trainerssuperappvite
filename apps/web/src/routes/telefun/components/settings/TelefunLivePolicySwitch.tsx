@@ -1,6 +1,7 @@
 import { useEffect, useReducer } from "react";
 import type { TelefunTinyAsrPolicy, TelefunLivePolicy } from "@trainers/types";
 import { SettingsSwitch } from "../../../../components/settings/SettingsSwitch";
+import { Badge } from "../../../../components/ui/badge";
 import { Button } from "../../../../components/ui/button";
 import { aiClient, unwrapResponse } from "../../../../lib/api";
 import { formatTelefunDate } from "../../utils/reviewDisplay";
@@ -82,15 +83,18 @@ export function TelefunLivePolicySwitch({ tiny = false }: { tiny?: boolean }) {
   return (
     <section className="flex items-start justify-between gap-4">
       <div className="min-w-0 max-w-[60ch] space-y-1">
-        <h3 className="text-h3 font-semibold text-foreground">{label}</h3>
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="text-h3 font-semibold text-foreground">{label}</h3>
+          {!tiny && <Badge variant="outline">Khusus Gemini Live</Badge>}
+        </div>
         <p className="text-label leading-5 text-fg2">
           {tiny ? (
             "TinyASR membandingkan ucapan agen dengan transkrip setelah setiap panggilan baru. Selama uji coba, nilai dan transkrip asli tetap sama."
           ) : (
             <>
-              Langsung berlaku untuk semua panggilan baru yang memakai Gemini
-              Live. Pemangkasan mengurangi biaya panggilan panjang dengan
-              membuang bagian percakapan paling awal.
+              Mengurangi biaya panggilan panjang dengan membuang bagian
+              percakapan paling awal dari ingatan konsumen. Berlaku mulai
+              panggilan berikutnya untuk semua user.
             </>
           )}
         </p>
