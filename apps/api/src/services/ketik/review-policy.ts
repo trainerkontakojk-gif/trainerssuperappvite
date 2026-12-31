@@ -225,26 +225,34 @@ export const KETIK_CONCISE_REVIEW_INSTRUCTION = `BATAS PANJANG (utamakan yang pa
 - agentNotes maksimal 5; overallNextSteps null.
 - typos tetap lengkap, dan batas ini tidak mengubah cara memberi skor.`;
 
-function clampScore(value: unknown): number {
-  const numberValue = Number(value);
-  if (Number.isNaN(numberValue)) return 0;
-  return Math.max(0, Math.min(100, Math.round(numberValue)));
+function clampScore(value: number): number {
+  return Math.max(0, Math.min(100, Math.round(value)));
 }
 
+/**
+ * Clamps the five dimensions and derives `final`. Throws when a dimension is
+ * missing or not a finite number: an incomplete AI answer is a failed review,
+ * never a zero.
+ */
 export function normalizeKetikReviewScores(value: unknown): KetikReviewScores {
-  const source =
-    value && typeof value === "object"
-      ? (value as Record<string, unknown>)
-      : {};
-  const scores: KetikReviewScores = {
-    final: clampScore(source.final),
-    empathy: clampScore(source.empathy),
-    probing: clampScore(source.probing),
-    resolution: clampScore(source.resolution),
-    typo: clampScore(source.typo),
-    compliance: clampScore(source.compliance),
+  const source = (value ?? {}) as Record<string, unknown>;
+  const read = (key: KetikDimensionKey): number => {
+    const score = source[key];
+    if (typeof score !== "number" || !Number.isFinite(score))
+      throw new Error(`Invalid KETIK review score: ${key}`);
+    return clampScore(score);
   };
-  const calculatedFinal = Math.round(
+  const scores = {
+    empathy: read("empathy"),
+    probing: read("probing"),
+    resolution: read("resolution"),
+    typo: read("typo"),
+    compliance: read("compliance"),
+  };
+
+  // The final score is deterministic and auditable: it is always the average
+  // of the five persisted dimensions, regardless of the model's own total.
+  const final = Math.round(
     (scores.empathy +
       scores.probing +
       scores.resolution +
@@ -253,11 +261,7 @@ export function normalizeKetikReviewScores(value: unknown): KetikReviewScores {
       5,
   );
 
-  // The final score is deterministic and auditable: it is always the average
-  // of the five persisted dimensions, regardless of the model's own total.
-  scores.final = calculatedFinal;
-
-  return scores;
+  return { final, ...scores };
 }
 
 type KetikVerdict = "Sangat Baik" | "Baik" | "Cukup" | "Perlu Coaching";

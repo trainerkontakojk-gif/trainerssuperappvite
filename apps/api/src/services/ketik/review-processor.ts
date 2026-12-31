@@ -262,13 +262,7 @@ export async function processKetikReviewJob(
         : [];
     }
 
-    if (
-      !reviewResult ||
-      typeof reviewResult !== "object" ||
-      !reviewResult.scores ||
-      typeof reviewResult.scores.final !== "number" ||
-      typeof reviewResult.summary !== "string"
-    ) {
+    if (typeof reviewResult.summary !== "string") {
       throw new Error("Invalid AI response shape after normalization");
     }
 
