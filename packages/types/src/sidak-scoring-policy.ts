@@ -1,4 +1,8 @@
-import { z } from "zod";
+/*
+ * Tanpa zod, sengaja: file ini dipakai Beranda staf, halaman pertama setelah masuk.
+ * Kalau file ini memuat zod, seluruh pustaka zod (sekitar 90 KB) ikut terunduh
+ * di sana. Schema-nya (`sidakSessionSelectionSchema`) ada di `sidak.ts`.
+ */
 import { getSidakPeriodStartDate } from "./sidak-calendar";
 
 /**
@@ -16,7 +20,6 @@ export const SIDAK_SESSION_SELECTIONS = [
   "aturan_qa",
 ] as const;
 export type SidakSessionSelection = (typeof SIDAK_SESSION_SELECTIONS)[number];
-export const sidakSessionSelectionSchema = z.enum(SIDAK_SESSION_SELECTIONS);
 
 /** Dipakai bila belum ada pengaturan tersimpan: nilai tidak berubah. */
 export const SIDAK_SESSION_SELECTION_DEFAULT: SidakSessionSelection =
