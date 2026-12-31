@@ -170,6 +170,10 @@ Polling: immediate fetch, then backoff 2s/5s/10s/15s capped at 15s, with a
 120s maximum total active wait (the baseline from plan §C; no adjustment was
 needed because the worker claim timeout is also 120s).
 
+Calling `watch` again for the same session refreshes a live or timed-out run
+once. After a terminal status it starts a new bounded run, because a new
+scoring attempt (for example Telaah ulang) may be in progress.
+
 Polling stops on: unmount (dispose), session deleted (server 404 or explicit
 stop), a new session replacing the run, terminal status, or timeout. An
 AbortController plus a run token ensure late responses can never resurrect a

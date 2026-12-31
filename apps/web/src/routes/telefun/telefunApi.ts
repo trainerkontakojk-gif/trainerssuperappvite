@@ -33,6 +33,7 @@ export interface TelefunSessionRow {
   /** Additive scoring view (contract §1.2). `null` score stays undefined in the UI. */
   scoring_status?: TelefunScoringStatus | null;
   scoring_ready_at?: string | null;
+  scoring_completed_at?: string | null;
   scoring_next_attempt_at?: string | null;
   scoring_retryable?: boolean;
   session_metrics?: SessionMetrics | null;
@@ -175,6 +176,7 @@ export function mapTelefunSessionRow(row: TelefunSessionRow): CallRecord {
     voiceAssessment,
     scoringStatus: row.scoring_status ?? undefined,
     scoringReadyAt: row.scoring_ready_at ?? null,
+    scoringCompletedAt: row.scoring_completed_at ?? null,
     scoringNextAttemptAt: row.scoring_next_attempt_at ?? null,
     scoringRetryable: row.scoring_retryable ?? false,
     sessionMetrics: row.session_metrics ?? null,

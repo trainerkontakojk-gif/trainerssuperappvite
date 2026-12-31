@@ -11,6 +11,7 @@ import {
 } from "../../../components/simulation/quoteMarks";
 
 export {
+  missingAnswerText,
   pointLetter,
   pointStatus,
   statusLine,

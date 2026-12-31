@@ -1,7 +1,11 @@
 import { Check } from "lucide-react";
 import type { KetikAgentNote, KetikConsumerPoint } from "@trainers/types";
 import { cn } from "@/lib/utils";
-import { pointStatus, statusLine } from "../utils/quoteMarks";
+import {
+  missingAnswerText,
+  pointStatus,
+  statusLine,
+} from "../utils/quoteMarks";
 import { KETIK_ASPECTS } from "../utils/reviewDisplay";
 
 /** Anotasi Telaah KETIK di panel hasil: poin konsumen dan kalimat agen. */
@@ -99,7 +103,10 @@ export function ConsumerPointItem({
         />
       ) : (
         <p className="text-label text-muted-foreground">
-          Belum ada balasan agen untuk poin ini.
+          {missingAnswerText(
+            point.status,
+            "Belum ada balasan agen untuk poin ini.",
+          )}
         </p>
       )}
     </li>
