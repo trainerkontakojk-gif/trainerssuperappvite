@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-31
 
+- fix(ketik): Label tautan pesan di Telaah tetap terbaca pada tema gelap.
 - test(pdkt): Buka rincian skor yang terlipat sebelum memeriksa penjelasan lima aspek dan saran telaah ulang.
 - fix(pdkt): Urutan fokus keyboard Telaah di desktop mengikuti posisi panel bukti di kiri lalu hasil di kanan.
 - fix(telaah): Pembaca layar dapat membaca nama dan nilai aspek pada kontrol rincian skor. Verifikasi browser mengikuti tab bukti dan menunggu data telaah sebelum memeriksa hasil.

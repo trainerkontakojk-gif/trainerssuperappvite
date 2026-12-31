@@ -35,7 +35,7 @@ export function QuoteButton({
       disabled={number === undefined}
       className="flex min-h-[44px] w-full flex-col gap-0.5 rounded-md py-2 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-default"
     >
-      <span className="font-mono text-caption text-module-ketik">
+      <span className="text-caption font-semibold text-fg2">
         {number !== undefined ? `${prefix} ${number}` : "Pesan tidak ditemukan"}
       </span>
       <span className="text-label leading-5 text-foreground">“{quote}”</span>
