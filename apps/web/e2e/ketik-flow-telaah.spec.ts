@@ -589,7 +589,10 @@ test.describe("KETIK Telaah (hermetic)", () => {
       timeout: 20000,
     });
 
-    // Inti kasus tampil sebelum rincian.
+    // Inti kasus ada di catatan umum AI yang terlipat.
+    await result
+      .getByText("Ringkasan dan catatan umum AI", { exact: true })
+      .click();
     const caseCore = result.getByRole("region", { name: "Ringkasan" });
     await expect(caseCore).toContainText(
       "tertagih dua kali dan ia minta segera",

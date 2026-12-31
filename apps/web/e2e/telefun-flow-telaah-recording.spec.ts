@@ -522,6 +522,10 @@ test.describe("Telefun Telaah (hermetic)", () => {
       { width: 390, height: 844 },
     ]) {
       await page.setViewportSize(viewport);
+      if (viewport.width < 1024)
+        await page
+          .getByRole("button", { name: "Rekaman", exact: true })
+          .click();
       await waveform.scrollIntoViewIfNeeded();
       await expect
         .poll(() =>
