@@ -1,3 +1,4 @@
+import { reviewAction } from "./helpers/reviewActions";
 import { expect, test, type Page } from "@playwright/test";
 import {
   APP_ORIGIN,
@@ -106,7 +107,7 @@ async function printReview(page: Page) {
   await expect(result.getByTestId("telefun-voice-score")).toHaveText("7,6", {
     timeout: 20_000,
   });
-  const button = page.getByRole("button", { name: "Unduh PDF" });
+  const button = await reviewAction(page, "Unduh PDF");
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     const box = await button.boundingBox();
@@ -153,7 +154,7 @@ test("PDF Telefun mencetak tampilan telaah, catatan trainer, dan transkrip lengk
     "Sinta Maharani",
     "Batch 7",
     "7,6",
-    "Perbaiki dulu",
+    "Perbaiki ini dulu",
     "Pertanyaan konsumen",
     "Sudah baik",
     "Catatan trainer",
@@ -181,9 +182,9 @@ test("telaah yang disembunyikan tetap tercetak", async ({ page }) => {
   await expect(page.getByTestId("telefun-voice-score")).toBeVisible({
     timeout: 20_000,
   });
-  await page.getByRole("button", { name: "Sembunyikan telaah" }).click();
+  await (await reviewAction(page, "Sembunyikan telaah")).click();
   await stubPrint(page);
-  await page.getByRole("button", { name: "Unduh PDF" }).click();
+  await (await reviewAction(page, "Unduh PDF")).click();
   await expect.poll(async () => (await printCalls(page)).length).toBe(1);
   const { text } = await capturePrintedReview(page, "telefun-tersembunyi");
   expect(squash(text)).toContain(
@@ -222,7 +223,7 @@ for (const row of [
       ),
     ).toBeVisible({ timeout: 20_000 });
     await expect(result).not.toContainText("Skor suara");
-    const button = page.getByRole("button", { name: "Unduh PDF" });
+    const button = await reviewAction(page, "Unduh PDF");
     if (await button.count()) await expect(button).toBeDisabled();
     expectHermetic(audit);
   });
@@ -243,7 +244,7 @@ test("gagal memuat catatan membatalkan cetak dan tombol pulih", async ({
     timeout: 20_000,
   });
   await stubPrint(page);
-  const button = page.getByRole("button", { name: "Unduh PDF" });
+  const button = await reviewAction(page, "Unduh PDF");
   await button.click();
   await expect(
     page.getByText("Catatan trainer belum bisa dimuat. Coba lagi."),
@@ -291,12 +292,9 @@ test("cetak dibatalkan bila telaah ulang dimulai saat catatan dimuat", async ({
   });
   await stubPrint(page);
   try {
-    await page.getByRole("button", { name: "Unduh PDF" }).click();
+    await (await reviewAction(page, "Unduh PDF")).click();
     await expect.poll(() => noteRequested).toBe(true);
-    await page
-      .getByRole("region", { name: "Hasil telaah" })
-      .getByRole("button", { name: "Telaah ulang" })
-      .click();
+    await (await reviewAction(page, "Telaah ulang")).click();
     await page
       .getByRole("dialog", { name: "Telaah ulang panggilan ini?" })
       .getByRole("button", { name: "Telaah ulang" })
@@ -308,9 +306,7 @@ test("cetak dibatalkan bila telaah ulang dimulai saat catatan dimuat", async ({
     await expect(
       page.getByText("Catatan trainer: ganti eee dengan jeda."),
     ).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: "Unduh PDF" }),
-    ).toBeDisabled();
+    await expect(await reviewAction(page, "Unduh PDF")).toBeDisabled();
     expect(await printCalls(page)).toEqual([]);
     expectHermetic(audit);
   } finally {

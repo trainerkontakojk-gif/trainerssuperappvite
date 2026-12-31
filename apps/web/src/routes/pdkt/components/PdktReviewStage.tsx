@@ -1,13 +1,7 @@
 import type { ReactNode } from "react";
-import { useId, useRef } from "react";
-import {
-  AlertCircle,
-  Download,
-  Info,
-  Loader2,
-  RotateCcw,
-  Trash2,
-} from "lucide-react";
+import { createContext, useContext, useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { AlertCircle, Info, Loader2, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type {
   PdktEvaluationResult,
@@ -17,6 +11,15 @@ import { Button } from "../../../components/ui/button";
 import { Alert, AlertDescription } from "../../../components/ui/alert";
 import { CopyInlineButton } from "../../../components/PdktEducationSections";
 import { ReviewPrintHeader } from "../../../components/ReviewPrintHeader";
+import {
+  ReviewAction,
+  ReviewActions,
+  ReviewCoverage,
+  ReviewDisclosure,
+  ReviewEvidence,
+  ReviewFooter,
+} from "@/components/simulation/ReviewEvidence";
+import { useReviewEvidence } from "@/hooks/useReviewEvidence";
 import { printReviewPage } from "../../../lib/printReviewPage";
 import { PDKT_DIMENSION_LABELS } from "../../../lib/pdkt-dimensions";
 import {
@@ -32,6 +35,7 @@ import {
 import { PdktScoreBreakdown } from "./PdktScoreBreakdown";
 import { EmailAttachments } from "./EmailAttachments";
 import { EmailBody } from "./EmailDetailPane";
+import { ParticipantInfo, PdktWorkspaceHeader } from "./PdktWorkspaceHeader";
 import type { MailboxReviewState } from "./MailboxSidebar";
 import {
   formatPdktEmailDate,
@@ -60,8 +64,9 @@ interface Props {
    */
   onRetry?: () => void;
   onInbox: () => void;
-  /** Label tombol `onInbox` di kaki halaman. */
-  inboxLabel?: string;
+  onBackToHistory?: () => void;
+  onReadEmail?: () => void;
+  readOnly?: boolean;
   onDelete?: () => void;
   /** Tanpa `onPracticeAgain` tombol latihan lagi tidak tampil. */
   onPracticeAgain?: () => void;
@@ -70,33 +75,37 @@ interface Props {
   practiceUnavailableReason?: string;
 }
 
-const card = "rounded-xl border border-border bg-surface-elevated p-5";
+const card = "border-t border-border py-4";
+const ReviewJump = createContext<(id: string) => void>(() => {});
+type EvidenceTab = "reply" | "email" | "example";
 
 function Section({
   title,
-  level = 3,
   pane = false,
   className,
   children,
 }: {
   title: string;
-  /** Bagian yang bersarang di dalam `Section` lain memakai `<h4>`. */
-  level?: 3 | 4;
   /** Bagian dari permukaan bersama: tanpa bingkai kartu sendiri. */
   pane?: boolean;
   className?: string;
   children: ReactNode;
 }) {
   const id = useId();
-  const Heading = level === 4 ? "h4" : "h3";
   return (
     <section
       aria-labelledby={id}
       className={cn(pane ? "p-5" : card, "flex flex-col gap-4", className)}
     >
-      <Heading id={id} className="text-label font-semibold text-foreground">
+      <h3
+        id={id}
+        className={cn(
+          "font-display text-h3 font-bold text-foreground",
+          pane && "sr-only print:not-sr-only",
+        )}
+      >
         {title}
-      </Heading>
+      </h3>
       {children}
     </section>
   );
@@ -112,6 +121,7 @@ function ActionQuote({
   noteNumber: number | null;
   replyIdBase: string;
 }) {
+  const jumpTo = useContext(ReviewJump);
   if (!quote) return null;
   const target =
     noteNumber === null ? null : replyMarkId(replyIdBase, noteNumber);
@@ -141,15 +151,19 @@ function ActionQuote({
 function ScoreSummary({
   result,
   timeTaken,
+  points,
   notes,
   replyBody,
   replyIdBase,
+  questions,
 }: {
   result: PdktEvaluationResult;
   timeTaken: number | null | undefined;
+  points: readonly PlacedConsumerPoint[];
   notes: PlacedReplyAnnotation[];
   replyBody: string;
   replyIdBase: string;
+  questions: ReactNode;
 }) {
   const [first, ...rest] = pdktRankedActionItems(result);
   const quoteOf = (action: (typeof rest)[number]) => (
@@ -167,30 +181,31 @@ function ScoreSummary({
       aria-label="Ringkasan skor"
       className={cn(card, "flex flex-col gap-4")}
     >
-      <div className="flex flex-col gap-1">
-        <span className="text-caption font-medium text-muted-foreground">
-          Skor total
-        </span>
-        <p className="flex items-baseline gap-2">
-          <span
-            data-testid="pdkt-review-score"
-            className="font-display text-5xl leading-none font-bold tracking-tight"
-          >
-            {score}
+      <div className="flex flex-wrap items-start gap-x-8 gap-y-2">
+        <div className="flex flex-col gap-1">
+          <span className="text-caption font-medium text-muted-foreground">
+            Skor total
           </span>
-          <span className="text-label text-muted-foreground">
-            dari 100 · {pdktScoreGrade(score)}
-          </span>
-        </p>
-      </div>
-      <div
-        aria-hidden="true"
-        className="h-2 overflow-hidden rounded-full bg-muted"
-      >
-        <div
-          className="h-full rounded-full bg-foreground"
-          style={{ width: `${score}%` }}
-        />
+          <p className="flex items-baseline gap-2">
+            <span
+              data-testid="pdkt-review-score"
+              className="font-display text-5xl leading-none font-bold tracking-tight"
+            >
+              {score}
+            </span>
+            <span className="text-label text-muted-foreground">
+              dari 100 · {pdktScoreGrade(score)}
+            </span>
+          </p>
+        </div>
+        {points.length > 0 && (
+          <ReviewCoverage
+            answered={
+              points.filter((point) => point.status === "answered").length
+            }
+            total={points.length}
+          />
+        )}
       </div>
 
       {first && (
@@ -216,6 +231,8 @@ function ScoreSummary({
           </span>
         </div>
       )}
+
+      {questions}
 
       {rest.length > 0 && (
         <div className="flex flex-col gap-2">
@@ -288,10 +305,17 @@ function centerWithin(
  * digulir: `scrollIntoView` ikut menggeser kerangka aplikasi yang
  * overflow-hidden, dan pengguna tidak bisa menggulirnya balik.
  */
-function jumpTo(id: string) {
+function focusEvidenceTarget(id: string) {
   const target = document.getElementById(id);
   const root = target?.closest<HTMLElement>("[data-review-scroll]");
   if (!target || !root) return;
+  for (
+    let parent = target.parentElement;
+    parent && parent !== root;
+    parent = parent.parentElement
+  ) {
+    if (parent instanceof HTMLDetailsElement) parent.open = true;
+  }
   const reduceMotion = window.matchMedia(
     "(prefers-reduced-motion: reduce)",
   ).matches;
@@ -360,13 +384,15 @@ const pointInlineLinkClass = cn(
 );
 
 /** Balasan bertanda dan catatan bernomornya; penanda dan catatan saling tertaut. */
-function ReplyWithNotes({
+function replyParts({
+  jumpTo,
   result,
   replyBody,
   consumerPoints,
   consumerIdBase,
   idBase,
 }: {
+  jumpTo: (id: string) => void;
   result: PdktEvaluationResult;
   replyBody: string;
   consumerPoints: PlacedConsumerPoint[];
@@ -433,129 +459,109 @@ function ReplyWithNotes({
     insertions,
   );
 
-  return (
-    <div className="flex flex-col divide-y divide-border">
+  return {
+    reply: (
       <Section pane title="Balasan Anda">
         <p className="text-label leading-7 whitespace-pre-wrap text-foreground">
           {segments}
         </p>
       </Section>
+    ),
 
-      {notes.length > 0 && (
-        <Section pane title="Catatan pada balasan">
-          <ol className="flex flex-col gap-3">
-            {notes.map((note) => (
-              <li
-                key={note.number}
-                id={noteId(note.number)}
-                tabIndex={-1}
-                className={cn(
-                  "-mx-2 flex gap-3 rounded-lg px-2 py-1 text-label focus:bg-chart-orange/10",
-                  jumpTarget,
-                )}
-              >
-                {note.marked ? (
-                  <a
-                    href={`#${markId(note.number)}`}
-                    aria-label={`Kembali ke kalimat bertanda ${note.number}`}
-                    onClick={(event) => {
-                      event.preventDefault();
-                      jumpTo(markId(note.number));
-                    }}
-                    // Lingkaran 24px; area sentuh diperluas ke 44px.
-                    className={cn(
-                      "relative flex size-6 shrink-0 items-center justify-center rounded-full bg-chart-orange/15 text-caption font-bold text-foreground after:absolute after:-inset-[10px] hover:bg-chart-orange/25",
-                      focusRing,
-                    )}
-                  >
-                    {note.number}
-                  </a>
-                ) : (
-                  <span
-                    aria-hidden="true"
-                    className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-caption font-bold"
-                  >
-                    {note.number}
-                  </span>
-                )}
-                <span className="flex min-w-0 flex-col gap-0.5">
-                  <span className="sr-only">Catatan {note.number}: </span>
-                  <strong className="font-semibold text-foreground">
-                    {note.note}
-                  </strong>
-                  {note.example && (
-                    <span className="text-label text-foreground">
-                      Contoh: “{note.example}”
-                    </span>
+    notes: notes.length > 0 && (
+      <Section title="Catatan pada balasan">
+        <ol className="flex flex-col gap-3">
+          {notes.map((note) => (
+            <li
+              key={note.number}
+              id={noteId(note.number)}
+              tabIndex={-1}
+              className={cn(
+                "-mx-2 flex gap-3 rounded-lg px-2 py-1 text-label focus:bg-chart-orange/10",
+                jumpTarget,
+              )}
+            >
+              {note.marked ? (
+                <a
+                  href={`#${markId(note.number)}`}
+                  aria-label={`Kembali ke kalimat bertanda ${note.number}`}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    jumpTo(markId(note.number));
+                  }}
+                  // Lingkaran 24px; area sentuh diperluas ke 44px.
+                  className={cn(
+                    "relative flex size-6 shrink-0 items-center justify-center rounded-full bg-chart-orange/15 text-caption font-bold text-foreground after:absolute after:-inset-[10px] hover:bg-chart-orange/25",
+                    focusRing,
                   )}
-                  <span className="text-caption text-muted-foreground">
-                    {note.kind === "transition"
-                      ? "Kalimat penghubung"
-                      : (PDKT_DIMENSION_LABELS[note.dimension] ??
-                        note.dimension)}
-                    {note.marked
-                      ? null
-                      : ` · Tidak ditandai di balasan: “${note.quote}”`}
-                  </span>
+                >
+                  {note.number}
+                </a>
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-caption font-bold"
+                >
+                  {note.number}
                 </span>
-              </li>
-            ))}
-          </ol>
-        </Section>
-      )}
-    </div>
-  );
+              )}
+              <span className="flex min-w-0 flex-col gap-0.5">
+                <span className="sr-only">Catatan {note.number}: </span>
+                <strong className="font-semibold text-foreground">
+                  {note.note}
+                </strong>
+                {note.example && (
+                  <span className="text-label text-foreground">
+                    Contoh: “{note.example}”
+                  </span>
+                )}
+                <span className="text-caption text-muted-foreground">
+                  {note.kind === "transition"
+                    ? "Kalimat penghubung"
+                    : (PDKT_DIMENSION_LABELS[note.dimension] ?? note.dimension)}
+                  {note.marked
+                    ? null
+                    : ` · Tidak ditandai di balasan: “${note.quote}”`}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      </Section>
+    ),
+  };
 }
 
 function OtherFindings({ result }: { result: PdktEvaluationResult }) {
   const otherFindings = pdktOtherFindings(result);
-  const feedback = result.feedback?.trim();
-  if (otherFindings.length === 0 && !feedback) return null;
+  if (otherFindings.length === 0) return null;
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-2">
-      {otherFindings.length > 0 && (
-        <Section title="Temuan lain">
-          <ul className="flex flex-col gap-2 text-label leading-6">
-            {otherFindings.map((finding, index) => (
-              <li key={index}>
-                <span className="text-caption font-semibold text-muted-foreground">
-                  {finding.kind}:
-                </span>{" "}
-                {finding.text}
-              </li>
-            ))}
-          </ul>
-        </Section>
-      )}
-
-      {feedback && (
-        <Section title="Catatan AI">
-          <p className="text-label leading-6 text-foreground">
-            {result.feedback}
-          </p>
-        </Section>
-      )}
-    </div>
+    <Section title="Temuan lain">
+      <ul className="flex flex-col gap-2 text-label leading-6">
+        {otherFindings.map((finding, index) => (
+          <li key={index}>
+            <span className="text-caption font-semibold text-muted-foreground">
+              {finding.kind}:
+            </span>{" "}
+            {finding.text}
+          </li>
+        ))}
+      </ul>
+    </Section>
   );
 }
 
 function ConsumerEmail({
   item,
   marks,
-  idBase,
 }: {
   item: PdktMailboxDetailItem;
   marks: ReturnType<typeof placeConsumerPoints>;
-  idBase: string;
 }) {
   const inbound = readInboundEmail(item);
   return (
-    <Section
-      pane
-      title="Email konsumen"
-      className="lg:sticky lg:top-0 lg:max-h-[calc(100dvh-8rem)] lg:overflow-y-auto"
-    >
+    <Section pane title="Email konsumen">
       {marks.points.length > 0 ? (
         <div className="flex flex-col gap-3 text-label leading-6 break-words text-foreground">
           {marks.paragraphs.map((parts, index) => (
@@ -571,74 +577,87 @@ function ConsumerEmail({
         />
       )}
       <EmailAttachments attachments={inbound.attachments} size="compact" />
-      {marks.points.length > 0 && (
-        <Section
-          pane
-          level={4}
-          title="Poin konsumen"
-          className="border-t border-border px-0 pb-0"
+    </Section>
+  );
+}
+
+function ConsumerQuestions({
+  points,
+  idBase,
+}: {
+  points: readonly PlacedConsumerPoint[];
+  idBase: string;
+}) {
+  const jumpTo = useContext(ReviewJump);
+  if (points.length === 0) return null;
+  const answered = points.filter((point) => point.status === "answered");
+  const open = [
+    ...points.filter((point) => point.status === "unanswered"),
+    ...points.filter((point) => point.status === "partial"),
+  ];
+  const renderPoint = (point: PlacedConsumerPoint) => {
+    // Lingkaran 24px berwarna status, senada dengan tandanya di email.
+    const chip = cn(
+      "flex size-6 items-center justify-center rounded-full",
+      consumerStatus[point.status].tint,
+    );
+    return (
+      <li
+        key={point.letter}
+        id={consumerNoteId(idBase, point.letter)}
+        tabIndex={-1}
+        className={cn("flex gap-2 rounded-sm text-label", jumpTarget)}
+      >
+        {point.marked ? (
+          <a
+            href={`#${consumerMarkId(idBase, point.letter)}`}
+            aria-label={`Kembali ke poin konsumen ${point.letter} di email`}
+            className={cn(pointLinkClass, "shrink-0 self-start")}
+            onClick={(event) => {
+              event.preventDefault();
+              jumpTo(consumerMarkId(idBase, point.letter));
+            }}
+          >
+            <span className={chip}>{point.letter}</span>
+          </a>
+        ) : (
+          <span className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center self-start text-caption font-bold">
+            <span className={chip}>{point.letter}</span>
+          </span>
+        )}
+        <span className="flex min-w-0 flex-col gap-1 break-words py-2">
+          <strong className="font-semibold text-foreground">
+            {point.summary}
+          </strong>
+          <span className="text-caption text-foreground">
+            <span className={cn(statusLine, consumerStatus[point.status].line)}>
+              {consumerStatus[point.status].label}
+            </span>
+          </span>
+          {point.reason && (
+            <span className="text-label text-foreground">{point.reason}</span>
+          )}
+          {!point.marked && (
+            <span className="text-caption text-muted-foreground">
+              Tidak ditandai di email: “{point.quote}”
+            </span>
+          )}
+        </span>
+      </li>
+    );
+  };
+
+  return (
+    <Section title="Pertanyaan konsumen">
+      <ol className="divide-y divide-border">{open.map(renderPoint)}</ol>
+      {answered.length > 0 && (
+        <ReviewDisclosure
+          title={`${answered.length} pertanyaan sudah terjawab`}
         >
-          <ol className="flex flex-col gap-3">
-            {marks.points.map((point) => {
-              // Lingkaran 24px berwarna status, senada dengan tandanya di email.
-              const chip = cn(
-                "flex size-6 items-center justify-center rounded-full",
-                consumerStatus[point.status].tint,
-              );
-              return (
-                <li
-                  key={point.letter}
-                  id={consumerNoteId(idBase, point.letter)}
-                  tabIndex={-1}
-                  className={cn("flex gap-2 rounded-sm text-label", jumpTarget)}
-                >
-                  {point.marked ? (
-                    <a
-                      href={`#${consumerMarkId(idBase, point.letter)}`}
-                      aria-label={`Kembali ke poin konsumen ${point.letter} di email`}
-                      className={cn(pointLinkClass, "shrink-0 self-start")}
-                      onClick={(event) => {
-                        event.preventDefault();
-                        jumpTo(consumerMarkId(idBase, point.letter));
-                      }}
-                    >
-                      <span className={chip}>{point.letter}</span>
-                    </a>
-                  ) : (
-                    <span className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center self-start text-caption font-bold">
-                      <span className={chip}>{point.letter}</span>
-                    </span>
-                  )}
-                  <span className="flex min-w-0 flex-col gap-1 break-words py-2">
-                    <strong className="font-semibold text-foreground">
-                      {point.summary}
-                    </strong>
-                    <span className="text-caption text-foreground">
-                      <span
-                        className={cn(
-                          statusLine,
-                          consumerStatus[point.status].line,
-                        )}
-                      >
-                        {consumerStatus[point.status].label}
-                      </span>
-                    </span>
-                    {point.reason && (
-                      <span className="text-label text-foreground">
-                        {point.reason}
-                      </span>
-                    )}
-                    {!point.marked && (
-                      <span className="text-caption text-muted-foreground">
-                        Tidak ditandai di email: “{point.quote}”
-                      </span>
-                    )}
-                  </span>
-                </li>
-              );
-            })}
+          <ol className="divide-y divide-border">
+            {answered.map(renderPoint)}
           </ol>
-        </Section>
+        </ReviewDisclosure>
       )}
     </Section>
   );
@@ -648,21 +667,26 @@ function ConsumerEmail({
 function Comparison({
   item,
   marks,
-  idBase,
+  tab,
   children,
 }: {
   item: PdktMailboxDetailItem;
   marks: ReturnType<typeof placeConsumerPoints>;
-  idBase: string;
+  tab: EvidenceTab;
   children: ReactNode;
 }) {
   return (
-    <section
-      aria-label="Perbandingan email"
-      className="grid items-start rounded-xl border border-border bg-surface-elevated lg:grid-cols-2"
-    >
-      <ConsumerEmail item={item} marks={marks} idBase={idBase} />
-      <div className="border-t border-border lg:border-t-0 lg:border-l">
+    <section aria-label="Perbandingan email" className="min-w-0">
+      <div
+        data-evidence-tab="email"
+        className={cn(tab !== "email" && "hidden print:block")}
+      >
+        <ConsumerEmail item={item} marks={marks} />
+      </div>
+      <div
+        data-evidence-tab="reply"
+        className={cn(tab !== "reply" && "hidden print:block")}
+      >
         {children}
       </div>
     </section>
@@ -829,7 +853,9 @@ export function PdktReviewStage({
   error,
   onRetry,
   onInbox,
-  inboxLabel = "Kembali ke kotak masuk",
+  onBackToHistory,
+  onReadEmail,
+  readOnly,
   onDelete,
   onPracticeAgain,
   practiceLabel,
@@ -856,6 +882,35 @@ export function PdktReviewStage({
   const consumerIdBase = useId();
   const replyIdBase = useId();
   const root = useRef<HTMLDivElement>(null);
+  const {
+    bindDialog,
+    desktop,
+    close: closeEvidence,
+    open: openEvidence,
+  } = useReviewEvidence();
+  const [selection, setSelection] = useState<{
+    itemId: string;
+    tab: EvidenceTab;
+  }>({
+    itemId: item.id,
+    tab: "reply",
+  });
+  const tab = selection.itemId === item.id ? selection.tab : "reply";
+  const selectTab = (nextTab: EvidenceTab) =>
+    setSelection({ itemId: item.id, tab: nextTab });
+  const jumpTo = (id: string) => {
+    const target = document.getElementById(id);
+    if (!target) return;
+    const targetTab = target.closest<HTMLElement>("[data-evidence-tab]")
+      ?.dataset.evidenceTab;
+    if (targetTab !== "reply" && targetTab !== "email") {
+      closeEvidence();
+      focusEvidenceTarget(id);
+      return;
+    }
+    if (targetTab !== tab) flushSync(() => selectTab(targetTab));
+    openEvidence(() => focusEvidenceTarget(id));
+  };
   const consumerMarks = placeConsumerPoints(
     completed ? result.consumerPoints : undefined,
     readInboundEmail(item).body,
@@ -893,185 +948,266 @@ export function PdktReviewStage({
     },
   );
 
+  const practice = onPracticeAgain && (
+    <Button
+      type="button"
+      onClick={onPracticeAgain}
+      disabled={isStartingPractice || Boolean(practiceUnavailableReason)}
+      aria-describedby={
+        practiceUnavailableReason ? practiceReasonId : undefined
+      }
+      className="min-h-[44px] flex-1"
+    >
+      {isStartingPractice ? "Membuat email…" : practiceLabel}
+    </Button>
+  );
+  const reply = completed
+    ? replyParts({
+        result,
+        replyBody,
+        consumerPoints: consumerMarks.points,
+        consumerIdBase,
+        idBase: replyIdBase,
+        jumpTo,
+      })
+    : null;
+
   return (
-    <div ref={root} data-review-scroll className="flex-1 overflow-y-auto">
-      <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 py-8 md:px-6 print:p-0">
+    <ReviewJump.Provider value={jumpTo}>
+      <div
+        ref={root}
+        className="flex min-h-0 flex-1 flex-col bg-surface-elevated"
+      >
         <ReviewPrintHeader
           module="PDKT"
           subject={item.simulationSubject}
           date={formatPdktEmailDate(item.replied_at ?? item.created_at)}
         />
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 className="flex min-w-0 flex-col gap-1">
-            <span className="text-caption font-medium text-muted-foreground">
-              Balasan untuk {item.sender_name}
-            </span>
-            <span className="font-display text-h2 leading-8 font-bold tracking-tight text-balance">
-              {item.subject || PDKT_NO_SUBJECT}
-            </span>
-          </h2>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={!completed}
-            onClick={() => {
-              if (root.current && completed)
-                printReviewPage(
-                  root.current,
-                  `pdkt_telaah_${item.history_id ?? item.id}`,
-                );
-            }}
-            className="min-h-[44px] min-w-[44px] gap-2 px-3 text-label print:hidden"
-          >
-            <Download data-icon="inline-start" />
-            <span>
-              <span className="max-sm:sr-only">Unduh </span>PDF
-            </span>
-          </Button>
-        </div>
-
-        {completed ? (
-          <>
-            {rerunFailed && (
-              <Alert className="items-start px-4 py-3">
-                <AlertCircle aria-hidden="true" />
-                <div className="flex min-w-0 flex-col gap-1">
-                  <AlertDescription className="font-semibold text-foreground">
-                    {PDKT_RERUN_FAILED.title}
-                  </AlertDescription>
-                  <p className="text-label leading-6 text-foreground">
-                    {PDKT_RERUN_FAILED.text}
-                    {rerun && " Coba lagi beberapa saat lagi."}
-                  </p>
-                </div>
-              </Alert>
-            )}
-            {missing && (
-              <IncompleteReviewNotice missing={missing} onRetry={rerun} />
-            )}
-            <div className="grid items-start gap-6 lg:grid-cols-2">
-              <ScoreSummary
-                result={result}
-                timeTaken={item.time_taken}
-                notes={numberReplyNotes(result.annotations, replyBody)}
-                replyBody={replyBody}
-                replyIdBase={replyIdBase}
-              />
-              <PdktScoreBreakdown result={result} canRerun={Boolean(rerun)} />
-            </div>
-          </>
-        ) : (
-          <ReviewPending status={status} onRetry={onRetry} />
-        )}
-
-        <Comparison item={item} marks={consumerMarks} idBase={consumerIdBase}>
-          {completed ? (
-            <ReplyWithNotes
-              result={result}
-              replyBody={replyBody}
-              consumerPoints={consumerMarks.points}
-              consumerIdBase={consumerIdBase}
-              idBase={replyIdBase}
-            />
-          ) : (
-            replyBody && (
-              <Section pane title="Balasan Anda">
-                <p className="text-label leading-7 whitespace-pre-wrap">
-                  {replyBody}
-                </p>
-              </Section>
-            )
-          )}
-        </Comparison>
-
-        {completed && <OtherFindings result={result} />}
-
-        {rewrite?.body && (
-          <details className={cn(card, "group")}>
-            <summary className="min-h-[44px] cursor-pointer content-center text-label font-semibold">
-              Lihat contoh balasan yang lebih baik
-            </summary>
-            <div className="mt-3 flex flex-col gap-3">
-              {rewrite.subject && (
-                <p className="text-label font-semibold">
-                  Subjek: {rewrite.subject}
-                </p>
-              )}
-              {rewrite.highlights?.some(Boolean) && (
-                <p className="text-caption text-muted-foreground">
-                  Bagian yang disorot hijau adalah perbaikan dari balasan Anda.
-                </p>
-              )}
-              <p className="text-label leading-7 whitespace-pre-line">
-                {renderHighlights(
-                  rewrite.body,
-                  rewrite.highlights,
-                  "rounded bg-chart-green/15 px-0.5 text-foreground",
-                )}
-              </p>
-              <div className="print:hidden">
-                <CopyInlineButton
-                  text={[
-                    rewrite.subject ? `Subjek: ${rewrite.subject}` : "",
-                    rewrite.body,
-                  ]
-                    .filter(Boolean)
-                    .join("\n")}
-                />
+        <div className="shrink-0 print:hidden">
+          <PdktWorkspaceHeader
+            mode="focus"
+            stage="telaah"
+            item={item}
+            onInbox={onInbox}
+            onBack={onBackToHistory}
+            backLabel={
+              readOnly
+                ? "Kembali ke riwayat"
+                : onBackToHistory
+                  ? "Riwayat"
+                  : "Kotak masuk"
+            }
+            readOnly={readOnly}
+            onSelectStage={{ pahami: onReadEmail }}
+            actions={
+              <div className="ml-auto flex items-center gap-2">
+                <div className="hidden lg:block">{practice}</div>
+                <ReviewActions>
+                  <ReviewAction
+                    disabled={!completed}
+                    onClick={() => {
+                      if (root.current && completed) {
+                        printReviewPage(
+                          root.current,
+                          `pdkt_telaah_${item.history_id ?? item.id}`,
+                        );
+                      }
+                    }}
+                  >
+                    Unduh PDF
+                  </ReviewAction>
+                  {onDelete && (
+                    <ReviewAction destructive onClick={onDelete}>
+                      Hapus email
+                    </ReviewAction>
+                  )}
+                  {onReadEmail && (
+                    <ReviewAction onClick={onReadEmail}>
+                      Pahami email
+                    </ReviewAction>
+                  )}
+                </ReviewActions>
               </div>
-            </div>
-          </details>
-        )}
-
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-6 print:hidden">
-          {onDelete ? (
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={onDelete}
-              className="min-h-[44px] gap-2 px-3 text-caption"
-            >
-              <Trash2 aria-hidden="true" className="text-destructive-text" />
-              Hapus email
-            </Button>
-          ) : (
-            <span />
-          )}
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onInbox}
-              className="min-h-[44px]"
-            >
-              {inboxLabel}
-            </Button>
-            {onPracticeAgain && (
-              <Button
-                type="button"
-                onClick={onPracticeAgain}
-                disabled={
-                  isStartingPractice || Boolean(practiceUnavailableReason)
-                }
-                aria-describedby={
-                  practiceUnavailableReason ? practiceReasonId : undefined
-                }
-                className="min-h-[44px]"
-              >
-                {isStartingPractice ? "Membuat email…" : practiceLabel}
-              </Button>
-            )}
-          </div>
+            }
+          />
         </div>
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row print:block">
+          <section
+            aria-label="Hasil telaah"
+            data-review-scroll
+            className="flex min-w-0 flex-col gap-4 overflow-y-auto overscroll-contain px-4 py-5 lg:order-last lg:flex-[1_1_50%] lg:px-6"
+          >
+            {completed ? (
+              <>
+                {rerunFailed && (
+                  <Alert className="items-start px-4 py-3">
+                    <AlertCircle aria-hidden="true" />
+                    <div className="flex min-w-0 flex-col gap-1">
+                      <AlertDescription className="font-semibold text-foreground">
+                        {PDKT_RERUN_FAILED.title}
+                      </AlertDescription>
+                      <p className="text-label leading-6 text-foreground">
+                        {PDKT_RERUN_FAILED.text}
+                        {rerun && " Coba lagi beberapa saat lagi."}
+                      </p>
+                    </div>
+                  </Alert>
+                )}
+                {missing && (
+                  <IncompleteReviewNotice missing={missing} onRetry={rerun} />
+                )}
+                <div className="flex flex-col gap-4">
+                  <ScoreSummary
+                    result={result}
+                    timeTaken={item.time_taken}
+                    points={consumerMarks.points}
+                    notes={numberReplyNotes(result.annotations, replyBody)}
+                    replyBody={replyBody}
+                    replyIdBase={replyIdBase}
+                    questions={
+                      <ConsumerQuestions
+                        points={consumerMarks.points}
+                        idBase={consumerIdBase}
+                      />
+                    }
+                  />
+                  {reply?.notes}
+                  <OtherFindings result={result} />
+                  <PdktScoreBreakdown
+                    result={result}
+                    canRerun={Boolean(rerun)}
+                  />
+                  {result.feedback?.trim() && (
+                    <ReviewDisclosure title="Catatan umum AI">
+                      <Section title="Catatan AI">
+                        <p className="text-label leading-6 text-foreground">
+                          {result.feedback}
+                        </p>
+                      </Section>
+                    </ReviewDisclosure>
+                  )}
+                </div>
+              </>
+            ) : (
+              <ReviewPending status={status} onRetry={onRetry} />
+            )}
+          </section>
+
+          <ReviewEvidence
+            dialogRef={bindDialog}
+            desktop={desktop}
+            onClose={closeEvidence}
+            title="Bukti email"
+          >
+            <section
+              aria-label="Bukti email"
+              data-review-scroll
+              className="min-w-0 overflow-y-auto overscroll-contain border-border bg-background lg:flex-[1_1_50%] lg:border-r"
+            >
+              <div className="px-4 pt-4 lg:px-6">
+                <h3 className="font-display text-h3 font-bold">
+                  {item.subject || PDKT_NO_SUBJECT}
+                </h3>
+                <p className="text-label text-fg2">
+                  Balasan untuk {item.sender_name}
+                </p>
+                <div className="print:hidden">
+                  <ParticipantInfo item={item} />
+                </div>
+                <div
+                  role="group"
+                  aria-label="Isi email"
+                  className="flex gap-4 overflow-x-auto border-b border-border print:hidden"
+                >
+                  {(
+                    [
+                      ["reply", "Balasan Anda"],
+                      ["email", "Email konsumen"],
+                      ...(rewrite?.body
+                        ? [["example", "Contoh balasan"] as const]
+                        : []),
+                    ] as const
+                  ).map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={tab === value}
+                      onClick={() => selectTab(value)}
+                      className="min-h-[44px] shrink-0 text-label text-fg2 aria-pressed:border-b-2 aria-pressed:border-foreground aria-pressed:font-semibold aria-pressed:text-foreground"
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <Comparison item={item} marks={consumerMarks} tab={tab}>
+                {reply?.reply ??
+                  (replyBody && (
+                    <Section pane title="Balasan Anda">
+                      <p className="text-label leading-7 whitespace-pre-wrap">
+                        {replyBody}
+                      </p>
+                    </Section>
+                  ))}
+              </Comparison>
+
+              {rewrite?.body && (
+                <div
+                  className={cn(
+                    "px-4 pb-4 lg:px-6",
+                    tab !== "example" && "hidden print:block",
+                  )}
+                >
+                  <h3 className="mt-4 font-display text-h3 font-bold">
+                    Contoh balasan
+                  </h3>
+                  <div className="mt-3 flex flex-col gap-3">
+                    {rewrite.subject && (
+                      <p className="text-label font-semibold">
+                        Subjek: {rewrite.subject}
+                      </p>
+                    )}
+                    {rewrite.highlights?.some(Boolean) && (
+                      <p className="text-caption text-muted-foreground">
+                        Bagian yang disorot hijau adalah perbaikan dari balasan
+                        Anda.
+                      </p>
+                    )}
+                    <p className="text-label leading-7 whitespace-pre-line">
+                      {renderHighlights(
+                        rewrite.body,
+                        rewrite.highlights,
+                        "rounded bg-chart-green/15 px-0.5 text-foreground",
+                      )}
+                    </p>
+                    <div className="print:hidden">
+                      <CopyInlineButton
+                        text={[
+                          rewrite.subject ? `Subjek: ${rewrite.subject}` : "",
+                          rewrite.body,
+                        ]
+                          .filter(Boolean)
+                          .join("\n")}
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+            </section>
+          </ReviewEvidence>
+        </div>
+        <ReviewFooter label="Email" onOpen={() => openEvidence()}>
+          {practice}
+        </ReviewFooter>
         {practiceUnavailableReason && (
           <p
             id={practiceReasonId}
-            className="text-label text-muted-foreground print:hidden"
+            className="px-4 pb-2 text-label text-muted-foreground print:hidden"
           >
             {practiceUnavailableReason}
           </p>
         )}
       </div>
-    </div>
+    </ReviewJump.Provider>
   );
 }

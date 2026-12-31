@@ -34,7 +34,7 @@ function describePdktParticipant(item: ParticipantSource) {
   return { participant, executor };
 }
 
-function ParticipantInfo({ item }: { item: ParticipantSource }) {
+export function ParticipantInfo({ item }: { item: ParticipantSource }) {
   const { participant, executor } = describePdktParticipant(item);
   return (
     <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-fg2">
@@ -74,6 +74,7 @@ interface FocusProps {
   item: ParticipantSource;
   /** Hanya-baca (Riwayat Admin & Trainer): label "Hanya baca" di kepala. */
   readOnly?: boolean;
+  actions?: ReactNode;
 }
 
 /** Header ruang kerja: versi kotak masuk (Pahami) atau versi fokus (Tanggapi/Telaah). */
@@ -147,11 +148,25 @@ export function PdktWorkspaceHeader(props: InboxProps | FocusProps) {
           <ArrowLeft aria-hidden="true" className="size-4" />
           {props.backLabel ?? "Kotak masuk"}
         </button>
-        <PdktStageNav current={props.stage} onSelect={props.onSelectStage} />
+        <PdktStageNav
+          current={props.stage}
+          onSelect={props.onSelectStage}
+          className={
+            props.stage === "telaah" && props.actions
+              ? "max-lg:hidden"
+              : undefined
+          }
+        />
+        {props.stage === "telaah" && props.actions && (
+          <span className="text-label font-semibold lg:hidden">Telaah</span>
+        )}
         {props.readOnly && <ReadOnlyBadge />}
-        <div className="ml-auto max-lg:hidden">
-          <ParticipantInfo item={props.item} />
-        </div>
+        {props.stage !== "telaah" && (
+          <div className="ml-auto max-lg:hidden">
+            <ParticipantInfo item={props.item} />
+          </div>
+        )}
+        {props.actions}
       </>
     );
   }

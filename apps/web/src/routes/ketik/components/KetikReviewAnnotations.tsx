@@ -33,7 +33,7 @@ export function QuoteButton({
       type="button"
       onClick={() => onShowMessage(messageId)}
       disabled={number === undefined}
-      className="flex min-h-[44px] w-full flex-col gap-0.5 rounded-lg bg-muted/60 px-3 py-2 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-default"
+      className="flex min-h-[44px] w-full flex-col gap-0.5 rounded-md py-2 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-default"
     >
       <span className="font-mono text-caption text-module-ketik">
         {number !== undefined ? `${prefix} ${number}` : "Pesan tidak ditemukan"}
@@ -64,7 +64,7 @@ export function ConsumerPointItem({
       data-review-target={targetKey}
       tabIndex={-1}
       data-highlighted={highlighted}
-      className="flex flex-col gap-2 rounded-xl border border-border bg-background px-4 py-3 outline-none focus:ring-2 focus:ring-ring"
+      className="flex flex-col gap-2 py-3 outline-none focus:ring-2 focus:ring-ring"
     >
       <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
         <span className="font-mono text-caption font-bold text-foreground">
@@ -134,7 +134,7 @@ export function AgentNoteItem({
       data-review-target={targetKey}
       tabIndex={-1}
       data-highlighted={highlighted}
-      className="flex flex-col gap-2 rounded-xl border border-border bg-background px-4 py-3 outline-none focus:ring-2 focus:ring-ring"
+      className="flex flex-col gap-2 py-2 outline-none focus:ring-2 focus:ring-ring"
     >
       <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
         <span className="font-mono text-caption font-bold text-foreground">
@@ -155,6 +155,14 @@ export function AgentNoteItem({
           {isFix ? "Perlu diperbaiki" : "Sudah tepat"}
         </span>
       </p>
+      <p
+        className={cn(
+          "text-body text-fg2",
+          isFix && "font-semibold text-foreground",
+        )}
+      >
+        {note.note}
+      </p>
       <QuoteButton
         prefix="Pesan"
         messageId={note.messageId}
@@ -162,9 +170,8 @@ export function AgentNoteItem({
         numbers={numbers}
         onShowMessage={onShowMessage}
       />
-      <p className="text-label leading-6 text-fg2">{note.note}</p>
       {isFix && note.example && (
-        <p className="rounded-lg border border-chart-green/40 px-3 py-2 text-label leading-6 text-foreground">
+        <p className="text-label leading-6 text-foreground">
           <span className="font-semibold">Kalimat yang lebih tepat: </span>
           {note.example}
         </p>

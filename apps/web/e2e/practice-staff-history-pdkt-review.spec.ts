@@ -1,3 +1,4 @@
+import { reviewAction } from "./helpers/reviewActions";
 import { expect, test } from "@playwright/test";
 import { expectHermetic, openHermeticShell } from "./helpers/hermeticShell";
 import { EVALUATED_HISTORY, MAIL_AT } from "./helpers/pdktFlowHarness";
@@ -102,19 +103,26 @@ test("trainer membuka sesi PDKT rekan di layar Telaah hanya-baca", async ({
   await sessionLink.click();
 
   await expect(
-    page.getByRole("heading", { name: "Balasan untuk Rina" }),
+    page.getByText("Balasan untuk Rina", { exact: true }),
   ).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText("Hanya baca", { exact: true })).toBeVisible();
+  await page
+    .getByRole("button", { name: "Email konsumen", exact: true })
+    .click();
   await expect(
     page.getByText("Saldo terpotong tetapi transaksi gagal.").first(),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Balasan Anda", exact: true }).click();
   await expect(
     page.getByText("Terima kasih, kami cek transaksinya.").first(),
   ).toBeVisible();
   const summary = page.getByRole("region", { name: "Ringkasan skor" });
   await expect(summary.getByTestId("pdkt-review-score")).toHaveText("85");
   await expect(summary).toContainText("Sebut kanal pengaduan resmi.");
-  await expect(page.getByRole("button", { name: "Unduh PDF" })).toBeEnabled();
+  await expect(await reviewAction(page, "Unduh PDF")).toBeEnabled();
+  await expect(await reviewAction(page, "Hapus email")).toHaveCount(0);
+  await expect(await reviewAction(page, "Telaah ulang")).toHaveCount(0);
+  await page.keyboard.press("Escape");
   await expect(
     page.getByRole("button", {
       name: /Latihan lagi|Buat email baru|Telaah ulang|Mulai telaah|Coba lagi|Hapus/,

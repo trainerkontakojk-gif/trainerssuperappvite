@@ -1,4 +1,11 @@
 import {
+  ReviewAction,
+  ReviewActions,
+  ReviewEvidence,
+  ReviewFooter,
+} from "@/components/simulation/ReviewEvidence";
+import { useReviewEvidence } from "@/hooks/useReviewEvidence";
+import {
   Fragment,
   lazy,
   Suspense,
@@ -10,7 +17,7 @@ import {
   useState,
 } from "react";
 import { flushSync } from "react-dom";
-import { ArrowLeft, Download, PanelRightOpen } from "lucide-react";
+import { ArrowLeft, PanelRightOpen } from "lucide-react";
 import { can } from "@trainers/types";
 import type {
   TelefunCoachingSummary,
@@ -218,6 +225,12 @@ export function TelefunReviewStage({
     ) && !readOnly;
   // Dialog di atas lapisan `fixed z-[100]` harus dirender di dalamnya.
   const [layer, setLayer] = useState<HTMLDivElement | null>(null);
+  const {
+    bindDialog,
+    desktop,
+    close: closeEvidence,
+    open: openEvidence,
+  } = useReviewEvidence();
   const [reviewVisible, setReviewVisible] = useState(true);
   const [print, dispatchPrint] = useReducer(printReducer, { status: "idle" });
   const [annotatorMounted, setAnnotatorMounted] = useState(false);
@@ -268,11 +281,12 @@ export function TelefunReviewStage({
   );
   const pointTo = useCallback(
     (id: string, trainerNote = false) => {
+      closeEvidence();
       setReviewVisible(true);
       if (trainerNote) openNotes(true);
       setPointed({ id });
     },
-    [openNotes],
+    [openNotes, closeEvidence],
   );
   const quoteMarks = useMemo(
     () =>
@@ -386,18 +400,11 @@ export function TelefunReviewStage({
     [annotationItems],
   );
 
-  const showLine = useCallback((startMs: number) => {
-    const element = lineRefs.current.get(startMs);
+  const showLine = (startMs: number) => {
     setHighlighted(startMs);
-    if (!element) return;
-    element.scrollIntoView({
-      block: "center",
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "instant"
-        : "smooth",
-    });
-    element.focus({ preventScroll: true });
-  }, []);
+    const element = lineRefs.current.get(startMs);
+    if (element) openEvidence(() => focusReviewTarget(element));
+  };
 
   const playFrom = (startMs: number) => {
     setHighlighted(null);
@@ -582,50 +589,60 @@ export function TelefunReviewStage({
           <ArrowLeft data-icon="inline-start" />
           {backLabel}
         </Button>
-        <TelefunStageNav />
+        <div className="hidden lg:block">
+          <TelefunStageNav />
+        </div>
+        <span className="text-label font-semibold lg:hidden">Telaah</span>
         {readOnly && <ReadOnlyBadge />}
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            aria-controls={reviewVisible ? "telefun-review-result" : undefined}
-            aria-expanded={reviewVisible}
-            onClick={() => setReviewVisible((visible) => !visible)}
-            className="min-h-[44px] px-3 text-label"
-          >
-            {reviewVisible ? "Sembunyikan telaah" : "Tampilkan telaah"}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={transcript.length === 0}
-            onClick={() => downloadTranscript(record, transcript, clockOf)}
-            className="min-h-[44px] gap-2 px-3 text-label"
-          >
-            <Download data-icon="inline-start" />
-            <span className="max-sm:sr-only">Unduh transkrip</span>
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={print.status === "preparing" || !pdfReady}
-            onClick={startPrint}
-            className="min-h-[44px] min-w-[44px] gap-2 px-3 text-label"
-          >
-            <Download data-icon="inline-start" />
-            <span>
-              <span className="max-sm:sr-only">Unduh </span>PDF
-            </span>
-          </Button>
+        <div className="ml-auto flex items-center gap-2">
           {onPracticeAgain && (
             <Button
               type="button"
               onClick={onPracticeAgain}
-              className="min-h-[44px] px-4 text-label font-semibold"
+              className="hidden min-h-[44px] lg:inline-flex"
             >
               Latihan lagi
             </Button>
           )}
+          <ReviewActions>
+            {canRerun && state === "scored" && assessment && (
+              <ReviewAction
+                onClick={() => setRerunOpen(true)}
+                disabled={
+                  reviewRun.status === "requesting" ||
+                  reviewRun.status === "confirming" ||
+                  reviewRun.status === "waiting" ||
+                  reviewRun.status === "unknown" ||
+                  reviewRun.status === "rechecking"
+                }
+              >
+                Telaah ulang
+              </ReviewAction>
+            )}
+            <ReviewAction
+              onClick={() => void playerRef.current?.download()}
+              disabled={recording.source.status !== "ready"}
+            >
+              Unduh rekaman
+            </ReviewAction>
+            <ReviewAction
+              onClick={() => downloadTranscript(record, transcript, clockOf)}
+              disabled={transcript.length === 0}
+            >
+              Unduh transkrip
+            </ReviewAction>
+            <ReviewAction
+              onClick={startPrint}
+              disabled={print.status === "preparing" || !pdfReady}
+            >
+              Unduh PDF
+            </ReviewAction>
+            <ReviewAction
+              onClick={() => setReviewVisible((visible) => !visible)}
+            >
+              {reviewVisible ? "Sembunyikan telaah" : "Tampilkan telaah"}
+            </ReviewAction>
+          </ReviewActions>
         </div>
       </header>
       <ReviewPrintHeader
@@ -638,126 +655,140 @@ export function TelefunReviewStage({
         data-review-scroll
         className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden"
       >
-        <section
-          aria-labelledby="telefun-transcript-title"
-          className="flex min-w-0 flex-col border-border bg-background lg:order-first lg:flex-[1_1_55%] lg:overflow-y-auto lg:border-r"
+        <ReviewEvidence
+          dialogRef={bindDialog}
+          desktop={desktop}
+          onClose={closeEvidence}
+          title="Rekaman dan transkrip"
         >
-          <div className="flex flex-col gap-3 border-b border-border bg-surface-elevated p-4 sm:px-6">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <h2 id="telefun-transcript-title" className={sectionTitle}>
-                <span className="sr-only">Rekaman dan transkrip: </span>
-                {record.scenarioTitle}
-              </h2>
-              <p className="text-label text-muted-foreground">
-                {[
-                  record.consumerName,
-                  participant,
-                  formatCallDuration(record.duration),
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </p>
+          <section
+            aria-label="Rekaman dan transkrip"
+            data-review-scroll
+            className="flex min-w-0 flex-col overflow-y-auto overscroll-contain border-border bg-background lg:order-first lg:flex-[1_1_50%] lg:border-r"
+          >
+            <div className="flex flex-col gap-3 border-b border-border bg-surface-elevated p-4 sm:px-6">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <h2 id="telefun-transcript-title" className={sectionTitle}>
+                  <span className="sr-only">Rekaman dan transkrip: </span>
+                  {record.scenarioTitle}
+                </h2>
+                <p className="text-label text-muted-foreground">
+                  {[
+                    record.consumerName,
+                    participant,
+                    formatCallDuration(record.duration),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              </div>
+              {assessment?.contentReview?.caseCore && (
+                <p className="max-w-[62ch] text-body text-fg2">
+                  {assessment.contentReview.caseCore}
+                </p>
+              )}
+              <div className="print:hidden">
+                <TelefunCallPlayer
+                  ref={playerRef}
+                  source={recording.source}
+                  analysis={analysis}
+                  onRetry={recording.retry}
+                  fallbackDurationMs={record.duration * 1000}
+                  holdWindows={holdWindows}
+                  onDurationChange={setRecordingMs}
+                  notes={notes}
+                  downloadName={`Telefun_${record.consumerName || "rekaman"}_${record.id}.webm`}
+                  onTimeChange={setCurrentMs}
+                  onSelectNote={(id) => pointTo(annotationItemId(id), true)}
+                />
+              </div>
             </div>
-            <div className="print:hidden">
-              <TelefunCallPlayer
-                ref={playerRef}
-                source={recording.source}
-                analysis={analysis}
-                onRetry={recording.retry}
-                fallbackDurationMs={record.duration * 1000}
-                holdWindows={holdWindows}
-                onDurationChange={setRecordingMs}
-                notes={notes}
-                downloadName={`Telefun_${record.consumerName || "rekaman"}_${record.id}.webm`}
-                onTimeChange={setCurrentMs}
-                onSelectNote={(id) => pointTo(annotationItemId(id), true)}
-              />
-            </div>
-          </div>
 
-          {transcript.length === 0 ? (
-            <p className="p-4 text-label text-muted-foreground sm:px-6">
-              Transkrip belum tersedia untuk panggilan ini.
-            </p>
-          ) : (
-            <ol className="flex flex-col gap-1 p-4 sm:px-6">
-              {transcript.map((entry, index) => {
-                const clock = clockOf(entry.startMs);
-                const isAgent = entry.speaker === "agent";
-                const nextStart =
-                  transcript[index + 1]?.startMs ?? Number.POSITIVE_INFINITY;
-                // Penempatan di antara baris memakai jam sesi (sama dengan
-                // `startMs`); labelnya jam rekaman, sama dengan pemutar.
-                const holdsAfter = holds.flatMap((hold, holdIndex) =>
-                  hold.startedAtMs >= entry.startMs &&
-                  hold.startedAtMs < nextStart
-                    ? [{ hold, window: holdWindows[holdIndex] }]
-                    : [],
-                );
-                return (
-                  <Fragment key={`${entry.startMs}-${index}`}>
-                    <li
-                      ref={(element) => {
-                        if (element)
-                          lineRefs.current.set(entry.startMs, element);
-                        else lineRefs.current.delete(entry.startMs);
-                      }}
-                      tabIndex={-1}
-                      data-testid={`telefun-line-${formatClock(entry.startMs)}`}
-                      data-highlighted={highlighted === entry.startMs}
-                      className={cn(
-                        "grid grid-cols-[3.25rem_4.5rem_minmax(0,1fr)] items-start gap-2 rounded-lg px-2 py-1.5 text-label outline-none",
-                        nowStartMs === entry.startMs && "bg-module-telefun/10",
-                        highlighted === entry.startMs &&
-                          "outline-2 outline-offset-0 outline-foreground",
-                      )}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => playFrom(entry.startMs)}
-                        aria-label={`Putar dari ${clock}`}
-                        className="-my-1.5 min-h-[44px] rounded-md text-left font-mono text-caption font-medium text-module-telefun tabular-nums hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                      >
-                        {clock}
-                      </button>
-                      <span className="pt-px text-caption text-muted-foreground">
-                        {isAgent ? "Agen" : "Konsumen"}
-                      </span>
-                      <span
-                        className={cn(
-                          "leading-6",
-                          isAgent ? "text-foreground" : "text-fg2",
-                        )}
-                      >
-                        {withQuoteMarks(
-                          entry.text,
-                          quoteMarks.get(entry.startMs) ?? [],
-                          isAgent
-                            ? (part) => withFillerMarks(part, fillerPattern)
-                            : undefined,
-                        )}
-                      </span>
-                    </li>
-                    {holdsAfter.map(({ hold, window }) => (
+            {transcript.length === 0 ? (
+              <p className="p-4 text-label text-muted-foreground sm:px-6">
+                Transkrip belum tersedia untuk panggilan ini.
+              </p>
+            ) : (
+              <ol className="flex flex-col gap-1 p-4 sm:px-6">
+                {transcript.map((entry, index) => {
+                  const clock = clockOf(entry.startMs);
+                  const isAgent = entry.speaker === "agent";
+                  const nextStart =
+                    transcript[index + 1]?.startMs ?? Number.POSITIVE_INFINITY;
+                  // Penempatan di antara baris memakai jam sesi (sama dengan
+                  // `startMs`); labelnya jam rekaman, sama dengan pemutar.
+                  const holdsAfter = holds.flatMap((hold, holdIndex) =>
+                    hold.startedAtMs >= entry.startMs &&
+                    hold.startedAtMs < nextStart
+                      ? [{ hold, window: holdWindows[holdIndex] }]
+                      : [],
+                  );
+                  return (
+                    <Fragment key={`${entry.startMs}-${index}`}>
                       <li
-                        key={`hold-${hold.sequence}`}
-                        className="mx-2 rounded-lg border border-dashed border-chart-orange px-3 py-1.5 text-caption text-fg2"
+                        ref={(element) => {
+                          if (element)
+                            lineRefs.current.set(entry.startMs, element);
+                          else lineRefs.current.delete(entry.startMs);
+                        }}
+                        tabIndex={-1}
+                        data-testid={`telefun-line-${formatClock(entry.startMs)}`}
+                        data-highlighted={highlighted === entry.startMs}
+                        className={cn(
+                          "grid grid-cols-[3.25rem_4.5rem_minmax(0,1fr)] items-start gap-2 rounded-lg px-2 py-1.5 text-label outline-none",
+                          nowStartMs === entry.startMs &&
+                            "bg-module-telefun/10",
+                          highlighted === entry.startMs &&
+                            "outline-2 outline-offset-0 outline-foreground",
+                        )}
                       >
-                        {formatHoldLine(hold, window)}
+                        <button
+                          type="button"
+                          onClick={() => playFrom(entry.startMs)}
+                          aria-label={`Putar dari ${clock}`}
+                          className="-my-1.5 min-h-[44px] rounded-md text-left font-mono text-caption font-medium text-module-telefun tabular-nums hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                        >
+                          {clock}
+                        </button>
+                        <span className="pt-px text-caption text-muted-foreground">
+                          {isAgent ? "Agen" : "Konsumen"}
+                        </span>
+                        <span
+                          className={cn(
+                            "leading-6",
+                            isAgent ? "text-foreground" : "text-fg2",
+                          )}
+                        >
+                          {withQuoteMarks(
+                            entry.text,
+                            quoteMarks.get(entry.startMs) ?? [],
+                            isAgent
+                              ? (part) => withFillerMarks(part, fillerPattern)
+                              : undefined,
+                          )}
+                        </span>
                       </li>
-                    ))}
-                  </Fragment>
-                );
-              })}
-            </ol>
-          )}
-        </section>
+                      {holdsAfter.map(({ hold, window }) => (
+                        <li
+                          key={`hold-${hold.sequence}`}
+                          className="mx-2 rounded-lg border border-dashed border-chart-orange px-3 py-1.5 text-caption text-fg2"
+                        >
+                          {formatHoldLine(hold, window)}
+                        </li>
+                      ))}
+                    </Fragment>
+                  );
+                })}
+              </ol>
+            )}
+          </section>
+        </ReviewEvidence>
 
         {reviewVisible && (
           <section
             id="telefun-review-result"
             aria-labelledby="telefun-result-title"
-            className="@container order-first flex min-w-0 shrink-0 flex-col gap-6 bg-surface-elevated p-4 sm:p-6 lg:order-last lg:shrink lg:flex-[1_1_45%] lg:overflow-y-auto [&>*]:shrink-0"
+            className="@container order-first flex min-w-0 shrink-0 flex-col gap-4 bg-surface-elevated p-4 sm:p-6 lg:order-last lg:flex-[1_1_50%] lg:overflow-y-auto [&>*]:shrink-0"
           >
             <h2 id="telefun-result-title" className="sr-only">
               Hasil telaah
@@ -775,7 +806,7 @@ export function TelefunReviewStage({
                 clockOf={clockOf}
                 reviewRun={reviewRun}
                 onCheckStatus={() => void checkStatus()}
-                onRerun={canRerun ? () => setRerunOpen(true) : undefined}
+                canRerun={canRerun}
                 notes={
                   notesLoaded && (
                     <Suspense
@@ -806,7 +837,9 @@ export function TelefunReviewStage({
                         }
                         sessionDurationMs={record.duration * 1000}
                         highlightedId={pointed?.id ?? null}
-                        onPlayFrom={(ms) => playerRef.current?.playFrom(ms)}
+                        onPlayFrom={(ms) =>
+                          openEvidence(() => playerRef.current?.playFrom(ms))
+                        }
                       />
                     </Suspense>
                   )
@@ -851,6 +884,17 @@ export function TelefunReviewStage({
           </aside>
         )}
       </div>
+      <ReviewFooter label="Rekaman" onOpen={() => openEvidence()}>
+        {onPracticeAgain && (
+          <Button
+            type="button"
+            onClick={onPracticeAgain}
+            className="min-h-[44px] flex-1"
+          >
+            Latihan lagi
+          </Button>
+        )}
+      </ReviewFooter>
 
       <ConfirmDialog
         open={rerunOpen}

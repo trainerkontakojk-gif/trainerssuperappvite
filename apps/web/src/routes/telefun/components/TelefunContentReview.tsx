@@ -18,7 +18,7 @@ import { formatClock } from "../utils/reviewDisplay";
 export type LineClock = (startMs: number) => string;
 
 const itemClass =
-  "flex scroll-mt-4 flex-col gap-2 rounded-xl border border-border bg-background px-4 py-3 outline-none data-[highlighted=true]:border-foreground data-[highlighted=true]:ring-1 data-[highlighted=true]:ring-foreground";
+  "flex scroll-mt-4 flex-col gap-2 py-3 outline-none focus-visible:ring-2 focus-visible:ring-ring data-[highlighted=true]:ring-1 data-[highlighted=true]:ring-foreground";
 
 /** Tombol menuju baris transkrip, dengan kutipannya. */
 function QuoteButton({
@@ -38,7 +38,7 @@ function QuoteButton({
     <button
       type="button"
       onClick={() => onShowLine(startMs)}
-      className="flex min-h-[44px] w-full flex-col gap-0.5 rounded-lg bg-muted/60 px-3 py-2 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="flex min-h-[44px] w-full flex-col gap-0.5 rounded-md py-2 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <span className="font-mono text-caption text-module-telefun">
         {label} {clockOf(startMs)}
@@ -162,6 +162,14 @@ function AgentNoteItem({
           {isFix ? "Perlu diperbaiki" : "Sudah tepat"}
         </span>
       </p>
+      <p
+        className={cn(
+          "text-body text-fg2",
+          isFix && "font-semibold text-foreground",
+        )}
+      >
+        {note.note}
+      </p>
       <QuoteButton
         label="Agen"
         startMs={note.startMs}
@@ -169,7 +177,6 @@ function AgentNoteItem({
         onShowLine={onShowLine}
         clockOf={clockOf}
       />
-      <p className="text-label leading-6 text-fg2">{note.note}</p>
       {note.comparison && (
         <QuoteButton
           label="Pembanding"
@@ -180,7 +187,7 @@ function AgentNoteItem({
         />
       )}
       {isFix && note.example && (
-        <p className="rounded-lg border border-chart-green/40 px-3 py-2 text-label leading-6 text-foreground">
+        <p className="text-label leading-6 text-foreground">
           <span className="font-semibold">Kalimat yang lebih tepat: </span>
           {note.example}
         </p>
@@ -202,40 +209,59 @@ export function ConsumerPointList({
   highlightedId = null,
   clockOf = formatClock,
 }: ContentListProps & { points: readonly TelefunConsumerPoint[] }) {
+  const ordered = orderedConsumerPoints(points);
+  const answered = ordered.filter(({ point }) => point.status === "answered");
+  const renderPoint = ({ point, index }: (typeof ordered)[number]) => (
+    <ConsumerPointItem
+      key={`${point.startMs}-${index}`}
+      point={point}
+      letter={pointLetter(index)}
+      id={contentItemId({ kind: "question", index })}
+      highlighted={highlightedId === contentItemId({ kind: "question", index })}
+      onShowLine={onShowLine}
+      clockOf={clockOf}
+    />
+  );
   return (
-    <ol aria-label="Pertanyaan konsumen" className="flex flex-col gap-3">
-      {orderedConsumerPoints(points).map(({ point, index }) => (
-        <ConsumerPointItem
-          key={`${point.startMs}-${index}`}
-          point={point}
-          letter={pointLetter(index)}
-          id={contentItemId({ kind: "question", index })}
-          highlighted={
-            highlightedId === contentItemId({ kind: "question", index })
-          }
-          onShowLine={onShowLine}
-          clockOf={clockOf}
-        />
-      ))}
-    </ol>
+    <>
+      <ol aria-label="Pertanyaan konsumen" className="divide-y divide-border">
+        {ordered
+          .filter(({ point }) => point.status !== "answered")
+          .map(renderPoint)}
+      </ol>
+      {answered.length > 0 && (
+        <ReviewDisclosure
+          title={`${answered.length} pertanyaan sudah terjawab`}
+        >
+          <ol className="divide-y divide-border">
+            {answered.map(renderPoint)}
+          </ol>
+        </ReviewDisclosure>
+      )}
+    </>
   );
 }
 
 export function AgentNoteList({
   notes,
   verdict,
+  priority,
   onShowLine,
   highlightedId = null,
   clockOf = formatClock,
 }: ContentListProps & {
   notes: readonly TelefunAgentNote[];
   verdict?: TelefunAgentNote["verdict"];
+  priority?: "first" | "remaining";
 }) {
+  const firstFix = notes.findIndex((note) => note.verdict === "fix");
   return (
     <ol aria-label="Kalimat agen" className="flex flex-col gap-3">
       {notes.map(
         (note, index) =>
-          (!verdict || note.verdict === verdict) && (
+          (!verdict || note.verdict === verdict) &&
+          (priority !== "first" || index === firstFix) &&
+          (priority !== "remaining" || index !== firstFix) && (
             <AgentNoteItem
               key={`${note.startMs}-${index}`}
               note={note}
@@ -275,3 +301,4 @@ export function ContentNotAvailable({
     </p>
   );
 }
+import { ReviewDisclosure } from "@/components/simulation/ReviewEvidence";

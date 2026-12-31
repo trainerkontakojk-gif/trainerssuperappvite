@@ -1,3 +1,4 @@
+import { reviewAction } from "./helpers/reviewActions";
 /**
  * KETIK — landing berbasis data, ruang chat, tahap Telaah, dan halaman Riwayat
  * (hermetic). Semua `/api` dimock; mutasi data nyata tetap milik spec backend.
@@ -152,7 +153,7 @@ test.describe("KETIK Telaah (hermetic)", () => {
       route.fulfill({ json: { success: true, data: ANNOTATED_REVIEW_DETAIL } }),
     );
 
-    await result.getByRole("button", { name: "Telaah ulang" }).click();
+    await (await reviewAction(page, "Telaah ulang")).click();
     const dialog = page.getByRole("dialog", { name: "Telaah ulang sesi ini?" });
     await expect(dialog).toContainText("hasil sekarang tetap dipakai");
     // Batal tidak mengirim apa pun.
@@ -160,10 +161,13 @@ test.describe("KETIK Telaah (hermetic)", () => {
     await expect(dialog).toHaveCount(0);
     expect(rerunBody).toBeNull();
 
-    await result.getByRole("button", { name: "Telaah ulang" }).click();
+    await (await reviewAction(page, "Telaah ulang")).click();
     await page
       .getByRole("dialog", { name: "Telaah ulang sesi ini?" })
       .getByRole("button", { name: "Telaah ulang" })
+      .click();
+    await result
+      .getByText("Ringkasan dan catatan umum AI", { exact: true })
       .click();
     await expect(
       result.getByRole("region", { name: "Ringkasan" }),
@@ -208,9 +212,7 @@ test.describe("KETIK Telaah (hermetic)", () => {
           },
         }),
     );
-    await result
-      .getByRole("button", { name: "Telaah ulang" })
-      .click({ timeout: 20000 });
+    await (await reviewAction(page, "Telaah ulang")).click({ timeout: 20000 });
     await page
       .getByRole("dialog", { name: "Telaah ulang sesi ini?" })
       .getByRole("button", { name: "Telaah ulang" })
@@ -238,9 +240,7 @@ test.describe("KETIK Telaah (hermetic)", () => {
     await expect(result.getByTestId("ketik-final-score")).toHaveText("82", {
       timeout: 20000,
     });
-    await expect(
-      result.getByRole("button", { name: "Telaah ulang" }),
-    ).toBeVisible();
+    await expect(await reviewAction(page, "Telaah ulang")).toBeVisible();
     expectHermetic(audit);
   });
 
@@ -278,9 +278,7 @@ test.describe("KETIK Telaah (hermetic)", () => {
     await expect(result).toContainText(
       "Telaah ulang sudah dipakai untuk sesi ini.",
     );
-    await expect(
-      result.getByRole("button", { name: "Telaah ulang" }),
-    ).toHaveCount(0);
+    await expect(await reviewAction(page, "Telaah ulang")).toHaveCount(0);
     expectHermetic(audit);
   });
 
@@ -327,7 +325,7 @@ test.describe("KETIK Telaah (hermetic)", () => {
     await expect(result.getByTestId("ketik-final-score")).toHaveText("82", {
       timeout: 20000,
     });
-    await result.getByRole("button", { name: "Telaah ulang" }).click();
+    await (await reviewAction(page, "Telaah ulang")).click();
     const confirm = page.getByRole("dialog", {
       name: "Telaah ulang sesi ini?",
     });
@@ -340,9 +338,7 @@ test.describe("KETIK Telaah (hermetic)", () => {
     );
     // Hasil lama tetap tampil dan tombol hilang.
     await expect(result.getByTestId("ketik-final-score")).toHaveText("82");
-    await expect(
-      result.getByRole("button", { name: "Telaah ulang" }),
-    ).toHaveCount(0);
+    await expect(await reviewAction(page, "Telaah ulang")).toHaveCount(0);
     expectHermetic(audit);
   });
 
@@ -375,9 +371,7 @@ test.describe("KETIK Telaah (hermetic)", () => {
     );
     const [download] = await Promise.all([
       page.waitForEvent("download"),
-      page
-        .getByRole("button", { name: "Unduh transkrip" })
-        .click({ timeout: 20000 }),
+      (await reviewAction(page, "Unduh transkrip")).click({ timeout: 20000 }),
     ]);
     expect(download.suggestedFilename()).toBe(
       "ketik_transkrip_ketik-csv-1.csv",

@@ -1,3 +1,4 @@
+import { reviewAction } from "./helpers/reviewActions";
 import { expect, test } from "@playwright/test";
 import { expectHermetic, openHermeticShell } from "./helpers/hermeticShell";
 import {
@@ -83,13 +84,11 @@ test("admin membuka sesi KETIK rekan di layar Telaah hanya-baca", async ({
       .getByRole("region", { name: "Hasil telaah" })
       .getByTestId("ketik-final-score"),
   ).toHaveText("82");
-  await expect(
-    page.getByRole("button", { name: "Unduh transkrip" }),
-  ).toBeEnabled();
-  await expect(page.getByRole("button", { name: "Unduh PDF" })).toBeEnabled();
-  await expect(
-    page.getByRole("button", { name: "Putar ulang chat" }),
-  ).toBeVisible();
+  await expect(await reviewAction(page, "Unduh transkrip")).toBeEnabled();
+  await expect(await reviewAction(page, "Unduh PDF")).toBeEnabled();
+  await expect(await reviewAction(page, "Putar ulang chat")).toBeVisible();
+  await expect(await reviewAction(page, "Telaah ulang")).toHaveCount(0);
+  await page.keyboard.press("Escape");
   await expect(
     page.getByRole("button", {
       name: /Latihan lagi|Telaah ulang|Mulai telaah|Hapus/,

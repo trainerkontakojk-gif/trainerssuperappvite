@@ -1,3 +1,4 @@
+import { reviewAction } from "./helpers/reviewActions";
 /**
  * Telefun — landing berbasis data, layar panggilan, dan tahap Telaah
  * (hermetic). Semua `/api` dimock; server suara Gemini Live ditiru lewat
@@ -56,29 +57,26 @@ test.describe("Telefun Telaah (hermetic)", () => {
     await expect(
       result.locator("#telefun-score-intonation"),
     ).not.toHaveAttribute("open", "");
-    const rows = await result
-      .getByRole("list", { name: "Skor per aspek" })
-      .getByRole("listitem")
-      .evaluateAll((els) =>
-        els.map((el) => {
-          const boxes = [...el.children].map((child) =>
-            child.getBoundingClientRect(),
-          );
-          return {
-            height: el.getBoundingClientRect().height,
-            aligned:
-              Math.abs(
-                boxes[1].top +
-                  boxes[1].height / 2 -
-                  boxes[2].top -
-                  boxes[2].height / 2,
-              ) < 1,
-          };
-        }),
-      );
-    expect(new Set(rows.map((row) => row.height)).size).toBe(1);
+    const rows = await scores.locator("summary").evaluateAll((els) =>
+      els.map((el) => {
+        const boxes = [...el.children].map((child) =>
+          child.getBoundingClientRect(),
+        );
+        return {
+          height: el.getBoundingClientRect().height,
+          aligned:
+            Math.abs(
+              boxes[1].top +
+                boxes[1].height / 2 -
+                boxes[2].top -
+                boxes[2].height / 2,
+            ) < 1,
+        };
+      }),
+    );
+    expect(rows.every((row) => row.height >= 44)).toBe(true);
     expect(rows.every((row) => row.aligned)).toBe(true);
-    const header = page.getByRole("button", { name: "Sembunyikan telaah" });
+    const header = page.getByRole("button", { name: "Aksi lain" });
     const top = (await header.boundingBox())!.y;
     const transcript = page.getByRole("region", {
       name: "Rekaman dan transkrip",
@@ -101,22 +99,12 @@ test.describe("Telefun Telaah (hermetic)", () => {
     );
     expect((await header.boundingBox())!.y).toBe(top);
     expect(await transcript.evaluate((el) => el.scrollTop)).toBe(0);
-    await result
-      .getByRole("button", { name: "Lihat penjelasan Intonasi" })
-      .click();
     const aspect = result.locator("#telefun-score-intonation");
+    await aspect.locator("summary").click();
     await expect(aspect).toHaveAttribute("open", "");
     await expect(aspect.locator("summary")).toBeFocused();
-    await expect(header).toHaveAttribute(
-      "aria-controls",
-      (await result.getAttribute("id")) as string,
-    );
-    await expect(header).toHaveAttribute("aria-expanded", "true");
-    await header.click();
+    await (await reviewAction(page, "Sembunyikan telaah")).click();
     await expect(result).toHaveCount(0);
-    const show = page.getByRole("button", { name: "Tampilkan telaah" }).first();
-    await expect(show).toHaveAttribute("aria-expanded", "false");
-    await expect(show).not.toHaveAttribute("aria-controls");
     const rail = page.getByRole("complementary", {
       name: "Telaah disembunyikan",
     });
@@ -144,7 +132,7 @@ test.describe("Telefun Telaah (hermetic)", () => {
       await page.screenshot({
         path: test.info().outputPath(`telefun-column-${width}.png`),
       });
-      await page.getByRole("button", { name: "Sembunyikan telaah" }).click();
+      await (await reviewAction(page, "Sembunyikan telaah")).click();
       await expect(rail).toBeVisible();
       await rail.getByRole("button", { name: "Tampilkan telaah" }).click();
     }
@@ -199,7 +187,7 @@ test.describe("Telefun Telaah (hermetic)", () => {
     await expect(
       result.getByText("Ganti eee dengan kalimat jeda."),
     ).toBeVisible();
-    await page.getByRole("button", { name: "Sembunyikan telaah" }).click();
+    await (await reviewAction(page, "Sembunyikan telaah")).click();
     await page
       .getByRole("complementary")
       .getByRole("button", { name: "Tampilkan telaah" })
@@ -246,7 +234,7 @@ test.describe("Telefun Telaah (hermetic)", () => {
     });
     await expect(result).toContainText("/ 10");
 
-    const aspects = result.getByRole("list", { name: "Skor per aspek" });
+    const aspects = result.getByRole("region", { name: "Alasan skor" });
     await expect(aspects.getByRole("listitem")).toHaveCount(6);
     await expect(aspects).toContainText("158 kata/menit");
     await expect(aspects).toContainText("7 kali");
@@ -273,9 +261,10 @@ test.describe("Telefun Telaah (hermetic)", () => {
     await expect(page.getByTestId("telefun-player-time")).toHaveText("00.36");
 
     // Temuan menunjuk waktu di transkrip.
-    await result
-      .getByRole("button", { name: "Lihat penjelasan Filler" })
-      .click();
+    await expect(result.locator("#telefun-score-fillerWords")).toHaveAttribute(
+      "open",
+      "",
+    );
     await result.getByRole("button", { name: /00\.36 · Filler/ }).click();
     await expect(agentLine).toHaveAttribute("data-highlighted", "true");
 
@@ -294,11 +283,14 @@ test.describe("Telefun Telaah (hermetic)", () => {
     expectHermetic(audit);
   });
 
-  test("Ringkasan memuat profil suara dan diagram spider: lima aspek berbahasa Indonesia, skala 0–10 berlabel, tanpa zona hijau", async ({
+  test("Ringkasan memuat profil suara dan rincian aspek tanpa diagram jaring", async ({
     page,
   }) => {
     const audit = await openTelaah(page, REVIEWED_ROW);
     const result = page.getByRole("region", { name: "Hasil telaah" });
+    await result
+      .getByText("Ringkasan dan catatan umum AI", { exact: true })
+      .click();
     const overview = result.getByRole("region", { name: "Ringkasan" });
     await expect(
       overview.getByRole("heading", { name: "Profil suara" }),
@@ -307,21 +299,12 @@ test.describe("Telefun Telaah (hermetic)", () => {
     const radar = result.getByRole("img", {
       name: /^Diagram profil komunikasi/,
     });
-    await expect(radar).toBeVisible();
-    for (const label of [
-      "Kecepatan bicara",
-      "Intonasi",
-      "Artikulasi",
-      "Filler",
-      "Nada emosi",
-    ]) {
-      await expect(radar.getByText(label, { exact: true })).toBeVisible();
-    }
-    await expect(radar).toHaveAccessibleName(/Artikulasi 8,8/);
-    // Skala cincin berlabel; tidak ada zona hijau yang batasnya membingungkan.
-    for (const ring of ["2", "4", "6", "8", "10"]) {
-      await expect(radar.getByText(ring, { exact: true })).toBeVisible();
-    }
+    await expect(radar).toHaveCount(0);
+    const aspects = result.getByRole("region", { name: "Alasan skor" });
+    await expect(aspects.getByRole("listitem")).toHaveCount(6);
+    await expect(
+      aspects.locator("#telefun-score-articulation summary"),
+    ).toContainText("8,8");
     await expect(result.getByText(/Zona sudah baik/)).toHaveCount(0);
     await expect(result.getByText("Speaking Rate")).toHaveCount(0);
     await expect(

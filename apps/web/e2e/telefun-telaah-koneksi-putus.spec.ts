@@ -1,3 +1,4 @@
+import { reviewAction } from "./helpers/reviewActions";
 /**
  * Telefun — tahap Telaah saat nasib permintaan penilaian tidak diketahui
  * (hermetic). Koneksi yang putus atau respons yang tidak terbaca bukan telaah
@@ -114,7 +115,7 @@ async function startRerun(page: Page, { result }: Opened) {
   await expect(result.getByTestId("telefun-voice-score")).toHaveText("7,6", {
     timeout: 20000,
   });
-  await result.getByRole("button", { name: "Telaah ulang" }).click();
+  await (await reviewAction(page, "Telaah ulang")).click();
   await page
     .getByRole("dialog", { name: "Telaah ulang panggilan ini?" })
     .getByRole("button", { name: "Telaah ulang" })
@@ -251,9 +252,8 @@ test.describe("Telefun Telaah: koneksi putus (hermetic)", () => {
       await expect(notice).toContainText("Hasil sebelumnya tetap ditampilkan");
       await expect(notice).not.toContainText("belum berhasil");
       await expect(score(opened)).toHaveText("7,6");
-      await expect(
-        opened.result.getByRole("button", { name: "Telaah ulang" }),
-      ).toBeDisabled();
+      await expect(await reviewAction(page, "Telaah ulang")).toBeDisabled();
+      await page.keyboard.press("Escape");
       await page.screenshot({
         path: test.info().outputPath("telaah-ulang-status-tidak-diketahui.png"),
       });
