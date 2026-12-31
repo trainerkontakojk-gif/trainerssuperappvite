@@ -3,6 +3,7 @@ import { Button } from "../../../components/ui/button";
 import type { CallRecord } from "../types";
 import type { TelefunAnalysisState } from "../utils/reviewDisplay";
 import { TelefunAnalysisWait } from "./TelefunAnalysisWait";
+import type { ReviewRunState } from "./reviewRunLifecycle";
 
 const sectionTitle =
   "font-display text-h3 leading-7 font-bold tracking-tight text-foreground";
@@ -11,11 +12,7 @@ const bodyText = "max-w-[60ch] text-[15px] leading-6 text-fg2";
 interface TelefunReviewStatusProps {
   record: CallRecord;
   state: Exclude<TelefunAnalysisState, "scored">;
-  /** Saat analisis manual dimulai di halaman ini; `null` bila tidak berjalan. */
-  analyzeStartedAt: number | null;
-  checking: boolean;
-  /** Alasan dari server yang tidak terselesaikan dengan analisis ulang. */
-  failureReason?: string | null;
+  reviewRun: ReviewRunState;
   /** Tombol analisis; tidak tampil bila kosong (Telaah hanya-baca). */
   onAnalyze?: () => void;
   onCheckStatus: () => void;
@@ -29,14 +26,33 @@ interface TelefunReviewStatusProps {
 export function TelefunReviewStatus({
   record,
   state,
-  analyzeStartedAt,
-  checking,
-  failureReason,
+  reviewRun,
   onAnalyze,
   onCheckStatus,
 }: TelefunReviewStatusProps) {
   const canAnalyze = Boolean(record.agentRecordingPath);
-  const analyzing = analyzeStartedAt !== null;
+  const analyzing =
+    reviewRun.status === "requesting" || reviewRun.status === "confirming";
+  const checking = reviewRun.status === "refreshing";
+  // Alasan dari server yang tidak terselesaikan dengan analisis ulang.
+  const failureReason =
+    reviewRun.status === "failed" ? reviewRun.reason : null;
+
+  if (reviewRun.status === "unknown" || reviewRun.status === "rechecking") {
+    return (
+      <div role="alert" className="flex flex-col items-start gap-3">
+        <h3 className={sectionTitle}>Status telaah belum bisa diperiksa</h3>
+        <p className={bodyText}>
+          Koneksi ke server terputus. Telaah mungkin masih berjalan atau sudah
+          selesai di server. Rekaman tetap tersimpan.
+        </p>
+        <CheckButton
+          checking={reviewRun.status === "rechecking"}
+          onClick={onCheckStatus}
+        />
+      </div>
+    );
+  }
 
   if (analyzing || state === "processing" || state === "pending") {
     return (
@@ -50,8 +66,8 @@ export function TelefunReviewStatus({
             ? "Menunggu telaah"
             : "Sedang ditelaah"}
         </h3>
-        {analyzeStartedAt !== null ? (
-          <TelefunAnalysisWait startedAt={analyzeStartedAt} />
+        {analyzing ? (
+          <TelefunAnalysisWait startedAt={reviewRun.run.startedAt} />
         ) : (
           <p className={bodyText}>
             AI mendengarkan rekaman suara Anda. Biasanya selesai dalam 1–2
@@ -171,7 +187,7 @@ export function TelefunReviewStatus({
   );
 }
 
-function CheckButton({
+export function CheckButton({
   checking,
   onClick,
 }: {

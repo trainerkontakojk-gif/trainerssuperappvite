@@ -3,6 +3,7 @@ import { createServer, type Server } from "node:http";
 import {
   AI_MODELS,
   DEFAULT_KETIK_SETTINGS,
+  KETIK_ERROR_MESSAGES,
   KETIK_PDKT_MODEL_IDS,
   coerceKetikPdktModelId,
   eligibleModelsForTask,
@@ -53,6 +54,7 @@ let guardedFetch: typeof fetch;
 let invalidatePolicies: () => void;
 let consumer: typeof import("../../api/src/services/ketik/consumer-response");
 let review: typeof import("../../api/src/services/ketik/review-processor");
+let lifecycle: typeof import("../../api/src/services/ketik/review-lifecycle");
 let evaluation: typeof import("../../api/src/services/pdkt/evaluation-service");
 
 let policyRows: Array<{ task: string; model_id: string }> = [];
@@ -63,6 +65,7 @@ let sumopodSystems: string[] = [];
 let usage: Record<string, unknown>[] = [];
 let settled: Record<string, unknown>[] = [];
 let reply = "";
+let failOpenAi = false;
 
 function reset(
   policy: typeof policyRows = [],
@@ -211,6 +214,8 @@ test.beforeAll(async () => {
     const url = new URL(request.url);
     if (url.hostname === "api.openai.com") {
       openAiCalls.push((await request.json()) as OpenAiBody);
+      if (failOpenAi)
+        return Response.json({ error: { message: "down" } }, { status: 400 });
       return Response.json({
         status: "completed",
         output_text: reply,
@@ -269,6 +274,7 @@ test.beforeAll(async () => {
   };
   consumer = await import("../../api/src/services/ketik/consumer-response");
   review = await import("../../api/src/services/ketik/review-processor");
+  lifecycle = await import("../../api/src/services/ketik/review-lifecycle");
   evaluation = await import("../../api/src/services/pdkt/evaluation-service");
 });
 
@@ -509,6 +515,83 @@ test("review KETIK: skema ketat, tingkat berpikir dari Monitoring, hasil ringkas
   reset();
   await review.processKetikReviewJob("s1", "token");
   expect(geminiCalls[0]!.system).toContain("BATAS PANJANG");
+});
+
+const { compliance: _compliance, ...SCORES_WITHOUT_COMPLIANCE } = REVIEW.scores;
+const MALFORMED_SCORES: Array<[string, unknown]> = [
+  ["tanpa objek scores", undefined],
+  ["satu aspek hilang", SCORES_WITHOUT_COMPLIANCE],
+  ["nama aspek salah", { empati: 90, penggalian: 90, resolusi: 90 }],
+  ["null", { ...REVIEW.scores, compliance: null }],
+  ["teks kosong", { ...REVIEW.scores, compliance: "" }],
+  ["angka berupa teks", { ...REVIEW.scores, compliance: "80" }],
+  ["array kosong", { ...REVIEW.scores, compliance: [] }],
+];
+
+for (const [label, scores] of MALFORMED_SCORES) {
+  test(`review KETIK: jawaban AI dengan skor tidak lengkap ditolak, bukan disimpan sebagai nol (${label})`, async () => {
+    reset();
+    reply = JSON.stringify({ ...REVIEW, scores });
+    const outcome = await lifecycle.processClaimedKetikReview({
+      status: "processing",
+      sessionId: "s1",
+      token: "token",
+      attempt: 1,
+    });
+    // Tidak ada hasil yang diterbitkan: hanya percobaan gagal yang dicatat.
+    expect(settled).toEqual([{ p_session: "s1", p_token: "token" }]);
+    expect(outcome).toEqual({
+      status: "failed",
+      error: KETIK_ERROR_MESSAGES.REVIEW_FAILED,
+    });
+    // Penolakan tidak menambah panggilan AI.
+    expect(geminiCalls).toHaveLength(1);
+  });
+}
+
+test("review KETIK: jawaban cadangan tanpa skema dengan skor tidak lengkap juga ditolak", async () => {
+  reset([{ task: "ketik_review", model_id: LUNA }]);
+  failOpenAi = true;
+  reply = JSON.stringify({ ...REVIEW, scores: SCORES_WITHOUT_COMPLIANCE });
+  try {
+    const outcome = await lifecycle.processClaimedKetikReview({
+      status: "processing",
+      sessionId: "s1",
+      token: "token",
+      attempt: 1,
+    });
+    expect(geminiCalls.length).toBeGreaterThan(0);
+    expect(settled).toEqual([{ p_session: "s1", p_token: "token" }]);
+    expect(outcome).toMatchObject({ status: "failed" });
+  } finally {
+    failOpenAi = false;
+  }
+});
+
+test("review KETIK: nol yang sah tetap nol, di luar rentang dibatasi, dan skor akhir model diabaikan", async () => {
+  reset();
+  reply = JSON.stringify({
+    ...REVIEW,
+    scores: {
+      final: 99,
+      empathy: 0,
+      probing: 130,
+      resolution: -5,
+      typo: 80,
+      compliance: 70,
+    },
+  });
+  expect(await review.processKetikReviewJob("s1", "token")).toEqual({
+    status: "completed",
+    scores: {
+      final: 50,
+      empathy: 0,
+      probing: 100,
+      resolution: 0,
+      typo: 80,
+      compliance: 70,
+    },
+  });
 });
 
 async function evaluate(selectedModel: string) {

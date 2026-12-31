@@ -62,6 +62,15 @@ import {
 } from "./TelefunCallPlayer";
 import { ReviewResult, ScoreOnly } from "./TelefunReviewResult";
 import { TelefunReviewStatus } from "./TelefunReviewStatus";
+import {
+  IDLE_REVIEW_RUN,
+  isOutcomeUnknown,
+  isServerScoring,
+  readServerOutcome,
+  reviewRecordToShow,
+  reviewRunReducer,
+  type ReviewRun,
+} from "./reviewRunLifecycle";
 import { TelefunStageNav } from "./TelefunStageNav";
 import { ReadOnlyBadge } from "../../../components/ReadOnlyBadge";
 
@@ -168,7 +177,7 @@ function downloadTranscript(
 
 /** Tahap Telaah Telefun: rekaman dan transkrip di kiri, hasil di kanan. */
 export function TelefunReviewStage({
-  record,
+  record: latestRecord,
   history,
   onBack,
   backLabel = "Telefun",
@@ -178,13 +187,28 @@ export function TelefunReviewStage({
   onWatchScoring,
   fetchDetail,
 }: TelefunReviewStageProps) {
+  const [reviewRun, dispatchRun] = useReducer(
+    reviewRunReducer,
+    IDLE_REVIEW_RUN,
+  );
+  const record = reviewRecordToShow(reviewRun, latestRecord);
+  // Baris dari pemantau status tiba lewat riwayat, bukan lewat permintaan di sini.
+  useEffect(() => {
+    dispatchRun({ type: "server-row", record: latestRecord });
+  }, [latestRecord]);
+  const openRef = useRef(false);
+  useEffect(() => {
+    openRef.current = true;
+    return () => {
+      openRef.current = false;
+    };
+  }, []);
   const playerRef = useRef<TelefunCallPlayerHandle | null>(null);
   const lineRefs = useRef(new Map<number, HTMLLIElement>());
   const [currentMs, setCurrentMs] = useState(0);
   const [highlighted, setHighlighted] = useState<number | null>(null);
   // Butir panel hasil yang ditunjuk dari penanda di transkrip/garis waktu.
   const [pointed, setPointed] = useState<{ id: string } | null>(null);
-  const [checking, setChecking] = useState(false);
   const [rerunOpen, setRerunOpen] = useState(false);
   // Telaah ulang memakai AI tanpa batas harian, jadi hanya trainer/admin.
   const canRerun =
@@ -192,12 +216,6 @@ export function TelefunReviewStage({
       useAuthStore((s) => s.profile?.role),
       "telefun.manage",
     ) && !readOnly;
-  const [rerunStartedAt, setRerunStartedAt] = useState<number | null>(null);
-  const [analyzeStartedAt, setAnalyzeStartedAt] = useState<number | null>(null);
-  const [rerunFailed, setRerunFailed] = useState(false);
-  const [analyzeFailureReason, setAnalyzeFailureReason] = useState<
-    string | null
-  >(null);
   // Dialog di atas lapisan `fixed z-[100]` harus dirender di dalamnya.
   const [layer, setLayer] = useState<HTMLDivElement | null>(null);
   const [reviewVisible, setReviewVisible] = useState(true);
@@ -242,7 +260,8 @@ export function TelefunReviewStage({
   const assessment = state === "scored" ? record.voiceAssessment : null;
   const voiceScore = readTelefunScore(record);
   const pdfReady =
-    state === "scored" && rerunStartedAt === null && !rerunFailed;
+    state === "scored" &&
+    (reviewRun.status === "idle" || reviewRun.status === "refreshing");
   const fillerPattern = useMemo(
     () => buildFillerPattern(assessment?.fillerWords.examples ?? []),
     [assessment],
@@ -385,22 +404,33 @@ export function TelefunReviewStage({
     playerRef.current?.playFrom(lineStart(startMs));
   };
 
+  /** Tanyakan keadaan sesi ke server; `false` bila server tidak bisa ditanya. */
+  const readServer = async (run?: ReviewRun): Promise<boolean> => {
+    const fresh = await fetchDetail(record.id).catch(() => null);
+    if (!fresh) {
+      dispatchRun({ type: "unreachable" });
+      return false;
+    }
+    onRecordChange(fresh);
+    dispatchRun({ type: "server-row", record: fresh });
+    // Sesudah halaman ditutup, pemantau bisa sudah dipakai sesi lain.
+    if (isServerScoring(fresh) && openRef.current) onWatchScoring?.(record.id);
+    if (run?.kind === "analyze" && readServerOutcome(run, fresh) === "failed") {
+      notify.error("Telaah belum berhasil. Coba lagi beberapa saat lagi.");
+    }
+    return true;
+  };
+
   const checkStatus = async () => {
-    setChecking(true);
-    try {
-      const fresh = await fetchDetail(record.id);
-      if (fresh) onRecordChange(fresh);
-      onWatchScoring?.(record.id);
-    } catch {
+    dispatchRun({ type: "check" });
+    if (!(await readServer())) {
       notify.error("Status telaah belum bisa diperiksa. Coba lagi.");
-    } finally {
-      setChecking(false);
     }
   };
 
   const analyze = async () => {
-    setAnalyzeStartedAt(Date.now());
-    setAnalyzeFailureReason(null);
+    const run: ReviewRun = { kind: "analyze", startedAt: Date.now() };
+    dispatchRun({ type: "start", run });
     try {
       const response = await unwrapResponse(
         await telefunClient.score[":id"].$post({
@@ -419,6 +449,7 @@ export function TelefunReviewStage({
         scoringStatus: "completed",
       };
       onRecordChange(scored);
+      dispatchRun({ type: "succeeded" });
       // Baris server hanya dipakai bila sudah menyimpan skor yang sama barunya.
       void fetchDetail(record.id)
         .then((fresh) => {
@@ -426,29 +457,31 @@ export function TelefunReviewStage({
         })
         .catch(() => {});
     } catch (error) {
-      const status = (error as { details?: { scoringStatus?: unknown } })
-        ?.details?.scoringStatus;
-      if (status === "pending" || status === "processing") {
-        onRecordChange({ ...record, scoringStatus: status });
-        onWatchScoring?.(record.id);
-      } else if (
+      if (isOutcomeUnknown(error)) {
+        dispatchRun({ type: "outcome-unknown" });
+        await readServer(run);
+        return;
+      }
+      onRecordChange({ ...record, scoringStatus: "failed" });
+      if (
         error instanceof ApiError &&
         error.code === "AGENT_SPEECH_TOO_SHORT"
       ) {
-        onRecordChange({ ...record, scoringStatus: "failed" });
-        setAnalyzeFailureReason(error.message);
+        dispatchRun({ type: "failed", reason: error.message });
       } else {
-        onRecordChange({ ...record, scoringStatus: "failed" });
+        dispatchRun({ type: "failed" });
         notify.error("Telaah belum berhasil. Coba lagi beberapa saat lagi.");
       }
-    } finally {
-      setAnalyzeStartedAt(null);
     }
   };
 
   const rerun = async () => {
-    setRerunStartedAt(Date.now());
-    setRerunFailed(false);
+    const run: ReviewRun = {
+      kind: "rerun",
+      startedAt: Date.now(),
+      previous: record,
+    };
+    dispatchRun({ type: "start", run });
     try {
       const response = await unwrapResponse(
         await telefunClient.score[":id"].rerun.$post({
@@ -456,23 +489,26 @@ export function TelefunReviewStage({
         }),
       );
       const result = parseTelefunScoreResult(response);
-      if (result) {
-        onRecordChange({
-          ...record,
-          score: result.score,
-          feedback: result.feedback,
-          voiceAssessment: result.assessment,
-          transcript: scoredTelefunTranscript(record, result.assessment),
-          scoringStatus: "completed",
-        });
-      }
+      if (!result) throw new Error("invalid score result");
+      onRecordChange({
+        ...record,
+        score: result.score,
+        feedback: result.feedback,
+        voiceAssessment: result.assessment,
+        transcript: scoredTelefunTranscript(record, result.assessment),
+        scoringStatus: "completed",
+      });
       // Hasil sudah tersimpan di server; baris server dipakai bila sudah dinilai.
       const fresh = await fetchDetail(record.id).catch(() => null);
       if (fresh && isTelefunRecordScored(fresh)) onRecordChange(fresh);
-    } catch {
-      setRerunFailed(true);
-    } finally {
-      setRerunStartedAt(null);
+      dispatchRun({ type: "succeeded" });
+    } catch (error) {
+      if (isOutcomeUnknown(error)) {
+        dispatchRun({ type: "outcome-unknown" });
+        await readServer(run);
+      } else {
+        dispatchRun({ type: "failed" });
+      }
     }
   };
 
@@ -737,8 +773,8 @@ export function TelefunReviewStage({
                 onShowLine={showLine}
                 highlightedId={pointed?.id ?? null}
                 clockOf={clockOf}
-                rerunStartedAt={rerunStartedAt}
-                rerunFailed={rerunFailed}
+                reviewRun={reviewRun}
+                onCheckStatus={() => void checkStatus()}
                 onRerun={canRerun ? () => setRerunOpen(true) : undefined}
                 notes={
                   notesLoaded && (
@@ -782,9 +818,7 @@ export function TelefunReviewStage({
               <TelefunReviewStatus
                 record={record}
                 state={state}
-                analyzeStartedAt={analyzeStartedAt}
-                checking={checking}
-                failureReason={analyzeFailureReason}
+                reviewRun={reviewRun}
                 onAnalyze={readOnly ? undefined : () => void analyze()}
                 onCheckStatus={() => void checkStatus()}
               />

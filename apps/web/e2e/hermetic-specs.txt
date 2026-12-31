@@ -82,6 +82,9 @@ telefun-interruption-reaction.spec.ts
 telefun-prompt-ringkas.spec.ts
 telefun-model-bawaan.spec.ts
 
+# Telaah Telefun saat koneksi putus (plans/markdown/telaah-status-jawaban-dan-koneksi-putus.md)
+telefun-telaah-koneksi-putus.spec.ts
+
 # Pengaturan PDKT (plans/markdown/pdkt-pengaturan-tiga-tab.md)
 pdkt-pengaturan-tiga-tab.spec.ts
 

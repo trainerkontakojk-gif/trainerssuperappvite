@@ -120,6 +120,16 @@ test("trainer membuka sesi PDKT rekan di layar Telaah hanya-baca", async ({
       name: /Latihan lagi|Buat email baru|Telaah ulang|Mulai telaah|Coba lagi|Hapus/,
     }),
   ).toHaveCount(0);
+  // Telaah ini belum lengkap: kekurangannya disebut, tanpa saran yang tidak
+  // bisa dijalankan pembaca.
+  const incomplete = page.getByRole("region", {
+    name: "Telaah lama tanpa penanda",
+  });
+  await expect(incomplete).toContainText("AI belum menandai kalimat");
+  await expect(incomplete).not.toContainText(/telaah ulang/i);
+  const breakdown = page.getByRole("region", { name: "Rincian skor" });
+  await expect(breakdown).toContainText("belum tersedia untuk aspek ini.");
+  await expect(breakdown).not.toContainText(/telaah ulang/i);
 
   await page.screenshot({
     path: test.info().outputPath("pdkt-telaah-hanya-baca.png"),

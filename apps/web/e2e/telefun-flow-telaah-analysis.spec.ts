@@ -16,6 +16,7 @@ import { findLowContrastText, setDocumentTheme } from "./helpers/textContrast";
 import { MIN_TEXT_PX, findTextBelowFloor } from "./helpers/typographyFloor";
 import {
   ANNOTATED_ROW,
+  CONTENT_REVIEW,
   FAILED_ROW,
   FULL_HISTORY,
   NO_RECORDING_ROW,
@@ -527,6 +528,47 @@ test.describe("Telefun Telaah (hermetic)", () => {
 
     expectHermetic(audit);
   });
+
+  test(
+    "pertanyaan terjawab tanpa kutipan yang ditemukan tidak disebut belum dijawab",
+    { tag: "@hp" },
+    async ({ page }) => {
+      const [first, unanswered] = CONTENT_REVIEW.consumerPoints;
+      const unlocated = { ...first, answerStartMs: null, answerQuote: null };
+      const row: TelefunRow = {
+        ...ANNOTATED_ROW,
+        voice_assessment: {
+          ...voiceAssessment(),
+          contentReview: {
+            ...CONTENT_REVIEW,
+            consumerPoints: [
+              { ...unlocated, status: "answered" },
+              { ...unlocated, status: "partial" },
+              unanswered,
+            ],
+          },
+        },
+      };
+      const audit = await openTelaah(page, row, [], [row]);
+      const result = page.getByRole("region", { name: "Hasil telaah" });
+      const point = (index: number) =>
+        result.locator(`#telefun-question-${index}`);
+      const notLocated =
+        "Kutipan jawaban agen tidak ditemukan di percakapan ini.";
+      const none = "Belum ada jawaban agen untuk pertanyaan ini.";
+      for (const [index, label] of ["Terjawab", "Sebagian"].entries()) {
+        await expect(
+          point(index).getByText(label, { exact: true }),
+        ).toBeVisible({ timeout: 20000 });
+        await expect(point(index)).toContainText(notLocated);
+        await expect(point(index)).not.toContainText(none);
+      }
+      await expect(point(2)).toContainText(none);
+      await expect(point(2)).not.toContainText(notLocated);
+      await point(0).scrollIntoViewIfNeeded();
+      expectHermetic(audit);
+    },
+  );
 
   test("hasil lama tanpa anotasi menulis Belum tersedia dan menunjuk Telaah ulang", async ({
     page,

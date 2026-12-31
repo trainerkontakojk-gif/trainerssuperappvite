@@ -199,10 +199,13 @@ export class TelefunSessionReconciler {
     void this.poll(token, this.active);
   }
 
-  /** Refresh an active run, or start a fresh run for another session. */
+  /**
+   * Refresh the current run, or start a fresh run for another session or for a
+   * new attempt on a session whose last run reached a terminal status.
+   */
   watch(sessionId: string): void {
     if (!sessionId) return;
-    if (this.sessionId === sessionId) {
+    if (this.sessionId === sessionId && !isTerminal(this.status)) {
       this.refresh();
     } else {
       this.start(sessionId);

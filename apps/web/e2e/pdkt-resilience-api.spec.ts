@@ -112,6 +112,7 @@ let heldEvaluation: {
   release: () => void;
   wait: Promise<void>;
 } | null = null;
+let failEvaluation = false;
 let failMailboxSave = false;
 let failHistoryPage = false;
 const mailboxIds: string[] = [];
@@ -218,6 +219,11 @@ test.beforeAll(async () => {
     }
     if (url.hostname === "generativelanguage.googleapis.com") {
       providerCalls++;
+      if (failEvaluation)
+        return Response.json(
+          { error: { code: 400, message: "local fixture provider failure" } },
+          { status: 400 },
+        );
       const held = heldEvaluation;
       const isHeld = held !== null && !held.started;
       if (isHeld) {
@@ -912,4 +918,86 @@ test("the history list carries only what the list shows (score and aspect breakd
   expect((await api(`/history/${id}`, "GET", undefined, other)).status).toBe(
     404,
   );
+});
+
+// Telaah lama tanpa penanda: satu-satunya telaah selesai yang boleh diulang.
+const { annotations: _a, consumerPoints: _c, ...legacyEvaluation } = evaluation;
+const PREVIOUS = { ...legacyEvaluation, score: 72, feedback: "Telaah lama" };
+const PREVIOUS_AT = "2026-10-01T02:00:00+00:00";
+
+async function readRow(id: string) {
+  const row = await createAdmin(env)
+    .from("pdkt_history")
+    .select(
+      "evaluation,evaluation_status,evaluation_error,evaluation_started_at,evaluation_completed_at",
+    )
+    .eq("id", id)
+    .single();
+  expect(row.error).toBeNull();
+  return row.data!;
+}
+
+for (const [label, state] of [
+  ["selesai", { evaluation_status: "completed" }],
+  [
+    "terhenti di tengah telaah ulang",
+    {
+      evaluation_status: "processing",
+      evaluation_started_at: "2026-10-01T03:00:00+00:00",
+    },
+  ],
+] as const) {
+  test(`a failed re-review keeps the previous result and reports the failure (${label})`, async () => {
+    const id = await insertHistory({
+      evaluation: PREVIOUS,
+      evaluation_completed_at: PREVIOUS_AT,
+      ...state,
+    });
+    const { processPdktEvaluation } =
+      await import("../../api/src/services/pdkt/evaluation-service");
+    failEvaluation = true;
+    try {
+      await expect(processPdktEvaluation(id, owner.userId)).rejects.toThrow();
+    } finally {
+      failEvaluation = false;
+    }
+
+    const kept = await readRow(id);
+    expect(kept.evaluation_status).toBe("completed");
+    expect(kept.evaluation).toEqual(PREVIOUS);
+    expect(kept.evaluation_error).toBe("ai_unavailable");
+    expect(kept.evaluation_started_at).toBeNull();
+    // Bukan penyelesaian baru: waktu selesai tetap milik hasil lama.
+    expect(Date.parse(kept.evaluation_completed_at)).toBe(
+      Date.parse(PREVIOUS_AT),
+    );
+
+    const list = (await (await api("/history?view=list")).json()).data;
+    const listed = list.find((row: { id: string }) => row.id === id);
+    expect(listed.evaluation_status).toBe("completed");
+    expect(listed.evaluation.score).toBe(72);
+
+    // Masih bisa diulang, dan keberhasilan menghapus tanda gagal.
+    await processPdktEvaluation(id, owner.userId);
+    const fresh = await readRow(id);
+    expect(fresh.evaluation_status).toBe("completed");
+    expect(fresh.evaluation.feedback).toBe(evaluation.feedback);
+    expect(fresh.evaluation_error).toBeNull();
+  });
+}
+
+test("a first review that fails stays failed", async () => {
+  const id = await insertHistory({ evaluation_status: "pending" });
+  const { processPdktEvaluation } =
+    await import("../../api/src/services/pdkt/evaluation-service");
+  failEvaluation = true;
+  try {
+    await expect(processPdktEvaluation(id, owner.userId)).rejects.toThrow();
+  } finally {
+    failEvaluation = false;
+  }
+  const row = await readRow(id);
+  expect(row.evaluation_status).toBe("failed");
+  expect(row.evaluation).toBeNull();
+  expect(row.evaluation_error).toBe("ai_unavailable");
 });

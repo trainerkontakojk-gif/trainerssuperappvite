@@ -3,6 +3,7 @@ import { TELEFUN_AGENT_NOTE_LABELS } from "@trainers/types";
 import type { TelefunAgentNote, TelefunConsumerPoint } from "@trainers/types";
 import { cn } from "@/lib/utils";
 import {
+  missingAnswerText,
   pointLetter,
   pointStatus,
   statusLine,
@@ -107,7 +108,10 @@ function ConsumerPointItem({
         />
       ) : (
         <p className="text-label text-muted-foreground">
-          Belum ada jawaban agen untuk pertanyaan ini.
+          {missingAnswerText(
+            point.status,
+            "Belum ada jawaban agen untuk pertanyaan ini.",
+          )}
         </p>
       )}
     </li>

@@ -54,6 +54,20 @@ export const pointStatus: Record<
     tint: "bg-chart-red/15",
   },
 };
+/**
+ * Keterangan saat poin tidak punya kutipan jawaban. Kutipan AI yang tidak
+ * ditemukan di ucapan agen dibuang server, tetapi status poinnya tetap; hanya
+ * `unanswered` yang berarti agen belum menjawab.
+ */
+export function missingAnswerText(
+  status: QuotePointStatus,
+  unansweredText: string,
+): string {
+  return status === "unanswered"
+    ? unansweredText
+    : "Kutipan jawaban agen tidak ditemukan di percakapan ini.";
+}
+
 export const statusLine = "underline decoration-2 underline-offset-4";
 export const pointLetter = (index: number) => String.fromCharCode(65 + index);
 
