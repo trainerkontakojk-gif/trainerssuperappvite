@@ -511,6 +511,26 @@ test.describe("Monitoring detail sesi (hermetic)", () => {
     expectHermetic(audit);
   });
 
+  test(
+    "PDKT: telaah ulang yang gagal tetap menampilkan skor lama dan mengatakannya",
+    { tag: "@hp" },
+    async ({ page }) => {
+      const audit = await openSession(page, `/monitoring/sesi/pdkt/${PDKT_ID}`, [
+        reviewMock("pdkt", PDKT_ID, {
+          ...PDKT_REVIEW,
+          evaluation_error: "ai_unavailable",
+        }),
+      ]);
+      const review = page.getByRole("region", { name: "Penilaian AI" });
+      await expect(review).toContainText("85 / 100", { timeout: 20000 });
+      await expect(review).toContainText(
+        "Telaah ulang belum berhasil. Hasil sebelumnya tetap ditampilkan.",
+      );
+      await expect(page.getByText("ai_unavailable")).toHaveCount(0);
+      expectHermetic(audit);
+    },
+  );
+
   test("PDKT tanpa email dan data sesi tetap terbuka", async ({ page }) => {
     const audit = await openSession(page, `/monitoring/sesi/pdkt/${PDKT_ID}`, [
       reviewMock("pdkt", PDKT_ID, {

@@ -8,6 +8,7 @@ import {
   PDKT_DIMENSION_LABELS,
   PDKT_DIMENSION_SCORE_FIELDS,
 } from "../../../../lib/pdkt-dimensions";
+import { PDKT_RERUN_FAILED } from "../../../pdkt/utils/reviewSummary";
 import { ExpectedAnswerAlignmentCard } from "../../../pdkt/components/ExpectedAnswerAlignmentCard";
 import { formatClock } from "../../utils/formatting";
 import {
@@ -127,6 +128,11 @@ export function PdktAssessment({ review }: { review: PdktMonitoringReview }) {
       title="Penilaian AI"
       aside={<PanelScore score={evaluation.score} scale={100} />}
     >
+      {review.evaluation_error ? (
+        <p className="text-label text-foreground">
+          {PDKT_RERUN_FAILED.title} {PDKT_RERUN_FAILED.text}
+        </p>
+      ) : null}
       {rows.length ? <ScoreRows rows={rows} scale={100} /> : null}
       {evaluation.feedback ? (
         <TextBlock title="Umpan balik">{evaluation.feedback}</TextBlock>

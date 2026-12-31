@@ -916,6 +916,7 @@ export async function processPdktEvaluation(
         evaluation_completed_at: new Date().toISOString(),
       })
       .eq("id", historyId)
+      .eq("evaluation_status", "processing")
       .eq("evaluation_started_at", nowIso)
       .select("id");
 
@@ -933,16 +934,23 @@ export async function processPdktEvaluation(
     return evaluationData;
   } catch (err: unknown) {
     console.error(`[PDKT] Error evaluating history ${historyId}:`, err);
+    // `evaluation` hanya terisi oleh telaah yang pernah selesai. Bila telaah
+    // ulangnya gagal, baris kembali `completed` dengan hasil dan waktu selesai
+    // lama; `evaluation_error` menandai bahwa telaah ulang terakhir gagal.
+    const previousKept = isPlainObject(history.evaluation);
     await adminClient
       .from("pdkt_history")
       .update({
-        evaluation_status: "failed",
+        evaluation_status: previousKept ? "completed" : "failed",
         evaluation_started_at: null,
         evaluation_error:
           err instanceof PdktEvaluationFailure ? err.code : "evaluation_failed",
-        evaluation_completed_at: new Date().toISOString(),
+        ...(previousKept
+          ? {}
+          : { evaluation_completed_at: new Date().toISOString() }),
       })
       .eq("id", historyId)
+      .eq("evaluation_status", "processing")
       .eq("evaluation_started_at", nowIso);
 
     throw err;

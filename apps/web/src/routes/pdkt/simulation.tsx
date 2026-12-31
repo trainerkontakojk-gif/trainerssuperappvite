@@ -692,6 +692,7 @@ export default function PdktSimulation({
             ? null
             : ((review?.result as PdktEvaluationResult | null) ?? null)
         }
+        error={review?.error}
         onRetry={() => {
           if (selectedItem.history_id) {
             void retryEvaluation(selectedItem.id, selectedItem.history_id);

@@ -69,6 +69,12 @@ export function formatPdktDuration(seconds: number): string {
   return rest === 0 ? `${minutes} menit` : `${minutes} menit ${rest} detik`;
 }
 
+/** Telaah ulang gagal; hasil telaah sebelumnya masih dipakai. */
+export const PDKT_RERUN_FAILED = {
+  title: "Telaah ulang belum berhasil.",
+  text: "Hasil sebelumnya tetap ditampilkan.",
+} as const;
+
 /** Telaah tanpa penanda kalimat atau tanpa poin konsumen; bisa ditelaah ulang. */
 export const PDKT_INCOMPLETE_REVIEW = {
   marks: {

@@ -42,6 +42,7 @@ import {
 import {
   formatPdktDuration,
   PDKT_INCOMPLETE_REVIEW,
+  PDKT_RERUN_FAILED,
   pdktOtherFindings,
   pdktRankedActionItems,
   pdktScoreGrade,
@@ -51,6 +52,8 @@ interface Props {
   item: PdktMailboxDetailItem;
   status: MailboxReviewState["status"] | null;
   result: PdktEvaluationResult | null;
+  /** Kode kegagalan terakhir; pada `completed` berarti telaah ulangnya gagal. */
+  error?: string | null;
   /**
    * Memulai atau mengulang telaah yang tersedia untuk dicoba lagi. Tanpa ini
    * (tampilan hanya-baca) tombol telaah tidak tampil.
@@ -822,6 +825,7 @@ export function PdktReviewStage({
   item,
   status,
   result,
+  error,
   onRetry,
   onInbox,
   inboxLabel = "Kembali ke kotak masuk",
@@ -833,7 +837,10 @@ export function PdktReviewStage({
 }: Props) {
   const practiceReasonId = useId();
   const replyBody = readAgentReply(item);
-  const completed = status === "completed" && result;
+  // Telaah ulang yang terhenti (`retry_available`) masih punya hasil lamanya.
+  const completed =
+    (status === "completed" || status === "retry_available") && result;
+  const rerunFailed = status === "retry_available" || Boolean(error);
   const rewrite = completed ? result.edu?.suggestedRewrite : null;
   const consumerIdBase = useId();
   const replyIdBase = useId();
@@ -914,6 +921,20 @@ export function PdktReviewStage({
 
         {completed ? (
           <>
+            {rerunFailed && (
+              <Alert className="items-start px-4 py-3">
+                <AlertCircle aria-hidden="true" />
+                <div className="flex min-w-0 flex-col gap-1">
+                  <AlertDescription className="font-semibold text-foreground">
+                    {PDKT_RERUN_FAILED.title}
+                  </AlertDescription>
+                  <p className="text-label leading-6 text-foreground">
+                    {PDKT_RERUN_FAILED.text}
+                    {onRetry && " Coba lagi beberapa saat lagi."}
+                  </p>
+                </div>
+              </Alert>
+            )}
             {!result.annotations ? (
               <IncompleteReviewNotice missing="marks" onRetry={onRetry} />
             ) : (

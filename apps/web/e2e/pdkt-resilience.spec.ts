@@ -352,6 +352,118 @@ test("rejected re-review preserves the completed score and retry action", async 
   expectHermetic(audit);
 });
 
+test(
+  "failed re-review keeps the previous score, says so, and can be retried",
+  { tag: "@hp" },
+  async ({ page }, info) => {
+    const retryEval = "POST /api/v1/pdkt/history/retry-eval";
+    let outcome: Record<string, unknown> = {
+      evaluation_status: "completed",
+      evaluation: completed.evaluation,
+      evaluation_error: null,
+    };
+    let processingPolls = 0;
+    const audit = await openHermeticShell(page, {
+      path: "/pdkt?ruang=1&email=resilience-mail&tahap=telaah",
+      apiMocks: [
+        {
+          method: "POST",
+          path: "/api/v1/pdkt/history/retry-eval",
+          body: { success: true, message: "Evaluation retrying." },
+        },
+        ...mocks(mail("replied", completed.id), [completed]),
+      ],
+      beforeNavigate: async (target) => {
+        await target.route(
+          `**/api/v1/pdkt/history/eval/${completed.id}`,
+          (route) => {
+            if (outcome.evaluation_status === "processing") processingPolls++;
+            return route.fulfill({ json: { success: true, data: outcome } });
+          },
+        );
+        // Daftar riwayat membaca baris server yang sama dengan hasil telaah.
+        await target.route(/\/api\/v1\/pdkt\/history(\?.*)?$/, (route) =>
+          route.fulfill({
+            json: { success: true, data: [{ ...completed, ...outcome }] },
+          }),
+        );
+      },
+    });
+    const score = page.getByTestId("pdkt-review-score");
+    const failure = page
+      .getByRole("alert")
+      .filter({ hasText: "Telaah ulang belum berhasil" });
+    await expect(score).toHaveText("85");
+    await expect(failure).toHaveCount(0);
+
+    outcome = { ...outcome, evaluation_status: "processing" };
+    const retry = page.getByRole("button", {
+      name: "Telaah ulang",
+      exact: true,
+    });
+    await retry.click();
+    await waitForMockedApi(audit, [retryEval]);
+    await expect(page.getByText("Sedang ditelaah AI…")).toBeVisible();
+
+    await expect.poll(() => processingPolls, { timeout: 10_000 }).toBe(1);
+
+    // Server mengembalikan hasil lama beserta kode kegagalan telaah ulang.
+    outcome = {
+      ...outcome,
+      evaluation_status: "completed",
+      evaluation_error: "ai_unavailable",
+    };
+    await expect(failure).toBeVisible({ timeout: 10_000 });
+    await expect(failure).toContainText("Hasil sebelumnya tetap ditampilkan");
+    await expect(score).toHaveText("85");
+    await expect(page.getByText("Telaah gagal", { exact: true })).toHaveCount(
+      0,
+    );
+    await expect(retry).toBeVisible();
+    await page.screenshot({
+      path: info.outputPath("telaah-ulang-gagal.png"),
+      fullPage: true,
+    });
+    expectHermetic(audit);
+  },
+);
+
+test("stalled re-review still shows the previous score", { tag: "@hp" }, async ({
+  page,
+}) => {
+  const audit = await openHermeticShell(page, {
+    path: "/pdkt?ruang=1&email=resilience-mail&tahap=telaah",
+    apiMocks: [
+      {
+        method: "GET",
+        path: `/api/v1/pdkt/history/eval/${completed.id}`,
+        body: {
+          success: true,
+          data: {
+            evaluation_status: "processing",
+            evaluation: completed.evaluation,
+            evaluation_error: null,
+            recovery: "retry_available",
+          },
+        },
+      },
+      ...mocks(mail("replied", completed.id), [
+        { ...completed, evaluation_status: "processing" },
+      ]),
+    ],
+  });
+  await expect(page.getByTestId("pdkt-review-score")).toHaveText("85", {
+    timeout: 15_000,
+  });
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Telaah ulang belum berhasil" }),
+  ).toContainText("Hasil sebelumnya tetap ditampilkan");
+  await expect(
+    page.getByRole("button", { name: "Telaah ulang", exact: true }),
+  ).toBeVisible();
+  expectHermetic(audit);
+});
+
 test("stalled review offers an explicit retry without claiming it failed", async ({
   page,
 }) => {
