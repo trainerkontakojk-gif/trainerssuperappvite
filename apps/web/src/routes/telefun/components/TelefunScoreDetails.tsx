@@ -39,11 +39,11 @@ export function TelefunScoreDetails({
                 }
                 className="group/aspect border-b border-border"
               >
-                <summary
-                  aria-label={`Lihat penjelasan ${aspect.label}`}
-                  className="grid min-h-[44px] cursor-pointer grid-cols-[auto_minmax(0,1fr)_1fr_auto] items-center gap-2 py-2 text-label font-semibold text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-                >
-                  <ChevronRight aria-hidden="true" className="size-4 group-open/aspect:rotate-90" />
+                <summary className="grid min-h-[44px] cursor-pointer grid-cols-[auto_minmax(0,1fr)_1fr_auto] items-center gap-2 py-2 text-label font-semibold text-foreground focus-visible:outline-2 focus-visible:outline-ring">
+                  <ChevronRight
+                    aria-hidden="true"
+                    className="size-4 group-open/aspect:rotate-90"
+                  />
                   <span>
                     {aspect.label}
                     {aspect.raw && (

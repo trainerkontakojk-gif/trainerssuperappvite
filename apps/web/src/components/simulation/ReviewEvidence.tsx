@@ -88,7 +88,7 @@ export function ReviewActions({ children }: { children: ReactNode }) {
       <DropdownMenuContent
         align="end"
         positionerClassName="z-[110]"
-        className="w-52 p-1"
+        className="w-52 p-1 motion-reduce:animate-none"
       >
         {children}
       </DropdownMenuContent>

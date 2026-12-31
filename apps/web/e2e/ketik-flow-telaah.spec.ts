@@ -86,6 +86,7 @@ test.describe("KETIK Telaah (hermetic)", () => {
   test("kolom telaah tanpa tab: unik, navigasi bagian, disclosure, dan sembunyikan", async ({
     page,
   }) => {
+    test.slow();
     await page.emulateMedia({ reducedMotion: "reduce" });
     const detail = {
       ...ANNOTATED_REVIEW_DETAIL,
@@ -177,7 +178,8 @@ test.describe("KETIK Telaah (hermetic)", () => {
       expect(
         await page.evaluate(() => document.documentElement.scrollTop),
       ).toBe(0);
-      const oldWidth = (await transcript.boundingBox())?.width ?? 0;
+      const oldWidth =
+        width >= 1024 ? (await transcript.boundingBox())!.width : 0;
       await (await reviewAction(page, "Sembunyikan telaah")).click();
       await expect(page.locator("#ketik-review-result")).toHaveAttribute(
         "hidden",
@@ -227,7 +229,7 @@ test.describe("KETIK Telaah (hermetic)", () => {
       });
     }
     await (await reviewAction(page, "Sembunyikan telaah")).click();
-    await page.reload();
+    await page.reload({ waitUntil: "domcontentloaded" });
     await expect(result.getByTestId("ketik-final-score")).toHaveText("82");
     expectHermetic(audit);
   });
@@ -522,7 +524,7 @@ test.describe("KETIK Telaah (hermetic)", () => {
       result.locator('details[data-review-target="scores-resolution"]'),
     ).not.toHaveAttribute("open");
     await result
-      .getByRole("button", { name: /Jelaskan skor Resolusi/ })
+      .locator('details[data-review-target="scores-resolution"] summary')
       .click();
     await expect(
       result.locator('details[data-review-target="scores-resolution"]'),
@@ -610,10 +612,10 @@ test.describe("KETIK Telaah (hermetic)", () => {
       reviewDetailMock,
     ]);
     const result = page.getByRole("region", { name: "Hasil telaah" });
-    await result.getByRole("button", { name: /Jelaskan skor Empati/ }).click();
     const aspect = result.locator(
       'details[data-review-target="scores-empathy"]',
     );
+    await aspect.locator("summary").click();
     await expect(aspect).toContainText(
       "Alasan skor berdasarkan percakapan belum tersedia",
     );

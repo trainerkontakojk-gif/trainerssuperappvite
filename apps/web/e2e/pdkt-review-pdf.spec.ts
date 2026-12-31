@@ -259,10 +259,8 @@ test("PDF PDKT mencetak tampilan telaah, email konsumen, dan balasan peserta", a
   page,
 }) => {
   const audit = await open(page);
-  const rewrite = page.getByRole("heading", {
-    name: "Contoh balasan",
-    includeHidden: true,
-  });
+  const rewrite = page.locator("h3", { hasText: /^Contoh balasan$/ });
+  await expect(rewrite).toHaveCount(1);
   await expect(rewrite).toBeHidden();
   const title = await page.title();
   expect(await printReview(page)).toEqual({

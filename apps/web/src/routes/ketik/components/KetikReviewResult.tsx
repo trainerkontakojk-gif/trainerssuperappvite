@@ -464,11 +464,11 @@ function GuidanceItem({
       open={item.score < KETIK_FIX_THRESHOLD}
       className="group/aspect border-b border-border"
     >
-      <summary
-        aria-label={`Jelaskan skor ${item.label}`}
-        className="grid min-h-[44px] cursor-pointer grid-cols-[auto_minmax(0,1fr)_1fr_auto] items-center gap-2 py-2 text-label font-semibold text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-      >
-        <ChevronRight aria-hidden="true" className="size-4 group-open/aspect:rotate-90" />
+      <summary className="grid min-h-[44px] cursor-pointer grid-cols-[auto_minmax(0,1fr)_1fr_auto] items-center gap-2 py-2 text-label font-semibold text-foreground focus-visible:outline-2 focus-visible:outline-ring">
+        <ChevronRight
+          aria-hidden="true"
+          className="size-4 group-open/aspect:rotate-90"
+        />
         <span>
           {item.label}
           <span className="block text-caption font-normal text-fg2">

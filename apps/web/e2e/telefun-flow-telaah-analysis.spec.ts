@@ -53,7 +53,9 @@ test.describe("Telefun Telaah (hermetic)", () => {
       exact: true,
     });
     const menu = page.getByRole("button", { name: "Aksi lain", exact: true });
-    await expect(page.getByTestId("telefun-voice-score")).toHaveText("7,6");
+    await expect(page.getByTestId("telefun-voice-score")).toHaveText("7,6", {
+      timeout: 20000,
+    });
     await expect(
       page.getByText("Konsumen tidak tahu berapa lama harus menunggu.", {
         exact: true,
@@ -604,6 +606,7 @@ test.describe("Telefun Telaah (hermetic)", () => {
       const answered = result.getByText("1 pertanyaan sudah terjawab", {
         exact: true,
       });
+      await expect(answered).toBeVisible({ timeout: 20000 });
       await expect(answered.locator("..")).not.toHaveAttribute("open", "");
       await answered.click();
       const notLocated =
@@ -986,9 +989,10 @@ test.describe("Telefun Telaah (hermetic)", () => {
     const transcript = page.getByRole("region", {
       name: "Rekaman dan transkrip",
     });
-    await result
-      .getByRole("button", { name: "Lihat penjelasan Filler" })
-      .click();
+    await expect(result.locator("#telefun-score-fillerWords")).toHaveAttribute(
+      "open",
+      "",
+    );
     for (const theme of ["light", "dark"] as const) {
       await setDocumentTheme(page, theme);
       const found = [

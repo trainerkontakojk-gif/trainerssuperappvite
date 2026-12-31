@@ -167,9 +167,7 @@ test.describe("Telefun Telaah (hermetic)", () => {
     await expect(result.getByTestId("telefun-voice-score")).toBeVisible({
       timeout: 20000,
     });
-    await result
-      .getByRole("button", { name: "Lihat penjelasan Intonasi" })
-      .click();
+    await result.locator("#telefun-score-intonation summary").click();
     expect(counts).toEqual({ annotations: 0, summary: 0 });
     const disclosure = result.locator("#telefun-trainer-notes");
     await expect(disclosure).not.toHaveAttribute("open", "");

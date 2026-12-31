@@ -15,12 +15,14 @@ Gunakan token tema serta komponen menu dan dialog yang sudah ada. Gunakan data a
 
 - [x] Jalankan RED Playwright hermetik untuk tampilan HP dan navigasi bukti.
 - [x] Terapkan hierarki, panel sumber, dan aksi lintas modul.
-- [ ] Jalankan regresi desktop, HP, tema gelap, status, hasil lama, keyboard dan aksesibilitas. Periksa tangkapan layar.
-- [ ] Audit UI dan tinjau diff. Jalankan gate lint, typecheck, unit web, dan build.
-- [ ] Commit di branch kerja, lalu push dan buka PR ke main jika akses tersedia.
+- [x] Jalankan regresi desktop, HP, tema gelap, status, hasil lama, keyboard dan aksesibilitas. Periksa tangkapan layar.
+- [x] Audit UI dan tinjau diff. Jalankan gate lint, typecheck, unit web, dan build.
+- [x] Commit dan push branch kerja. Buka PR draf #320 ke main.
 
 ## Telaah implementasi
 
 Graphify, Impeccable, dan deslop UI tidak tersedia di Cloud. Penelusuran memakai impor dan `rg`. Audit manual membandingkan gambar HP dan desktop dengan HTML referensi. Perbaikan mencakup kepala halaman HP agar satu baris, judul bukti yang berulang, bingkai pada temuan, dan tombol pembuka rincian skor.
 
 Tinjauan lintas modul mengikuti penanda dari hasil ke bukti dan kembali, termasuk saat pertanyaan terjawab terlipat. Pada PDKT, tujuan penanda dikenali dari panel yang memuatnya agar perpindahan fokus dari email ke hasil menutup dialog HP. Perubahan terbatas pada antarmuka dan pengujian web. Kontrak API, perhitungan skor, status telaah, dan skema data memakai jalur yang sudah ada.
+
+Playwright lokal memakai Chromium bawaan Cloud dengan konfigurasi sementara yang tetap menggunakan target loopback dan fixture hermetik repo. Tangkapan layar terang dan gelap diperiksa di HP dan desktop. Pengujian lokal berfokus pada tahap Telaah, termasuk hasil lama, hak akses hanya-baca, dan baca ulang PDF. Suite browser yang lebih luas dijalankan oleh CI PR.

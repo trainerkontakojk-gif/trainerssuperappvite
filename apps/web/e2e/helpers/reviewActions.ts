@@ -4,7 +4,13 @@ export async function reviewActions(page: Page) {
   const trigger = page.getByRole("button", { name: "Aksi lain", exact: true });
   if ((await trigger.getAttribute("aria-expanded")) !== "true")
     await trigger.click();
-  return page.getByRole("menu");
+  const menu = page.getByRole("menu");
+  await menu.evaluate(async (element) => {
+    await Promise.allSettled(
+      element.getAnimations().map((animation) => animation.finished),
+    );
+  });
+  return menu;
 }
 
 export async function reviewAction(page: Page, name: string) {
