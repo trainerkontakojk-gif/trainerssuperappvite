@@ -48,6 +48,12 @@ test.describe("KETIK Telaah (hermetic)", () => {
     const menu = page.getByRole("button", { name: "Aksi lain", exact: true });
     await expect(page.getByTestId("ketik-final-score")).toHaveText("82");
     await expect(menu).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "Perbaiki ini dulu" }),
+    ).toBeInViewport();
+    await expect(
+      page.getByRole("navigation", { name: "Lompat ke bagian" }),
+    ).toHaveCount(0);
     await menu.press("Enter");
     await expect(
       page.getByRole("menuitem", { name: "Unduh transkrip" }),
@@ -83,7 +89,7 @@ test.describe("KETIK Telaah (hermetic)", () => {
     await expectHermetic(audit);
   });
 
-  test("kolom telaah tanpa tab: unik, navigasi bagian, disclosure, dan sembunyikan", async ({
+  test("kolom telaah tanpa tab: unik, disclosure, dan sembunyikan", async ({
     page,
   }) => {
     test.slow();
@@ -130,51 +136,9 @@ test.describe("KETIK Telaah (hermetic)", () => {
     await expect(
       result.getByText("Diagnosis Resolusi.", { exact: false }),
     ).toHaveCount(1);
-    const nav = result.getByRole("navigation", { name: "Lompat ke bagian" });
-    await expect(nav).toHaveCSS("position", "sticky");
-    await expect(nav).toHaveCSS("top", "0px");
-    await expect(nav.getByRole("button")).toHaveText([
-      "Perbaiki 2",
-      "Pertanyaan 2",
-      "Alasan skor",
-      "Sudah baik 1",
-      "Ejaan 1",
-      "Langkah berikutnya",
-    ]);
-    expect(
-      await nav
-        .getByRole("button")
-        .evaluateAll((buttons) =>
-          buttons.every((button) => (button as HTMLElement).offsetHeight >= 44),
-        ),
-    ).toBe(true);
     for (const width of [1280, 390]) {
       await page.setViewportSize({ width, height: 900 });
       const transcript = page.getByRole("region", { name: "Percakapan" });
-      const transcriptScroll =
-        width >= 1024 ? await transcript.evaluate((el) => el.scrollTop) : 0;
-      await nav.getByRole("button", { name: "Alasan skor" }).click();
-      const scores = result.getByRole("region", {
-        name: "Alasan skor",
-        exact: true,
-      });
-      await expect(scores).toBeFocused();
-      await expect(
-        scores.getByRole("heading", { name: "Alasan skor", exact: true }),
-      ).toBeInViewport();
-      expect(
-        (await scores.getByRole("heading").boundingBox())!.y,
-      ).toBeGreaterThanOrEqual(
-        (await nav.boundingBox())!.y + (await nav.boundingBox())!.height,
-      );
-      await nav.getByRole("button", { name: "Langkah berikutnya" }).click();
-      const next = result.getByRole("region", { name: "Langkah berikutnya" });
-      await expect(next).toBeFocused();
-      await expect(next).toBeInViewport();
-      if (width >= 1024)
-        expect(await transcript.evaluate((el) => el.scrollTop)).toBe(
-          transcriptScroll,
-        );
       expect(
         await page.evaluate(() => document.documentElement.scrollTop),
       ).toBe(0);
@@ -268,10 +232,6 @@ test.describe("KETIK Telaah (hermetic)", () => {
     await expect(result.getByText("Cara memperbaiki Probing.")).toBeVisible();
 
     // Ejaan: menyebut nomor pesan, tingkat dalam bahasa Indonesia.
-    await result
-      .getByRole("navigation", { name: "Lompat ke bagian" })
-      .getByRole("button", { name: /Ejaan/ })
-      .click();
     const finding = result.getByRole("button", { name: /Pesan 2/ });
     await expect(finding).toContainText("tagihn");
     await expect(finding).toContainText("tagihan");
@@ -325,10 +285,6 @@ test.describe("KETIK Telaah (hermetic)", () => {
     await expect(result.getByTestId("ketik-final-score")).toHaveText("82", {
       timeout: 20000,
     });
-    await result
-      .getByRole("navigation", { name: "Lompat ke bagian" })
-      .getByRole("button", { name: /Ejaan/ })
-      .click();
     await expect(result.getByRole("button", { name: /Pesan 2/ })).toContainText(
       "tagihn",
     );
@@ -500,18 +456,10 @@ test.describe("KETIK Telaah (hermetic)", () => {
       },
     ]);
     const result = page.getByRole("region", { name: "Hasil telaah" });
-    await result
-      .getByRole("navigation", { name: "Lompat ke bagian" })
-      .getByRole("button", { name: /Perbaiki/ })
-      .click();
     await expect(result).toContainText(
       "Belum ada langkah atau estimasi waktu.",
     );
     await expect(result).toContainText("Verifikasi terlambat");
-    await result
-      .getByRole("navigation", { name: "Lompat ke bagian" })
-      .getByRole("button", { name: /Sudah baik/ })
-      .click();
     await expect(result).toContainText(
       "Sapaan sopan dan menyebut panggilan konsumen.",
     );

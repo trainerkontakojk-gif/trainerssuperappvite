@@ -62,6 +62,12 @@ test.describe("Telefun Telaah (hermetic)", () => {
       }),
     ).toBeVisible();
     await expect(menu).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "Perbaiki ini dulu" }),
+    ).toBeInViewport();
+    await expect(
+      page.getByRole("navigation", { name: "Lompat ke bagian" }),
+    ).toHaveCount(0);
     const mobile = (page.viewportSize()?.width ?? 0) < 1024;
     if (mobile) {
       await expect(source).toBeHidden();

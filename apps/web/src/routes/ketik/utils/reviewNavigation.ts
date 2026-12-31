@@ -17,16 +17,8 @@ export function focusReviewTarget(target: HTMLElement): void {
     ) {
       const rect = target.getBoundingClientRect();
       const box = pane.getBoundingClientRect();
-      const navigation = target
-        .closest("#ketik-review-result")
-        ?.querySelector<HTMLElement>('nav[aria-label="Lompat ke bagian"]');
-      const inset = navigation
-        ? navigation.getBoundingClientRect().height +
-          parseFloat(getComputedStyle(pane).paddingTop) +
-          12
-        : 0;
-      // Tall sections must start below the sticky nav, not above the viewport.
-      const offset = Math.max(inset, (pane.clientHeight - rect.height) / 2);
+      // A target taller than the pane starts at its top edge.
+      const offset = Math.max(0, (pane.clientHeight - rect.height) / 2);
       pane.scrollBy({
         top: rect.top - box.top - offset,
         behavior,

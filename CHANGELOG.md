@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-31
 
+- fix(telaah): Hapus baris "Lompat ke bagian" di Telaah KETIK dan Telefun, sesuai mockup. Baris itu terpotong di HP dan mendorong "Perbaiki ini dulu" ke bawah. `@hp`
 - test(web): Pergantian tema di tes browser menunggu sampai tidak ada transisi yang berjalan, bukan janji `finished` dari transisi yang sudah dibatalkan browser, sehingga tes bukti Telaah KETIK di HP tidak macet.
 - fix(telefun): Panggilan yang koneksinya putus sebelum rekaman berisi suara tetap menampilkan "Panggilan terputus" dan penyebabnya, tidak lagi tertimpa "Panggilan belum dapat dimulai". `telefun-call.spec.ts`, `@hp`
 - fix(ketik): Label tautan pesan di Telaah tetap terbaca pada tema gelap.

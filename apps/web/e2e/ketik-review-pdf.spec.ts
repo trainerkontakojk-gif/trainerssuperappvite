@@ -344,7 +344,6 @@ test("PDF sesi mencetak tampilan telaah dan percakapan seperti di aplikasi", asy
     "Putar ulang chat",
     "Sembunyikan telaah",
     "Unduh transkrip",
-    "Lompat ke bagian",
   ])
     expect(printed).not.toContain(squash(chrome));
   // Seluruh percakapan tercetak, tidak terpotong panel gulir.
