@@ -19,7 +19,7 @@
     "start": "tsx src/server.ts"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.120.1",
+    "@supabase/supabase-js": "^2.121.0",
     "@trainers/types": "workspace:*",
     "https-proxy-agent": "7.0.6",
     "tsx": "^4.23.16",
