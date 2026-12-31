@@ -1,10 +1,9 @@
-import { useRef, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import type {
   TelefunTranscriptEntry,
   VoiceQualityAssessment,
 } from "@trainers/types";
-import { focusReviewTarget } from "../utils/contentMarks";
 import { buildTelefunReviewView } from "../utils/reviewView";
 import type { CallRecord } from "../types";
 import {
@@ -113,7 +112,7 @@ export function ReviewResult({
   highlightedId?: string | null;
   clockOf?: LineClock;
 }) {
-  const { content, score, aspects, profile, toFix, good, nextSteps, change } =
+  const { content, score, profile, toFix, good, nextSteps, change } =
     buildTelefunReviewView(record, assessment, previous);
   const running =
     reviewRun.status === "requesting" ||
@@ -121,40 +120,6 @@ export function ReviewResult({
     reviewRun.status === "waiting";
   const uncertain =
     reviewRun.status === "unknown" || reviewRun.status === "rechecking";
-  const root = useRef<HTMLElement | null>(null);
-  const jump = (id: string) => {
-    const element = root.current?.querySelector<HTMLElement>(`#${id}`);
-    if (element) {
-      const disclosure = element.closest("details");
-      if (disclosure) disclosure.open = true;
-      focusReviewTarget(element);
-    }
-  };
-  const navigation = [
-    {
-      id: "summary",
-      label: "Ringkasan",
-      show: Boolean(content?.caseCore || profile),
-    },
-    {
-      id: "fix",
-      label: `Perbaiki ${toFix.length}`,
-      show: !content || toFix.length > 0 || nextSteps.length > 0,
-    },
-    {
-      id: "questions",
-      label: `Pertanyaan ${content?.consumerPoints.length ?? 0}`,
-      show: true,
-    },
-    { id: "scores", label: "Alasan skor", show: aspects.length > 0 },
-    {
-      id: "good",
-      label: `Sudah baik ${good.length}`,
-      show: !content || good.length > 0 || assessment.strengths.length > 0,
-    },
-    { id: "notes", label: "Catatan trainer", show: true },
-  ];
-
   return (
     <>
       <ScoreBlock
@@ -213,30 +178,6 @@ export function ReviewResult({
           Hasil sebelumnya tetap ditampilkan. Coba lagi beberapa saat lagi.
         </p>
       )}
-
-      <nav
-        ref={(element) => {
-          root.current = element?.parentElement ?? null;
-        }}
-        aria-label="Lompat ke bagian"
-        className="sticky top-0 z-10 flex shrink-0 gap-1 overflow-x-auto border-b border-border bg-surface-elevated py-2 print:hidden"
-      >
-        {navigation
-          .filter((item) => item.show)
-          .map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => {
-                if (item.id === "notes") onNotesOpenChange(true);
-                jump(`telefun-review-${item.id}`);
-              }}
-              className="min-h-[44px] shrink-0 whitespace-nowrap rounded-md px-3 text-label font-medium text-fg2 hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              {item.label}
-            </button>
-          ))}
-      </nav>
 
       <ReviewSection id="fix" title="Perbaiki ini dulu">
         {!content ? (
@@ -365,8 +306,7 @@ export function ReviewResult({
       <section
         id="telefun-review-notes"
         aria-labelledby="telefun-review-notes-title"
-        tabIndex={-1}
-        className="shrink-0 outline-none focus:ring-2 focus:ring-ring"
+        className="shrink-0"
       >
         <details
           id="telefun-trainer-notes"
@@ -403,9 +343,8 @@ function ReviewSection({
     <section
       id={`telefun-review-${id}`}
       aria-labelledby={`telefun-review-${id}-title`}
-      tabIndex={-1}
       className={cn(
-        "flex shrink-0 flex-col gap-2 border-t border-border pt-4 outline-none focus:ring-2 focus:ring-ring",
+        "flex shrink-0 flex-col gap-2 border-t border-border pt-4",
         id === "fix" && "border-t-2 border-t-foreground",
       )}
     >

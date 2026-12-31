@@ -41,7 +41,7 @@ test.describe("Telefun Telaah (hermetic)", () => {
     await assertLocalDevOnlyTarget(APP_ORIGIN);
   });
 
-  test("kolom telaah: navigasi hanya menggulir panel, aspek membuka alasan, dan sembunyikan/tampilkan", async ({
+  test("kolom telaah: aspek membuka alasan tanpa menggulir panel lain, dan sembunyikan/tampilkan", async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -82,27 +82,12 @@ test.describe("Telefun Telaah (hermetic)", () => {
       name: "Rekaman dan transkrip",
     });
     const widthBefore = (await transcript.boundingBox())!.width;
-    const navigation = result.getByRole("navigation", {
-      name: "Lompat ke bagian",
-    });
-    await navigation
-      .getByRole("button", { name: "Pertanyaan 2", exact: true })
-      .click();
-    const questions = result.getByRole("region", {
-      name: "Pertanyaan konsumen",
-    });
-    await expect(questions).toBeFocused();
-    expect(await result.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
-    expect((await questions.boundingBox())!.y).toBeGreaterThanOrEqual(
-      (await navigation.boundingBox())!.y +
-        (await navigation.boundingBox())!.height,
-    );
-    expect((await header.boundingBox())!.y).toBe(top);
-    expect(await transcript.evaluate((el) => el.scrollTop)).toBe(0);
     const aspect = result.locator("#telefun-score-intonation");
     await aspect.locator("summary").click();
     await expect(aspect).toHaveAttribute("open", "");
     await expect(aspect.locator("summary")).toBeFocused();
+    expect((await header.boundingBox())!.y).toBe(top);
+    expect(await transcript.evaluate((el) => el.scrollTop)).toBe(0);
     await (await reviewAction(page, "Sembunyikan telaah")).click();
     await expect(result).toHaveCount(0);
     const rail = page.getByRole("complementary", {
@@ -117,18 +102,9 @@ test.describe("Telefun Telaah (hermetic)", () => {
     await expect(result).toBeVisible();
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 900 });
-      await navigation
-        .getByRole("button", { name: "Ringkasan", exact: true })
-        .click();
       expect(
         await result.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
       ).toBe(true);
-      expect(
-        await navigation.evaluate((el) => getComputedStyle(el).position),
-      ).toBe("sticky");
-      expect(
-        await navigation.evaluate((el) => el.clientHeight),
-      ).toBeGreaterThanOrEqual(44);
       await page.screenshot({
         path: test.info().outputPath(`telefun-column-${width}.png`),
       });
@@ -177,10 +153,7 @@ test.describe("Telefun Telaah (hermetic)", () => {
     ).toBeVisible();
     expect(counts).toEqual({ annotations: 1, summary: 1 });
     await disclosure.locator("summary").click();
-    await result
-      .getByRole("navigation")
-      .getByRole("button", { name: "Catatan trainer" })
-      .click();
+    await disclosure.locator("summary").click();
     await expect(disclosure).toHaveAttribute("open", "");
     await expect(
       result.getByText("Ganti eee dengan kalimat jeda."),

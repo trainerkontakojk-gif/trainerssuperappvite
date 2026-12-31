@@ -104,10 +104,7 @@ test("trainer membuka sesi Telefun rekan di layar Telaah hanya-baca", async ({
     page.getByRole("button", { name: "Unduh rekaman" }),
   ).toBeEnabled();
 
-  await page
-    .getByRole("button", { name: /Catatan trainer/ })
-    .first()
-    .click();
+  await page.locator("#telefun-trainer-notes > summary").click();
   await expect(page.getByText("Catatan dari rekan trainer.")).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Tambah catatan" }),

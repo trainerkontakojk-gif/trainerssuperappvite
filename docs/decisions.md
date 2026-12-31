@@ -2,6 +2,7 @@
 
 Satu baris per keputusan, terbaru di atas: tanggal, keputusannya, siapa yang memutuskan, dan alasan singkat. Untuk desain teknis yang panjang, pakai file di `docs/adr/`. Aturan yang dihapus dari `AGENTS.md` saat ditinjau juga dicatat di sini.
 
+- 2026-12-31: Telaah KETIK dan Telefun tidak lagi punya baris "Lompat ke bagian". Isinya dibaca berurutan, dan "Perbaiki ini dulu" langsung di bawah skor. (Fajar)
 - 2026-12-31: Telaah KETIK, PDKT, dan Telefun mengutamakan skor, perbaikan utama, dan pertanyaan konsumen. Pertanyaan terjawab bisa dibuka sesuai kebutuhan. Bukti tampil berdampingan di desktop dan melalui panel bawah di HP. Grafik radar Telefun diganti daftar aspek yang dapat dibuka. (Mockup disetujui Fajar)
 - 2026-12-31: Di Telaah Telefun, koneksi putus atau respons yang tidak terbaca tidak dianggap gagal: status ditanyakan ke server, dan bila server tidak bisa ditanya halaman menulis statusnya belum diketahui dengan tombol Periksa status. Hasil lama tetap tampil selama telaah ulang, dan hasil lama yang tidak berubah ditulis sebagai telaah ulang yang belum berhasil. Permintaan penilaian tidak pernah dikirim ulang otomatis karena berbiaya. (Perbaikan diminta Fajar, kalimatnya keputusan implementasi)
 - 2026-12-31: Di Telaah KETIK dan Telefun, "Belum ada balasan/jawaban agen" hanya untuk poin berstatus Belum terjawab. Poin Terjawab atau Sebagian yang kutipannya tidak ditemukan ditulis apa adanya, tanpa mengubah status dari AI dan tanpa menampilkan kutipan yang tidak terverifikasi. (Perbaikan diminta Fajar, kalimatnya keputusan implementasi)

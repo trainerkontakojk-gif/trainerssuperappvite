@@ -103,32 +103,6 @@ export function ReviewResult({
     });
     return () => cancelAnimationFrame(frame);
   }, [selected]);
-  const jump = (id: string) => {
-    const element = root.current?.querySelector<HTMLElement>(
-      `#ketik-review-${id}`,
-    );
-    if (element) focusReviewTarget(element);
-  };
-  const navigation = [
-    {
-      id: "fix",
-      label: `Perbaiki ${fixes.length + review.weaknesses.length}`,
-      show: fixes.length + review.weaknesses.length > 0,
-    },
-    {
-      id: "questions",
-      label: `Pertanyaan ${points?.length ?? 0}`,
-      show: !!points?.length,
-    },
-    { id: "scores", label: "Alasan skor", show: guidance.length > 0 },
-    {
-      id: "good",
-      label: `Sudah baik ${good.length || review.strengths.length}`,
-      show: good.length + review.strengths.length > 0,
-    },
-    { id: "typo", label: `Ejaan ${typos.length}`, show: typos.length > 0 },
-    { id: "next", label: "Langkah berikutnya", show: nextSteps.length > 0 },
-  ].filter((item) => item.show);
   const answered = orderedPoints.filter(
     ({ point }) => point.status === "answered",
   );
@@ -199,24 +173,6 @@ export function ReviewResult({
           </strong>{" "}
           Hasil sebelumnya tetap ditampilkan. Coba lagi beberapa saat lagi.
         </p>
-      )}
-
-      {navigation.length > 0 && (
-        <nav
-          aria-label="Lompat ke bagian"
-          className="sticky top-0 z-10 flex gap-1 overflow-x-auto border-b print:hidden border-border bg-surface-elevated py-2"
-        >
-          {navigation.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => jump(item.id)}
-              className="min-h-[44px] shrink-0 whitespace-nowrap rounded-md px-3 text-label text-fg2 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              {item.label}
-            </button>
-          ))}
-        </nav>
       )}
 
       <ReviewSection id="fix" title="Perbaiki ini dulu">
@@ -538,9 +494,8 @@ function ReviewSection({
     <section
       id={`ketik-review-${id}`}
       aria-labelledby={`ketik-review-${id}-title`}
-      tabIndex={-1}
       className={cn(
-        "flex flex-col gap-2 border-t border-border pt-4 outline-none focus:ring-2 focus:ring-ring",
+        "flex flex-col gap-2 border-t border-border pt-4",
         id === "fix" && "border-t-2 border-t-foreground",
       )}
     >
