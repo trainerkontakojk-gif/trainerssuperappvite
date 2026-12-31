@@ -453,6 +453,49 @@ test.describe("Telefun panggilan (hermetic, mikrofon palsu)", () => {
     );
   }
 
+  test(
+    "koneksi putus sebelum rekaman berisi suara: pesan tetap menyebut koneksi",
+    { tag: "@hp" },
+    async ({ page }, testInfo) => {
+      // A call cut right after pickup leaves the recorders without any data.
+      await page.addInitScript(() => {
+        Object.defineProperty(MediaRecorder.prototype, "ondataavailable", {
+          get: () => null,
+          set: () => {},
+        });
+        const start = MediaRecorder.prototype.start;
+        MediaRecorder.prototype.start = function (timeslice) {
+          this.addEventListener("stop", () => {
+            const root = document.documentElement;
+            root.dataset.recordersStopped = String(
+              Number(root.dataset.recordersStopped ?? 0) + 1,
+            );
+          });
+          start.call(this, timeslice);
+        };
+      });
+      await mockTelefunVoiceServer(page, NEW_ID, [], {
+        closeAfterFirstInput: true,
+        closeAfterFirstInputCode: 1005,
+      });
+      const audit = await open(page, "/telefun", callMocks());
+      const call = await startFromPicker(page);
+      const alert = call.getByRole("alert");
+      await expect(alert).toBeVisible({ timeout: 20000 });
+      // The empty recording is reported only after both recorders stop.
+      await expect(page.locator("html")).toHaveAttribute(
+        "data-recorders-stopped",
+        "2",
+      );
+      await expect(alert).toContainText(
+        "Koneksi panggilan terputus. Periksa internet Anda, lalu coba panggil lagi.",
+      );
+      await expect(alert.getByRole("heading")).toHaveText("Panggilan terputus");
+      await page.screenshot({ path: testInfo.outputPath("pesan.png") });
+      expectHermetic(audit);
+    },
+  );
+
   test("server mengakhiri panggilan di batas durasi: tersimpan dan masuk Telaah, tanpa pesan gagal", async ({
     page,
   }) => {

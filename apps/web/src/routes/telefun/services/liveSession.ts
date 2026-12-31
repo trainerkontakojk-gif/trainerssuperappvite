@@ -113,6 +113,8 @@ export class LiveSession {
   private recorderStopPromise: Promise<void> = Promise.resolve();
   private recordingCaptureFailed = false;
   private captureFailureReported = false;
+  /** Set once the socket closed with an error that was already reported. */
+  private closeErrorReported = false;
   private hasEmittedRecording = false;
 
   private isMuted: boolean = false;
@@ -413,6 +415,7 @@ export class LiveSession {
             severity: mapped.severity,
           })
         ) {
+          this.closeErrorReported = true;
           this.onError(
             this.lastLocalError ??
               Object.assign(new Error(mapped.message), {
@@ -1569,7 +1572,9 @@ export class LiveSession {
       "Rekaman panggilan tidak lengkap. Panggilan tidak akan ditelaah.",
     );
     this.lastLocalError = error;
-    this.onError(error);
+    // A lost connection often leaves the recording incomplete; the connection
+    // stays the reported cause.
+    if (!this.closeErrorReported) this.onError(error);
     this.onStatusChange("Gagal");
   }
 
