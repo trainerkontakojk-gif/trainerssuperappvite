@@ -372,6 +372,7 @@ function StaffHistory({
             item={item}
             status={evaluation.status}
             result={evaluation.result}
+            error={evaluation.error}
             onInbox={back}
             inboxLabel="Kembali ke riwayat"
           />
