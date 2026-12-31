@@ -358,7 +358,7 @@ Kartu per entitas diperbolehkan ketika setiap kartu adalah target navigasi yang 
 
 - Tampilkan label "Perlu perbaikan" untuk aspek <75; alasan dan saran tidak dibatasi ambang skor.
 - Pisahkan "Alasan penilaian" beserta kutipan "Di balasan Anda" dari "Saran latihan". Alasan hanya memakai `edu.dimensionExplanations` yang diterima backend; angka skor tidak menjadi diagnosis tersendiri.
-- Bila alasan dengan kutipan belum tersedia, nyatakan kondisi itu dan arahkan ke telaah ulang. Histori lama tetap dapat dibaca tanpa membuat bukti pengganti.
+- Bila alasan dengan kutipan belum tersedia, nyatakan kondisi itu. Arahkan ke telaah ulang hanya bila pembaca punya tombolnya untuk telaah itu. Histori lama tetap dapat dibaca tanpa membuat bukti pengganti.
 
 ## 6. Motion & Animation
 

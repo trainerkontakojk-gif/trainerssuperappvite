@@ -10,6 +10,7 @@ const EVALUATION_RETRY_START_GRACE_MS = 15_000;
 export interface PdktEvaluationEntry {
   result: any | null;
   status: MailboxReviewState["status"];
+  /** With `completed`: the last re-review failed and `result` is the earlier one. */
   error: string | null;
   /** Seeded from a summary history row: `result` holds only the score. */
   partial?: boolean;
@@ -217,6 +218,7 @@ export function usePdktEvaluations({
             if (retryStartDeadline) {
               if (
                 (response.evaluation_status === "failed" ||
+                  response.evaluation_error ||
                   response.recovery === "retry_available") &&
                 Date.now() < retryStartDeadline
               ) {

@@ -352,6 +352,118 @@ test("rejected re-review preserves the completed score and retry action", async 
   expectHermetic(audit);
 });
 
+test(
+  "failed re-review keeps the previous score, says so, and can be retried",
+  { tag: "@hp" },
+  async ({ page }, info) => {
+    const retryEval = "POST /api/v1/pdkt/history/retry-eval";
+    let outcome: Record<string, unknown> = {
+      evaluation_status: "completed",
+      evaluation: completed.evaluation,
+      evaluation_error: null,
+    };
+    let processingPolls = 0;
+    const audit = await openHermeticShell(page, {
+      path: "/pdkt?ruang=1&email=resilience-mail&tahap=telaah",
+      apiMocks: [
+        {
+          method: "POST",
+          path: "/api/v1/pdkt/history/retry-eval",
+          body: { success: true, message: "Evaluation retrying." },
+        },
+        ...mocks(mail("replied", completed.id), [completed]),
+      ],
+      beforeNavigate: async (target) => {
+        await target.route(
+          `**/api/v1/pdkt/history/eval/${completed.id}`,
+          (route) => {
+            if (outcome.evaluation_status === "processing") processingPolls++;
+            return route.fulfill({ json: { success: true, data: outcome } });
+          },
+        );
+        // Daftar riwayat membaca baris server yang sama dengan hasil telaah.
+        await target.route(/\/api\/v1\/pdkt\/history(\?.*)?$/, (route) =>
+          route.fulfill({
+            json: { success: true, data: [{ ...completed, ...outcome }] },
+          }),
+        );
+      },
+    });
+    const score = page.getByTestId("pdkt-review-score");
+    const failure = page
+      .getByRole("alert")
+      .filter({ hasText: "Telaah ulang belum berhasil" });
+    await expect(score).toHaveText("85");
+    await expect(failure).toHaveCount(0);
+
+    outcome = { ...outcome, evaluation_status: "processing" };
+    const retry = page.getByRole("button", {
+      name: "Telaah ulang",
+      exact: true,
+    });
+    await retry.click();
+    await waitForMockedApi(audit, [retryEval]);
+    await expect(page.getByText("Sedang ditelaah AI…")).toBeVisible();
+
+    await expect.poll(() => processingPolls, { timeout: 10_000 }).toBe(1);
+
+    // Server mengembalikan hasil lama beserta kode kegagalan telaah ulang.
+    outcome = {
+      ...outcome,
+      evaluation_status: "completed",
+      evaluation_error: "ai_unavailable",
+    };
+    await expect(failure).toBeVisible({ timeout: 10_000 });
+    await expect(failure).toContainText("Hasil sebelumnya tetap ditampilkan");
+    await expect(score).toHaveText("85");
+    await expect(page.getByText("Telaah gagal", { exact: true })).toHaveCount(
+      0,
+    );
+    await expect(retry).toBeVisible();
+    await page.screenshot({
+      path: info.outputPath("telaah-ulang-gagal.png"),
+      fullPage: true,
+    });
+    expectHermetic(audit);
+  },
+);
+
+test("stalled re-review still shows the previous score", { tag: "@hp" }, async ({
+  page,
+}) => {
+  const audit = await openHermeticShell(page, {
+    path: "/pdkt?ruang=1&email=resilience-mail&tahap=telaah",
+    apiMocks: [
+      {
+        method: "GET",
+        path: `/api/v1/pdkt/history/eval/${completed.id}`,
+        body: {
+          success: true,
+          data: {
+            evaluation_status: "processing",
+            evaluation: completed.evaluation,
+            evaluation_error: null,
+            recovery: "retry_available",
+          },
+        },
+      },
+      ...mocks(mail("replied", completed.id), [
+        { ...completed, evaluation_status: "processing" },
+      ]),
+    ],
+  });
+  await expect(page.getByTestId("pdkt-review-score")).toHaveText("85", {
+    timeout: 15_000,
+  });
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Telaah ulang belum berhasil" }),
+  ).toContainText("Hasil sebelumnya tetap ditampilkan");
+  await expect(
+    page.getByRole("button", { name: "Telaah ulang", exact: true }),
+  ).toBeVisible();
+  expectHermetic(audit);
+});
+
 test("stalled review offers an explicit retry without claiming it failed", async ({
   page,
 }) => {
@@ -595,3 +707,73 @@ test("partial mailbox deletion keeps the refused email and reports both counts",
   await expect(list.getByText(allowed.subject, { exact: true })).toBeHidden();
   expectHermetic(audit);
 });
+
+const NO_REASON =
+  "Alasan penilaian dengan kutipan belum tersedia untuk aspek ini.";
+
+for (const [label, marks, canRerun] of [
+  [
+    "complete review states a missing explanation without advising a re-review",
+    {
+      annotations: [],
+      consumerPoints: [
+        {
+          quote: "Mohon periksa tagihan saya.",
+          summary: "Periksa tagihan",
+          status: "answered",
+          reason: null,
+        },
+      ],
+    },
+    false,
+  ],
+  [
+    "incomplete review advises a re-review together with its button",
+    {},
+    true,
+  ],
+] as const) {
+  test(label, { tag: "@hp" }, async ({ page }, info) => {
+    const reviewed = {
+      ...completed,
+      evaluation: { ...completed.evaluation, ...marks },
+    };
+    const audit = await openHermeticShell(page, {
+      path: "/pdkt?ruang=1&email=resilience-mail&tahap=telaah",
+      apiMocks: [
+        {
+          method: "GET",
+          path: `/api/v1/pdkt/history/eval/${completed.id}`,
+          body: {
+            success: true,
+            data: {
+              evaluation_status: "completed",
+              evaluation: reviewed.evaluation,
+              evaluation_error: null,
+            },
+          },
+        },
+        ...mocks(mail("replied", completed.id), [reviewed]),
+      ],
+    });
+    const breakdown = page.getByRole("region", { name: "Rincian skor" });
+    await expect(breakdown.getByText(NO_REASON).first()).toBeVisible();
+    await expect(breakdown.getByText(NO_REASON)).toHaveCount(5);
+    const button = page.getByRole("button", {
+      name: "Telaah ulang",
+      exact: true,
+    });
+    const advice = breakdown.getByText("Telaah ulang dapat melengkapinya.");
+    await expect(button).toHaveCount(canRerun ? 1 : 0);
+    await expect(advice).toHaveCount(canRerun ? 5 : 0);
+    if (canRerun)
+      await expect(
+        page.getByRole("region", { name: "Telaah lama tanpa penanda" }),
+      ).toContainText("Telaah ulang untuk melihat tandanya");
+    await page.screenshot({
+      path: info.outputPath("saran-telaah-ulang.png"),
+      fullPage: true,
+    });
+    expectHermetic(audit);
+  });
+}

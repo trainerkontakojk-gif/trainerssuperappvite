@@ -4,8 +4,11 @@ import { pdktReviewDimensionRows } from "../utils/reviewSummary";
 
 export function PdktScoreBreakdown({
   result,
+  canRerun,
 }: {
   result: PdktEvaluationResult;
+  /** Pembaca ini punya tombol "Telaah ulang" untuk telaah ini. */
+  canRerun: boolean;
 }) {
   const rows = pdktReviewDimensionRows(result);
   if (rows.length === 0) return null;
@@ -60,7 +63,7 @@ export function PdktScoreBreakdown({
             ) : (
               <p className="text-label leading-6 text-muted-foreground">
                 Alasan penilaian dengan kutipan belum tersedia untuk aspek ini.
-                Telaah ulang dapat melengkapinya.
+                {canRerun && " Telaah ulang dapat melengkapinya."}
               </p>
             )}
             {row.tip && (
