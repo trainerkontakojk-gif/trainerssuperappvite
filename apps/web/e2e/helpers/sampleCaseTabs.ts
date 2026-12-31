@@ -141,7 +141,10 @@ export async function expectAccessibleSampleTabs(
   }
 
   // Forced colors menghapus latar; garis penanda tetap ada.
+  // Tunggu daftar beralih dari chip HP ke daftar laptop; garis penanda hanya
+  // ada di daftar laptop.
   await page.setViewportSize({ width: DESKTOP_WIDTH, height: 900 });
+  await expect(list).toHaveAttribute("aria-orientation", "vertical");
   await page.emulateMedia({ forcedColors: "active" });
   const forced = (await readIndicators(tabs)).find((tab) => tab.selected);
   expect(forced?.start ?? 0).toBeGreaterThanOrEqual(2);
