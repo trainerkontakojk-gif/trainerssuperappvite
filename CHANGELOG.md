@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-31
 
+- test(web): pemeriksaan tab "Contoh telaah" menunggu daftar beralih dari tampilan HP ke laptop sebelum membaca garis penanda, supaya tidak gagal acak di CI (`klasik-landing.spec.ts`, 31 Des) dan menahan deploy.
 - fix(telefun): Koneksi yang putus saat Telaah atau Telaah ulang berjalan tidak lagi langsung ditulis gagal. Halaman menanyakan status ke server: hasil baru ditampilkan, telaah yang masih berjalan ditunggu, dan yang gagal ditulis gagal. Bila server juga tidak bisa ditanya, muncul "Status telaah belum bisa diperiksa" dengan tombol Periksa status. Hasil lama tetap tampil dan tidak pernah disebut hasil baru; penilaian tidak dikirim ulang otomatis. `telefun-telaah-koneksi-putus.spec.ts`, termasuk `@hp`
 - fix(telaah): Di Telaah KETIK dan Telefun, poin "Terjawab" atau "Sebagian" yang kutipan jawabannya tidak ditemukan tidak lagi ditulis "Belum ada balasan/jawaban agen", tetapi "Kutipan jawaban agen tidak ditemukan di percakapan ini." Berlaku juga untuk hasil lama, Riwayat Admin & Trainer, dan PDF. Status dari AI tidak berubah.
 - fix(pdkt): Saran "Telaah ulang" di layar Telaah hanya muncul bila tombolnya ada. Telaah lengkap tanpa alasan per aspek dan tampilan hanya-baca kini hanya menyebut apa yang belum tersedia. `pdkt-resilience.spec.ts` termasuk `@hp`, `practice-staff-history-pdkt-review.spec.ts`
