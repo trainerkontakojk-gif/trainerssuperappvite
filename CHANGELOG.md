@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2026-12-31
 
+- ci(telefun): verifikasi image Linux AMD64 dan pembanding TinyASR dengan suara sintetis di PR tanpa publikasi image.
 - feat(telefun): pengelola model dapat mengaktifkan perbandingan transkrip agen dengan TinyASR untuk sesi baru tanpa mengubah nilai.
 
 ## 2026-12-30

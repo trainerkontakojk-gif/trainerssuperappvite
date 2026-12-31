@@ -1,0 +1,50 @@
+name: Telefun native Linux
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/telefun-tinyasr.yml"
+      - "Dockerfile.render"
+      - "Dockerfile.render.dockerignore"
+      - "scripts/telefun/tinyasr/**"
+      - "apps/api/src/lib/telefun-tinyasr.ts"
+
+permissions:
+  contents: read
+
+jobs:
+  tinyasr-linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: Dockerfile.render
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: telefun:verify
+      - name: Run the Telefun decoder offline with Indonesian speech
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends espeak-ng
+          espeak-ng -v id -s 135 -w "$RUNNER_TEMP/voice.wav" 'Selamat pagi. Terima kasih telah menghubungi kami. Ada yang bisa saya bantu hari ini?'
+          docker run --rm --network none --cpus 1 -i -w /app/apps/api telefun:verify \
+            node --import tsx --input-type=module -e '
+              import { readFileSync } from "node:fs";
+              import { execFileSync } from "node:child_process";
+              import { compareAgentTranscript } from "./src/lib/telefun-tinyasr.ts";
+              const webm = execFileSync("ffmpeg", ["-v","error","-i","pipe:0","-c:a","libopus","-f","webm","pipe:1"], {input:readFileSync(0)});
+              process.exitCode = 1;
+              const log = console.info;
+              console.info = (message, data) => {
+                log(message, data);
+                if (message === "[telefun-tinyasr] comparison" && data.tinyasr.words > 0) process.exitCode = 0;
+              };
+              compareAgentTranscript(webm, "Selamat pagi");
+            ' < "$RUNNER_TEMP/voice.wav"
