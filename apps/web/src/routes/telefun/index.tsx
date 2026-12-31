@@ -296,9 +296,24 @@ export default function TelefunLanding() {
       return;
     }
 
+    // The shared model in Monitoring may have changed since this page opened.
+    let current = settings;
+    if (!retryConfig) {
+      try {
+        const data = await getTelefunSettings();
+        current = data ? parseTelefunSettings(data) : DEFAULT_TELEFUN_SETTINGS;
+        setSettings(current);
+      } catch {
+        notify.error(
+          "Pengaturan belum bisa diperiksa, jadi panggilan belum dimulai. Coba lagi.",
+        );
+        return;
+      }
+    }
+
     // The participant's assignment replaces this account's training settings.
     // Only admins and trainers practise as themselves without a participant.
-    let training = settings;
+    let training = current;
     if (
       !retryConfig &&
       (selection.type === "participant" || !canPickParticipant)
@@ -308,7 +323,7 @@ export default function TelefunLanding() {
           selection.type === "participant" ? selection.participantId : null,
         );
         if (assigned)
-          training = parseTelefunSettings({ ...settings, ...assigned });
+          training = parseTelefunSettings({ ...current, ...assigned });
       } catch {
         notify.error(
           "Penugasan belum bisa diperiksa, jadi panggilan belum dimulai. Coba lagi.",

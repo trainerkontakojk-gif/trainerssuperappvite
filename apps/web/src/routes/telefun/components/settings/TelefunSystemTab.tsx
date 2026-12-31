@@ -87,11 +87,17 @@ export function TelefunSystemTab({
       <SettingsModelSection
         description="Model suara yang memerankan konsumen selama panggilan."
         models={TELEFUN_LIVE_MODELS}
-        defaultModelId={DEFAULT_TELEFUN_LIVE_MODEL_ID}
+        defaultModelId={
+          draft.telefunDefaultModelId ?? DEFAULT_TELEFUN_LIVE_MODEL_ID
+        }
         value={draft.telefunModelId}
         onChange={onModelChange}
         container={container}
       >
+        <p className="text-label leading-5 text-fg2">
+          Bawaan ditetapkan admin atau trainer di Monitoring. Pilihan Anda hanya
+          berlaku untuk akun ini.
+        </p>
         {warning && (
           <p
             role="status"

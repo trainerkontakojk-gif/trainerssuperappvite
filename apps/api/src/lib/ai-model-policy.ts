@@ -2,6 +2,7 @@ import {
   AI_TASK_DEFINITIONS,
   AiTask,
   isAiTask,
+  hasFixedPerMinutePrice,
   eligibleModelsForTask,
   AiModelPolicyItem,
   AiModelPolicyAuditEntry,
@@ -114,6 +115,18 @@ export async function resolveTaskModel(
   return { modelId: def.codeDefault, source: "code" };
 }
 
+/** Models billed per minute carry their price in code, not in the Harga tab. */
+async function hasActivePrice(
+  admin: AdminClient,
+  modelId: string,
+  at?: Date,
+): Promise<boolean> {
+  return (
+    hasFixedPerMinutePrice(modelId) ||
+    (await readEffectivePricing(admin, modelId, at)) !== null
+  );
+}
+
 /**
  * Returns all task policies, eligible models, and pricing availability for Monitoring -> Model.
  */
@@ -133,7 +146,7 @@ export async function listTaskModelPolicies(
   const at = new Date();
   const pricedModels = await Promise.all(
     modelIds.map(async (id) =>
-      (await readEffectivePricing(admin, id, at)) ? id : null,
+      (await hasActivePrice(admin, id, at)) ? id : null,
     ),
   );
   const modelsWithPricing = new Set(pricedModels.filter((id) => id !== null));
@@ -202,9 +215,7 @@ export async function setTaskModelPolicy(
     );
   }
 
-  const pricing = await readEffectivePricing(admin, modelId);
-
-  if (!pricing) {
+  if (!(await hasActivePrice(admin, modelId))) {
     throw new AiModelPolicyError(
       400,
       "MODEL_NO_PRICING",

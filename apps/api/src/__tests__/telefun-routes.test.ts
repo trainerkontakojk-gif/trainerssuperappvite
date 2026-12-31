@@ -279,10 +279,17 @@ describe("Telefun OpenAI settings and session admission", () => {
     }));
     const upsert = vi.fn();
     mocks.createAdminClient.mockReturnValue({
-      from: vi.fn(() => ({
-        select: vi.fn(() => ({ eq: vi.fn(() => ({ maybeSingle })) })),
-        upsert,
-      })),
+      from: vi.fn((table: string) => {
+        // No shared Telefun model has been set in Monitoring.
+        const read = {
+          order: vi.fn(() => ({ limit: vi.fn(() => read) })),
+          maybeSingle:
+            table === "user_settings"
+              ? maybeSingle
+              : vi.fn(async () => ({ data: null, error: null })),
+        };
+        return { select: vi.fn(() => ({ eq: vi.fn(() => read) })), upsert };
+      }),
     });
 
     const response = await buildApp(telefunSettings).request("/settings");

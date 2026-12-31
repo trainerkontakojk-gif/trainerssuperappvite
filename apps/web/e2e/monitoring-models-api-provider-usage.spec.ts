@@ -430,6 +430,8 @@ test("Neon and Helium are in model catalogs and system-task policy options", asy
       AI_TASK_DEFINITIONS[item.task as keyof typeof AI_TASK_DEFINITIONS]
         .codeDefault,
     );
+    // The live call takes realtime models only; its list has its own spec.
+    if (item.task === "telefun_live") continue;
     // Helium's audio input is not verified, so Telefun assessment (audio)
     // does not offer it; Hydrogen is no longer offered anywhere.
     expect(

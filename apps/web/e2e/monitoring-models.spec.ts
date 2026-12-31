@@ -4,7 +4,7 @@ import {
   openHermeticShell,
   type ApiMock,
 } from "./helpers/hermeticShell";
-import { AI_TASK_DEFINITIONS } from "@trainers/types";
+import { AI_TASK_DEFINITIONS, TELEFUN_LIVE_MODELS } from "@trainers/types";
 import { assertLocalDevOnlyTarget } from "./helpers/sidakJadwalShiftingHarness";
 
 /**
@@ -332,3 +332,78 @@ test(
     expectHermetic(audit);
   },
 );
+
+test("trainer memilih model panggilan Telefun sebagai bawaan semua user", {
+  tag: "@hp",
+}, async ({ page }) => {
+  const path = "/api/v1/ai/monitoring/models";
+  const { label, description, codeDefault } = AI_TASK_DEFINITIONS.telefun_live;
+  const audit = await openHermeticShell(page, {
+    path: "/monitoring/model",
+    waitForUrl: /\/monitoring\/model/,
+    apiMocks: [
+      {
+        method: "GET",
+        path,
+        body: {
+          success: true,
+          data: {
+            items: [
+              {
+                task: "telefun_live",
+                label,
+                description,
+                modelId: codeDefault,
+                source: "code",
+                codeDefault,
+                eligible: TELEFUN_LIVE_MODELS.map(({ id, name, provider }) => ({
+                  id,
+                  name,
+                  provider,
+                  hasPricing: true,
+                })),
+                updatedBy: null,
+                updatedAt: null,
+              },
+            ],
+          },
+        },
+      },
+      {
+        method: "GET",
+        path: `${path}/audit`,
+        body: { success: true, data: { items: [] } },
+      },
+      {
+        method: "GET",
+        path: "/api/v1/ai/monitoring/thinking",
+        body: { success: true, data: { items: [], models: [] } },
+      },
+      {
+        method: "GET",
+        path: "/api/v1/ai/monitoring/thinking/audit",
+        body: { success: true, data: { items: [] } },
+      },
+      {
+        method: "PUT",
+        path: `${path}/telefun_live`,
+        body: { success: true, data: null },
+      },
+    ],
+  });
+
+  await page
+    .getByRole("row", { name: /Panggilan Telefun/ })
+    .getByRole("button", { name: "Ubah" })
+    .click();
+  const dialog = page.getByRole("dialog", { name: /Panggilan Telefun/ });
+  await expect(
+    dialog.getByText(/Menjadi model bawaan semua user/),
+  ).toBeVisible();
+  await dialog.getByRole("radio", { name: "Gemini 4 Live" }).check();
+  const saved = page.waitForRequest((request) => request.method() === "PUT");
+  await dialog.getByRole("button", { name: "Simpan perubahan" }).click();
+  expect((await saved).postDataJSON()).toEqual({ modelId: "gemini-4-live" });
+  await expect(dialog).toBeHidden();
+  expectHermetic(audit);
+});

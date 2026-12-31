@@ -55,6 +55,12 @@ the default scorer is GPT 6.3 Astra with GPT 6.1 Terra writing the report, and
 Gemini stays selectable under Monitoring → Model; the flow and score contract
 are in [`TELEFUN_ASSESSMENT_CONTRACT.md`](TELEFUN_ASSESSMENT_CONTRACT.md).
 
+The call model has a shared default, set by admin or trainer under Monitoring →
+Model ("Panggilan Telefun", task `telefun_live`). A user may pick another model
+for their own account until the default changes again; `GET /telefun/settings`
+resolves this with `telefunModelDefaultRevision`. Existing assignments keep the
+model saved with them.
+
 ## API and data access
 
 The API routes retain existing owner/auth/RLS and error behavior for:

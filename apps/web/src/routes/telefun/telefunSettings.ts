@@ -118,6 +118,10 @@ export type TelefunAppSettings = {
   telefunModelId: string;
   telefunTransport?: TelefunTransport;
   telefunModelWarningReason?: TelefunLiveModelWarningReason;
+  /** Shared default from Monitoring; absent until it is first set there. */
+  telefunDefaultModelId?: string;
+  /** Default this account's model was picked under; echoed back on save. */
+  telefunModelDefaultRevision?: string | null;
   /** Per call, from /telefun?prompt=lama; never saved with the settings. */
   promptVariant?: "lama";
   activeScenario?: TelefunScenario;
@@ -763,6 +767,21 @@ export function parseTelefunSettings(
   delete (normalized as unknown as Record<string, unknown>)
     .simulationChallengeTypes;
   return normalized;
+}
+
+/** Pengaturan pabrik, dengan model bawaan dari Monitoring bila sudah diatur. */
+export function telefunSettingsDefaults(
+  current: TelefunAppSettings,
+): TelefunAppSettings {
+  const { telefunDefaultModelId, telefunModelDefaultRevision } = current;
+  if (!telefunDefaultModelId) return DEFAULT_TELEFUN_SETTINGS;
+  return {
+    ...DEFAULT_TELEFUN_SETTINGS,
+    selectedModel: telefunDefaultModelId,
+    telefunModelId: telefunDefaultModelId,
+    telefunDefaultModelId,
+    telefunModelDefaultRevision,
+  };
 }
 
 export const DEFAULT_CONSUMER_TYPES: TelefunConsumerType[] = [

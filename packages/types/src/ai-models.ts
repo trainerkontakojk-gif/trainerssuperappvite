@@ -378,6 +378,12 @@ export function isGptLiveModel(
   return isRelayLiveModel(model) && model.realtime.relay.protocol === "gpt-live";
 }
 
+/** Billed per voice minute at a published rate, so it needs no pricing row. */
+export function hasFixedPerMinutePrice(modelId: string): boolean {
+  const model = getTelefunLiveModel(modelId);
+  return model?.provider === "elevenlabs" || isGptLiveModel(model);
+}
+
 export function getTelefunLiveModel(
   modelId: string | null | undefined,
 ): TelefunLiveModel | undefined {

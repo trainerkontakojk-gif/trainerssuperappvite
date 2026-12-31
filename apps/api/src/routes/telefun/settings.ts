@@ -12,6 +12,10 @@ import {
   normalizeTelefunLiveModelSelection,
 } from "@trainers/types";
 import { createAdminClient } from "../../lib/supabase";
+import {
+  applyTelefunDefaultModel,
+  readTelefunDefaultModel,
+} from "../../lib/telefun-default-model";
 import { publicErrorMessage } from "../../lib/user-facing-error";
 
 type Variables = { user: User; profile: any };
@@ -81,6 +85,7 @@ export const telefunSettingsPayloadSchema = z
     telefunTransport: z
       .enum(TELEFUN_TRANSPORTS)
       .optional(),
+    telefunModelDefaultRevision: z.string().max(64).nullable().optional(),
   })
   .passthrough()
   .superRefine((body, ctx) => {
@@ -136,20 +141,22 @@ telefunSettings.get("/settings", async (c) => {
   const adminClient = createAdminClient();
 
   try {
-    const { data, error } = await adminClient
-      .from("user_settings")
-      .select("settings")
-      .eq("user_id", user.id)
-      .maybeSingle();
+    const [{ data, error }, shared] = await Promise.all([
+      adminClient
+        .from("user_settings")
+        .select("settings")
+        .eq("user_id", user.id)
+        .maybeSingle(),
+      readTelefunDefaultModel(adminClient),
+    ]);
 
     if (error) throw error;
     const persistedSettings = data?.settings?.telefun || null;
-    const projected = normalizePersistedTelefunSettings(persistedSettings);
-    return c.json({
-      success: true,
-      settings: projected.settings,
-      data: projected.settings,
-    });
+    const settings = applyTelefunDefaultModel(
+      normalizePersistedTelefunSettings(persistedSettings).settings,
+      shared,
+    );
+    return c.json({ success: true, settings, data: settings });
   } catch (error: any) {
     console.error("[telefun] load settings failed", error);
     return c.json(
@@ -211,6 +218,7 @@ telefunSettings.put(
       const {
         realisticModeEnabled: _legacyEnabled,
         realisticModeDisruptionTypes: _legacyTypes,
+        telefunDefaultModelId: _sharedDefault,
         ...settingsToSave
       } = body;
       const normalizedSelection = normalizeTelefunLiveModelSelection(

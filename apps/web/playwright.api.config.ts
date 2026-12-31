@@ -64,6 +64,10 @@ export default defineConfig({
       testMatch: "telefun-live-policy-api.spec.ts",
     },
     {
+      name: "telefun-default-model-real-backend",
+      testMatch: "telefun-default-model-api.spec.ts",
+    },
+    {
       name: "telefun-history-list-real-backend",
       testMatch: "telefun-history-list-api.spec.ts",
     },

@@ -237,7 +237,7 @@ test("selectable pricing matches catalogs and policies without retired or realti
         editable: true,
       });
       expect(TELEFUN_LIVE_MODELS.some((live) => live.id === model.id)).toBe(
-        false,
+        item.task === "telefun_live",
       );
     }
   }

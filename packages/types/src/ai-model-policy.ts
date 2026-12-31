@@ -1,5 +1,7 @@
 import {
+  DEFAULT_TELEFUN_LIVE_MODEL_ID,
   SELECTABLE_MODELS,
+  TELEFUN_LIVE_MODELS,
   AiModelInfo,
   AIProvider,
   DEFAULT_AI_MODEL_ID,
@@ -14,6 +16,7 @@ export const AI_TASKS = [
   "ketik_review",
   "ketik_review_fallback",
   "pdkt_evaluation",
+  "telefun_live",
   "telefun_assessment",
   "telefun_coaching",
   "sidak_forecast",
@@ -64,6 +67,14 @@ export const AI_TASK_DEFINITIONS: Record<AiTask, AiTaskDefinition> = {
     codeDefault: DEFAULT_AI_MODEL_ID,
     requires: { supportsText: true },
   },
+  telefun_live: {
+    task: "telefun_live",
+    label: "Panggilan Telefun",
+    description:
+      "Model suara yang memerankan konsumen. Menjadi bawaan semua user.",
+    codeDefault: DEFAULT_TELEFUN_LIVE_MODEL_ID,
+    requires: {},
+  },
   telefun_assessment: {
     task: "telefun_assessment",
     label: "Penilaian Telefun",
@@ -108,6 +119,8 @@ export function isAiTask(task: unknown): task is AiTask {
 export function eligibleModelsForTask(task: AiTask): AiModelInfo[] {
   const def = AI_TASK_DEFINITIONS[task];
   if (!def) return [];
+  // The live call is the only task on the realtime transport.
+  if (task === "telefun_live") return [...TELEFUN_LIVE_MODELS];
 
   return SELECTABLE_MODELS.filter((model) => {
     // System tasks use GenerateContent, not the realtime Live transport.
