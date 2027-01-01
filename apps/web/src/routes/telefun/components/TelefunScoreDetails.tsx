@@ -24,94 +24,89 @@ export function TelefunScoreDetails({
 }) {
   const details = buildTelefunScoreDetails(assessment, transcript);
   return (
-    <ol className="flex flex-col gap-3">
-      {[...details]
-        .sort(
-          (a, b) => (a.aspect.score ?? Infinity) - (b.aspect.score ?? Infinity),
-        )
-        .map(({ aspect, metric, line, tip }) => {
-          return (
-            <li key={aspect.key}>
-              <details
-                id={`telefun-score-${aspect.key}`}
-                open={
-                  aspect.score !== null && aspect.score < TELEFUN_FIX_THRESHOLD
-                }
-                className="group/aspect border-b border-border"
-              >
-                <summary className="grid min-h-[44px] cursor-pointer grid-cols-[auto_minmax(0,1fr)_1fr_auto] items-center gap-2 py-2 text-label font-semibold text-foreground focus-visible:outline-2 focus-visible:outline-ring">
-                  <ChevronRight
-                    aria-hidden="true"
-                    className="size-4 group-open/aspect:rotate-90"
-                  />
-                  <span>
-                    {aspect.label}
-                    {aspect.raw && (
-                      <span className="block text-caption font-normal text-fg2">
-                        {aspect.raw}
-                      </span>
-                    )}
-                    {aspect.score !== null &&
-                      aspect.score < TELEFUN_FIX_THRESHOLD && (
-                        <span className="block text-caption font-normal text-fg2">
-                          Perlu perbaikan
-                        </span>
+    <ol aria-label="Skor per aspek" className="divide-y divide-border">
+      {details.map(({ aspect, metric, line, tip }) => {
+        const weak =
+          aspect.score !== null && aspect.score < TELEFUN_FIX_THRESHOLD;
+        return (
+          <li key={aspect.key}>
+            <details
+              id={`telefun-score-${aspect.key}`}
+              className="group/aspect"
+            >
+              <summary className="grid min-h-[52px] cursor-pointer list-none grid-cols-[minmax(0,9.5rem)_minmax(0,1fr)_2.25rem_1rem] items-center gap-x-3 rounded-md py-1.5 text-label hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring sm:grid-cols-[minmax(0,17rem)_minmax(0,1fr)_2.25rem_1rem] [&::-webkit-details-marker]:hidden">
+                <span className="font-medium text-foreground">
+                  {aspect.label}
+                  {(weak || aspect.raw) && (
+                    <span className="block text-caption font-normal text-muted-foreground">
+                      {weak ? "Perlu perbaikan" : aspect.raw}
+                    </span>
+                  )}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="h-1.5 overflow-hidden rounded-full bg-surface-sunken"
+                >
+                  {aspect.score !== null && (
+                    <span
+                      className={cn(
+                        "block h-full rounded-full",
+                        weak ? "bg-chart-orange" : "bg-fg2",
                       )}
-                  </span>
-                  <span
-                    className="h-1.5 overflow-hidden rounded-full bg-surface-sunken"
-                    aria-hidden="true"
-                  >
-                    {aspect.score !== null && (
-                      <span
-                        className={cn(
-                          "block h-full",
-                          aspect.score < TELEFUN_FIX_THRESHOLD
-                            ? "bg-chart-orange"
-                            : "bg-fg2",
-                        )}
-                        style={{
-                          width: `${Math.max(0, Math.min(100, aspect.score * 10))}%`,
-                        }}
-                      />
-                    )}
-                  </span>
-                  <span className="text-caption font-semibold text-foreground tabular-nums">
-                    {aspect.score === null
-                      ? "Belum ditelaah"
-                      : `${formatTelefunScore(aspect.score)} / 10 · ${aspect.verdict}`}
-                  </span>
-                </summary>
-                <div className="flex flex-col gap-2 pb-4">
-                  {line && (
-                    <button
-                      type="button"
-                      onClick={() => onShowLine(line.startMs)}
-                      className="-my-2 min-h-[44px] self-start text-left font-mono text-caption font-medium text-module-telefun hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                    >
-                      {clockOf(line.startMs)} · {aspect.label}
-                    </button>
+                      style={{
+                        width: `${Math.max(0, Math.min(100, aspect.score * 10))}%`,
+                      }}
+                    />
                   )}
-                  <p className="text-label text-foreground">
-                    {aspect.feedback ||
-                      "Penjelasan penilaian belum tersedia untuk aspek ini."}
+                </span>
+                <span className="text-right text-body font-bold text-foreground tabular-nums">
+                  {aspect.score === null
+                    ? "–"
+                    : formatTelefunScore(aspect.score)}
+                </span>
+                <ChevronRight
+                  aria-hidden="true"
+                  className="size-4 text-muted-foreground motion-safe:transition-transform group-open/aspect:rotate-90"
+                />
+              </summary>
+              <div className="flex max-w-[65ch] flex-col gap-2 pt-1 pb-4 text-label leading-6">
+                {weak && aspect.raw && (
+                  <p className="text-caption text-muted-foreground">
+                    {aspect.raw}
                   </p>
-                  {tip && (
-                    <p className="rounded-lg bg-muted px-3 py-2 text-label leading-6 text-foreground">
-                      <span className="font-semibold">Latihan: </span>
-                      {tip}
-                    </p>
-                  )}
-                  {metric?.examplePhrase && (
-                    <p className="text-label leading-6 text-fg2">
-                      Contoh: “{metric.examplePhrase}”
-                    </p>
-                  )}
-                </div>
-              </details>
-            </li>
-          );
-        })}
+                )}
+                {aspect.score !== null && aspect.verdict && (
+                  <p className="font-medium text-foreground">
+                    {aspect.verdict}
+                  </p>
+                )}
+                <p className="text-fg2">
+                  {aspect.feedback ||
+                    "Penjelasan penilaian belum tersedia untuk aspek ini."}
+                </p>
+                {tip && (
+                  <p className="text-foreground">
+                    <span className="font-semibold">Latihan: </span>
+                    {tip}
+                  </p>
+                )}
+                {metric?.examplePhrase && (
+                  <p className="text-fg2">Contoh: “{metric.examplePhrase}”</p>
+                )}
+                {line && (
+                  <button
+                    type="button"
+                    onClick={() => onShowLine(line.startMs)}
+                    className="min-h-[44px] self-start text-left font-mono text-caption font-medium text-module-telefun hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  >
+                    {clockOf(line.startMs)} · {aspect.label}
+                  </button>
+                )}
+              </div>
+            </details>
+          </li>
+        );
+      })}
     </ol>
   );
 }
