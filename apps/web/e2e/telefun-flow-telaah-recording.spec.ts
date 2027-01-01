@@ -29,6 +29,7 @@ import {
   annotatedAssessment,
   type TelefunRow,
 } from "./helpers/telefunFixtures";
+import { setDocumentTheme } from "./helpers/textContrast";
 import {
   telaahPath,
   open,
@@ -52,8 +53,8 @@ test.describe("Telefun Telaah (hermetic)", () => {
       timeout: 20000,
     });
     await expect(result.getByRole("tab")).toHaveCount(0);
-    const scores = result.getByRole("region", { name: "Alasan skor" });
-    await expect(scores.locator("details[open]")).toHaveCount(1);
+    const scores = result.getByRole("list", { name: "Skor per aspek" });
+    await expect(scores.locator("details[open]")).toHaveCount(0);
     await expect(
       result.locator("#telefun-score-intonation"),
     ).not.toHaveAttribute("open", "");
@@ -114,6 +115,77 @@ test.describe("Telefun Telaah (hermetic)", () => {
     }
     expectHermetic(audit);
   });
+
+  test(
+    "skor per aspek di atas temuan, sejajar, dan tidak tertimpa kalimat penilaian AI",
+    { tag: "@hp" },
+    async ({ page }) => {
+      // Di produksi `verdict` berisi satu kalimat penuh, bukan satu kata.
+      const sentence =
+        "Pola nada cukup sopan dan konsisten namun cenderung monoton saat menenangkan kepanikan.";
+      const assessment = annotatedAssessment();
+      const row: TelefunRow = {
+        ...ANNOTATED_ROW,
+        voice_assessment: {
+          ...assessment,
+          intonation: { ...assessment.intonation, verdict: sentence },
+          speakingRate: { ...assessment.speakingRate, verdict: sentence },
+        },
+      };
+      const audit = await openTelaah(page, row, [], [row]);
+      const result = page.getByRole("region", { name: "Hasil telaah" });
+      await expect(result.getByTestId("telefun-voice-score")).toBeVisible({
+        timeout: 20000,
+      });
+      const rows = await result
+        .locator('[id^="telefun-score-"] > summary')
+        .evaluateAll((els) =>
+          els.map((el) =>
+            [...el.children].map((child) => {
+              const range = document.createRange();
+              range.selectNodeContents(child);
+              const text = range.getBoundingClientRect();
+              const box = child.getBoundingClientRect();
+              return {
+                left: Math.round(box.left),
+                right: Math.round(Math.max(box.right, text.right)),
+                width: Math.round(box.width),
+              };
+            }),
+          ),
+        );
+      expect(rows).toHaveLength(6);
+      for (const row of rows) {
+        for (let i = 1; i < row.length; i++)
+          expect(row[i].left).toBeGreaterThanOrEqual(row[i - 1].right);
+      }
+      // Semua bar berawal di garis yang sama dan sama panjang skalanya.
+      expect(
+        new Set(rows.map((row) => `${row[1].left}/${row[1].width}`)).size,
+      ).toBe(1);
+
+      const lastScore = (await result
+        .locator("#telefun-score-holdManagement")
+        .boundingBox())!;
+      const fix = (await result
+        .getByRole("region", { name: "Perbaiki ini dulu" })
+        .boundingBox())!;
+      expect(lastScore.y + lastScore.height).toBeLessThanOrEqual(fix.y);
+
+      await page.screenshot({
+        path: test.info().outputPath("skor-di-atas.png"),
+      });
+      const intonation = result.locator("#telefun-score-intonation");
+      await expect(intonation.getByText(sentence)).toBeHidden();
+      await intonation.locator("summary").click();
+      await expect(intonation.getByText(sentence)).toBeVisible();
+      await setDocumentTheme(page, "dark");
+      await page.screenshot({
+        path: test.info().outputPath("skor-terbuka-gelap.png"),
+      });
+      expectHermetic(audit);
+    },
+  );
 
   test("catatan trainer dimuat hanya saat dibuka dan tetap tersimpan setelah ditutup", async ({
     page,
@@ -205,7 +277,7 @@ test.describe("Telefun Telaah (hermetic)", () => {
     });
     await expect(result).toContainText("/ 10");
 
-    const aspects = result.getByRole("region", { name: "Alasan skor" });
+    const aspects = result.getByRole("list", { name: "Skor per aspek" });
     await expect(aspects.getByRole("listitem")).toHaveCount(6);
     await expect(aspects).toContainText("158 kata/menit");
     await expect(aspects).toContainText("7 kali");
@@ -232,10 +304,7 @@ test.describe("Telefun Telaah (hermetic)", () => {
     await expect(page.getByTestId("telefun-player-time")).toHaveText("00.36");
 
     // Temuan menunjuk waktu di transkrip.
-    await expect(result.locator("#telefun-score-fillerWords")).toHaveAttribute(
-      "open",
-      "",
-    );
+    await result.locator("#telefun-score-fillerWords summary").click();
     await result.getByRole("button", { name: /00\.36 · Filler/ }).click();
     await expect(agentLine).toHaveAttribute("data-highlighted", "true");
 
@@ -271,7 +340,7 @@ test.describe("Telefun Telaah (hermetic)", () => {
       name: /^Diagram profil komunikasi/,
     });
     await expect(radar).toHaveCount(0);
-    const aspects = result.getByRole("region", { name: "Alasan skor" });
+    const aspects = result.getByRole("list", { name: "Skor per aspek" });
     await expect(aspects.getByRole("listitem")).toHaveCount(6);
     await expect(
       aspects.locator("#telefun-score-articulation summary"),
@@ -304,7 +373,8 @@ test.describe("Telefun Telaah (hermetic)", () => {
       .getByRole("button", { name: "Lihat pertanyaan konsumen A" })
       .click();
     const point = result.locator("#telefun-question-0");
-    await expect(point).toBeFocused();
+    await expect(point.locator("summary")).toBeFocused();
+    await expect(point).toHaveAttribute("open", "");
     await expect(point).toHaveAttribute("data-highlighted", "true");
 
     // Nomor kalimat agen membuka catatannya.
@@ -317,7 +387,7 @@ test.describe("Telefun Telaah (hermetic)", () => {
     await transcript
       .getByRole("button", { name: "Lihat kalimat agen 1" })
       .click();
-    await expect(result.locator("#telefun-line-0")).toBeFocused();
+    await expect(result.locator("#telefun-line-0 > summary")).toBeFocused();
 
     // Nomor catatan trainer di garis waktu menunjuk catatannya dan memutar dari sana.
     await result

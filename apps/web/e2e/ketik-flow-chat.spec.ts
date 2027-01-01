@@ -550,6 +550,9 @@ test.describe("KETIK NIK dan email konsumen (hermetic)", () => {
     ]);
 
     const result = page.getByRole("region", { name: "Hasil telaah" });
+    await result
+      .getByText("Ringkasan dan catatan umum AI", { exact: true })
+      .click({ timeout: 20000 });
     const verification = result.getByRole("region", {
       name: "Verifikasi data",
     });
@@ -584,6 +587,9 @@ test.describe("KETIK NIK dan email konsumen (hermetic)", () => {
       },
     ]);
     const verification = page.getByRole("region", { name: "Verifikasi data" });
+    await page
+      .getByText("Ringkasan dan catatan umum AI", { exact: true })
+      .click({ timeout: 20000 });
     await expect(verification).toBeVisible({ timeout: 20000 });
     const regions = [
       page.getByRole("region", {

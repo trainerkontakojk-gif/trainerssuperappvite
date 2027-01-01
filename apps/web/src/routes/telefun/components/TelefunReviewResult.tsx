@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type {
   TelefunTranscriptEntry,
@@ -16,10 +17,7 @@ import { TelefunAnalysisWait } from "./TelefunAnalysisWait";
 import { CheckButton } from "./TelefunReviewStatus";
 import type { ReviewRunState } from "./reviewRunLifecycle";
 import { TelefunScoreDetails } from "./TelefunScoreDetails";
-import {
-  ReviewCoverage,
-  ReviewDisclosure,
-} from "@/components/simulation/ReviewEvidence";
+import { ReviewDisclosure } from "@/components/simulation/ReviewEvidence";
 import {
   AgentNoteList,
   ConsumerPointList,
@@ -50,14 +48,12 @@ export function ScoreOnly({ record }: { record: CallRecord }) {
 function ScoreBlock({
   score,
   change,
-  coverage,
 }: {
   score: number;
   change: string | null;
-  coverage?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-start gap-x-8 gap-y-2">
+    <div className="flex flex-wrap items-end gap-x-5 gap-y-2">
       <div className="flex flex-col">
         <span className="text-label text-muted-foreground">Skor suara</span>
         <span className="flex items-baseline gap-1.5">
@@ -70,12 +66,11 @@ function ScoreBlock({
           <span className="text-label font-medium text-fg2">/ 10</span>
         </span>
       </div>
-      {coverage}
-      <p className="basis-full text-label text-fg2">
-        <strong className="font-semibold text-foreground">
-          Skor suara {telefunScoreVerdict(score)}
+      <p className="flex flex-col pb-0.5 text-label text-fg2">
+        <strong className="text-body font-semibold text-foreground">
+          {telefunScoreVerdict(score)}
         </strong>
-        {change && <span> · {change}</span>}
+        {change && <span>{change}</span>}
       </p>
     </div>
   );
@@ -122,22 +117,7 @@ export function ReviewResult({
     reviewRun.status === "unknown" || reviewRun.status === "rechecking";
   return (
     <>
-      <ScoreBlock
-        score={score}
-        change={change}
-        coverage={
-          content && (
-            <ReviewCoverage
-              answered={
-                content.consumerPoints.filter(
-                  (point) => point.status === "answered",
-                ).length
-              }
-              total={content.consumerPoints.length}
-            />
-          )
-        }
-      />
+      <ScoreBlock score={score} change={change} />
 
       {running && (
         <TelefunAnalysisWait
@@ -179,6 +159,13 @@ export function ReviewResult({
         </p>
       )}
 
+      <TelefunScoreDetails
+        assessment={assessment}
+        transcript={transcript}
+        onShowLine={onShowLine}
+        clockOf={clockOf}
+      />
+
       <ReviewSection id="fix" title="Perbaiki ini dulu">
         {!content ? (
           <ContentNotAvailable review={content} canRerun={canRerun} />
@@ -188,11 +175,15 @@ export function ReviewResult({
           <AgentNoteList
             notes={content.agentNotes}
             verdict="fix"
-            priority="first"
             onShowLine={onShowLine}
             highlightedId={highlightedId}
             clockOf={clockOf}
           />
+        )}
+        {nextSteps.length > 0 && (
+          <ReviewDisclosure title="Langkah latihan berikutnya">
+            <PlainList items={nextSteps.slice(0, 3)} ordered />
+          </ReviewDisclosure>
         )}
       </ReviewSection>
 
@@ -221,40 +212,27 @@ export function ReviewResult({
         )}
       </ReviewSection>
 
-      {((content && toFix.length > 1) || nextSteps.length > 0) && (
-        <ReviewSection id="other" title="Temuan lain">
-          {content && toFix.length > 1 && (
-            <ReviewDisclosure title={`${toFix.length - 1} kalimat agen lain`}>
-              <AgentNoteList
-                notes={content.agentNotes}
-                verdict="fix"
-                priority="remaining"
-                onShowLine={onShowLine}
-                highlightedId={highlightedId}
-                clockOf={clockOf}
-              />
-            </ReviewDisclosure>
-          )}
-          {nextSteps.length > 0 && (
-            <ReviewDisclosure title="Langkah latihan berikutnya">
-              <PlainList items={nextSteps.slice(0, 3)} ordered />
-            </ReviewDisclosure>
-          )}
-        </ReviewSection>
-      )}
-
-      <ReviewSection id="scores" title="Alasan skor">
-        <p className="text-label leading-6 text-muted-foreground">
-          Penilaian suara dan saran latihan per aspek. Skor tinggi masih dapat
-          disertai koreksi; contoh ucapan dibahas pada bagian Sudah baik dan
-          Perbaiki dulu.
-        </p>
-        <TelefunScoreDetails
-          assessment={assessment}
-          transcript={transcript}
-          onShowLine={onShowLine}
-          clockOf={clockOf}
-        />
+      <ReviewSection id="good" title="Sudah baik">
+        {good.length > 0 && content ? (
+          <AgentNoteList
+            notes={content.agentNotes}
+            verdict="good"
+            onShowLine={onShowLine}
+            highlightedId={highlightedId}
+            clockOf={clockOf}
+          />
+        ) : assessment.strengths.length > 0 ? (
+          <div className="flex flex-col gap-2">
+            <h4 className="text-label font-semibold">
+              Kekuatan menurut penilaian AI
+            </h4>
+            <PlainList items={assessment.strengths} />
+          </div>
+        ) : !content ? (
+          <ContentNotAvailable review={content} canRerun={canRerun} />
+        ) : (
+          <Empty>Belum ada contoh ucapan agen yang ditandai sudah tepat.</Empty>
+        )}
       </ReviewSection>
 
       {(content?.caseCore || profile) && (
@@ -280,29 +258,6 @@ export function ReviewResult({
         </ReviewDisclosure>
       )}
 
-      <ReviewSection id="good" title="Sudah baik">
-        {good.length > 0 && content ? (
-          <AgentNoteList
-            notes={content.agentNotes}
-            verdict="good"
-            onShowLine={onShowLine}
-            highlightedId={highlightedId}
-            clockOf={clockOf}
-          />
-        ) : assessment.strengths.length > 0 ? (
-          <div className="flex flex-col gap-2">
-            <h4 className="text-label font-semibold">
-              Kekuatan menurut penilaian AI
-            </h4>
-            <PlainList items={assessment.strengths} />
-          </div>
-        ) : !content ? (
-          <ContentNotAvailable review={content} canRerun={canRerun} />
-        ) : (
-          <Empty>Belum ada contoh ucapan agen yang ditandai sudah tepat.</Empty>
-        )}
-      </ReviewSection>
-
       <section
         id="telefun-review-notes"
         aria-labelledby="telefun-review-notes-title"
@@ -312,11 +267,16 @@ export function ReviewResult({
           id="telefun-trainer-notes"
           open={notesOpen}
           onToggle={(event) => onNotesOpenChange(event.currentTarget.open)}
+          className="group/notes border-t border-border"
         >
-          <summary className="min-h-[44px] cursor-pointer py-3 focus-visible:outline-2 focus-visible:outline-ring">
+          <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 rounded-md py-2 hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+            <ChevronRight
+              aria-hidden="true"
+              className="size-4 shrink-0 motion-safe:transition-transform group-open/notes:rotate-90"
+            />
             <h3
               id="telefun-review-notes-title"
-              className="inline text-body font-semibold text-foreground"
+              className="text-label font-semibold text-foreground"
             >
               Catatan trainer
             </h3>
@@ -343,10 +303,7 @@ function ReviewSection({
     <section
       id={`telefun-review-${id}`}
       aria-labelledby={`telefun-review-${id}-title`}
-      className={cn(
-        "flex shrink-0 flex-col gap-2 border-t border-border pt-4",
-        id === "fix" && "border-t-2 border-t-foreground",
-      )}
+      className="mt-4 flex shrink-0 flex-col gap-2 border-t border-border pt-5"
     >
       <h3
         id={`telefun-review-${id}-title`}

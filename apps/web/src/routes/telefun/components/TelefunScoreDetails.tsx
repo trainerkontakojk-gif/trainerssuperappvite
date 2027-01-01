@@ -8,8 +8,7 @@ import {
 } from "../utils/reviewDisplay";
 import { buildTelefunScoreDetails } from "../utils/reviewView";
 import type { LineClock } from "./TelefunContentReview";
-import { cn } from "@/lib/utils";
-import { ChevronRight } from "lucide-react";
+import { ScoreRow } from "@/components/simulation/ReviewRows";
 
 export function TelefunScoreDetails({
   assessment,
@@ -24,94 +23,53 @@ export function TelefunScoreDetails({
 }) {
   const details = buildTelefunScoreDetails(assessment, transcript);
   return (
-    <ol className="flex flex-col gap-3">
-      {[...details]
-        .sort(
-          (a, b) => (a.aspect.score ?? Infinity) - (b.aspect.score ?? Infinity),
-        )
-        .map(({ aspect, metric, line, tip }) => {
-          return (
-            <li key={aspect.key}>
-              <details
-                id={`telefun-score-${aspect.key}`}
-                open={
-                  aspect.score !== null && aspect.score < TELEFUN_FIX_THRESHOLD
-                }
-                className="group/aspect border-b border-border"
+    <ol aria-label="Skor per aspek" className="divide-y divide-border">
+      {details.map(({ aspect, metric, line, tip }) => {
+        const weak =
+          aspect.score !== null && aspect.score < TELEFUN_FIX_THRESHOLD;
+        return (
+          <ScoreRow
+            key={aspect.key}
+            id={`telefun-score-${aspect.key}`}
+            label={aspect.label}
+            hint={aspect.raw}
+            weak={weak}
+            percent={aspect.score === null ? null : aspect.score * 10}
+            score={
+              aspect.score === null ? "–" : formatTelefunScore(aspect.score)
+            }
+          >
+            {weak && aspect.raw && (
+              <p className="text-caption text-muted-foreground">{aspect.raw}</p>
+            )}
+            {aspect.score !== null && aspect.verdict && (
+              <p className="font-medium text-foreground">{aspect.verdict}</p>
+            )}
+            <p className="text-fg2">
+              {aspect.feedback ||
+                "Penjelasan penilaian belum tersedia untuk aspek ini."}
+            </p>
+            {tip && (
+              <p className="text-foreground">
+                <span className="font-semibold">Latihan: </span>
+                {tip}
+              </p>
+            )}
+            {metric?.examplePhrase && (
+              <p className="text-fg2">Contoh: “{metric.examplePhrase}”</p>
+            )}
+            {line && (
+              <button
+                type="button"
+                onClick={() => onShowLine(line.startMs)}
+                className="min-h-[44px] self-start text-left font-mono text-caption font-medium text-module-telefun hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
-                <summary className="grid min-h-[44px] cursor-pointer grid-cols-[auto_minmax(0,1fr)_1fr_auto] items-center gap-2 py-2 text-label font-semibold text-foreground focus-visible:outline-2 focus-visible:outline-ring">
-                  <ChevronRight
-                    aria-hidden="true"
-                    className="size-4 group-open/aspect:rotate-90"
-                  />
-                  <span>
-                    {aspect.label}
-                    {aspect.raw && (
-                      <span className="block text-caption font-normal text-fg2">
-                        {aspect.raw}
-                      </span>
-                    )}
-                    {aspect.score !== null &&
-                      aspect.score < TELEFUN_FIX_THRESHOLD && (
-                        <span className="block text-caption font-normal text-fg2">
-                          Perlu perbaikan
-                        </span>
-                      )}
-                  </span>
-                  <span
-                    className="h-1.5 overflow-hidden rounded-full bg-surface-sunken"
-                    aria-hidden="true"
-                  >
-                    {aspect.score !== null && (
-                      <span
-                        className={cn(
-                          "block h-full",
-                          aspect.score < TELEFUN_FIX_THRESHOLD
-                            ? "bg-chart-orange"
-                            : "bg-fg2",
-                        )}
-                        style={{
-                          width: `${Math.max(0, Math.min(100, aspect.score * 10))}%`,
-                        }}
-                      />
-                    )}
-                  </span>
-                  <span className="text-caption font-semibold text-foreground tabular-nums">
-                    {aspect.score === null
-                      ? "Belum ditelaah"
-                      : `${formatTelefunScore(aspect.score)} / 10 · ${aspect.verdict}`}
-                  </span>
-                </summary>
-                <div className="flex flex-col gap-2 pb-4">
-                  {line && (
-                    <button
-                      type="button"
-                      onClick={() => onShowLine(line.startMs)}
-                      className="-my-2 min-h-[44px] self-start text-left font-mono text-caption font-medium text-module-telefun hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                    >
-                      {clockOf(line.startMs)} · {aspect.label}
-                    </button>
-                  )}
-                  <p className="text-label text-foreground">
-                    {aspect.feedback ||
-                      "Penjelasan penilaian belum tersedia untuk aspek ini."}
-                  </p>
-                  {tip && (
-                    <p className="rounded-lg bg-muted px-3 py-2 text-label leading-6 text-foreground">
-                      <span className="font-semibold">Latihan: </span>
-                      {tip}
-                    </p>
-                  )}
-                  {metric?.examplePhrase && (
-                    <p className="text-label leading-6 text-fg2">
-                      Contoh: “{metric.examplePhrase}”
-                    </p>
-                  )}
-                </div>
-              </details>
-            </li>
-          );
-        })}
+                {clockOf(line.startMs)} · {aspect.label}
+              </button>
+            )}
+          </ScoreRow>
+        );
+      })}
     </ol>
   );
 }
