@@ -116,3 +116,6 @@ klasik-penugasan.spec.ts
 
 # KTP per tahun dan pindah tim mulai periode (plans/markdown/sidak-riwayat-tim.md)
 profiler-tahun-dan-pindah.spec.ts
+
+# KTP: tambah peserta tanpa menyalin orang (docs/decisions.md, 2027-01-01)
+profiler-add-page.spec.ts

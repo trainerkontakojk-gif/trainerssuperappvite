@@ -21,7 +21,6 @@ import {
   type ProfilerBatchView,
 } from "./components/workspace/batch-views";
 import { cleanYearLabel } from "./components/workspace/workspace-utils";
-import DuplicateFolderModal from "./components/DuplicateFolderModal";
 import DeleteFolderDialog from "./components/workspace/DeleteFolderDialog";
 import ProfilerTeamsDialog from "./components/ProfilerTeamsDialog";
 import ProfilerAddPage from "./components/forms/ProfilerAddPage";
@@ -146,18 +145,6 @@ function ProfilerWorkspacePage() {
     [allFolders, selectedYearId],
   );
 
-  // Salin peserta boleh mengambil dari folder yang hanya ada di tahun lain.
-  const copySources = useMemo(
-    () => ({
-      years,
-      folders: [
-        ...folders,
-        ...allFolders.filter(({ id }) => !folders.some((f) => f.id === id)),
-      ],
-    }),
-    [years, folders, allFolders],
-  );
-
   // Jumlah dan isi folder per tahun: folder yang sama bisa berbeda isinya.
   const [counts, setCounts, hasCounts] = useYearRecord<number>(yearParam);
   const [pesertaMap, setPesertaMap] =
@@ -183,9 +170,6 @@ function ProfilerWorkspacePage() {
   const [renameValue, setRenameValue] = useState("");
   const [confirmDeleteFolder, setConfirmDeleteFolder] =
     useState<ProfilerFolder | null>(null);
-  const [duplicateFolder, setDuplicateFolder] = useState<ProfilerFolder | null>(
-    null,
-  );
   const [showBirthdayModal, setShowBirthdayModal] = useState(false);
 
   const selectBatch = useCallback(
@@ -572,10 +556,6 @@ function ProfilerWorkspacePage() {
       setIsManageOpen(false);
       setConfirmDeleteFolder(folder);
     },
-    onDuplicateFolder: (folder: ProfilerFolder) => {
-      setIsManageOpen(false);
-      setDuplicateFolder(folder);
-    },
   };
 
   // Beranda memuat daftar tim → folder di area utama, jadi strip tim hanya
@@ -677,27 +657,12 @@ function ProfilerWorkspacePage() {
               <ProfilerAddPage
                 key={selectedBatch}
                 batchName={activeFolder?.name ?? null}
-                mode={queryParams.cara === "salin" ? "salin" : "manual"}
-                members={batchPeserta}
                 years={openYears}
-                copySources={copySources}
                 folders={folders}
-                onModeChange={(mode) =>
+                onImport={() =>
                   navigate({
                     to: "/profiler",
-                    search:
-                      mode === "impor"
-                        ? { batch: activeFolder?.name ?? "", view: "impor" }
-                        : mode === "salin"
-                          ? {
-                              batch: activeFolder?.name ?? "",
-                              view: "tambah",
-                              cara: "salin",
-                            }
-                          : activeFolder
-                            ? { batch: activeFolder.name, view: "tambah" }
-                            : { view: "tambah" },
-                    replace: mode !== "impor",
+                    search: { batch: activeFolder?.name ?? "", view: "impor" },
                   })
                 }
                 onCancel={() => selectBatch(activeFolder?.name ?? "")}
@@ -711,24 +676,6 @@ function ProfilerWorkspacePage() {
                     ...prev,
                     [batchName]: (prev[batchName] ?? 0) + 1,
                   }));
-                  selectBatch(batchName);
-                }}
-                onCopied={(batchName, created) => {
-                  setPesertaMap((prev) =>
-                    prev[batchName]
-                      ? {
-                          ...prev,
-                          [batchName]: [...prev[batchName], ...created],
-                        }
-                      : prev,
-                  );
-                  setCounts((prev) => ({
-                    ...prev,
-                    [batchName]: (prev[batchName] ?? 0) + created.length,
-                  }));
-                  notify.success(
-                    `${created.length} peserta disalin ke ${batchName}`,
-                  );
                   selectBatch(batchName);
                 }}
               />
@@ -788,16 +735,6 @@ function ProfilerWorkspacePage() {
                 isReadOnly={isReadOnly}
                 upcomingBirthdays={upcomingBirthdays}
                 onShowBirthdays={() => setShowBirthdayModal(true)}
-                onPickPeserta={() =>
-                  navigate({
-                    to: "/profiler",
-                    search: {
-                      batch: activeFolder.name,
-                      view: "tambah",
-                      cara: "salin",
-                    },
-                  })
-                }
                 onOpenTeams={() =>
                   navigate({ to: "/profiler", search: searchWith({ tim: 1 }) })
                 }
@@ -820,7 +757,7 @@ function ProfilerWorkspacePage() {
             <DialogHeader className="sr-only">
               <DialogTitle>Kelola folder</DialogTitle>
               <DialogDescription>
-                Tambah, ubah nama, duplikat, atau hapus tim dan folder KTP.
+                Tambah, ubah nama, atau hapus tim dan folder KTP.
               </DialogDescription>
             </DialogHeader>
             <ProfilerLibraryNav
@@ -999,30 +936,6 @@ function ProfilerWorkspacePage() {
           onClose={() => setConfirmDeleteFolder(null)}
           onDeleted={handleFolderDeleted}
         />
-
-        {duplicateFolder && (
-          <DuplicateFolderModal
-            isOpen={!!duplicateFolder}
-            onClose={() => setDuplicateFolder(null)}
-            folder={duplicateFolder}
-            years={years}
-            onSuccess={(newFolder, newPeserta) => {
-              setFolders((prev) => [...prev, newFolder]);
-              setCounts((prev) => ({
-                ...prev,
-                [newFolder.name]: newPeserta.length,
-              }));
-              setPesertaMap((prev) => ({
-                ...prev,
-                [newFolder.name]: newPeserta as any,
-              }));
-              // Duplikat bisa bernama sama di tahun lain; tampilkan ringkasan tahun tujuan.
-              const target = years.find((y) => y.id === newFolder.year_id);
-              setDuplicateFolder(null);
-              if (target) openYear(target);
-            }}
-          />
-        )}
 
         <ProfilerTeamsDialog
           open={showTeams}

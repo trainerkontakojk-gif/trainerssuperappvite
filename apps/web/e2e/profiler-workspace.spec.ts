@@ -270,12 +270,9 @@ test.describe("Workspace Profiler (hermetic)", () => {
       "page",
     );
 
-    // Satu tombol tambah peserta dengan tiga cara.
+    // Satu tombol tambah peserta dengan dua cara.
     await workspace.getByRole("button", { name: "Tambah peserta" }).click();
     const menu = page.getByRole("menu");
-    await expect(
-      menu.getByRole("menuitem", { name: /Pilih dari folder lain/ }),
-    ).toBeVisible();
     await expect(
       menu.getByRole("menuitem", { name: /Isi manual/ }),
     ).toBeVisible();

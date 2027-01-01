@@ -47,23 +47,6 @@ export const profilerApi = {
     ) as Promise<ProfilerFolder>,
   deleteFolder: (id: string): Promise<void> =>
     unwrapResponse(profilerClient.folders[":id"].$delete({ param: { id } })) as Promise<void>,
-  duplicateFolder: (
-    folder_id: string,
-    target_year_id: string,
-  ): Promise<{
-    folder: ProfilerFolder;
-    participants: ProfilerPeserta[];
-    skipped?: number;
-  }> =>
-    unwrapResponse(
-      profilerClient.folders.duplicate.$post({
-        json: { folder_id, target_year_id },
-      }),
-    ) as Promise<{
-      folder: ProfilerFolder;
-      participants: ProfilerPeserta[];
-      skipped?: number;
-    }>,
 
   /** `yearId` hanya untuk tahun selain tahun berjalan. */
   getFolderCounts: (yearId?: string): Promise<Record<string, number>> =>
@@ -134,15 +117,6 @@ export const profilerApi = {
     unwrapResponse(profilerClient.peserta[":id"].$delete({ param: { id } })) as Promise<void>,
   bulkCreatePeserta: (items: Partial<ProfilerPeserta>[]): Promise<ProfilerPeserta[]> =>
     unwrapResponse(profilerClient.peserta.bulk.$post({ json: { items } })) as Promise<ProfilerPeserta[]>,
-  copyPesertaToFolder: (
-    peserta_ids: string[],
-    target_batch_name: string,
-  ): Promise<ProfilerPeserta[]> =>
-    unwrapResponse(
-      profilerClient.peserta.copy.$post({
-        json: { peserta_ids, target_batch_name },
-      }),
-    ) as Promise<ProfilerPeserta[]>,
   /** `effective_from: null` = salah folder, betulkan semua periode. */
   movePesertaToBatch: (data: {
     peserta_ids: string[];
@@ -163,10 +137,6 @@ export const profilerApi = {
     unwrapResponse(
       profilerClient.peserta["bulk-reorder"].$post({ json: { updates } }),
     ) as Promise<void>,
-  getGlobalPesertaPool: (excludeBatch?: string): Promise<ProfilerPeserta[]> => {
-    const query = excludeBatch ? { exclude_batch: excludeBatch } : {};
-    return unwrapResponse(profilerClient.peserta["global-pool"].$get({ query })) as Promise<ProfilerPeserta[]>;
-  },
   getUpcomingBirthdays: (limit = 5): Promise<ProfilerUpcomingBirthday[]> =>
     unwrapResponse(
       profilerClient.peserta["upcoming-birthdays"].$get({ query: { limit: String(limit) } }),

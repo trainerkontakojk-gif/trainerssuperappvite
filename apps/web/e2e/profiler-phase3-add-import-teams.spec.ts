@@ -126,7 +126,6 @@ test.describe("Profiler tahap 3: tambah, impor, dan tim di workspace", () => {
       .click({ timeout: 20000 });
     const menu = page.getByRole("menu");
     for (const item of [
-      "Pilih dari folder lain",
       "Isi manual",
       "Impor dari Excel",
       "Kelola daftar tim",

@@ -10,16 +10,8 @@ import { pageTitleClass } from "@/components/ui/page-header";
 import { locateFolder } from "../locate";
 import ProfilerBreadcrumb from "../ProfilerBreadcrumb";
 import ProfilerAddForm from "./ProfilerAddForm";
-import ProfilerCopyPicker from "./ProfilerCopyPicker";
 
-/** Cara menambah yang dirender di halaman ini; Impor punya halaman sendiri. */
-export type ProfilerAddMode = "manual" | "salin";
-
-const OPTIONS: {
-  value: ProfilerAddMode | "impor";
-  label: string;
-  hint: string;
-}[] = [
+const OPTIONS = [
   {
     value: "manual",
     label: "Isi manual",
@@ -30,48 +22,33 @@ const OPTIONS: {
     label: "Impor dari Excel",
     hint: "Banyak peserta sekaligus dari template.",
   },
-  {
-    value: "salin",
-    label: "Pilih dari folder lain",
-    hint: "Salin peserta yang sudah ada, termasuk dari tahun lalu.",
-  },
-];
+] as const;
 
 interface ProfilerAddPageProps {
   /** Folder tujuan dari `?batch=`; `null` bila dibuka tanpa folder. */
   batchName: string | null;
-  mode: ProfilerAddMode;
-  /** Peserta folder tujuan; `undefined` selama dimuat. */
-  members: ProfilerPeserta[] | undefined;
   folders: ProfilerFolder[];
   years: ProfilerYear[];
-  /** Folder sumber "Salin dari folder lain", termasuk folder tahun lain. */
-  copySources: { folders: ProfilerFolder[]; years: ProfilerYear[] };
-  onModeChange: (mode: ProfilerAddMode | "impor") => void;
+  /** Impor punya halaman sendiri. */
+  onImport: () => void;
   onCancel: () => void;
   onSaved: (batchName: string, created: ProfilerPeserta) => void;
-  onCopied: (batchName: string, created: ProfilerPeserta[]) => void;
 }
 
 /**
- * Tambah peserta (`?view=tambah`, `&cara=salin`): pilihan cara menambah di atas,
- * lalu form isi manual atau daftar salin dari folder lain. Salin dan Impor butuh
- * folder tujuan; tanpa folder hanya Isi manual yang tersedia.
+ * Tambah peserta (`?view=tambah`): pilihan cara menambah di atas, lalu form isi
+ * manual. Impor butuh folder tujuan; tanpa folder hanya Isi manual yang
+ * tersedia. Satu orang hanya punya satu data, jadi tidak ada cara menyalin.
  */
 export default function ProfilerAddPage({
   batchName,
-  mode,
-  members,
   folders,
   years,
-  copySources,
-  onModeChange,
+  onImport,
   onCancel,
   onSaved,
-  onCopied,
 }: ProfilerAddPageProps) {
   const location = batchName ? locateFolder(batchName, folders, years) : null;
-  const activeMode = batchName ? mode : "manual";
 
   return (
     <section
@@ -91,12 +68,11 @@ export default function ProfilerAddPage({
         >
           {batchName ? `Tambah peserta ke ${batchName}` : "Tambah peserta"}
         </h1>
-        {!batchName ? (
-          <p className="text-label text-muted-foreground">
-            Pilih folder tujuan di form. Impor dan salin dari folder lain bisa
-            dipakai setelah membuka folder.
-          </p>
-        ) : null}
+        <p className="text-label text-muted-foreground">
+          {batchName
+            ? "Sudah ada di folder lain? Buka folder itu, lalu Pilih banyak dan Pindah folder."
+            : "Pilih folder tujuan di form. Impor bisa dipakai setelah membuka folder."}
+        </p>
       </div>
 
       <div className="flex flex-col gap-2.5">
@@ -112,7 +88,7 @@ export default function ProfilerAddPage({
           className="flex flex-wrap gap-3"
         >
           {OPTIONS.map((option) => {
-            const checked = option.value === activeMode;
+            const checked = option.value === "manual";
             const disabled = !batchName && option.value !== "manual";
             return (
               <label
@@ -133,7 +109,7 @@ export default function ProfilerAddPage({
                   value={option.value}
                   checked={checked}
                   disabled={disabled}
-                  onChange={() => onModeChange(option.value)}
+                  onChange={onImport}
                   className="mt-1 size-4 shrink-0 accent-foreground"
                 />
                 <span className="flex flex-col gap-0.5">
@@ -150,24 +126,13 @@ export default function ProfilerAddPage({
         </div>
       </div>
 
-      {activeMode === "salin" && batchName ? (
-        <ProfilerCopyPicker
-          batchName={batchName}
-          members={members}
-          folders={copySources.folders}
-          years={copySources.years}
-          onCancel={onCancel}
-          onCopied={(created) => onCopied(batchName, created)}
-        />
-      ) : (
-        <ProfilerAddForm
-          initialBatch={batchName ?? ""}
-          years={years}
-          folders={folders}
-          onCancel={onCancel}
-          onSaved={onSaved}
-        />
-      )}
+      <ProfilerAddForm
+        initialBatch={batchName ?? ""}
+        years={years}
+        folders={folders}
+        onCancel={onCancel}
+        onSaved={onSaved}
+      />
     </section>
   );
 }

@@ -10,7 +10,6 @@ import {
   Cake,
   ChevronDown,
   FileSpreadsheet,
-  ListPlus,
   PenLine,
   Settings2,
   UserPlus,
@@ -77,7 +76,6 @@ interface ProfilerBatchWorkspaceProps {
   isReadOnly: boolean;
   upcomingBirthdays: BirthdayEntry[];
   onShowBirthdays: () => void;
-  onPickPeserta: () => void;
   onOpenTeams: () => void;
 }
 
@@ -102,7 +100,6 @@ export default function ProfilerBatchWorkspace({
   isReadOnly,
   upcomingBirthdays,
   onShowBirthdays,
-  onPickPeserta,
   onOpenTeams,
 }: ProfilerBatchWorkspaceProps) {
   const navigate = useNavigate();
@@ -113,6 +110,8 @@ export default function ProfilerBatchWorkspace({
     () => new Set(),
   );
   const search = { batch: batchName };
+  const openAddPage = () =>
+    navigate({ to: "/profiler", search: { ...search, view: "tambah" } });
   const layoutSearch = layout === "tabel" ? { layout } : {};
 
   const soonBirthdays = upcomingBirthdays.filter(
@@ -199,17 +198,8 @@ export default function ProfilerBatchWorkspace({
                 <ChevronDown data-icon="inline-end" aria-hidden="true" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-60">
-                <DropdownMenuItem onClick={onPickPeserta} className="min-h-[44px]">
-                  <ListPlus aria-hidden="true" />
-                  Pilih dari folder lain
-                </DropdownMenuItem>
                 <DropdownMenuItem
-                  onClick={() =>
-                    navigate({
-                      to: "/profiler",
-                      search: { ...search, view: "tambah" },
-                    })
-                  }
+                  onClick={openAddPage}
                   className="min-h-[44px]"
                 >
                   <PenLine aria-hidden="true" />
@@ -389,7 +379,7 @@ export default function ProfilerBatchWorkspace({
               })
             }
             onOpenProfile={(id, options) => openProfile(id, options)}
-            onAddPeserta={onPickPeserta}
+            onAddPeserta={openAddPage}
             onPesertaChange={onPesertaChange}
             onMoved={onMoved}
             selectMode={selectMode}

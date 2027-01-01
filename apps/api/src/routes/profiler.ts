@@ -275,52 +275,6 @@ profiler.delete(
   },
 );
 
-profiler.post(
-  "/folders/duplicate",
-  requireCapability("profiler.write"),
-  async (c) => {
-    const body = await c.req.json();
-    const parsed = z
-      .object({
-        folder_id: z.string().uuid(),
-        target_year_id: z.string().uuid(),
-      })
-      .safeParse(body);
-    if (!parsed.success)
-      return c.json(
-        {
-          success: false,
-          error: { code: "VALIDATION_ERROR", message: "Data tidak valid" },
-        },
-        400,
-      );
-    try {
-      const result = await profilerService.duplicateFolder(
-        parsed.data.folder_id,
-        parsed.data.target_year_id,
-      );
-      const participants = await withProfilerPhotoUrls(result.participants);
-      return c.json({ success: true, data: { ...result, participants } }, 201);
-    } catch (e) {
-      if (e instanceof ScopeUnavailableError) throw e;
-      console.error("[profiler] duplicate folder failed", e);
-      return c.json(
-        {
-          success: false,
-          error: {
-            code: "COPY_ERROR",
-            message: publicErrorMessage(
-              e,
-              "Gagal menduplikasi folder. Coba lagi beberapa saat lagi.",
-            ),
-          },
-        },
-        400,
-      );
-    }
-  },
-);
-
 profiler.get("/counts", requireCapability("profiler.read"), async (c) => {
   const yearId = readYearId(c);
   if (!yearId.success) return c.json(INVALID_YEAR, 400);
@@ -451,20 +405,6 @@ profiler.get(
       scope,
     );
     return c.json({ success: true as const, data: result });
-  },
-);
-
-profiler.get(
-  "/peserta/global-pool",
-  requireCapability("profiler.read"),
-  async (c) => {
-    const excludeBatch = c.req.query("exclude_batch");
-    const scope = await resolveKtpScope(c);
-    const pool = await profilerService.getGlobalPesertaPool(
-      excludeBatch,
-      scope,
-    );
-    return c.json({ success: true, data: await withProfilerPhotoUrls(pool) });
   },
 );
 
@@ -901,51 +841,6 @@ profiler.post(
             message: publicErrorMessage(
               e,
               "Gagal mengimpor peserta. Coba lagi beberapa saat lagi.",
-            ),
-          },
-        },
-        400,
-      );
-    }
-  },
-);
-
-profiler.post(
-  "/peserta/copy",
-  requireCapability("profiler.write"),
-  async (c) => {
-    const body = await c.req.json();
-    const parsed = z
-      .object({
-        peserta_ids: z.array(z.string().uuid()).min(1),
-        target_batch_name: z.string().min(1),
-      })
-      .safeParse(body);
-    if (!parsed.success)
-      return c.json(
-        {
-          success: false,
-          error: { code: "VALIDATION_ERROR", message: "Data tidak valid" },
-        },
-        400,
-      );
-    try {
-      const peserta = await profilerService.copyPesertaToFolder(
-        parsed.data.peserta_ids,
-        parsed.data.target_batch_name,
-      );
-      return c.json({ success: true, data: await withProfilerPhotoUrls(peserta) }, 201);
-    } catch (e) {
-      if (e instanceof ScopeUnavailableError) throw e;
-      console.error("[profiler] copy peserta failed", e);
-      return c.json(
-        {
-          success: false,
-          error: {
-            code: "COPY_ERROR",
-            message: publicErrorMessage(
-              e,
-              "Gagal menyalin peserta. Coba lagi beberapa saat lagi.",
             ),
           },
         },
