@@ -23,7 +23,6 @@ interface ProfilerTeamTableProps {
   onAddFolder: (yearId: string, parentId?: string) => void;
   onRenameFolder: (folder: ProfilerFolder) => void;
   onDeleteFolder: (folder: ProfilerFolder) => void;
-  onDuplicateFolder: (folder: ProfilerFolder) => void;
 }
 
 const ROW_GRID =
@@ -40,7 +39,6 @@ export default function ProfilerTeamTable({
   onAddFolder,
   onRenameFolder,
   onDeleteFolder,
-  onDuplicateFolder,
 }: ProfilerTeamTableProps) {
   return (
     <div className="@container overflow-hidden rounded-xl border border-border bg-surface-elevated">
@@ -135,7 +133,6 @@ export default function ProfilerTeamTable({
                       <RowMenu
                         name={team.name}
                         onAddBatch={() => onAddFolder(team.year_id!, team.id)}
-                        onDuplicate={() => onDuplicateFolder(team)}
                         onRename={() => onRenameFolder(team)}
                         onDelete={() => onDeleteFolder(team)}
                       />

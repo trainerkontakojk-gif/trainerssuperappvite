@@ -1,6 +1,6 @@
 /**
  * Profiler years and folders (batches): listing within the caller's data
- * scope, create/rename/delete/duplicate, and per-folder participant counts.
+ * scope, create/rename/delete, and per-folder participant counts.
  */
 
 import { supabaseAdmin } from "../lib/supabase";
@@ -12,7 +12,6 @@ import { loadYearView } from "./profiler-year-view";
 import type {
   ProfilerYear,
   ProfilerFolder,
-  ProfilerPeserta,
 } from "@trainers/types";
 
 export async function getYears(
@@ -211,110 +210,6 @@ export async function deleteFolder(id: string): Promise<void> {
     .delete()
     .eq("id", id);
   if (error) throw new Error(error.message);
-}
-
-export async function duplicateFolder(
-  folderId: string,
-  targetYearId: string,
-): Promise<{
-  folder: ProfilerFolder;
-  participants: ProfilerPeserta[];
-  skipped: number;
-}> {
-  const { data: source, error: fetchError } = await supabaseAdmin
-    .from("profiler_folders")
-    .select("*")
-    .eq("id", folderId)
-    .single();
-  if (fetchError) throw new UserFacingError("Folder tidak ditemukan");
-
-  // Handle name conflict in target year
-  let newName = source.name;
-  const { data: existing } = await supabaseAdmin
-    .from("profiler_folders")
-    .select("name")
-    .eq("year_id", targetYearId)
-    .eq("name", newName);
-
-  if (existing && existing.length > 0) {
-    newName = `${source.name} (Copy)`;
-  }
-
-  const { data: folder, error } = await supabaseAdmin
-    .from("profiler_folders")
-    .insert({ name: newName, year_id: targetYearId })
-    .select()
-    .single();
-  if (error) throw new Error(error.message);
-
-  const candidates = await fetchAllPages<any>({
-    build: ({ from, to }) =>
-      supabaseAdmin
-        .from("profiler_peserta")
-        .select("*,exits:profiler_resignations(status)")
-        .eq("batch_name", source.name)
-        .order("nomor_urut", { ascending: true })
-        .order("nama", { ascending: true })
-        .order("id", { ascending: true })
-        .range(from, to),
-  });
-
-  const participants = candidates.filter(
-    (p) => !p.exits?.some((x: { status: string }) => x.status === "open"),
-  );
-  const newParticipants: ProfilerPeserta[] = [];
-  if (participants.length > 0) {
-    const rows = participants.map((p) => ({
-      batch_name: newName,
-      nomor_urut: p.nomor_urut,
-      nama: p.nama,
-      tim: p.tim,
-      jabatan: p.jabatan,
-      foto_url: p.foto_url,
-      nik_ojk: p.nik_ojk,
-      bergabung_date: p.bergabung_date,
-      email_ojk: p.email_ojk,
-      no_telepon: p.no_telepon,
-      no_telepon_darurat: p.no_telepon_darurat,
-      nama_kontak_darurat: p.nama_kontak_darurat,
-      hubungan_kontak_darurat: p.hubungan_kontak_darurat,
-      jenis_kelamin: p.jenis_kelamin,
-      agama: p.agama,
-      tgl_lahir: p.tgl_lahir,
-      status_perkawinan: p.status_perkawinan,
-      pendidikan: p.pendidikan,
-      no_ktp: p.no_ktp,
-      no_npwp: p.no_npwp,
-      nomor_rekening: p.nomor_rekening,
-      nama_bank: p.nama_bank,
-      alamat_tinggal: p.alamat_tinggal,
-      status_tempat_tinggal: p.status_tempat_tinggal,
-      nama_lembaga: p.nama_lembaga,
-      jurusan: p.jurusan,
-      previous_company: p.previous_company,
-      pengalaman_cc: p.pengalaman_cc,
-      catatan_tambahan: p.catatan_tambahan,
-      keterangan: p.keterangan,
-    }));
-    const { data: inserted, error: insErr } = await supabaseAdmin
-      .from("profiler_peserta")
-      .insert(rows)
-      .select();
-    if (insErr)
-      throw new UserFacingError(
-        "Folder dibuat, tetapi penyalinan peserta gagal.",
-      );
-    if (inserted) {
-      newParticipants.push(...inserted);
-    }
-  }
-  invalidateSidakTemuanCaches();
-
-  return {
-    folder,
-    participants: newParticipants,
-    skipped: candidates.length - participants.length,
-  };
 }
 
 /** Working participants per folder in one year, the running one by default. */

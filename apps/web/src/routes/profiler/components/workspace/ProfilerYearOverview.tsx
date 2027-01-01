@@ -53,7 +53,6 @@ export default function ProfilerYearOverview({
     onAddFolder,
     onRenameFolder,
     onDeleteFolder,
-    onDuplicateFolder,
   } = navProps;
 
   const [query, setQuery] = useState("");
@@ -348,7 +347,6 @@ export default function ProfilerYearOverview({
               onAddFolder={onAddFolder}
               onRenameFolder={onRenameFolder}
               onDeleteFolder={onDeleteFolder}
-              onDuplicateFolder={onDuplicateFolder}
             />
             {allRows.length > 0 && (
               <p className="text-caption text-fg3">

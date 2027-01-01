@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import type { ProfilerFolder, ProfilerYear } from "@trainers/types";
 import {
   CalendarPlus,
-  Copy,
   LayoutGrid,
   MoreHorizontal,
   Pencil,
@@ -44,7 +43,6 @@ interface ProfilerLibraryNavProps {
   onAddFolder: (yearId: string, parentId?: string) => void;
   onRenameFolder: (folder: ProfilerFolder) => void;
   onDeleteFolder: (folder: ProfilerFolder) => void;
-  onDuplicateFolder: (folder: ProfilerFolder) => void;
   /** Bila ada, baris "Ringkasan tahun" tampil untuk kembali ke beranda. */
   onShowOverview?: () => void;
   className?: string;
@@ -69,7 +67,6 @@ export default function ProfilerLibraryNav({
   onAddFolder,
   onRenameFolder,
   onDeleteFolder,
-  onDuplicateFolder,
   onShowOverview,
   className,
 }: ProfilerLibraryNavProps) {
@@ -217,7 +214,6 @@ export default function ProfilerLibraryNav({
                       isReadOnly={isReadOnly}
                       onSelect={() => onSelectBatch(team.name)}
                       onAddBatch={() => onAddFolder(team.year_id!, team.id)}
-                      onDuplicate={() => onDuplicateFolder(team)}
                       onRename={() => onRenameFolder(team)}
                       onDelete={() => onDeleteFolder(team)}
                     />
@@ -240,7 +236,6 @@ export default function ProfilerLibraryNav({
                             onAddBatch={() =>
                               onAddFolder(team.year_id!, team.id)
                             }
-                            onDuplicate={() => onDuplicateFolder(team)}
                             onRename={() => onRenameFolder(team)}
                             onDelete={() => onDeleteFolder(team)}
                           />
@@ -297,7 +292,6 @@ function NavRow({
   isReadOnly,
   onSelect,
   onAddBatch,
-  onDuplicate,
   onRename,
   onDelete,
 }: {
@@ -308,7 +302,6 @@ function NavRow({
   isReadOnly: boolean;
   onSelect: () => void;
   onAddBatch?: () => void;
-  onDuplicate?: () => void;
   onRename: () => void;
   onDelete: () => void;
 }) {
@@ -341,7 +334,6 @@ function NavRow({
         <RowMenu
           name={folder.name}
           onAddBatch={onAddBatch}
-          onDuplicate={onDuplicate}
           onRename={onRename}
           onDelete={onDelete}
         />
@@ -353,13 +345,11 @@ function NavRow({
 export function RowMenu({
   name,
   onAddBatch,
-  onDuplicate,
   onRename,
   onDelete,
 }: {
   name: string;
   onAddBatch?: () => void;
-  onDuplicate?: () => void;
   onRename: () => void;
   onDelete: () => void;
 }) {
@@ -384,12 +374,6 @@ export function RowMenu({
           <DropdownMenuItem onClick={onAddBatch} className="min-h-[44px]">
             <Plus aria-hidden="true" />
             Tambah folder
-          </DropdownMenuItem>
-        )}
-        {onDuplicate && (
-          <DropdownMenuItem onClick={onDuplicate} className="min-h-[44px]">
-            <Copy aria-hidden="true" />
-            Duplikat ke tahun lain
           </DropdownMenuItem>
         )}
         <DropdownMenuItem onClick={onRename} className="min-h-[44px]">
