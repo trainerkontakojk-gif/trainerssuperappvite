@@ -45,6 +45,8 @@ interface ProfilerAddPageProps {
   members: ProfilerPeserta[] | undefined;
   folders: ProfilerFolder[];
   years: ProfilerYear[];
+  /** Folder sumber "Salin dari folder lain", termasuk folder tahun lain. */
+  copySources: { folders: ProfilerFolder[]; years: ProfilerYear[] };
   onModeChange: (mode: ProfilerAddMode | "impor") => void;
   onCancel: () => void;
   onSaved: (batchName: string, created: ProfilerPeserta) => void;
@@ -62,6 +64,7 @@ export default function ProfilerAddPage({
   members,
   folders,
   years,
+  copySources,
   onModeChange,
   onCancel,
   onSaved,
@@ -151,8 +154,8 @@ export default function ProfilerAddPage({
         <ProfilerCopyPicker
           batchName={batchName}
           members={members}
-          folders={folders}
-          years={years}
+          folders={copySources.folders}
+          years={copySources.years}
           onCancel={onCancel}
           onCopied={(created) => onCopied(batchName, created)}
         />

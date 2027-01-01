@@ -11,40 +11,47 @@ import { installLoopbackFetchGuard } from "./helpers/sidakRealBackend";
  * tanpa batas baris, tanpa tahun, dan `%`/`_` dibaca sebagai wildcard. Kontrak endpoint
  * khusus ini, dibuktikan lewat query yang benar-benar dikirim ke database stub:
  *   - kolom hasil hanya id, nama, jabatan, batch_name;
- *   - hanya folder pada `year_id` yang diminta, dan tahun tanpa folder tidak memanggil
- *     tabel peserta sama sekali;
+ *   - hanya peserta di tahun `year_id` yang diminta (susunan per tahun, lihat
+ *     `profiler-team-move-api.spec.ts`); tahun tanpa folder hasilnya kosong;
  *   - `%`, `_`, `\` pada pencarian dibaca apa adanya, bukan wildcard;
- *   - dibatasi 20 baris dengan total dari database;
+ *   - dibatasi 20 baris dengan total semua yang cocok;
  *   - leader hanya mencari di dalam peserta berizin; scope kosong = hasil kosong;
  *   - q dan year_id divalidasi, role tanpa `profiler.read` ditolak.
  */
 
 const YEAR = "11111111-1111-4111-8111-111111111111";
 const EMPTY_YEAR = "22222222-2222-4222-8222-222222222222";
-const ODD_NAMES_YEAR = "33333333-3333-4333-8333-333333333333";
-const BROKEN_YEAR = "44444444-4444-4444-8444-444444444444";
 const ADMIN = "10000000-0000-4000-8000-000000000001";
 const LEADER = "10000000-0000-4000-8000-000000000002";
 const LEADER_EMPTY = "10000000-0000-4000-8000-000000000003";
 const SCOPED_PESERTA = "30000000-0000-4000-8000-000000000001";
-const ROWS = [
-  {
-    id: "30000000-0000-4000-8000-000000000001",
-    nama: "Dimas Prasetyo",
-    jabatan: "agent",
-    batch_name: "Batch Pagi",
-  },
-  {
-    id: "30000000-0000-4000-8000-000000000002",
-    nama: "Dimas Saputra",
-    jabatan: "leader",
-    batch_name: "Tim Call",
-  },
+const ODD_FOLDER = 'Tim "A", (B)\\C';
+const FOLDERS = ["Tim Call", "Batch Pagi", ODD_FOLDER].map((name, index) => ({
+  id: `40000000-0000-4000-8000-00000000000${index}`,
+  name,
+  parent_id: null,
+  year_id: YEAR,
+}));
+const person = (index: number, nama: string, batch_name: string) => ({
+  id: `30000000-0000-4000-8000-${String(index).padStart(12, "0")}`,
+  nama,
+  jabatan: "agent",
+  batch_name,
+});
+/** 25 yang masih bekerja, satu yang sudah berhenti. */
+const PEOPLE = [
+  ...Array.from({ length: 24 }, (_, i) =>
+    person(i + 1, `Dimas ${String(i + 1).padStart(2, "0")}`, "Batch Pagi"),
+  ),
+  person(25, "Dimas Odd", ODD_FOLDER),
+  person(26, "Dimas Resign", "Tim Call"),
 ];
+const LEFT = PEOPLE[25]!.id;
 
 let database: Server;
 let profilerRouter: Hono;
 const requests: URL[] = [];
+let broken = false;
 
 test.beforeAll(async () => {
   installLoopbackFetchGuard();
@@ -70,20 +77,42 @@ test.beforeAll(async () => {
         },
       ]);
     }
-    if (req.method === "GET" && url.pathname === "/rest/v1/profiler_folders") {
-      const year = url.searchParams.get("year_id");
-      if (year === `eq.${BROKEN_YEAR}`) {
+    if (req.method === "GET") {
+      if (broken) {
         res.writeHead(500, { "content-type": "application/json" });
         return res.end(
           JSON.stringify({ code: "XX000", message: "relation secret_table exploded" }),
         );
       }
-      if (year === `eq.${ODD_NAMES_YEAR}`)
-        return json([{ name: 'Tim "A", (B)' }, { name: "Back\\slash" }]);
-      return json(year === `eq.${YEAR}` ? [{ name: "Tim Call" }, { name: "Batch Pagi" }] : []);
-    }
-    if (req.method === "GET" && url.pathname === "/rest/v1/profiler_peserta") {
-      return json(ROWS, { "content-range": `0-${ROWS.length - 1}/37` });
+      switch (url.pathname) {
+        case "/rest/v1/profiler_years":
+          return json([
+            { id: YEAR, year: 2026, label: "2026" },
+            { id: EMPTY_YEAR, year: 2024, label: "2024" },
+          ]);
+        case "/rest/v1/profiler_folders":
+          return json(FOLDERS);
+        case "/rest/v1/profiler_team_history":
+          return json([]);
+        case "/rest/v1/profiler_peserta":
+          return json(
+            PEOPLE.map((row) => ({
+              ...row,
+              tim: "Call",
+              exits:
+                row.id === LEFT
+                  ? [
+                      {
+                        status: "open",
+                        last_working_date: "2026-03-31",
+                        resumed_on: null,
+                        version: 1,
+                      },
+                    ]
+                  : [],
+            })),
+          );
+      }
     }
     res.writeHead(400, { "content-type": "application/json" });
     res.end(
@@ -123,9 +152,14 @@ test.afterAll(async () => {
 
 test.beforeEach(() => {
   requests.length = 0;
+  broken = false;
 });
 
 function search(role: string, query: string, id = ADMIN) {
+  return request(role, `/peserta/search?${query}`, id);
+}
+
+function request(role: string, path: string, id = ADMIN) {
   const app = new Hono<{
     Variables: { user: unknown; profile: unknown; token: string };
   }>();
@@ -136,63 +170,53 @@ function search(role: string, query: string, id = ADMIN) {
     await next();
   });
   app.route("/v1/profiler", profilerRouter as never);
-  return app.request(`http://local.test/v1/profiler/peserta/search?${query}`);
+  return app.request(`http://local.test/v1/profiler${path}`);
 }
 
 const pesertaQueries = () =>
   requests.filter((url) => url.pathname === "/rest/v1/profiler_peserta");
+const nameQuery = () =>
+  pesertaQueries().find((url) => url.searchParams.has("nama"));
 
-test("admin: kolom ringkas, hanya folder tahun itu, dibatasi 20 baris dengan total", async () => {
+test("admin: kolom ringkas, hanya yang bekerja di tahun itu, dibatasi 20 baris dengan total", async () => {
   const response = await search("admin", `q=dim&year_id=${YEAR}`);
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({
     success: true,
-    data: { items: ROWS, total: 37 },
+    data: { items: PEOPLE.slice(0, 20), total: 25 },
   });
+  expect(nameQuery()?.searchParams.get("select")?.replace(/\s/g, "")).toBe(
+    "id,nama,jabatan",
+  );
+  expect(nameQuery()?.searchParams.get("nama")).toBe("ilike.%dim%");
 
-  const folderQuery = requests.find(
-    (url) => url.pathname === "/rest/v1/profiler_folders",
+  const resigned = await search(
+    "admin",
+    `q=dim&employment=resigned&year_id=${YEAR}`,
   );
-  expect(folderQuery?.searchParams.get("year_id")).toBe(`eq.${YEAR}`);
-
-  const [query] = pesertaQueries();
-  expect(pesertaQueries()).toHaveLength(1);
-  expect(query?.searchParams.get("select")?.replace(/\s/g, "")).toBe(
-    "id,nama,jabatan,batch_name,departed:profiler_resignations()",
-  );
-  // Peserta yang sudah lewat hari terakhirnya tidak ikut hasil bawaan.
-  expect(query?.searchParams.get("departed")).toBe("is.null");
-  expect(query?.searchParams.get("departed.status")).toBe("eq.open");
-  expect(query?.searchParams.get("batch_name")).toBe(
-    'in.("Tim Call","Batch Pagi")',
-  );
-  expect(query?.searchParams.get("nama")).toBe("ilike.%dim%");
-  expect(query?.searchParams.get("limit")).toBe("20");
+  expect((await resigned.json()).data.items).toEqual([PEOPLE[25]]);
 });
 
 test("wildcard % _ dan \\ pada pencarian dibaca apa adanya", async () => {
   await search("admin", `q=${encodeURIComponent("a_b%c\\d")}&year_id=${YEAR}`);
-  expect(pesertaQueries()[0]?.searchParams.get("nama")).toBe(
+  expect(nameQuery()?.searchParams.get("nama")).toBe(
     "ilike.%a\\_b\\%c\\\\d%",
   );
 });
 
-test("tahun tanpa folder: kosong dan tidak membaca tabel peserta", async () => {
+test("tahun tanpa folder: kosong", async () => {
   const response = await search("admin", `q=dim&year_id=${EMPTY_YEAR}`);
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({
     success: true,
     data: { items: [], total: 0 },
   });
-  expect(pesertaQueries()).toHaveLength(0);
 });
 
 test("leader: hanya peserta berizin; scope kosong tidak membaca tabel peserta", async () => {
   const scoped = await search("leader", `q=dim&year_id=${YEAR}`, LEADER);
   expect(scoped.status).toBe(200);
-  expect(pesertaQueries()[0]?.searchParams.get("id")).toBe(
-    `in.(${SCOPED_PESERTA})`,
-  );
+  expect((await scoped.json()).data).toEqual({ items: [PEOPLE[0]], total: 1 });
 
   requests.length = 0;
   const empty = await search("leader", `q=dim&year_id=${YEAR}`, LEADER_EMPTY);
@@ -224,25 +248,33 @@ test("q dan year_id divalidasi; agent tanpa profiler.read ditolak", async () => 
 });
 
 test("nama folder ber-kutip, koma, kurung, dan backslash tidak merusak filter folder", async () => {
-  const response = await search("admin", `q=dim&year_id=${ODD_NAMES_YEAR}`);
-  expect(response.status).toBe(200);
-  expect(pesertaQueries()[0]?.searchParams.get("batch_name")).toBe(
-    'in.("Tim \\"A\\", (B)","Back\\\\slash")',
+  const response = await request(
+    "admin",
+    `/peserta/batch/${encodeURIComponent(ODD_FOLDER)}?year_id=${YEAR}`,
   );
+  expect(response.status).toBe(200);
+  expect(
+    (await response.json()).data.map((row: { nama: string }) => row.nama),
+  ).toEqual(["Dimas Odd"]);
+  expect(
+    pesertaQueries()
+      .map((url) => url.searchParams.get("batch_name"))
+      .filter(Boolean),
+  ).toEqual(['in.("Tim \\"A\\", (B)\\\\C")']);
 });
 
 test("tanda * dibuang dari pencarian; urutan nama lalu id agar stabil", async () => {
   await search("admin", `q=${encodeURIComponent("a*b")}&year_id=${YEAR}`);
-  const [query] = pesertaQueries();
-  expect(query?.searchParams.get("nama")).toBe("ilike.%ab%");
-  expect(query?.searchParams.get("order")).toBe("nama.asc,id.asc");
+  expect(nameQuery()?.searchParams.get("nama")).toBe("ilike.%ab%");
+  expect(nameQuery()?.searchParams.get("order")).toBe("nama.asc,id.asc");
 
   const onlyStars = await search("admin", `q=${encodeURIComponent("**")}&year_id=${YEAR}`);
   expect(onlyStars.status).toBe(400);
 });
 
 test("database gagal: kegagalan, bukan hasil kosong yang tampak sukses", async () => {
-  const response = await search("admin", `q=dim&year_id=${BROKEN_YEAR}`);
+  broken = true;
+  const response = await search("admin", `q=dim&year_id=${YEAR}`);
   expect(response.status).toBe(500);
   const text = await response.text();
   expect(text).not.toContain('"success":true');

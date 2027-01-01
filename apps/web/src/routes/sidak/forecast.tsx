@@ -106,20 +106,11 @@ export default function SidakForecastPage() {
   // Memilih tim bawaan bagian dari pemuatan pertama, bukan keadaan "kosong".
   const loading = dataLoading || !teamReady;
 
-  const normalizedFolders = useMemo(
-    () => normalizeSidakFolderOptions(data?.folders ?? []),
-    [data?.folders],
-  );
   useEffect(() => {
     if (data?.folders) {
-      if (
-        selectedFolder === "ALL" ||
-        normalizedFolders.length > allFolders.length
-      ) {
-        setAllFolders(normalizedFolders);
-      }
+      setAllFolders(normalizeSidakFolderOptions(data.folders));
     }
-  }, [data?.folders, normalizedFolders, selectedFolder, allFolders.length]);
+  }, [data?.folders]);
 
   const folders = allFolders;
   const availableYears = useMemo(

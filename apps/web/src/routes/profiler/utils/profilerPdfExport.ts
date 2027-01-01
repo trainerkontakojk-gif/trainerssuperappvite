@@ -8,7 +8,8 @@ export const downloadPDF = async (
   /** Nama file tanpa ekstensi, mis. `KTP_2026_Tim-Call_Batch-Pagi`. */
   fileBase: string,
   orientation: "landscape" | "portrait",
-  setGenerating: (val: string | null) => void
+  setGenerating: (val: string | null) => void,
+  yearId?: string,
 ) => {
   setGenerating("pdf");
   try {
@@ -25,7 +26,7 @@ export const downloadPDF = async (
       unit: "px",
       format: [pdfW, pdfH],
     });
-    const rows = await refreshProfilerExportPhotos(peserta);
+    const rows = await refreshProfilerExportPhotos(peserta, yearId);
     for (let i = 0; i < rows.length; i++) {
       const p = rows[i];
       const container = document.createElement("div");

@@ -1,4 +1,8 @@
-import { createRoute, redirect } from "@tanstack/react-router";
+import {
+  createRoute,
+  redirect,
+  retainSearchParams,
+} from "@tanstack/react-router";
 import { lazyPage as lazy } from "../lib/lazyPage";
 import { validateKtpSayaSearch } from "../routes/profiler/saya-search";
 import { rootRoute } from "./root";
@@ -11,6 +15,11 @@ const profilerRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/profiler",
   component: ProfilerLanding,
+  // Tahun yang dibuka ikut ke setiap tautan di dalam KTP. Hanya ada di URL bila
+  // bukan tahun berjalan; `tahun_ktp: undefined` kembali ke tahun berjalan.
+  search: {
+    middlewares: [retainSearchParams<{ tahun_ktp?: number }>(["tahun_ktp"])],
+  },
   beforeLoad: requireCapability("profiler.landing"),
 });
 

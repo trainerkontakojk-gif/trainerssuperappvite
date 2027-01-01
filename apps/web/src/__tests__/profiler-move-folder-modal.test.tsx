@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { MoveFolderModal } from "../routes/profiler/components/table/MoveFolderModal";
 
-const years = [{ id: "year-2026", label: "Tahun 2026" }];
+const years = [{ id: "year-2026", year: 2026, label: "Tahun 2026" }];
 const folders = Array.from({ length: 20 }, (_, index) => ({
   id: `folder-${index}`,
   name: index === 0 ? "Folder aktif" : `Tim Tujuan ${index}`,

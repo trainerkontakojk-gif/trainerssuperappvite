@@ -318,7 +318,14 @@ test.describe("Profiler tahap 2: satu daftar peserta", () => {
     expect(writes).toContainEqual({
       method: "POST",
       path: "/api/v1/profiler/peserta/move",
-      body: { peserta_ids: [RINA_ID], target_batch_name: "Tim Email" },
+      body: {
+        peserta_ids: [RINA_ID],
+        target_batch_name: "Tim Email",
+        effective_from: {
+          year: expect.any(Number),
+          month: expect.any(Number),
+        },
+      },
     });
 
     console.log("[audit]", formatAudit(audit));

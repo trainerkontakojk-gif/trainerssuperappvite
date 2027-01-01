@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2027-01-01
 
+- feat(profiler): Pindah folder di KTP menanyakan "Berlaku mulai", sehingga temuan periode sebelumnya tetap milik tim lama. Tahun KTP kini melanjutkan tahun sebelumnya tanpa menyalin orang, kecuali yang sudah berhenti; tahun lama menjadi arsip yang hanya bisa dilihat. Pilihan tim di SIDAK mengikuti rentang bulan, daftar agen di Input mengikuti periode, dan folder yang masih dipakai riwayat tidak bisa dihapus. Migrasi `20270102090000` (fungsi `move_profiler_peserta`) harus diterapkan ke prod sebelum deploy. `profiler-team-move-api.spec.ts`, `profiler-tahun-dan-pindah.spec.ts`, `@hp`
 - test(sidak): Database tiruan di tes matriks akses mengenal tabel `profiler_team_history` (kosong), karena laporan slide kini membacanya. `access-matrix-api.spec.ts`
 - feat(sidak): Temuan dihitung untuk tim agen pada periode QA temuan itu, sehingga rotasi leader tidak mengubah angka periode sebelumnya. Berlaku di Dashboard, ranking, Heatmap, Forecast, Laporan data, Laporan Manajemen, slide, dan quickview agen. Tanpa data riwayat, semua angka sama seperti sebelumnya. Migrasi `20270101090000` (tabel `profiler_team_history`) harus diterapkan ke prod sebelum deploy. `sidak-team-history-api.spec.ts`
 - test(pdkt): Sesuaikan tes Telaah dengan susunan skor di atas, tambah tes HP dan laptop, dan betulkan tiga tes Riwayat dan navigasi yang masih mengikuti susunan lama

@@ -355,6 +355,10 @@ export default defineConfig({
       testMatch: "sidak-team-history-api.spec.ts",
     },
     {
+      name: "profiler-team-move-real-backend",
+      testMatch: "profiler-team-move-api.spec.ts",
+    },
+    {
       name: "sidak-staff-agent-months-real-backend",
       testMatch: "sidak-staff-agent-months-api.spec.ts",
     },

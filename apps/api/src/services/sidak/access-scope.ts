@@ -299,11 +299,12 @@ export async function getFoldersByIds(
 }
 
 export async function getAllFolders(): Promise<SidakFolderRow[]> {
-  const { data } = await supabaseAdmin
+  const { data, error } = await supabaseAdmin
     .from("profiler_folders")
     .select("id, name, parent_id")
     .order("name");
 
+  if (error) throw new Error(error.message);
   return dedupeFolderRows(data ?? []);
 }
 

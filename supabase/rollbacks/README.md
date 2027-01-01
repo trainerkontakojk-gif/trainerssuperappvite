@@ -288,3 +288,4 @@ done
 - `rollback_20261230130000_klasik_walkins.sql` drops every saved KLASIK Walk-in and its verification. The photos stay in the private `klasik-walkins` bucket and may show real people: empty and delete it in the dashboard first. Revert web and API before running it.
 - `rollback_20261230150000_klasik_assignments.sql` drops which KLASIK package each participant was given; packages and practice history stay. Revert web and API before running it.
 - `rollback_20270101090000_profiler_team_history.sql` drops every recorded former team, so findings count for each participant's latest team again. Export the table and revert the API first: SIDAK reads it.
+- `rollback_20270102090000_move_profiler_peserta.sql` drops the function that moves participants from a QA period on. Recorded former teams stay. Revert the API first: moving participants in KTP calls it.

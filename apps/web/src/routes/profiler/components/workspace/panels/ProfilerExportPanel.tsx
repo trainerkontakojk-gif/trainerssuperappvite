@@ -101,6 +101,8 @@ interface ProfilerExportPanelProps {
   folders: ProfilerFolder[];
   years: ProfilerYear[];
   counts: Record<string, number>;
+  /** Hanya untuk tahun selain tahun berjalan. */
+  yearId?: string;
   /** Pilihan "Pilih banyak" di tab Peserta; `null` bila pengguna tidak bisa memilih. */
   selectedIds: ReadonlySet<string> | null;
 }
@@ -117,6 +119,7 @@ export default function ProfilerExportPanel({
   folders,
   years,
   counts,
+  yearId,
   selectedIds,
 }: ProfilerExportPanelProps) {
   const [scope, setScope] = useState<Scope>("folder");
@@ -166,7 +169,9 @@ export default function ProfilerExportPanel({
           name !== batchName &&
           (employmentFilter !== "active" || (counts[name] ?? 0) > 0),
       );
-    Promise.all(others.map((name) => profilerApi.getPesertaByBatch(name)))
+    Promise.all(
+      others.map((name) => profilerApi.getPesertaByBatch(name, yearId)),
+    )
       .then((lists) => {
         if (cancelled) return;
         const byName = new Map(others.map((name, i) => [name, lists[i]]));
@@ -195,6 +200,7 @@ export default function ProfilerExportPanel({
     scope,
     teamKey,
     batchName,
+    yearId,
     peserta,
     counts,
     teamReloadKey,
@@ -232,8 +238,8 @@ export default function ProfilerExportPanel({
       else if (format === "csv")
         await downloadCSV(rows, fileBase, rowOptions, setGenerating);
       else if (format === "pptx")
-        await downloadPPTX(rows, fileBase, orientation, setGenerating);
-      else await downloadPDF(rows, fileBase, orientation, setGenerating);
+        await downloadPPTX(rows, fileBase, orientation, setGenerating, yearId);
+      else await downloadPDF(rows, fileBase, orientation, setGenerating, yearId);
     } catch (err) {
       notify.error(
         "File belum terunduh",

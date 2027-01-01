@@ -118,12 +118,9 @@ export default function SidakDashboardPage() {
 
   useEffect(() => {
     if (data?.folders) {
-      const mapped = normalizeSidakFolderOptions(data.folders as any[]);
-      if (selectedFolder === "ALL" || mapped.length > allFolders.length) {
-        setAllFolders(mapped);
-      }
+      setAllFolders(normalizeSidakFolderOptions(data.folders as any[]));
     }
-  }, [data?.folders, selectedFolder, allFolders.length]);
+  }, [data?.folders]);
 
   const folders = allFolders;
 

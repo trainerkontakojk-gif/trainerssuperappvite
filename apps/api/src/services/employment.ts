@@ -30,6 +30,24 @@ export function employment({ exits = [] }: History): Employment {
     version: exits.reduce((v, x) => Math.max(v, x.version), 0),
   };
 }
+/** Status on `date`, for an archived KTP year: later exits do not count yet. */
+export function employmentOn({ exits = [] }: History, date: string): Employment {
+  const gap = exits.find(
+    (x) =>
+      x.status !== "cancelled" &&
+      x.last_working_date <= date &&
+      (!x.resumed_on || x.resumed_on > date),
+  );
+  return {
+    ...employment({ exits }),
+    status: !gap
+      ? "active"
+      : gap.last_working_date < date
+        ? "resigned"
+        : "scheduled",
+    lastWorkingDate: gap?.last_working_date ?? null,
+  };
+}
 export function withEmployment<T extends History>({ exits, ...person }: T) {
   return { ...person, employment: employment({ exits }) };
 }

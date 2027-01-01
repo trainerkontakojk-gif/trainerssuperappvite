@@ -143,6 +143,8 @@ Berbeda dengan dashboard yang menghitung populasi audit secara luas (termasuk cl
 
 Temuan dihitung untuk tim agen **pada periode QA temuan itu**, jadi memindahkan agen tidak mengubah angka periode sebelumnya. Rentang Jan–Des menjumlahkan temuan tiap periode ke folder leader saat itu. Dashboard, ranking, heatmap, prediksi tren tim, Laporan data, dan Laporan Manajemen memakai aturan ini; forecast per agen memakai tim pada periode yang diproyeksikan, dan perbandingan, slide, serta quickview agen memakai tim pada akhir rentang yang dilihat. Daftar agen dan pengecualian staf tetap mengikuti profil saat ini.
 
+Pilihan tim di Dashboard, ranking, dan Forecast mengikuti rentang bulan: folder yang sudah ditinggalkan semua orang hanya muncul untuk periode saat masih berisi (`apps/api/src/services/sidak/folder-options.ts`). Di Input, daftar agen dan layanan bawaan mengikuti tim agen pada periode yang dipilih.
+
 Tim terbaru ada di `profiler_peserta`, tim lama di `profiler_team_history` ([`database.md`](database.md)). Resolver tunggalnya `apps/api/src/services/sidak/period-teams.ts`.
 
 ## Laporan Manajemen

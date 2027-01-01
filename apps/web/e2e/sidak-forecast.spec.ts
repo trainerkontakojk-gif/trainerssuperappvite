@@ -1020,7 +1020,7 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     expect({ service: service.length, agents: agents.length }).toEqual(before);
   });
 
-  test("q opsi folder anak tetap tampil setelah dashboard dimuat ulang dengan folder terbatas", async ({
+  test("q opsi tim mengikuti rentang bulan yang dimuat ulang", async ({
     page,
   }) => {
     // Start with a narrower range so "Semua bulan" always reloads the scope.
@@ -1042,8 +1042,13 @@ test.describe("Forecast SIDAK (hermetic)", () => {
         contentType: "application/json",
         body: JSON.stringify({
           success: true,
+          // API selalu mengirim semua tim pada rentang itu; folder yang sudah
+          // ditinggalkan semua orang tidak ikut (`sidak-riwayat-tim.md`).
           data: dashboardData({
-            folders: [{ id: "folder-call", name: "Tim Call", parent_id: null }],
+            folders: [
+              { id: "folder-call", name: "Tim Call", parent_id: null },
+              { id: "folder-baru", name: "Haekal (Call)", parent_id: "folder-call" },
+            ],
           }),
         }),
       });
@@ -1054,7 +1059,10 @@ test.describe("Forecast SIDAK (hermetic)", () => {
     await expect(page.getByText("Budi Nama 1", { exact: true })).toBeVisible();
 
     await folder.click();
-    await expect(child).toBeVisible();
+    await expect(
+      page.getByRole("option", { name: "↳ Haekal (Call)" }),
+    ).toBeVisible();
+    await expect(child).toHaveCount(0);
   });
 
   test("r combobox Tim bisa dicari berdasarkan tim dan batch", async ({ page }) => {

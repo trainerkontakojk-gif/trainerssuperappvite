@@ -3,6 +3,7 @@ import type {
   ProfilerYear,
   ProfilerFolder,
   ProfilerPeserta,
+  ProfilerMoveStart,
   ProfilerNikCheckResult,
   ProfilerPesertaSearchResult,
   ProfilerTim,
@@ -20,6 +21,9 @@ function readFileAsDataUrl(file: File): Promise<string> {
     reader.readAsDataURL(file);
   });
 }
+
+const yearQuery = (yearId?: string) =>
+  yearId ? { query: { year_id: yearId } } : {};
 
 export const profilerApi = {
   getYears: (): Promise<ProfilerYear[]> =>
@@ -61,8 +65,9 @@ export const profilerApi = {
       skipped?: number;
     }>,
 
-  getFolderCounts: (): Promise<Record<string, number>> =>
-    unwrapResponse(profilerClient.counts.$get()) as Promise<Record<string, number>>,
+  /** `yearId` hanya untuk tahun selain tahun berjalan. */
+  getFolderCounts: (yearId?: string): Promise<Record<string, number>> =>
+    unwrapResponse(profilerClient.counts.$get(yearQuery(yearId))) as Promise<Record<string, number>>,
 
   getPeserta: (params?: {
     batch_name?: string;
@@ -105,9 +110,16 @@ export const profilerApi = {
     ) as Promise<ProfilerNikCheckResult>,
   getPesertaById: (id: string): Promise<ProfilerPeserta> =>
     unwrapResponse(profilerClient.peserta[":id"].$get({ param: { id } })) as Promise<ProfilerPeserta>,
-  getPesertaByBatch: (batchName: string): Promise<ProfilerPeserta[]> =>
+  /** `yearId` hanya untuk tahun selain tahun berjalan. */
+  getPesertaByBatch: (
+    batchName: string,
+    yearId?: string,
+  ): Promise<ProfilerPeserta[]> =>
     unwrapResponse(
-      profilerClient.peserta.batch[":batchName"].$get({ param: { batchName } }),
+      profilerClient.peserta.batch[":batchName"].$get({
+        param: { batchName },
+        ...yearQuery(yearId),
+      }),
     ) as Promise<ProfilerPeserta[]>,
   createPeserta: (data: Partial<ProfilerPeserta>): Promise<ProfilerPeserta> =>
     unwrapResponse(profilerClient.peserta.$post({ json: data })) as Promise<ProfilerPeserta>,
@@ -131,14 +143,15 @@ export const profilerApi = {
         json: { peserta_ids, target_batch_name },
       }),
     ) as Promise<ProfilerPeserta[]>,
-  movePesertaToBatch: (
-    peserta_ids: string[],
-    target_batch_name: string,
-  ): Promise<{ moved: number }> =>
+  /** `effective_from: null` = salah folder, betulkan semua periode. */
+  movePesertaToBatch: (data: {
+    peserta_ids: string[];
+    target_batch_name: string;
+    effective_from: ProfilerMoveStart | null;
+    tim?: string;
+  }): Promise<{ moved: number }> =>
     unwrapResponse(
-      profilerClient.peserta.move.$post({
-        json: { peserta_ids, target_batch_name },
-      }),
+      profilerClient.peserta.move.$post({ json: data }),
     ) as Promise<{ moved: number }>,
   reorderPeserta: (peserta_ids: string[]): Promise<void> =>
     unwrapResponse(

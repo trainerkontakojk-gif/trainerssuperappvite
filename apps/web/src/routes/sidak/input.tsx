@@ -35,6 +35,8 @@ import {
 } from "../../lib/scoring";
 import { resolveInitialInputService } from "../../lib/sidak-input-service";
 import {
+  agentTeam,
+  isAgentInFolder,
   normalizeAgentsResponse,
   type SidakInputAgent,
 } from "../../lib/sidak-input-agents";
@@ -331,8 +333,8 @@ export default function SidakInputPage() {
       const result = await unwrapResponse(
         await sidakClient.agents.$get({ query: { year: String(year) } }),
       );
-      return normalizeAgentsResponse(result).filter(
-        (a) => (a.batch_name ?? "").toLowerCase() === folder.toLowerCase(),
+      return normalizeAgentsResponse(result).filter((a) =>
+        isAgentInFolder(a, folder),
       );
     },
     [],
@@ -392,24 +394,41 @@ export default function SidakInputPage() {
   const handleAgentChange = (agent: SidakInputAgent) => {
     if (agent.id === selectedAgent?.id) return;
     closeWorkspaceUi();
-    const service = resolveInitialInputService(agent.tim);
+    const service = resolveInitialInputService(
+      agentTeam(agent, selectedPeriod?.id).tim,
+    );
     setSelectedAgent(agent);
     setSelectedService(service);
     void loadWorkspace(agent, selectedPeriod, service);
   };
+
+  /** Masih bekerja dan berada di folder terpilih pada periode itu. */
+  const isAvailableIn = (agent: SidakInputAgent, periodId: string) =>
+    !agent.excludedPeriods?.includes(periodId) &&
+    (!selectedFolder || isAgentInFolder(agent, selectedFolder, periodId));
 
   const handlePeriodChange = (periodId: string) => {
     const period = periodOptions.find((p) => p.id === periodId);
     if (!period || period.id === selectedPeriod?.id) return;
     closeWorkspaceUi();
     setSelectedPeriod(period);
-    if (selectedAgent?.excludedPeriods?.includes(period.id)) {
+    if (selectedAgent && !isAvailableIn(selectedAgent, period.id)) {
       setSelectedAgent(null);
       setSelectedService("");
       void loadWorkspace(null, period, "");
       return;
     }
-    void loadWorkspace(selectedAgent, period, selectedService);
+    // Layanan bawaan mengikuti tim agen pada periode itu; pilihan manual tetap.
+    const defaultService = (periodId?: string) =>
+      resolveInitialInputService(
+        selectedAgent ? agentTeam(selectedAgent, periodId).tim : null,
+      );
+    const service =
+      selectedAgent && selectedService === defaultService(selectedPeriod?.id)
+        ? defaultService(period.id)
+        : selectedService;
+    setSelectedService(service);
+    void loadWorkspace(selectedAgent, period, service);
   };
 
   const handleServiceChange = (service: ServiceType) => {
@@ -450,7 +469,11 @@ export default function SidakInputPage() {
           ? folderAgents.find(
               (a) =>
                 a.id === agentId &&
-                !(periodId && a.excludedPeriods?.includes(periodId)),
+                !(
+                  periodId &&
+                  (a.excludedPeriods?.includes(periodId) ||
+                    !isAgentInFolder(a, folder, periodId))
+                ),
             )
           : undefined;
         if (agentId && !found) {
@@ -461,7 +484,7 @@ export default function SidakInputPage() {
             (periodId ? periods?.find((p) => p.id === periodId) : null) ?? null;
           const service = isServiceType(serviceParam)
             ? serviceParam
-            : resolveInitialInputService(found.tim);
+            : resolveInitialInputService(agentTeam(found, period?.id).tim);
           setSelectedAgent(found);
           setSelectedPeriod(period);
           setSelectedService(service);
@@ -567,7 +590,9 @@ export default function SidakInputPage() {
 
   const serviceRequired =
     selectedAgent !== null &&
-    resolveInitialInputService(selectedAgent.tim) === "";
+    resolveInitialInputService(
+      agentTeam(selectedAgent, selectedPeriod?.id).tim,
+    ) === "";
   const ready =
     selectedAgent !== null && selectedPeriod !== null && selectedService !== "";
   const showConfigWarning =
@@ -586,7 +611,7 @@ export default function SidakInputPage() {
   );
   const availableAgents = agents.filter((a) =>
     selectedPeriod
-      ? !a.excludedPeriods?.includes(selectedPeriod.id)
+      ? isAvailableIn(a, selectedPeriod.id)
       : !a.excludedMonths?.includes(getSidakOpenPeriod().month),
   );
   const renderEmptyContext = () => {

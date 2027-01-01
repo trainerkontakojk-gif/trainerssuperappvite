@@ -33,6 +33,16 @@ async function resolveKtpScope(c: any): Promise<string[] | null> {
   return profilerService.getAccessiblePesertaIds(user.id, profile?.role ?? "");
 }
 
+/** `?year_id=`: tahun KTP yang dibuka; `undefined` = tahun berjalan. */
+function readYearId(c: any) {
+  return z.string().uuid().optional().safeParse(c.req.query("year_id"));
+}
+
+const INVALID_YEAR = {
+  success: false as const,
+  error: { code: "VALIDATION_ERROR", message: "Tahun tidak valid" },
+};
+
 // ── KTP saya (agent self view) ───────────────────────────
 // No client ID or filter: only the row linked to the caller's account.
 profiler.get("/me", requireCapability("profiler.self.read"), async (c) => {
@@ -114,12 +124,18 @@ profiler.delete(
       });
       return c.json({ success: true, data: null });
     } catch (e: unknown) {
-      if (e instanceof profilerService.FolderNotEmptyError)
+      if (
+        e instanceof profilerService.FolderNotEmptyError ||
+        e instanceof profilerService.FolderInHistoryError
+      )
         return c.json(
           {
             success: false as const,
             error: {
-              code: "FOLDER_NOT_EMPTY",
+              code:
+                e instanceof profilerService.FolderNotEmptyError
+                  ? "FOLDER_NOT_EMPTY"
+                  : "FOLDER_IN_HISTORY",
               message: publicErrorMessage(
                 e,
                 "Folder tahun belum dapat dihapus. Coba lagi beberapa saat lagi.",
@@ -226,12 +242,18 @@ profiler.delete(
       });
       return c.json({ success: true, data: null });
     } catch (e: unknown) {
-      if (e instanceof profilerService.FolderNotEmptyError)
+      if (
+        e instanceof profilerService.FolderNotEmptyError ||
+        e instanceof profilerService.FolderInHistoryError
+      )
         return c.json(
           {
             success: false as const,
             error: {
-              code: "FOLDER_NOT_EMPTY",
+              code:
+                e instanceof profilerService.FolderNotEmptyError
+                  ? "FOLDER_NOT_EMPTY"
+                  : "FOLDER_IN_HISTORY",
               message: publicErrorMessage(
                 e,
                 "Folder belum dapat dihapus. Coba lagi beberapa saat lagi.",
@@ -300,8 +322,10 @@ profiler.post(
 );
 
 profiler.get("/counts", requireCapability("profiler.read"), async (c) => {
+  const yearId = readYearId(c);
+  if (!yearId.success) return c.json(INVALID_YEAR, 400);
   const scope = await resolveKtpScope(c);
-  const counts = await profilerService.getFolderCounts(scope);
+  const counts = await profilerService.getFolderCounts(scope, yearId.data);
   return c.json({ success: true, data: counts });
 });
 
@@ -460,8 +484,14 @@ profiler.get(
   requireCapability("profiler.read"),
   async (c) => {
     const batchName = c.req.param("batchName");
+    const yearId = readYearId(c);
+    if (!yearId.success) return c.json(INVALID_YEAR, 400);
     const scope = await resolveKtpScope(c);
-    const peserta = await profilerService.getPesertaByBatch(batchName, scope);
+    const peserta = await profilerService.getPesertaByBatch(
+      batchName,
+      scope,
+      yearId.data,
+    );
     return c.json({ success: true, data: await withProfilerPhotoUrls(peserta) });
   },
 );
@@ -934,25 +964,37 @@ profiler.post(
       .object({
         peserta_ids: z.array(z.string().uuid()).min(1),
         target_batch_name: z.string().min(1),
+        tim: z.string().trim().min(1).max(100).optional(),
+        // null = salah folder, betulkan semua periode.
+        effective_from: z
+          .object({
+            year: z.number().int().min(2000).max(2100),
+            month: z.number().int().min(1).max(12),
+          })
+          .nullable(),
       })
       .safeParse(body);
     if (!parsed.success)
       return c.json(
         {
           success: false,
-          error: { code: "VALIDATION_ERROR", message: "Data tidak valid" },
+          error: { code: "VALIDATION_ERROR", message: "Pilih folder tujuan dan periode mulai." },
         },
         400,
       );
     try {
-      const moved = await profilerService.movePesertaToBatch(
-        parsed.data.peserta_ids,
-        parsed.data.target_batch_name,
-      );
+      const { effective_from: start, target_batch_name: target } = parsed.data;
+      const moved = await profilerService.movePesertaToBatch({
+        pesertaIds: parsed.data.peserta_ids,
+        targetBatchName: target,
+        tim: parsed.data.tim,
+        start,
+        actorId: c.get("user").id,
+      });
       await logActivity({
         user_id: c.get("user").id,
         user_name: c.get("user").email ?? "",
-        action: `Memindahkan ${parsed.data.peserta_ids.length} peserta ke batch: ${parsed.data.target_batch_name}`,
+        action: `Memindahkan ${moved} peserta ke batch: ${target} (${start ? `mulai periode ${start.month}/${start.year}` : "semua periode"})`,
         module: "KTP",
         type: "edit",
       });

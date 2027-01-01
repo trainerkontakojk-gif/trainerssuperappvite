@@ -16,6 +16,10 @@ Untuk rollout, deploy API yang mendukung foto private sebelum menerapkan migrati
 
 `profiler_peserta.batch_name`/`tim` adalah tim terbaru. Satu baris di `profiler_team_history` berarti "sampai dan termasuk periode QA `last_year`-`last_month`, peserta ini ada di `folder_id`". Tim pada periode P adalah baris dengan periode terakhir terkecil yang >= P; bila tidak ada, tim terbaru. Tabel kosong berarti semua periode milik tim terbaru. Hanya backend (`service_role`, SELECT) yang punya akses. Folder yang masih dirujuk riwayat tidak bisa dihapus.
 
+Baris riwayat hanya ditulis oleh fungsi `move_profiler_peserta` (`service_role`), yang dipakai "Pindah folder" di KTP: seluruh peserta pindah atau tidak sama sekali, periode mulai yang sama dianggap koreksi, dan perpindahan sebelum perpindahan yang sudah tercatat ditolak. Tanpa periode mulai, folder dibetulkan untuk semua periode sejak perpindahan terakhir, tanpa baris riwayat.
+
+Tahun KTP juga dibaca dari tabel ini (`apps/api/src/services/profiler-year-view.ts`): satu orang tetap satu baris `profiler_peserta`, dan isi tahun Y adalah tim pada periode Desember Y. Orang yang hari kerja terakhirnya sebelum 1 Januari Y tidak ikut. Tahun sebelum tahun berjalan hanya bisa dibaca.
+
 ---
 
 ### `qa_temuan` — tanggal bisnis (opsional)

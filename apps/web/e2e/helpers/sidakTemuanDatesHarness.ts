@@ -207,6 +207,7 @@ export type HarnessFixture = {
     batch_name: string;
     tim: string;
     jabatan: string;
+    teamByPeriod?: Record<string, { batch_name: string; tim: string }>;
   };
   indicators: Array<{
     id: string;

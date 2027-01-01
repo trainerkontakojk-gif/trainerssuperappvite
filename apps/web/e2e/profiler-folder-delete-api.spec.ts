@@ -13,6 +13,8 @@ import { installLoopbackFetchGuard } from "./helpers/sidakRealBackend";
  *   - folder, tim (lewat subfolder), atau tahun yang masih berisi peserta
  *     ditolak 409 FOLDER_NOT_EMPTY dan tidak ada DELETE yang dikirim;
  *   - yang kosong dihapus, tanpa pernah menghapus baris peserta;
+ *   - yang masih dipakai riwayat perpindahan tim ditolak 409 FOLDER_IN_HISTORY
+ *     (tahap 2 `sidak-riwayat-tim.md`); riwayat yang gagal dibaca = gagal;
  *   - folder tak dikenal 404; hitungan peserta gagal = gagal, bukan dihapus.
  */
 
@@ -25,6 +27,8 @@ const BATCH_EMPTY = "a0000000-0000-4000-8000-000000000003";
 const TEAM_EMPTY = "a0000000-0000-4000-8000-000000000004";
 const TEAM_OTHER_YEAR = "a0000000-0000-4000-8000-000000000005";
 const BATCH_BROKEN = "a0000000-0000-4000-8000-000000000006";
+const BATCH_FORMER = "a0000000-0000-4000-8000-000000000007";
+const BATCH_HISTORY_BROKEN = "a0000000-0000-4000-8000-000000000008";
 const UNKNOWN = "a0000000-0000-4000-8000-0000000000ff";
 
 const FOLDERS = [
@@ -51,6 +55,18 @@ const FOLDERS = [
   {
     id: BATCH_BROKEN,
     name: "Batch Rusak",
+    parent_id: null,
+    year_id: YEAR_BROKEN,
+  },
+  {
+    id: BATCH_FORMER,
+    name: "Batch Lama",
+    parent_id: null,
+    year_id: YEAR_BROKEN,
+  },
+  {
+    id: BATCH_HISTORY_BROKEN,
+    name: "Batch Riwayat Rusak",
     parent_id: null,
     year_id: YEAR_BROKEN,
   },
@@ -88,6 +104,18 @@ test.beforeAll(async () => {
         "content-range": `*/${count}`,
       });
       return res.end(method === "HEAD" ? undefined : "[]");
+    }
+    if (method === "HEAD" && url.pathname === "/rest/v1/profiler_team_history") {
+      const filter = url.searchParams.get("folder_id") ?? "";
+      if (filter.includes(BATCH_HISTORY_BROKEN)) {
+        res.writeHead(500, { "content-type": "application/json" });
+        return res.end();
+      }
+      res.writeHead(200, {
+        "content-type": "application/json",
+        "content-range": `*/${filter.includes(BATCH_FORMER) ? 2 : 0}`,
+      });
+      return res.end();
     }
     if (
       method === "DELETE" &&
@@ -212,5 +240,15 @@ test("folder tak dikenal 404; hitungan gagal tidak berubah jadi penghapusan", as
   const broken = await remove(`/folders/${BATCH_BROKEN}`);
   expect(broken.status).toBeGreaterThanOrEqual(500);
   expect(await broken.text()).not.toContain('"success":true');
+  expect(deletes()).toHaveLength(0);
+});
+
+test("folder yang masih dipakai riwayat perpindahan ditolak 409", async () => {
+  const former = await remove(`/folders/${BATCH_FORMER}`);
+  expect(former.status).toBe(409);
+  expect((await former.json()).error.code).toBe("FOLDER_IN_HISTORY");
+
+  const broken = await remove(`/folders/${BATCH_HISTORY_BROKEN}`);
+  expect(broken.status).toBeGreaterThanOrEqual(500);
   expect(deletes()).toHaveLength(0);
 });
