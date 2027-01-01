@@ -60,7 +60,6 @@ export function ReviewResult({
     finalScore,
     change,
     aspects,
-    guidance,
     enriched,
     points,
     caseCore,
@@ -144,31 +143,28 @@ export function ReviewResult({
       )}
 
       <ol aria-label="Skor per aspek" className="divide-y divide-border">
-        {aspects.map(({ key, label, score }) => {
-          const item = guidance.find((entry) => entry.key === key);
-          return (
-            <ScoreRow
-              key={key}
-              data-review-target={`scores-${key}`}
-              label={label}
-              percent={score}
-              score={String(score)}
-              weak={score < KETIK_FIX_THRESHOLD}
-            >
-              {item ? (
-                <AspectReason
-                  item={item}
-                  numbers={numbers}
-                  onShowMessage={onShowMessage}
-                />
-              ) : (
-                <p className="text-fg2">
-                  Alasan skor belum tersedia untuk aspek ini.
-                </p>
-              )}
-            </ScoreRow>
-          );
-        })}
+        {aspects.map(({ key, label, score, reason }) => (
+          <ScoreRow
+            key={key}
+            data-review-target={`scores-${key}`}
+            label={label}
+            percent={score}
+            score={String(score)}
+            weak={score < KETIK_FIX_THRESHOLD}
+          >
+            {reason ? (
+              <AspectReason
+                item={reason}
+                numbers={numbers}
+                onShowMessage={onShowMessage}
+              />
+            ) : (
+              <p className="text-fg2">
+                Alasan skor belum tersedia untuk aspek ini.
+              </p>
+            )}
+          </ScoreRow>
+        ))}
       </ol>
 
       <ReviewSection id="fix" title="Perbaiki ini dulu">

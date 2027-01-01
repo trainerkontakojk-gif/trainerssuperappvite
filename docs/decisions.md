@@ -2,6 +2,7 @@
 
 Satu baris per keputusan, terbaru di atas: tanggal, keputusannya, siapa yang memutuskan, dan alasan singkat. Untuk desain teknis yang panjang, pakai file di `docs/adr/`. Aturan yang dihapus dari `AGENTS.md` saat ditinjau juga dicatat di sini.
 
+- 2027-01-01: Telaah KETIK memakai susunan yang sama dengan Telaah Telefun: skor akhir dan skor kelima aspek di paling atas, satu perbaikan utama terbuka, sisanya satu baris dan terbuka saat ditekan. Aspek di bawah 75 ditandai tanpa dibuka otomatis. Baris skor dan temuan memakai komponen bersama `ReviewRows.tsx`. (Mockup disetujui Fajar)
 - 2027-01-01: Telaah Telefun menaruh skor suara dan skor keenam aspek di paling atas. Alasan skor, pertanyaan konsumen, dan temuan selain yang utama tampil satu baris dan terbuka saat ditekan. Bagian "Alasan skor" dan "Temuan lain" dilebur ke sana, dan aspek di bawah 7 ditandai tanpa dibuka otomatis. (Mockup disetujui Fajar)
 - 2026-12-31: Telaah KETIK dan Telefun tidak lagi punya baris "Lompat ke bagian". Isinya dibaca berurutan, dan "Perbaiki ini dulu" langsung di bawah skor. (Fajar)
 - 2026-12-31: Telaah KETIK, PDKT, dan Telefun mengutamakan skor, perbaikan utama, dan pertanyaan konsumen. Pertanyaan terjawab bisa dibuka sesuai kebutuhan. Bukti tampil berdampingan di desktop dan melalui panel bawah di HP. Grafik radar Telefun diganti daftar aspek yang dapat dibuka. (Mockup disetujui Fajar)
