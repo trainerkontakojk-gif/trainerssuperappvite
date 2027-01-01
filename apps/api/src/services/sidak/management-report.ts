@@ -24,8 +24,10 @@ import {
   SIDAK_COMPLIANCE_TARGET,
 } from "./shared-constants";
 import { getDataReportRows } from "./report-data";
+import { loadPeriodTeams, type Team } from "./period-teams";
 import { getDashboardData, resolveDashboardIndicator } from "./dashboard-data";
 import { getIndicators, getPeriods } from "./period-indicator";
+import { getDashboardPeserta } from "./temuan-row-cache";
 import {
   createPeriodScoringLoaders,
   getAllServiceWeights,
@@ -178,6 +180,14 @@ function sessionsByAgentPeriod(rows: ScopedSourceRow[]): Map<string, number> {
     counts.set(mapKey, (counts.get(mapKey) ?? 0) + 1);
   }
   return counts;
+}
+
+/** Same "Tanpa tim" / "Tanpa batch" labels as the monthly agents. */
+function inTeam(team: string, batchName: string) {
+  return (value: Team) =>
+    (value.tim?.trim() || "Tanpa tim") === team &&
+    (batchName === "Semua batch" ||
+      (value.batch_name?.trim() || "Tanpa batch") === batchName);
 }
 
 function teamKey(team: string, batch: string): string {
@@ -466,6 +476,7 @@ export async function getSidakManagementReport(
     periods: Array<{ year: number; month: number }>,
     basePoint: MetricPoint,
     agentIds?: string[],
+    team?: (team: Team) => boolean,
   ): Promise<MetricPoint> => {
     const periodsByYear = new Map<number, string[]>();
     for (const { year, month } of periods) {
@@ -484,6 +495,7 @@ export async function getSidakManagementReport(
         agent_ids: agentIds ?? scopedAgentIds ?? undefined,
         showArchived: input.showArchived,
         allowedServiceTypes: allowedServices,
+        team,
         year,
         limit: 0,
       }));
@@ -508,7 +520,8 @@ export async function getSidakManagementReport(
       sum + Math.round((metric.zero / 100) * metric.totalAudited), 0);
     const uniqueAgents = new Set(periods.flatMap(({ year, month }) =>
       (agentCache.get(`${serviceType}:${year}:${month}`) ?? [])
-        .filter((agent) => !agentIds || agentIds.includes(agent.id))
+        .filter((agent) => (!agentIds || agentIds.includes(agent.id)) &&
+          (!team || team({ tim: agent.team, batch_name: agent.batch })))
         .map((agent) => agent.id),
     ));
     return {
@@ -574,6 +587,7 @@ export async function getSidakManagementReport(
             [{ year: input.year, month }],
             baseTeamPoint,
             teamAgentIds,
+            inTeam(team ?? "", batchName ?? ""),
           );
           teamPointCache.set(`${serviceType}:${input.year}:${month}:${group}`, teamPoint);
           const previousMonth = month === 1 ? { year: input.year - 1, month: 12 } : { year: input.year, month: month - 1 };
@@ -591,6 +605,8 @@ export async function getSidakManagementReport(
             agentId: agent.id, name: agent.name, team: agent.team, batchName: agent.batch,
             serviceType, monthlyScores: new Map<number, number>(), findingsCount: 0, sessionsAudited: 0,
           };
+          entry.team = agent.team;
+          entry.batchName = agent.batch;
           entry.monthlyScores.set(month, agent.score);
           entry.findingsCount += agent.findings;
           entry.sessionsAudited += agent.sessions;
@@ -723,14 +739,14 @@ export async function getSidakManagementReport(
       const pointBase = sumPoints(group.map((row) => row.point));
       const currentPeriods = group.map((row) => ({ year: input.year, month: row.month }));
       const teamAgentIds = agentIdsForTeam(serviceType, [...currentPeriods, ...previousMonths], team, batchName);
-      const point = await dashboardPointForPeriods(serviceType, currentPeriods, pointBase, teamAgentIds);
+      const point = await dashboardPointForPeriods(serviceType, currentPeriods, pointBase, teamAgentIds, inTeam(team!, batchName!));
       const quarterIndex = Math.floor((group[0]!.month - 1) / 3);
       const priorQuarterStart = fromMonthSerial(monthSerial(input.year, quarterIndex * 3 + 1) - 3);
       const priorPeriods = Array.from({ length: 3 }, (_, index) => fromMonthSerial(monthSerial(priorQuarterStart.year, priorQuarterStart.month) + index));
       const priorPoints = priorPeriods.map(({ year, month }) =>
         teamPointCache.get(`${serviceType}:${year}:${month}:${teamKey(team, batchName)}`) ?? noAuditPoint(),
       );
-      const previousPoint = await dashboardPointForPeriods(serviceType, priorPeriods, sumPoints(priorPoints), teamAgentIds);
+      const previousPoint = await dashboardPointForPeriods(serviceType, priorPeriods, sumPoints(priorPoints), teamAgentIds, inTeam(team!, batchName!));
       teamAggregates.push({
         ...metricRow(serviceType, point, `Subtotal ${quarter}${input.year === now.year && group.some((row) => row.month === now.month) ? " · berjalan — data sementara" : ""}`, "quarter", null, deltaFor(point, previousPoint, hasCompleteTeamComparison(serviceType, priorPeriods, team, batchName)), quarter),
         team, batchName,
@@ -739,11 +755,11 @@ export async function getSidakManagementReport(
     const pointBase = sumPoints(teamPeriodPoints.map((row) => row.point));
     const currentPeriods = teamPeriodPoints.map((row) => ({ year: input.year, month: row.month }));
     const teamAgentIds = agentIdsForTeam(serviceType, [...currentPeriods, ...previousMonths], team, batchName);
-    const point = await dashboardPointForPeriods(serviceType, currentPeriods, pointBase, teamAgentIds);
+    const point = await dashboardPointForPeriods(serviceType, currentPeriods, pointBase, teamAgentIds, inTeam(team!, batchName!));
     const priorPoints = previousMonths.map(({ year, month }) =>
       teamPointCache.get(`${serviceType}:${year}:${month}:${teamKey(team, batchName)}`) ?? noAuditPoint(),
     );
-    const previousPoint = await dashboardPointForPeriods(serviceType, previousMonths, sumPoints(priorPoints), teamAgentIds);
+    const previousPoint = await dashboardPointForPeriods(serviceType, previousMonths, sumPoints(priorPoints), teamAgentIds, inTeam(team!, batchName!));
     teamAggregates.push({
       ...metricRow(serviceType, point, `Total ${input.startMonth}–${input.endMonth}/${input.year}`, "total", null, deltaFor(point, previousPoint, hasCompleteTeamComparison(serviceType, previousMonths, team, batchName))),
       team, batchName,
@@ -829,6 +845,8 @@ export async function getSidakManagementReport(
   );
   const eligibleLeaderPesertaIds = new Set(eligibleLeaderAgents.map((agent) => agent.id));
   const rowsForLeader = [...sourceRows, ...previousSourceRows];
+  const teams = await loadPeriodTeams();
+  const people = new Map((await getDashboardPeserta()).map((person) => [person.id, person]));
   for (const leader of visibleLeaders) {
     const allowedIds = new Set(leader.pesertaIds.filter((id) => scope.agentIds === null || scope.agentIds.includes(id)));
     const eligibleAgentCount = [...allowedIds].filter((id) => eligibleLeaderPesertaIds.has(id)).length;
@@ -836,16 +854,26 @@ export async function getSidakManagementReport(
       (leader.serviceTypes.length === 0 || leader.serviceTypes.includes(serviceType)) &&
       (!allowedServices || allowedServices.length === 0 || allowedServices.includes(serviceType)),
     );
+    // Someone who changed teams counts for the leader whose access groups
+    // cover the team they were in that month.
+    const covers = ({ batch_name, tim }: Team) =>
+      leader.batchNames.includes(batch_name ?? "") || leader.tims.includes(tim ?? "");
+    const ledBy = (pesertaId: string, team: Team) => {
+      const person = people.get(pesertaId);
+      if (!person || !teams.hasHistory(pesertaId)) return allowedIds.has(pesertaId);
+      const namedDirectly = allowedIds.has(pesertaId) && !covers(person);
+      return namedDirectly || covers(team);
+    };
     const monthlyPoints = new Map<string, MetricPoint>();
     const monthlyAgentIds = new Map<string, string[]>();
     for (const serviceType of leaderServices) {
       for (const { year, month } of allRelevant) {
         const key = `${serviceType}:${year}:${month}`;
         const period = periodByYearMonth.get(`${year}:${month}`);
-        const agents = (agentCache.get(key) ?? []).filter((agent) => allowedIds.has(agent.id));
+        const agents = (agentCache.get(key) ?? []).filter((agent) => ledBy(agent.id, { tim: agent.team, batch_name: agent.batch }));
         monthlyAgentIds.set(key, agents.map((agent) => agent.id));
         const countableRows = rowsForLeader.filter((row) => row.service_type === serviceType &&
-          row.qa_periods.year === year && row.qa_periods.month === month && allowedIds.has(row.peserta_id) &&
+          row.qa_periods.year === year && row.qa_periods.month === month && ledBy(row.peserta_id, row.profiler_peserta) &&
           row.is_countable === true && row.is_phantom_padding !== true);
         const complianceCount = agents.filter((agent) => agent.score >= SIDAK_COMPLIANCE_TARGET).length;
         const zeroErrorCount = agents.filter((agent) => agent.findings === 0).length;

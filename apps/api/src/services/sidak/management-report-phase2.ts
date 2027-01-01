@@ -17,6 +17,8 @@ export type ManagementReportLeaderDescriptor = {
   leaderId: string;
   leaderName: string;
   pesertaIds: string[];
+  batchNames: string[];
+  tims: string[];
   serviceTypes: ServiceType[];
 };
 
@@ -39,6 +41,8 @@ export async function getVisibleSidakLeaders(
       leaderId: profile.id,
       leaderName: profile.full_name?.trim() || profile.id,
       pesertaIds: snapshot.pesertaIds,
+      batchNames: snapshot.batchNames,
+      tims: snapshot.tims,
       serviceTypes: snapshot.serviceTypes,
     });
   }
@@ -67,10 +71,14 @@ export async function buildCriticalAndFollowUps(input: {
 }): Promise<{ critical: SidakManagementReportCriticalRow[]; followUps: SidakManagementReportFollowUpRow[] }> {
   const critical: SidakManagementReportCriticalRow[] = [];
   const followUpStats = new Map<string, FollowUpAgentStats>();
+  // One label per agent across services: their team in the last audited month.
+  const latestTeam = new Map<string, { month: number; team: string; batchName: string }>();
   for (const serviceType of input.services) {
     for (const month of input.months) {
       for (const agent of input.agentCache.get(`${serviceType}:${input.year}:${month}`) ?? []) {
         const key = `${serviceType}:${agent.id}`;
+        if (month >= (latestTeam.get(agent.id)?.month ?? 0))
+          latestTeam.set(agent.id, { month, team: agent.team, batchName: agent.batch });
         const current = followUpStats.get(key) ?? {
           agentId: agent.id,
           name: agent.name,
@@ -159,8 +167,8 @@ export async function buildCriticalAndFollowUps(input: {
     const entry = followUpsByAgent.get(stat.agentId) ?? {
       agentId: stat.agentId,
       name: stat.name,
-      team: stat.team,
-      batchName: stat.batchName,
+      team: latestTeam.get(stat.agentId)?.team ?? stat.team,
+      batchName: latestTeam.get(stat.agentId)?.batchName ?? stat.batchName,
       reasons: [],
       worstParameters: [],
       repeatMonthCount: 0,

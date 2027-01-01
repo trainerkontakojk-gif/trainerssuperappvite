@@ -132,7 +132,7 @@ The detail endpoint requires an exact `simulation_subject_type = participant` an
 
 ### SIDAK Folder Filter Enforcement
 
-- `folder_ids` parameter in `getDashboardData()` is now **actually enforced** — batch names are resolved from folder IDs and the temuan query filters on `profiler_peserta.batch_name`
+- `folder_ids` parameter in `getDashboardData()` is now **actually enforced** — batch names are resolved from folder IDs and each finding is kept when its agent was in one of them in that finding's QA period (`apps/api/src/services/sidak/period-teams.ts`)
 - Previously, `folder_ids` was only cosmetic (folders in UI unchanged when selected)
 - Non-leader users can still filter by any folder as before
 

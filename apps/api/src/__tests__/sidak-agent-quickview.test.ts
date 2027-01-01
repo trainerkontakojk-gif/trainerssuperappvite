@@ -32,6 +32,16 @@ const { participantState, supabaseFrom } = vi.hoisted(() => ({
   supabaseFrom: vi.fn(),
 }));
 
+// No recorded team change: every period belongs to the latest team.
+vi.mock("../services/sidak/period-teams", () => ({
+  invalidateTeamHistory: vi.fn(),
+  getFormerFolderNames: vi.fn(async () => []),
+  loadPeriodTeams: vi.fn(async () => ({
+    at: (person: unknown) => person,
+    inPeriod: (person: unknown) => person,
+  })),
+}));
+
 vi.mock("../lib/supabase", () => ({
   supabaseAdmin: {
     from: supabaseFrom.mockImplementation(() => ({
@@ -360,7 +370,7 @@ describe("getSidakAgentQuickview", () => {
     );
     expect(generateSidakAgentForecast).toHaveBeenCalledWith(
       expect.objectContaining({
-        request: expect.objectContaining({ folderIds: ["parent-call"] }),
+        accessibleAgentIds: ["agent-1"],
       }),
     );
   });
@@ -394,11 +404,10 @@ describe("getSidakAgentQuickview", () => {
       request: {
         year: 2026,
         serviceType: "chat",
-        folderIds: ["parent-call"],
         startMonth: 1,
         horizonMonths: 3,
       },
-      accessibleAgentIds: ["agent-1", "agent-4"],
+      accessibleAgentIds: ["agent-1"],
       allowedServiceTypes: ["chat"],
     });
   });
@@ -497,11 +506,10 @@ describe("getSidakAgentQuickview", () => {
       request: {
         year: 2026,
         serviceType: "call",
-        folderIds: undefined,
         startMonth: 1,
         horizonMonths: 3,
       },
-      accessibleAgentIds: ["agent-1", "agent-4"],
+      accessibleAgentIds: ["agent-1"],
       allowedServiceTypes: undefined,
     });
     expect(result.forecast).toMatchObject({

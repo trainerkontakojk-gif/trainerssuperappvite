@@ -1,3 +1,4 @@
+import { loadPeriodTeams } from "./period-teams";
 import { supabaseAdmin } from "../../lib/supabase";
 import { UserFacingError } from "../../lib/user-facing-error";
 import type {
@@ -121,9 +122,14 @@ export async function getSidakAgentQuickview(
     const folders = params.filterScope
       ? params.filterScope.allowedFolders
       : await getAllFolders();
+    // The ranks cover the viewed year, so use the team at its end.
+    const team = (await loadPeriodTeams()).at(participant, {
+      year: params.year,
+      month: 12,
+    });
     const resolvedFolders = resolveAgentFolders(
-      participant.batch_name ?? "",
-      participant.tim ?? "",
+      team.batch_name ?? "",
+      team.tim ?? "",
       folders,
     );
     leaderFolder = resolvedFolders.leaderFolder;
@@ -165,11 +171,11 @@ export async function getSidakAgentQuickview(
     request: {
       year: params.year,
       serviceType: effectiveServiceType,
-      folderIds: combinedFolder ? [combinedFolder.id] : undefined,
       startMonth: 1,
       horizonMonths: 3,
     },
-    accessibleAgentIds: params.accessibleAgentIds,
+    // Only this agent's entry is used; access was checked above.
+    accessibleAgentIds: [params.agentId],
     allowedServiceTypes,
   }).then((forecastResponse) => {
     const entries = [

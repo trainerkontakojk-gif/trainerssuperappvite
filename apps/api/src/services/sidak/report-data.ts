@@ -1,3 +1,4 @@
+import { loadPeriodTeams } from "./period-teams";
 import { applyPesertaScope, pesertaScopeFromIds } from "../access/scope";
 import { supabaseAdmin } from "../../lib/supabase";
 import type { ServiceType, SidakManagementReportDetailRow } from "@trainers/types";
@@ -89,7 +90,15 @@ export async function getDataReportRows(params: {
       return q;
     },
   });
-  return rows;
+  // Each row reports the team of its own period.
+  const teams = await loadPeriodTeams();
+  return rows.map((row) => ({
+    ...row,
+    profiler_peserta: {
+      ...row.profiler_peserta,
+      ...teams.inPeriod(row.profiler_peserta, row.period_id),
+    },
+  }));
 }
 
 export async function getServiceWeights(): Promise<any[]> {

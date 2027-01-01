@@ -160,6 +160,16 @@ const weightsQuery = {
   })),
 };
 
+// No recorded team change: every period belongs to the latest team.
+vi.mock("../services/sidak/period-teams", () => ({
+  invalidateTeamHistory: vi.fn(),
+  getFormerFolderNames: vi.fn(async () => []),
+  loadPeriodTeams: vi.fn(async () => ({
+    at: (person: unknown) => person,
+    inPeriod: (person: unknown) => person,
+  })),
+}));
+
 // Session selection has its own coverage; here the default mode applies.
 vi.mock("../services/sidak/scoring-policy", async (importOriginal) => ({
   ...(await importOriginal<
@@ -246,10 +256,6 @@ describe("sidak agent forecast service", () => {
         expect.objectContaining({
           method: "eq",
           args: ["service_type", "call"],
-        }),
-        expect.objectContaining({
-          method: "in",
-          args: ["profiler_peserta.batch_name", ["Tim Call"]],
         }),
         expect.objectContaining({
           method: "in",

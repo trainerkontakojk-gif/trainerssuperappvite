@@ -25,7 +25,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { SidakHeatmapMode, ServiceType } from "@trainers/types";
 
 /** Kolom yang benar-benar dibutuhkan agregasi — jangan `select("*")`. */
-const SELECT_COLUMNS = "id, service_type, nilai, is_countable, no_tiket";
+const SELECT_COLUMNS =
+  "id, peserta_id, period_id, service_type, nilai, is_countable, no_tiket";
 
 /**
  * Batas akses app-side untuk leader. `null` berarti tanpa batas (admin/trainer).
@@ -34,9 +35,20 @@ const SELECT_COLUMNS = "id, service_type, nilai, is_countable, no_tiket";
 export type HeatmapScope = {
   agentIds: string[] | null;
   serviceTypes: string[] | null;
+  /** Filter tim: benar bila agen ada di tim terpilih pada periode temuan itu. */
+  inTeam?: (pesertaId: string, periodId: string) => boolean;
 };
 
-type TemuanRow = {
+type TeamRow = { peserta_id: string; period_id: string };
+
+function filterTeam<T extends TeamRow>(rows: T[], scope?: HeatmapScope): T[] {
+  const inTeam = scope?.inTeam;
+  return inTeam
+    ? rows.filter((row) => inTeam(row.peserta_id, row.period_id))
+    : rows;
+}
+
+type TemuanRow = TeamRow & {
   id: string;
   service_type: string;
   nilai: number | null;
@@ -163,15 +175,15 @@ async function fetchMissingDateRows(args: {
   serviceType?: ServiceType;
   agentId?: string;
   scope?: HeatmapScope;
-}): Promise<CountableRow[]> {
+}): Promise<Array<CountableRow & TeamRow>> {
   const { supabase, mode, serviceType, agentId, scope } = args;
   const column = HEATMAP_DATE_COLUMN[mode];
 
-  return fetchAllPages<CountableRow>({
+  return fetchAllPages<CountableRow & TeamRow>({
     build: ({ from, to }) => {
       let query = supabase
         .from("qa_temuan")
-        .select("id, nilai, is_countable, no_tiket")
+        .select("id, peserta_id, period_id, nilai, is_countable, no_tiket")
         .eq("is_phantom_padding", false)
         .is(column, null)
         .order("id", { ascending: true })
@@ -296,7 +308,7 @@ export async function getSidakHeatmap(args: {
     return emptyResponse({ mode, year, serviceType, countBy, agentId });
   }
 
-  const [rows, missingRows] = await Promise.all([
+  const [allRows, allMissingRows] = await Promise.all([
     fetchCountableRows({
       supabase,
       mode,
@@ -309,6 +321,9 @@ export async function getSidakHeatmap(args: {
     }),
     fetchMissingDateRows({ supabase, mode, serviceType, agentId, scope }),
   ]);
+
+  const rows = filterTeam(allRows, scope);
+  const missingRows = filterTeam(allMissingRows, scope);
 
   const { counts, total } = aggregateByDay(rows, countBy);
   const tickets = agentId ? ticketsByDay(rows) : null;
@@ -330,7 +345,7 @@ export async function getSidakHeatmap(args: {
   };
 }
 
-type TimeRow = {
+type TimeRow = TeamRow & {
   service_type: ServiceType;
   tanggal_layanan: string;
   jam_layanan: string | null;
@@ -413,10 +428,10 @@ export async function getSidakHeatmapTimeProfile({
   supabase, year, startMonth, endMonth, serviceType, countBy = "parameter", agentId, scope,
 }: Omit<Parameters<typeof getSidakHeatmap>[0], "mode">): Promise<SidakHeatmapTimeProfileResponse> {
   const { first, last } = dateRange(year, startMonth, endMonth);
-  const rows = scope?.agentIds?.length === 0 ? [] : await fetchAllPages<TimeRow>({
+  const allRows = scope?.agentIds?.length === 0 ? [] : await fetchAllPages<TimeRow>({
     build: ({ from, to }) => {
       let query = supabase.from("qa_temuan")
-        .select("service_type, tanggal_layanan, jam_layanan, durasi_detik, no_tiket")
+        .select("peserta_id, period_id, service_type, tanggal_layanan, jam_layanan, durasi_detik, no_tiket")
         .eq("is_phantom_padding", false)
         .eq("is_countable", true)
         .gte("tanggal_layanan", first)
@@ -428,6 +443,7 @@ export async function getSidakHeatmapTimeProfile({
     },
   });
 
+  const rows = filterTeam(allRows, scope);
   const byService = groupTimeRows(rows, (row) => row.service_type);
   const source = serviceType ? SIDAK_TIME_SOURCE[serviceType] : null;
   const hours = source?.kind === "jam"

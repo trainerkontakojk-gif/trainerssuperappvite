@@ -16,6 +16,7 @@ import {
   isServiceType,
 } from "../../lib/scoring";
 import { resolveFolderFiltersByIds } from "./access-scope";
+import { loadPeriodTeams } from "./period-teams";
 import { isAgentExcluded } from "./agent-directory";
 import {
   backtestMae,
@@ -141,9 +142,6 @@ export async function generateSidakAgentForecast(
       if (allowedServiceTypes && allowedServiceTypes.length > 0) {
         query = query.in("service_type", allowedServiceTypes);
       }
-      if (folderNames && folderNames.filterNames.length > 0) {
-        query = query.in("profiler_peserta.batch_name", folderNames.filterNames);
-      }
       if (context.accessibleAgentIds && context.accessibleAgentIds.length > 0) {
         query = query.in("peserta_id", context.accessibleAgentIds);
       }
@@ -166,20 +164,28 @@ export async function generateSidakAgentForecast(
 
   const entries: SidakAgentForecastEntry[] = [];
   const selection = await getSidakSessionSelection();
+  const teams = await loadPeriodTeams();
+  const teamNames = folderNames?.filterNames.length
+    ? new Set(folderNames.filterNames)
+    : null;
+  const projectedPeriod = latestPeriod && {
+    year: latestPeriod.month === 12 ? latestPeriod.year + 1 : latestPeriod.year,
+    month: (latestPeriod.month % 12) + 1,
+  };
 
   for (const [agentId, agentRows] of rowsByAgent) {
     const agent = agentRows[0]?.profiler_peserta;
     if (!agent) continue;
     // Agents who will not work in the projected period have no forecast.
     if (
-      latestPeriod &&
-      periodDuty(
-        agent,
-        latestPeriod.month === 12 ? latestPeriod.year + 1 : latestPeriod.year,
-        (latestPeriod.month % 12) + 1,
-      ) === "none"
+      projectedPeriod &&
+      periodDuty(agent, projectedPeriod.year, projectedPeriod.month) === "none"
     )
       continue;
+    // A forecast belongs to the team of the projected period; the agent's
+    // whole history still feeds it.
+    const team = projectedPeriod ? teams.at(agent, projectedPeriod) : agent;
+    if (teamNames && !teamNames.has(team.batch_name ?? "")) continue;
     // People who are SIDAK staff today are no longer audited as agents.
     if (isAgentExcluded(agent.tim, agent.batch_name, agent.jabatan)) continue;
 
@@ -273,8 +279,8 @@ export async function generateSidakAgentForecast(
     entries.push({
       agentId,
       nama: agent.nama ?? "Unknown",
-      tim: agent.tim ?? "",
-      batchName: agent.batch_name ?? "",
+      tim: team.tim ?? "",
+      batchName: team.batch_name ?? "",
       jabatan: agent.jabatan ?? null,
       foto_url: agent.foto_url ?? null,
       photo_frame: agent.photo_frame ?? null,
