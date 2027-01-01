@@ -31,7 +31,7 @@ export interface PdktReviewDimensionRow {
   explanation: PdktDimensionExplanation | null;
 }
 
-/** Baris "Rincian skor" dalam urutan tetap; kosong untuk hasil lama tanpa rincian. */
+/** Baris "Skor per aspek" dalam urutan tetap; kosong untuk hasil lama tanpa rincian. */
 export function pdktReviewDimensionRows(
   evaluation: PdktEvaluationResult,
 ): PdktReviewDimensionRow[] {
@@ -93,12 +93,12 @@ export const PDKT_INCOMPLETE_REVIEW = {
   },
 } as const;
 
-/** Isi "Temuan lain"; ejaan dan kejelasan hanya untuk telaah tanpa penanda. */
+/** Isi lipatan "temuan lain"; ejaan dan kejelasan hanya untuk telaah tanpa penanda. */
 export function pdktOtherFindings(
   evaluation: PdktEvaluationResult,
 ): { kind: string; text: string }[] {
-  // Telaah bertanda sudah menampilkan ejaan dan kejelasan di "Catatan pada
-  // balasan"; hanya telaah lama yang masih membutuhkannya di sini.
+  // Telaah bertanda sudah menampilkan ejaan dan kejelasan di catatan
+  // balasan; hanya telaah lama yang masih membutuhkannya di sini.
   const notedInReply = Array.isArray(evaluation.annotations);
   return [
     ...(notedInReply ? [] : (evaluation.typos ?? [])).map((text) => ({

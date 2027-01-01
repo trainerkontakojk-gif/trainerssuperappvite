@@ -287,7 +287,10 @@ test("PDF PDKT mencetak tampilan telaah, email konsumen, dan balasan peserta", a
     "Terima kasih, kami cek transaksinya.",
     "Kami kabari paling lambat 2 hari kerja.",
     "Tambahkan pengantar sebelum masuk ke topik transaksi.",
-    "Temuan lain",
+    "1 temuan lain",
+    "Kalimat yang lebih tepat",
+    "Pembuka jelas tetapi kalimat tindak lanjut terlalu panjang.",
+    "Nomor tiket belum diberikan.",
     "Belum menyebut kanal pengaduan resmi",
     // Tab contoh balasan yang tidak aktif juga tercetak.
     "Terima kasih, kami cek transaksi Ibu dalam 2 hari kerja.",

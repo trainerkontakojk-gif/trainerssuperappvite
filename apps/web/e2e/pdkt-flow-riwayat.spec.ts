@@ -452,6 +452,7 @@ test.describe("PDKT riwayat ringkas", () => {
     await row.click();
     await page.getByRole("button", { name: "Lihat telaah" }).click();
     await expect(reviewHeading(page)).toBeVisible();
+    await page.getByText("Catatan umum AI", { exact: true }).click();
     await expect(page.getByText("Jawaban relevan dan jelas.")).toBeVisible();
     expect(audit.mockedApi).toContain(
       `GET /api/v1/pdkt/history/eval/${EVALUATED_HISTORY[0].id}`,
@@ -487,6 +488,7 @@ test.describe("PDKT riwayat ringkas", () => {
       .getByRole("link", { name: `Re: ${SUBJECT_MAIL.list.subject}` })
       .click();
     await expect(reviewHeading(page)).toBeVisible();
+    await page.getByText("Catatan umum AI", { exact: true }).click();
     await expect(page.getByText("Jawaban relevan dan jelas.")).toBeVisible();
     expect(audit.mockedApi).toContain(`GET /api/v1/pdkt/history/${session.id}`);
     expectHermetic(audit);

@@ -575,7 +575,9 @@ test.describe("PDKT navigation boundaries", () => {
     await page.reload();
     await expect(reviewHeading(page)).toBeVisible();
     await expectSearch(page, { sesi: session.id, email: null });
-    await expect(page.locator("main header").last()).toContainText("Peserta X");
+    await expect(
+      page.getByRole("region", { name: "Bukti email", exact: true }),
+    ).toContainText("Peserta X");
     const request = page.waitForRequest(
       (req) =>
         req.method() === "POST" &&

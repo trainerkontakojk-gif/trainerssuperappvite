@@ -139,23 +139,3 @@ export function ReviewDisclosure({
     </details>
   );
 }
-
-export function ReviewCoverage({
-  answered,
-  total,
-}: {
-  answered: number;
-  total: number;
-}) {
-  return (
-    <div>
-      <p className="mb-1 text-label text-fg2">Pertanyaan terjawab</p>
-      <p className="font-display text-5xl leading-none font-extrabold tracking-tight text-foreground tabular-nums">
-        {answered}{" "}
-        <span className="font-sans text-label font-normal tracking-normal text-fg2">
-          dari {total}
-        </span>
-      </p>
-    </div>
-  );
-}

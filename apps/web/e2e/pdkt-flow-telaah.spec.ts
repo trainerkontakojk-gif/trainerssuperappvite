@@ -248,21 +248,27 @@ test.describe("PDKT (hermetic)", () => {
 
     const summary = page.getByRole("region", { name: "Ringkasan skor" });
     await expect(summary.getByTestId("pdkt-review-score")).toHaveText("85");
-    await expect(summary).toContainText("Perbaiki ini dulu");
-    await expect(summary).toContainText("Sebut kanal pengaduan resmi.");
-    await expect(summary).toContainText("Silakan hubungi 157.");
-    await expect(summary).toContainText("Aspek: Kualitas OJK");
-    await expect(summary).toContainText("Pecah kalimat pembuka.");
+    const result = page.getByRole("region", {
+      name: "Hasil telaah",
+      exact: true,
+    });
+    const main = result.getByRole("region", { name: "Perbaiki ini dulu" });
+    await expect(main).toContainText("Sebut kanal pengaduan resmi.");
+    await expect(main).toContainText("Silakan hubungi 157.");
+    await expect(main).toContainText("Kualitas OJK");
+    await expect(main).toContainText("Pecah kalimat pembuka.");
     // Langkah perbaikan menunjuk kalimatnya di balasan tanpa perlu menggulir
     // mencari sendiri; langkah tanpa kutipan tidak diberi tautan.
-    await expect(summary).toContainText(`Di balasan Anda: “${matchedQuote}”`);
+    await expect(main).toContainText(`Di balasan Anda: “${matchedQuote}”`);
     await expect(
-      summary.getByRole("link", { name: "Lihat kalimat ini di balasan" }),
+      main.getByRole("link", { name: "Lihat kalimat ini di balasan" }),
     ).toHaveCount(1);
-    await expect(summary).toContainText("Hampir sesuai");
+    await expect(result).toContainText(
+      "Kesesuaian dengan kunci jawaban: Hampir sesuai",
+    );
     await expect(summary).toContainText("3 menit 45 detik");
 
-    const breakdown = page.getByRole("region", { name: "Rincian skor" });
+    const breakdown = result.getByRole("list", { name: "Skor per aspek" });
     const rows = breakdown.getByRole("listitem");
     await expect(rows).toHaveCount(5);
     await expect(rows.nth(0)).toContainText("Arah penerima");
@@ -272,6 +278,8 @@ test.describe("PDKT (hermetic)", () => {
     await expect(rows.nth(1)).toContainText(
       "Tuliskan batas waktu tindak lanjut.",
     );
+    await expect(breakdown.locator("details[open]")).toHaveCount(0);
+    await rows.nth(1).locator("summary").click();
     await rows.nth(2).locator("summary").click();
     await rows.nth(0).locator("summary").click();
     await expect(rows.nth(2)).toContainText(
@@ -303,7 +311,7 @@ test.describe("PDKT (hermetic)", () => {
     await expect(marks.first()).toHaveText(`${matchedQuote}1`);
     await expect(answer).toContainText("Terima kasih,");
 
-    const fixes = page.getByRole("region", { name: "Catatan pada balasan" });
+    const fixes = main.getByRole("list", { name: "Catatan pada balasan" });
     const notes = fixes.getByRole("listitem");
     await expect(notes).toHaveCount(2);
     await expect(notes.nth(0)).toContainText(
@@ -312,7 +320,7 @@ test.describe("PDKT (hermetic)", () => {
     await expect(notes.nth(1)).toContainText("Tidak ditandai di balasan");
     await expect(notes.nth(0)).toContainText("Kalimat penghubung");
     await expect(notes.nth(0)).toContainText(
-      "Contoh: “Selanjutnya, terkait transaksi Ibu, …”",
+      "Kalimat yang lebih tepat“Selanjutnya, terkait transaksi Ibu, …”",
     );
 
     // Penanda dan catatan saling tertaut; pembaca layar mendengar "catatan 1",
@@ -335,17 +343,18 @@ test.describe("PDKT (hermetic)", () => {
         if (window.scrollY !== 0) shifted.push("window");
         return shifted;
       });
-    await summary
+    await main
       .getByRole("link", { name: "Lihat kalimat ini di balasan" })
       .click();
     await expect(markLink).toBeFocused();
     expect(await shiftedShell()).toEqual([]);
     await markLink.click();
-    await expect(notes.nth(0)).toBeFocused();
+    await expect(notes.nth(0).locator("details")).toHaveAttribute("open", "");
+    await expect(notes.nth(0).locator("summary")).toBeFocused();
     expect(await shiftedShell()).toEqual([]);
     await expect(fixes.getByRole("link")).toHaveCount(1);
     await fixes
-      .getByRole("link", { name: "Kembali ke kalimat bertanda 1" })
+      .getByRole("link", { name: `Di balasan Anda “${matchedQuote}”` })
       .click();
     await expect(markLink).toBeFocused();
     expect(await shiftedShell()).toEqual([]);
@@ -369,13 +378,11 @@ test.describe("PDKT (hermetic)", () => {
     });
     const pointRows = points.getByRole("listitem");
     await expect(consumer.locator("mark")).toHaveCount(3);
-    await expect(pointRows).toHaveCount(3);
+    await expect(pointRows).toHaveCount(4);
+    await expect(points).toContainText("1 dari 4 terjawab");
     await expect(pointRows.nth(0)).toContainText("Belum terjawab");
     await expect(pointRows.nth(1)).toContainText("Tidak ditandai di email");
     await expect(pointRows.nth(2)).toContainText("Sebagian");
-    await points
-      .getByText("1 pertanyaan sudah terjawab", { exact: true })
-      .click();
     const answeredPoint = pointRows.nth(3);
     await expect(answeredPoint).toContainText("Terjawab");
     // Paragraf email tetap seperti sebelum ditelaah (EmailBody: satu <p> per
@@ -393,6 +400,8 @@ test.describe("PDKT (hermetic)", () => {
           els.map((el) => getComputedStyle(el).textDecorationStyle),
         ),
     ).toEqual(["solid", "dashed", "dotted"]);
+    for (const row of await pointRows.all())
+      await row.locator("summary").click();
     const pointListSizes = await points.getByRole("link").evaluateAll((els) =>
       els.map((el) => ({
         width: (el as HTMLElement).offsetWidth,
@@ -453,10 +462,10 @@ test.describe("PDKT (hermetic)", () => {
     });
     await expect(pointMark).toHaveText("A");
     await pointMark.click();
-    await expect(answeredPoint).toBeFocused();
+    await expect(answeredPoint.locator("summary")).toBeFocused();
     await points
       .getByRole("link", {
-        name: "Kembali ke poin konsumen A di email",
+        name: "Di email konsumen “Saldo terpotong tetapi transaksi gagal.”",
         exact: true,
       })
       .click();
@@ -477,7 +486,7 @@ test.describe("PDKT (hermetic)", () => {
     await expect(answer.locator("mark a")).toHaveCount(1);
     await expect(marks).toHaveCount(1);
     await replyPoint.click();
-    await expect(answeredPoint).toBeFocused();
+    await expect(answeredPoint.locator("summary")).toBeFocused();
     const evidenceBox = await comparison.boundingBox();
     const resultBox = await page
       .getByRole("region", { name: "Hasil telaah", exact: true })
@@ -502,22 +511,20 @@ test.describe("PDKT (hermetic)", () => {
     await page.keyboard.press("Escape");
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    const other = page.getByRole("region", { name: "Temuan lain" });
+    const other = main.locator("details", { hasText: "1 temuan lain" });
     await expect(other).not.toContainText("Ejaan:");
     await expect(other).not.toContainText("transkasi");
     await expect(other).not.toContainText("Kalimat pembuka terlalu panjang");
     await expect(other).toContainText("Isi yang kurang:");
     await expect(other).toContainText("Belum menyebut kanal pengaduan resmi");
     await page.getByText("Catatan umum AI", { exact: true }).click();
-    await expect(
-      page.getByRole("region", { name: "Catatan AI" }),
-    ).toContainText("Jawaban relevan dan jelas.");
+    await expect(page.getByText("Jawaban relevan dan jelas.")).toBeVisible();
 
     // Teks abu di kotak oranye "Perbaiki ini dulu" dan label rincian tetap terbaca.
     for (const theme of ["light", "dark"] as const) {
       await setDocumentTheme(page, theme);
       await tab("Balasan Anda").click();
-      for (const region of [summary, breakdown, points, answer, fixes]) {
+      for (const region of [summary, breakdown, main, points, answer]) {
         const low = await findLowContrastText(region, {
           selector: "span, p, dt, dd, q, a, strong, mark",
           leafOnly: true,
@@ -533,7 +540,7 @@ test.describe("PDKT (hermetic)", () => {
         }),
       ).toEqual([]);
     }
-    for (const region of [consumer, points, fixes]) {
+    for (const region of [consumer, points, main]) {
       expect(await findTextBelowFloor(region)).toEqual([]);
     }
     await tab("Balasan Anda").click();
@@ -578,6 +585,96 @@ test.describe("PDKT (hermetic)", () => {
     ).toHaveCount(0);
     expectHermetic(audit);
   });
+
+  test(
+    "skor per aspek di atas temuan, sejajar, dan temuan lain satu baris",
+    { tag: "@hp" },
+    async ({ page }) => {
+      const body = REPLIED_MAIL.detail.emails_thread[0].body;
+      const quote = "kami cek transaksinya";
+      const evaluation = EVALUATED_HISTORY[0].evaluation!;
+      const audit = await openWorkspace(
+        page,
+        pdktMocks(
+          [
+            {
+              ...EVALUATED_HISTORY[0],
+              evaluation: {
+                ...evaluation,
+                scoreBreakdown: {
+                  ...evaluation.scoreBreakdown!,
+                  normativeResponseScore: 60,
+                },
+                annotations: [
+                  {
+                    kind: "issue",
+                    dimension: "normative",
+                    quote,
+                    note: "Batas waktu pengecekan belum disebutkan.",
+                    example: "Kami cek paling lambat 2 hari kerja.",
+                    start: body.indexOf(quote),
+                    end: body.indexOf(quote) + quote.length,
+                  },
+                ],
+              },
+            },
+          ],
+          [REPLIED_MAIL],
+        ),
+      );
+      await workspaceMarker(page).click();
+      await page
+        .getByRole("button", { name: new RegExp(REPLIED_MAIL.list.subject) })
+        .click();
+      await page.getByRole("button", { name: "Lihat telaah" }).click();
+      const result = page.getByRole("region", {
+        name: "Hasil telaah",
+        exact: true,
+      });
+      await expect(result.getByTestId("pdkt-review-score")).toHaveText("85", {
+        timeout: 20000,
+      });
+      const scores = result.getByRole("list", { name: "Skor per aspek" });
+      const bars = await scores.locator("summary").evaluateAll((rows) =>
+        rows.map((row) => {
+          const box = row.children[1].getBoundingClientRect();
+          return `${Math.round(box.left)}/${Math.round(box.width)}`;
+        }),
+      );
+      expect(bars).toHaveLength(5);
+      expect(new Set(bars).size).toBe(1);
+
+      const fixes = result.getByRole("region", { name: "Perbaiki ini dulu" });
+      const scoresBox = (await scores.boundingBox())!;
+      expect(scoresBox.y + scoresBox.height).toBeLessThanOrEqual(
+        (await fixes.boundingBox())!.y,
+      );
+      // Hanya langkah utama yang terbuka.
+      await expect(
+        fixes.getByText("Sebut kanal pengaduan resmi."),
+      ).toBeVisible();
+      await expect(result.locator("details[open]")).toHaveCount(0);
+      await page.screenshot({
+        path: test.info().outputPath("skor-di-atas.png"),
+      });
+
+      const quality = scores.getByRole("listitem").nth(1);
+      await expect(quality.locator("summary")).toContainText("Perlu perbaikan");
+      await quality.locator("summary").click();
+      await expect(
+        quality.getByText("Alasan penilaian dengan kutipan belum tersedia"),
+      ).toBeVisible();
+      const example = fixes.getByText("Kami cek paling lambat 2 hari kerja.");
+      await expect(example).toBeHidden();
+      await fixes.getByText("Batas waktu pengecekan belum disebutkan.").click();
+      await expect(example).toBeVisible();
+      await setDocumentTheme(page, "dark");
+      await page.screenshot({
+        path: test.info().outputPath("skor-terbuka-gelap.png"),
+      });
+      await expectHermetic(audit);
+    },
+  );
 
   test("telaah tanpa consumerPoints mempertahankan email lama dan menyembunyikan temuan kosong", async ({
     page,
@@ -638,13 +735,9 @@ test.describe("PDKT (hermetic)", () => {
         exact: true,
       }),
     ).toHaveCount(0);
-    await expect(
-      page.getByRole("region", { name: "Temuan lain", exact: true }),
-    ).toHaveCount(0);
+    await expect(page.getByText(/temuan lain$/)).toHaveCount(0);
     await page.getByText("Catatan umum AI", { exact: true }).click();
-    await expect(
-      page.getByRole("region", { name: "Catatan AI", exact: true }),
-    ).toContainText("Jawaban relevan dan jelas.");
+    await expect(page.getByText("Jawaban relevan dan jelas.")).toBeVisible();
     // Poin konsumen kosong dinyatakan terbuka dan bisa ditelaah ulang, bukan
     // hilang diam-diam.
     const notice = page.getByRole("region", {
@@ -697,14 +790,16 @@ test.describe("PDKT (hermetic)", () => {
     });
     await expect(notice).toBeVisible({ timeout: 20000 });
     await expect(notice).toContainText("belum menandai kalimat");
-    const legacyFindings = page.getByRole("region", { name: "Temuan lain" });
+    const legacyFindings = page.locator("details", {
+      hasText: "3 temuan lain",
+    });
     await expect(legacyFindings).toContainText("Ejaan:");
     await expect(legacyFindings).toContainText("Kejelasan:");
     await expect(
       page.getByRole("region", { name: "Pertanyaan konsumen", exact: true }),
     ).toHaveCount(0);
     await expect(
-      page.getByRole("region", { name: "Catatan pada balasan" }),
+      page.getByRole("list", { name: "Catatan pada balasan" }),
     ).toHaveCount(0);
 
     const retry = page.waitForRequest((request) =>
