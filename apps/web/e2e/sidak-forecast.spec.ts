@@ -32,6 +32,11 @@ test.beforeAll(async () => {
   await assertLocalDevOnlyTarget();
 });
 
+test.beforeEach(async ({ page }) => {
+  // Data contoh bertahun 2026; tes yang butuh tanggal lain menggantinya sendiri.
+  await page.clock.setFixedTime(new Date("2026-12-31T05:00:00Z"));
+});
+
 type PostBody = Record<string, any>;
 
 async function open(
