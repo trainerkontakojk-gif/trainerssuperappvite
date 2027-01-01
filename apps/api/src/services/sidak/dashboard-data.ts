@@ -50,6 +50,7 @@ import {
   type CachedTemuanRow,
 } from "./temuan-row-cache";
 import { getAllFolders, resolveFolderFiltersByIds } from "./access-scope";
+import { loadPeriodTeams, type Team } from "./period-teams";
 import { getPeriods, getIndicators } from "./period-indicator";
 import { getSoftDeletedPesertaIds, isAgentExcluded } from "./agent-directory";
 import {
@@ -167,6 +168,7 @@ async function fetchAllTemuan(opts: {
   peserta_id?: string;
   agent_ids?: string[];
   folderNames?: string[] | null;
+  team?: (team: Team) => boolean;
   excludedIds: string[];
   allowedSvcs?: ServiceType[] | null;
   excludeStaff?: boolean;
@@ -186,28 +188,37 @@ async function fetchAllTemuan(opts: {
       : fetchTemuanRows(opts);
   // Peserta are read once and attached in memory: embedding them in every
   // temuan row made the read ~40% slower.
-  const [rows, peserta] = await Promise.all([
+  const [rows, peserta, teams] = await Promise.all([
     temuanPromise,
     getDashboardPeserta(),
+    loadPeriodTeams(),
   ]);
 
-  const pesertaById = new Map(peserta.map((p) => [p.id, p]));
+  // Staff exclusion follows today's profile, not the team of the period.
+  const pesertaById = new Map(
+    peserta
+      .filter(
+        (p) =>
+          !opts.excludeStaff ||
+          !isAgentExcluded(p.tim, p.batch_name, p.jabatan),
+      )
+      .map((p) => [p.id, p]),
+  );
   // Teams filter in memory rather than as a `peserta_id` list in the URL,
   // which would grow with team size; the service filter already narrows rows.
   const folderNames = opts.folderNames?.length
     ? new Set(opts.folderNames)
     : null;
-  const result: DashboardTemuanRow[] = [];
-  for (const row of rows) {
-    // Every row has its peserta (the FK cascades), as the former inner join kept.
-    const p = pesertaById.get(row.peserta_id);
-    if (!p) continue;
-    if (folderNames && !folderNames.has(p.batch_name ?? "")) continue;
-    if (opts.excludeStaff && isAgentExcluded(p.tim, p.batch_name, p.jabatan))
-      continue;
-    result.push({ ...row, profiler_peserta: p });
-  }
-  return result;
+  const filtered = folderNames !== null || opts.team !== undefined;
+  return teams.attach(
+    rows,
+    pesertaById,
+    filtered
+      ? (team) =>
+          (!folderNames || folderNames.has(team.batch_name ?? "")) &&
+          (!opts.team || opts.team(team))
+      : undefined,
+  );
 }
 
 export async function getDashboardData(params: {
@@ -222,6 +233,8 @@ export async function getDashboardData(params: {
   endMonth?: number;
   allowedServiceTypes?: ServiceType[];
   limit?: number;
+  /** Keeps findings whose agent was in a matching team in that period. */
+  team?: (team: Team) => boolean;
   /**
    * Drops people who are SIDAK staff today (`isAgentExcluded`). Dashboard
    * totals keep every audited row, so a staff member still counts in the
@@ -299,6 +312,7 @@ export async function getDashboardData(params: {
           peserta_id: params.peserta_id,
           agent_ids: params.agent_ids,
           folderNames,
+          team: params.team,
           excludedIds,
           allowedSvcs,
           excludeStaff: params.excludeStaff,

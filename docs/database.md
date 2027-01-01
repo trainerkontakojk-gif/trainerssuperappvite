@@ -12,6 +12,12 @@ Untuk rollout, deploy API yang mendukung foto private sebelum menerapkan migrati
 
 ---
 
+### `profiler_team_history` — tim lama peserta
+
+`profiler_peserta.batch_name`/`tim` adalah tim terbaru. Satu baris di `profiler_team_history` berarti "sampai dan termasuk periode QA `last_year`-`last_month`, peserta ini ada di `folder_id`". Tim pada periode P adalah baris dengan periode terakhir terkecil yang >= P; bila tidak ada, tim terbaru. Tabel kosong berarti semua periode milik tim terbaru. Hanya backend (`service_role`, SELECT) yang punya akses. Folder yang masih dirujuk riwayat tidak bisa dihapus.
+
+---
+
 ### `qa_temuan` — tanggal bisnis (opsional)
 
 | Kolom             | Tipe        | Arti                                                                                          |

@@ -23,6 +23,7 @@ import {
 } from "./shared-constants";
 import { deriveAgentRootCauses } from "./agent-root-causes";
 import { getPeriods, getIndicators } from "./period-indicator";
+import { loadPeriodTeams } from "./period-teams";
 import { getScoreRows } from "./dashboard-aggregation";
 import {
   calculateQAScoreFromTemuan,
@@ -846,7 +847,8 @@ interface BuildComparisonArgs {
  * Builds the benchmark comparison table for an agent's cumulative findings
  * across the trend period range. Cohorts:
  *  - agent:   rows belonging to the viewed agent
- *  - team:    audited agents sharing the viewed agent's batch_name (fallback tim)
+ *  - team:    audited agents sharing the viewed agent's batch_name (fallback
+ *             tim) in the last month of the range
  *  - service: all accessible audited agents for the selected service/range
  * Only findings marked is_countable are tallied.
  */
@@ -867,12 +869,15 @@ async function buildAgentComparisonTable({
     : allowedServiceTypes?.length === 1
       ? allowedServiceTypes[0]
       : "call";
+  const teams = await loadPeriodTeams();
+  const rangeEnd = { year, month: endMonth ?? 12 };
+  const viewedTeam = teams.at(peserta.data, rangeEnd);
   const scope: AgentComparisonScope = {
     year,
     serviceType: effectiveServiceType,
     startMonth: startMonth ?? 1,
     endMonth: endMonth ?? 12,
-    teamLabel: peserta.data.batch_name || peserta.data.tim || "—",
+    teamLabel: viewedTeam.batch_name || viewedTeam.tim || "—",
     serviceLabel: SERVICE_LABELS[effectiveServiceType],
   };
 
@@ -919,17 +924,19 @@ async function buildAgentComparisonTable({
   for (const row of temuanRows) {
     const pid = row.peserta_id;
     if (!pid || participantMap.has(pid)) continue;
-    const p = row.profiler_peserta;
+    const team = row.profiler_peserta
+      ? teams.at(row.profiler_peserta, rangeEnd)
+      : null;
     participantMap.set(pid, {
-      batch: p?.batch_name ?? "",
-      tim: p?.tim ?? "",
+      batch: team?.batch_name ?? "",
+      tim: team?.tim ?? "",
     });
   }
   // Ensure the viewed agent is present even if not in the temuan result.
   if (!participantMap.has(agentId)) {
     participantMap.set(agentId, {
-      batch: peserta.data.batch_name ?? "",
-      tim: peserta.data.tim ?? "",
+      batch: viewedTeam.batch_name ?? "",
+      tim: viewedTeam.tim ?? "",
     });
   }
 
@@ -955,8 +962,8 @@ async function buildAgentComparisonTable({
     }
   }
 
-  const viewedBatch = peserta.data.batch_name ?? "";
-  const viewedTim = peserta.data.tim ?? "";
+  const viewedBatch = viewedTeam.batch_name ?? "";
+  const viewedTim = viewedTeam.tim ?? "";
   const teamKeyOf = (pid: string): string => {
     const p = participantMap.get(pid);
     const batch = p?.batch ?? "";

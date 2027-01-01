@@ -172,6 +172,9 @@ test.beforeAll(async () => {
             ? []
             : agents.filter((row) => matches(row, params));
           break;
+        case "/rest/v1/profiler_team_history":
+          data = [];
+          break;
         case "/rest/v1/profiler_folders":
           data = folders.filter((row) => matches(row, params));
           break;

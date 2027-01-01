@@ -26,6 +26,7 @@ import { fetchAllPages } from "../../lib/supabase-pagination";
 import { applyPesertaScope, pesertaScopeFromIds } from "../access/scope";
 import { getDashboardData } from "./dashboard-data";
 import { folderBatchNames, getAllFolders } from "./access-scope";
+import { loadPeriodTeams } from "./period-teams";
 import { getPeriods } from "./period-indicator";
 import {
   backtestMae,
@@ -340,13 +341,13 @@ async function listForecastTargets(
       ? filters.allowedServiceTypes
       : VALID_SERVICE_TYPES;
 
-  const [rows, folders] = await Promise.all([
+  const [rows, folders, teams] = await Promise.all([
     fetchAllPages<PresenceRow>({
       build: ({ from, to }) =>
         applyPesertaScope(
           supabaseAdmin
             .from("qa_temuan")
-            .select("service_type, period_id, profiler_peserta!inner(batch_name)")
+            .select("service_type, period_id, profiler_peserta!inner(id, batch_name)")
             .in("tahun", years)
             .eq("is_phantom_padding", false)
             .in("service_type", services)
@@ -359,13 +360,16 @@ async function listForecastTargets(
         }>,
     }),
     getAllFolders(),
+    loadPeriodTeams(),
   ]);
 
   // service -> batch -> completed periods with findings
   const presence = new Map<string, Map<string, Set<string>>>();
   for (const row of rows) {
     if (!completed.has(row.period_id) || !row.service_type) continue;
-    const batch = row.profiler_peserta?.batch_name ?? "";
+    const batch = row.profiler_peserta
+      ? (teams.inPeriod(row.profiler_peserta, row.period_id).batch_name ?? "")
+      : "";
     const byBatch = presence.get(row.service_type) ?? new Map();
     presence.set(row.service_type, byBatch);
     const periodIds = byBatch.get(batch) ?? new Set<string>();
@@ -404,7 +408,7 @@ async function listForecastTargets(
 type PresenceRow = {
   service_type: string | null;
   period_id: string;
-  profiler_peserta: { batch_name: string | null } | null;
+  profiler_peserta: { id: string; batch_name: string | null } | null;
 };
 
 async function mapWithConcurrency<T, R>(

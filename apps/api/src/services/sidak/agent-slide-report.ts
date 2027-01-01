@@ -1,3 +1,4 @@
+import { loadPeriodTeams } from "./period-teams";
 import {
   getSidakOpenPeriod,
   getSidakLatestSelectableMonth,
@@ -69,7 +70,7 @@ interface DurationRow {
   peserta_id: string;
   no_tiket: string | null;
   durasi_detik: number;
-  profiler_peserta: { batch_name: string | null };
+  profiler_peserta: { id: string; batch_name: string | null };
 }
 
 interface DurationTicket {
@@ -128,7 +129,7 @@ async function getDurationBenchmarks(
               supabaseAdmin
                 .from("qa_temuan")
                 .select(
-                  "peserta_id, no_tiket, durasi_detik, profiler_peserta!inner(batch_name)",
+                  "peserta_id, no_tiket, durasi_detik, profiler_peserta!inner(id, batch_name)",
                 )
                 .in(
                   "period_id",
@@ -144,12 +145,15 @@ async function getDurationBenchmarks(
             ).overrideTypes<DurationRow[], { merge: false }>(),
         })
       : [];
+  const teams = await loadPeriodTeams();
   const tickets = new Map<string, DurationTicket>();
   for (const row of rows) {
     const key = JSON.stringify([row.peserta_id, row.no_tiket]);
     const ticket = tickets.get(key) ?? {
       agent: row.peserta_id,
-      batch: normalizeFolderName(row.profiler_peserta.batch_name),
+      batch: normalizeFolderName(
+        teams.at(row.profiler_peserta, { year, month: endMonth }).batch_name,
+      ),
       seconds: 0,
       findings: 0,
     };
@@ -230,7 +234,14 @@ export async function getSidakAgentSlideReport(
   const folders = filterScope
     ? filterScope.allowedFolders
     : await getAllFolders();
-  const { peserta } = annual;
+  // Team at the end of the reported window, not necessarily today's.
+  const teams = await loadPeriodTeams();
+  const team = teams.at(annual.peserta, { year, month: endMonth });
+  const peserta = {
+    ...annual.peserta,
+    batch_name: team.batch_name ?? "",
+    tim: team.tim ?? "",
+  };
   const { leaderFolder, combinedFolder } = resolveAgentFolders(
     peserta.batch_name,
     peserta.tim,

@@ -10,8 +10,9 @@ import {
   resolveFolderFiltersByIds,
 } from "../../services/sidak/access-scope";
 import { fetchAllPages } from "../../lib/supabase-pagination";
+import { loadPeriodTeams } from "../../services/sidak/period-teams";
 import { validationDetails } from "../../lib/user-facing-error";
-import { getSidakHeatmap, getSidakHeatmapTimeProfile } from "../../services/sidak/heatmap-service";
+import { getSidakHeatmap, getSidakHeatmapTimeProfile, type HeatmapScope } from "../../services/sidak/heatmap-service";
 import { normalizeRole, sidakHeatmapQuerySchema, sidakHeatmapTimeProfileQuerySchema } from "@trainers/types";
 
 type Variables = { user: User; profile: any; token: string };
@@ -121,7 +122,7 @@ async function readHeatmap<T>(
       );
     }
 
-    let scope = filterScope
+    let scope: HeatmapScope | undefined = filterScope
       ? {
           agentIds: filterScope.agentIds,
           serviceTypes:
@@ -136,23 +137,40 @@ async function readHeatmap<T>(
 
     if (folder_ids) {
       const { filterNames } = await resolveFolderFiltersByIds(folder_ids);
-      const participants =
-        filterNames.length === 0
+      const teams = await loadPeriodTeams();
+      const names = new Set(filterNames);
+      type Member = { id: string; batch_name: string | null };
+      const readMembers = (column: "batch_name" | "id", values: string[]) =>
+        values.length === 0
           ? []
-          : await fetchAllPages<{ id: string }>({
+          : fetchAllPages<Member>({
               build: ({ from, to }) =>
                 supabase
                   .from("profiler_peserta")
-                  .select("id")
-                  .in("batch_name", filterNames)
+                  .select("id, batch_name")
+                  .in(column, values)
                   .order("id", { ascending: true })
                   .range(from, to),
             });
+      const members = (
+        await Promise.all([
+          readMembers("batch_name", filterNames),
+          readMembers("id", [...new Set(teams.formerMembers(filterNames))]),
+        ])
+      ).flat();
+      const memberById = new Map(members.map((member) => [member.id, member]));
       const allowedIds = filterScope ? new Set(filterScope.agentIds) : null;
       scope = {
-        agentIds: participants
-          .map((row) => row.id)
-          .filter((id) => !allowedIds || allowedIds.has(id)),
+        // Everyone who was in the team at some point; `inTeam` then keeps the
+        // findings of the periods they were actually in it.
+        agentIds: [...memberById.keys()].filter((id) => !allowedIds || allowedIds.has(id)),
+        inTeam: (pesertaId, periodId) => {
+          const member = memberById.get(pesertaId);
+          return (
+            member !== undefined &&
+            names.has(teams.inPeriod(member, periodId).batch_name ?? "")
+          );
+        },
         serviceTypes: scope?.serviceTypes ?? null,
       };
     }

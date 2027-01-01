@@ -106,6 +106,12 @@ test.beforeAll(async () => {
       res.end(JSON.stringify([{ batch_name: null }]));
       return;
     }
+    // No recorded team change: every period belongs to the latest team.
+    if (req.method === "GET" && url.pathname === "/rest/v1/profiler_team_history") {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end("[]");
+      return;
+    }
     res.writeHead(400, { "content-type": "application/json" });
     res.end(
       JSON.stringify({

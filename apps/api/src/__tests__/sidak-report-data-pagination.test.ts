@@ -138,6 +138,16 @@ function makeFakeTemuanQueryBuilder(rows: any[]) {
   return q;
 }
 
+// No recorded team change: every period belongs to the latest team.
+vi.mock("../services/sidak/period-teams", () => ({
+  invalidateTeamHistory: vi.fn(),
+  getFormerFolderNames: vi.fn(async () => []),
+  loadPeriodTeams: vi.fn(async () => ({
+    at: (person: unknown) => person,
+    inPeriod: (person: unknown) => person,
+  })),
+}));
+
 vi.mock("../lib/supabase", () => ({
   supabaseAdmin: {
     from: (table: string) => {

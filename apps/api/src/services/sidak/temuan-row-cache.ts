@@ -8,6 +8,7 @@ import {
 } from "../../lib/supabase-pagination";
 import { createTtlCache } from "../../lib/ttl-cache";
 import type { DashboardTemuanRow } from "./dashboard-types";
+import { invalidateTeamHistory } from "./period-teams";
 
 /**
  * Every `qa_temuan` column the dashboard, the trend, and the agent directory
@@ -173,10 +174,11 @@ export function pesertaScopeFilter(
   return (pesertaId) => allowed.has(pesertaId);
 }
 
-/** Call after any write to `qa_temuan` or `profiler_peserta`. */
+/** Call after any write to `qa_temuan`, `profiler_peserta`, or the team history. */
 export function invalidateTemuanRowCache(): void {
   rowCacheGeneration++;
   rowCache.clear();
   pendingYearRows.clear();
   pesertaCache.invalidate();
+  invalidateTeamHistory();
 }

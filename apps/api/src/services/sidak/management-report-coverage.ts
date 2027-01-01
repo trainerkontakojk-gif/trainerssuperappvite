@@ -7,6 +7,7 @@ import { supabaseAdmin } from "../../lib/supabase";
 import { fetchAllPages } from "../../lib/supabase-pagination";
 import { applyPesertaScope, pesertaScopeFromIds } from "../access/scope";
 import { getAgents, isAgentExcluded } from "./agent-directory";
+import { loadPeriodTeams } from "./period-teams";
 
 const TARGET_SESSIONS_PER_MONTH = 5;
 
@@ -70,6 +71,8 @@ export async function buildAuditCoverage({
   const deletedIds = showArchived && roster.length
     ? await loadSoftDeletedAgentIds(agentIds)
     : new Set<string>();
+  const teams = await loadPeriodTeams();
+  const lastMonth = Math.max(...periods.map(({ month }) => month));
   const agents = roster.filter(({ id }) => !deletedIds.has(id))
     .map((agent) => {
       const monthlySessions: Partial<Record<number, number>> = {};
@@ -88,11 +91,12 @@ export async function buildAuditCoverage({
         if (duty === "full" && sessions >= TARGET_SESSIONS_PER_MONTH)
           monthsAtTarget++;
       }
+      const team = teams.at(agent, { year, month: lastMonth });
       return {
         agentId: agent.id,
         name: agent.nama,
-        team: agent.tim?.trim() || "Tanpa tim",
-        batchName: agent.batch_name?.trim() || "Tanpa batch",
+        team: team.tim?.trim() || "Tanpa tim",
+        batchName: team.batch_name?.trim() || "Tanpa batch",
         monthlySessions,
         requiredMonths,
         partialMonths,

@@ -8,6 +8,7 @@ import {
   pesertaScopeFromIds,
 } from "../access/scope";
 import type { ServiceType } from "@trainers/types";
+import { getFormerFolderNames } from "./period-teams";
 
 export interface SidakFolderRow {
   id: string;
@@ -230,7 +231,11 @@ export async function getAccessibleSidakFilters(
           .range(from, to),
     });
     const scopedBatches = [
-      ...new Set(batchRows.map((row) => row.batch_name).filter(Boolean)),
+      ...new Set([
+        ...batchRows.map((row) => row.batch_name).filter(Boolean),
+        // Older findings of these same people are filed under former folders.
+        ...(await getFormerFolderNames(scope.pesertaIds)),
+      ]),
     ] as string[];
 
     const batchFolders = await getFolderRowsByNames(scopedBatches);
