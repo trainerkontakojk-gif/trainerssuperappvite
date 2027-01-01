@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2027-01-01
 
+- test(sidak): Database tiruan di tes matriks akses mengenal tabel `profiler_team_history` (kosong), karena laporan slide kini membacanya. `access-matrix-api.spec.ts`
 - feat(sidak): Temuan dihitung untuk tim agen pada periode QA temuan itu, sehingga rotasi leader tidak mengubah angka periode sebelumnya. Berlaku di Dashboard, ranking, Heatmap, Forecast, Laporan data, Laporan Manajemen, slide, dan quickview agen. Tanpa data riwayat, semua angka sama seperti sebelumnya. Migrasi `20270101090000` (tabel `profiler_team_history`) harus diterapkan ke prod sebelum deploy. `sidak-team-history-api.spec.ts`
 - test(ketik): Sesuaikan tes Telaah dengan susunan skor di atas, tambah tes HP dan laptop, dan simpan skor aspek yang hanya ada di penjelasan AI
 - feat(ketik): Telaah menampilkan skor akhir dan skor per aspek di paling atas; alasan dan temuan lain terbuka saat barisnya ditekan
