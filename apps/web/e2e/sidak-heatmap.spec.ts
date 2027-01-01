@@ -190,7 +190,9 @@ async function open(page: Page, role = "trainer") {
   await page.goto("/sidak/heatmap");
 }
 
-test.beforeEach(() => {
+test.beforeEach(async ({ page }) => {
+  // Data contoh bertahun 2026; tanpa ini halaman membuka tahun hari ini.
+  await page.clock.setFixedTime(new Date("2026-12-31T05:00:00Z"));
   captured.length = 0;
   behaviour = { kind: "data", counts: {}, missing: 0 };
   sidakAccess = "none";

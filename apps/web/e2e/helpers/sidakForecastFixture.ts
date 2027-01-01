@@ -8,7 +8,8 @@
 
 import type { ApiMock } from "./hermeticShell";
 
-const YEAR = new Date().getFullYear();
+/** Tetap 2026, sama dengan label bulan di bawah ("Jan 26"). */
+const YEAR = 2026;
 
 export const DASHBOARD_PATH = /^\/api\/v1\/sidak\/dashboard\?/;
 export const SERVICE_FORECAST_PATH = "/api/v1/sidak/dashboard/forecast";
