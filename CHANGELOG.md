@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2027-01-01
 
+- feat(ketik): show the final score and aspect scores first in Telaah, with one open fix and one-line findings
 - test(telefun): Sesuaikan tes Telaah dengan susunan skor di atas, dan tambah tes HP serta laptop bahwa kalimat penilaian AI yang panjang tidak menimpa nama aspek
 - feat(telefun): Telaah menampilkan skor suara dan skor per aspek di paling atas; alasan dan temuan lain terbuka saat barisnya ditekan
 - docs: Cocokkan README dan docs dengan aplikasi sekarang: KLASIK, alur deploy, panel Pemakaian AI, daftar aspek Telaah Telefun, TinyASR, pembanding Dashboard SIDAK, penghapusan foto Profiler, dan cakupan CI. Tanpa perubahan kode.

@@ -1,16 +1,12 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { ChevronRight } from "lucide-react";
-import {
-  ReviewCoverage,
-  ReviewDisclosure,
-} from "@/components/simulation/ReviewEvidence";
+import { ReviewDisclosure } from "@/components/simulation/ReviewEvidence";
+import { ScoreRow } from "@/components/simulation/ReviewRows";
 import type {
   KetikDimensionGuidance,
   KetikSessionHistoryItem,
   KetikSessionReview,
   KetikTypoFinding,
 } from "@trainers/types";
-import { cn } from "@/lib/utils";
 import { buildKetikReviewView } from "../utils/reviewView";
 import { pointLetter } from "../utils/quoteMarks";
 import {
@@ -26,15 +22,10 @@ import { KetikVerificationSummary } from "./KetikReviewVerification";
 import {
   AgentNoteItem,
   ConsumerPointItem,
+  MainFix,
   NotAvailable,
   QuoteButton,
 } from "./KetikReviewAnnotations";
-
-function barColor(score: number): string {
-  if (score < KETIK_FIX_THRESHOLD) return "bg-chart-orange";
-  if (score >= 85) return "bg-chart-green";
-  return "bg-fg2";
-}
 
 export function ReviewResult({
   session,
@@ -103,39 +94,19 @@ export function ReviewResult({
     });
     return () => cancelAnimationFrame(frame);
   }, [selected]);
-  const answered = orderedPoints.filter(
-    ({ point }) => point.status === "answered",
-  );
-  const openPoints = orderedPoints.filter(
-    ({ point }) => point.status !== "answered",
-  );
-  const [priority, ...otherFixes] = fixes;
-  const renderPoint = ({ point, index }: (typeof orderedPoints)[number]) => (
-    <ConsumerPointItem
-      key={index}
-      point={point}
-      targetKey={`questions-${index}`}
-      highlighted={selected?.section === "questions" && selected.key === index}
-      letter={pointLetter(index)}
-      numbers={numbers}
-      onShowMessage={onShowMessage}
-    />
-  );
-  const renderFix = ({ note, index }: (typeof fixes)[number]) => (
-    <AgentNoteItem
-      key={index}
-      note={note}
-      targetKey={`notes-${index}`}
-      highlighted={selected?.section === "notes" && selected.key === index}
-      number={index + 1}
-      numbers={numbers}
-      onShowMessage={onShowMessage}
-    />
-  );
+  const agentNoteProps = ({ note, index }: (typeof fixes)[number]) => ({
+    note,
+    targetKey: `notes-${index}`,
+    highlighted: selected?.section === "notes" && selected.key === index,
+    number: index + 1,
+    numbers,
+    onShowMessage,
+  });
+  const [mainFix, ...otherFixes] = fixes;
 
   return (
     <div ref={root} className="flex min-w-0 flex-col gap-4">
-      <div className="flex flex-wrap items-start gap-x-8 gap-y-2">
+      <div className="flex flex-wrap items-end gap-x-5 gap-y-2">
         <div className="flex flex-col">
           <span className="text-label text-muted-foreground">Skor akhir</span>
           <span
@@ -145,14 +116,11 @@ export function ReviewResult({
             {finalScore}
           </span>
         </div>
-        {points && (
-          <ReviewCoverage answered={answered.length} total={points.length} />
-        )}
-        <p className="basis-full text-label text-fg2">
-          <strong className="font-semibold text-foreground">
-            Skor akhir {scoreVerdict(finalScore)}
+        <p className="flex flex-col pb-0.5 text-label text-fg2">
+          <strong className="text-body font-semibold text-foreground">
+            {scoreVerdict(finalScore)}
           </strong>
-          {change && <span> · {change}</span>}
+          {change && <span>{change}</span>}
         </p>
       </div>
 
@@ -175,20 +143,59 @@ export function ReviewResult({
         </p>
       )}
 
+      <ol aria-label="Skor per aspek" className="divide-y divide-border">
+        {aspects.map(({ key, label, score }) => {
+          const item = guidance.find((entry) => entry.key === key);
+          return (
+            <ScoreRow
+              key={key}
+              data-review-target={`scores-${key}`}
+              label={label}
+              percent={score}
+              score={String(score)}
+              weak={score < KETIK_FIX_THRESHOLD}
+            >
+              {item ? (
+                <AspectReason
+                  item={item}
+                  numbers={numbers}
+                  onShowMessage={onShowMessage}
+                />
+              ) : (
+                <p className="text-fg2">
+                  Alasan skor belum tersedia untuk aspek ini.
+                </p>
+              )}
+            </ScoreRow>
+          );
+        })}
+      </ol>
+
       <ReviewSection id="fix" title="Perbaiki ini dulu">
-        {priority && (
+        {mainFix ? (
           <ol
             aria-label="Kalimat yang perlu diperbaiki"
-            className="flex flex-col gap-3"
+            className="divide-y divide-border"
           >
-            {renderFix(priority)}
+            <MainFix {...agentNoteProps(mainFix)} />
+            {otherFixes.map((fix) => (
+              <AgentNoteItem key={fix.index} {...agentNoteProps(fix)} />
+            ))}
           </ol>
-        )}
-        {!priority && review.weaknesses[0] && (
-          <p className="text-body font-semibold">{review.weaknesses[0]}</p>
-        )}
-        {fixes.length === 0 && review.weaknesses.length === 0 && (
+        ) : review.weaknesses.length > 0 ? (
+          <PlainList items={review.weaknesses} />
+        ) : (
           <Empty>Belum ada temuan perbaikan yang tersedia.</Empty>
+        )}
+        {mainFix && review.weaknesses.length > 0 && (
+          <ReviewDisclosure title="Kekurangan umum menurut AI">
+            <PlainList items={review.weaknesses} />
+          </ReviewDisclosure>
+        )}
+        {nextSteps.length > 0 && (
+          <ReviewDisclosure title="Langkah latihan berikutnya">
+            <PlainList items={nextSteps} />
+          </ReviewDisclosure>
         )}
       </ReviewSection>
 
@@ -208,74 +215,52 @@ export function ReviewResult({
             AI tidak menemukan pertanyaan konsumen di percakapan ini.
           </Empty>
         ) : (
-          <>
-            <ol
-              aria-label="Pertanyaan konsumen"
-              className="divide-y divide-border"
-            >
-              {openPoints.map(renderPoint)}
-            </ol>
-            {answered.length > 0 && (
-              <ReviewDisclosure
-                title={`${answered.length} pertanyaan sudah terjawab`}
-              >
-                <ol className="divide-y divide-border">
-                  {answered.map(renderPoint)}
-                </ol>
-              </ReviewDisclosure>
-            )}
-          </>
+          <ol
+            aria-label="Pertanyaan konsumen"
+            className="divide-y divide-border"
+          >
+            {orderedPoints.map(({ point, index }) => (
+              <ConsumerPointItem
+                key={index}
+                point={point}
+                targetKey={`questions-${index}`}
+                highlighted={
+                  selected?.section === "questions" && selected.key === index
+                }
+                letter={pointLetter(index)}
+                numbers={numbers}
+                onShowMessage={onShowMessage}
+              />
+            ))}
+          </ol>
         )}
       </ReviewSection>
 
-      {(otherFixes.length > 0 ||
-        review.weaknesses.length > (priority ? 0 : 1)) && (
-        <ReviewSection id="other" title="Temuan lain">
-          {otherFixes.map((fix) => (
-            <ReviewDisclosure key={fix.index} title={fix.note.note}>
-              <ol>{renderFix(fix)}</ol>
-            </ReviewDisclosure>
-          ))}
-          <PlainList
-            items={priority ? review.weaknesses : review.weaknesses.slice(1)}
-          />
-        </ReviewSection>
-      )}
-
-      <ReviewSection id="scores" title="Alasan skor">
-        <p className="text-label leading-6 text-fg2">
-          Setiap aspek dapat memiliki kekuatan dan kekurangan sekaligus. Skor
-          tinggi tetap dapat memiliki temuan perbaikan.
-        </p>
-        {guidance.map((item) => (
-          <GuidanceItem
-            key={item.key}
-            item={item}
-            score={
-              aspects.find((aspect) => aspect.key === item.key)?.score ??
-              item.score
-            }
-            targetKey={`scores-${item.key}`}
-            numbers={numbers}
-            onShowMessage={onShowMessage}
-          />
-        ))}
-        {aspects
-          .filter((aspect) => !guidance.some((item) => item.key === aspect.key))
-          .map((aspect) => (
-            <div
-              key={aspect.key}
-              className="grid min-h-[44px] grid-cols-[minmax(0,1fr)_1fr_auto] items-center gap-3 border-b border-border text-label"
-            >
-              <span>{aspect.label}</span>
-              <ScoreBar score={aspect.score} />
-              <strong className="tabular-nums">{aspect.score}</strong>
-            </div>
-          ))}
-        {guidance.length === 0 && (
-          <Empty>
-            Alasan skor berdasarkan percakapan belum tersedia untuk telaah ini.
-          </Empty>
+      <ReviewSection
+        id="typo"
+        title="Ejaan"
+        count={typos.length > 0 ? `${typos.length} salah ketik` : undefined}
+      >
+        {typos.length === 0 ? (
+          <Empty>Tidak ada salah ketik yang ditemukan.</Empty>
+        ) : (
+          <ul aria-label="Salah ketik" className="divide-y divide-border">
+            {typos.map((typo) => (
+              <TypoItem
+                key={typo.id}
+                typo={typo}
+                why={
+                  enriched.find(
+                    (item) =>
+                      item.messageId === typo.messageId &&
+                      item.originalWord === typo.originalWord,
+                  )?.whyWrong
+                }
+                number={numbers.get(typo.messageId)}
+                onShowMessage={onShowMessage}
+              />
+            ))}
+          </ul>
         )}
       </ReviewSection>
 
@@ -283,78 +268,21 @@ export function ReviewResult({
         {good.length > 0 ? (
           <ol
             aria-label="Respons agen yang sudah baik"
-            className="flex flex-col gap-3"
+            className="divide-y divide-border"
           >
-            {good.map(({ note, index }) => (
-              <AgentNoteItem
-                key={index}
-                note={note}
-                targetKey={`notes-${index}`}
-                highlighted={
-                  selected?.section === "notes" && selected.key === index
-                }
-                number={index + 1}
-                numbers={numbers}
-                onShowMessage={onShowMessage}
-              />
+            {good.map((item) => (
+              <AgentNoteItem key={item.index} {...agentNoteProps(item)} />
             ))}
           </ol>
         ) : review.strengths.length > 0 ? (
           <PlainList items={review.strengths} />
         ) : (
           <Empty>
-            Belum tersedia respons agen yang dinilai sudah tepat. Skor tinggi
-            saja tidak menunjukkan kalimat mana yang sudah baik.
+            Belum ada contoh balasan agen yang ditandai sudah tepat.
           </Empty>
         )}
       </ReviewSection>
 
-      <ReviewSection id="typo" title="Ejaan">
-        {typos.length === 0 ? (
-          <Empty>Tidak ada salah ketik yang ditemukan.</Empty>
-        ) : (
-          typos.map((typo) => {
-            const number = numbers.get(typo.messageId);
-            const why = enriched.find(
-              (item) =>
-                item.messageId === typo.messageId &&
-                item.originalWord === typo.originalWord,
-            )?.whyWrong;
-            return (
-              <button
-                key={typo.id}
-                type="button"
-                onClick={() => onShowMessage(typo.messageId)}
-                disabled={number === undefined}
-                className="flex min-h-[44px] w-full flex-col gap-1 rounded-xl border border-border bg-background px-4 py-3 text-left transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-default"
-              >
-                <span className="font-mono text-caption text-module-ketik">
-                  {number !== undefined
-                    ? `Pesan ${number}`
-                    : "Pesan tidak ditemukan"}{" "}
-                  · {typoSeverityLabel(typo.severity)}
-                </span>
-                <span className="text-label text-foreground">
-                  <span className="line-through decoration-muted-foreground">
-                    {typo.originalWord}
-                  </span>{" "}
-                  →{" "}
-                  <strong className="font-semibold">
-                    {typo.correctedWord}
-                  </strong>
-                </span>
-                {why && <span className="text-label text-fg2">{why}</span>}
-              </button>
-            );
-          })
-        )}
-      </ReviewSection>
-
-      {nextSteps.length > 0 && (
-        <ReviewSection id="next" title="Langkah berikutnya">
-          <PlainList items={nextSteps} />
-        </ReviewSection>
-      )}
       {(caseCore || review.aiSummary || review.education?.verification) && (
         <ReviewDisclosure title="Ringkasan dan catatan umum AI">
           {(caseCore || review.aiSummary) && (
@@ -385,97 +313,95 @@ export function ReviewResult({
   );
 }
 
-function ScoreBar({ score }: { score: number }) {
+/** Satu salah ketik; ditekan untuk menuju pesannya di percakapan. */
+function TypoItem({
+  typo,
+  why,
+  number,
+  onShowMessage,
+}: {
+  typo: KetikTypoFinding;
+  why?: string;
+  number: number | undefined;
+  onShowMessage: (messageId: string) => void;
+}) {
   return (
-    <span
-      aria-hidden="true"
-      className="h-1.5 overflow-hidden rounded-full bg-surface-sunken"
-    >
-      <span
-        className={cn("block h-full rounded-full", barColor(score))}
-        style={{ width: `${Math.max(0, Math.min(100, score))}%` }}
-      />
-    </span>
+    <li>
+      <button
+        type="button"
+        onClick={() => onShowMessage(typo.messageId)}
+        disabled={number === undefined}
+        className="grid min-h-[44px] w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 rounded-md py-2 text-left text-label hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-default"
+      >
+        <span className="leading-5 text-foreground">
+          <span className="line-through decoration-muted-foreground">
+            {typo.originalWord}
+          </span>{" "}
+          → <strong className="font-semibold">{typo.correctedWord}</strong>
+          {why && (
+            <span className="block text-caption text-muted-foreground">
+              {why}
+            </span>
+          )}
+        </span>
+        <span className="text-caption text-fg2">
+          {number !== undefined ? `Pesan ${number}` : "Pesan tidak ditemukan"} ·{" "}
+          {typoSeverityLabel(typo.severity)}
+        </span>
+      </button>
+    </li>
   );
 }
 
-function GuidanceItem({
+function AspectReason({
   item,
-  score,
-  targetKey,
   numbers,
   onShowMessage,
 }: {
   item: KetikDimensionGuidance;
-  score: number;
-  targetKey?: string;
   numbers: Map<string, number>;
   onShowMessage: (messageId: string) => void;
 }) {
   const verified =
     item.source === "transcript" && (item.evidence?.length ?? 0) > 0;
   return (
-    <details
-      data-review-target={targetKey}
-      open={item.score < KETIK_FIX_THRESHOLD}
-      className="group/aspect border-b border-border"
-    >
-      <summary className="grid min-h-[44px] cursor-pointer grid-cols-[auto_minmax(0,1fr)_1fr_auto] items-center gap-2 py-2 text-label font-semibold text-foreground focus-visible:outline-2 focus-visible:outline-ring">
-        <ChevronRight
-          aria-hidden="true"
-          className="size-4 group-open/aspect:rotate-90"
-        />
-        <span>
-          {item.label}
-          <span className="block text-caption font-normal text-fg2">
-            {item.verdict}
-          </span>
-        </span>
-        <ScoreBar score={score} />
-        <strong className="tabular-nums">{score}</strong>
-      </summary>
-      <div className="flex flex-col gap-2 pb-4">
-        {verified ? (
-          <>
-            <p className="text-label leading-6 text-fg2">
-              <strong className="font-semibold">Alasan skor: </strong>
-              {item.diagnosis}
-            </p>
-            <p className="text-label font-semibold">Bukti percakapan</p>
-            {item.evidence?.map((evidence, index) => (
-              <QuoteButton
-                key={index}
-                prefix="Pesan"
-                messageId={evidence.messageId}
-                quote={evidence.quote}
-                numbers={numbers}
-                onShowMessage={onShowMessage}
-              />
-            ))}
-          </>
-        ) : (
-          <p className="text-label leading-6 text-fg2">
-            Alasan skor berdasarkan percakapan belum tersedia untuk aspek ini.
-            Panduan umum di bawah bukan penjelasan spesifik atas nilai{" "}
-            {item.score}.
-          </p>
-        )}
-        <p className="text-label leading-6 text-foreground">
-          <strong className="font-semibold">
-            {verified ? "Langkah berikutnya: " : "Panduan umum: "}
-          </strong>
-          {item.howToFix}
+    <>
+      {verified ? (
+        <>
+          <p className="text-fg2">{item.diagnosis}</p>
+          {item.evidence?.map((evidence, index) => (
+            <QuoteButton
+              key={index}
+              prefix="Pesan"
+              messageId={evidence.messageId}
+              quote={evidence.quote}
+              numbers={numbers}
+              onShowMessage={onShowMessage}
+            />
+          ))}
+        </>
+      ) : (
+        <p className="text-fg2">
+          Alasan skor berdasarkan percakapan belum tersedia untuk aspek ini.
+          Panduan umum di bawah bukan penjelasan spesifik atas nilai{" "}
+          {item.score}.
         </p>
-        {item.exampleRewrite && (
-          <p className="rounded-lg bg-muted px-3 py-2 text-label leading-6 text-foreground">
-            <span className="font-semibold">
-              {verified ? "Contoh lebih baik: " : "Contoh latihan: "}
-            </span>
-            {item.exampleRewrite}
-          </p>
-        )}
-      </div>
-    </details>
+      )}
+      <p className="text-foreground">
+        <span className="font-semibold">
+          {verified ? "Langkah berikutnya: " : "Panduan umum: "}
+        </span>
+        {item.howToFix}
+      </p>
+      {item.exampleRewrite && (
+        <p className="rounded-lg bg-muted px-3 py-2 text-foreground">
+          <span className="font-semibold">
+            {verified ? "Contoh lebih baik: " : "Contoh latihan: "}
+          </span>
+          {item.exampleRewrite}
+        </p>
+      )}
+    </>
   );
 }
 
@@ -494,10 +420,7 @@ function ReviewSection({
     <section
       id={`ketik-review-${id}`}
       aria-labelledby={`ketik-review-${id}-title`}
-      className={cn(
-        "flex flex-col gap-2 border-t border-border pt-4",
-        id === "fix" && "border-t-2 border-t-foreground",
-      )}
+      className="mt-4 flex shrink-0 flex-col gap-2 border-t border-border pt-5"
     >
       <h3
         id={`ketik-review-${id}-title`}

@@ -1,6 +1,6 @@
-import { Check } from "lucide-react";
 import type { KetikAgentNote, KetikConsumerPoint } from "@trainers/types";
 import { cn } from "@/lib/utils";
+import { ReviewRow } from "@/components/simulation/ReviewRows";
 import {
   missingAnswerText,
   pointStatus,
@@ -60,29 +60,15 @@ export function ConsumerPointItem({
 }) {
   const status = pointStatus[point.status];
   return (
-    <li
+    <ReviewRow
       data-review-target={targetKey}
-      tabIndex={-1}
-      data-highlighted={highlighted}
-      className="flex flex-col gap-2 py-3 outline-none focus:ring-2 focus:ring-ring"
+      marker={letter}
+      title={point.summary}
+      highlighted={highlighted}
+      status={
+        <span className={cn(statusLine, status.line)}>{status.label}</span>
+      }
     >
-      <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        <span className="font-mono text-caption font-bold text-foreground">
-          {letter}
-        </span>
-        <span className="text-label font-semibold text-foreground">
-          {point.summary}
-        </span>
-        <span
-          className={cn(
-            "ml-auto text-caption font-medium text-foreground",
-            statusLine,
-            status.line,
-          )}
-        >
-          {status.label}
-        </span>
-      </p>
       {point.reason && (
         <p className="text-label leading-6 text-fg2">{point.reason}</p>
       )}
@@ -109,59 +95,28 @@ export function ConsumerPointItem({
           )}
         </p>
       )}
-    </li>
+    </ReviewRow>
   );
 }
 
-export function AgentNoteItem({
-  note,
-  number,
-  numbers,
-  onShowMessage,
-  targetKey,
-  highlighted,
-}: {
-  targetKey?: string;
-  highlighted?: boolean;
+interface AgentNoteProps {
+  targetKey: string;
+  highlighted: boolean;
   note: KetikAgentNote;
   number: number;
   numbers: Map<string, number>;
   onShowMessage: (messageId: string) => void;
-}) {
-  const isFix = note.verdict === "fix";
+}
+
+function AgentNoteEvidence({
+  note,
+  numbers,
+  onShowMessage,
+}: Pick<AgentNoteProps, "note" | "numbers" | "onShowMessage">) {
   return (
-    <li
-      data-review-target={targetKey}
-      tabIndex={-1}
-      data-highlighted={highlighted}
-      className="flex flex-col gap-2 py-2 outline-none focus:ring-2 focus:ring-ring"
-    >
-      <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        <span className="font-mono text-caption font-bold text-foreground">
-          {number}
-        </span>
-        <span className="text-label font-semibold text-foreground">
-          {aspectLabel(note.dimension)}
-        </span>
-        <span className="ml-auto inline-flex items-center gap-1.5 text-caption font-medium text-foreground">
-          {isFix ? (
-            <span
-              aria-hidden="true"
-              className="size-1.5 rounded-full bg-chart-orange"
-            />
-          ) : (
-            <Check aria-hidden="true" className="size-3.5 text-chart-green" />
-          )}
-          {isFix ? "Perlu diperbaiki" : "Sudah tepat"}
-        </span>
-      </p>
-      <p
-        className={cn(
-          "text-body text-fg2",
-          isFix && "font-semibold text-foreground",
-        )}
-      >
-        {note.note}
+    <>
+      <p className="text-caption text-muted-foreground">
+        {aspectLabel(note.dimension)}
       </p>
       <QuoteButton
         prefix="Pesan"
@@ -170,13 +125,62 @@ export function AgentNoteItem({
         numbers={numbers}
         onShowMessage={onShowMessage}
       />
-      {isFix && note.example && (
-        <p className="text-label leading-6 text-foreground">
-          <span className="font-semibold">Kalimat yang lebih tepat: </span>
-          {note.example}
-        </p>
+      {note.verdict === "fix" && note.example && (
+        <div className="rounded-lg bg-muted px-3 py-2.5">
+          <p className="text-caption font-semibold text-fg2">
+            Kalimat yang lebih tepat
+          </p>
+          <p className="text-label leading-6 text-foreground">
+            “{note.example}”
+          </p>
+        </div>
       )}
+    </>
+  );
+}
+
+/** Perbaikan utama: satu-satunya butir yang langsung terbuka. */
+export function MainFix({
+  note,
+  number,
+  targetKey,
+  highlighted,
+  ...evidence
+}: AgentNoteProps) {
+  return (
+    <li
+      data-review-target={targetKey}
+      tabIndex={-1}
+      data-highlighted={highlighted}
+      className="flex scroll-mt-4 flex-col gap-2 pb-3 outline-none focus-visible:ring-2 focus-visible:ring-ring data-[highlighted=true]:ring-1 data-[highlighted=true]:ring-foreground"
+    >
+      <p className="grid grid-cols-[1.25rem_minmax(0,1fr)] items-baseline gap-x-2 text-body leading-6 font-semibold text-foreground">
+        <span className="font-mono text-caption font-bold">{number}</span>
+        <span>{note.note}</span>
+      </p>
+      <div className="flex max-w-[65ch] flex-col gap-1 pl-7">
+        <AgentNoteEvidence note={note} {...evidence} />
+      </div>
     </li>
+  );
+}
+
+export function AgentNoteItem({
+  note,
+  number,
+  targetKey,
+  highlighted,
+  ...evidence
+}: AgentNoteProps) {
+  return (
+    <ReviewRow
+      data-review-target={targetKey}
+      marker={String(number)}
+      title={note.note}
+      highlighted={highlighted}
+    >
+      <AgentNoteEvidence note={note} {...evidence} />
+    </ReviewRow>
   );
 }
 

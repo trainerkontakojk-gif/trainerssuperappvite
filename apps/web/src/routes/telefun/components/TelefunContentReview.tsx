@@ -1,5 +1,3 @@
-import type { ReactNode } from "react";
-import { ChevronRight } from "lucide-react";
 import { TELEFUN_AGENT_NOTE_LABELS } from "@trainers/types";
 import type { TelefunAgentNote, TelefunConsumerPoint } from "@trainers/types";
 import { cn } from "@/lib/utils";
@@ -9,6 +7,7 @@ import {
   pointStatus,
   statusLine,
 } from "../../../components/simulation/quoteMarks";
+import { ReviewRow } from "../../../components/simulation/ReviewRows";
 import { orderedConsumerPoints } from "../utils/reviewView";
 import { contentItemId } from "../utils/contentMarks";
 import { formatClock } from "../utils/reviewDisplay";
@@ -43,50 +42,6 @@ function QuoteButton({
       </span>
       <span className="text-label leading-5 text-foreground">“{quote}”</span>
     </button>
-  );
-}
-
-/** Satu baris ringkas; rinciannya terbuka di bawahnya saat ditekan. */
-function ReviewRow({
-  id,
-  marker,
-  title,
-  status,
-  highlighted,
-  children,
-}: {
-  id: string;
-  marker: string;
-  title: string;
-  status?: ReactNode;
-  highlighted: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <li>
-      <details
-        id={id}
-        data-highlighted={highlighted}
-        className="group/row scroll-mt-4 rounded-md data-[highlighted=true]:ring-1 data-[highlighted=true]:ring-foreground"
-      >
-        <summary className="grid min-h-[44px] cursor-pointer list-none grid-cols-[1.25rem_minmax(0,1fr)_auto_1rem] items-center gap-x-2 rounded-md py-2 text-label hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
-          <span className="font-mono text-caption font-bold text-foreground">
-            {marker}
-          </span>
-          <span className="leading-5 text-foreground">{title}</span>
-          <span className="text-caption font-medium text-foreground">
-            {status}
-          </span>
-          <ChevronRight
-            aria-hidden="true"
-            className="size-4 text-muted-foreground motion-safe:transition-transform group-open/row:rotate-90"
-          />
-        </summary>
-        <div className="flex max-w-[65ch] flex-col gap-1 pb-3 pl-7">
-          {children}
-        </div>
-      </details>
-    </li>
   );
 }
 
