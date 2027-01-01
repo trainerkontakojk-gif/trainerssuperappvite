@@ -4,6 +4,10 @@ Every commit that changes the repository adds one entry here, in the same commit
 
 Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scope): summary` bullet per commit. Entries before 2026-10-17 were backfilled from `git log` and carry the short commit hash.
 
+## 2027-01-01
+
+- test(web): Kunci tanggal di tes Heatmap, Forecast SIDAK, dan Kegiatan ke 31 Desember 2026, sama dengan tahun data contohnya, supaya 21 tes di CI tidak gagal sejak tahun berganti dan menahan deploy. Tanpa perubahan aplikasi.
+
 ## 2026-12-31
 
 - test(telaah): Perbaiki enam tes desktop Telaah KETIK dan Telefun yang tertinggal sejak tata letak baru, dan jalankan tes desktop Telaah KETIK, PDKT, dan Telefun di CI (`hermetic-specs.txt`).
