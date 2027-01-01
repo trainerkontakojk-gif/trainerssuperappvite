@@ -278,7 +278,12 @@ sidakDashboard.get(
     // request with only the selected team, and the web loads the default team
     // on the first visit, so other teams went missing from the menu.
     if (folder_ids && folder_ids.length > 0) {
-      data.folders = await sidakService.getAllFolders();
+      data.folders = await sidakService.getFolderOptions({
+        period_ids,
+        year,
+        startMonth,
+        endMonth,
+      });
     }
     return c.json({ success: true, data });
   },

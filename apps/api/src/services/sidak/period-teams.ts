@@ -10,8 +10,8 @@ import { getPeriods } from "./period-indicator";
  * plans/markdown/sidak-riwayat-tim.md
  */
 export type Team = { batch_name?: string | null; tim?: string | null };
-type Person = Team & { id: string };
-type Month = { year: number; month: number };
+export type Person = Team & { id: string };
+export type Month = { year: number; month: number };
 
 type HistoryRow = {
   peserta_id: string;
@@ -57,18 +57,15 @@ export async function getFormerFolderNames(
     .map((row) => row.folder.name);
 }
 
-export async function loadPeriodTeams() {
-  const [history, periods] = await Promise.all([
-    getTeamHistory(),
-    getPeriods(),
-  ]);
+/** Team lookup by month, without the QA periods. */
+export async function loadTeamHistory() {
+  const history = await getTeamHistory();
   const byPerson = new Map<string, HistoryRow[]>();
   for (const row of history) {
     const rows = byPerson.get(row.peserta_id) ?? [];
     rows.push(row);
     byPerson.set(row.peserta_id, rows);
   }
-  const periodById = new Map(periods.map((period) => [period.id, period]));
 
   /** Oldest former team still valid at `month`, else the latest team. */
   const at = (person: Person, { year, month }: Month): Team => {
@@ -84,15 +81,11 @@ export async function loadPeriodTeams() {
       : { batch_name: person.batch_name, tim: person.tim };
   };
 
-  const inPeriod = (person: Person, periodId: string): Team => {
-    const period = periodById.get(periodId);
-    return period ? at(person, period) : person;
-  };
-
   return {
     at,
-    inPeriod,
     hasHistory: (pesertaId: string) => byPerson.has(pesertaId),
+    /** Every folder that is somebody's former team. */
+    formerFolders: new Set(history.map((row) => row.folder.name)),
     /** Everyone who was ever in one of these folders. */
     formerMembers: (folderNames: string[]) => {
       const names = new Set(folderNames);
@@ -100,6 +93,43 @@ export async function loadPeriodTeams() {
         .filter((row) => names.has(row.folder.name))
         .map((row) => row.peserta_id);
     },
+  };
+}
+
+type FolderNode = { id: string; name: string; parent_id?: string | null };
+
+/**
+ * Drops folders everyone has left: nobody is in them in the wanted months
+ * (`inUse`), but somebody was at another time (`everUsed`). A folder nobody ever
+ * used stays, and a parent goes only with all of its children.
+ */
+export function withoutLeftFolders<F extends FolderNode>(
+  folders: F[],
+  inUse: ReadonlySet<string>,
+  everUsed: ReadonlySet<string>,
+): F[] {
+  const isLeft = (folder: F): boolean => {
+    if (inUse.has(folder.name)) return false;
+    const children = folders.filter((child) => child.parent_id === folder.id);
+    if (children.length === 0) return everUsed.has(folder.name);
+    return children.every(isLeft);
+  };
+  return folders.filter((folder) => !isLeft(folder));
+}
+
+export async function loadPeriodTeams() {
+  const [teams, periods] = await Promise.all([loadTeamHistory(), getPeriods()]);
+  const { at } = teams;
+  const periodById = new Map(periods.map((period) => [period.id, period]));
+
+  const inPeriod = (person: Person, periodId: string): Team => {
+    const period = periodById.get(periodId);
+    return period ? at(person, period) : person;
+  };
+
+  return {
+    ...teams,
+    inPeriod,
     /**
      * Keeps the rows whose team in their own period passes `matches`, and
      * labels each person with their latest team among the kept rows.

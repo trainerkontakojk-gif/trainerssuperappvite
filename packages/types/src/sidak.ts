@@ -572,6 +572,8 @@ export interface AgentDirectoryEntry {
   excludedPeriods?: string[];
   /** Periode yang hanya sebagian dijalani; input barunya wajib bertanggal layanan. */
   partialPeriods?: string[];
+  /** Tim lama per id periode QA; hanya periode yang timnya berbeda dari sekarang. */
+  teamByPeriod?: Record<string, { batch_name: string; tim: string }>;
   id: string;
   nama: string;
   tim: string;

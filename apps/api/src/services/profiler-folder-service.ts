@@ -8,89 +8,18 @@ import { fetchAllPages } from "../lib/supabase-pagination";
 import { UserFacingError } from "../lib/user-facing-error";
 import { invalidateSidakTemuanCaches } from "./sidak/agent-directory";
 import { quotedInList } from "./postgrest-filters";
+import { loadYearView } from "./profiler-year-view";
 import type {
   ProfilerYear,
   ProfilerFolder,
   ProfilerPeserta,
 } from "@trainers/types";
 
-type ScopedFolderReference = Pick<
-  ProfilerFolder,
-  "id" | "name" | "parent_id" | "year_id"
->;
-
-function getUniqueScopedBatches(rows: { batch_name: string | null }[]) {
-  return [
-    ...new Set(rows.map((r) => r.batch_name).filter(Boolean)),
-  ] as string[];
-}
-
 export async function getYears(
   accessibleIds?: string[] | null,
 ): Promise<ProfilerYear[]> {
-  if (accessibleIds !== null && accessibleIds !== undefined) {
-    if (accessibleIds.length === 0) return [];
-    const scopedBatchRows = await fetchAllPages<{ batch_name: string | null }>({
-      build: ({ from, to }) =>
-        supabaseAdmin
-          .from("profiler_peserta")
-          .select("batch_name")
-          .in("id", accessibleIds)
-          .order("batch_name", { ascending: true })
-          .order("id", { ascending: true })
-          .range(from, to),
-    });
-    const scopedBatches = getUniqueScopedBatches(scopedBatchRows);
-    if (scopedBatches.length === 0) return [];
-    const scopedFolders = await fetchAllPages<ScopedFolderReference>({
-      build: ({ from, to }) =>
-        supabaseAdmin
-          .from("profiler_folders")
-          .select("id,name,parent_id,year_id")
-          .in("name", scopedBatches)
-          .order("year_id", { ascending: true })
-          .order("id", { ascending: true })
-          .range(from, to),
-    });
-    const parentIds = [
-      ...new Set(scopedFolders.map((f) => f.parent_id).filter(Boolean)),
-    ] as string[];
-    const parentFolders =
-      parentIds.length > 0
-        ? await fetchAllPages<ScopedFolderReference>({
-            build: ({ from, to }) =>
-              supabaseAdmin
-                .from("profiler_folders")
-                .select("id,name,parent_id,year_id")
-                .in("id", parentIds)
-                .order("year_id", { ascending: true })
-                .order("id", { ascending: true })
-                .range(from, to),
-          })
-        : [];
-    const scopedYearIds = [
-      ...new Set(
-        [...scopedFolders, ...parentFolders]
-          .map((f) => f.year_id)
-          .filter(Boolean),
-      ),
-    ] as string[];
-    if (scopedYearIds.length === 0) return [];
-    const { data, error } = await supabaseAdmin
-      .from("profiler_years")
-      .select("*")
-      .in("id", scopedYearIds)
-      .order("year", { ascending: false });
-    if (error) throw new Error(error.message);
-    return data ?? [];
-  }
-
-  const { data, error } = await supabaseAdmin
-    .from("profiler_years")
-    .select("*")
-    .order("year", { ascending: false });
-  if (error) throw new Error(error.message);
-  return data ?? [];
+  if (accessibleIds?.length === 0) return [];
+  return (await loadYearView(accessibleIds)).years();
 }
 
 export async function createYear(year: number): Promise<ProfilerYear> {
@@ -115,6 +44,21 @@ export class FolderNotEmptyError extends UserFacingError {
   }
 }
 
+/**
+ * Folder yang masih jadi tim lama seseorang tidak boleh dihapus: temuan dan KTP
+ * tahun lalu dihitung ke folder itu (`profiler_team_history`).
+ */
+export class FolderInHistoryError extends UserFacingError {
+  constructor(target: "folder" | "tahun") {
+    super(
+      target === "folder"
+        ? "Folder ini tidak bisa dihapus karena masih dipakai riwayat perpindahan tim. Data periode dan tahun lama dihitung ke folder ini."
+        : "Tahun ini tidak bisa dihapus karena foldernya masih dipakai riwayat perpindahan tim.",
+    );
+    this.name = "FolderInHistoryError";
+  }
+}
+
 export class FolderNotFoundError extends UserFacingError {
   constructor() {
     super("Folder tidak ditemukan.");
@@ -135,19 +79,19 @@ async function getFolderTree(): Promise<FolderNode[]> {
   });
 }
 
-/** Nama folder akar beserta semua turunannya (penghapusan ber-cascade lewat parent_id). */
-function withDescendants(roots: FolderNode[], all: FolderNode[]): string[] {
-  const names: string[] = [];
+/** Folder akar beserta semua turunannya (penghapusan ber-cascade lewat parent_id). */
+function withDescendants(roots: FolderNode[], all: FolderNode[]): FolderNode[] {
+  const found: FolderNode[] = [];
   const seen = new Set<string>();
   const queue = [...roots];
   while (queue.length > 0) {
     const folder = queue.shift()!;
     if (seen.has(folder.id)) continue;
     seen.add(folder.id);
-    names.push(folder.name);
+    found.push(folder);
     queue.push(...all.filter((child) => child.parent_id === folder.id));
   }
-  return names;
+  return found;
 }
 
 /**
@@ -155,23 +99,34 @@ function withDescendants(roots: FolderNode[], all: FolderNode[]): string[] {
  * ber-cascade ke peserta; menghapus folder berisi peserta akan ikut menghapus
  * data itu, jadi ditolak di sini.
  */
-async function assertNoPeserta(
-  folderNames: string[],
+async function assertDeletable(
+  folders: FolderNode[],
   target: "folder" | "tahun",
 ): Promise<void> {
-  if (folderNames.length === 0) return;
+  if (folders.length === 0) return;
   const { count, error } = await supabaseAdmin
     .from("profiler_peserta")
     .select("id", { count: "exact", head: true })
-    .filter("batch_name", "in", quotedInList(folderNames));
+    .filter("batch_name", "in", quotedInList(folders.map((folder) => folder.name)));
   if (error) throw new Error(`Gagal menghitung peserta: ${error.message}`);
   if (count === null) throw new Error("Jumlah peserta tidak diketahui");
   if (count > 0) throw new FolderNotEmptyError(count, target);
+
+  const { count: formerCount, error: historyError } = await supabaseAdmin
+    .from("profiler_team_history")
+    .select("id", { count: "exact", head: true })
+    .in(
+      "folder_id",
+      folders.map((folder) => folder.id),
+    );
+  if (historyError || formerCount === null)
+    throw new Error(`Gagal memeriksa riwayat tim: ${historyError?.message}`);
+  if (formerCount > 0) throw new FolderInHistoryError(target);
 }
 
 export async function deleteYear(id: string): Promise<void> {
   const all = await getFolderTree();
-  await assertNoPeserta(
+  await assertDeletable(
     withDescendants(
       all.filter((folder) => folder.year_id === id),
       all,
@@ -185,66 +140,12 @@ export async function deleteYear(id: string): Promise<void> {
   if (error) throw new Error(error.message);
 }
 
+/** Folders with the years that show them (`year_ids`); parents included. */
 export async function getFolders(
   accessibleIds?: string[] | null,
 ): Promise<ProfilerFolder[]> {
-  if (accessibleIds !== null && accessibleIds !== undefined) {
-    if (accessibleIds.length === 0) return [];
-    const scopedBatchRows = await fetchAllPages<{ batch_name: string | null }>({
-      build: ({ from, to }) =>
-        supabaseAdmin
-          .from("profiler_peserta")
-          .select("batch_name")
-          .in("id", accessibleIds)
-          .order("batch_name", { ascending: true })
-          .order("id", { ascending: true })
-          .range(from, to),
-    });
-    const scopedBatches = getUniqueScopedBatches(scopedBatchRows);
-    if (scopedBatches.length === 0) return [];
-    const data = await fetchAllPages<ProfilerFolder>({
-      build: ({ from, to }) =>
-        supabaseAdmin
-          .from("profiler_folders")
-          .select("*")
-          .in("name", scopedBatches)
-          .order("name")
-          .order("id", { ascending: true })
-          .range(from, to),
-    });
-    const parentIds = [
-      ...new Set(data.map((folder) => folder.parent_id).filter(Boolean)),
-    ] as string[];
-    const parentFolders =
-      parentIds.length > 0
-        ? await fetchAllPages<ProfilerFolder>({
-            build: ({ from, to }) =>
-              supabaseAdmin
-                .from("profiler_folders")
-                .select("*")
-                .in("id", parentIds)
-                .order("name")
-                .order("id", { ascending: true })
-                .range(from, to),
-          })
-        : [];
-    const foldersById = new Map<string, ProfilerFolder>();
-    for (const folder of [...parentFolders, ...data]) {
-      foldersById.set(folder.id, folder);
-    }
-    return [...foldersById.values()];
-  }
-
-  const data = await fetchAllPages<ProfilerFolder>({
-    build: ({ from, to }) =>
-      supabaseAdmin
-        .from("profiler_folders")
-        .select("*")
-        .order("name")
-        .order("id", { ascending: true })
-        .range(from, to),
-  });
-  return data ?? [];
+  if (accessibleIds?.length === 0) return [];
+  return (await loadYearView(accessibleIds)).folders();
 }
 
 export async function createFolder(params: {
@@ -302,7 +203,7 @@ export async function deleteFolder(id: string): Promise<void> {
   const all = await getFolderTree();
   const folder = all.find((f) => f.id === id);
   if (!folder) throw new FolderNotFoundError();
-  await assertNoPeserta(withDescendants([folder], all), "folder");
+  await assertDeletable(withDescendants([folder], all), "folder");
 
   // Subfolder kosong ikut terhapus lewat `parent_id ON DELETE CASCADE`.
   const { error } = await supabaseAdmin
@@ -416,29 +317,11 @@ export async function duplicateFolder(
   };
 }
 
+/** Working participants per folder in one year, the running one by default. */
 export async function getFolderCounts(
   accessibleIds?: string[] | null,
+  yearId?: string,
 ): Promise<Record<string, number>> {
-  if (
-    accessibleIds !== null &&
-    accessibleIds !== undefined &&
-    accessibleIds.length === 0
-  ) {
-    return {};
-  }
-
-  const { data, error } = await supabaseAdmin.rpc(
-    "get_profiler_folder_counts",
-    {
-      p_accessible_ids: accessibleIds ?? null,
-    },
-  );
-
-  if (error) throw new Error(error.message);
-
-  const counts: Record<string, number> = {};
-  for (const row of data ?? []) {
-    counts[row.batch_name] = Number(row.peserta_count ?? 0);
-  }
-  return counts;
+  if (accessibleIds?.length === 0) return {};
+  return (await loadYearView(accessibleIds)).counts(yearId);
 }

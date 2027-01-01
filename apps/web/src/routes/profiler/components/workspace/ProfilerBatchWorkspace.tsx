@@ -65,6 +65,8 @@ interface ProfilerBatchWorkspaceProps {
   years: ProfilerYear[];
   /** Jumlah peserta per nama folder (untuk cakupan "Seluruh tim" di Ekspor). */
   counts: Record<string, number>;
+  /** Hanya untuk tahun selain tahun berjalan. */
+  yearId?: string;
   onPesertaChange: (next: ProfilerPeserta[]) => void;
   onMoved: (ids: string[], targetFolder: string) => void;
   /** Memuat ulang peserta folder ini dari server. */
@@ -90,6 +92,7 @@ export default function ProfilerBatchWorkspace({
   folders,
   years,
   counts,
+  yearId,
   onPesertaChange,
   onMoved,
   onReload,
@@ -318,6 +321,7 @@ export default function ProfilerBatchWorkspace({
               folders={folders}
               years={years}
               counts={counts}
+              yearId={yearId}
               selectedIds={isReadOnly ? null : selectedIds}
             />
           )}

@@ -178,22 +178,24 @@ export async function getRankingData(params: GetRankingDataParams): Promise<Rank
         limit: 0,
       }),
       allPeriods ? Promise.resolve(allPeriods) : sidakService.getPeriods(),
-      supabaseAdmin
-        .from("profiler_folders")
-        .select("id, name, parent_id")
-        .order("name"),
+      sidakService.getFolderOptions(
+        {
+          period_ids: isPeriodUuid ? [period] : undefined,
+          year: period === "alltime" ? undefined : year,
+          ...(isRange && {
+            startMonth: params.startMonth,
+            endMonth: params.endMonth,
+          }),
+        },
+        filterScope
+          ? {
+              folders: filterScope.allowedFolders,
+              agentIds: filterScope.agentIds,
+            }
+          : undefined,
+      ),
       sidakService.getAvailableYears(accessibleIds ?? undefined),
     ]);
-
-  if (folders.error) throw new Error(folders.error.message);
-
-  const scopedFolders = filterScope
-    ? filterScope.allowedFolders
-    : (folders?.data ?? []).map((f: any) => ({
-        id: f.id,
-        name: f.name,
-        parent_id: f.parent_id ?? null,
-      }));
 
   const availableServices = filterScope && filterScope.serviceTypeLocked
     ? filterScope.allowedServices.filter((svc) =>
@@ -308,7 +310,7 @@ export async function getRankingData(params: GetRankingDataParams): Promise<Rank
   return {
     rankings: finalRankings,
     periods,
-    folders: scopedFolders,
+    folders,
     availableYears,
     availableServices,
     comparison,

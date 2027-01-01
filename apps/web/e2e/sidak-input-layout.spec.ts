@@ -293,6 +293,39 @@ test.describe("Input Temuan: periode, URL state, dan pencarian agen", () => {
     expectIsolation(audit);
   });
 
+  test("agen yang pindah tim ikut folder dan layanan lamanya per periode", async ({
+    page,
+  }) => {
+    // Januari di Batch Uji (Chat); sekarang di folder lain (Email).
+    const moved: HarnessAgent = {
+      ...BUDI,
+      batch_name: "Folder Baru",
+      tim: "Email",
+      teamByPeriod: {
+        [FIXTURE.period.id]: { batch_name: "Batch Uji", tim: "Chat" },
+      },
+    };
+    const audit = startAudit();
+    await openInputAudit(page, audit, {
+      periods: [FIXTURE.period, FEB_PERIOD],
+      agents: [{ ...FIXTURE.agent }, moved],
+      initialUrl: `/sidak/input?folder=${encodeURIComponent("Batch Uji")}&agent_id=${moved.id}&period_id=${FIXTURE.period.id}`,
+    });
+    await expect(trigger(page, "Agen")).toContainText(moved.nama);
+    await expect(trigger(page, "Layanan")).toContainText("Chat");
+
+    await selectPeriod(page, FEB_PERIOD);
+    await expect(trigger(page, "Agen")).not.toContainText(moved.nama);
+    await trigger(page, "Agen").click();
+    await expect(
+      page.getByRole("option", { name: new RegExp(FIXTURE.agent.nama) }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("option", { name: new RegExp(moved.nama) }),
+    ).toHaveCount(0);
+    expectIsolation(audit);
+  });
+
   test("opsi periode dikelompokkan per tahun saat lintas tahun", async ({
     page,
   }) => {

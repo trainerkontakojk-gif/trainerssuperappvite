@@ -9,16 +9,15 @@ import { installLoopbackFetchGuard } from "./helpers/sidakRealBackend";
  * juga dipakai peserta lain di tahun yang sama. Kontrak, dibuktikan lewat query
  * yang benar-benar dikirim ke database stub:
  *   - kolom hasil hanya id, nama, batch_name;
- *   - hanya folder pada `year_id` (folder yang diduplikat ke tahun lain wajar
+ *   - hanya peserta di tahun `year_id` (salinan folder lama di tahun lain wajar
  *     memuat NIK yang sama), dan peserta yang sedang diedit dikecualikan;
  *   - NIK dicocokkan persis setelah spasi di tepi dibuang;
- *   - dibatasi 5 baris; tahun tanpa folder tidak membaca tabel peserta;
+ *   - dibatasi 5 baris; tahun tanpa folder hasilnya kosong;
  *   - hanya penulis (`profiler.write`); input divalidasi; database gagal = 500.
  */
 
 const YEAR = "11111111-1111-4111-8111-111111111111";
 const EMPTY_YEAR = "22222222-2222-4222-8222-222222222222";
-const BROKEN_YEAR = "44444444-4444-4444-8444-444444444444";
 const SELF = "30000000-0000-4000-8000-000000000001";
 const MATCH = {
   id: "30000000-0000-4000-8000-000000000002",
@@ -26,6 +25,31 @@ const MATCH = {
   batch_name: "Batch Pagi",
 };
 
+const OTHER_YEAR_COPY = {
+  id: "30000000-0000-4000-8000-000000000003",
+  nama: "Reza Pratiwi",
+  batch_name: "Batch 2027",
+};
+const PEOPLE = [
+  { ...MATCH, id: SELF, nama: "Peserta Diedit" },
+  MATCH,
+  OTHER_YEAR_COPY,
+  ...Array.from({ length: 6 }, (_, i) => ({
+    ...MATCH,
+    id: `30000000-0000-4000-8000-00000000001${i}`,
+  })),
+];
+const FOLDERS = [
+  { id: "f-1", name: "Batch Pagi", parent_id: null, year_id: YEAR },
+  {
+    id: "f-2",
+    name: "Batch 2027",
+    parent_id: null,
+    year_id: "55555555-5555-4555-8555-555555555555",
+  },
+];
+
+let broken = false;
 let database: Server;
 let profilerRouter: Hono;
 const requests: URL[] = [];
@@ -39,18 +63,24 @@ test.beforeAll(async () => {
       res.writeHead(status, { "content-type": "application/json" });
       res.end(JSON.stringify(body));
     };
-    if (req.method === "GET" && url.pathname === "/rest/v1/profiler_folders") {
-      const year = url.searchParams.get("year_id");
-      if (year === `eq.${BROKEN_YEAR}`)
+    if (req.method === "GET") {
+      if (broken)
         return json({ code: "XX000", message: "relation exploded" }, 500);
-      return json(
-        year === `eq.${YEAR}`
-          ? [{ name: "Tim Call" }, { name: "Batch Pagi" }]
-          : [],
-      );
+      switch (url.pathname) {
+        case "/rest/v1/profiler_years":
+          return json([
+            { id: FOLDERS[1]!.year_id, year: 2027, label: "2027" },
+            { id: YEAR, year: 2026, label: "2026" },
+            { id: EMPTY_YEAR, year: 2024, label: "2024" },
+          ]);
+        case "/rest/v1/profiler_folders":
+          return json(FOLDERS);
+        case "/rest/v1/profiler_team_history":
+          return json([]);
+        case "/rest/v1/profiler_peserta":
+          return json(PEOPLE.map((row) => ({ ...row, tim: "Call", exits: [] })));
+      }
     }
-    if (req.method === "GET" && url.pathname === "/rest/v1/profiler_peserta")
-      return json([MATCH]);
     json(
       { code: "E2E_DB_UNAVAILABLE", message: "Local gate-only fixture" },
       400,
@@ -86,6 +116,7 @@ test.afterAll(async () => {
 
 test.beforeEach(() => {
   requests.length = 0;
+  broken = false;
 });
 
 function check(role: string, query: string) {
@@ -113,36 +144,29 @@ test("trainer: kolom ringkas, NIK persis, tahun itu saja, diri sendiri dikecuali
     `nik=${encodeURIComponent(" 1572037 ")}&year_id=${YEAR}&exclude_id=${SELF}`,
   );
   expect(response.status).toBe(200);
-  expect(await response.json()).toEqual({
-    success: true,
-    data: { matches: [MATCH] },
-  });
+  const { matches } = (await response.json()).data;
+  expect(matches[0]).toEqual(MATCH);
+  expect(matches).toHaveLength(5);
+  const ids = matches.map((row: { id: string }) => row.id);
+  expect(ids).not.toContain(SELF);
+  expect(ids).not.toContain(OTHER_YEAR_COPY.id);
 
-  const [query] = pesertaQueries();
-  expect(pesertaQueries()).toHaveLength(1);
-  expect(query?.searchParams.get("select")?.replace(/\s/g, "")).toBe(
-    "id,nama,batch_name",
-  );
+  const query = pesertaQueries().find((url) => url.searchParams.has("nik_ojk"));
+  expect(query?.searchParams.get("select")?.replace(/\s/g, "")).toBe("id,nama");
   expect(query?.searchParams.get("nik_ojk")).toBe("eq.1572037");
-  expect(query?.searchParams.get("batch_name")).toBe(
-    'in.("Tim Call","Batch Pagi")',
-  );
-  expect(query?.searchParams.get("id")).toBe(`neq.${SELF}`);
-  expect(query?.searchParams.get("limit")).toBe("5");
 });
 
 test("tanpa exclude_id (peserta baru) tidak menyaring id", async () => {
-  await check("admin", `nik=1572037&year_id=${YEAR}`);
-  expect(pesertaQueries()[0]?.searchParams.get("id")).toBeNull();
+  const response = await check("admin", `nik=1572037&year_id=${YEAR}`);
+  expect((await response.json()).data.matches[0].id).toBe(SELF);
 });
 
-test("tahun tanpa folder: kosong dan tidak membaca tabel peserta", async () => {
+test("tahun tanpa folder: kosong", async () => {
   const response = await check("admin", `nik=1572037&year_id=${EMPTY_YEAR}`);
   expect(await response.json()).toEqual({
     success: true,
     data: { matches: [] },
   });
-  expect(pesertaQueries()).toHaveLength(0);
 });
 
 test("validasi input; leader dan agent ditolak", async () => {
@@ -166,7 +190,8 @@ test("validasi input; leader dan agent ditolak", async () => {
 });
 
 test("database gagal: kegagalan, bukan 'tidak ada duplikat'", async () => {
-  const response = await check("admin", `nik=1572037&year_id=${BROKEN_YEAR}`);
+  broken = true;
+  const response = await check("admin", `nik=1572037&year_id=${YEAR}`);
   expect(response.status).toBe(500);
   expect(await response.text()).not.toContain('"success":true');
 });

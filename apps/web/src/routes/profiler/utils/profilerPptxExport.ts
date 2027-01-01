@@ -12,7 +12,8 @@ export const downloadPPTX = async (
   /** Nama file tanpa ekstensi, mis. `KTP_2026_Tim-Call_Batch-Pagi`. */
   fileBase: string,
   orientation: "landscape" | "portrait",
-  setGenerating: (val: string | null) => void
+  setGenerating: (val: string | null) => void,
+  yearId?: string,
 ) => {
   setGenerating("pptx");
   try {
@@ -29,7 +30,7 @@ export const downloadPPTX = async (
       prs.layout = "A4_PORTRAIT";
     }
 
-    const rows = await refreshProfilerExportPhotos(peserta);
+    const rows = await refreshProfilerExportPhotos(peserta, yearId);
     for (const p of rows) {
       const slide = prs.addSlide();
       const theme = timTheme(p.tim || "");

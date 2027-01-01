@@ -1,4 +1,4 @@
-import { wibToday } from "@trainers/types";
+import { getProfilerCurrentYear, wibToday } from "@trainers/types";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { profilerApi } from "../../lib/profilerService";
@@ -51,6 +51,34 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
+const showsFolder = (yearId: string, folder: ProfilerFolder) =>
+  folder.year_ids?.includes(yearId) ?? folder.year_id === yearId;
+
+const NO_ENTRIES = {};
+
+/** Data per nama folder, terpisah untuk setiap tahun (tanpa id: tahun berjalan). */
+function useYearRecord<T>(yearId: string | undefined) {
+  const key = yearId ?? "";
+  const [byYear, setByYear] = useState<Record<string, Record<string, T>>>({});
+  const setRecord = useCallback(
+    (
+      update:
+        Record<string, T> | ((prev: Record<string, T>) => Record<string, T>),
+    ) =>
+      setByYear((prev) => ({
+        ...prev,
+        [key]:
+          typeof update === "function" ? update(prev[key] ?? {}) : update,
+      })),
+    [key],
+  );
+  return [
+    byYear[key] ?? (NO_ENTRIES as Record<string, T>),
+    setRecord,
+    key in byYear,
+  ] as const;
+}
+
 /** Data Profiler baru dimuat setelah gerbang akses KTP terbuka. */
 export default function ProfilerLanding() {
   return (
@@ -61,7 +89,7 @@ export default function ProfilerLanding() {
 }
 
 function ProfilerWorkspacePage() {
-  const { isReadOnly, role } = useProfilerAccess();
+  const { isReadOnly: isReadOnlyRole, role } = useProfilerAccess();
   const navigate = useNavigate();
   // Batch aktif hidup di URL (`?batch=`) supaya tahan refresh, back, dan bisa dibagikan.
   const queryParams = useQueryParams();
@@ -70,16 +98,72 @@ function ProfilerWorkspacePage() {
   const showTeams = queryParams.tim === "1";
 
   const [years, setYears] = useState<ProfilerYear[]>([]);
-  const [folders, setFolders] = useState<ProfilerFolder[]>([]);
-  const [counts, setCounts] = useState<Record<string, number>>({});
-  const [loaded, setLoaded] = useState(false);
-  const [pesertaMap, setPesertaMap] = useState<
-    Record<string, ProfilerPeserta[]>
-  >({});
+  const [allFolders, setFolders] = useState<ProfilerFolder[]>([]);
+  const [libraryLoaded, setLibraryLoaded] = useState(false);
   const [pesertaError, setPesertaError] = useState<string | null>(null);
   const [pesertaReloadKey, setPesertaReloadKey] = useState(0);
 
-  const [selectedYearId, setSelectedYearId] = useState<string | null>(null);
+  // Tahun hidup di URL (`?tahun_ktp=`), hanya bila bukan tahun berjalan. Folder
+  // dari tahun lain membuka tahun terakhir yang masih menampilkannya.
+  const currentYear = useMemo(
+    () => getProfilerCurrentYear(years, wibToday()),
+    [years],
+  );
+  const urlYear =
+    years.find((y) => String(y.year) === queryParams.tahun_ktp) ?? currentYear;
+  const selectedYear = useMemo(() => {
+    const folder = allFolders.find((f) => f.name === selectedBatch);
+    if (!folder || !urlYear || showsFolder(urlYear.id, folder)) return urlYear;
+    return (
+      [...years]
+        .sort((a, b) => b.year - a.year)
+        .find((y) => showsFolder(y.id, folder)) ?? urlYear
+    );
+  }, [allFolders, selectedBatch, urlYear, years]);
+  const selectedYearId = selectedYear?.id ?? null;
+  const isArchive =
+    Boolean(selectedYear && currentYear) &&
+    selectedYear!.year < currentYear!.year;
+  const isReadOnly = isReadOnlyRole || isArchive;
+  /** Dikirim ke API hanya untuk tahun selain tahun berjalan. */
+  const yearParam =
+    selectedYear && selectedYear.id !== currentYear?.id
+      ? selectedYear.id
+      : undefined;
+  const openYears = useMemo(
+    () => (selectedYear ? [selectedYear] : []),
+    [selectedYear],
+  );
+  // Komponen di bawah mengelompokkan folder lewat `year_id`; folder yang
+  // berlanjut dari tahun sebelumnya ditampilkan sebagai milik tahun ini.
+  const folders = useMemo(
+    () =>
+      selectedYearId
+        ? allFolders
+            .filter((folder) => showsFolder(selectedYearId, folder))
+            .map((folder) => ({ ...folder, year_id: selectedYearId }))
+        : [],
+    [allFolders, selectedYearId],
+  );
+
+  // Salin peserta boleh mengambil dari folder yang hanya ada di tahun lain.
+  const copySources = useMemo(
+    () => ({
+      years,
+      folders: [
+        ...folders,
+        ...allFolders.filter(({ id }) => !folders.some((f) => f.id === id)),
+      ],
+    }),
+    [years, folders, allFolders],
+  );
+
+  // Jumlah dan isi folder per tahun: folder yang sama bisa berbeda isinya.
+  const [counts, setCounts, hasCounts] = useYearRecord<number>(yearParam);
+  const [pesertaMap, setPesertaMap] =
+    useYearRecord<ProfilerPeserta[]>(yearParam);
+  const loaded = libraryLoaded && (hasCounts || !selectedYear);
+
   const [isManageOpen, setIsManageOpen] = useState(false);
 
   const [showAddYear, setShowAddYear] = useState(false);
@@ -123,29 +207,39 @@ function ProfilerWorkspacePage() {
     [navigate],
   );
 
-  useEffect(() => {
-    Promise.all([
+  const loadLibrary = useCallback(async () => {
+    const [nextYears, nextFolders] = await Promise.all([
       profilerApi.getYears(),
       profilerApi.getFolders(),
-      profilerApi.getFolderCounts(),
-    ])
-      .then(([y, f, c]) => {
-        setYears(y);
-        setFolders(f);
-        setCounts(c);
-        if (y.length > 0) {
-          const currentYear = new Date().getFullYear();
-          const sameYear = y.find((yy) => yy.year === currentYear);
-          setSelectedYearId(
-            sameYear?.id ??
-              [...y].sort((a, b) => b.year - a.year)[0]?.id ??
-              null,
-          );
-        }
-      })
-      .catch((err) => console.error("Failed to load profiler data:", err))
-      .finally(() => setLoaded(true));
+    ]);
+    setYears(nextYears);
+    setFolders(nextFolders);
   }, []);
+
+  useEffect(() => {
+    loadLibrary()
+      .catch((err) => console.error("Failed to load profiler data:", err))
+      .finally(() => setLibraryLoaded(true));
+  }, [loadLibrary]);
+
+  useEffect(() => {
+    if (!selectedYearId) return;
+    let cancelled = false;
+    profilerApi
+      .getFolderCounts(yearParam)
+      .then((next) => {
+        if (!cancelled) setCounts(next);
+      })
+      .catch((err) => {
+        console.error("Failed to load profiler counts:", err);
+        if (cancelled) return;
+        setCounts((prev) => prev);
+        notify.error("Jumlah peserta belum termuat. Muat ulang halaman.");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedYearId, yearParam, setCounts]);
 
   const activeFolder = useMemo(
     () =>
@@ -155,16 +249,25 @@ function ProfilerWorkspacePage() {
     [folders, selectedBatch],
   );
 
-  // Batch dari URL yang tidak dikenal kembali ke ringkasan; yang dikenal
-  // menyelaraskan pemilih tahun dengan tahun batch tersebut.
+  // Batch dari URL yang tidak dikenal kembali ke ringkasan.
   useEffect(() => {
-    if (!loaded || !selectedBatch) return;
-    if (!activeFolder) {
+    if (loaded && selectedBatch && !activeFolder)
       selectBatch("", { replace: true });
-      return;
-    }
-    if (activeFolder.year_id) setSelectedYearId(activeFolder.year_id);
   }, [loaded, selectedBatch, activeFolder, selectBatch]);
+
+  // Tahun yang dipilihkan oleh folder ditulis ke URL supaya tautan lain di
+  // halaman ini tetap di tahun itu.
+  useEffect(() => {
+    if (!loaded || !selectedYear || selectedYear.id === urlYear?.id) return;
+    navigate({
+      to: "/profiler",
+      search: (prev: Record<string, unknown>) => ({
+        ...prev,
+        tahun_ktp: yearParam ? selectedYear.year : undefined,
+      }),
+      replace: true,
+    });
+  }, [loaded, selectedYear, urlYear, yearParam, navigate]);
 
   // Leader hanya menerima folder berizin (plus induknya) dan hitungan peserta
   // yang boleh dilihat. Bila tepat satu folder berisi peserta berizin, buka
@@ -186,7 +289,7 @@ function ProfilerWorkspacePage() {
     let cancelled = false;
     setPesertaError(null);
     profilerApi
-      .getPesertaByBatch(batchName)
+      .getPesertaByBatch(batchName, yearParam)
       .then((data) => {
         if (!cancelled)
           setPesertaMap((prev) => ({ ...prev, [batchName]: data }));
@@ -199,15 +302,38 @@ function ProfilerWorkspacePage() {
     return () => {
       cancelled = true;
     };
-  }, [activeBatchName, pesertaReloadKey]);
+  }, [activeBatchName, pesertaReloadKey, yearParam, setPesertaMap]);
+
+  /** Buka tahun lain; folder aktif ikut bila juga ada di tahun itu. */
+  const openYear = (year: ProfilerYear, known = years) => {
+    const keepsBatch =
+      activeFolder &&
+      allFolders.some(
+        (f) => f.name === activeFolder.name && showsFolder(year.id, f),
+      );
+    setIsManageOpen(false);
+    navigate({
+      to: "/profiler",
+      search: {
+        ...(keepsBatch && {
+          batch: activeFolder.name,
+          ...(activeView && { view: activeView }),
+        }),
+        tahun_ktp:
+          year.id === getProfilerCurrentYear(known, wibToday())?.id
+            ? undefined
+            : year.year,
+      },
+    });
+  };
 
   const handleAddYear = async () => {
     try {
       const newYear = await profilerApi.createYear(newYearValue);
-      setYears((prev) => [newYear, ...prev]);
-      setSelectedYearId(newYear.id);
+      // Tim dan peserta tahun baru dihitung server dari tahun sebelumnya.
+      await loadLibrary();
       setShowAddYear(false);
-      selectBatch("");
+      openYear(newYear, [...years, newYear]);
     } catch (err) {
       setLibraryActionError(
         `Tahun belum bisa ditambahkan. ${getErrorMessage(err, "Coba lagi.")}`,
@@ -318,7 +444,7 @@ function ProfilerWorkspacePage() {
       day = wibToday();
       setPesertaReloadKey((k) => k + 1);
       void profilerApi
-        .getFolderCounts()
+        .getFolderCounts(yearParam)
         .then(setCounts)
         .catch(() => notify.error("Gagal memperbarui jumlah peserta."));
     }
@@ -328,7 +454,7 @@ function ProfilerWorkspacePage() {
       window.clearInterval(timer);
       window.removeEventListener("focus", refresh);
     };
-  }, []);
+  }, [yearParam, setCounts]);
 
   // Tambah dan Impor dibuka di area utama; leader tidak punya keduanya, dan
   // Impor butuh folder yang sudah dipilih.
@@ -360,7 +486,7 @@ function ProfilerWorkspacePage() {
           .length,
       }));
     },
-    [],
+    [setCounts, setPesertaMap],
   );
 
   const reloadBatch = async (batchName: string) => {
@@ -369,7 +495,7 @@ function ProfilerWorkspacePage() {
     try {
       handlePesertaChange(
         batchName,
-        await profilerApi.getPesertaByBatch(batchName),
+        await profilerApi.getPesertaByBatch(batchName, yearParam),
       );
     } catch (err) {
       console.error("Failed to reload peserta:", err);
@@ -395,8 +521,13 @@ function ProfilerWorkspacePage() {
         [batchName]: Math.max(0, (prev[batchName] ?? 0) - ids.length),
         [targetFolder]: (prev[targetFolder] ?? 0) + ids.length,
       }));
+      // Folder yang kosong setelah pindah hanya tampil di tahun lamanya.
+      void profilerApi
+        .getFolders()
+        .then(setFolders)
+        .catch((err) => console.error("Failed to refresh folders:", err));
     },
-    [],
+    [setCounts, setPesertaMap],
   );
   const upcomingBirthdays = useMemo(
     () =>
@@ -406,9 +537,8 @@ function ProfilerWorkspacePage() {
     [batchPeserta],
   );
   const activeYearLabel = useMemo(() => {
-    const label = years.find((y) => y.id === selectedYearId)?.label;
-    return label ? cleanYearLabel(label) : null;
-  }, [years, selectedYearId]);
+    return selectedYear ? cleanYearLabel(selectedYear.label) : null;
+  }, [selectedYear]);
 
   const libraryNavProps = {
     years,
@@ -418,8 +548,8 @@ function ProfilerWorkspacePage() {
     activeBatch: selectedBatch,
     isReadOnly,
     onSelectYear: (id: string) => {
-      setSelectedYearId(id);
-      if (activeFolder && activeFolder.year_id !== id) selectBatch("");
+      const year = years.find((y) => y.id === id);
+      if (year) openYear(year);
     },
     // Tab aktif ikut terbawa saat berpindah batch (mis. membandingkan statistik).
     onSelectBatch: (name: string) => selectBatch(name, { view: activeView }),
@@ -464,6 +594,29 @@ function ProfilerWorkspacePage() {
   return (
     <>
       <div className="relative flex w-full flex-1 flex-col overflow-hidden bg-background">
+        {loaded && isArchive && currentYear && (
+          <div
+            role="note"
+            className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border bg-muted/40 px-4 py-2 text-label text-fg2 md:px-8"
+          >
+            <p>
+              <span className="font-semibold text-foreground">
+                Arsip {activeYearLabel}.
+              </span>{" "}
+              Susunan tim dan status per 31 Desember {selectedYear?.year}; data
+              pribadi mengikuti versi terbaru.
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              className="min-h-[44px]"
+              onClick={() => openYear(currentYear)}
+            >
+              Buka {cleanYearLabel(currentYear.label)}
+            </Button>
+          </div>
+        )}
         {loaded && !showsOverview && (
           <div className="flex flex-col gap-3 border-b border-border px-4 py-3 md:px-8">
             <div className="flex flex-col gap-3 empty:hidden sm:flex-row sm:items-center">
@@ -526,7 +679,8 @@ function ProfilerWorkspacePage() {
                 batchName={activeFolder?.name ?? null}
                 mode={queryParams.cara === "salin" ? "salin" : "manual"}
                 members={batchPeserta}
-                years={years}
+                years={openYears}
+                copySources={copySources}
                 folders={folders}
                 onModeChange={(mode) =>
                   navigate({
@@ -583,7 +737,7 @@ function ProfilerWorkspacePage() {
                 key={activeFolder.name}
                 batchName={activeFolder.name}
                 folders={folders}
-                years={years}
+                years={openYears}
                 onCancel={() => selectBatch(activeFolder.name)}
                 onImported={(count) => {
                   // Muat ulang daftar folder ini supaya urutan dan id dari server.
@@ -610,8 +764,9 @@ function ProfilerWorkspacePage() {
                 editing={queryParams.edit === "1"}
                 peserta={batchPeserta ?? []}
                 folders={folders}
-                years={years}
+                years={openYears}
                 counts={counts}
+                yearId={yearParam}
                 onPesertaChange={(next) =>
                   handlePesertaChange(activeFolder.name, [
                     ...next,
@@ -680,7 +835,9 @@ function ProfilerWorkspacePage() {
             <DialogHeader>
               <DialogTitle>Tambah tahun</DialogTitle>
               <DialogDescription>
-                Buat arsip tahun baru untuk menyusun tim dan folder.
+                Tim dan peserta melanjutkan tahun sebelumnya, kecuali yang
+                sudah berhenti sebelum tahun itu. Tahun sebelumnya menjadi
+                arsip yang hanya bisa dilihat begitu tahun baru berjalan.
               </DialogDescription>
             </DialogHeader>
             <div className="flex flex-col gap-2">
@@ -837,7 +994,7 @@ function ProfilerWorkspacePage() {
 
         <DeleteFolderDialog
           folder={confirmDeleteFolder}
-          folders={folders}
+          folders={allFolders}
           counts={counts}
           onClose={() => setConfirmDeleteFolder(null)}
           onDeleted={handleFolderDeleted}
@@ -860,8 +1017,9 @@ function ProfilerWorkspacePage() {
                 [newFolder.name]: newPeserta as any,
               }));
               // Duplikat bisa bernama sama di tahun lain; tampilkan ringkasan tahun tujuan.
-              if (newFolder.year_id) setSelectedYearId(newFolder.year_id);
-              selectBatch("");
+              const target = years.find((y) => y.id === newFolder.year_id);
+              setDuplicateFolder(null);
+              if (target) openYear(target);
             }}
           />
         )}

@@ -12,6 +12,32 @@ export interface ProfilerFolder {
   year_id?: string | null;
   parent_id?: string | null;
   created_at?: string;
+  /**
+   * Tahun KTP yang menampilkan folder ini: tahunnya sendiri dan tahun sesudahnya
+   * selama masih dipakai. Tanpa nilai: hanya `year_id`.
+   */
+  year_ids?: string[];
+  /** Tim yang paling banyak dipakai di tim induk folder ini, untuk usulan saat pindah. */
+  tim?: string | null;
+}
+
+/** Periode QA pertama yang memakai tim baru. */
+export interface ProfilerMoveStart {
+  year: number;
+  month: number;
+}
+
+/**
+ * Tahun KTP yang sedang berjalan: tahun terbaru yang sudah ada sampai `today`,
+ * atau yang tertua bila semuanya di masa depan. Tahun sebelumnya adalah arsip.
+ */
+export function getProfilerCurrentYear<Y extends Pick<ProfilerYear, "year">>(
+  years: Y[],
+  today: string,
+): Y | null {
+  const sorted = [...years].sort((a, b) => b.year - a.year);
+  const calendarYear = Number(today.slice(0, 4));
+  return sorted.find((y) => y.year <= calendarYear) ?? sorted.at(-1) ?? null;
 }
 
 export interface PhotoFrameValue {

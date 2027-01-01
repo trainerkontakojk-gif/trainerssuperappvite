@@ -15,10 +15,18 @@ function buildQuery(onAwait: () => any) {
 
 let pendingResolve: () => any = () => ({ data: [], error: null });
 let pendingRpcResolve: () => any = () => ({ error: null });
+/** Isi per tabel untuk fungsi yang membaca beberapa tabel sekaligus. */
+let tables: Record<string, any[]> | null = null;
 
 vi.mock("../lib/supabase", () => ({
   supabaseAdmin: {
-    from: vi.fn(() => buildQuery(() => pendingResolve())),
+    from: vi.fn((table: string) =>
+      buildQuery(() =>
+        tables
+          ? { data: tables[table] ?? [], error: null }
+          : pendingResolve(),
+      ),
+    ),
     rpc: vi.fn(() => Promise.resolve(pendingRpcResolve())),
   },
   createAdminClient: vi.fn(),
@@ -26,56 +34,51 @@ vi.mock("../lib/supabase", () => ({
 
 import * as profilerService from "../services/profiler-service";
 
+const YEAR = { id: "year-2026", year: 2026, label: "Tahun 2026" };
+const TEAM = {
+  id: "team-call",
+  name: "Tim Call Fahmi",
+  parent_id: null,
+  year_id: YEAR.id,
+};
+const BATCH = {
+  id: "batch-fahmi",
+  name: "Batch Fahmi",
+  parent_id: TEAM.id,
+  year_id: YEAR.id,
+};
+const person = (id: string, extra = {}) => ({
+  id,
+  nama: id,
+  batch_name: BATCH.name,
+  tim: "Telepon",
+  bergabung_date: null,
+  exits: [],
+  ...extra,
+});
+
 describe("profiler-service", () => {
   beforeEach(() => {
     pendingResolve = () => ({ data: [], error: null });
     pendingRpcResolve = () => ({ error: null });
+    tables = null;
   });
 
   describe("getYears", () => {
     it("returns years descending", async () => {
-      pendingResolve = () => ({
-        data: [{ id: "y1", year: 2025 }],
-        error: null,
-      });
+      tables = { profiler_years: [{ id: "y1", year: 2025 }] };
       const r = await profilerService.getYears();
       expect(r).toHaveLength(1);
     });
 
     it("includes parent folder year when scoped access points to a subfolder", async () => {
-      const responses = [
-        { data: [{ batch_name: "Batch Fahmi" }], error: null },
-        {
-          data: [
-            {
-              id: "batch-fahmi",
-              name: "Batch Fahmi",
-              parent_id: "team-call",
-              year_id: null,
-            },
-          ],
-          error: null,
-        },
-        {
-          data: [
-            {
-              id: "team-call",
-              name: "Tim Call Fahmi",
-              parent_id: null,
-              year_id: "year-2026",
-            },
-          ],
-          error: null,
-        },
-        {
-          data: [{ id: "year-2026", year: 2026, label: "Tahun 2026" }],
-          error: null,
-        },
-      ];
-      pendingResolve = () => responses.shift() ?? { data: [], error: null };
-
+      tables = {
+        profiler_years: [YEAR],
+        profiler_folders: [TEAM, { ...BATCH, year_id: null }],
+        profiler_peserta: [person("peserta-1")],
+      };
       await expect(profilerService.getYears(["peserta-1"])).resolves.toEqual([
-        { id: "year-2026", year: 2026, label: "Tahun 2026" },
+        YEAR,
       ]);
     });
   });
@@ -98,37 +101,29 @@ describe("profiler-service", () => {
 
   describe("getFolders", () => {
     it("returns folders ordered by name", async () => {
-      pendingResolve = () => ({
-        data: [{ id: "f1", name: "Batch 1" }],
-        error: null,
-      });
+      tables = { profiler_folders: [{ id: "f1", name: "Batch 1" }] };
       const r = await profilerService.getFolders();
       expect(r).toHaveLength(1);
     });
 
     it("returns parent folder with scoped subfolder so KTP can render the tree", async () => {
-      const childFolder = {
-        id: "batch-fahmi",
-        name: "Batch Fahmi",
-        parent_id: "team-call",
-        year_id: "year-2026",
+      tables = {
+        profiler_years: [YEAR],
+        profiler_folders: [
+          TEAM,
+          BATCH,
+          { ...BATCH, id: "batch-lain", name: "Batch Lain" },
+        ],
+        profiler_peserta: [
+          person("peserta-1"),
+          person("peserta-2", { batch_name: "Batch Lain" }),
+        ],
       };
-      const parentFolder = {
-        id: "team-call",
-        name: "Tim Call Fahmi",
-        parent_id: null,
-        year_id: "year-2026",
-      };
-      const responses = [
-        { data: [{ batch_name: "Batch Fahmi" }], error: null },
-        { data: [childFolder], error: null },
-        { data: [parentFolder], error: null },
-      ];
-      pendingResolve = () => responses.shift() ?? { data: [], error: null };
-
-      await expect(profilerService.getFolders(["peserta-1"])).resolves.toEqual(
-        [parentFolder, childFolder],
-      );
+      const shown = { year_ids: [YEAR.id], tim: "Telepon" };
+      await expect(profilerService.getFolders(["peserta-1"])).resolves.toEqual([
+        { ...TEAM, ...shown },
+        { ...BATCH, ...shown },
+      ]);
     });
   });
 
@@ -182,11 +177,12 @@ describe("profiler-service", () => {
 
   describe("getPesertaByBatch", () => {
     it("returns array", async () => {
-      pendingResolve = () => ({
-        data: [{ id: "p1", nama: "Budi" }],
-        error: null,
-      });
-      const r = await profilerService.getPesertaByBatch("Batch 1");
+      tables = {
+        profiler_years: [YEAR],
+        profiler_folders: [TEAM, BATCH],
+        profiler_peserta: [person("p1")],
+      };
+      const r = await profilerService.getPesertaByBatch(BATCH.name);
       expect(r).toHaveLength(1);
     });
   });
@@ -293,18 +289,26 @@ describe("profiler-service", () => {
   });
 
   describe("getFolderCounts", () => {
-    it("maps RPC rows into folder count record", async () => {
-      pendingRpcResolve = () => ({
-        data: [
-          { batch_name: "Batch 1", peserta_count: 2 },
-          { batch_name: "Batch 2", peserta_count: "5" },
+    it("counts working people per folder", async () => {
+      tables = {
+        profiler_years: [YEAR],
+        profiler_folders: [TEAM, BATCH],
+        profiler_peserta: [
+          person("p1"),
+          person("p2", {
+            exits: [
+              {
+                status: "open",
+                last_working_date: "2026-03-31",
+                resumed_on: null,
+                version: 1,
+              },
+            ],
+          }),
         ],
-        error: null,
-      });
-
+      };
       await expect(profilerService.getFolderCounts()).resolves.toEqual({
-        "Batch 1": 2,
-        "Batch 2": 5,
+        [BATCH.name]: 1,
       });
     });
 
@@ -312,12 +316,8 @@ describe("profiler-service", () => {
       await expect(profilerService.getFolderCounts([])).resolves.toEqual({});
     });
 
-    it("throws on RPC error", async () => {
-      pendingRpcResolve = () => ({
-        data: null,
-        error: { message: "boom" },
-      });
-
+    it("throws when the data cannot be read", async () => {
+      pendingResolve = () => ({ data: null, error: { message: "boom" } });
       await expect(profilerService.getFolderCounts()).rejects.toThrow("boom");
     });
   });

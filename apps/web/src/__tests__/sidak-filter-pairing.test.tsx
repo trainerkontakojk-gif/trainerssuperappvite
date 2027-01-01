@@ -183,16 +183,6 @@ const chatOnlyRankingData = {
   availableServices: ["chat"],
 };
 
-const filteredFolderData = {
-  ...mockDashboardData,
-  folders: [mockFolders[0], mockFolders[5], mockFolders[6]],
-};
-
-const filteredRankingData = {
-  ...mockRankingData,
-  folders: [mockFolders[0], mockFolders[5], mockFolders[6]],
-};
-
 /**
  * Routes the mocked `useApi` like the real pages see it since 3e039d19:
  * `useSidakDefaultTeam` reads the scoped team list from `/sidak/folders`
@@ -326,17 +316,11 @@ describe("SIDAK default filter pairing", () => {
     vi.clearAllMocks();
   });
 
-  it("Dashboard: keeps grouped folder options after API shrinks to the selected folder, then switches to the paired root folder", async () => {
-    // Since 3e039d19 the first load already carries the default team. The
-    // dashboard API now answers it with the full team list (the Tim menu bug
-    // fixed with this test); the shrink below guards a narrowed batch.
-    mockSidakApi(
-      (path) =>
-        path.includes("folder_ids=batch-anis-id")
-          ? filteredFolderData
-          : mockDashboardData,
-      mockFolders,
-    );
+  it("Dashboard: keeps grouped folder options after choosing one folder, then switches to the paired root folder", async () => {
+    // The API always answers with every team of the selected months, whichever
+    // team is selected; the page follows that list (a shorter one means the
+    // months have fewer teams).
+    mockSidakApi(() => mockDashboardData, mockFolders);
 
     render(<SidakDashboardPage />);
     const serviceSelect = screen.getByRole("combobox", { name: "Layanan" });
@@ -366,17 +350,8 @@ describe("SIDAK default filter pairing", () => {
     expect(folderSelect).toHaveTextContent("Tim Digital Chat — Semua batch");
   });
 
-  it("Ranking: keeps grouped folder options after API shrinks to the selected folder, then switches to the paired root folder", async () => {
-    // Since 3e039d19 the first load already carries the default team, and the
-    // ranking API answers it with the full team list. The shrink this test
-    // guards against comes when the user then narrows to one batch.
-    mockSidakApi(
-      (path) =>
-        path.includes("folder=batch-fahmi-id")
-          ? filteredRankingData
-          : mockRankingData,
-      mockFolders,
-    );
+  it("Ranking: keeps grouped folder options after choosing one folder, then switches to the paired root folder", async () => {
+    mockSidakApi(() => mockRankingData, mockFolders);
 
     render(<SidakRankingPage />);
     const serviceSelect = screen.getByRole("combobox", { name: "Layanan" });

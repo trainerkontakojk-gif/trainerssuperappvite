@@ -1,73 +1,75 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const rpcMock = vi.fn();
+const fromMock = vi.fn();
+let failing = false;
+
+const TABLES: Record<string, unknown[]> = {
+  profiler_years: [{ id: "y-2026", year: 2026, label: "Tahun 2026" }],
+  profiler_folders: [
+    { id: "a", name: "Batch A", parent_id: null, year_id: "y-2026" },
+    { id: "b", name: "Batch B", parent_id: null, year_id: "y-2026" },
+  ],
+  profiler_peserta: [
+    { id: "id-1", batch_name: "Batch A", tim: "Call" },
+    { id: "id-2", batch_name: "Batch B", tim: "Chat" },
+    { id: "id-3", batch_name: "Batch B", tim: "Chat" },
+  ],
+  profiler_team_history: [],
+};
+
+function query(table: string) {
+  const result = failing
+    ? { data: null, error: { message: "read failed" } }
+    : { data: TABLES[table] ?? [], error: null };
+  const chain: unknown = new Proxy(
+    {},
+    {
+      get: (_target, prop) =>
+        prop === "then"
+          ? (...args: Parameters<Promise<unknown>["then"]>) =>
+              Promise.resolve(result).then(...args)
+          : () => chain,
+    },
+  );
+  return chain;
+}
 
 vi.mock("../lib/supabase", () => ({
   supabaseAdmin: {
-    from: vi.fn(),
-    rpc: (...args: any[]) => rpcMock(...args),
+    from: (table: string) => {
+      fromMock(table);
+      return query(table);
+    },
   },
   createAdminClient: vi.fn(),
 }));
 
-vi.mock("../services/leader-access-service", () => ({
-  getLeaderScopeSnapshot: vi.fn(),
-}));
-
 import { getFolderCounts } from "../services/profiler-service";
 
-describe("getFolderCounts RPC", () => {
+describe("getFolderCounts", () => {
   beforeEach(() => {
-    rpcMock.mockReset();
+    fromMock.mockReset();
+    failing = false;
   });
 
-  it("calls get_profiler_folder_counts with null scope when accessibleIds is omitted", async () => {
-    rpcMock.mockResolvedValue({
-      data: [
-        { batch_name: "Batch A", peserta_count: 7 },
-        { batch_name: "Batch B", peserta_count: "11" },
-      ],
-      error: null,
-    });
-
-    const result = await getFolderCounts();
-
-    expect(rpcMock).toHaveBeenCalledWith("get_profiler_folder_counts", {
-      p_accessible_ids: null,
-    });
-    expect(result).toEqual({
-      "Batch A": 7,
-      "Batch B": 11,
+  it("counts everyone when accessibleIds is omitted", async () => {
+    await expect(getFolderCounts()).resolves.toEqual({
+      "Batch A": 1,
+      "Batch B": 2,
     });
   });
 
   it("short-circuits to empty object when accessibleIds is an empty array", async () => {
-    const result = await getFolderCounts([]);
-
-    expect(result).toEqual({});
-    expect(rpcMock).not.toHaveBeenCalled();
+    await expect(getFolderCounts([])).resolves.toEqual({});
+    expect(fromMock).not.toHaveBeenCalled();
   });
 
-  it("passes scoped IDs through to the RPC", async () => {
-    rpcMock.mockResolvedValue({
-      data: [{ batch_name: "Scoped Batch", peserta_count: 3 }],
-      error: null,
-    });
-
-    const result = await getFolderCounts(["id-1", "id-2"]);
-
-    expect(rpcMock).toHaveBeenCalledWith("get_profiler_folder_counts", {
-      p_accessible_ids: ["id-1", "id-2"],
-    });
-    expect(result).toEqual({ "Scoped Batch": 3 });
+  it("counts only the people in scope", async () => {
+    await expect(getFolderCounts(["id-2"])).resolves.toEqual({ "Batch B": 1 });
   });
 
-  it("throws when the RPC fails", async () => {
-    rpcMock.mockResolvedValue({
-      data: null,
-      error: { message: "rpc failed" },
-    });
-
-    await expect(getFolderCounts()).rejects.toThrow("rpc failed");
+  it("throws when the data cannot be read", async () => {
+    failing = true;
+    await expect(getFolderCounts()).rejects.toThrow("read failed");
   });
 });

@@ -72,7 +72,7 @@ const AUTHENTICATED_ONLY_BY_DESIGN = [
 // below proves every entry returns 42501 to anon and authenticated without a
 // crash or side effect. Owners: KETIK session/review/history/assignment
 // (ketik-*-api), scenario attachment backfill, practice quota/limits, monitoring
-// Riwayat, profiler account link, end-all-logins, Telefun OpenAI scoring
+// Riwayat, profiler account link, KTP folder move with team history, end-all-logins, Telefun OpenAI scoring
 // retirement, Telefun permanent scoring failure, the SIDAK dashboard summary
 // refresh, the AI model and thinking-level policy writes (Monitoring -> Model),
 // the per-account API usage summary (Monitoring -> Pemakaian akun)
@@ -105,6 +105,7 @@ const SERVICE_ROLE_ONLY_BY_DESIGN = [
   "public.ketik_history_page(uuid,integer,text,text,timestamp with time zone,uuid)",
   "public.link_profiler_peserta_account(uuid,uuid)",
   "public.monitoring_sessions_page(text,text,timestamp with time zone,timestamp with time zone,text,uuid[],integer,integer)",
+  "public.move_profiler_peserta(uuid[],uuid,text,integer,integer,uuid)",
   "public.practice_quota_status(uuid)",
   "public.practice_today_summary()",
   "public.publish_ketik_session_turn(uuid,uuid,uuid,uuid,jsonb,boolean)",

@@ -386,7 +386,7 @@ async function buildAgentDirectory(
   selection: SidakSessionSelection,
 ): Promise<DirectoryRecord[]> {
   const services = allowedServiceTypes ?? VALID_SERVICE_TYPES;
-  const [profiles, allTemuan, periods, indicatorLists, weights] =
+  const [profiles, allTemuan, periods, indicatorLists, weights, teams] =
     await Promise.all([
       fetchAllPages<
         History & {
@@ -413,6 +413,7 @@ async function buildAgentDirectory(
       getPeriods(),
       Promise.all(services.map((service) => getIndicators(service))),
       getAllServiceWeights(),
+      loadPeriodTeams(),
     ]);
   const periodsById = new Map(periods.map((period) => [period.id, period]));
   const indicatorsByService = new Map(
@@ -536,6 +537,16 @@ async function buildAgentDirectory(
       lastWorkingDate: employment({ exits }).lastWorkingDate,
       excludedPeriods: periodIdsByDuty("none"),
       partialPeriods: periodIdsByDuty("partial"),
+      ...(teams.hasHistory(profile.id) && {
+        teamByPeriod: Object.fromEntries(
+          periods.flatMap(({ id }) => {
+            const { batch_name, tim } = teams.inPeriod(profile, id);
+            return batch_name === profile.batch_name && tim === profile.tim
+              ? []
+              : [[id, { batch_name: batch_name ?? "", tim: tim ?? "" }]];
+          }),
+        ),
+      }),
       excludedMonths: exits?.length
         ? Array.from({ length: 12 }, (_, i) => i + 1).filter(
             (m) => periodDuty({ exits }, year, m) === "none",

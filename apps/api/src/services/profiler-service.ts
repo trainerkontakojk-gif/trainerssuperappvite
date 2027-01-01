@@ -15,11 +15,13 @@ import {
   validateProfilerPhotoUrl,
 } from "./profiler-photo-storage";
 import { quotedInList } from "./postgrest-filters";
+import { loadYearView } from "./profiler-year-view";
 import { invalidateSidakTemuanCaches } from "./sidak/agent-directory";
 import type {
   AgentKtpSelf,
   ProfilerPeserta,
   ProfilerNikCheckResult,
+  ProfilerMoveStart,
   ProfilerNikDuplicate,
   ProfilerPesertaSearchResult,
   ProfilerUpcomingBirthday,
@@ -91,79 +93,43 @@ export async function searchPeserta(
   params: { q: string; yearId: string; employment?: string },
   accessibleIds?: string[] | null,
 ): Promise<ProfilerPesertaSearchResult> {
-  const empty = { items: [], total: 0 };
-  if (accessibleIds && accessibleIds.length === 0) return empty;
+  if (accessibleIds?.length === 0) return { items: [], total: 0 };
 
-  const { data: folders, error: folderError } = await supabaseAdmin
-    .from("profiler_folders")
-    .select("name")
-    .eq("year_id", params.yearId);
-  if (folderError) throw new Error(folderError.message);
-  const names = (folders ?? []).map((folder) => folder.name as string);
-  if (names.length === 0) return empty;
-
-  // Tanpa pilihan status, hanya peserta yang masih bekerja (kueri di bawah).
-  if (params.employment && params.employment !== "active") {
-    const people = await fetchAllPages<
-      History & {
-        id: string;
-        nama: string;
-        jabatan: string | null;
-        batch_name: string;
-      }
-    >({
+  const [view, people] = await Promise.all([
+    loadYearView(accessibleIds),
+    fetchAllPages<{ id: string; nama: string; jabatan: string | null }>({
       build: ({ from, to }) => {
-        let q = supabaseAdmin
+        const query = supabaseAdmin
           .from("profiler_peserta")
-          .select(`id,nama,jabatan,batch_name,${historyFields}`)
-          .filter("batch_name", "in", quotedInList(names))
+          .select("id, nama, jabatan")
           .order("nama")
           .order("id")
           .range(from, to);
-        if (params.q) q = q.ilike("nama", `%${escapeLike(params.q)}%`);
-        if (accessibleIds) q = q.in("id", accessibleIds);
-        return q;
+        return params.q
+          ? query.ilike("nama", `%${escapeLike(params.q)}%`)
+          : query;
       },
-    });
-    const filtered = people
-      .map(withEmployment)
-      .filter(
-        ({ employment: { status } }) =>
-          params.employment === "all" || status === params.employment,
-      );
-    return {
-      items: (params.q ? filtered.slice(0, PESERTA_SEARCH_LIMIT) : filtered).map(
-        ({ id, nama, jabatan, batch_name }) => ({
-          id,
-          nama,
-          jabatan: jabatan ?? "",
-          batch_name,
-        }),
-      ),
-      total: filtered.length,
-    };
-  }
-  let query = supabaseAdmin
-    .from("profiler_peserta")
-    .select(
-      "id, nama, jabatan, batch_name, departed:profiler_resignations()",
-      { count: "exact" },
-    )
-    .eq("departed.status", "open")
-    .lt("departed.last_working_date", wibToday())
-    .is("departed", null)
-    .filter("batch_name", "in", quotedInList(names))
-    .ilike("nama", `%${escapeLike(params.q)}%`);
-  if (accessibleIds) query = query.in("id", accessibleIds);
-
-  const { data, count, error } = await query
-    .order("nama")
-    .order("id")
-    .limit(PESERTA_SEARCH_LIMIT);
-  if (error) throw new Error(error.message);
+    }),
+  ]);
+  const members = new Map(
+    view.members(params.yearId).map((member) => [member.id, member]),
+  );
+  // Tanpa pilihan status, hanya peserta yang masih bekerja.
+  const wanted = params.employment ?? "active";
+  const matches = people.flatMap(({ id, nama, jabatan }) => {
+    const member = members.get(id);
+    if (!member) return [];
+    const { status } = member.employment;
+    const shown =
+      wanted === "all" ||
+      (wanted === "active" ? status !== "resigned" : status === wanted);
+    return shown
+      ? [{ id, nama, jabatan: jabatan ?? "", batch_name: member.batch_name }]
+      : [];
+  });
   return {
-    items: (data ?? []) as ProfilerPesertaSearchResult["items"],
-    total: count ?? 0,
+    items: params.q ? matches.slice(0, PESERTA_SEARCH_LIMIT) : matches,
+    total: matches.length,
   };
 }
 
@@ -171,37 +137,34 @@ const NIK_CHECK_LIMIT = 5;
 
 /**
  * Peserta lain di folder tahun `yearId` yang memakai NIK OJK yang sama.
- * Hanya tahun itu: folder yang diduplikat ke tahun lain wajar memuat NIK sama.
+ * Hanya tahun itu: salinan folder lama di tahun lain wajar memuat NIK sama.
  */
 export async function findNikDuplicates(
   params: { nik: string; yearId: string; excludeId?: string },
   accessibleIds?: string[] | null,
 ): Promise<ProfilerNikCheckResult> {
-  const empty = { matches: [] };
-  if (accessibleIds && accessibleIds.length === 0) return empty;
+  if (accessibleIds?.length === 0) return { matches: [] };
 
-  const { data: folders, error: folderError } = await supabaseAdmin
-    .from("profiler_folders")
-    .select("name")
-    .eq("year_id", params.yearId);
-  if (folderError) throw new Error(folderError.message);
-  const names = (folders ?? []).map((folder) => folder.name as string);
-  if (names.length === 0) return empty;
-
-  let query = supabaseAdmin
-    .from("profiler_peserta")
-    .select("id, nama, batch_name")
-    .eq("nik_ojk", params.nik)
-    .filter("batch_name", "in", quotedInList(names));
-  if (params.excludeId) query = query.neq("id", params.excludeId);
-  if (accessibleIds) query = query.in("id", accessibleIds);
-
-  const { data, error } = await query
-    .order("nama")
-    .order("id")
-    .limit(NIK_CHECK_LIMIT);
+  const [view, { data, error }] = await Promise.all([
+    loadYearView(accessibleIds),
+    supabaseAdmin
+      .from("profiler_peserta")
+      .select("id, nama")
+      .eq("nik_ojk", params.nik)
+      .order("nama")
+      .order("id"),
+  ]);
   if (error) throw new Error(error.message);
-  return { matches: (data ?? []) as ProfilerNikDuplicate[] };
+  const members = new Map(
+    view.members(params.yearId).map((member) => [member.id, member]),
+  );
+  const matches = (data ?? []).flatMap(({ id, nama }): ProfilerNikDuplicate[] => {
+    const member = members.get(id);
+    return member && id !== params.excludeId
+      ? [{ id, nama, batch_name: member.batch_name }]
+      : [];
+  });
+  return { matches: matches.slice(0, NIK_CHECK_LIMIT) };
 }
 
 export async function getUpcomingBirthdays(
@@ -353,32 +316,49 @@ export async function getPesertaById(
   return withEmployment(data as ProfilerPeserta & History);
 }
 
+/** Isi satu folder di satu tahun KTP (tahun berjalan bila tidak disebut). */
 export async function getPesertaByBatch(
   batchName: string,
   accessibleIds?: string[] | null,
+  yearId?: string,
 ): Promise<ProfilerPeserta[]> {
-  const members = await fetchAllPages<ProfilerPeserta & History>({
-    build: ({ from, to }) => {
-      let q = supabaseAdmin
+  if (accessibleIds?.length === 0) return [];
+  const view = await loadYearView(accessibleIds);
+  const members = new Map(
+    view
+      .members(yearId)
+      .filter((member) => member.batch_name === batchName)
+      .map((member) => [member.id, member]),
+  );
+  if (members.size === 0) return [];
+  // Yang sudah pindah kini tersimpan di folder lain.
+  const storedIn = [
+    ...new Set([...members.values()].map((member) => member.current_batch_name)),
+  ];
+  const rows = await fetchAllPages<ProfilerPeserta>({
+    build: ({ from, to }) =>
+      supabaseAdmin
         .from("profiler_peserta")
-        .select(`*,${historyFields}`)
-        .eq("batch_name", batchName)
+        .select("*")
+        .filter("batch_name", "in", quotedInList(storedIn))
         .order("nomor_urut")
         .order("nama")
         .order("id", { ascending: true })
-        .range(from, to);
-
-      if (accessibleIds !== null && accessibleIds !== undefined) {
-        if (accessibleIds.length === 0) {
-          return Promise.resolve({ data: [], error: null });
-        }
-        q = q.in("id", accessibleIds);
-      }
-
-      return q;
-    },
+        .range(from, to),
   });
-  return members.map(withEmployment);
+  return rows.flatMap((row) => {
+    const member = members.get(row.id);
+    return member
+      ? [
+          {
+            ...row,
+            batch_name: member.batch_name,
+            tim: member.tim ?? row.tim,
+            employment: member.employment,
+          },
+        ]
+      : [];
+  });
 }
 
 function cleanEmptyStrings(obj: any) {
@@ -812,18 +792,65 @@ export async function bulkReorderPeserta(
   }
 }
 
-export async function movePesertaToBatch(
-  pesertaIds: string[],
-  targetBatchName: string,
-): Promise<number> {
-  if (pesertaIds.length === 0) return 0;
-  const { error } = await supabaseAdmin
-    .from("profiler_peserta")
-    .update({ batch_name: targetBatchName })
-    .in("id", pesertaIds);
-  if (error) throw new Error("Gagal memindahkan peserta: " + error.message);
+/** Kode galat `move_profiler_peserta` yang bisa diperbaiki pengguna. */
+function moveErrorMessage(
+  { code, message }: { code?: string; message: string },
+  start: ProfilerMoveStart | null,
+): string | null {
+  if (code === "23505")
+    return "Folder tujuan sudah berisi peserta dengan nama yang sama.";
+  switch (message) {
+    case "folder_missing":
+      return "Folder tujuan tidak ditemukan.";
+    case "invalid_period":
+      return "Periode mulai tidak valid.";
+    case "year_missing":
+      return `Tambahkan tahun ${start?.year} di KTP dulu, lalu pindahkan lagi.`;
+    case "folder_too_new":
+      return "Folder tujuan baru ada di tahun sesudahnya. Pilih periode mulai di tahun folder itu.";
+    case "later_move":
+      return "Perpindahan dengan periode mulai yang lebih baru sudah tercatat untuk peserta ini. Pilih periode yang sama atau sesudahnya.";
+    case "peserta_missing":
+      return "Ada peserta yang tidak ditemukan. Muat ulang halaman, lalu coba lagi.";
+    default:
+      return null;
+  }
+}
+
+/**
+ * Pindahkan peserta ke folder lain mulai periode QA `start`; tim lama tetap
+ * dipakai untuk periode sebelumnya. `null` = salah folder, betulkan semua periode.
+ */
+export async function movePesertaToBatch(params: {
+  pesertaIds: string[];
+  targetBatchName: string;
+  tim?: string;
+  start: ProfilerMoveStart | null;
+  actorId: string;
+}): Promise<number> {
+  const { data: folder, error: folderError } = await supabaseAdmin
+    .from("profiler_folders")
+    .select("id")
+    .eq("name", params.targetBatchName)
+    .maybeSingle();
+  if (folderError) throw new Error(folderError.message);
+  if (!folder) throw new UserFacingError("Folder tujuan tidak ditemukan.");
+
+  const { data, error } = await supabaseAdmin.rpc("move_profiler_peserta", {
+    p_peserta_ids: params.pesertaIds,
+    p_folder_id: folder.id,
+    p_tim: params.tim ?? null,
+    p_from_year: params.start?.year ?? null,
+    p_from_month: params.start?.month ?? null,
+    p_actor: params.actorId,
+  });
+  if (error) {
+    const message = moveErrorMessage(error, params.start);
+    if (message) throw new UserFacingError(message, { cause: error });
+    throw new Error("Gagal memindahkan peserta: " + error.message);
+  }
   invalidateSidakTemuanCaches();
-  return pesertaIds.length;
+  return Number(data);
 }
 
 export async function getGlobalPesertaPool(

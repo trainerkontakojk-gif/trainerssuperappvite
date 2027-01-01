@@ -145,15 +145,9 @@ export default function SidakRankingPage() {
 
   useEffect(() => {
     if (data?.folders) {
-      const normalizedFolders = normalizeSidakFolderOptions(data.folders);
-      if (
-        selectedFolder === "ALL" ||
-        normalizedFolders.length > allFolders.length
-      ) {
-        setAllFolders(normalizedFolders);
-      }
+      setAllFolders(normalizeSidakFolderOptions(data.folders));
     }
-  }, [data?.folders, selectedFolder, allFolders.length]);
+  }, [data?.folders]);
 
   const availableServices = useMemo(
     () => data?.availableServices ?? [],

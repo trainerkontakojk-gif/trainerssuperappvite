@@ -113,3 +113,6 @@ klasik-verifikasi.spec.ts
 klasik-walkin.spec.ts
 klasik-pengaturan.spec.ts
 klasik-penugasan.spec.ts
+
+# KTP per tahun dan pindah tim mulai periode (plans/markdown/sidak-riwayat-tim.md)
+profiler-tahun-dan-pindah.spec.ts

@@ -49,7 +49,8 @@ import {
   TEMUAN_ROW_COLUMNS,
   type CachedTemuanRow,
 } from "./temuan-row-cache";
-import { getAllFolders, resolveFolderFiltersByIds } from "./access-scope";
+import { resolveFolderFiltersByIds } from "./access-scope";
+import { getFolderOptions } from "./folder-options";
 import { loadPeriodTeams, type Team } from "./period-teams";
 import { getPeriods, getIndicators } from "./period-indicator";
 import { getSoftDeletedPesertaIds, isAgentExcluded } from "./agent-directory";
@@ -670,12 +671,10 @@ export async function getDashboardData(params: {
     p.cumulative = cumulative;
   }
 
-  let folderIds;
-  if (params.folder_ids && params.folder_ids.length > 0) {
-    folderIds = folderFilter?.selectedFolders ?? [];
-  } else {
-    folderIds = await getAllFolders();
-  }
+  const folders =
+    params.folder_ids && params.folder_ids.length > 0
+      ? (folderFilter?.selectedFolders ?? [])
+      : await getFolderOptions(params);
 
   const currentYear = params.year ?? getSidakOpenPeriod().year;
   const availableYears = availableYearsFromPeriods(periods, currentYear);
@@ -686,7 +685,7 @@ export async function getDashboardData(params: {
 
   return {
     periods,
-    folders: folderIds,
+    folders,
     summary,
     insights,
     serviceData: Object.entries(serviceDefects).map(([svc, total]) => ({
