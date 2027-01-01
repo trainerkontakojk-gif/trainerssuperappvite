@@ -119,8 +119,8 @@ test.describe("KETIK Telaah (hermetic)", () => {
     ).toHaveCount(0);
     await expect(
       result
-        .getByRole("region", { name: "Langkah berikutnya" })
-        .getByRole("listitem"),
+        .locator("details", { hasText: "Langkah latihan berikutnya" })
+        .locator("li"),
     ).toHaveCount(2);
     const probing = result.locator(
       'details[data-review-target="scores-probing"]',
@@ -128,7 +128,11 @@ test.describe("KETIK Telaah (hermetic)", () => {
     const resolution = result.locator(
       'details[data-review-target="scores-resolution"]',
     );
-    await expect(probing).toHaveAttribute("open", "");
+    await expect(probing).not.toHaveAttribute("open");
+    await expect(probing.locator("summary")).toContainText("Perlu perbaikan");
+    await expect(resolution.locator("summary")).not.toContainText(
+      "Perlu perbaikan",
+    );
     await expect(resolution).not.toHaveAttribute("open");
     await resolution.locator("summary").click();
     await expect(resolution).toHaveAttribute("open", "");
@@ -198,6 +202,72 @@ test.describe("KETIK Telaah (hermetic)", () => {
     expectHermetic(audit);
   });
 
+  test(
+    "skor per aspek di atas temuan, sejajar, dan temuan lain satu baris",
+    { tag: "@hp" },
+    async ({ page }) => {
+      const education = ANNOTATED_REVIEW_DETAIL.review.education;
+      const [fix, good] = education.agentNotes;
+      const other = { ...fix, note: "Temuan kedua untuk diperbaiki." };
+      const audit = await open(page, telaahPath(REVIEWED_SESSION.id), [
+        ...ketikMocks(FULL_HISTORY),
+        {
+          ...reviewDetailMock,
+          body: {
+            success: true,
+            data: {
+              ...ANNOTATED_REVIEW_DETAIL,
+              review: {
+                ...ANNOTATED_REVIEW_DETAIL.review,
+                education: { ...education, agentNotes: [fix, good, other] },
+              },
+            },
+          },
+        },
+      ]);
+      const result = page.getByRole("region", { name: "Hasil telaah" });
+      await expect(result.getByTestId("ketik-final-score")).toHaveText("82", {
+        timeout: 20000,
+      });
+      const scores = result.getByRole("list", { name: "Skor per aspek" });
+      const bars = await scores.locator("summary").evaluateAll((rows) =>
+        rows.map((row) => {
+          const box = row.children[1].getBoundingClientRect();
+          return `${Math.round(box.left)}/${Math.round(box.width)}`;
+        }),
+      );
+      expect(bars).toHaveLength(5);
+      expect(new Set(bars).size).toBe(1);
+
+      const fixes = result.getByRole("region", { name: "Perbaiki ini dulu" });
+      const scoresBox = (await scores.boundingBox())!;
+      expect(scoresBox.y + scoresBox.height).toBeLessThanOrEqual(
+        (await fixes.boundingBox())!.y,
+      );
+      // Hanya temuan utama yang terbuka.
+      await expect(
+        fixes.locator('[data-review-target="notes-0"]').getByRole("button"),
+      ).toBeVisible();
+      const second = fixes.locator('[data-review-target="notes-2"]');
+      await expect(second.getByRole("button")).toBeHidden();
+      await expect(result.locator("details[open]")).toHaveCount(0);
+      await page.screenshot({
+        path: test.info().outputPath("skor-di-atas.png"),
+      });
+
+      const probing = scores.locator('[data-review-target="scores-probing"]');
+      await probing.locator("summary").click();
+      await expect(probing.getByText("Diagnosis Probing.")).toBeVisible();
+      await second.locator("summary").click();
+      await expect(second.getByRole("button")).toBeVisible();
+      await setDocumentTheme(page, "dark");
+      await page.screenshot({
+        path: test.info().outputPath("skor-terbuka-gelap.png"),
+      });
+      expectHermetic(audit);
+    },
+  );
+
   test("skor akhir tampil pertama, lima aspek, dan temuan menunjuk nomor pesan", async ({
     page,
   }) => {
@@ -221,12 +291,9 @@ test.describe("KETIK Telaah (hermetic)", () => {
     // Naik 6 dari sesi sebelumnya yang ditelaah (76).
     await expect(result).toContainText("naik 6 dari sesi sebelumnya");
 
-    const aspects = result.getByRole("region", {
-      name: "Alasan skor",
-      exact: true,
-    });
-    await expect(aspects.locator("details, :scope > div")).toHaveCount(5);
-    await expect(aspects).toContainText("Probing");
+    const aspects = result.getByRole("list", { name: "Skor per aspek" });
+    await expect(aspects.getByRole("listitem")).toHaveCount(5);
+    await aspects.locator("summary", { hasText: "Probing" }).click();
 
     await expect(result.getByRole("tab")).toHaveCount(0);
     await expect(result.getByText("Cara memperbaiki Probing.")).toBeVisible();
@@ -463,10 +530,12 @@ test.describe("KETIK Telaah (hermetic)", () => {
     await expect(result).toContainText(
       "Sapaan sopan dan menyebut panggilan konsumen.",
     );
+    const good = result.getByRole("list", {
+      name: "Respons agen yang sudah baik",
+    });
+    await good.locator("summary").click();
     await expect(
-      result
-        .getByRole("list", { name: "Respons agen yang sudah baik" })
-        .getByRole("button", { name: /Pesan 2.*Baik Bu/ }),
+      good.getByRole("button", { name: /Pesan 2.*Baik Bu/ }),
     ).toBeVisible();
     await expect(
       result.locator('details[data-review-target="scores-resolution"]'),
@@ -481,7 +550,9 @@ test.describe("KETIK Telaah (hermetic)", () => {
       'details[data-review-target="scores-resolution"]',
     );
     await expect(resolution).toContainText("Cara memperbaiki Resolusi.");
-    await expect(resolution).toContainText("Bukti percakapan");
+    await expect(
+      resolution.getByRole("button", { name: /Pesan 2.*Baik Bu/ }),
+    ).toBeVisible();
     await expect(resolution).toContainText("Diagnosis Resolusi.");
     expectHermetic(audit);
   });
@@ -527,7 +598,7 @@ test.describe("KETIK Telaah (hermetic)", () => {
         .getByRole("button", { name: "Lihat kalimat agen 2" })
         .click();
       await expect(
-        result.locator('[data-review-target="notes-1"]'),
+        result.locator('[data-review-target="notes-1"] > summary'),
       ).toBeFocused();
       if (width < 1024)
         await page
@@ -537,7 +608,8 @@ test.describe("KETIK Telaah (hermetic)", () => {
         .getByRole("button", { name: "Lihat pertanyaan konsumen B" })
         .click();
       const point = result.locator('[data-review-target="questions-1"]');
-      await expect(point).toBeFocused();
+      await expect(point.locator("summary")).toBeFocused();
+      await expect(point).toHaveAttribute("open", "");
       await expect(point).toBeInViewport();
       expect(
         await page.evaluate(
@@ -568,7 +640,7 @@ test.describe("KETIK Telaah (hermetic)", () => {
       "Alasan skor berdasarkan percakapan belum tersedia",
     );
     await expect(aspect).toContainText("Panduan umum");
-    await expect(aspect).not.toContainText("Bukti percakapan");
+    await expect(aspect.getByRole("button")).toHaveCount(0);
     expectHermetic(audit);
   });
 
@@ -604,13 +676,14 @@ test.describe("KETIK Telaah (hermetic)", () => {
     const points = result.getByRole("list", { name: "Pertanyaan konsumen" });
     await expect(points.getByRole("listitem")).toHaveCount(2);
     const pointA = points.locator('[data-review-target="questions-0"]');
-    await expect(points.getByRole("listitem").first()).toHaveAttribute(
+    await expect(points.locator("details").first()).toHaveAttribute(
       "data-review-target",
       "questions-1",
     );
     await expect(pointA).toContainText("A");
     await expect(pointA).toContainText("Sebagian");
     await expect(pointA).toContainText("Kenapa tagihan tertagih dua kali");
+    await pointA.locator("summary").click();
     await expect(pointA).toContainText("belum menjelaskan penyebabnya");
     await expect(
       pointA.getByRole("button", { name: /Dijawab di pesan 2/ }),
@@ -632,6 +705,7 @@ test.describe("KETIK Telaah (hermetic)", () => {
         .getByTestId("ketik-message-3")
         .locator("mark", { hasText: "Tolong cepat ya" }),
     ).toBeVisible();
+    await pointB.locator("summary").click();
     await pointB.getByRole("button", { name: /Pesan 3/ }).click();
     await expect(transcript.getByTestId("ketik-message-3")).toHaveAttribute(
       "data-highlighted",
@@ -642,14 +716,18 @@ test.describe("KETIK Telaah (hermetic)", () => {
     const fix = result.locator('[data-review-target="notes-0"]');
     await expect(fix).toHaveCount(1);
     await expect(fix).toContainText("Resolusi");
-    await expect(fix).toContainText("Perlu diperbaiki");
+    await expect(
+      result.locator('#ketik-review-fix [data-review-target="notes-0"]'),
+    ).toHaveCount(1);
     await expect(fix).toContainText("Belum ada langkah atau estimasi waktu.");
     await expect(fix).toContainText(
-      "Kalimat yang lebih tepat: Saya cek transaksi ganda Ibu sekarang",
+      /Kalimat yang lebih tepat\s*“Saya cek transaksi ganda Ibu sekarang/,
     );
     const good = result.locator('[data-review-target="notes-1"]');
     await expect(good).toHaveCount(1);
-    await expect(good).toContainText("Sudah tepat");
+    await expect(
+      result.locator('#ketik-review-good [data-review-target="notes-1"]'),
+    ).toHaveCount(1);
     await expect(good).not.toContainText("Kalimat yang lebih tepat");
 
     // Kalimat agen ditandai; typo di dalamnya tetap digarisbawahi.
@@ -697,11 +775,9 @@ test.describe("KETIK Telaah (hermetic)", () => {
         },
       ]);
       const points = page.getByRole("region", { name: /^Pertanyaan konsumen/ });
-      const answered = points.getByText("1 pertanyaan sudah terjawab", {
-        exact: true,
-      });
-      await expect(answered.locator("..")).not.toHaveAttribute("open", "");
-      await answered.click();
+      await expect(points).toContainText("1 dari 3 terjawab");
+      await expect(points.locator("details")).toHaveCount(3);
+      await expect(points.locator("details[open]")).toHaveCount(0);
       const point = (index: number) =>
         points.locator(`[data-review-target="questions-${index}"]`);
       const notLocated =

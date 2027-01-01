@@ -2,7 +2,7 @@ import type {
   KetikSessionHistoryItem,
   KetikSessionReview,
 } from "@trainers/types";
-import { readAspectScores } from "./reviewDisplay";
+import { KETIK_ASPECTS, readAspectScores } from "./reviewDisplay";
 
 export function scoreChange(
   score: number,
@@ -22,10 +22,14 @@ export function buildKetikReviewView(
 ) {
   const finalScore = session.finalScore ?? 0;
   const change = scoreChange(finalScore, previousScore);
-  const aspects = readAspectScores(session);
-  const guidance = [...(review.education?.dimensionGuidance ?? [])].sort(
-    (a, b) => a.priorityRank - b.priorityRank,
-  );
+  const scores = readAspectScores(session);
+  const guidance = review.education?.dimensionGuidance ?? [];
+  const aspects = KETIK_ASPECTS.flatMap(({ key, label }) => {
+    const reason = guidance.find((item) => item.key === key);
+    const score =
+      scores.find((aspect) => aspect.key === key)?.score ?? reason?.score;
+    return score === undefined ? [] : [{ key, label, score, reason }];
+  });
 
   const enriched = review.education?.typosEnriched ?? [];
   // Telaah lama tidak punya field anotasi sama sekali.
@@ -53,7 +57,6 @@ export function buildKetikReviewView(
     finalScore,
     change,
     aspects,
-    guidance,
     enriched,
     points,
     notes,
