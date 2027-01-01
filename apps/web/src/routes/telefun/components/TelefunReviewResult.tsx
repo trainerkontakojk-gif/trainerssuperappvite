@@ -303,9 +303,7 @@ function ReviewSection({
     <section
       id={`telefun-review-${id}`}
       aria-labelledby={`telefun-review-${id}-title`}
-      className={cn(
-        "mt-4 flex shrink-0 flex-col gap-2 border-t border-border pt-5",
-      )}
+      className="mt-4 flex shrink-0 flex-col gap-2 border-t border-border pt-5"
     >
       <h3
         id={`telefun-review-${id}-title`}

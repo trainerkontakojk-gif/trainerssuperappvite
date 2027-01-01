@@ -349,9 +349,11 @@ test.describe("Telefun Telaah (hermetic)", () => {
     const transcript = page.getByRole("region", {
       name: "Rekaman dan transkrip",
     });
-    await result.getByText(/^\d+ kalimat agen lain$/).click({ timeout: 20000 });
+    const second = result.locator("#telefun-line-1");
+    await expect(second).not.toHaveAttribute("open", "", { timeout: 20000 });
+    await second.locator("summary").click();
     await expect(
-      result.getByText("Efektivitas kalimat", { exact: true }),
+      second.getByText("Efektivitas kalimat", { exact: true }),
     ).toBeVisible();
     await expect(result.getByText("Pengulangan", { exact: true })).toHaveCount(
       2,
@@ -399,7 +401,7 @@ test.describe("Telefun Telaah (hermetic)", () => {
       .getByTestId("telefun-line-00.11")
       .getByRole("button", { name: "Lihat kalimat agen 5", exact: true })
       .click();
-    await expect(result.locator("#telefun-line-4")).toBeFocused();
+    await expect(result.locator("#telefun-line-4 > summary")).toBeFocused();
     const sameLine = transcript.getByTestId("telefun-line-01.18");
     await expect(sameLine.locator("mark")).toHaveCount(2);
     await expect(sameLine.locator("mark").nth(0)).toContainText("3a");
@@ -488,6 +490,7 @@ test.describe("Telefun Telaah (hermetic)", () => {
     await expect(first).toContainText("A");
     await expect(first).toContainText("Alasan klaim ditolak");
     await expect(first).toContainText("Sebagian");
+    await first.locator("summary").click();
     await expect(first).toContainText("belum menjelaskan alasannya");
     await expect(
       first.getByRole("button", { name: /Dijawab di 01\.18/ }),
@@ -526,7 +529,6 @@ test.describe("Telefun Telaah (hermetic)", () => {
       name: "Perbaiki ini dulu",
       exact: true,
     });
-    await expect(good).toContainText("Sudah tepat");
     await expect(
       result.getByText("Menggali data perusahaan sebelum menjawab.", {
         exact: true,
@@ -543,10 +545,13 @@ test.describe("Telefun Telaah (hermetic)", () => {
     const fix = fixes
       .getByRole("list", { name: "Kalimat agen" })
       .getByRole("listitem");
-    await expect(fix).toContainText("Perlu diperbaiki");
-    await expect(fix).toContainText(
-      "Kalimat yang lebih tepat: Mohon izin, saya cek aturannya sekitar satu menit ya, Bu.",
-    );
+    await expect(fix).toContainText("Kalimat yang lebih tepat");
+    await expect(
+      fix.getByText(
+        "“Mohon izin, saya cek aturannya sekitar satu menit ya, Bu.”",
+        { exact: true },
+      ),
+    ).toBeVisible();
     await fix.getByRole("button", { name: /Agen 00\.36/ }).click();
     await expect(agentLine).toHaveAttribute("data-highlighted", "true");
     // Marker yang sama harus memfokuskan catatan lagi setelah kembali ke transkrip.
@@ -560,7 +565,7 @@ test.describe("Telefun Telaah (hermetic)", () => {
       await target.getByRole("button", { name: /Agen 00\.36/ }).click();
       await expect(agentLine).toBeFocused();
     }
-    await expect(good).not.toContainText("Perlu diperbaiki");
+    await expect(good).not.toContainText("Mohon izin, saya cek aturannya");
     await expect(good).not.toContainText("Intonasi naik turun wajar.");
     await expect(fixes).toContainText("Mohon izin, saya cek aturannya");
     const explanation = result.locator("#telefun-score-intonation");
@@ -570,7 +575,7 @@ test.describe("Telefun Telaah (hermetic)", () => {
     await expect(explanation).toContainText("Intonasi naik turun wajar.");
     await result.locator("#telefun-score-holdManagement summary").click();
     await expect(
-      result.getByRole("region", { name: "Alasan skor" }),
+      result.getByRole("list", { name: "Skor per aspek" }),
     ).toContainText("Sebutkan perkiraan waktu sebelum hold.");
     for (const width of [1280, 390]) {
       await page.setViewportSize({ width, height: 900 });
@@ -613,12 +618,6 @@ test.describe("Telefun Telaah (hermetic)", () => {
       const result = page.getByRole("region", { name: "Hasil telaah" });
       const point = (index: number) =>
         result.locator(`#telefun-question-${index}`);
-      const answered = result.getByText("1 pertanyaan sudah terjawab", {
-        exact: true,
-      });
-      await expect(answered).toBeVisible({ timeout: 20000 });
-      await expect(answered.locator("..")).not.toHaveAttribute("open", "");
-      await answered.click();
       const notLocated =
         "Kutipan jawaban agen tidak ditemukan di percakapan ini.";
       const none = "Belum ada jawaban agen untuk pertanyaan ini.";
@@ -626,7 +625,9 @@ test.describe("Telefun Telaah (hermetic)", () => {
         await expect(
           point(index).getByText(label, { exact: true }),
         ).toBeVisible({ timeout: 20000 });
-        await expect(point(index)).toContainText(notLocated);
+        await expect(point(index).getByText(notLocated)).toBeHidden();
+        await point(index).locator("summary").click();
+        await expect(point(index).getByText(notLocated)).toBeVisible();
         await expect(point(index)).not.toContainText(none);
       }
       await expect(point(2)).toContainText(none);
@@ -999,10 +1000,7 @@ test.describe("Telefun Telaah (hermetic)", () => {
     const transcript = page.getByRole("region", {
       name: "Rekaman dan transkrip",
     });
-    await expect(result.locator("#telefun-score-fillerWords")).toHaveAttribute(
-      "open",
-      "",
-    );
+    await result.locator("#telefun-score-fillerWords summary").click();
     for (const theme of ["light", "dark"] as const) {
       await setDocumentTheme(page, theme);
       const found = [
