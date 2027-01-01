@@ -4,6 +4,10 @@ Every commit that changes the repository adds one entry here, in the same commit
 
 Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scope): summary` bullet per commit. Entries before 2026-10-17 were backfilled from `git log` and carry the short commit hash.
 
+## 2027-01-01
+
+- docs: Cocokkan README dan docs dengan aplikasi sekarang: KLASIK, alur deploy, panel Pemakaian AI, daftar aspek Telaah Telefun, TinyASR, pembanding Dashboard SIDAK, penghapusan foto Profiler, dan cakupan CI. Tanpa perubahan kode.
+
 ## 2026-12-31
 
 - test(telaah): Perbaiki enam tes desktop Telaah KETIK dan Telefun yang tertinggal sejak tata letak baru, dan jalankan tes desktop Telaah KETIK, PDKT, dan Telefun di CI (`hermetic-specs.txt`).

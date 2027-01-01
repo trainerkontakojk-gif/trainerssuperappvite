@@ -79,7 +79,7 @@ Riwayat Simulasi menampilkan histori penuh per modul dengan detail served-consum
 
 ### 2. Quick-view Modul
 
-KETIK dan PDKT menampilkan tombol `Usage Bulan Ini`. Telefun menampilkan tombol `Usage`.
+Halaman awal KETIK, PDKT, dan Telefun punya tombol `Pemakaian AI` (`Pemakaian` saja di layar kecil). Tombol ini membuka panel kecil `UsagePopover`, bukan modal.
 
 Scope quick-view:
 
@@ -87,17 +87,18 @@ Scope quick-view:
 - PDKT hanya menghitung `module = 'pdkt'`
 - TELEFUN hanya menghitung `module = 'telefun'`
 
-Isi modal:
+Isi panel:
 
-- **Estimasi Biaya Bulan Ini** (Metrik Utama)
-- **Kenaikan Biaya Sesi Terakhir** (Metrik Utama jika ada sesi baru)
-- Call AI, Total Tokens, Input & Output Tokens (Detail Teknis)
+- judul `Pemakaian AI · <periode>`, total biaya bulan itu dalam Rupiah, dan jumlah permintaan AI
+- biaya per jenis, termahal dulu, misalnya `Simulasi chat` dan `Penilaian AI` di KETIK
+- biaya sesi terakhir bila ada sesi baru
+- keterangan "Perkiraan biaya dari pemakaian AI."
 
-QA Analyzer ikut tercatat dalam monitoring usage bulanan, tetapi tidak memiliki quick-view modal khusus.
+Jumlah token tidak ditampilkan di panel ini. QA Analyzer ikut tercatat dalam monitoring usage bulanan, tetapi tidak memiliki quick-view.
 
 #### Indikator Kenaikan Biaya Sesi (`+Rp`)
 
-Setelah sesi selesai, tombol `Usage Bulan Ini` menampilkan indikator kenaikan biaya yang disebabkan oleh sesi terakhir.
+Setelah sesi selesai, tombol `Pemakaian AI` menampilkan indikator kenaikan biaya yang disebabkan oleh sesi terakhir.
 
 **Prinsip Utama:**
 Indikator ini memprioritaskan pertambahan biaya dalam **Rupiah** untuk memberikan visibilitas langsung terhadap konsumsi saldo AI.
@@ -106,7 +107,7 @@ Indikator ini memprioritaskan pertambahan biaya dalam **Rupiah** untuk memberika
 
 1. Saat user memulai sesi baru, sistem mengambil snapshot usage bulan berjalan ke baseline sesi aktif.
 2. Saat user menutup sesi, sistem menghitung delta terhadap baseline sesi aktif.
-3. Delta ditampilkan sebagai badge kecil di tombol `Usage Bulan Ini` dan di header modal.
+3. Delta ditampilkan sebagai badge kecil di tombol `Pemakaian AI` dan sebagai kalimat di panel: "Sesi terakhir memakai Rp… (… permintaan AI)." PDKT memakai "Balasan terakhir" dan Telefun "Panggilan terakhir". Selama belum selesai dihitung, kalimatnya "Pemakaian sesi terakhir masih dihitung…".
 
 #### Kebijakan Backfill Biaya (Rp0)
 
@@ -285,7 +286,7 @@ Saat admin/trainer menyimpan kurs baru:
 | Editor pricing model                  | Ya    | Ya      | Tidak  | Tidak |
 | Editor kurs USD/IDR                   | Ya    | Ya      | Tidak  | Tidak |
 | Pemakaian akun (egress per akun)      | Ya    | Ya      | Tidak  | Tidak |
-| Quick-view `Usage Bulan Ini` di modul | Ya    | Ya      | Ya     | Ya    |
+| Quick-view `Pemakaian AI` di modul    | Ya    | Ya      | Ya     | Ya    |
 
 ### Penghapusan Riwayat (Atomic Delete)
 
@@ -328,7 +329,7 @@ Error dari backend dimap ke pesan human-friendly:
 
 | Backend Error                    | Pesan User                                        |
 | -------------------------------- | ------------------------------------------------- |
-| `Unauthorized` / `Invalid token` | Sesi Anda telah berakhir. Silakan login kembali.  |
+| `Unauthorized` / `Invalid token` | Sesi Anda berakhir. Silakan masuk lagi.           |
 | Pesan lain                       | Ditampilkan apa adanya                            |
 | Network error                    | Terjadi kesalahan koneksi. Periksa jaringan Anda. |
 
@@ -336,8 +337,8 @@ Error dari backend dimap ke pesan human-friendly:
 
 Operasi save pricing dan billing memberikan feedback via sonner toast:
 
-- Sukses: "Harga berhasil disimpan." / "Kurs berhasil disimpan."
-- Gagal: "Gagal menyimpan harga." / "Gagal menyimpan kurs." + pesan error.
+- Sukses: "Harga berhasil disimpan." / "Harga baru dijadwalkan." / "Jadwal harga dibatalkan." / "Kurs berhasil disimpan."
+- Gagal: "Gagal menyimpan harga." / "Gagal membatalkan jadwal." / "Gagal menyimpan kurs." + pesan error.
 
 ## Batasan v1
 
@@ -351,7 +352,7 @@ Operasi save pricing dan billing memberikan feedback via sonner toast:
 - `apps/api/src/lib/ai-models.ts` — Model registry
 - `apps/api/src/lib/ai-usage.ts` — Usage logging
 - `apps/web/src/lib/api/rpc-client.ts` — Authenticated Hono RPC client (`aiClient` + `unwrapResponse`, inject bearer token)
-- `apps/web/src/routes/monitoring/MonitoringPage.tsx` — Monitoring page dan tiga tab
+- `apps/web/src/routes/monitoring/MonitoringPage.tsx` — Monitoring page dan lima tab
 - `apps/web/src/routes/monitoring/components/HistoryTab.tsx` — Filter dan tabel riwayat
 - `apps/web/src/components/ui/tabs.tsx` — Primitive tabs dan variant line
 - `apps/web/src/routes/monitoring/components/BiayaTab.tsx` + `BiayaUserPage.tsx` — Biaya AI dan rincian per orang

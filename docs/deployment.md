@@ -2,7 +2,20 @@
 
 > **Status provider Telefun (25 Desember 2026):** jalur lama GPT/OpenAI Realtime lewat browser (WebRTC, id `gpt-realtime-*`, transport `openai-audio`/`openai-webrtc`) tetap pensiun dan tidak boleh dinyalakan lagi; baris lama dan pembersihan `DELETE` milik pemilik tetap tersedia, dan `TELEFUN_OPENAI_WEBRTC_ORPHAN_KEY` bukan feature flag. Yang berjalan sekarang: server Telefun meneruskan panggilan ke OpenAI Realtime, OpenAI GPT-Live, dan ElevenLabs (`docs/telefun.md`), dan API menilai rekaman Telefun dengan GPT 6.3 Astra sebagai bawaan (`docs/TELEFUN_ASSESSMENT_CONTRACT.md`). Karena itu `OPENAI_API_KEY` dipakai di API (teks KETIK/PDKT dan penilaian Telefun) dan di Telefun (model OpenAI saat panggilan).
 
-> **Status hosting (19 Desember 2026):** web, API, dan Telefun produksi berjalan di VPS lewat Coolify. Setiap push atau merge ke `main` membangun image dan meminta Coolify men-deploy ulang (`.github/workflows/coolify-images.yml`), jadi merge ke `main` sama dengan deploy ke prod. Vercel hanya cadangan untuk web. Bagian Railway di bawah adalah catatan lama: Railway tidak lagi melayani produksi.
+> **Status hosting (19 Desember 2026):** web, API, dan Telefun produksi berjalan di VPS lewat Coolify. Setiap push atau merge ke `main` membangun image bersamaan dengan CI, lalu meminta Coolify men-deploy ulang setelah CI untuk commit itu lulus (`.github/workflows/coolify-images.yml`, lihat [Dari merge sampai deploy](#dari-merge-sampai-deploy)), jadi merge ke `main` sama dengan deploy ke prod. Vercel hanya cadangan untuk web. Bagian Railway di bawah adalah catatan lama: Railway tidak lagi melayani produksi.
+
+## Dari merge sampai deploy
+
+Workflow `Coolify images` membangun image API/Telefun dan web dengan tag commit itu, sambil menunggu CI untuk commit yang sama:
+
+| Hasil CI di `main` | Yang terjadi |
+| --- | --- |
+| Lulus | Tag `latest` dipindah ke image commit itu, lalu Coolify diminta men-deploy `api-image`, `web-image`, dan `telefun-image`. |
+| Gagal | `latest` tidak dipindah dan tidak ada deploy. Versi lama tetap berjalan. |
+| Dibatalkan karena ada commit yang lebih baru | Selesai tanpa deploy dan tanpa tanda gagal. Commit yang lebih baru sudah berisi perubahan ini dan men-deploy keduanya. |
+| Dibatalkan padahal masih commit terbaru | Ditandai gagal dan tidak ada deploy. Jalankan ulang CI, lalu workflow ini. |
+
+Workflow yang dijalankan manual (`workflow_dispatch`) tidak menunggu CI.
 
 ## Coolify (VPS) Environment Variables
 
@@ -66,9 +79,9 @@ Angka 8 mengikuti perkiraan audit 10 Des 2026 untuk batas belanja Gemini Tier 1 
 
 ## Troubleshooting
 
-### Web Service OOM / Exit 137
+### Web Service OOM / Exit 137 (lama, khusus Railway)
 
-Jika log Railway Web PRODUCTION auxiliary menampilkan `@trainers/web dev`, `> vite`, atau `Exit status 137`, service masih menjalankan start command development (`vite`). Periksa auxiliary service settings (tabel di atas) — override manual Start Command ke `pnpm run start:web`.
+Jika log Web di Railway menampilkan `@trainers/web dev`, `> vite`, atau `Exit status 137`, service masih menjalankan start command development (`vite`). Ubah Start Command di pengaturan service itu ke `pnpm run start:web`. Web produksi di Coolify memakai `Dockerfile.web`, jadi tidak terkena.
 
 Repo memiliki guard (`scripts/deployment/guard-no-railway-dev.mjs`) yang memblokir `pnpm --filter @trainers/web dev` jika env Railway terdeteksi.
 
@@ -80,7 +93,7 @@ Repo memiliki guard (`scripts/deployment/guard-no-railway-dev.mjs`) yang memblok
 
 ### API Returns 404
 
-Request dari browser menuju domain API tanpa prefix `/api/v1`. Pastikan `VITE_API_URL` pada web produksi (VPS), Vercel cadangan, atau Railway Web staging suffix-nya `/api/v1`. Contoh: `https://api.trainerssuperapp.my.id/api/v1`.
+Request dari browser menuju domain API tanpa prefix `/api/v1`. Pastikan `VITE_API_URL` pada web produksi (VPS) atau Vercel cadangan suffix-nya `/api/v1`. Contoh: `https://api.trainerssuperapp.my.id/api/v1`.
 
 ### Telefun WebSocket Tidak Connect
 
@@ -98,7 +111,6 @@ Site URL:
 https://<web-domain>
 
 Additional Redirect URLs:
-https://<railway-web>.up.railway.app/**  # only if auxiliary Web is retained
 https://<web-domain>/
 https://<web-domain>/auth/callback
 https://<web-domain>/reset-password

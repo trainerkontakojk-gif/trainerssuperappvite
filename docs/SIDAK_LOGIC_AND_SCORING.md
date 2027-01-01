@@ -167,7 +167,7 @@ Excel menampilkan `Target 5 sesi/agen/bulan`, ringkasan bulanan, dan jumlah sesi
 
 ## Delta KPI Dashboard
 
-Persentase kenaikan/penurunan (delta) di KPI Dashboard dihitung berdasarkan dua titik terakhir dari data tren (sparkline). Unit delta disesuaikan dengan jenis metrik:
+Persentase kenaikan/penurunan (delta) di KPI Dashboard dihitung dari dua periode QA terakhir yang sudah selesai di data tren (sparkline). Periode yang masih berjalan (`insights.runningPeriod`) tidak ikut dibandingkan, karena datanya belum penuh. Unit delta disesuaikan dengan jenis metrik:
 
 1. **Metrik Count** (`total-defects` dan `total-tickets`): Delta ditampilkan sebagai persentase relatif terhadap periode sebelumnya. Rumusnya: `((current - previous) / previous) * 100`.
 2. **Metrik Persen** (`avg-score` dan `compliance`): Delta ditampilkan sebagai perubahan poin persentase (poin) absolut agar operator tidak bingung. Rumusnya: `current - previous` (dengan nilai mutlak untuk magnitudo).
@@ -175,11 +175,11 @@ Persentase kenaikan/penurunan (delta) di KPI Dashboard dihitung berdasarkan dua 
 
 ### Pembanding target dan volume per agen diaudit
 
-Badge di strip KPI Dashboard melengkapi delta (bukan menggantinya):
+Keterangan ini melengkapi delta (bukan menggantinya) dan ada di balik ⓘ tiap kartu KPI:
 
-- Rata-rata skor dibandingkan dengan target QA 95, tanpa badge bila tidak ada agen diaudit.
-- Kepatuhan memakai `totalAudited - count` dari titik sparkline **terakhir**, bukan rata-rata jumlah agen pada rentang. Untuk rentang multi-bulan, badge menyebut label periode terakhir. Tanpa titik lengkap, badge disembunyikan.
-- Temuan per agen diaudit = `total / totalAudited` dari dua `periodMetrics` terakhir; arah naik/turun/tetap membandingkan rasio tersebut, bukan total temuan. Badge disembunyikan bila hanya satu periode atau salah satu penyebut nol.
+- **Rata-rata skor**: target QA 95.
+- **Agen memenuhi target**: jumlah agen dengan skor 95 ke atas. Untuk rentang multi-bulan, jumlah itu rata-rata per bulan.
+- **Total temuan**: temuan per agen diaudit = `total / totalAudited` dari dua `periodMetrics` terakhir yang sudah selesai. Angka ini tidak ditampilkan bila hanya ada satu periode selesai atau salah satu penyebut nol.
 
 ## Contoh Hitung
 

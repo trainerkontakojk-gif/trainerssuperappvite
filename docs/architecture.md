@@ -47,6 +47,8 @@ Dua endpoint jadwal WFM, keduanya `admin`/`trainer` dan hanya-baca:
 
 Yang belum terbukti live: penolakan `leader`/`agent` (masih dibuktikan oleh E2E lokal saja). **Temuan terbuka (milik pemilik WFM):** RLS `wfm_schedules` mengizinkan pembacaan dengan key publishable, sehingga siapa pun yang memegang key itu dapat membaca jadwal; ini kebijakan di project WFM, bukan di Trainers SuperApp.
 
+**Sesudah pindah hosting.** Catatan 10 Oktober di atas dibuat saat API masih di Railway. API produksi sekarang berjalan di Coolify (`api-image`), jadi keempat env `WFM_SCHEDULE_*` diatur di sana.
+
 Penempatan env dan gate rilis ada di [`.env.example`](../.env.example) serta [`deploy/coolify/api.env.example`](../deploy/coolify/api.env.example).
 
 ### Kontrak: fungsi di schema yang diekspos (`public`, `graphql_public`)
