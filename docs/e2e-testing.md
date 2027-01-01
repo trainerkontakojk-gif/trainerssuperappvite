@@ -75,7 +75,8 @@ that mocks auth and then calls the real `/api` can never pass. Use the hermetic 
   override list must be spread **before** the defaults. An override appended last is silently
   ignored, and the resulting failure looks like a product bug rather than a fixture mistake.
 - Run `assertLocalDevOnlyTarget()` in `beforeAll`; it proves the target is this repo’s Vite dev
-  server and that the `/api` proxy points at loopback.
+  server, or the bundled E2E build that CI serves (`vite build --mode e2e`, recognised by
+  `e2e-build.json`), and that the `/api` proxy points at loopback.
 
 ## Fixture shapes
 

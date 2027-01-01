@@ -79,7 +79,9 @@ terpisah, sehingga kontrak ini tidak menjanjikan transaksi atomik.
 - Nilai radar `displayScore` memakai skala **`0..100`** dan dibangun sistem dari
   assessment yang sudah valid.
 - Skala `0..100` pada radar adalah **koordinat visual**, bukan skor kualitas
-  universal. Arti tiap sumbu bergantung pada metrik (lihat bagian Radar Chart).
+  universal. Arti tiap sumbu bergantung pada metrik (lihat
+  [Communication Profile](#communication-profile)). Telaah tidak lagi
+  menggambar radar; lihat [Tampilan profil](#tampilan-profil).
 
 ## Trust Boundary
 
@@ -228,16 +230,16 @@ Profile yang hilang, stale, atau menggunakan rumus lama otomatis dibangun
 ulang secara deterministik melalui
 `enrichAssessmentWithCommunicationProfile()`.
 
-## Tampilan profil (diagram spider)
+## Tampilan profil
 
-Sejak 2026-10-15 (sore) profil tampil sebagai diagram spider
-`TelefunProfileRadar` di Telaah dan Monitoring, menggantikan daftar
-`TelefunTargetList`. Semua sumbu memakai `metric.score` (skor aspek AI 0–10,
-makin tinggi makin baik), bukan `displayScore` 0–100, sehingga tidak ada lagi
-sumbu terbalik untuk filler. Cincin skala 2–10 diberi angka; zona hijau
-"Sudah baik" dihapus karena batasnya sulit dibaca. Pembagian Perbaiki
-dulu/Sudah baik (`TELEFUN_FIX_THRESHOLD`, 7,0) tetap di tab dan warna bar. `displayScore`, target, dan status di atas tetap kontrak data;
-hanya tampilannya yang berubah.
+Sejak 2026-12-31 Telaah menampilkan profil sebagai daftar aspek yang bisa
+dibuka (`TelefunScoreDetails`), menggantikan diagram spider
+`TelefunProfileRadar`. Daftar memakai skor aspek AI 0–10 (makin tinggi makin
+baik), bukan `displayScore` 0–100, dan diurutkan dari skor terendah. Aspek di
+bawah `TELEFUN_FIX_THRESHOLD` (7,0) langsung terbuka dan diberi tulisan "Perlu
+perbaikan". Isi tiap aspek: penjelasan, saran latihan, contoh, dan tautan ke
+baris percakapan bila ada. `displayScore`, target, dan status di atas tetap
+kontrak data; hanya tampilannya yang berubah.
 
 ## Hold Management
 

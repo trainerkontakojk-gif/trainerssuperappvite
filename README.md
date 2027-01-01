@@ -22,9 +22,9 @@ Kalau Anda baru pertama kali membuka repo ini, anggap README ini seperti peta si
 | KETIK | Simulasi percakapan chat untuk latihan komunikasi | `/ketik`, `/ketik/*` |
 | PDKT | Simulasi balasan email untuk latihan menghadapi pesan pelanggan | `/pdkt`, `/pdkt/*` |
 | Telefun | Simulasi panggilan suara lewat WebSocket, beserta riwayat dan putar ulang | `/telefun`, `/telefun/*` |
-| KLASIK | Latihan layanan walk-in dan verifikasi data SLIK; masa uji coba, hanya untuk admin; baru Verifikasi data yang bisa dijalankan dan hasilnya belum disimpan | `/klasik` |
+| KLASIK | Latihan layanan walk-in dan verifikasi data SLIK; masa uji coba, hanya untuk admin; Walk-in dan Verifikasi data bisa dijalankan sendiri atau bersama, dan hasilnya disimpan di riwayat | `/klasik` |
 | Ruang nonton | Menonton simulasi KETIK secara langsung; tamu tanpa akun masuk lewat tautan tamu | `/ruang-nonton`, `/ruang-nonton/*`, `/ruang-tamu` |
-| Profiler | Pengelolaan data peserta, impor, ekspor, dan analitik | `/profiler`, `/profiler/*` |
+| Profiler (di layar bernama KTP) | Pengelolaan data peserta, impor, ekspor, dan analitik | `/profiler`, `/profiler/*` |
 | TNA | Prioritas coaching per agen, analisis kebutuhan training, rencana, katalog, dan evaluasi pasca-training (EFEK) | `/tna`, `/tna/*` |
 | Monitoring | Riwayat penggunaan AI, biaya, harga, model, dan pemakaian akun | `/monitoring`, `/monitoring/*` |
 | Kegiatan | Halaman publik kegiatan trainer | `/kegiatan` |

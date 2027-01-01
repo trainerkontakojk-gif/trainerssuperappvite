@@ -6,6 +6,8 @@ Dokumen ini menjelaskan struktur tabel PostgreSQL di Supabase dan kebijakan Row 
 
 Bucket `profiler-foto` bersifat private setelah migration `20261211003609`. Backend mengunggah foto dan menerbitkan URL signed lima menit setelah capability dan scope yang berlaku diperiksa. Pemasangan foto baru memerlukan bukti unggahan dari akun yang menyimpannya. `profiler_peserta.foto_url` tetap menyimpan referensi objek stabil, termasuk URL lama dan file di root bucket. Respons API yang menyajikan URL signed memakai `Cache-Control: private, no-store`. Membuka kembali folder atau memulai ekspor PDF/PPTX mengambil URL baru.
 
+File foto dihapus dari bucket setelah pesertanya dihapus, atau setelah fotonya diganti atau dikosongkan. File yang masih dipakai peserta lain (hasil salin) dipertahankan. Bila penghapusan file gagal, perubahan data peserta tetap berlaku dan filenya mungkin tertinggal.
+
 Untuk rollout, deploy API yang mendukung foto private sebelum menerapkan migration. Setelah bucket ditutup, periksa status cache URL publik lama di CDN. Cache yang sudah terisi bisa bertahan sesuai konfigurasi cache. Rollback migration membuka kembali URL foto publik dan memerlukan keputusan terpisah.
 
 ---

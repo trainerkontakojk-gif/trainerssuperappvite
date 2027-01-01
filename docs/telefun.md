@@ -61,6 +61,18 @@ for their own account until the default changes again; `GET /telefun/settings`
 resolves this with `telefunModelDefaultRevision`. Existing assignments keep the
 model saved with them.
 
+## Pemeriksaan transkrip dengan TinyASR
+
+Pengukuran tambahan, mati secara bawaan. Sakelarnya ada di **Pengaturan Telefun → Sesi & AI** dan hanya bisa diubah akun dengan izin `monitoring.models.write`. Hasilnya tidak mengubah nilai, transkrip, atau telaah.
+
+- Pilihan berlaku untuk sesi baru. Trigger menyalin pilihan terbaru ke `telefun_history.tinyasr_enabled` saat sesi dibuat; sesi lama memakai pilihan semula.
+- `GET` dan `PUT /api/v1/ai/monitoring/telefun-tinyasr-policy` membaca dan mengubah pilihan. Setiap perubahan menambah satu baris di `telefun_tinyasr_policy` (pengubah dan waktu); tabel ini hanya bisa dibuka `service_role`.
+- Setelah penilaian berhasil, API mentranskrip suara agen dengan TinyASR di server sendiri dan membandingkannya dengan transkrip panggilan (`apps/api/src/lib/telefun-tinyasr.ts`). Satu proses API menjalankan satu pembanding; sesi dilewati saat pembanding sibuk, dan pembanding dihentikan setelah 90 detik.
+- Hasilnya hanya jumlah kata di log API. Angka itu tidak mengukur ketepatan transkrip.
+- Programnya ikut di image backend (`/opt/tinyasr/run`; `TELEFUN_TINYASR_BIN` untuk lokasi lain). `.github/workflows/telefun-tinyasr.yml` menguji image Linux-nya.
+
+Rancangan dan syarat sebelum dinyalakan: `plans/markdown/telefun-tinyasr.md`.
+
 ## API and data access
 
 The API routes retain existing owner/auth/RLS and error behavior for:

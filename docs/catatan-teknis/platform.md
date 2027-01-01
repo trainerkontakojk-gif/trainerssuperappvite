@@ -25,6 +25,12 @@ to "draining" (/api/health answers 503) and keeps serving for drainDelayMs,
 so the proxy stops routing here before the listener closes. SIGINT, or a
 second signal during the drain, skips the rest of the wait.
 
+Muat awal (`apps/api/src/index.ts`): di produksi, API langsung memuat temuan
+SIDAK lewat `loadAgentMonths()` setelah menyala, karena setiap deploy
+mengosongkan ingatan itu dan pembuka halaman pertama yang menunggu. Bila gagal,
+API tetap jalan, mencatatnya di log, dan data dimuat saat halaman pertama
+dibuka.
+
 ## Ingatan login 60 detik
 
 Kode: `apps/api/src/lib/auth-cache.ts`
