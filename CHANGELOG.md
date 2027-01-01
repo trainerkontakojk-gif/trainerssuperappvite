@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2027-01-01
 
+- feat(telefun): Telaah menampilkan skor suara dan skor per aspek di paling atas; alasan dan temuan lain terbuka saat barisnya ditekan
 - docs: Cocokkan README dan docs dengan aplikasi sekarang: KLASIK, alur deploy, panel Pemakaian AI, daftar aspek Telaah Telefun, TinyASR, pembanding Dashboard SIDAK, penghapusan foto Profiler, dan cakupan CI. Tanpa perubahan kode.
 - test(web): Kunci tanggal di tes Heatmap, Forecast SIDAK, dan Kegiatan ke 31 Desember 2026, sama dengan tahun data contohnya, supaya 21 tes di CI tidak gagal sejak tahun berganti dan menahan deploy. Tanpa perubahan aplikasi.
 
