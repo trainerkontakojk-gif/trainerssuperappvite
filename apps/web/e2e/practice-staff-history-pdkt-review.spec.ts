@@ -118,7 +118,9 @@ test("trainer membuka sesi PDKT rekan di layar Telaah hanya-baca", async ({
   ).toBeVisible();
   const summary = page.getByRole("region", { name: "Ringkasan skor" });
   await expect(summary.getByTestId("pdkt-review-score")).toHaveText("85");
-  await expect(summary).toContainText("Sebut kanal pengaduan resmi.");
+  await expect(
+    page.getByRole("region", { name: "Perbaiki ini dulu" }),
+  ).toContainText("Sebut kanal pengaduan resmi.");
   await expect(await reviewAction(page, "Unduh PDF")).toBeEnabled();
   await expect(await reviewAction(page, "Hapus email")).toHaveCount(0);
   await expect(await reviewAction(page, "Telaah ulang")).toHaveCount(0);
@@ -135,7 +137,7 @@ test("trainer membuka sesi PDKT rekan di layar Telaah hanya-baca", async ({
   });
   await expect(incomplete).toContainText("AI belum menandai kalimat");
   await expect(incomplete).not.toContainText(/telaah ulang/i);
-  const breakdown = page.getByRole("region", { name: "Rincian skor" });
+  const breakdown = page.getByRole("list", { name: "Skor per aspek" });
   await expect(breakdown).toContainText("belum tersedia untuk aspek ini.");
   await expect(breakdown).not.toContainText(/telaah ulang/i);
 

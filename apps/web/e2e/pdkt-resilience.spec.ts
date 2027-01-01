@@ -756,7 +756,7 @@ for (const [label, marks, canRerun] of [
         ...mocks(mail("replied", completed.id), [reviewed]),
       ],
     });
-    const breakdown = page.getByRole("region", { name: "Rincian skor" });
+    const breakdown = page.getByRole("list", { name: "Skor per aspek" });
     const aspects = breakdown.locator("details");
     await expect(aspects).toHaveCount(5);
     for (const aspect of await aspects.all()) {

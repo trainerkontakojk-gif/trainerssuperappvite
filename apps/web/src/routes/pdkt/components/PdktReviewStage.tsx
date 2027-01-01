@@ -100,13 +100,12 @@ function Section({
       className={cn(pane ? "p-5" : card, "flex flex-col gap-4", className)}
     >
       <h3
-        id={id}
         className={cn(
           "flex flex-wrap items-baseline justify-between gap-2 font-display text-h3 font-bold text-foreground",
           pane && "sr-only print:not-sr-only",
         )}
       >
-        {title}
+        <span id={id}>{title}</span>
         {count && (
           <span className="font-sans text-label font-normal text-fg2">
             {count}

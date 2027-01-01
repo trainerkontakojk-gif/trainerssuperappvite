@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2027-01-01
 
+- test(pdkt): Sesuaikan tes Telaah dengan susunan skor di atas, tambah tes HP dan laptop, dan betulkan tiga tes Riwayat dan navigasi yang masih mengikuti susunan lama
 - feat(pdkt): Telaah PDKT menaruh skor total dan skor per aspek di atas; catatan dan pertanyaan konsumen menjadi satu baris yang dibuka saat ditekan.
 - test(ketik): Sesuaikan tes Telaah dengan susunan skor di atas, tambah tes HP dan laptop, dan simpan skor aspek yang hanya ada di penjelasan AI
 - feat(ketik): Telaah menampilkan skor akhir dan skor per aspek di paling atas; alasan dan temuan lain terbuka saat barisnya ditekan
