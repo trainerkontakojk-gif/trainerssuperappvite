@@ -88,6 +88,9 @@ telefun-telaah-koneksi-putus.spec.ts
 # Telaah KETIK, PDKT, dan Telefun di laptop (plans/markdown/telaah-layout.md)
 ketik-flow-telaah.spec.ts
 ketik-flow-telaah-rerun.spec.ts
+ketik-flow-chat.spec.ts
+ketik-history-browser.spec.ts
+ketik-review-worker-browser.spec.ts
 ketik-review-pdf.spec.ts
 pdkt-flow-telaah.spec.ts
 pdkt-resilience.spec.ts

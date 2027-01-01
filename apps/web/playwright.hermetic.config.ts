@@ -52,6 +52,8 @@ const specsFor: Record<string, string[]> = {
 export default defineConfig({
   ...base,
   fullyParallel: true,
+  // Tes ini mengimpor file sumber (/src/...), yang tidak ada di hasil build.
+  grepInvert: /@dev-server/,
   workers: 4,
   use: { ...base.use, trace: "off" },
   projects: base.projects!.map((project) => ({
