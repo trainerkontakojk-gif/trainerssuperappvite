@@ -254,6 +254,11 @@ test("Telaah shows consumer and agent timestamps without inventing legacy times"
   }
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 900 });
+    // Di HP percakapan dibuka lewat tombolnya.
+    if (width < 1024)
+      await page
+        .getByRole("button", { name: "Percakapan", exact: true })
+        .click();
     await page.getByTestId("ketik-message-1").scrollIntoViewIfNeeded();
     await expect(
       page.getByTestId("ketik-message-1").locator("time"),
@@ -465,69 +470,74 @@ test("server pages, search, replay and full filtered CSV have honest progress/fa
   expectHermetic(audit);
 });
 
-test("account changes clear prior history counts and replay while the next account loads", async ({
-  page,
-}) => {
-  await openHermeticShell(page, { path: "/ketik/history", apiMocks: mocks() });
-  await dynamicPages(page);
-  await page.reload();
-  await expect(
-    page.getByText("205 sesi · belum ada yang ditelaah", { exact: true }),
-  ).toBeVisible();
-  await page
-    .getByRole("button", { name: "Putar ulang Latihan 0", exact: true })
-    .click();
-  await expect(page.getByRole("dialog")).toBeVisible();
-  let release!: () => void;
-  const gate = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  await page.route("**/api/v1/ketik/history?*", async (route) => {
-    await gate;
-    await route.fulfill({
-      json: {
-        success: true,
-        data: {
-          items: [],
-          total: 0,
-          nextCursor: null,
-          counts: {
-            all: 0,
-            completed: 0,
-            running: 0,
-            failed: 0,
-            not_started: 0,
-          },
-          reviewedCount: 0,
-          averageScore: null,
-        },
-      },
+test(
+  "account changes clear prior history counts and replay while the next account loads",
+  { tag: "@dev-server" },
+  async ({ page }) => {
+    await openHermeticShell(page, {
+      path: "/ketik/history",
+      apiMocks: mocks(),
     });
-  });
-  try {
-    await page.evaluate(async () => {
-      const path = "/src/store/authStore.ts";
-      const { useAuthStore } = await import(path);
-      const state = useAuthStore.getState();
-      state.setSession({
-        ...state.session,
-        user: { ...state.session.user, id: "account-2" },
-      });
-    });
-    await expect(page.getByRole("dialog")).toBeHidden();
-    await expect(
-      page.getByText("Memuat riwayat…", { exact: true }),
-    ).toBeAttached();
+    await dynamicPages(page);
+    await page.reload();
     await expect(
       page.getByText("205 sesi · belum ada yang ditelaah", { exact: true }),
-    ).toBeHidden();
-  } finally {
-    release();
-  }
-  await expect(
-    page.getByText("Belum ada sesi latihan", { exact: true }),
-  ).toBeVisible();
-});
+    ).toBeVisible();
+    await page
+      .getByRole("button", { name: "Putar ulang Latihan 0", exact: true })
+      .click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route("**/api/v1/ketik/history?*", async (route) => {
+      await gate;
+      await route.fulfill({
+        json: {
+          success: true,
+          data: {
+            items: [],
+            total: 0,
+            nextCursor: null,
+            counts: {
+              all: 0,
+              completed: 0,
+              running: 0,
+              failed: 0,
+              not_started: 0,
+            },
+            reviewedCount: 0,
+            averageScore: null,
+          },
+        },
+      });
+    });
+    try {
+      await page.evaluate(async () => {
+        const path = "/src/store/authStore.ts";
+        const { useAuthStore } = await import(path);
+        const state = useAuthStore.getState();
+        state.setSession({
+          ...state.session,
+          user: { ...state.session.user, id: "account-2" },
+        });
+      });
+      await expect(page.getByRole("dialog")).toBeHidden();
+      await expect(
+        page.getByText("Memuat riwayat…", { exact: true }),
+      ).toBeAttached();
+      await expect(
+        page.getByText("205 sesi · belum ada yang ditelaah", { exact: true }),
+      ).toBeHidden();
+    } finally {
+      release();
+    }
+    await expect(
+      page.getByText("Belum ada sesi latihan", { exact: true }),
+    ).toBeVisible();
+  },
+);
 
 test("search waits for typing to pause before querying the server", async ({
   page,

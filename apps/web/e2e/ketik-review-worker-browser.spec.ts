@@ -5,6 +5,7 @@ import {
   expectHermetic,
   type ApiMock,
 } from "./helpers/hermeticShell";
+import { reviewAction } from "./helpers/reviewActions";
 import { assertLocalDevOnlyTarget } from "./helpers/sidakJadwalShiftingHarness";
 
 const id = "33000000-0000-4000-8000-000000000001";
@@ -271,7 +272,7 @@ test("agent manually enqueues legacy review, sees real queue and poll failure wi
   await page.getByRole("button", { name: "KETIK", exact: true }).click();
   await expect(
     page.getByRole("region", { name: "Progres latihan" }),
-  ).toContainText(/1\s+sedang ditelaah AI/);
+  ).toContainText(/1\s+sesi sedang ditelaah AI/);
   expectHermetic(audit);
 });
 
@@ -308,9 +309,10 @@ test("failed async rerun keeps previous result after reload and does not trigger
   await expect(result.getByRole("alert")).toContainText(
     "Hasil sebelumnya tetap ditampilkan",
   );
-  await expect(
-    result.getByRole("button", { name: "Telaah ulang" }),
-  ).toBeVisible();
+  await expect(await reviewAction(page, "Telaah ulang")).toBeVisible();
+  await page.keyboard.press("Escape");
+  // Menu yang masih menutup sempat melebar saat ukuran layar diganti.
+  await expect(page.getByRole("menu")).toHaveCount(0);
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     expect(
@@ -687,7 +689,7 @@ test("a lost enqueue response recovers from server polling and refreshes the lan
   await page.getByRole("button", { name: "KETIK", exact: true }).click();
   await expect(
     page.getByRole("region", { name: "Progres latihan" }),
-  ).toContainText(/1\s+sedang ditelaah AI/);
+  ).toContainText(/1\s+sesi sedang ditelaah AI/);
   expect(
     audit.mockedApi.filter(
       (request) => request === "POST /api/v1/ketik/review",
