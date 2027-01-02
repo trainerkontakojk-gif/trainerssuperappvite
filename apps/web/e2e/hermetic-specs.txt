@@ -81,6 +81,7 @@ efek-import-lifecycle.spec.ts
 telefun-interruption-reaction.spec.ts
 telefun-prompt-ringkas.spec.ts
 telefun-model-bawaan.spec.ts
+telefun-pengaturan-gagal-dimuat.spec.ts
 
 # Telaah Telefun saat koneksi putus (plans/markdown/telaah-status-jawaban-dan-koneksi-putus.md)
 telefun-telaah-koneksi-putus.spec.ts

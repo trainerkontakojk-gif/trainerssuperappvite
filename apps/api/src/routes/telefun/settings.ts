@@ -11,6 +11,10 @@ import {
   normalizePersistedTelefunSettings,
   normalizeTelefunLiveModelSelection,
 } from "@trainers/types";
+import {
+  guardedUserSettingsWrite,
+  isSettingsConflictError,
+} from "../../lib/guarded-user-settings";
 import { createAdminClient } from "../../lib/supabase";
 import {
   applyTelefunDefaultModel,
@@ -175,22 +179,6 @@ telefunSettings.get("/settings", async (c) => {
   }
 });
 
-export function buildTelefunSettingsUpsertPayload(params: {
-  userId: string;
-  existingSettings: any;
-  telefunSettings: any;
-  now: string;
-}) {
-  return {
-    user_id: params.userId,
-    settings: {
-      ...(params.existingSettings || {}),
-      telefun: params.telefunSettings,
-    },
-    updated_at: params.now,
-  };
-}
-
 telefunSettings.put(
   "/settings",
   zValidator("json", telefunSettingsPayloadSchema),
@@ -209,12 +197,6 @@ telefunSettings.put(
     const adminClient = createAdminClient();
 
     try {
-      const { data: existing } = await adminClient
-        .from("user_settings")
-        .select("settings")
-        .eq("user_id", user.id)
-        .maybeSingle();
-
       const {
         realisticModeEnabled: _legacyEnabled,
         realisticModeDisruptionTypes: _legacyTypes,
@@ -225,27 +207,34 @@ telefunSettings.put(
         body.telefunModelId ?? DEFAULT_TELEFUN_LIVE_MODEL_ID,
         body.telefunTransport,
       );
-      const upsertPayload = buildTelefunSettingsUpsertPayload({
-        userId: user.id,
-        existingSettings: existing?.settings,
-        telefunSettings: {
+      await guardedUserSettingsWrite(adminClient, user.id, (existing) => ({
+        ...(existing && typeof existing === "object" ? existing : {}),
+        telefun: {
           ...settingsToSave,
           telefunModelId: normalizedSelection.model.id,
           telefunTransport: normalizedSelection.transport,
         },
-        now: new Date().toISOString(),
-      });
-
-      const { error } = await adminClient
-        .from("user_settings")
-        .upsert(upsertPayload, { onConflict: "user_id" });
-
-      if (error) throw error;
+      }));
       return c.json({
         success: true,
         message: "Pengaturan Telefun berhasil disimpan.",
       });
     } catch (error: any) {
+      if (isSettingsConflictError(error)) {
+        return c.json(
+          {
+            success: false,
+            error: {
+              code: "SETTINGS_CONFLICT",
+              message: publicErrorMessage(
+                error,
+                "Pengaturan berubah di tempat lain. Silakan muat ulang dan coba lagi.",
+              ),
+            },
+          },
+          409,
+        );
+      }
       console.error("[telefun] save settings failed", error);
       return c.json(
         {

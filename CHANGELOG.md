@@ -6,6 +6,11 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2027-01-02
 
+- fix(telefun): Hapus ekspor ulang `buildTelefunSettingsUpsertPayload` di `routes/telefun.ts` yang tertinggal, supaya API bisa dimuat. Tanpa perubahan perilaku.
+- fix(telefun): Bila pengaturan Telefun gagal dimuat, layar menampilkan pesan dan tombol "Coba muat pengaturan", dan Pengaturan serta Penugasan belum bisa dibuka. Sebelumnya layar diam-diam memakai bawaan, sehingga menyimpannya menimpa skenario buatan sendiri. `telefun-pengaturan-gagal-dimuat.spec.ts`, `@hp`
+- fix(telefun): Simpan pengaturan Telefun tidak lagi menghapus pengaturan KETIK dan PDKT saat data lama gagal dibaca atau saat keduanya disimpan bersamaan. Simpan ditolak dengan pesan, dan data lama tetap utuh. `telefun-default-model-api.spec.ts`
+- fix(profiler): Kontak darurat yang diisi saat Tambah peserta di KTP kini ikut tersimpan. Sebelumnya server membuangnya tanpa pesan. `profiler-import-api.spec.ts`
+- test: Tambah tes untuk tiga kehilangan data: kontak darurat saat tambah peserta KTP, pengaturan KETIK dan PDKT saat simpan Telefun, dan skenario Telefun saat pengaturannya gagal dimuat. Tes impor dan tambah peserta KTP kini jalan di CI. `profiler-import-api.spec.ts`, `telefun-default-model-api.spec.ts`, `telefun-pengaturan-gagal-dimuat.spec.ts`, `@hp`
 - docs: Tambah `REVIEW.md`, daftar periksa untuk `/code-review`: akses dan data pribadi, angka dan periode QA, kegagalan yang tampak berhasil, kecepatan, biaya AI, migrasi, dan deploy. Tanpa perubahan aplikasi.
 
 ## 2027-01-01

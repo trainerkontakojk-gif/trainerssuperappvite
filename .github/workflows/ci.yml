@@ -316,6 +316,7 @@ jobs:
           --project sidak-team-history-real-backend
           --project profiler-team-move-real-backend
           --project telefun-default-model-real-backend
+          --project profiler-import-real-backend
 
       # Browser specs that drive the real Hono router against this replayed
       # stack (Monitoring > Model and thinking levels). playwright.config.ts

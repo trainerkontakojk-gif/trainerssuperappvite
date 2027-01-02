@@ -159,3 +159,91 @@ test("simpanan dari halaman yang dibuka sebelum perubahan tidak menahan model la
   await saveModel(GEMINI_31, stale?.telefunModelDefaultRevision);
   expect(await readSettings()).toMatchObject({ telefunModelId: GEMINI_4 });
 });
+
+/**
+ * `user_settings` satu baris dipakai bersama KETIK, PDKT, dan Telefun. Simpan
+ * Telefun tidak boleh menghapus milik modul lain.
+ */
+const MODUL_LAIN = { ketik: { penanda: "ketik" }, pdkt: { penanda: "pdkt" } };
+
+function seedSharedSettings() {
+  runSql(
+    env,
+    `INSERT INTO user_settings(user_id,settings) VALUES (${quoted(agent.userId)},${quoted(
+      JSON.stringify({ ...MODUL_LAIN, telefun: SETTINGS }),
+    )}::jsonb);`,
+  );
+}
+
+function storedSettings() {
+  return JSON.parse(
+    runSql(
+      env,
+      `SELECT settings FROM user_settings WHERE user_id=${quoted(agent.userId)};`,
+    ),
+  ) as Record<string, unknown>;
+}
+
+/** Sela satu jenis permintaan ke `user_settings` selama `run`. */
+async function interceptUserSettings<T>(
+  intercept: (method: string) => Response | undefined,
+  run: () => Promise<T>,
+): Promise<T> {
+  const original = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(input instanceof Request ? input.url : String(input));
+    const method =
+      init?.method ?? (input instanceof Request ? input.method : "GET");
+    const answer = url.pathname.endsWith("/rest/v1/user_settings")
+      ? intercept(method.toUpperCase())
+      : undefined;
+    return answer ?? original(input, init);
+  }) as typeof fetch;
+  try {
+    return await run();
+  } finally {
+    globalThis.fetch = original;
+  }
+}
+
+test("simpan Telefun ditolak bila data lama gagal dibaca, dan KETIK serta PDKT tetap ada", async () => {
+  seedSharedSettings();
+  const response = await interceptUserSettings(
+    (method) =>
+      method === "GET"
+        ? Response.json({ message: "e2e read failure" }, { status: 500 })
+        : undefined,
+    () => settings("PUT", { ...SETTINGS, maxCallDuration: 7 }),
+  );
+  expect(storedSettings()).toMatchObject({ ...MODUL_LAIN, telefun: SETTINGS });
+  expect(response.status).toBe(500);
+
+  // Setelah bacaan pulih, simpan biasa hanya mengubah milik Telefun.
+  expect(
+    (await settings("PUT", { ...SETTINGS, maxCallDuration: 7 })).status,
+  ).toBe(200);
+  expect(storedSettings()).toMatchObject({
+    ...MODUL_LAIN,
+    telefun: { maxCallDuration: 7 },
+  });
+});
+
+test("simpan Telefun tidak menimpa simpanan KETIK yang masuk bersamaan", async () => {
+  seedSharedSettings();
+  let pending = true;
+  const response = await interceptUserSettings(
+    (method) => {
+      if (method !== "GET" && pending) {
+        pending = false;
+        runSql(
+          env,
+          `UPDATE user_settings SET settings=jsonb_set(settings,'{ketik,penanda}','"baru"') WHERE user_id=${quoted(agent.userId)};`,
+        );
+      }
+      return undefined;
+    },
+    () => settings("PUT", { ...SETTINGS, maxCallDuration: 7 }),
+  );
+  expect(storedSettings()).toMatchObject({ ketik: { penanda: "baru" } });
+  expect(response.status).toBe(409);
+});
