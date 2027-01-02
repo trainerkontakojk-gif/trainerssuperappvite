@@ -114,3 +114,36 @@ test("bulk import returns only inserted rows when another participant already ex
   expect(error).toBeNull();
   expect(count).toBe(2);
 });
+
+test("adding one participant from the form persists the emergency contact", async () => {
+  const item = {
+    batch_name: batch,
+    nama: "E2E Tambah Manual",
+    tim: "Chat",
+    jabatan: "cca",
+    no_telepon: "00002",
+    no_telepon_darurat: "00003",
+    nama_kontak_darurat: "E2E kontak",
+    hubungan_kontak_darurat: "Saudara",
+  };
+  const response = await app.request(
+    "http://localhost/api/v1/profiler/peserta",
+    {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${trainer.token}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify(item),
+    },
+  );
+  expect(response.status).toBe(201);
+  const { data, error } = await createAdmin(env)
+    .from("profiler_peserta")
+    .select("*")
+    .eq("batch_name", batch)
+    .eq("nama", item.nama)
+    .single();
+  expect(error).toBeNull();
+  expect(data).toMatchObject(item);
+});
