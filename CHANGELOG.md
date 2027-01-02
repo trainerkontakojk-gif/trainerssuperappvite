@@ -6,6 +6,7 @@ Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scop
 
 ## 2027-01-02
 
+- docs(agents): `REVIEW.md` ikut diperbarui di PR yang memperbaiki bug yang seharusnya tertangkap review (aturan baru di `AGENTS.md`). Tiap bagiannya punya tanggal tinjau, dan `check-review-dates.mjs` memberi peringatan bila lewat atau gagal bila tanggalnya tidak ada. Tanpa perubahan aplikasi.
 - fix(telefun): Hapus ekspor ulang `buildTelefunSettingsUpsertPayload` di `routes/telefun.ts` yang tertinggal, supaya API bisa dimuat. Tanpa perubahan perilaku.
 - fix(telefun): Bila pengaturan Telefun gagal dimuat, layar menampilkan pesan dan tombol "Coba muat pengaturan", dan Pengaturan serta Penugasan belum bisa dibuka. Sebelumnya layar diam-diam memakai bawaan, sehingga menyimpannya menimpa skenario buatan sendiri. `telefun-pengaturan-gagal-dimuat.spec.ts`, `@hp`
 - fix(telefun): Simpan pengaturan Telefun tidak lagi menghapus pengaturan KETIK dan PDKT saat data lama gagal dibaca atau saat keduanya disimpan bersamaan. Simpan ditolak dengan pesan, dan data lama tetap utuh. `telefun-default-model-api.spec.ts`
