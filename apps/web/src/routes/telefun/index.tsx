@@ -16,7 +16,10 @@ import type {
 import { cn } from "@/lib/utils";
 import { Button } from "../../components/ui/button";
 import { LG_MEDIA_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
-import { mobileToolClass } from "../../components/simulation/landing/LandingMobile";
+import {
+  mobileToolClass,
+  type LandingLoadState,
+} from "../../components/simulation/landing/LandingMobile";
 import { HeaderActions } from "../../components/layout/HeaderActions";
 import {
   landingNavButtonClass,
@@ -132,7 +135,9 @@ export default function TelefunLanding() {
   const [settings, setSettings] = useState<TelefunAppSettings>(
     DEFAULT_TELEFUN_SETTINGS,
   );
-  const [settingsLoading, setSettingsLoading] = useState(true);
+  const [settingsState, setSettingsState] =
+    useState<LandingLoadState>("loading");
+  const settingsRequestRef = useRef(0);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isAssignmentOpen, setIsAssignmentOpen] = useState(false);
   const [showSubjectPicker, setShowSubjectPicker] = useState(false);
@@ -164,29 +169,33 @@ export default function TelefunLanding() {
     setShowSubjectPicker(false);
   }, [accountKey, canPickParticipant]);
 
+  // Gagal memuat tidak boleh diganti bawaan diam-diam: menyimpannya akan
+  // menimpa skenario milik pengguna.
+  const loadSettings = useCallback(async () => {
+    const request = ++settingsRequestRef.current;
+    setSettingsState("loading");
+    try {
+      const data = await getTelefunSettings();
+      if (request !== settingsRequestRef.current) return;
+      setSettings(data ? parseTelefunSettings(data) : DEFAULT_TELEFUN_SETTINGS);
+      setSettingsState("ready");
+    } catch (error) {
+      if (request !== settingsRequestRef.current) return;
+      console.error("[Telefun] Failed to load settings", error);
+      setSettingsState("error");
+    }
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
-    void (async () => {
-      try {
-        const data = await getTelefunSettings();
-        if (!cancelled) {
-          setSettings(
-            data ? parseTelefunSettings(data) : DEFAULT_TELEFUN_SETTINGS,
-          );
-        }
-      } catch {
-        if (!cancelled) setSettings(DEFAULT_TELEFUN_SETTINGS);
-      } finally {
-        if (!cancelled) {
-          setSettingsLoading(false);
-          void reconcileTelefunRecordingQueue();
-        }
-      }
-    })();
+    void loadSettings().finally(() => {
+      if (!cancelled) void reconcileTelefunRecordingQueue();
+    });
     return () => {
       cancelled = true;
+      settingsRequestRef.current += 1;
     };
-  }, []);
+  }, [loadSettings]);
 
   // Pemantau status analisis: memperbarui sesi di riwayat sampai skor ada.
   const sessionReconcilerRef = useRef<TelefunSessionReconciler | null>(null);
@@ -303,6 +312,7 @@ export default function TelefunLanding() {
         const data = await getTelefunSettings();
         current = data ? parseTelefunSettings(data) : DEFAULT_TELEFUN_SETTINGS;
         setSettings(current);
+        setSettingsState("ready");
       } catch {
         notify.error(
           "Pengaturan belum bisa diperiksa, jadi panggilan belum dimulai. Coba lagi.",
@@ -664,7 +674,7 @@ export default function TelefunLanding() {
           type="button"
           variant="ghost"
           onClick={() => setIsAssignmentOpen(true)}
-          disabled={settingsLoading}
+          disabled={settingsState !== "ready"}
           className={toolClass}
         >
           <ClipboardList data-icon="inline-start" />
@@ -695,13 +705,29 @@ export default function TelefunLanding() {
         type="button"
         variant="ghost"
         onClick={() => setIsSettingsOpen(true)}
-        disabled={settingsLoading}
+        disabled={settingsState !== "ready"}
         className={toolClass}
       >
         <SlidersHorizontal data-icon="inline-start" />
         Pengaturan
       </Button>
     </>
+  );
+  const settingsNotice = settingsState === "error" && (
+    <div
+      role="alert"
+      className="flex flex-wrap items-center justify-center gap-3 text-label text-foreground"
+    >
+      <p>Pengaturan belum bisa dimuat. Coba lagi.</p>
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => void loadSettings()}
+        className="min-h-[44px]"
+      >
+        Coba muat pengaturan
+      </Button>
+    </div>
   );
 
   return (
@@ -749,7 +775,7 @@ export default function TelefunLanding() {
                       type="button"
                       size="lg"
                       onClick={requestStartCall}
-                      disabled={settingsLoading || quota.blocked}
+                      disabled={settingsState === "loading" || quota.blocked}
                       aria-describedby={
                         quota.status?.limit != null
                           ? "telefun-quota-status"
@@ -760,7 +786,9 @@ export default function TelefunLanding() {
                         "min-h-[44px] gap-2.5 px-5 font-semibold",
                       )}
                     >
-                      {settingsLoading ? "Menyiapkan…" : "Mulai simulasi"}
+                      {settingsState === "loading"
+                        ? "Menyiapkan…"
+                        : "Mulai simulasi"}
                       <ArrowRight data-icon="inline-end" />
                     </Button>
                     <Button
@@ -779,6 +807,7 @@ export default function TelefunLanding() {
                       id="telefun-quota-status"
                       status={quota.status}
                     />
+                    {settingsNotice}
                   </div>
 
                   <div className="mt-8 w-full sm:mt-10">
@@ -803,17 +832,21 @@ export default function TelefunLanding() {
                 tools={tools}
                 start={{
                   onClick: requestStartCall,
-                  disabled: settingsLoading || quota.blocked,
-                  label: settingsLoading ? "Menyiapkan…" : undefined,
+                  disabled: settingsState === "loading" || quota.blocked,
+                  label:
+                    settingsState === "loading" ? "Menyiapkan…" : undefined,
                   describedBy:
                     quota.status?.limit != null
                       ? "telefun-quota-status"
                       : undefined,
                   note: (
-                    <QuotaLine
-                      id="telefun-quota-status"
-                      status={quota.status}
-                    />
+                    <>
+                      <QuotaLine
+                        id="telefun-quota-status"
+                        status={quota.status}
+                      />
+                      {settingsNotice}
+                    </>
                   ),
                 }}
               />

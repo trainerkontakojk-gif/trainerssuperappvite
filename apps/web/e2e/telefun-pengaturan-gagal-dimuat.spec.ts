@@ -99,26 +99,3 @@ test(
     expectHermetic(audit);
   },
 );
-
-// Bukti sementara untuk perilaku lama; dihapus di commit perbaikannya.
-test("BUKTI: menyimpan setelah gagal dimuat mengirim skenario bawaan", async ({
-  page,
-}) => {
-  await bukaDenganPengaturanGagal(page);
-  await tombolPengaturan(page).click({ timeout: 20000 });
-  const dialog = page.getByRole("dialog", { name: "Pengaturan Telefun" });
-  await dialog.getByRole("tab", { name: /^Sesi & AI/ }).click();
-  await dialog.getByRole("combobox", { name: "Model AI" }).click();
-  await page.getByRole("option", { name: /Gemini 4 Live/ }).click();
-  const saved = page.waitForRequest(
-    (request) =>
-      request.method() === "PUT" &&
-      new URL(request.url()).pathname === SETTINGS_PATH,
-  );
-  await dialog.getByRole("button", { name: "Simpan", exact: true }).click();
-  const body = (await saved).postDataJSON() as {
-    scenarios: { title: string }[];
-  };
-  expect(body.scenarios.length).toBeGreaterThan(0);
-  expect(body.scenarios.map(({ title }) => title)).not.toContain(SKENARIO);
-});
