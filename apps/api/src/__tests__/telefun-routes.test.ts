@@ -57,10 +57,7 @@ import {
 } from "../routes/telefun/capabilities";
 import { telefunSessions } from "../routes/telefun/sessions";
 import { telefunRecordings } from "../routes/telefun/recordings";
-import {
-  telefunSettings,
-  buildTelefunSettingsUpsertPayload,
-} from "../routes/telefun/settings";
+import { telefunSettings } from "../routes/telefun/settings";
 import {
   DEFAULT_TELEFUN_LIVE_MODEL_ID,
   parseTelefunTranscript,
@@ -327,18 +324,28 @@ describe("Telefun OpenAI settings and session admission", () => {
   });
 
   it("persists the default Gemini pair on the next normal settings save", async () => {
-    const upsert = vi.fn(async () => ({ error: null }));
+    const version = "2026-08-14T00:00:00.000Z";
+    const saved = vi.fn(async () => ({
+      data: { updated_at: version },
+      error: null,
+    }));
+    const update = vi.fn((_row: unknown) => ({
+      eq: () => ({ eq: () => ({ select: () => ({ maybeSingle: saved }) }) }),
+    }));
     mocks.createAdminClient.mockReturnValue({
       from: vi.fn(() => ({
         select: vi.fn(() => ({
           eq: vi.fn(() => ({
             maybeSingle: vi.fn(async () => ({
-              data: { settings: { ketik: { preserved: true } } },
+              data: {
+                settings: { ketik: { preserved: true } },
+                updated_at: version,
+              },
               error: null,
             })),
           })),
         })),
-        upsert,
+        update,
       })),
     });
 
@@ -349,7 +356,7 @@ describe("Telefun OpenAI settings and session admission", () => {
     });
 
     expect(response.status).toBe(200);
-    expect(upsert).toHaveBeenCalledWith(
+    expect(update).toHaveBeenCalledWith(
       expect.objectContaining({
         settings: expect.objectContaining({
           ketik: { preserved: true },
@@ -359,7 +366,6 @@ describe("Telefun OpenAI settings and session admission", () => {
           }),
         }),
       }),
-      { onConflict: "user_id" },
     );
   });
 });
@@ -685,15 +691,7 @@ describe("historical OpenAI scoring suppression", () => {
 });
 
 describe("preserved non-OpenAI Telefun contracts", () => {
-  it("keeps namespace merging and active Gemini defaults", () => {
-    const payload = buildTelefunSettingsUpsertPayload({
-      userId: USER_ID,
-      existingSettings: { ketik: { selectedModel: "gpt-5.4-mini" } },
-      telefunSettings: baseSettings,
-      now: "2026-08-14T00:00:00.000Z",
-    });
-    expect(payload.settings.ketik).toEqual({ selectedModel: "gpt-5.4-mini" });
-
+  it("keeps active Gemini defaults", () => {
     expect(
       buildTelefunSessionInsertPayload({ userId: USER_ID, body: baseSession }),
     ).toMatchObject({
