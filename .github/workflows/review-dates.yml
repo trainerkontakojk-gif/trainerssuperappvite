@@ -1,8 +1,9 @@
 name: Review dates
 
-# Rules in AGENTS.md and skipped tests carry dates (scripts/check-review-dates.mjs).
-# A skip past its skip-until date fails; a rule past its review date only
-# warns. The weekly run catches dates that pass while no PR is open.
+# Rules in AGENTS.md, sections of REVIEW.md, and skipped tests carry dates
+# (scripts/check-review-dates.mjs). A skip past its skip-until date fails; a
+# rule or section past its review date only warns. The weekly run catches dates
+# that pass while no PR is open.
 on:
   pull_request:
   push:
