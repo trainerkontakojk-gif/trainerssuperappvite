@@ -4,6 +4,10 @@ Every commit that changes the repository adds one entry here, in the same commit
 
 Format: newest date first, one `## YYYY-MM-DD` heading per day, one `- type(scope): summary` bullet per commit. Entries before 2026-10-17 were backfilled from `git log` and carry the short commit hash.
 
+## 2027-01-02
+
+- docs: Tambah `REVIEW.md`, daftar periksa untuk `/code-review`: akses dan data pribadi, angka dan periode QA, kegagalan yang tampak berhasil, kecepatan, biaya AI, migrasi, dan deploy. Tanpa perubahan aplikasi.
+
 ## 2027-01-01
 
 - feat(profiler): Hapus "Duplikat ke tahun lain" dan "Pilih dari folder lain" di KTP beserta API-nya, karena keduanya membuat data kedua untuk orang yang sama. Orang yang sudah ada dipindahkan lewat Pindah folder. Data yang sudah ada tidak berubah. `profiler-add-page.spec.ts`, `@hp`
